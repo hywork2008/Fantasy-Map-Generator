@@ -1,16 +1,16 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
-import { getWorldContext } from "../../context/economyApi";
-import { downloadGoodsAnnualBalanceCsv } from "../../controllers/goods-annual-balance";
+import { getWorldContext } from "@/extensions/economy/context/economyApi";
+import { downloadGoodsAnnualBalanceCsv } from "@/extensions/economy/controllers/goods-annual-balance";
 import {
   type GoodsAnnualBalanceRow,
   type GoodsBalanceGroup,
   getGoodsAnnualBalance,
   SUPPLY_GROUPS,
   USE_GROUPS
-} from "../../generators/goodsAnnualBalance";
+} from "@/extensions/economy/generators/goodsAnnualBalance";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 import "./goodsAnnualBalanceDialog.css";
 
 export const GOODS_ANNUAL_BALANCE_DIALOG_ID = "goodsAnnualBalance";

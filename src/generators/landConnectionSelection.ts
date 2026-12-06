@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import type { ConstrainedLandNetwork } from "./constrainedLandNetwork";
 import type { LandConnectionAssessmentSettings } from "./landConnectionAssessment";
 import { calibrateWorldLandConnectionPair, validateLandConnectionCalibration } from "./landConnectionCalibration";

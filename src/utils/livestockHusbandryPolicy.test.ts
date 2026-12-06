@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HISTORICAL_PERIODS } from "../types/historicalPeriod";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import {
   continuousLivestockTechStageEffect,
   ERA_HOUSEHOLD_BYPRODUCT_DEMAND,

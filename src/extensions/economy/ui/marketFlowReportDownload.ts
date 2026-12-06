@@ -2,10 +2,10 @@
  * Browser download of the market flow report. Kept out of the generator so the simulation core
  * never touches `document` (docs/plan/simulation-core-separation.md S2).
  */
-import { getMarkets, getWorldContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { getFlowReport } from "../generators/marketFlowDiagnostics";
-import { formatFlowReportCsv } from "../generators/marketFlowReport";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { getFlowReport } from "@/extensions/economy/generators/marketFlowDiagnostics";
+import { formatFlowReportCsv } from "@/extensions/economy/generators/marketFlowReport";
 
 export function downloadFlowReportCsv(filename = "market-flow-report.csv"): void {
   const summary = getFlowReport();

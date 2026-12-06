@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../types/primitives";
-import { polygonHarborWaterField } from "../harborNavigation";
+import { polygonHarborWaterField } from "@/city-editor/generators/harborNavigation";
+import type { Point } from "@/city-editor/types/primitives";
 
 const box = (x: number, y: number, width: number, height: number) => ({
   outer: [

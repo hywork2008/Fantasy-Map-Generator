@@ -1,16 +1,16 @@
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
 
-import { removeRoute } from "../renderers/draw-routes";
-import { removeRouteCommand } from "../runtime/worldRuntime";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules } from "../store/editorState";
-import { useRouteGroupsEditorStore } from "../store/routeGroupsEditorStore";
-import { openDialog, openPrompt } from "../ui/dialogs/dialogService";
-import { confirmationDialog } from "../utils/editorHelpers";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementById } from "../utils/nodeUtils";
+import { removeRoute } from "@/renderers/draw-routes";
+import { removeRouteCommand } from "@/runtime/worldRuntime";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { modules } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useRouteGroupsEditorStore } from "@/store/routeGroupsEditorStore";
+import { openDialog, openPrompt } from "@/ui/dialogs/dialogService";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { getElementById } from "@/utils/nodeUtils";
 import { toggleRoutes } from "./layers";
 
 export function refreshRouteGroups(): void {

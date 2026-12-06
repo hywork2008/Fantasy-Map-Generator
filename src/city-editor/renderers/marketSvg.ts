@@ -1,4 +1,4 @@
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { element, polygon } from "./svgPrimitives";
 
 /** Area metadata stays visible and editable even while its temporary stalls are packed away. */

@@ -1,8 +1,8 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { regionBoolean } from "../geometry/regions";
-import { vectorTerrain } from "../terrain";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 /**
  * Slopes of the countryside on natural relief (docs/plan/ce-meshless-natural-relief.md P8h): an ox plough works up to

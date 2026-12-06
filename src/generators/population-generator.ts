@@ -1,5 +1,5 @@
-import { worldContext } from "../context/worldContext";
-import { gauss, rn } from "../utils";
+import { worldContext } from "@/context/worldContext";
+import { gauss, rn } from "@/utils";
 import { getCellSubsistenceCapacity } from "./subsistenceCapacity";
 
 /**

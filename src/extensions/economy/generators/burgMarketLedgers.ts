@@ -1,7 +1,13 @@
-import type { Character, CharacterRole } from "../../characters/characterTypes";
-import type { Burg } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
-import { getBurgMarketLedgers, getDeals, getMarkets, getWorldContext, setBurgMarketLedgers } from "../economyContext";
+import type { Character, CharacterRole } from "@/extensions/characters/characterTypes";
+import {
+  getBurgMarketLedgers,
+  getDeals,
+  getMarkets,
+  getWorldContext,
+  setBurgMarketLedgers
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
 import { setUrbanHouseholdCash } from "./accounts";
 import type { BurgMarketLedger, BurgMarketMerchantEntry } from "./burgMarketLedgersTypes";
 import { getEconomyStartProfile } from "./economyStartMode";

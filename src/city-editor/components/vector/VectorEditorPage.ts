@@ -1,31 +1,31 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { defaultGenerationSettings } from "../../generators/generation/settings";
-import { createVectorDocument, createVectorExample } from "../../generators/vector/document";
-import { clearFabricHouse, detachFabricHouse } from "../../generators/vector/editing/fabricHouses";
-import { detachFabricLine } from "../../generators/vector/editing/fabricLines";
-import type { VectorDocumentHistory } from "../../generators/vector/history";
-import { assertVectorDocument } from "../../generators/vector/validation/document";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import { beginEditorMount } from "../../services/editorLifetime";
-import { exportCityMap, readCityMap } from "../../services/io/cityEditorFile";
-import { restoreLegacyCopy } from "../../services/io/vector/legacyCopy";
-import type { VectorRecipe } from "../../services/io/vector/share";
+import { clamp, createEditorControls } from "@/city-editor/components/editorControls";
+import type { EditorLanguageLifetime } from "@/city-editor/components/languagePanel";
+import { createModeSwitch } from "@/city-editor/components/modeSwitch";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import { clearFabricHouse, detachFabricHouse } from "@/city-editor/generators/vector/editing/fabricHouses";
+import { detachFabricLine } from "@/city-editor/generators/vector/editing/fabricLines";
+import type { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { beginEditorMount } from "@/city-editor/services/editorLifetime";
+import { exportCityMap, readCityMap } from "@/city-editor/services/io/cityEditorFile";
+import { restoreLegacyCopy } from "@/city-editor/services/io/vector/legacyCopy";
+import type { VectorRecipe } from "@/city-editor/services/io/vector/share";
 import {
   type LandUseMode,
   landUseShown,
   readLandUseViewPreferences,
   writeLandUseViewPreferences
-} from "../../services/landUseViewPreferences";
-import { createVectorPlanPreparation } from "../../services/vectorPlanPreparation";
-import { VECTOR_RELEASE_CHANNEL } from "../../services/vectorRelease";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import type { FixedApproachProvider } from "../../types/contracts/fixedApproachAdoption";
-import type { CityDocument } from "../../types/document";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorStage } from "../../types/vector/urban";
-import { clamp, createEditorControls } from "../editorControls";
-import type { EditorLanguageLifetime } from "../languagePanel";
-import { createModeSwitch } from "../modeSwitch";
+} from "@/city-editor/services/landUseViewPreferences";
+import { createVectorPlanPreparation } from "@/city-editor/services/vectorPlanPreparation";
+import { VECTOR_RELEASE_CHANNEL } from "@/city-editor/services/vectorRelease";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { createVectorCitySettingsPanel } from "./VectorCitySettingsPanel";
 import { createVectorEditPanel } from "./VectorEditPanel";
 import { createVectorEnvironmentPanel } from "./VectorEnvironmentPanel";
@@ -43,7 +43,7 @@ import { createVectorLandUseJobs, lacksVectorLandUse } from "./vectorLandUseJobs
 import { attachVectorMeasure } from "./vectorMeasure";
 
 export interface VectorEditorSession {
-  generationInput?: import("../../generators/vector/generation/editorInput").VectorEditorGenerationInput;
+  generationInput?: import("@/city-editor/generators/vector/generation/editorInput").VectorEditorGenerationInput;
   history: VectorDocumentHistory;
   sourceDescriptor?: BurgSiteDescriptor;
   sourceDocument?: CityDocument;

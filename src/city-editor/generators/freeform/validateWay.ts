@@ -1,14 +1,14 @@
+import { pointInPolygon, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { terrainFieldForDocument } from "@/city-editor/generators/terrainField/build";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { FreeformWay, TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import {
   type BridgeStructure,
   bridgeSkewDegrees,
   resolveBridgeSkewLimit,
   withinBridgeSkewLimit
-} from "../../../utils/bridgeSkewPolicy";
-import type { CityDocument, Point } from "../../types/document";
-import type { FreeformWay, TerrainRiverCorridor } from "../../types/terrain";
-import { pointInPolygon, segmentSegmentHit } from "../geom";
-import { cityTerrain } from "../terrainElevation";
-import { terrainFieldForDocument } from "../terrainField/build";
+} from "@/utils/bridgeSkewPolicy";
 import { gradeLimitOf, planSlopeWay } from "./slopeWay";
 import { planSteppedWay, type SteppedProfile } from "./steppedWay";
 import { distanceToSegment, polylineLength, wayCoversRing } from "./wayGeometry";

@@ -1,5 +1,5 @@
-import { inferredWallSettings, supportsUrbanMorphology } from "../../../utils/urbanMorphology";
-import type { GenerationSettings, GenerationStageDefinition } from "../../types/generation";
+import type { GenerationSettings, GenerationStageDefinition } from "@/city-editor/types/generation";
+import { inferredWallSettings, supportsUrbanMorphology } from "@/utils/urbanMorphology";
 
 export const GENERATION_STAGE_DEFINITIONS: GenerationStageDefinition[] = [
   {

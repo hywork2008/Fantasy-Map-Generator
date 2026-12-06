@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Burg, State } from "../../hostTypes";
+import type { Burg, State } from "@/extensions/hostTypes";
 import { runVoyageTick } from "./shipVoyages";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import type { GetEffectiveSkillFn } from "./shipyardQueue";

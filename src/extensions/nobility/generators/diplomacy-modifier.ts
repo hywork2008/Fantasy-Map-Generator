@@ -1,6 +1,6 @@
-import { EXPERTISE_TASKS, evaluateExpertise, resolveCommunication } from "../../characters/specializations";
-import { P } from "../../hostUtils";
-import { getRulerId, getWorldContext } from "../nobilityContext";
+import { EXPERTISE_TASKS, evaluateExpertise, resolveCommunication } from "@/extensions/characters/specializations";
+import { P } from "@/extensions/hostUtils";
+import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
 
 export function applyAffinitiesToDiplomacy() {
   const { pack } = getWorldContext();
@@ -95,9 +95,9 @@ export function applyAffinitiesToDiplomacy() {
 }
 
 function canNegotiate(
-  ruler: import("../../characters/characterTypes").Character,
-  peer: import("../../characters/characterTypes").Character,
-  pack: import("../../hostTypes").PackedGraph
+  ruler: import("@/extensions/characters/characterTypes").Character,
+  peer: import("@/extensions/characters/characterTypes").Character,
+  pack: import("@/extensions/hostTypes").PackedGraph
 ): boolean {
   if (!pack.languageWorld && !ruler.specializations) return true;
   const interpreters = (pack.characters ?? []).filter(

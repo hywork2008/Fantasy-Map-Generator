@@ -19,11 +19,11 @@
  */
 
 import FlatQueue from "flatqueue";
-import { buildLandRouteGraph, type LandRouteGraph } from "../generators/landRouteGraph";
-import { buildSeaRouteGraph, type SeaRouteGraph } from "../generators/seaRouteGraph";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
+import { buildLandRouteGraph, type LandRouteGraph } from "@/generators/landRouteGraph";
+import { buildSeaRouteGraph, type SeaRouteGraph } from "@/generators/seaRouteGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
 import {
   buildRouteGradeProfileFromPoints,
   DEFAULT_HORSE_GRADE_SENSITIVITY,

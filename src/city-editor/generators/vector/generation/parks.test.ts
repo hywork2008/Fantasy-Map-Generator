@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { polygonArea } from "../../geom";
-import { MIN_FORTIFIED_PARK_TREE_AREA } from "../../parkFabric";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { validateVectorUrban } from "../validation/urban";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { MIN_FORTIFIED_PARK_TREE_AREA } from "@/city-editor/generators/parkFabric";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { validateVectorUrban } from "@/city-editor/generators/vector/validation/urban";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

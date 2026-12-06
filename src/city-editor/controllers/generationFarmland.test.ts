@@ -1,8 +1,8 @@
 import { expect, it, vi } from "vitest";
-import { createGridDocument } from "../generators/document";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { DocumentHistory } from "../generators/history";
-import { generateRuralFieldStage } from "../generators/ruralFieldStage";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { generateRuralFieldStage } from "@/city-editor/generators/ruralFieldStage";
 import { createGenerationController, type GenerationContext } from "./generation";
 import { generationStages } from "./generationStages";
 

@@ -1,5 +1,5 @@
-import type { BurgSiteEconomy, GuildDomain, SiteGuild } from "../types/contracts/burgSiteEconomy";
-import type { WardKind } from "../types/geometry";
+import type { BurgSiteEconomy, GuildDomain, SiteGuild } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { WardKind } from "@/city-editor/types/geometry";
 
 /**
  * Inner-ward weights when a burg carries an economy profile.

@@ -2,7 +2,7 @@ import {
   SHIPBUILDING_MATERIAL_IDS,
   type ShipbuildingMaterialId,
   type ShipbuildingProcurementStatus
-} from "../../hostTypes";
+} from "@/extensions/hostTypes";
 import { getAnnualShipbuildingMaterialDemand, type ShipClass } from "./shipClasses";
 
 /** One year's reserve avoids treating a single successful construction batch as supply security. */

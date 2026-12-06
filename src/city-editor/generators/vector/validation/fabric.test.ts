@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorFabricCell, VectorFabricDistrict } from "../../../types/vector/fabric";
-import { createVectorExample } from "../document";
-import { fabricCellHash, fabricDistrictHash } from "../fabric/hash";
-import { packLines, packPoints } from "../fabric/pack";
-import { vectorOccupiedSites } from "../occupancy";
+import { createVectorExample } from "@/city-editor/generators/vector/document";
+import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vector/fabric/hash";
+import { packLines, packPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFabricCell, VectorFabricDistrict } from "@/city-editor/types/vector/fabric";
 import { validateVectorDocument } from "./document";
 
 const square = (x: number, y: number, size: number): Point[] => [

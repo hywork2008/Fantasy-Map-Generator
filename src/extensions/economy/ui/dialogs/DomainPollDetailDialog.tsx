@@ -1,13 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
 import {
   openDomainPollDetail,
   refreshDomainPollDetail,
   selectDomainPollState
-} from "../../controllers/domainPollDetail";
-import { useDomainPollDetailState } from "../../store/domainPollDetailState";
+} from "@/extensions/economy/controllers/domainPollDetail";
+import { useDomainPollDetailState } from "@/extensions/economy/store/domainPollDetailState";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 
 /**
  * PR-13 — per-burg domain levy contribution to state poll tax.

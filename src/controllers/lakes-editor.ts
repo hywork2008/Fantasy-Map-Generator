@@ -1,10 +1,10 @@
 import { type D3DragEvent, drag, mean, min, polygonLength, select } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
 
 import {
   BiomesRenderer,
@@ -14,24 +14,24 @@ import {
   ProvincesRenderer,
   ReligionsRenderer,
   StatesRenderer
-} from "../renderers";
-import { getFeaturePath } from "../renderers/index";
-import { moveFeatureVertex, patchFeature } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules, setElSelected } from "../store/editorState";
-import { getLakeEditorState } from "../store/lakeEditorState";
-import type { PackedGraphFeature } from "../types/models";
-import { closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { rn, unique } from "../utils";
-import { debounce } from "../utils/commonUtils";
-import { getArea } from "../utils/domUtils";
-import { EditorBus } from "../utils/editorBus";
-import { getPackPolygon } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
-import { generateRandomName } from "../utils/nameGenerator";
-import { getElementBySelector } from "../utils/nodeUtils";
+} from "@/renderers";
+import { getFeaturePath } from "@/renderers/index";
+import { moveFeatureVertex, patchFeature } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { modules, setElSelected } from "@/store/editorState";
+import { getLakeEditorState } from "@/store/lakeEditorState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { PackedGraphFeature } from "@/types/models";
+import { closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { getArea } from "@/ui/helpers/domUtils";
+import { generateRandomName } from "@/ui/helpers/nameGenerator";
+import { rn, unique } from "@/utils";
+import { debounce } from "@/utils/commonUtils";
+import { EditorBus } from "@/utils/editorBus";
+import { getPackPolygon } from "@/utils/graphUtils";
+import { getElementBySelector } from "@/utils/nodeUtils";
 import { interactionManager } from "./interactionManager";
 import { drawLayers, toggleCells } from "./layers";
 import { editNotes } from "./notes-editor";

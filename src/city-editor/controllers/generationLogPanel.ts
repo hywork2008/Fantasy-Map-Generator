@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import { formatGenerationFailureLog } from "../generators/generationDiagnostics";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
+import { formatGenerationFailureLog } from "@/city-editor/generators/generationDiagnostics";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import { editorText } from "@/i18n/editorMessages";
 
 /** The latest generation's diagnostics, with transient hover highlighting of referenced mesh IDs. */
 export function generationLogPanel(content: HTMLElement, hover: (ids: string[], seed: string) => void) {

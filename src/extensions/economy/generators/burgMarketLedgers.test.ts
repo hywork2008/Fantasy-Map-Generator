@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import "../../characters/types";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import "@/extensions/characters/types";
 import {
   clearEconomyContext,
   getBurgMarketLedgers,
   getMarkets,
   getMerchantOrganizations,
   initEconomyContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   BURG_MARKET_MERCHANT_ROLE_KIND,
   clearBurgMarketLedgers,

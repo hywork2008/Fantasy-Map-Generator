@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
 import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "./stGeorgesChapel";
 
 it("keeps the nave above the aisles, projects both views and releases shared resources once", () => {

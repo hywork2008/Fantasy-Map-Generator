@@ -1,9 +1,9 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { CityDocument, Point } from "../../../types/document";
-import type { CityProgram } from "../../../types/geometry";
-import { installCastle, registerTownCircuit } from "../../castles";
-import { townCircuits } from "../../fortifications";
-import type { Plan } from "../contracts";
+import { installCastle, registerTownCircuit } from "@/city-editor/generators/castles";
+import { townCircuits } from "@/city-editor/generators/fortifications";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { CityProgram } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import type { AssemblyReject } from "./contracts";
 import { settingsLegacy } from "./documentProperties";
 
@@ -19,7 +19,7 @@ export interface ApplyCircuitsInput {
   castleInstalledFirst: boolean;
   source: CityDocument;
   reject: AssemblyReject;
-  mesh: import("../../../types/document").Mesh;
+  mesh: import("@/city-editor/types/document").Mesh;
 }
 
 /** Registers accepted town circuits, installs the castle and assigns moat settings before road routing. */

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { createModularBridge, type ModularBridgeSpec } from "./modularBridge";
 
 const spec: ModularBridgeSpec = { material: "stone", length: 36, width: 6, deckHeight: 8, waterHeight: 2 };

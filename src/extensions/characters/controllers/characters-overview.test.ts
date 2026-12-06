@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Character } from "../characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import { filterAndSortCharacters, isFantasyCulturesSet, resolveCharacterRaceName } from "./characters-overview";
 
 function baseCharacter(overrides: Partial<Character> & Pick<Character, "i" | "name">): Character {

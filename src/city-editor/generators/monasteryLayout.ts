@@ -5,8 +5,8 @@
 // cloister sits behind it, and whatever ground is left becomes garden and orchard.
 // Everything is built from the same footprints as houses (gabled rectangles), so the
 // renderer draws them with the town's own building style.
-import type { Id, Point } from "../types/document";
-import type { Monastery, MonasteryKind, PrecinctBuilding, PrecinctCourt } from "../types/vector/monastery";
+import type { Id, Point } from "@/city-editor/types/document";
+import type { Monastery, MonasteryKind, PrecinctBuilding, PrecinctCourt } from "@/city-editor/types/vector/monastery";
 import { clipPolygonHalfPlane, nearestOnPolyline, pointInPolygon, polygonArea, segmentsIntersect } from "./geom";
 import type { Rng } from "./prng";
 

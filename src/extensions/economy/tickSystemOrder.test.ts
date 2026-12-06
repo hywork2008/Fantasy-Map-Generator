@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createSimulationSystemRegistry, type SimulationSystem } from "../../generators/simulationSystem";
+import { createSimulationSystemRegistry, type SimulationSystem } from "@/generators/simulationSystem";
 import { ECONOMY_TICK_SYSTEM_IDS, ECONOMY_TICK_TOPIC_CONTRACTS } from "./tickSystemIds";
 
 /**

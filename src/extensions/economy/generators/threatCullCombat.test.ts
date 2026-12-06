@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { RNGService } from "../../../utils/probabilityUtils";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setIndividualSkills } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext, setIndividualSkills } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import type { RNGService } from "@/utils/probabilityUtils";
 import {
   ANON_COMBAT_SCORE,
   combatScore,

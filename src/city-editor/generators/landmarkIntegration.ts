@@ -1,6 +1,6 @@
-import { type StreetHouseExterior, streetHouseKind } from "../../buildings/medieval/streetHouses";
-import type { CityDocument, LandmarkPolygon } from "../types/document";
-import type { Point } from "../types/primitives";
+import { type StreetHouseExterior, streetHouseKind } from "@/buildings/medieval/streetHouses";
+import type { CityDocument, LandmarkPolygon } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
 import type { BuildingLot } from "./buildingLots.types";
 import { nearestOnPolyline, polygonArea } from "./geom";
 import { accessCorridor, polygonIntersectsLandmark } from "./landmarks";
@@ -13,7 +13,7 @@ export interface LandmarkStreet {
   widthMeters: number;
 }
 /** Derive BV render instances from their single saved landmark owner. */
-export function bvLandmarkElements(document: CityDocument): import("../types/document").CityElement[] {
+export function bvLandmarkElements(document: CityDocument): import("@/city-editor/types/document").CityElement[] {
   // A chosen housing culture draws street houses (trade workhomes, guild houses, rear works) in that culture, as the
   // model viewer does; without one they keep their Codex study.
   const profile = document.buildingAppearanceProfile,

@@ -7,7 +7,7 @@
  * - urban: points × populationRate × urbanization
  * - underArms: regiment headcount (already people)
  */
-import type { PackedGraph } from "../types/PackedGraph";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { currentLandTroops, getDraftEfficiency, landRegiments } from "./manpower";
 
 export interface StateLivingStats {

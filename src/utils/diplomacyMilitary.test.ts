@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { State } from "../types/models";
-import type { WorldOptions } from "../types/WorldState";
+import type { State } from "@/types/models";
+import type { WorldOptions } from "@/types/WorldState";
 import { getDiplomacyMilitaryPersonnel, getMilitaryShare } from "./diplomacyMilitary";
 
 describe("diplomacy military ring", () => {

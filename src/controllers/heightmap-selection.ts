@@ -1,14 +1,14 @@
 import Alea from "alea";
-import { worldContext } from "../context/worldContext";
-import { heightmapTemplates, precreatedHeightmaps } from "../data";
-import { earthRegionFitGraph } from "../data/earthConfig";
-import { getEarthRegion } from "../data/earthRegions";
-import { HeightmapGenerator } from "../generators/heightmap-generator";
-import type { Grid } from "../types/Grid";
-import { openDialog } from "../ui/dialogs/dialogService";
-import { getColorScheme, heightmapColorSchemes } from "../utils/colorUtils";
-import { generateGrid, shouldRegenerateGrid } from "../utils/graphUtils";
-import { drawHeights } from "../utils/heightmapImage";
+import { worldContext } from "@/context/worldContext";
+import { heightmapTemplates, precreatedHeightmaps } from "@/data";
+import { earthRegionFitGraph } from "@/data/earthConfig";
+import { getEarthRegion } from "@/data/earthRegions";
+import { generateGrid, shouldRegenerateGrid } from "@/generators/grid-generator";
+import { HeightmapGenerator } from "@/generators/heightmap-generator";
+import type { Grid } from "@/types/Grid";
+import { openDialog } from "@/ui/dialogs/dialogService";
+import { getColorScheme, heightmapColorSchemes } from "@/utils/colorUtils";
+import { drawHeights } from "@/utils/heightmapImage";
 
 // Cached grid to avoid regenerating on every open
 let cachedGraph: Grid | null = null;

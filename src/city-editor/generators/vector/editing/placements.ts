@@ -1,20 +1,20 @@
-import type { MarketPalette } from "../../../../buildings/medieval/marketAppearance";
-import type { PlacementQuality } from "../../../../buildings/placementContract";
-import { placementPalette, placementQualities } from "../../../../buildings/placementModels";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { fabricLine, nearestFabricLine } from "../fabric/lines";
-import { waterDistance } from "../generation/urbanPacking";
-import { evaluateAnchor } from "../geometry/curves";
-import { regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { vectorOccupiedSites } from "../occupancy";
+import type { MarketPalette } from "@/buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "@/buildings/placementContract";
+import { placementPalette, placementQualities } from "@/buildings/placementModels";
+import { fabricLine, nearestFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { waterDistance } from "@/city-editor/generators/vector/generation/urbanPacking";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { regionBoolean, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { fabricLineSurface } from "./fabricLineSurface";
 
 /** How far a moved detached house may stand from the fabric street or lane its entrance faces. */
 const FABRIC_ACCESS_REACH_METERS = 12;
 
-import { assertVectorDocument } from "../validation/document";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { prepareVectorEdit } from "./dependencies";
 /** Explicit rigid placement edits acquire manual ownership; authored dimensions and dwelling capacity stay fixed. */
 export function transformVectorPlacement(

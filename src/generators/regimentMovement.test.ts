@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEmptyFrontierSimulationState, FRONTIER_STAGE, simulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { MilitaryRegiment } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { createEmptyFrontierSimulationState, FRONTIER_STAGE, simulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { MilitaryRegiment } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import {
   advanceAllRegimentMovement,
   advanceAlongPath,
@@ -782,11 +782,11 @@ function makeTwoThreatPack(): PackedGraph {
 describe("advanceAllRegimentMovement — dynamic hierarchy split/merge (docs/plan/military-movement.md §1.3/Phase 4)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    useOptionsState.getState().setOption("militaryHierarchy", "simple");
+    setTestSettings({ militaryHierarchy: "simple" });
   });
 
   it("peels off a ~150-troop detachment to respond to a second, distinct hostile force", () => {
-    useOptionsState.getState().setOption("militaryHierarchy", "dynamic");
+    setTestSettings({ militaryHierarchy: "dynamic" });
     vi.spyOn(Math, "random").mockReturnValue(0); // guarantees the espionage roll on the distant second enemy succeeds
 
     const pack = makeTwoThreatPack();
@@ -852,7 +852,7 @@ describe("advanceAllRegimentMovement — dynamic hierarchy split/merge (docs/pla
   });
 
   it("does not split when the army can't spare a detachment without gutting itself", () => {
-    useOptionsState.getState().setOption("militaryHierarchy", "dynamic");
+    setTestSettings({ militaryHierarchy: "dynamic" });
     vi.spyOn(Math, "random").mockReturnValue(0);
 
     const pack = makeTwoThreatPack();
@@ -880,8 +880,7 @@ describe("advanceAllRegimentMovement — dynamic hierarchy split/merge (docs/pla
   });
 
   it("merges a detachment back into its parent once it closes back within range", () => {
-    useOptionsState.getState().setOption("militaryHierarchy", "dynamic");
-
+    setTestSettings({ militaryHierarchy: "dynamic" });
     const pack = makeTwoThreatPack();
     pack.states[2].military = []; // no hostiles this tick — nothing for either regiment to react to
 

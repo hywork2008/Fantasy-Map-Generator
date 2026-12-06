@@ -1,4 +1,4 @@
-import { editorText } from "../../i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
 import { DEFAULT_SUN, type SunSettings } from "./sunLighting";
 
 export function createSunControls(

@@ -1,6 +1,6 @@
-import { simEvents } from "../../../simulation/events";
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import { getShipClass } from "./shipClasses";
 import { berthHullAtPort, getHulls, isStateAtWar, type ShipHull, setHullStatus } from "./shipyardQueue";
 

@@ -6,18 +6,18 @@ import {
   getHusbandryWorkers,
   setHusbandryMonthlyWorkDays,
   setHusbandryWorkers
-} from "../extensions/economy/context/agriculture";
-import { getOrCreateFaunaStockTable, getOrCreateLivestockFeedTable } from "../extensions/economy/context/cellTables";
-import { cropResiduesNeedPhysicalSettlement, getCropResidueState } from "../extensions/economy/context/cropResidues";
-import { settleCropResiduePreparation } from "../extensions/economy/generators/cropResidueSettlement";
-import { FoodProduction } from "../extensions/economy/generators/foodProduction";
-import { calculateHusbandryDemand } from "../extensions/economy/generators/husbandry";
+} from "@/extensions/economy/context/agriculture";
+import { getOrCreateFaunaStockTable, getOrCreateLivestockFeedTable } from "@/extensions/economy/context/cellTables";
+import { cropResiduesNeedPhysicalSettlement, getCropResidueState } from "@/extensions/economy/context/cropResidues";
+import { settleCropResiduePreparation } from "@/extensions/economy/generators/cropResidueSettlement";
+import { FoodProduction } from "@/extensions/economy/generators/foodProduction";
+import { calculateHusbandryDemand } from "@/extensions/economy/generators/husbandry";
 import {
   getLivestockMonthlyFeedNeedKg,
   harvestLivestockForage,
   settleLivestockFeed
-} from "../extensions/economy/generators/livestockFeed";
-import { withLivestockFeedPeriod } from "../extensions/economy/generators/livestockFeedState";
+} from "@/extensions/economy/generators/livestockFeed";
+import { withLivestockFeedPeriod } from "@/extensions/economy/generators/livestockFeedState";
 import { createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 it("credits actual crop harvests and preserves collected/consumed residues without replay across archive reload", async () => {

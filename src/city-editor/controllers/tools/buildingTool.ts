@@ -1,20 +1,15 @@
-import {
-  placementCatalog,
-  placementFootprint,
-  placementPalette,
-  placementQuality
-} from "../../../buildings/placementModels";
-import { editorText } from "../../../i18n/editorMessages";
+import { placementCatalog, placementFootprint, placementPalette, placementQuality } from "@/buildings/placementModels";
 import {
   commitPlacement,
   type PlacementDraft,
   type PlacementFailure,
   type PlacementPreview,
   previewPlacement
-} from "../../generators/freeform/commitPlacement";
-import { facingToward, normalizeDegrees, snapFacing } from "../../generators/freeform/facing";
-import type { InteractionState } from "../../state/editorSession";
-import type { CityDocument, Point } from "../../types/document";
+} from "@/city-editor/generators/freeform/commitPlacement";
+import { facingToward, normalizeDegrees, snapFacing } from "@/city-editor/generators/freeform/facing";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 export function placementFailureText(reason: PlacementFailure | undefined): string {
   switch (reason) {

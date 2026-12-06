@@ -8,8 +8,9 @@
  * Mirrors `curryingTallow.ts`: bought from the market as far as stock and remaining workshop budget
  * allow, and never blocks or halts the primary craft when unavailable.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getGoods } from "../economyContext";
+
+import { getGoods } from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 

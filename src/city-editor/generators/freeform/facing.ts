@@ -1,4 +1,4 @@
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Compass bearing from `origin` toward `target`. 0 is north, clockwise. */
 export function facingToward(origin: Point, target: Point): number {

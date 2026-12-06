@@ -1,5 +1,5 @@
-import type { AppServices } from "../../context/appServices";
-import type { Emblem } from "../../types/emblem";
+import type { AppServices } from "@/context/appServices";
+import type { Emblem } from "@/types/emblem";
 
 // Bridges emblem-renderer.ts's async coa rasterization (network fetch of charge SVGs) into the
 // otherwise-synchronous deck.gl data adapter pipeline. buildEmblemIcons() reads from this cache

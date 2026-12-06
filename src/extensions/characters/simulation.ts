@@ -1,10 +1,10 @@
-import { prepareMasterReference } from "../../simulation/masterReference";
+import { prepareMasterReference } from "@/simulation/masterReference";
 import {
   SETTLEMENTS_REBUILT_EVENT,
   type SettlementIdMap,
   type SettlementsRebuiltDetail
-} from "../../simulation/settlementRebuild";
-import { simulationView } from "../../simulation/viewPort";
+} from "@/simulation/settlementRebuild";
+import { simulationView } from "@/simulation/viewPort";
 import { canRemoveCharacterFinance } from "./financialLifecycle";
 import { isReferenceEvaluation } from "./reference/evaluation";
 import { registerRosterCommands } from "./roster/commands";
@@ -12,7 +12,7 @@ import { registerRosterLifecycle, registerRosterWatches } from "./roster/lifecyc
 import { rebuildPeople } from "./roster/settlementRebuild";
 import "./types"; // activate module augmentation for PackedGraph.characters
 
-import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
+import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
 import { clearCharacters } from "./advanceAge";
 import { applyPrepTemplateLoadout, PREP_TEMPLATES, type PrepTemplateId } from "./adventurerTemplates";
 import {
@@ -37,6 +37,7 @@ import {
   registerSpecializationSimulation
 } from "./specializationRuntime";
 import { evaluateExpertise } from "./specializations";
+import { playerCharacterStore } from "./state/playerCharacterStore";
 
 /**
  * Characters simulation entry (docs/plan/simulation-core-separation.md §7, S5): commands, the
@@ -132,6 +133,10 @@ function isApplyPrepTemplateRequest(value: unknown): value is { characterId: num
 
 function register(api: SimulationExtensionAPI): () => void {
   initCharactersContext(api);
+  // The player focus and its pending travel name the previous world's characters; a fresh page starts without them.
+  const unregisterWorldTeardown = api.onWorldTeardown("characters.playerFocus", () =>
+    playerCharacterStore.getState().clear()
+  );
   const unregisterSpecializations = registerSpecializationCommands(api, () =>
     api.events.dispatchEvent(new CustomEvent(CHARACTERS_SPECIALIZATIONS_CHANGED_EVENT))
   );
@@ -348,6 +353,7 @@ function register(api: SimulationExtensionAPI): () => void {
     unregisterSpecializations();
     unregisterClearCommand();
     unregisterLoadoutCommands();
+    unregisterWorldTeardown();
     clearCharactersContext();
   };
 }

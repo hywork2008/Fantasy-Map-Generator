@@ -1,4 +1,4 @@
-import type { SupportedLanguage } from "../../i18n";
+import type { SupportedLanguage } from "@/i18n";
 import type { GenerationDebugPreview } from "./contracts/generationDebug";
 import type { GenerationSample } from "./contracts/generationDiagnostics";
 import type { CityDocument } from "./document";
@@ -16,7 +16,7 @@ export interface GenerationRequest {
 export interface GenerationTimings {
   structureMs: number;
   resultTransferMs: number;
-  breakdown?: import("../../utils/processingProfiler").ProcessingTiming[];
+  breakdown?: import("@/utils/processingProfiler").ProcessingTiming[];
 }
 export type GenerationReply =
   | { type: "progress"; sample: GenerationSample }
@@ -27,7 +27,7 @@ export type GenerationReply =
       timing?: {
         structureMs: number;
         postedAt: number;
-        breakdown?: import("../../utils/processingProfiler").ProcessingTiming[];
+        breakdown?: import("@/utils/processingProfiler").ProcessingTiming[];
       };
     }
   | { type: "error"; message: string };

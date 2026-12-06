@@ -1,5 +1,5 @@
-import type { FocusScope } from "../../context/viewContext";
-import type { PackedGraph } from "../../types/PackedGraph";
+import type { FocusScope } from "@/context/viewContext";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 /** True when no scope is active, or the packed-graph cell belongs to the focused state/province. */
 export function isCellInScope(focusScope: FocusScope | null, cellId: number): boolean {

@@ -1,13 +1,13 @@
 import { select } from "d3";
 import { describe, expect, it } from "vitest";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { createLandCalibrationWorldFixture } from "../generators/fixtures/landConnectionCalibrationWorld";
-import { LAND_CONNECTION_CALIBRATION_PROFILES } from "../generators/landConnectionCalibrationProfiles";
-import { RoutesRenderer } from "../renderers/draw-routes";
-import { buildRegisteredLandRouteScene } from "../renderers/registeredLandRouteScene";
-import { buildRoutePaths } from "../renderers/webgl/adapters/deckDataAdapters";
-import { useOptionsState } from "../store/optionsState";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { createLandCalibrationWorldFixture } from "@/generators/fixtures/landConnectionCalibrationWorld";
+import { LAND_CONNECTION_CALIBRATION_PROFILES } from "@/generators/landConnectionCalibrationProfiles";
+import { RoutesRenderer } from "@/renderers/draw-routes";
+import { buildRegisteredLandRouteScene } from "@/renderers/registeredLandRouteScene";
+import { buildRoutePaths } from "@/renderers/webgl/adapters/deckDataAdapters";
+import { setTestSettings } from "@/test-support/settings";
 import {
   generateWorldLandConnections,
   getWorldLandConnectionCurrent,
@@ -106,7 +106,7 @@ describe("ordinary world physical-route runtime", () => {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "g");
     svg.innerHTML = '<g id="roads"></g><g id="trails"></g><g id="searoutes"></g>';
     const view = { routes: select(svg), focusScope: null } as unknown as ViewContext;
-    useOptionsState.getState().setOptions({ distanceUnit: "km" });
+    setTestSettings({ distanceUnit: "km" });
     RoutesRenderer.render(f.world, view, {} as AppServices);
     expect(svg.querySelectorAll("[data-facility-id]").length).toBe(built.scene.bridges.length);
     expect(svg.querySelector("[data-facility-id]")?.getAttribute("d")).toBe(built.scene.bridges[0].svgPath);

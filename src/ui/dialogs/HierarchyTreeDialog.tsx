@@ -2,11 +2,11 @@ import * as d3 from "d3";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { initHierarchyTree, updateTree } from "../../controllers/hierarchy-tree";
-import { tip } from "../../services/tooltipService";
-import { useDialogState } from "../../store/dialogState";
-import { useHierarchyTreeState } from "../../store/hierarchyTreeState";
-import { FillBox } from "../components/FillBox";
+import { initHierarchyTree, updateTree } from "@/controllers/hierarchy-tree";
+import { tip } from "@/services/tooltipService";
+import { useDialogState } from "@/store/dialogState";
+import { useHierarchyTreeState } from "@/store/hierarchyTreeState";
+import { FillBox } from "@/ui/components/FillBox";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

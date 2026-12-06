@@ -1,6 +1,6 @@
-import { historicalPeriodIndex } from "../../types/historicalPeriod";
-import type { RuralFieldSettings, RuralFieldSystem } from "../types/contracts/ruralFields";
-import type { HistoricalPeriod } from "../types/document";
+import type { RuralFieldSettings, RuralFieldSystem } from "@/city-editor/types/contracts/ruralFields";
+import type { HistoricalPeriod } from "@/city-editor/types/document";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 
 export function ruralFieldSystem(
   period?: HistoricalPeriod,

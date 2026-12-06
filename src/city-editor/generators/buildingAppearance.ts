@@ -3,10 +3,10 @@ import {
   normalizeBuildingAppearanceContext,
   regionalRoofMaterial,
   resolveBuildingAppearance
-} from "../../buildings/appearance/resolver";
-import { BUILDING_APPEARANCE_VERSION } from "../../buildings/appearance/types";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument } from "../types/document";
+} from "@/buildings/appearance/resolver";
+import { BUILDING_APPEARANCE_VERSION } from "@/buildings/appearance/types";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument } from "@/city-editor/types/document";
 import { limitBuildingRoofColors } from "./buildingAppearanceBuckets";
 import { stableBuildingAppearanceId } from "./buildingAppearanceId";
 import { inheritBuildingHeightLimits } from "./buildingHeightLimits";

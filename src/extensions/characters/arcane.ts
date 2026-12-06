@@ -18,11 +18,11 @@ import {
   stateSpentHighArcaneThisYear,
   warWorkingCasualties,
   workingAllowedOnPath
-} from "../../data/arcaneWorking";
-import type { Culture, Race, RaceSupernatural, State } from "../../types/models";
-import { optionsStore } from "../hostCore";
-import { getRaceById, HUMAN_SUPERNATURAL, isFantasyCulturesSet, supernaturalForRaceKey } from "../hostRaces";
-import { gauss, P, rand } from "../hostUtils";
+} from "@/data/arcaneWorking";
+import { getRaceById, HUMAN_SUPERNATURAL, isFantasyCulturesSet, supernaturalForRaceKey } from "@/extensions/hostRaces";
+import { gauss, P, rand } from "@/extensions/hostUtils";
+import type { Culture, Race, RaceSupernatural, State } from "@/types/models";
+import { getMapCulturesSet } from "./charactersContext";
 import type { Character, InfernalAtavismFlavor } from "./characterTypes";
 import { raceCatalogEntry } from "./data/raceCatalog";
 import { isLichRaceKey } from "./lichPolicy";
@@ -49,7 +49,7 @@ export function maybeHumanInfernalAtavism(
   return chanceRoll(profile.blueBloodChance) ? "blueBlood" : "pactHouse";
 }
 
-export type { ArcaneBandId, ArcaneWorkingKind } from "../../data/arcaneWorking";
+export type { ArcaneBandId, ArcaneWorkingKind } from "@/data/arcaneWorking";
 export {
   ARCANE_BATTLE_CASUALTY_CAP,
   ARCANE_CALAMITY_MIN,
@@ -66,11 +66,11 @@ export {
   remainingCalamityWorkings,
   warWorkingCasualties,
   warWorkingRecoveryYears
-} from "../../data/arcaneWorking";
+} from "@/data/arcaneWorking";
 
 export function isFantasySupernaturalEnabled(): boolean {
   try {
-    return isFantasyCulturesSet(optionsStore.getState().culturesSet);
+    return isFantasyCulturesSet(getMapCulturesSet());
   } catch {
     return false;
   }

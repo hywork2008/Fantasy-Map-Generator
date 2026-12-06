@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
 import { HouseDetailKit } from "./houseDetailKit";
 import { addMasonryArchPassage } from "./masonryArchPassage";
 import { ModelKit } from "./modelKit";

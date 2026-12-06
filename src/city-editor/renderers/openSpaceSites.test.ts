@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { TREE_SPECIES } from "../../buildings/landscape/trees";
-import { BURIAL_CULTURE_PRESETS } from "../../data/burialCultures";
-import { layoutCemetery } from "../generators/cemeteryLayout";
-import { cemeteryPlots } from "../generators/cemeteryPlots";
-import type { CemeteryPlan, CityDocument, Point } from "../types/document";
+import { TREE_SPECIES } from "@/buildings/landscape/trees";
+import { layoutCemetery } from "@/city-editor/generators/cemeteryLayout";
+import { cemeteryPlots } from "@/city-editor/generators/cemeteryPlots";
+import type { CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
+import { BURIAL_CULTURE_PRESETS } from "@/data/burialCultures";
 import { renderCultureCemetery } from "./cultureCemeterySvg";
 import { collectOpenSpacePlan } from "./openSpaceSites";
 

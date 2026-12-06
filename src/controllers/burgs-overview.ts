@@ -1,28 +1,29 @@
 import { pointer } from "d3";
-
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-
-import { drawBurgIcon, drawBurgLabel, drawRoute } from "../renderers";
-import { patchBurg } from "../runtime/worldRuntime";
-import { getHeight } from "../services/cellInfoService";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { useBurgsOverviewState } from "../store/burgsOverviewState";
-import { burgsRenamingDialogStore } from "../store/burgsRenamingDialogState";
-import { useExtensionState } from "../store/extensionState";
-import type { Burg } from "../types/models";
-import type { BurgsBubbleChartConfig } from "../ui/dialogs/BurgsBubbleChartDialog";
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { convertTemperature, findCell, getLatitude, getLongitude, rn } from "../utils";
-import { type BurgFeature, burgFeatures } from "../utils/burgFeatures";
-import { getBurgPorts } from "../utils/burgPorts";
-import { EditorBus } from "../utils/editorBus";
-import { confirmationDialog, downloadFile, getFileName } from "../utils/editorHelpers";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementById } from "../utils/nodeUtils";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { drawBurgIcon, drawBurgLabel, drawRoute } from "@/renderers";
+import { patchBurg } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { getHeight } from "@/services/heightFormat";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { burgsRenamingDialogStore } from "@/store/burgsRenamingDialogState";
+import { useExtensionState } from "@/store/extensionState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { Burg } from "@/types/models";
+import type { BurgsBubbleChartConfig } from "@/ui/dialogs/BurgsBubbleChartDialog";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { convertTemperature, getLatitude, getLongitude, rn } from "@/utils";
+import { type BurgFeature, burgFeatures } from "@/utils/burgFeatures";
+import { getBurgPorts } from "@/utils/burgPorts";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById } from "@/utils/nodeUtils";
 import { getTemperatureLikeness } from "./burg-editor";
 import { interactionManager } from "./interactionManager";
 import { toggleBurgIcons, toggleLabels } from "./layers";
@@ -224,7 +225,7 @@ export function regenerateBurgNames(refresh: () => void): void {
  * because the Emblem column embeds a JSON blob that may itself contain commas.
  */
 export function downloadBurgsData(delimiter: string = "\t"): void {
-  const heightUnitVal = localStorage.getItem("heightUnit") ?? "m";
+  const heightUnitVal = mapSetting("heightUnit");
   const overviewColumns = useExtensionState.getState().burgOverviewColumns;
 
   // Fields (names, JSON blobs, etc.) may incidentally contain the chosen delimiter; neutralize it.

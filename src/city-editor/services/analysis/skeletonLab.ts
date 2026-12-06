@@ -1,17 +1,20 @@
 // Skeleton-first lab support: run K1–K5 for one request and draw the result for inspection.
 
-import { prepareRun } from "../../generators/generation/prepareRun";
-import { buildConformingMesh, type ConformingMeshResult } from "../../generators/generation/skeleton/conformingMesh";
-import type { SkeletonInputs } from "../../generators/generation/skeleton/contracts";
-import { buildSkeletonInputs } from "../../generators/generation/skeleton/inputs";
-import { planSkeleton, type SkeletonPlanResult } from "../../generators/generation/skeleton/pipeline";
-import { polygonArea } from "../../generators/geom";
-import { buildGrid } from "../../generators/grid";
-import { facePoints } from "../../generators/mesh";
-import { makeRng } from "../../generators/prng";
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import type { Point } from "../../types/geometry";
+import { prepareRun } from "@/city-editor/generators/generation/prepareRun";
+import {
+  buildConformingMesh,
+  type ConformingMeshResult
+} from "@/city-editor/generators/generation/skeleton/conformingMesh";
+import type { SkeletonInputs } from "@/city-editor/generators/generation/skeleton/contracts";
+import { buildSkeletonInputs } from "@/city-editor/generators/generation/skeleton/inputs";
+import { planSkeleton, type SkeletonPlanResult } from "@/city-editor/generators/generation/skeleton/pipeline";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { buildGrid } from "@/city-editor/generators/grid";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/geometry";
 
 export interface SkeletonLabRun {
   inputs: SkeletonInputs;

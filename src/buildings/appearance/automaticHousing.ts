@@ -1,4 +1,4 @@
-import { growthRandom } from "../../utils/urbanMorphology";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { buildingAppearanceProfile } from "./resolver";
 import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceContext, type BuildingAppearanceProfile } from "./types";
 

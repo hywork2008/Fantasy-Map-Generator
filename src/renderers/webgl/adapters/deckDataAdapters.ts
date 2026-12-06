@@ -10,18 +10,29 @@ import {
   color as parseColor,
   polygonHull
 } from "d3";
-import type { AppServices } from "../../../context/appServices";
-import type { FocusScope } from "../../../context/viewContext";
-import type { WorldContext } from "../../../context/worldContext";
-import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "../../../data/coastalHabitatCatalog";
-import { HeightThreshold, OceanCurrentConstants } from "../../../data/constants";
-import { ensureCellWindClimate } from "../../../generators/cellWindClimate";
-import { LavaFlows } from "../../../generators/lavaFlows";
-import { createPrecipitationDisplayReader } from "../../../generators/precipitationDisplay";
-import { Rivers } from "../../../generators/river-generator";
-import { Routes } from "../../../generators/routes-generator";
-import { cutRiverAtCoast } from "../../../services/riverCoastCut";
-import { useOptionsState } from "../../../store/optionsState";
+import type { AppServices } from "@/context/appServices";
+import type { FocusScope } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
+import { HeightThreshold, OceanCurrentConstants } from "@/data/constants";
+import { ensureCellWindClimate } from "@/generators/cellWindClimate";
+import { LavaFlows } from "@/generators/lavaFlows";
+import { createPrecipitationDisplayReader } from "@/generators/precipitationDisplay";
+import { Rivers } from "@/generators/river-generator";
+import { Routes } from "@/generators/routes-generator";
+import { isCellInScope, isGridCellInScope } from "@/renderers/core/focusScope";
+import { dangerValueToMagmaT } from "@/renderers/dangerColorScale";
+import { buildPopulationColorMetrics, heatBucketToColorT } from "@/renderers/populationColorScale";
+import { getCachedBurgIconRaster } from "@/renderers/webgl/burgIconRasterCache";
+import { getCachedEmblemIconUrl } from "@/renderers/webgl/emblemIconCache";
+import { hasExternalIconFailed } from "@/renderers/webgl/externalIconFailureCache";
+import {
+  isFlatLandTopology,
+  type LandGeometryProjection,
+  materializeLandPolygon
+} from "@/renderers/webgl/flatLandTopology";
+import { cutRiverAtCoast } from "@/services/riverCoastCut";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
 import type {
   Burg,
   BurgGroup,
@@ -33,22 +44,16 @@ import type {
   Province,
   Route,
   State
-} from "../../../types/models";
-import type { PackedGraphCells, PackedGraphVertices } from "../../../types/PackedGraph";
-import type { WebglPickKind } from "../../../types/webglPicking";
-import { getPortAnchorPosition, isWater, lerp, minmax } from "../../../utils";
-import { drawnFeatureShape, sampleCatmullRomPolyline, sampleCoastlineShape } from "../../../utils/coastlineFractal";
-import { getColor, getColorScheme } from "../../../utils/colorUtils";
-import { type RelationKey, relations } from "../../../utils/diplomacyRelations";
-import { isSeaLane } from "../../../utils/routeVessel";
-import { getBeaufortForce } from "../../../utils/windClimate";
-import { isCellInScope, isGridCellInScope } from "../../core/focusScope";
-import { dangerValueToMagmaT } from "../../dangerColorScale";
-import { buildPopulationColorMetrics, heatBucketToColorT } from "../../populationColorScale";
-import { getCachedBurgIconRaster } from "../burgIconRasterCache";
-import { getCachedEmblemIconUrl } from "../emblemIconCache";
-import { hasExternalIconFailed } from "../externalIconFailureCache";
-import { isFlatLandTopology, type LandGeometryProjection, materializeLandPolygon } from "../flatLandTopology";
+} from "@/types/models";
+import type { PackedGraphCells, PackedGraphVertices } from "@/types/PackedGraph";
+import type { WebglPickKind } from "@/types/webglPicking";
+import { getPortAnchorPosition, isWater, lerp, minmax } from "@/utils";
+import { drawnFeatureShape, sampleCatmullRomPolyline, sampleCoastlineShape } from "@/utils/coastlineFractal";
+import { getColor, getColorScheme } from "@/utils/colorUtils";
+import { type RelationKey, relations } from "@/utils/diplomacyRelations";
+import { mapDensityCells } from "@/utils/mapScope";
+import { isSeaLane } from "@/utils/routeVessel";
+import { getBeaufortForce } from "@/utils/windClimate";
 import type { DeckLandCellGeometry, DeckPosition } from "./deckGeometryTypes";
 
 export type { DeckLandCellGeometry, DeckPosition } from "./deckGeometryTypes";
@@ -800,11 +805,10 @@ export function buildOceanCurrentIntensityPolygons(
 export function buildPrecipitationSymbols(
   worldContext: Readonly<WorldContext>,
   focusScope: FocusScope | null,
-  fillColor: Color,
-  pointsOption: number
+  fillColor: Color
 ): DeckPrecipitationSymbol[] {
   const { cells, points } = worldContext.grid;
-  const cellsNumberModifier = ((pointsOption === 4 ? 10000 : pointsOption * 2500) / 10000) ** 0.25;
+  const cellsNumberModifier = (mapDensityCells(worldContext.grid) / 10000) ** 0.25;
   const symbols: DeckPrecipitationSymbol[] = [];
   const readPrecipitation = createPrecipitationDisplayReader(worldContext);
 
@@ -1042,7 +1046,7 @@ export function buildPopulationPolygons(
   const { cells, burgs } = pack;
   if (!cells?.i) return [];
 
-  const colorScale = useOptionsState.getState().populationColorScale;
+  const colorScale = appPreferencesStore.getState().populationColorScale;
   const { totalPop, getBucket } = buildPopulationColorMetrics({
     cellIds: cells.i,
     pop: cells.pop,

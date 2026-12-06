@@ -1,6 +1,6 @@
-import type { ApproachCorridorSettings } from "../../generators/approachCorridorSearch";
-import type { RiverPoint } from "../../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../../services/riverPhysicalGeometry";
+import type { ApproachCorridorSettings } from "@/generators/approachCorridorSearch";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
 import type { Id } from "./primitives";
 
 export interface FixedApproachInput {

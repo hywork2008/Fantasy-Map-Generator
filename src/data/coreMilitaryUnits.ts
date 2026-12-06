@@ -1,4 +1,4 @@
-import type { MilitaryUnit } from "../types/models";
+import type { MilitaryUnit } from "@/types/models";
 
 export function ensureCoreMilitaryUnits(military: MilitaryUnit[] | undefined): MilitaryUnit[] {
   const list = military ?? [];

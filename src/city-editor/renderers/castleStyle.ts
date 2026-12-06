@@ -1,8 +1,8 @@
-import { featureGroupVertices } from "../generators/features";
-import { boundaryEdges, boundaryRings, castleWallIds } from "../generators/fortifications";
-import { nearestOnPolyline } from "../generators/geom";
-import { faceVertices } from "../generators/mesh";
-import type { CityDocument, CityGate, Id, Point } from "../types/document";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { boundaryEdges, boundaryRings, castleWallIds } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { faceVertices } from "@/city-editor/generators/mesh";
+import type { CityDocument, CityGate, Id, Point } from "@/city-editor/types/document";
 import { resolveCastleStyle } from "./castlePatterns";
 export function isNewStyleCastleWall(document: CityDocument, wallGroupId: string): boolean {
   if (!castleWallIds(document).has(wallGroupId)) return false;

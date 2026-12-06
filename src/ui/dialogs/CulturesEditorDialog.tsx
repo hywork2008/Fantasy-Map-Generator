@@ -1,17 +1,17 @@
 import type React from "react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { culturesEditorActions } from "../../controllers/cultures-editor";
-import { COA } from "../../generators/emblem/generator";
-import { useCulturesEditorState } from "../../store/culturesEditorState";
-import { CULTURE_TYPES, FUNERAL_RITES } from "../../types/models";
-import { capitalize, rn, si } from "../../utils";
-import { DEFAULT_LOT_OCCUPANCY } from "../../utils/cultureLotOccupancy";
-import { getAreaUnit } from "../../utils/domUtils";
-import { FillBox } from "../components/FillBox";
-import { IconButton } from "../components/IconButton";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { culturesEditorActions } from "@/controllers/cultures-editor";
+import { COA } from "@/generators/emblem/generator";
+import { useCulturesEditorState } from "@/store/culturesEditorState";
+import { CULTURE_TYPES, FUNERAL_RITES } from "@/types/models";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { getAreaUnit } from "@/ui/helpers/domUtils";
+import { capitalize, rn, si } from "@/utils";
+import { DEFAULT_LOT_OCCUPANCY } from "@/utils/cultureLotOccupancy";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

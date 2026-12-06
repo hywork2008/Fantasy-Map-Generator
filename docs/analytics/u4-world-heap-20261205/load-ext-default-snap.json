@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-12-05T08:04:13.243Z",
+  "gitHead": "946d534a92924ebbded9419ad2948ddf51e15b0a",
+  "gitDirty": false,
+  "browser": "chromium 159.0.8154.6",
+  "server": "preview",
+  "mode": "load",
+  "seed": "100000001",
+  "repeat": 3,
+  "extensions": [
+    "economy",
+    "characters",
+    "nobility",
+    "shipbuilding"
+  ],
+  "localStorage": {
+    "culturesSet": "european",
+    "initialSettlementPattern": "standard"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "settleMs": 3000,
+  "pageErrors": [],
+  "rows": [
+    {
+      "run": 0,
+      "status": "generated",
+      "usedHeapMB": 370.5281105041504,
+      "totalHeapMB": 377.78125,
+      "embedderHeapMB": 26.236968994140625,
+      "backingStorageMB": 32.191293716430664,
+      "domNodes": 40482,
+      "documents": 2,
+      "jsEventListeners": 2970,
+      "layoutObjects": 8530,
+      "elements": 12287,
+      "svgElements": 5453,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard"
+    },
+    {
+      "run": 1,
+      "status": "loaded",
+      "usedHeapMB": 448.92757415771484,
+      "totalHeapMB": 455.328125,
+      "embedderHeapMB": 26.875648498535156,
+      "backingStorageMB": 39.39722156524658,
+      "domNodes": 40490,
+      "documents": 2,
+      "jsEventListeners": 2995,
+      "layoutObjects": 8533,
+      "elements": 12289,
+      "svgElements": 5453,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 22062.7325
+    },
+    {
+      "run": 2,
+      "status": "loaded",
+      "usedHeapMB": 455.9223823547363,
+      "totalHeapMB": 459.859375,
+      "embedderHeapMB": 26.89362335205078,
+      "backingStorageMB": 39.397263526916504,
+      "domNodes": 40490,
+      "documents": 2,
+      "jsEventListeners": 2995,
+      "layoutObjects": 8533,
+      "elements": 12289,
+      "svgElements": 5453,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 15423.071999999986
+    },
+    {
+      "run": 3,
+      "status": "loaded",
+      "usedHeapMB": 455.73787689208984,
+      "totalHeapMB": 459.609375,
+      "embedderHeapMB": 26.896865844726562,
+      "backingStorageMB": 39.397223472595215,
+      "domNodes": 40490,
+      "documents": 2,
+      "jsEventListeners": 2984,
+      "layoutObjects": 8533,
+      "elements": 12289,
+      "svgElements": 5453,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 14226.939209000004
+    }
+  ],
+  "summary": {
+    "usedHeapMB": {
+      "run0": 370.5281105041504,
+      "run1": 448.92757415771484,
+      "last": 455.73787689208984,
+      "growthRun1ToLast": 6.810302734375,
+      "slopePerRun": 3.4051513671875
+    },
+    "backingStorageMB": {
+      "run0": 32.191293716430664,
+      "run1": 39.39722156524658,
+      "last": 39.397223472595215,
+      "growthRun1ToLast": 0.0000019073486328125,
+      "slopePerRun": 9.5367431640625e-7
+    },
+    "embedderHeapMB": {
+      "run0": 26.236968994140625,
+      "run1": 26.875648498535156,
+      "last": 26.896865844726562,
+      "growthRun1ToLast": 0.02121734619140625,
+      "slopePerRun": 0.010608673095703125
+    },
+    "domNodes": {
+      "run0": 40482,
+      "run1": 40490,
+      "last": 40490,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    },
+    "jsEventListeners": {
+      "run0": 2970,
+      "run1": 2995,
+      "last": 2984,
+      "growthRun1ToLast": -11,
+      "slopePerRun": -5.5
+    },
+    "elements": {
+      "run0": 12287,
+      "run1": 12289,
+      "last": 12289,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    },
+    "layoutObjects": {
+      "run0": 8530,
+      "run1": 8533,
+      "last": 8533,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    }
+  },
+  "snapshotDiff": {
+    "run0VsRun1": [
+      {
+        "name": "(array)",
+        "countDelta": 897695,
+        "sizeDeltaMB": 38.27790069580078,
+        "countAfter": 3266672
+      },
+      {
+        "name": "Array",
+        "countDelta": 802154,
+        "sizeDeltaMB": 12.239898681640625,
+        "countAfter": 3173712
+      },
+      {
+        "name": "(number)",
+        "countDelta": 980605,
+        "sizeDeltaMB": 11.202072143554688,
+        "countAfter": 10638513
+      },
+      {
+        "name": "system / JSArrayBufferData",
+        "countDelta": 3545,
+        "sizeDeltaMB": 7.199067115783691,
+        "countAfter": 3753
+      },
+      {
+        "name": "Object",
+        "countDelta": 243008,
+        "sizeDeltaMB": 6.404571533203125,
+        "countAfter": 3676951
+      },
+      {
+        "name": "(string)",
+        "countDelta": 1103386,
+        "sizeDeltaMB": 4.223823547363281,
+        "countAfter": 11177059
+      },
+      {
+        "name": "(code)",
+        "countDelta": 23952,
+        "sizeDeltaMB": 3.935619354248047,
+        "countAfter": 252939
+      },
+      {
+        "name": "Map",
+        "countDelta": 83880,
+        "sizeDeltaMB": 1.2799072265625,
+        "countAfter": 84311
+      },
+      {
+        "name": "system / PropertyArray",
+        "countDelta": 22972,
+        "sizeDeltaMB": 1.202728271484375,
+        "countAfter": 182496
+      },
+      {
+        "name": "ArrayBuffer",
+        "countDelta": 17617,
+        "sizeDeltaMB": 0.8736457824707031,
+        "countAfter": 17896
+      },
+      {
+        "name": "Float32Array",
+        "countDelta": 14096,
+        "sizeDeltaMB": 0.80657958984375,
+        "countAfter": 14231
+      },
+      {
+        "name": "(closure)",
+        "countDelta": 8663,
+        "sizeDeltaMB": 0.23283004760742188,
+        "countAfter": 79524
+      },
+      {
+        "name": "Float64Array",
+        "countDelta": 3519,
+        "sizeDeltaMB": 0.20135879516601562,
+        "countAfter": 3545
+      },
+      {
+        "name": "system / FunctionTemplateInfo",
+        "countDelta": 1912,
+        "sizeDeltaMB": 0.11669921875,
+        "countAfter": 6404
+      },
+      {
+        "name": "system / WeakArrayList",
+        "countDelta": 682,
+        "sizeDeltaMB": 0.09625625610351562,
+        "countAfter": 2576
+      },
+      {
+        "name": "system / AccessorPair",
+        "countDelta": 4895,
+        "sizeDeltaMB": 0.056018829345703125,
+        "countAfter": 14448
+      },
+      {
+        "name": "system / Context / scope @11259923",
+        "countDelta": 2540,
+        "sizeDeltaMB": 0.0484466552734375,
+        "countAfter": 5080
+      },
+      {
+        "name": "system / ArrayList",
+        "countDelta": 113,
+        "sizeDeltaMB": 0.03143310546875,
+        "countAfter": 354
+      },
+      {
+        "name": "system / ExternalStringData",
+        "countDelta": 693,
+        "sizeDeltaMB": 0.013483047485351562,
+        "countAfter": 6873
+      },
+      {
+        "name": "v8::internal::ExternalStringResourceWrapper",
+        "countDelta": 840,
+        "sizeDeltaMB": 0.0128173828125,
+        "countAfter": 6964
+      },
+      {
+        "name": "system / Context / scope @11368941",
+        "countDelta": 657,
+        "sizeDeltaMB": 0.012531280517578125,
+        "countAfter": 1336
+      },
+      {
+        "name": "system / Context / scope @11261897",
+        "countDelta": 635,
+        "sizeDeltaMB": 0.012111663818359375,
+        "countAfter": 1270
+      },
+      {
+        "name": "system / WeakHomomorphicFixedArray",
+        "countDelta": 303,
+        "sizeDeltaMB": 0.01155853271484375,
+        "countAfter": 419
+      },
+      {
+        "name": "system / Context / scope @12356157",
+        "countDelta": 350,
+        "sizeDeltaMB": 0.00667572021484375,
+        "countAfter": 700
+      },
+      {
+        "name": "system / ObjectTemplateInfo",
+        "countDelta": 186,
+        "sizeDeltaMB": 0.00496673583984375,
+        "countAfter": 468
+      },
+      {
+        "name": "system / ProtectedFixedArray",
+        "countDelta": 332,
+        "sizeDeltaMB": 0.00489044189453125,
+        "countAfter": 969
+      },
+      {
+        "name": "blink::HeapHashTableBacking<blink::HashTable<const blink::WrapperTypeInfo *, blink::KeyValuePair<const blink::WrapperTypeInfo *, v8::TracedReference<v8::Object>>, blink::KeyValuePairExtractor, blink::HashMapValueTraits<blink::HashTraits<const blink::WrapperTypeInfo *>, blink::HashTraits<v8::TracedReference<v8::Object>>>, blink::HashTraits<const blink::WrapperTypeInfo *>, blink::HeapAllocator>>",
+        "countDelta": 1,
+        "sizeDeltaMB": 0.00391387939453125,
+        "countAfter": 2
+      },
+      {
+        "name": "blink::HeapHashTableBacking<blink::HashTable<const blink::WrapperTypeInfo *, blink::KeyValuePair<const blink::WrapperTypeInfo *, v8::TracedReference<v8::Function>>, blink::KeyValuePairExtractor, blink::HashMapValueTraits<blink::HashTraits<const blink::WrapperTypeInfo *>, blink::HashTraits<v8::TracedReference<v8::Function>>>, blink::HashTraits<const blink::WrapperTypeInfo *>, blink::HeapAllocator>>",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.0037841796875,
+        "countAfter": 2
+      },
+      {
+        "name": "PerformanceLongAnimationFrameTiming",
+        "countDelta": 22,
+        "sizeDeltaMB": 0.003692626953125,
+        "countAfter": 41
+      },
+      {
+        "name": "system / FunctionTemplateRareData",
+        "countDelta": 94,
+        "sizeDeltaMB": 0.0035858154296875,
+        "countAfter": 339
+      },
+      {
+        "name": "Mi",
+        "countDelta": 32,
+        "sizeDeltaMB": 0.003173828125,
+        "countAfter": 15861
+      },
+      {
+        "name": "system / SharedFunctionInfoWrapper",
+        "countDelta": 332,
+        "sizeDeltaMB": 0.002532958984375,
+        "countAfter": 968
+      },
+      {
+        "name": "blink::ScriptTimingInfo",
+        "countDelta": 19,
+        "sizeDeltaMB": 0.00246429443359375,
+        "countAfter": 38
+      },
+      {
+        "name": "PerformanceScriptTiming",
+        "countDelta": 19,
+        "sizeDeltaMB": 0.00217437744140625,
+        "countAfter": 38
+      },
+      {
+        "name": "TaskAttributionTiming",
+        "countDelta": 17,
+        "sizeDeltaMB": 0.00194549560546875,
+        "countAfter": 28
+      },
+      {
+        "name": "system / Context / scope @11367929",
+        "countDelta": 99,
+        "sizeDeltaMB": 0.001888275146484375,
+        "countAfter": 297
+      },
+      {
+        "name": "PerformanceLongTaskTiming",
+        "countDelta": 17,
+        "sizeDeltaMB": 0.00168609619140625,
+        "countAfter": 28
+      },
+      {
+        "name": "system / Context / scope @81218949",
+        "countDelta": 1,
+        "sizeDeltaMB": 0.001392364501953125,
+        "countAfter": 1
+      },
+      {
+        "name": "system / UninitializedHeapNumber",
+        "countDelta": 115,
+        "sizeDeltaMB": 0.001316070556640625,
+        "countAfter": 484
+      },
+      {
+        "name": "blink::HeapHashTableBacking<blink::HashTable<cppgc::internal::BasicMember<blink::SVGElement, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>, cppgc::internal::BasicMember<blink::SVGElement, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>, blink::IdentityExtractor, blink::HashTraits<cppgc::internal::BasicMember<blink::SVGElement, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>, blink::HashTraits<cppgc::internal::BasicMember<blink::SVGElement, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>, blink::HeapAllocator>>",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.00103759765625,
+        "countAfter": 2728
+      }
+    ],
+    "run1VsLast": [
+      {
+        "name": "(string)",
+        "countDelta": 118599,
+        "sizeDeltaMB": 2.3448104858398438,
+        "countAfter": 11295658
+      },
+      {
+        "name": "(array)",
+        "countDelta": 10807,
+        "sizeDeltaMB": 1.5460586547851562,
+        "countAfter": 3277479
+      },
+      {
+        "name": "Object",
+        "countDelta": 34547,
+        "sizeDeltaMB": 0.9129447937011719,
+        "countAfter": 3711498
+      },
+      {
+        "name": "(code)",
+        "countDelta": 3146,
+        "sizeDeltaMB": 0.7703895568847656,
+        "countAfter": 256085
+      },
+      {
+        "name": "system / PropertyArray",
+        "countDelta": 21169,
+        "sizeDeltaMB": 0.7152099609375,
+        "countAfter": 203665
+      },
+      {
+        "name": "Array",
+        "countDelta": 12767,
+        "sizeDeltaMB": 0.1948089599609375,
+        "countAfter": 3186479
+      },
+      {
+        "name": "(number)",
+        "countDelta": 6303,
+        "sizeDeltaMB": 0.07236099243164062,
+        "countAfter": 10644816
+      },
+      {
+        "name": "system / WeakArrayList",
+        "countDelta": 201,
+        "sizeDeltaMB": 0.0475616455078125,
+        "countAfter": 2777
+      },
+      {
+        "name": "HTMLOptionElement",
+        "countDelta": 1817,
+        "sizeDeltaMB": 0.0277252197265625,
+        "countAfter": 1819
+      },
+      {
+        "name": "(closure)",
+        "countDelta": 965,
+        "sizeDeltaMB": 0.025768280029296875,
+        "countAfter": 80489
+      },
+      {
+        "name": "HTMLDivElement",
+        "countDelta": 1184,
+        "sizeDeltaMB": 0.01806640625,
+        "countAfter": 1193
+      },
+      {
+        "name": "SVGRectElement",
+        "countDelta": 951,
+        "sizeDeltaMB": 0.0145111083984375,
+        "countAfter": 2013
+      },
+      {
+        "name": "HTMLTableCellElement",
+        "countDelta": 951,
+        "sizeDeltaMB": 0.0145111083984375,
+        "countAfter": 953
+      },
+      {
+        "name": "HTMLButtonElement",
+        "countDelta": 939,
+        "sizeDeltaMB": 0.0143280029296875,
+        "countAfter": 941
+      },
+      {
+        "name": "SVGPathElement",
+        "countDelta": 869,
+        "sizeDeltaMB": 0.0132598876953125,
+        "countAfter": 3757
+      },
+      {
+        "name": "SVGUseElement",
+        "countDelta": 799,
+        "sizeDeltaMB": 0.0121917724609375,
+        "countAfter": 2424
+      },
+      {
+        "name": "SVGTextElement",
+        "countDelta": 731,
+        "sizeDeltaMB": 0.0111541748046875,
+        "countAfter": 2202
+      },
+      {
+        "name": "system / Context / scope @12356157",
+        "countDelta": 350,
+        "sizeDeltaMB": 0.00667572021484375,
+        "countAfter": 1050
+      },
+      {
+        "name": "(object shape)",
+        "countDelta": 151,
+        "sizeDeltaMB": 0.005870819091796875,
+        "countAfter": 55810
+      },
+      {
+        "name": "PerformanceLongAnimationFrameTiming",
+        "countDelta": 34,
+        "sizeDeltaMB": 0.005706787109375,
+        "countAfter": 75
+      },
+      {
+        "name": "HTMLInputElement",
+        "countDelta": 373,
+        "sizeDeltaMB": 0.0056915283203125,
+        "countAfter": 377
+      },
+      {
+        "name": "system / AccessorPair",
+        "countDelta": 482,
+        "sizeDeltaMB": 0.00551605224609375,
+        "countAfter": 14930
+      },
+      {
+        "name": "blink::HeapVectorBacking<cppgc::internal::BasicMember<blink::InlineItem, cppgc::internal::StrongMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.0048370361328125,
+        "countAfter": 1050
+      },
+      {
+        "name": "blink::ScriptTimingInfo",
+        "countDelta": 33,
+        "sizeDeltaMB": 0.00428009033203125,
+        "countAfter": 71
+      },
+      {
+        "name": "HTMLTableRowElement",
+        "countDelta": 277,
+        "sizeDeltaMB": 0.0042266845703125,
+        "countAfter": 279
+      },
+      {
+        "name": "SVGSymbolElement",
+        "countDelta": 256,
+        "sizeDeltaMB": 0.00390625,
+        "countAfter": 2086
+      },
+      {
+        "name": "PerformanceScriptTiming",
+        "countDelta": 33,
+        "sizeDeltaMB": 0.00377655029296875,
+        "countAfter": 71
+      },
+      {
+        "name": "SVGGElement",
+        "countDelta": 242,
+        "sizeDeltaMB": 0.003692626953125,
+        "countAfter": 642
+      },
+      {
+        "name": "HTMLSpanElement",
+        "countDelta": 229,
+        "sizeDeltaMB": 0.0034942626953125,
+        "countAfter": 231
+      },
+      {
+        "name": "SVGCircleElement",
+        "countDelta": 211,
+        "sizeDeltaMB": 0.0032196044921875,
+        "countAfter": 1414
+      },
+      {
+        "name": "HTMLLabelElement",
+        "countDelta": 160,
+        "sizeDeltaMB": 0.00244140625,
+        "countAfter": 162
+      },
+      {
+        "name": "TaskAttributionTiming",
+        "countDelta": 21,
+        "sizeDeltaMB": 0.00240325927734375,
+        "countAfter": 49
+      },
+      {
+        "name": "HTMLTableColElement",
+        "countDelta": 149,
+        "sizeDeltaMB": 0.0022735595703125,
+        "countAfter": 151
+      },
+      {
+        "name": "SVGEllipseElement",
+        "countDelta": 147,
+        "sizeDeltaMB": 0.0022430419921875,
+        "countAfter": 295
+      },
+      {
+        "name": "HTMLSelectElement",
+        "countDelta": 143,
+        "sizeDeltaMB": 0.0021820068359375,
+        "countAfter": 145
+      },
+      {
+        "name": "PerformanceLongTaskTiming",
+        "countDelta": 21,
+        "sizeDeltaMB": 0.00208282470703125,
+        "countAfter": 49
+      },
+      {
+        "name": "blink::HeapHashTableBacking<blink::HashTable<cppgc::internal::BasicMember<blink::ContextLifecycleObserver, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>, blink::KeyValuePair<cppgc::internal::BasicMember<blink::ContextLifecycleObserver, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>, unsigned int>, blink::KeyValuePairExtractor, blink::HashMapValueTraits<blink::HashTraits<cppgc::internal::BasicMember<blink::ContextLifecycleObserver, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>, blink::HashTraits<unsigned int>>, blink::HashTraits<cppgc::internal::BasicMember<blink::ContextLifecycleObserver, cppgc::internal::WeakMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>, blink::HeapAllocator>>",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.001953125,
+        "countAfter": 1
+      },
+      {
+        "name": "system / Context / scope @11367929",
+        "countDelta": 99,
+        "sizeDeltaMB": 0.001888275146484375,
+        "countAfter": 396
+      },
+      {
+        "name": "HTMLElement",
+        "countDelta": 116,
+        "sizeDeltaMB": 0.00177001953125,
+        "countAfter": 118
+      },
+      {
+        "name": "HTMLTableSectionElement",
+        "countDelta": 108,
+        "sizeDeltaMB": 0.00164794921875,
+        "countAfter": 110
+      }
+    ]
+  }
+}

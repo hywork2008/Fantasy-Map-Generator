@@ -1,13 +1,13 @@
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import { buildBlockFabric } from "../generators/blockInfill";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
 import {
   FACILITY_LABELS,
   type FacilityKind,
   MAX_FACILITY_COUNT,
   setFacilityCount
-} from "../generators/facilitySettings";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { CityDocument } from "../types/document";
+} from "@/city-editor/generators/facilitySettings";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { CityDocument } from "@/city-editor/types/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 /** Uses the same automatic siting/clearance rules as imported FMG facilities. */
 export function buildFacilityPanel(ctx: {

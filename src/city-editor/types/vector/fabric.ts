@@ -1,4 +1,4 @@
-import type { Point } from "../primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorUrbanAlgorithm } from "./urban";
 
 /** Polylines in integer centimetres relative to the owning record's `origin`. Line `i` spans points

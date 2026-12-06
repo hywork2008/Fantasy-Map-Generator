@@ -4,7 +4,7 @@
  * there, instead of the single best-scoring crop it used to pick.
  */
 
-import { pow } from "../../../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 
 /** Climate bands of crop-acreage-shares.md §4.1.1, close to the Köppen boundaries. */
 export type CropClimateBand =

@@ -3,15 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // A mine's crew of 10 required workers stands for 8,000 people (8 points at the default rate).
 vi.mock("./mineOperations", () => ({ getMineRequiredWorkers: () => 10, getMineEmploymentPeople: () => 8000 }));
 
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
   setAdministrationEmployment,
   setMineOperations,
   setMineralDeposits
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI } from "@/extensions/hostTypes";
 import { getBasicWorkersByBurg, getCraftWorkforce } from "./craftWorkforce";
 import type { MineOperation, MineralDeposit } from "./mineralResourcesTypes";
 

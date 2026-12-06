@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { corpseTreatmentToFuneralRite } from "../data/burialCultures";
-import { useOptionsState } from "../store/optionsState";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph } from "../types/PackedGraph";
-import { getCultureBurialProfile } from "../utils/cultureBurialProfile";
+import { worldContext } from "@/context/worldContext";
+import { corpseTreatmentToFuneralRite } from "@/data/burialCultures";
+import { setTestSettings, testSettings } from "@/test-support/settings";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { getCultureBurialProfile } from "./cultureBurialProfile";
 import { Cultures } from "./cultures-generator";
 
 describe("fantasy culture templates", () => {
-  const previousSet = useOptionsState.getState().culturesSet;
+  const previousSet = testSettings().culturesSet;
 
   afterEach(() => {
-    useOptionsState.setState({ culturesSet: previousSet });
+    setTestSettings({ culturesSet: previousSet });
     vi.restoreAllMocks();
   });
 
@@ -32,7 +32,7 @@ describe("fantasy culture templates", () => {
 
   it("adds cultures with one consistent burial tradition using their real geography", () => {
     stubMapData();
-    useOptionsState.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     const cells = worldContext.pack.cells;
     cells.t[0] = 0;
     cells.r = new Uint16Array(1);
@@ -57,7 +57,7 @@ describe("fantasy culture templates", () => {
 
   it("keeps Demon stateless and includes Beastfolk and Lich cultures in High Fantasy", () => {
     stubMapData();
-    useOptionsState.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     const cultures = Cultures.getDefault();
     expect(cultures.map(c => c.raceKey)).not.toContain("demon");
     expect(cultures.find(c => c.raceKey === "beastfolk")?.name).toBe("Veldan");
@@ -70,7 +70,7 @@ describe("fantasy culture templates", () => {
 
   it("includes an independent Demon culture alongside Beastfolk, Lich, and Vampire cultures in Dark Fantasy", () => {
     stubMapData();
-    useOptionsState.setState({ culturesSet: "darkFantasy" });
+    setTestSettings({ culturesSet: "darkFantasy" });
     const cultures = Cultures.getDefault();
     expect(cultures.find(c => c.raceKey === "demon")?.name).toBe("Nethrakan");
     expect(cultures.find(c => c.raceKey === "beastfolk")?.name).toBe("Veldan");

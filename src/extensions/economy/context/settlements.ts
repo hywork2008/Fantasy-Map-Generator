@@ -21,8 +21,8 @@ import {
   type InnStayLedger,
   LODGING_STYLES,
   type LodgingStyle
-} from "../generators/innFacilityTypes";
-import type { RegionalWaterScheme, UrbanWaterSystem } from "../generators/urbanWaterTypes";
+} from "@/extensions/economy/generators/innFacilityTypes";
+import type { RegionalWaterScheme, UrbanWaterSystem } from "@/extensions/economy/generators/urbanWaterTypes";
 import { getEconomySlice, getLegacyPackFields, getSliceArray, setSliceArray } from "./economyApi";
 
 /** Commercial short-stay lodging stock. It is intentionally separate from permanent dwellings. */

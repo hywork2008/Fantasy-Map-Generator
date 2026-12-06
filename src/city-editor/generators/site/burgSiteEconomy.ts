@@ -1,4 +1,4 @@
-import { GUILD_DOMAINS, PORT_WAREHOUSE_LAYOUTS, STORAGE_FORMS } from "../../data/siteEconomy";
+import { GUILD_DOMAINS, PORT_WAREHOUSE_LAYOUTS, STORAGE_FORMS } from "@/city-editor/data/siteEconomy";
 import type {
   BurgSiteEconomy,
   SiteGuild,
@@ -6,7 +6,7 @@ import type {
   SitePortWarehouse,
   SiteStorageYard,
   SiteTradePartner
-} from "../../types/contracts/burgSiteEconomy";
+} from "@/city-editor/types/contracts/burgSiteEconomy";
 
 /**
  * Type copy of src/services/burgSiteEconomy.ts.

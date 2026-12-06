@@ -1,5 +1,5 @@
-import type { Race } from "../../types/models";
-import { raceIdByKey } from "../hostRaces";
+import { raceIdByKey } from "@/extensions/hostRaces";
+import type { Race } from "@/types/models";
 
 /**
  * Resolves offspring race key based on parent race keys:

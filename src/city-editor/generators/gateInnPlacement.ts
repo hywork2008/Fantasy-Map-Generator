@@ -1,6 +1,6 @@
-import type { SiteLodging } from "../types/contracts/burgSiteEconomy";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../types/document";
-import type { GateInn } from "../types/vector/inn";
+import type { SiteLodging } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
+import type { GateInn } from "@/city-editor/types/vector/inn";
 import { externalGateRoads } from "./approachBeyond";
 import { mainCommerceRoadIndex } from "./approachCommerce";
 import { commerceSeatFromDocument } from "./commerceCulture";

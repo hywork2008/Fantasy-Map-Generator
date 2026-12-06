@@ -51,14 +51,14 @@ import {
   selectStyleElement,
   textureProvideURL,
   VIGNETTE_PRESETS
-} from "../../../../controllers/style";
-import { invokeActiveZooming } from "../../../../main";
-import { fonts } from "../../../../services/fonts";
-import { useExtensionState } from "../../../../store/extensionState";
-import { useOptionsState } from "../../../../store/optionsState";
-import { useStyleState } from "../../../../store/styleState";
-import { openDialog } from "../../../dialogs/dialogService";
-import { SliderInput } from "../../SliderInput";
+} from "@/controllers/style";
+import { invokeActiveZooming } from "@/main";
+import { fonts } from "@/services/fonts";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { useExtensionState } from "@/store/extensionState";
+import { useStyleState } from "@/store/styleState";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { openDialog } from "@/ui/dialogs/dialogService";
 
 export function StyleElementControls() {
   const visibility = useStyleState(state => state.visibility);
@@ -66,9 +66,9 @@ export function StyleElementControls() {
   const options = useStyleState(state => state.options);
   const activeGroup = useStyleState(state => state.activeGroup);
 
-  const hideLabels = useOptionsState(state => state.hideLabels);
-  const rescaleLabels = useOptionsState(state => state.rescaleLabels);
-  const setOption = useOptionsState(state => state.setOption);
+  const hideLabels = useAppPreferences(state => state.hideLabels);
+  const rescaleLabels = useAppPreferences(state => state.rescaleLabels);
+  const setPreference = useAppPreferences(state => state.setPreference);
 
   const styleConfigs = useExtensionState(state => state.styleConfigs);
   const enabledExtensions = useExtensionState(state => state.enabledExtensions);
@@ -1035,7 +1035,7 @@ export function StyleElementControls() {
               type="checkbox"
               checked={hideLabels}
               onChange={e => {
-                setOption("hideLabels", e.target.checked);
+                setPreference("hideLabels", e.target.checked);
                 invokeActiveZooming();
               }}
             />
@@ -1053,7 +1053,7 @@ export function StyleElementControls() {
               type="checkbox"
               checked={rescaleLabels}
               onChange={e => {
-                setOption("rescaleLabels", e.target.checked);
+                setPreference("rescaleLabels", e.target.checked);
                 invokeActiveZooming();
               }}
             />

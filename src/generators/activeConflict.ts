@@ -1,7 +1,7 @@
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import type { ConflictAutonomy } from "../types/WorldState";
-import { normalizeConflictAutonomy } from "../utils/conflictAutonomy";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import type { ConflictAutonomy } from "@/types/WorldState";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 
 type ConflictAuthorization = { origin?: unknown };
 type ConflictAuthorizationsByState = Record<string, Record<string, ConflictAuthorization>>;

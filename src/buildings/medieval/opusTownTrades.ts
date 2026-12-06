@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Position, Surface } from "./modelKit";
 import { TradeKit, type TradeQuality, townHouse } from "./opusTradeKit";
 import { OPUS_TOWN_TRADES, type OpusTownTrade } from "./opusTradeProfiles";

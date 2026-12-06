@@ -1,4 +1,4 @@
-import type { LandUseProfile } from "../types/landUse";
+import type { LandUseProfile } from "@/types/landUse";
 
 /**
  * Grain a person needs a year, in kg of net harvest: seed is already off the yield, and storage

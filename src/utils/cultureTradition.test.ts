@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "../data/burialCultures";
+import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
 import {
   burialPresetsFor,
   CIVILIZATION_TRADITIONS,
@@ -9,9 +9,9 @@ import {
   religiousHousesFor,
   TRADITION_PERIODS,
   traditionEra
-} from "../data/civilizationTraditions";
-import type { Culture, Religion } from "../types/models";
-import { rollCultureBurialProfile } from "./cultureBurialProfile";
+} from "@/data/civilizationTraditions";
+import { rollCultureBurialProfile } from "@/generators/cultureBurialProfile";
+import type { Culture, Religion } from "@/types/models";
 import {
   burgBurialProfile,
   getCultureFaith,

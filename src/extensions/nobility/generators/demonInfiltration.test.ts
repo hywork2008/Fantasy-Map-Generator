@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import * as appearance from "../../characters/appearance";
-import { worldContext } from "../../hostCore";
+import * as appearance from "@/extensions/characters/appearance";
+import { worldContext } from "@/extensions/hostCore";
 import {
   allocateDemonHostStates,
   allocateDemonStrata,

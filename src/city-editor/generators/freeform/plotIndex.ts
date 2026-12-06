@@ -1,5 +1,5 @@
 import RBush from "rbush";
-import { growPlanBox, type PlanBox, planBoxCorners } from "../../../buildings/placementContract";
+import { growPlanBox, type PlanBox, planBoxCorners } from "@/buildings/placementContract";
 
 export interface PlotRecord {
   minX: number;

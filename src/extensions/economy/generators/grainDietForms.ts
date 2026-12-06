@@ -5,9 +5,10 @@
  * work and, later, the residents' contentment. Quern bread and pottage move no money and no goods: the
  * households buy the grain either way. The record is what a future standard-of-living model reads.
  */
-import { HISTORICAL_RURAL_STAPLE_SHARE } from "../../../generators/grainRation";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
+
+import { rn } from "@/extensions/hostUtils";
+import { HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import type { FoodLedger } from "./marketTypes";

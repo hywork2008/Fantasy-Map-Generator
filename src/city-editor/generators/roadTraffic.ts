@@ -1,5 +1,5 @@
-import type { BurgSiteRoadEntry } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument } from "../types/document";
+import type { BurgSiteRoadEntry } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument } from "@/city-editor/types/document";
 import { defaultRoadWidthMeters, townExtentMeters } from "./settlementExtent";
 
 /** Upper half of land routes that carry traffic: a trade ribbon instead of fields. */

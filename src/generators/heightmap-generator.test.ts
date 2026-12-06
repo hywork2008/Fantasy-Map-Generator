@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { heightmapTemplates } from "../data";
-import { HeightThreshold, VolcanoConstants } from "../data/constants";
-import { useOptionsState } from "../store/optionsState";
-import { generateGrid } from "../utils/graphUtils";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { heightmapTemplates } from "@/data";
+import { HeightThreshold, VolcanoConstants } from "@/data/constants";
+import { setTestSettings } from "@/test-support/settings";
+import { generateGrid } from "./grid-generator";
 import { HeightmapGenerator } from "./heightmap-generator";
 
 /**
@@ -23,7 +23,7 @@ import { HeightmapGenerator } from "./heightmap-generator";
 async function generateHeights(seed: string, template: string, volcanismChance: number, volcanoActiveChance = 50) {
   worldContext.graphWidth = 960;
   worldContext.graphHeight = 540;
-  useOptionsState.getState().setOptions({ points: 1, template, volcanismChance, volcanoActiveChance });
+  setTestSettings({ points: 1, template, volcanismChance, volcanoActiveChance });
   const grid = generateGrid(seed, worldContext.graphWidth, worldContext.graphHeight);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   grid.cells.h = heights;
@@ -72,13 +72,13 @@ describe("HeightmapGenerator volcano tagging", () => {
     worldContext.graphWidth = 960;
     worldContext.graphHeight = 540;
     const seed = "98948141";
-    useOptionsState.getState().setOptions({ points: 1, template: "highIsland", volcanismChance: 100 });
+    setTestSettings({ points: 1, template: "highIsland", volcanismChance: 100 });
     const grid = generateGrid(seed, worldContext.graphWidth, worldContext.graphHeight);
 
     grid.cells.h = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
     expect(grid.cells.volcanic?.some(v => v >= VolcanoConstants.CORE_MIN_INTENSITY)).toBe(true);
 
-    useOptionsState.getState().setOption("volcanismChance", 0);
+    setTestSettings({ volcanismChance: 0 });
     delete (grid.cells as { h?: unknown }).h;
     grid.cells.h = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
 

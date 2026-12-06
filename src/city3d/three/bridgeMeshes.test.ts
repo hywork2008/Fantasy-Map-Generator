@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import fontaliano from "../../city-editor/data/fixtures/fontaliano-20261009.json";
-import { generateCityOnDocument } from "../../city-editor/generators/generation/generateCity";
-import { collectBridgeSites } from "../../city-editor/renderers/bridgeSites";
-import { parseIncomingPayload } from "../../city-editor/services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../../city-editor/services/io/shareRequest";
-import type { CityDocument } from "../../city-editor/types/document";
+import fontaliano from "@/city-editor/data/fixtures/fontaliano-20261009.json";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { collectBridgeSites } from "@/city-editor/renderers/bridgeSites";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { CityDocument } from "@/city-editor/types/document";
 import {
   FIXED_SITE_CROSSING_BUDGETS,
   type FixedBurgCrossings,
   validFixedBurgCrossings
-} from "../../utils/fixedBurgCrossings";
+} from "@/services/fixedBurgCrossingContract";
 import { createTownBridges } from "./bridgeMeshes";
 
 function fixedCity(): CityDocument {

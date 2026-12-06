@@ -1,4 +1,4 @@
-import type { GuildHall, GuildYard, GuildYardKind } from "../../types/vector/guild";
+import type { GuildHall, GuildYard, GuildYardKind } from "@/city-editor/types/vector/guild";
 import type { VectorRenderSurface } from "./renderData";
 
 const YARD_COLOR: Record<GuildYardKind, string> = {

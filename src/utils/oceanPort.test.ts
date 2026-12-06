@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { isTrueOceanHarborCell, isTrueOceanPortBurg } from "./oceanPort";
 
 function packWith(partial: Partial<PackedGraph>): PackedGraph {

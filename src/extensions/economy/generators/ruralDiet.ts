@@ -7,7 +7,7 @@
  * so the Food Ledger asks them only for the grain part of their diet.
  */
 
-import { WET_TOLERANCE_AT_MAX } from "../../../data/stapleCrops";
+import { WET_TOLERANCE_AT_MAX } from "@/data/stapleCrops";
 
 /** Share of a fully non-agricultural household's food that its own livelihood supplies. */
 export const NON_GRAIN_DIET_SHARE_MAX = 0.6;

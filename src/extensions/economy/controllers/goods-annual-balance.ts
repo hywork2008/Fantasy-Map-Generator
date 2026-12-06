@@ -1,11 +1,12 @@
 /** CSV export of the goods annual balance (docs/plan/goods-annual-balance.md). */
-import { downloadFile, getFileName } from "../../hostUi";
+
 import {
   type GoodsBalanceGroup,
   getGoodsAnnualBalance,
   SUPPLY_GROUPS,
   USE_GROUPS
-} from "../generators/goodsAnnualBalance";
+} from "@/extensions/economy/generators/goodsAnnualBalance";
+import { downloadFile, getFileName } from "@/extensions/hostUi";
 import { csvDocument } from "./economyCsv";
 
 const CSV_GROUPS: readonly GoodsBalanceGroup[] = [...SUPPLY_GROUPS, ...USE_GROUPS, "tradeIn", "tradeOut", "other"];

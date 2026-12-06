@@ -1,4 +1,4 @@
-import type { Point } from "../primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 export interface PopulationGenerationSettings {
   version: 1;

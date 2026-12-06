@@ -1,21 +1,21 @@
-import { HISTORICAL_PERIODS } from "../../../../types/historicalPeriod";
-import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorBlock } from "../../../types/vector/generation";
-import type { VectorOpenLandmarks } from "../../../types/vector/landmark";
 import {
   type AerialOpenSite,
   placeGallowsOnApproach,
   placeWindmillsAroundTown,
   windmillCountFor
-} from "../../aerialLandmarks";
-import { requestedFacilityCounts } from "../../facilitySettings";
-import { polygonCentroid } from "../../geom";
-import { makeRng } from "../../prng";
-import { evaluateAnchor } from "../geometry/curves";
-import { samplePath } from "../geometry/sampling";
-import { validateVectorOpenLandmarks } from "../landmark";
+} from "@/city-editor/generators/aerialLandmarks";
+import { requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorBlock } from "@/city-editor/types/vector/generation";
+import type { VectorOpenLandmarks } from "@/city-editor/types/vector/landmark";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { vectorWorksSite } from "./guilds";
 import { onReachableLand, vectorReachableLand } from "./reachability";
 import { vectorWindmillSiting } from "./windmillSiting";

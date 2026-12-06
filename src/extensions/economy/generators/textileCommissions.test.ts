@@ -3,8 +3,6 @@ import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 
 vi.mock("./subsistenceWage", () => ({ getSubsistenceWage: () => 1 }));
 
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getGoods,
@@ -16,7 +14,9 @@ import {
   setMarketCellColumn,
   setMarkets,
   setStrategicLaborMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";

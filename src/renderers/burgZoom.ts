@@ -1,4 +1,4 @@
-import type { BurgGroup } from "../types/models";
+import type { BurgGroup } from "@/types/models";
 
 /**
  * Returns the zoom level at which a burg group becomes visible.

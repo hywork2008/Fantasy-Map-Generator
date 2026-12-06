@@ -1,4 +1,4 @@
-import { variantId } from "../modelVariants";
+import { variantId } from "@/buildings/modelVariants";
 import { type BarnKind, createHighBarn } from "./barnDetails";
 import { type MedievalModel, ModelKit } from "./modelKit";
 

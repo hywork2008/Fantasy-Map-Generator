@@ -1,13 +1,13 @@
-import type { PackedGraph } from "../types/PackedGraph";
-import type { SettlementFoundationPlan, SettlementNode } from "../types/settlementFoundation";
-import type { FrontierPolitySpacing, FrontierStartMode } from "../types/WorldState";
-import { DEBUG, INFO } from "../utils/debug";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { SettlementFoundationPlan, SettlementNode } from "@/types/settlementFoundation";
+import type { FrontierPolitySpacing, FrontierStartMode } from "@/types/WorldState";
+import { DEBUG, INFO } from "@/utils/debug";
 import {
   frontierStartLandFloors,
   MIN_FRONTIER_START_LAND_CELLS_ABSOLUTE,
   normalizeFrontierPolitySpacing
-} from "../utils/frontierStartMode";
-import { isTrueOceanHarborCell } from "../utils/oceanPort";
+} from "@/utils/frontierStartMode";
+import { isTrueOceanHarborCell } from "@/utils/oceanPort";
 import {
   allocateFrontierLandmassSlots,
   type FrontierClimateColumns,

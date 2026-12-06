@@ -12,11 +12,11 @@
  * Empty on non-Fantasy maps: `pack.subterraneanDomains` is `[]` there (main.ts's generation
  * gate), so this renders nothing — no separate Fantasy check needed here.
  */
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields, RootLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import type { SubterraneanDomain, SubterraneanDomainKind } from "../types/models";
-import { getVertexPath } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields, RootLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { SubterraneanDomain, SubterraneanDomainKind } from "@/types/models";
+import { getVertexPath } from "@/utils";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

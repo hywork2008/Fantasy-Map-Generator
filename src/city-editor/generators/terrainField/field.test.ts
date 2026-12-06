@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGridDocument } from "../document";
-import { polygonCentroid } from "../geom";
-import { facePoints } from "../mesh";
-import { cityTerrain } from "../terrainElevation";
-import * as terrainModel from "../terrainModel";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import * as terrainModel from "@/city-editor/generators/terrainModel";
 import {
   buildTerrainFieldRecipe,
   clearTerrainFieldCache,

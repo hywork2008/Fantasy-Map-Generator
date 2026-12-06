@@ -1,7 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { closeIceEditor, iceEditorActions } from "../../controllers/ice-editor";
-import { useIceEditorState } from "../../store/iceEditorState";
+import { closeIceEditor, iceEditorActions } from "@/controllers/ice-editor";
+import { useIceEditorState } from "@/store/iceEditorState";
 import { Dialog } from "./Dialog";
 
 export const IceEditorDialog: React.FC = () => {

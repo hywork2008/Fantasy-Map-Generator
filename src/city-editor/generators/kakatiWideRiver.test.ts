@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/kakati-20261009.json";
-import menykutadi from "../data/fixtures/menykutadi-20261009.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/kakati-20261009.json";
+import menykutadi from "@/city-editor/data/fixtures/menykutadi-20261009.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { pointInPolygon } from "./geom";
 import { siteToGeography } from "./site/siteInput";

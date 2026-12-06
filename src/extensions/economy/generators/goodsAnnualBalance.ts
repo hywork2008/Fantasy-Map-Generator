@@ -10,9 +10,9 @@
  * own stores (staple larders, kept wool, cell food reserves) are read with the market stocks, so what
  * the farm families keep, eat and spin without a market closes the balance too.
  */
-import { rn } from "../../hostUtils";
-import { getRuralHouseholdFoodStock } from "../context/agriculture";
-import { getMarketCellColumn } from "../context/cellTables";
+
+import { getRuralHouseholdFoodStock } from "@/extensions/economy/context/agriculture";
+import { getMarketCellColumn } from "@/extensions/economy/context/cellTables";
 import {
   getEconomySlice,
   getSimulationMonth,
@@ -20,8 +20,9 @@ import {
   getWorldContext,
   isEconomyContextReady,
   peekEconomySlice
-} from "../context/economyApi";
-import { getGoods, getMarkets } from "../economyContext";
+} from "@/extensions/economy/context/economyApi";
+import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
 import type { FoodLedger, Market } from "./marketTypes";
 

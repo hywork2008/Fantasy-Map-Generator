@@ -1,7 +1,7 @@
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { applyImportedFixedCrossings } from "../importedFixedCrossings";
-import { resolvePortFrontages } from "../site/portFrontages";
+import { applyImportedFixedCrossings } from "@/city-editor/generators/importedFixedCrossings";
+import { resolvePortFrontages } from "@/city-editor/generators/site/portFrontages";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 
 /** Preserve the source port frontages for berth-specific vessel selection. */
 export function applyImportedWaterAccess(document: CityDocument, settings: GenerationSettings): void {

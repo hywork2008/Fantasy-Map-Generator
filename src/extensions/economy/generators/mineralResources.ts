@@ -1,4 +1,3 @@
-import { generateGeologicalProvinces, PROVINCE_ORDER } from "../../../generators/geologicalProvinces";
 import {
   getMineralDeposits,
   getMineralDistricts,
@@ -7,7 +6,8 @@ import {
   setMineralDeposits,
   setMineralDistricts,
   setMineralGeologicalProvinces
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { generateGeologicalProvinces, PROVINCE_ORDER } from "@/generators/geologicalProvinces";
 import {
   FUEL_MINERAL_COMMODITIES,
   type GeologicalProvinceKind,

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import { renderAerialLandmarks } from "../renderers/aerialLandmarksSvg";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { BurgSiteEconomy } from "../types/contracts/burgSiteEconomy";
-import type { CityDocument, Point } from "../types/document";
+import { renderAerialLandmarks } from "@/city-editor/renderers/aerialLandmarksSvg";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { BurgSiteEconomy } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import i18n from "@/i18n/index";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import {
   buildAerialLandmarkPlan,
@@ -927,10 +927,10 @@ describe("aerial landmarks (1008-wards-and-features priority list)", () => {
 
 describe("FMG-linked rivers (riverFlows)", () => {
   it("places watermills and a town-side tanners' yard on the surveyed bank", async () => {
-    const { parseIncomingPayload } = await import("../services/io/incomingCity");
-    const { cityEditorDocument, cityEditorSettings } = await import("../services/analysis/housingReport");
+    const { parseIncomingPayload } = await import("@/city-editor/services/io/incomingCity");
+    const { cityEditorDocument, cityEditorSettings } = await import("@/city-editor/services/analysis/housingReport");
     const { hitsSurveyedWater } = await import("./watermillFabric");
-    const inputs = (await import("../data/fixtures/vilealand-fmg-handoff-20261004.json")).default as Record<
+    const inputs = (await import("@/city-editor/data/fixtures/vilealand-fmg-handoff-20261004.json")).default as Record<
       string,
       { share_json: string }
     >;

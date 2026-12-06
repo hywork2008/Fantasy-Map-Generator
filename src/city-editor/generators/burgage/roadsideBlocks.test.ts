@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { RoadsideArm, RoadsideVillagePlan } from "../../types/contracts/burgage";
-import type { Point } from "../../types/geometry";
-import { nearestOnPolyline, pointInPolygon } from "../geom";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import type { RoadsideArm, RoadsideVillagePlan } from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/geometry";
 import { LANE_CLEARANCE_METERS } from "./frame";
 import { VILLAGE_TOFT_PROFILE } from "./profiles";
 import { planRoadsideBlocks } from "./roadsideBlocks";

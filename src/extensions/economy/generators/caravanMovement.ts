@@ -1,11 +1,11 @@
+import { getCurrentDirection, minmax } from "@/extensions/hostUtils";
 import {
   DEFAULT_HORSE_GRADE_SENSITIVITY,
   DEFAULT_OX_GRADE_SENSITIVITY,
   type GradeSensitivity,
   type MerchantRoutePreference
-} from "../../../services/routeGrade";
-import { worldSettings } from "../../../simulation/worldSettings";
-import { getCurrentDirection, minmax } from "../../hostUtils";
+} from "@/services/routeGrade";
+import { worldSettings } from "@/simulation/worldSettings";
 
 export interface CaravanMovementSettings {
   /** Wagon/cart base pace on land, km/day. */

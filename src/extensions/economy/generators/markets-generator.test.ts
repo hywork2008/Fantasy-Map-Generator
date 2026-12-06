@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { planSettlementLandUse } from "../../../generators/settlementClearance";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import { States, worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import {
   clearEconomyContext,
   getBurgWholesaleInventories,
@@ -22,8 +18,12 @@ import {
   setMetallurgWorkOrders,
   setMintLedgers,
   setTransportReservations
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { States, worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { planSettlementLandUse } from "@/generators/settlementClearance";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";

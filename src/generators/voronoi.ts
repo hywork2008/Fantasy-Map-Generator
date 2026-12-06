@@ -1,13 +1,13 @@
 export type { Cells, Point, Vertices };
 
 import type Delaunator from "delaunator";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import type { Cells, Point, Vertices } from "../types/voronoi";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import type { Cells, Point, Vertices } from "@/types/voronoi";
 
 /**
  * Creates a Voronoi diagram from the given Delaunator, a list of points, and the number of points. The Voronoi diagram is constructed using (I think) the {@link https://en.wikipedia.org/wiki/Bowyer%E2%80%93Watson_algorithm |Bowyer-Watson Algorithm}

@@ -1,9 +1,9 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { CityDocument, Tool } from "../types/document";
+import type { CityDocument, Tool } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { element, line, polygon } from "./svgPrimitives";
 export function renderTownWatermills(
   _document: CityDocument,
-  plan?: import("../generators/watermillFabric").WatermillPlan,
+  plan?: import("@/city-editor/generators/watermillFabric").WatermillPlan,
   tool: Tool = "select",
   inspectedId: number | string | null = null
 ): SVGGElement {

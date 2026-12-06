@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { GenerationSample } from "../../types/contracts/generationDiagnostics";
-import { type CityParams, DEFAULT_WALL_PLAN } from "../../types/geometry";
-import { createGridDocument } from "../document";
-import { resolveWallPlan, siteToGeography, siteToProgram } from "../site/siteInput";
-import { synthSite } from "../site/synthSite";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { resolveWallPlan, siteToGeography, siteToProgram } from "@/city-editor/generators/site/siteInput";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import { type CityParams, DEFAULT_WALL_PLAN } from "@/city-editor/types/geometry";
 import { cellsFromMesh } from "./meshGeometry";
 import { runPlan } from "./pipeline";
 import { defaultGenerationSettings } from "./settings";

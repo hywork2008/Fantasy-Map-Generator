@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../hostTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getBurgEconomySummary, getBurgProductPerThousandResidents } from "./burgEconomySummary";
 import { clearEconomyContext, initEconomyContext, setBasicEmploymentSummary, setInnFacilities } from "./economyContext";
 

@@ -335,7 +335,7 @@ export interface Burg {
   landUseSettings?: import("./landUse").LandUseSettings;
   /** Local FMG river site; the source cell remains the logical political owner. */
   /** River-Port Lab debug generation: the site kind this burg was forced onto. */
-  labSiteKind?: import("../debug/riverPortLab/classifyRiverSite").LabSiteKind;
+  labSiteKind?: import("@/debug/riverPortLab/classifyRiverSite").LabSiteKind;
   riverPlacement?: {
     /** Both river access and a nearby drawn ocean shore were checked by placement. */
     coastConstrained?: boolean;
@@ -577,7 +577,7 @@ export interface Culture {
   /** City Editor Lot occupancy guide (0–1). Unset uses DEFAULT_LOT_OCCUPANCY (80%). */
   lotOccupancy?: number;
   /** Alternate-history faith/fortification that ignores the period (unset follows the period). */
-  traditionOverride?: import("../data/civilizationTraditions").TraditionOverride;
+  traditionOverride?: import("@/data/civilizationTraditions").TraditionOverride;
   name: string;
   i: number;
   base: number;
@@ -652,9 +652,9 @@ export interface Culture {
   /**
    * Detailed burial tradition and cemetery profile (docs/plan/cultures/).
    * Either a preset ID string (e.g. 'roman_via_appia') or a full BurialCultureProfile object.
-   * Read via `getCultureBurialProfile()` in src/utils/cultureBurialProfile.ts.
+   * Read via `getCultureBurialProfile()` in src/generators/cultureBurialProfile.ts.
    */
-  burialProfile?: import("../data/burialCultures").BurialCultureProfile | string;
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile | string;
 }
 
 export interface PackedGraphFeature {
@@ -918,7 +918,7 @@ export interface Route {
   /** Exact physical shape is resolved through the current world registry. */
   registeredConnectionId?: number;
   /** Actual road/channel intersections resolved after candidate water routes. */
-  riverCrossings?: import("../utils/riverCrossing.types").RiverRouteCrossing[];
+  riverCrossings?: import("@/utils/riverCrossing.types").RiverRouteCrossing[];
   i: number;
   group: string;
   feature: number;
@@ -964,7 +964,7 @@ export interface Route {
    * Pin from a future route editor. Absent means classifyRouteSurface derives
    * the wearing course. Generators and publicWorks promotion must not write this.
    */
-  surface?: import("../utils/roadSurface").RoadSurfaceId;
+  surface?: import("@/utils/roadSurface").RoadSurfaceId;
 }
 
 export interface WarForces {

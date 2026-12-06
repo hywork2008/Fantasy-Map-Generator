@@ -1,7 +1,7 @@
-import { tip } from "../../hostServices";
-import { openDialog } from "../../hostUi";
-import { getOutfitterSnapshot } from "../generators/outfitterShop";
-import { setOutfitterCharacterId, useOutfitterState } from "../store/outfitterState";
+import { getOutfitterSnapshot } from "@/extensions/economy/generators/outfitterShop";
+import { setOutfitterCharacterId, useOutfitterState } from "@/extensions/economy/store/outfitterState";
+import { tip } from "@/extensions/hostServices";
+import { openDialog } from "@/extensions/hostUi";
 
 /** Opens the piece counter. UI only; the purchase itself stays in the generator. */
 export function openOutfitter(characterId: number): boolean {

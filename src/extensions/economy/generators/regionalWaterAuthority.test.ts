@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   ANNUAL_GATE,
   clearEconomyContext,
@@ -9,7 +7,9 @@ import {
   setAnnualGateYear,
   setRegionalWaterSchemes,
   setUrbanWaterSystems
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getRegionalSchemeConnectedBurgIds, RegionalWaterAuthority } from "./regionalWaterAuthority";
 import type { UrbanWaterSystem } from "./urbanWaterTypes";
 

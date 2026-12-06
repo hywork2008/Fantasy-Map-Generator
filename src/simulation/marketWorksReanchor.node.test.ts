@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getMineOperations, getMineralDeposits } from "../extensions/economy/context/industry";
+import { getMineOperations, getMineralDeposits } from "@/extensions/economy/context/industry";
 import {
   getConstructionOperations,
   getMarketCellColumn,
@@ -17,8 +17,8 @@ import {
   getQuarryOperations,
   getVolcanicOperations,
   getWorldContext
-} from "../extensions/economy/economyContext";
-import { Burgs } from "../generators/burgs-generator";
+} from "@/extensions/economy/economyContext";
+import { Burgs } from "@/generators/burgs-generator";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 import { simEvents } from "./events";
 import { MARKET_SETTINGS_KEY } from "./marketSettings";

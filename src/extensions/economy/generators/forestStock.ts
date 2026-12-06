@@ -1,5 +1,6 @@
-import { recordManagedHarvest } from "../../../generators/landUse";
-import { managedHarvestAllowance, recoveryYears } from "../../../generators/landUseActivities";
+import { recordManagedHarvest } from "@/generators/landUse";
+import { managedHarvestAllowance, recoveryYears } from "@/generators/landUseActivities";
+
 /**
  * Economy bridge for the host-owned forest stock.
  *
@@ -11,14 +12,19 @@ import { managedHarvestAllowance, recoveryYears } from "../../../generators/land
  */
 
 import {
+  getCultivatedArea,
+  getSimulationYear,
+  getWorldContext,
+  isEconomyContextReady
+} from "@/extensions/economy/economyContext";
+import {
   getForestCapacity,
   getForestStockRatio,
   getWoodUnitsPerForestCoverage,
   harvestForestStock,
   regrowForestStock
-} from "../../../generators/forestStock";
-import { getMaintainedForestConversion } from "../../../generators/landUse";
-import { getCultivatedArea, getSimulationYear, getWorldContext, isEconomyContextReady } from "../economyContext";
+} from "@/generators/forestStock";
+import { getMaintainedForestConversion } from "@/generators/landUse";
 import { calculatePhysicalAreaHectares } from "./agriculturalLandUse";
 
 /**

@@ -31,31 +31,31 @@ import type {
   OilRefineryPlant,
   PhosphateFertilizerPlant,
   SyntheticAmmoniaPlant
-} from "../generators/chemistryTypes";
-import type { ColdStorageDepot } from "../generators/coldStorageTypes";
-import type { ConstructionOperation } from "../generators/constructionEmploymentTypes";
-import type { Dam, DamSite } from "../generators/damTypes";
-import type { GasPowerStation, PowerStation, TelegraphLine } from "../generators/electricalTypes";
-import type { ChlorAlkaliPlant, ElectrolysisPlant } from "../generators/electrolysisTypes";
-import type { Levee, LeveeSite } from "../generators/leveeTypes";
+} from "@/extensions/economy/generators/chemistryTypes";
+import type { ColdStorageDepot } from "@/extensions/economy/generators/coldStorageTypes";
+import type { ConstructionOperation } from "@/extensions/economy/generators/constructionEmploymentTypes";
+import type { Dam, DamSite } from "@/extensions/economy/generators/damTypes";
+import type { GasPowerStation, PowerStation, TelegraphLine } from "@/extensions/economy/generators/electricalTypes";
+import type { ChlorAlkaliPlant, ElectrolysisPlant } from "@/extensions/economy/generators/electrolysisTypes";
+import type { Levee, LeveeSite } from "@/extensions/economy/generators/leveeTypes";
 import type {
   MetallurgAssetLedger,
   MetallurgMaterialForecast,
   MetallurgWorkOrder
-} from "../generators/metallurgWorkTypes";
+} from "@/extensions/economy/generators/metallurgWorkTypes";
 import type {
   MineOperation,
   MineralDeposit,
   MineralDistrict,
   MineralGeologicalProvince
-} from "../generators/mineralResourcesTypes";
-import type { QuarryOperation } from "../generators/quarryOperationsTypes";
-import type { SaltShipment, Saltworks, StateSaltLedger } from "../generators/saltLogisticsTypes";
-import type { SmelterOperation } from "../generators/smelterOperationsTypes";
-import type { SmithingWorkshopLedger } from "../generators/smithingWorkshopLedgerTypes";
-import type { RailwayLink, SteamInstallation, SteamPumpTrial } from "../generators/steamTypes";
-import type { SteelConverterPlant } from "../generators/steelConverterTypes";
-import type { VolcanicOperation } from "../generators/volcanicOperationsTypes";
+} from "@/extensions/economy/generators/mineralResourcesTypes";
+import type { QuarryOperation } from "@/extensions/economy/generators/quarryOperationsTypes";
+import type { SaltShipment, Saltworks, StateSaltLedger } from "@/extensions/economy/generators/saltLogisticsTypes";
+import type { SmelterOperation } from "@/extensions/economy/generators/smelterOperationsTypes";
+import type { SmithingWorkshopLedger } from "@/extensions/economy/generators/smithingWorkshopLedgerTypes";
+import type { RailwayLink, SteamInstallation, SteamPumpTrial } from "@/extensions/economy/generators/steamTypes";
+import type { SteelConverterPlant } from "@/extensions/economy/generators/steelConverterTypes";
+import type { VolcanicOperation } from "@/extensions/economy/generators/volcanicOperationsTypes";
 import { getSliceArray, getSliceNumber, setSliceArray, setSliceNumber } from "./economyApi";
 
 /** Static geological groundwork for future mine operations. */

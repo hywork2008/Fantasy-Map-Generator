@@ -1,5 +1,5 @@
-import type { RegionalContext } from "../../../types/cityRegional";
-import type { Point } from "../primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RegionalContext } from "@/types/cityRegional";
 
 export interface CitySceneRegions {
   version: 1;

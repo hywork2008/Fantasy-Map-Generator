@@ -1,6 +1,6 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { CEMETERY_PROP_KINDS, type CemeteryPropKind, createCemeteryProp } from "../landscape/cemeteryProps";
-import { CEMETERY_VARIANTS } from "../siteVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { CEMETERY_PROP_KINDS, type CemeteryPropKind, createCemeteryProp } from "@/buildings/landscape/cemeteryProps";
+import { CEMETERY_VARIANTS } from "@/buildings/siteVariants";
 import { CEMETERY_HIGH_DETAILS } from "./cemeteryHighDetails";
 import { assembleCivicHallParts } from "./civicHallParts";
 import type { MedievalModel } from "./modelKit";

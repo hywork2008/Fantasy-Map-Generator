@@ -1,6 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
+import { open as openGuildOverview, refreshGuildOverview } from "@/extensions/economy/controllers/guild-overview";
+import { getApi, getViewApi } from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { type GuildOverviewRow, useGuildOverviewState } from "@/extensions/economy/store/guildOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -9,12 +12,7 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-
-import { open as openGuildOverview, refreshGuildOverview } from "../../controllers/guild-overview";
-import { getApi, getViewApi } from "../../economyContext";
-import { useEconomyCalibrationState } from "../../store/economyCalibrationState";
-import { type GuildOverviewRow, useGuildOverviewState } from "../../store/guildOverviewState";
+} from "@/extensions/hostUi";
 
 type SortField = keyof Pick<
   GuildOverviewRow,
@@ -25,7 +23,7 @@ export const GuildOverviewDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("guildOverview"));
   const rawRows = useGuildOverviewState(state => state.rows);
-  const applyCalibration = useEconomyCalibrationState(state => state.applyCalibration);
+  const applyCalibration = getEconomyCalibrationState().applyCalibration;
 
   const parentRef = React.useRef<HTMLDivElement>(null);
   const [sortBy, setSortBy] = React.useState<SortField>("stock");

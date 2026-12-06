@@ -5,9 +5,9 @@
  * the full app bootstrap module graph.
  */
 
-import type { Marker } from "../types/models";
-import type { WorldNote } from "../types/WorldState";
-import { last } from "../utils/arrayUtils";
+import type { Marker } from "@/types/models";
+import type { WorldNote } from "@/types/WorldState";
+import { last } from "@/utils/arrayUtils";
 
 /** Same allocation pattern as the host's own marker-creating callers (e.g. controllers/battle-screen.ts). */
 export function nextMarkerId(markers: readonly Marker[]): number {

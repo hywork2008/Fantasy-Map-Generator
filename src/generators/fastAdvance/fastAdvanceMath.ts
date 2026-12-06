@@ -1,5 +1,5 @@
-import { pow } from "../../simulation/deterministicMath";
-import type { RNGService } from "../../utils/probabilityUtils";
+import { pow } from "@/simulation/deterministicMath";
+import type { RNGService } from "@/utils/probabilityUtils";
 
 /**
  * Shared Fast-Forward math (docs/plan/advance-time-fast-forward.md §4.4–4.5).

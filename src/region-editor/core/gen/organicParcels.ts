@@ -1,4 +1,4 @@
-import type { Point } from "../types";
+import type { Point } from "@/region-editor/core/types";
 import { clipConvex, polygonArea, subtractConvex } from "./landUseGeometry";
 
 /**

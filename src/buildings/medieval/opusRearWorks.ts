@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { BUILDING_PALETTES, type BuildingPaletteId } from "../appearance/palette";
-import { compactModel, uncompactedModelHeight } from "../compactModel";
-import { REGIONAL_HOUSE_STYLES } from "../houses/regionalHouseStyles";
+import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
+import { compactModel, uncompactedModelHeight } from "@/buildings/compactModel";
+import { REGIONAL_HOUSE_STYLES } from "@/buildings/houses/regionalHouseStyles";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Surface } from "./modelKit";
 import {
   type OpusRearWorksLayout,

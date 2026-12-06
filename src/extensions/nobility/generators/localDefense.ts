@@ -1,12 +1,12 @@
-import { getTacticalSkill } from "../../../data/militaryFormations";
-import type { Character } from "../../characters/characterTypes";
-import { EXPERTISE_TASKS, evaluateExpertise } from "../../characters/specializations";
-import type { SpecializationTarget } from "../../characters/specializationTypes";
-import { applyConquestDisruption } from "../../economy/generators/conquestDisruption";
-import { getMartialDisciplineMultiplier } from "../../economy/generators/martialDisciplineKnowledge";
-import { getCommanderMartialSkillMultiplier } from "../../economy/generators/martialIndividualMastery";
-import { findSeaRouteDistance, regimentQualityMultiplier, type SeaRouteGraph } from "../../hostCore";
-import type { Burg, MilitaryRegiment, MilitaryUnit, PackedGraph } from "../../hostTypes";
+import { getTacticalSkill } from "@/data/militaryFormations";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { EXPERTISE_TASKS, evaluateExpertise } from "@/extensions/characters/specializations";
+import type { SpecializationTarget } from "@/extensions/characters/specializationTypes";
+import { applyConquestDisruption } from "@/extensions/economy/generators/conquestDisruption";
+import { getMartialDisciplineMultiplier } from "@/extensions/economy/generators/martialDisciplineKnowledge";
+import { getCommanderMartialSkillMultiplier } from "@/extensions/economy/generators/martialIndividualMastery";
+import { findSeaRouteDistance, regimentQualityMultiplier, type SeaRouteGraph } from "@/extensions/hostCore";
+import type { Burg, MilitaryRegiment, MilitaryUnit, PackedGraph } from "@/extensions/hostTypes";
 import { getRegimentCommander } from "./officerAssignment";
 
 /**

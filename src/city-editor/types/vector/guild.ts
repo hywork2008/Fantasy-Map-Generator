@@ -1,4 +1,4 @@
-import type { Id, Point } from "../document";
+import type { Id, Point } from "@/city-editor/types/document";
 
 export interface GuildHall {
   id: Id;

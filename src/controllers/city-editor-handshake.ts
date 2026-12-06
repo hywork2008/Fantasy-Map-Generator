@@ -1,6 +1,6 @@
-import { getBurgSiteDescriptor } from "../services/burgSiteDescriptor";
-import { tip } from "../services/tooltipService";
-import { openURL } from "../utils";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { tip } from "@/services/tooltipService";
+import { openURL } from "@/utils";
 
 /**
  * Stashes the burg's site descriptor for the City Generator / City Editor tab.

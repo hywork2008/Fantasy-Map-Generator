@@ -1,4 +1,4 @@
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { estimateCellFoodProduction } from "./estimatedFoodProduction";
 import { getGrainRation } from "./grainRation";
 import { ANNUAL_SOWN_SHARE, getFieldLabourFeasibility } from "./settlementClearance";

@@ -1,10 +1,10 @@
-import { useCharactersUiState } from "../characters/ui/charactersUiState";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import "./types"; // activate module augmentation for PackedGraph/State
 
-import type { ExtensionAPI } from "../../types/extension-api";
-import { refreshCharactersOverviewIfOpen } from "../characters/controllers/characters-overview";
-import { CHARACTERS_EXTENSION_ID } from "../characters/simulation";
-import { tip } from "../hostServices";
+import { refreshCharactersOverviewIfOpen } from "@/extensions/characters/controllers/characters-overview";
+import { CHARACTERS_EXTENSION_ID } from "@/extensions/characters/simulation";
+import { tip } from "@/extensions/hostServices";
+import type { ExtensionAPI } from "@/types/extension-api";
 import { exitPlayerMoveMode, requestTravelToBurg } from "./controllers/playerCharacterTravel";
 import { bindNobilityView } from "./nobilityContext";
 import { NOBILITY_COURT_CHANGED_EVENT, NOBILITY_EXTENSION_ID, nobilitySimulation } from "./simulation";

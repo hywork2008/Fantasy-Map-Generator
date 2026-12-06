@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { renderRiverWallSvg } from "./riverWallSvg";
 
 function crossing(wallPoints: Point[]): CityDocument {

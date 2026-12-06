@@ -1,8 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setDamSites,
+  setGoods,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import type { Good } from "./goods-generator";
+import type { Market } from "./marketTypes";
+import { millCountsForBurg, settleMilling, WINDMILL_REFERENCE_WORKING_SHARE } from "./millCapacity";
 
 const windmillFraction = vi.hoisted(() => ({ value: 0.5 }));
-vi.mock("../../hostCore", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../hostCore")>()),
+vi.mock("@/extensions/hostCore", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/hostCore")>()),
   getDailyWindStats: () => ({
     meanSpeed: 5,
     maxSpeed: 7,
@@ -11,14 +24,6 @@ vi.mock("../../hostCore", async importOriginal => ({
     windmillFraction: windmillFraction.value
   })
 }));
-
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setDamSites, setGoods, setMarkets } from "../economyContext";
-import type { Good } from "./goods-generator";
-import type { Market } from "./marketTypes";
-import { millCountsForBurg, settleMilling, WINDMILL_REFERENCE_WORKING_SHARE } from "./millCapacity";
 
 /** W3 sensitivity: windmill output follows the cell's monthly windmill working share. */
 describe("windmill utilization from the wind climate", () => {

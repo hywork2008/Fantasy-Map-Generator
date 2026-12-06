@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   getOrCreateViticultureAllocationShares,
   initEconomyContext,
   setGoods
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
 import type { Market } from "./marketTypes";
 import {

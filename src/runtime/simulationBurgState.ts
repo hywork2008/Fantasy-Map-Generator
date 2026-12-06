@@ -1,6 +1,6 @@
-import type { BurgSimulationState, BurgSimulationStates, SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { Burg, BurgDemographics } from "../types/models";
+import type { BurgSimulationState, BurgSimulationStates, SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg, BurgDemographics } from "@/types/models";
 
 type BurgSimulationField = Exclude<keyof BurgSimulationState, "urbanMorphology" | "urbanPopulationHistory">;
 type BurgSimulationValue = number | BurgDemographics | undefined;

@@ -1,11 +1,11 @@
 import { select } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { SvgGroup, ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import type { PackedGraphFeature } from "../types/models";
-import { round } from "../utils";
-import { buildCoastlinePath, drawnFeatureShape } from "../utils/coastlineFractal";
-import { ERROR, TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { SvgGroup, ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { PackedGraphFeature } from "@/types/models";
+import { round } from "@/utils";
+import { buildCoastlinePath, drawnFeatureShape } from "@/utils/coastlineFractal";
+import { ERROR, TIME } from "@/utils/debug";
 import type { IRenderer } from "./core/IRenderer";
 
 interface FeaturesHtml {

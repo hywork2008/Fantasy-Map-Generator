@@ -1,5 +1,5 @@
-import type { BuildingHeightPolicy } from "../types/contracts/buildingHeightPolicy";
-import type { CityDocument } from "../types/document";
+import type { BuildingHeightPolicy } from "@/city-editor/types/contracts/buildingHeightPolicy";
+import type { CityDocument } from "@/city-editor/types/document";
 import { buildBlockFabric, documentFabricFingerprint } from "./blockInfill";
 import { hasBuildingHeightLimits, inheritBuildingHeightLimits } from "./buildingHeightLimits";
 import { hasBuildingHeightVariation } from "./buildingHeightPolicy";

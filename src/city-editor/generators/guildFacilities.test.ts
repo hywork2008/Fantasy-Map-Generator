@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BurgSiteEconomy, SiteGuild } from "../types/contracts/burgSiteEconomy";
+import type { BurgSiteEconomy, SiteGuild } from "@/city-editor/types/contracts/burgSiteEconomy";
 import { planGuildFacilities, wantsTannery } from "./guildFacilities";
 import { sanitizeBurgSiteEconomy } from "./site/burgSiteEconomy";
 

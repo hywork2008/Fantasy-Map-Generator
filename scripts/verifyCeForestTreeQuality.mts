@@ -11,7 +11,7 @@ mkdirSync(output, { recursive: true });
 const raw = readFileSync("docs/analytics/raw/ce-forest-f0/small-flat.json");
 const original: CityDocument = JSON.parse(raw.toString());
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5204, strictPort: true }
 });

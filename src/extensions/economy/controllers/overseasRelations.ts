@@ -1,11 +1,11 @@
-import { closeDialog, openDialog } from "../../hostUi";
-import { getWorldContext } from "../economyContext";
-import { OverseasRelations } from "../generators/overseasRelations";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { OverseasRelations } from "@/extensions/economy/generators/overseasRelations";
 import {
   getOverseasRelationsState,
   type OverseasRelationsStateOption,
   setOverseasRelationsState
-} from "../store/overseasRelationsState";
+} from "@/extensions/economy/store/overseasRelationsState";
+import { closeDialog, openDialog } from "@/extensions/hostUi";
 
 function getStateName(stateId: number): string {
   const state = getWorldContext().pack.states?.[stateId];

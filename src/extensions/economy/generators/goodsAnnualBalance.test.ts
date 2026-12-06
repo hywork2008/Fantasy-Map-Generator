@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { setRuralHouseholdFoodStock } from "../context/agriculture";
-import { setMarketCellColumn } from "../context/cellTables";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { simulationContext } from "@/context/simulationContext";
+import { setRuralHouseholdFoodStock } from "@/extensions/economy/context/agriculture";
+import { setMarketCellColumn } from "@/extensions/economy/context/cellTables";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   getGoodsAnnualBalance,
   granaryStock,

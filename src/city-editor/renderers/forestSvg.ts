@@ -1,9 +1,13 @@
-import { growthHash } from "../../utils/urbanMorphology";
-import { forestTreeCandidates, forestTreeRandom } from "../generators/forestCandidates";
-import { landscapeHasTrees, landscapeTreeBiome, naturalTreeSuitability } from "../generators/landscapeVegetation";
-import { cityTerrain } from "../generators/terrainElevation";
-import type { ForestPlan } from "../types/contracts/forest";
-import type { CityDocument } from "../types/document";
+import { forestTreeCandidates, forestTreeRandom } from "@/city-editor/generators/forestCandidates";
+import {
+  landscapeHasTrees,
+  landscapeTreeBiome,
+  naturalTreeSuitability
+} from "@/city-editor/generators/landscapeVegetation";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
+import type { CityDocument } from "@/city-editor/types/document";
+import { growthHash } from "@/utils/urbanMorphology";
 import { resolveLandscapeTheme } from "./landscape";
 import { landscapeTreeSpecies } from "./landscapeTreeSpecies";
 import type { RenderQuality } from "./renderQuality";

@@ -1,6 +1,6 @@
-import { simEvents } from "../../../simulation/events";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 
 /**
  * Multi-ledger PR-11 — thin public-debt default tracking.

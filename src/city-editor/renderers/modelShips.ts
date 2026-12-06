@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { meshProjection } from "../../buildings/meshProjection";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
-import { SHIP_VARIANTS } from "../../buildings/ships/shipVariants";
-import { adopt } from "../../city3d/adoption";
-import type { ModelShipType } from "../types/ships";
+import { meshProjection } from "@/buildings/meshProjection";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
+import { SHIP_VARIANTS } from "@/buildings/ships/shipVariants";
+import type { ModelShipType } from "@/city-editor/types/ships";
+import { adopt } from "@/city3d/adoption";
 
 /** Model Viewer ships the editor can place by hand; the sailing studies exist at their high tier only. */
 const MODEL_SHIP_VARIANTS: Record<ModelShipType, { family: string; tiers: readonly ("low" | "high")[] }> = {

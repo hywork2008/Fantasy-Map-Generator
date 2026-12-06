@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 
 /** Exterior edges of non-overlapping paving pieces. Split partial shared edges
  * first: clipping a quay against a river often creates T junctions. */

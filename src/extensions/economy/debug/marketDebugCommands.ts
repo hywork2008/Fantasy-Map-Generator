@@ -5,25 +5,24 @@
  * money checks see them as moves across the world's edge (§8).
  */
 
-import type { ExtensionCommandDefinition } from "../../../runtime/worldRuntime";
+import { getSliceArray, setSliceArray } from "@/extensions/economy/context/economyApi";
+import { getGoods, getMarketById, getWorldContext } from "@/extensions/economy/economyContext";
+import { postExternal, setStateCash } from "@/extensions/economy/generators/accounts";
+import { syncStapleFoodMarketStock } from "@/extensions/economy/generators/foodCoLoad";
+import { getStapleFoodGood } from "@/extensions/economy/generators/foodProduction";
+import type { Good } from "@/extensions/economy/generators/goods-generator";
+import { granaryGoodId, granaryStock } from "@/extensions/economy/generators/goodsAnnualBalance";
+import type { Market } from "@/extensions/economy/generators/marketTypes";
+import { markRetailInventoryDirty } from "@/extensions/economy/generators/retailInventory";
+import { adjustGranaryForDebug } from "@/extensions/economy/generators/stapleCropInventory";
+import { postStock, replaceStockRow, setStock } from "@/extensions/economy/generators/stockMoves";
+import { StrategicProcurement } from "@/extensions/economy/generators/strategicProcurement";
 import {
-  DEBUG_LEDGER_CHANNEL,
-  defineDebugCommand,
-  registerDebugUnpinHandler
-} from "../../../simulation/debug/debugState";
-import { getSliceArray, setSliceArray } from "../context/economyApi";
-import { getGoods, getMarketById, getWorldContext } from "../economyContext";
-import { postExternal, setStateCash } from "../generators/accounts";
-import { syncStapleFoodMarketStock } from "../generators/foodCoLoad";
-import { getStapleFoodGood } from "../generators/foodProduction";
-import type { Good } from "../generators/goods-generator";
-import { granaryGoodId, granaryStock } from "../generators/goodsAnnualBalance";
-import type { Market } from "../generators/marketTypes";
-import { markRetailInventoryDirty } from "../generators/retailInventory";
-import { adjustGranaryForDebug } from "../generators/stapleCropInventory";
-import { postStock, replaceStockRow, setStock } from "../generators/stockMoves";
-import { StrategicProcurement } from "../generators/strategicProcurement";
-import { type ForeignProcurementMode, getMarketStateId } from "../generators/strategicProcurementPolicy";
+  type ForeignProcurementMode,
+  getMarketStateId
+} from "@/extensions/economy/generators/strategicProcurementPolicy";
+import type { ExtensionCommandDefinition } from "@/runtime/worldRuntime";
+import { DEBUG_LEDGER_CHANNEL, defineDebugCommand, registerDebugUnpinHandler } from "@/simulation/debug/debugState";
 
 const ECONOMY = "economy";
 const FOREIGN_MODES: readonly ForeignProcurementMode[] = ["domesticOnly", "alliesAndNeutral", "unrestricted"];

@@ -4,9 +4,6 @@
  * Registered under Economy's extension id, so they exist only while Economy is enabled.
  */
 
-import type { ExtensionCommandDefinition } from "../../../runtime/worldRuntime";
-import { registerDebugFindCondition, registerDebugFinder } from "../../../simulation/debug/debugFind";
-import { defineDebugCommand, registerDebugUnpinHandler } from "../../../simulation/debug/debugState";
 import {
   getMineOperations,
   getMineralDeposits,
@@ -16,16 +13,23 @@ import {
   setMineOperations,
   setMineralDeposits,
   setMineralDistricts
-} from "../economyContext";
-import { MineOperations } from "../generators/mineOperations";
+} from "@/extensions/economy/economyContext";
+import { MineOperations } from "@/extensions/economy/generators/mineOperations";
 import {
   getDebugDepositDefaults,
   getGroundwaterPressureForCell,
   isMineralCommodity,
   isMineralDistrictType
-} from "../generators/mineralResources";
-import type { MineDebugPin, MineOperation, MineralDeposit } from "../generators/mineralResourcesTypes";
-import { SmelterOperations } from "../generators/smelterOperations";
+} from "@/extensions/economy/generators/mineralResources";
+import type {
+  MineDebugPin,
+  MineOperation,
+  MineralDeposit
+} from "@/extensions/economy/generators/mineralResourcesTypes";
+import { SmelterOperations } from "@/extensions/economy/generators/smelterOperations";
+import type { ExtensionCommandDefinition } from "@/runtime/worldRuntime";
+import { registerDebugFindCondition, registerDebugFinder } from "@/simulation/debug/debugFind";
+import { defineDebugCommand, registerDebugUnpinHandler } from "@/simulation/debug/debugState";
 
 const ECONOMY = "economy";
 const DEPTHS: readonly MineralDeposit["depth"][] = ["surface", "shallow", "deep"];

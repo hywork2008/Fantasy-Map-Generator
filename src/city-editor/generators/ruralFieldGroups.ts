@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, polygonArea } from "./geom";
 import { convexInfillParts } from "./lotGeometry";
 import { bounds, corridor, intersectConvex, PlotIndex } from "./parcelGeometry";

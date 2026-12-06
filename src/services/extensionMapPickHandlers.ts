@@ -1,4 +1,4 @@
-import type { ExtensionMapPickHandler } from "../types/extension-api";
+import type { ExtensionMapPickHandler } from "@/types/extension-api";
 
 const handlers = new Map<string, ExtensionMapPickHandler>();
 

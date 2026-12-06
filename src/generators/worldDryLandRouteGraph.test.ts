@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
+import type { WorldContext } from "@/context/worldContext";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
 import { buildWorldDryLandRouteGraph, type WorldDryGuideSettings } from "./worldDryLandRouteGraph";
 
 const rect = (a: number, b: number, c: number, d: number): RiverPoint[] => [

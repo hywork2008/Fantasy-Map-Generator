@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import { decodeAndValidateWorldArchive } from "../../runtime/worldArchive";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import { shareFromDescriptor } from "../services/io/incomingCity";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import { worldContext } from "@/context/worldContext";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { buildBlockFabric } from "./blockInfill";
 import {
   createGridDocument,
@@ -206,7 +206,7 @@ describe.skipIf(!existsSync(alyatland))("Alyatland hamlet hand-off", () => {
       header: new Uint8Array(buffer.buffer, buffer.byteOffset, Math.min(4, buffer.byteLength))
     });
     Object.assign(worldContext, validated.document.world);
-    const { bindSimulationBurgState } = await import("../../runtime/simulationBurgState");
+    const { bindSimulationBurgState } = await import("@/runtime/simulationBurgState");
     bindSimulationBurgState(worldContext, validated.document.simulation);
 
     const minimumCoreBuildings: Record<number, number> = { 157: 30, 207: 30, 385: 30, 123: 30, 1: 100 };

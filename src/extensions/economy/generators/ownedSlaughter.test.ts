@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import type { Character } from "../../characters/characterTypes";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { getEconomySlice } from "../context/economyApi";
-import { getSlaughterLedger } from "../context/slaughter";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import { getSlaughterLedger } from "@/extensions/economy/context/slaughter";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { livestockFeedPeriod } from "./livestockFeedState";
 import { getLivestockLotLedger } from "./livestockLots";

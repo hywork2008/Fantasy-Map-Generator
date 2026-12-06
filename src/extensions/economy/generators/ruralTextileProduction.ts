@@ -1,6 +1,5 @@
 /** Rural families buy fiber or cloth and use their reserved handcraft labor for their own needs. */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
 import {
   getFarmLaborRequired,
   getGoods,
@@ -9,7 +8,8 @@ import {
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
 import { recordAnnualGranaryFlow } from "./goodsAnnualBalance";

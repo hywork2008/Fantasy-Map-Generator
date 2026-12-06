@@ -1,4 +1,4 @@
-import type { Point } from "../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import type { Front, FrontageOptions } from "./frontageBuildings.types";
 import { polygonArea, polygonCentroid } from "./geom";
 import { houseFootprint } from "./houseFootprint";

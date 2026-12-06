@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Grid } from "../types/Grid";
+import type { Grid } from "@/types/Grid";
 import {
   applyHeightmapEditSession,
   beginHeightmapEditSession,

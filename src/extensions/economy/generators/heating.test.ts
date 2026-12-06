@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getGoods,
@@ -10,7 +8,9 @@ import {
   setGoods,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import {
   applyHeatingCapacityBonus,

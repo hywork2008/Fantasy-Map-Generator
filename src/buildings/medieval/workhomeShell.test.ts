@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
-import { modelParts } from "../modelParts";
+import { modelParts } from "@/buildings/modelParts";
+import { adoptedVariant } from "@/city3d/adoption";
 import { models } from "./50-workhome-shellsModels";
 import { assembleWorkhomeShell, WORKHOME_FORMS, type WorkhomeForm, workhomeShellParts } from "./workhomeShell";
 

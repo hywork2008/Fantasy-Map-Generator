@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
-import { variantId } from "../modelVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import { variantId } from "@/buildings/modelVariants";
 import { type DedicatedSmithyForm, dedicatedSmithyProfile } from "./dedicatedSmithyProfile";
 import { ModelKit, type Position } from "./modelKit";
 import { createSmithyCorePart, type SmithyCorePart } from "./smithyDetails";

@@ -1,4 +1,4 @@
-import type { FeatureGroup, Id } from "../document";
+import type { FeatureGroup, Id } from "@/city-editor/types/document";
 
 /** A lightweight, local description of one route span pushed across a face. */
 export interface FaceRoutePreview {

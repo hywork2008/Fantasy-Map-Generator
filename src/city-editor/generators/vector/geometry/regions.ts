@@ -1,8 +1,8 @@
 import * as ClipperTypes from "clipper-lib";
 import polygonClipping, { type MultiPolygon } from "polygon-clipping";
 import RBush from "rbush";
-import type { Point } from "../../../types/primitives";
-import { isSimplePolygon, pointInPolygon, polygonArea, segmentsIntersect } from "../../geom";
+import { isSimplePolygon, pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 import type { PathSurface } from "./surfaces";
 
 // clipper-lib is a CommonJS module: its namespace comes as the default export under Node, as named exports elsewhere.

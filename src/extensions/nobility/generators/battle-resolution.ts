@@ -1,20 +1,20 @@
-import { getFormationMatchupFactor, resolveBattleFormations } from "../../../data/militaryFormations";
+import { getFormationMatchupFactor, resolveBattleFormations } from "@/data/militaryFormations";
 import {
   isFantasySupernaturalEnabled,
   mundaneIncomingCasualtyFactor,
   stateDurability,
   trySpendArcaneWarWorking
-} from "../../characters/arcane";
-import type { Character } from "../../characters/characterTypes";
-import { recordSpecializationExperience, specializationScore } from "../../characters/specializations";
+} from "@/extensions/characters/arcane";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { recordSpecializationExperience, specializationScore } from "@/extensions/characters/specializations";
 import {
   applyDemographicCasualties,
   appServices,
   buildSeaRouteGraph,
   livingTroops,
   type StrategicGoal
-} from "../../hostCore";
-import type { ChronicleEvent, MilitaryRegiment } from "../../hostTypes";
+} from "@/extensions/hostCore";
+import type { ChronicleEvent, MilitaryRegiment } from "@/extensions/hostTypes";
 import {
   getApi,
   getCurrentDay,
@@ -22,7 +22,7 @@ import {
   getCurrentYear,
   getRulerId,
   getWorldContext
-} from "../nobilityContext";
+} from "@/extensions/nobility/nobilityContext";
 import {
   calculateEffectiveSiegePower,
   captureBurg,

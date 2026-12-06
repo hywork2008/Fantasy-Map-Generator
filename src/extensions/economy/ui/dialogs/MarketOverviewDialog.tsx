@@ -1,17 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useCharactersUiState } from "../../../characters/ui/charactersUiState";
-import {
-  closeDialog,
-  Dialog,
-  IconButton,
-  openDialog,
-  SortableHeader,
-  useDialogState,
-  VirtualTableBody
-} from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import {
   assignMineOwner,
   assignSaltworksOwner,
@@ -28,9 +17,9 @@ import {
   refreshMarketOverview,
   renameActiveMarket,
   resetActiveMarketName
-} from "../../controllers/market-overview";
-import type { TransportAssetOrder } from "../../generators/marketTypes";
-import { TradeLogisticsSettings } from "../../generators/tradeLogisticsSettings";
+} from "@/extensions/economy/controllers/market-overview";
+import type { TransportAssetOrder } from "@/extensions/economy/generators/marketTypes";
+import { TradeLogisticsSettings } from "@/extensions/economy/generators/tradeLogisticsSettings";
 import {
   type MarketOverviewBurgMerchantRow,
   type MarketOverviewRow,
@@ -38,8 +27,18 @@ import {
   type MarketOverviewTransportOrderRow,
   type MarketSaltPolicyRow,
   useMarketOverviewState
-} from "../../store/marketOverviewState";
-import { GoodIcon } from "../components/GoodIcon";
+} from "@/extensions/economy/store/marketOverviewState";
+import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
+import {
+  closeDialog,
+  Dialog,
+  IconButton,
+  openDialog,
+  SortableHeader,
+  useDialogState,
+  VirtualTableBody
+} from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 function SortHeaderMerchants({
   field,

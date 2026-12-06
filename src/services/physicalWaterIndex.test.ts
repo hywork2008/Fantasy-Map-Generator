@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CrossingCandidateInput, createProvisionalRiverCrossing } from "../generators/riverCrossingCandidates";
+import { type CrossingCandidateInput, createProvisionalRiverCrossing } from "@/generators/riverCrossingCandidates";
 import { checkDryLandSegment } from "./dryLandCorridor";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import { buildPolylineRiverAxis, type RiverPoint } from "./riverGeometry";

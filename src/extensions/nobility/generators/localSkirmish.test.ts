@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import * as demography from "../../../generators/demography-simulator";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import * as demography from "@/generators/demography-simulator";
+import "@/extensions/nobility/types";
 import { LocalSkirmishGenerator } from "./localSkirmish";
 
 /** Marks state `attackerId` as genuinely tense toward `targetStateId` (hasStrategicTension). */

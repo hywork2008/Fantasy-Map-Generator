@@ -1,13 +1,13 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { religionsEditorActions } from "../../controllers/religions-editor";
-import { useReligionsEditorState } from "../../store/religionsEditorState";
-import { rn, si } from "../../utils";
-import { getAreaUnit } from "../../utils/domUtils";
-import { FillBox } from "../components/FillBox";
-import { IconButton } from "../components/IconButton";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { religionsEditorActions } from "@/controllers/religions-editor";
+import { useReligionsEditorState } from "@/store/religionsEditorState";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { getAreaUnit } from "@/ui/helpers/domUtils";
+import { rn, si } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

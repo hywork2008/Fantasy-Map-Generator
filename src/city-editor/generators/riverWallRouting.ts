@@ -1,5 +1,5 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { CityDocument, EdgeRef, Id, Point } from "../types/document";
+import type { CityDocument, EdgeRef, Id, Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { aStar, type EdgeGraph } from "./edgeGraph";
 import { featureGroupVertices } from "./features";
 import { boundaryRings, castleWallIds } from "./fortifications";

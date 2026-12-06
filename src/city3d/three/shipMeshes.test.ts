@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createBarge } from "../../buildings/ships/barge";
-import { createCaravel } from "../../buildings/ships/caravel";
-import { createGalleon } from "../../buildings/ships/galleon";
-import { createSloop } from "../../buildings/ships/sloop";
-import type { ShipSite } from "../../city-editor/renderers/shipSites";
-import { getShipRotationHandlePoint } from "../../city-editor/renderers/shipSvg";
+import { createBarge } from "@/buildings/ships/barge";
+import { createCaravel } from "@/buildings/ships/caravel";
+import { createGalleon } from "@/buildings/ships/galleon";
+import { createSloop } from "@/buildings/ships/sloop";
+import type { ShipSite } from "@/city-editor/renderers/shipSites";
+import { getShipRotationHandlePoint } from "@/city-editor/renderers/shipSvg";
 import { createTownShips } from "./shipMeshes";
 
 it("places all four ship models at SVG centers with matching bow directions, hull lengths and waterlines", () => {

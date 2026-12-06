@@ -1,9 +1,9 @@
-import type { AppServices } from "../context/appServices";
-import type { SettlementLayers, ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getPresentationStyleRecord, presentationData } from "../runtime/presentationData";
-import type { Burg, BurgGroup } from "../types/models";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { SettlementLayers, ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getPresentationStyleRecord, presentationData } from "@/runtime/presentationData";
+import type { Burg, BurgGroup } from "@/types/models";
+import { TIME } from "@/utils/debug";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

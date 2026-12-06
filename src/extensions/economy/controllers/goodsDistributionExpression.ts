@@ -1,6 +1,6 @@
-import type { WorldContext } from "../../hostCore";
-import { getHeight } from "../../hostServices";
-import { convertTemperature, list, rn } from "../../hostUtils";
+import type { WorldContext } from "@/extensions/hostCore";
+import { getHeight } from "@/extensions/hostServices";
+import { convertTemperature, list, rn } from "@/extensions/hostUtils";
 
 export type ParamType = "none" | "number" | "biomes" | "biomeTags" | "shore" | "featureType" | "habitats";
 

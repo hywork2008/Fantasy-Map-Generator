@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { withPortTargets } from "../../site/siteConfig";
-import { vectorTerrain } from "../terrain";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

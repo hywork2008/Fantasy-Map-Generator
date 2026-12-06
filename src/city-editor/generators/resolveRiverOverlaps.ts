@@ -1,4 +1,4 @@
-import type { CityDocument, Id } from "../types/document";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import { edgeBetween, faceVertices, splitFace } from "./mesh";
 
 /**

@@ -1,5 +1,5 @@
-import type { ForestRegion } from "../types/contracts/forest";
-import type { Id, Point } from "../types/document";
+import type { ForestRegion } from "@/city-editor/types/contracts/forest";
+import type { Id, Point } from "@/city-editor/types/document";
 import { pointInPolygon, polygonArea, polygonCentroid } from "./geom";
 import { bounds, PlotIndex } from "./parcelGeometry";
 

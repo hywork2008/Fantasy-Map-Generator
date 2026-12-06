@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { windVectorToTowardDeg } from "../utils/windClimate";
+import type { WorldContext } from "@/context/worldContext";
+import { windVectorToTowardDeg } from "@/utils/windClimate";
 import { ensureCellWindClimate, getCellWind, getCellWindRose } from "./cellWindClimate";
 import { withFrozenClimateInputs } from "./climateInputScope";
 

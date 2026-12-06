@@ -1,4 +1,4 @@
-import type { CityDocument, CityElement, Point } from "../types/document";
+import type { CityDocument, CityElement, Point } from "@/city-editor/types/document";
 import { boundaryEdges, boundaryRings, refPoints } from "./fortifications";
 import { isSimplePolygon, polygonArea } from "./geom";
 import { convexInfillParts, insetConvexKernel } from "./lotGeometry";

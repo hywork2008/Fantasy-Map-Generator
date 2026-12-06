@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Illustrative late-medieval European defensive wagon, in meters; front faces positive X. */
 export const WAR_WAGON = {

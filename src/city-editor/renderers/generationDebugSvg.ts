@@ -1,9 +1,9 @@
-import { editorText } from "../../i18n/editorMessages";
-import { castleWallIds } from "../generators/fortifications";
-import { MoatReservation } from "../generators/moats";
-import { bramCoreRadiusForCity, bramRoadBanRadiusMeters } from "../generators/polygonalCirculadeLayout";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { Point } from "../types/document";
+import { castleWallIds } from "@/city-editor/generators/fortifications";
+import { MoatReservation } from "@/city-editor/generators/moats";
+import { bramCoreRadiusForCity, bramRoadBanRadiusMeters } from "@/city-editor/generators/polygonalCirculadeLayout";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 import { renderRiverWallSvg } from "./riverWallSvg";
 

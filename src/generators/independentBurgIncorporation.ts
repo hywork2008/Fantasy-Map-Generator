@@ -1,4 +1,4 @@
-import type { Burg, Culture, IndependentBurgStance, State } from "../types/models";
+import type { Burg, Culture, IndependentBurgStance, State } from "@/types/models";
 
 export interface DiplomaticIncorporationProposal {
   burg: Burg;

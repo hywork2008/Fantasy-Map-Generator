@@ -1,7 +1,7 @@
-import { pruneDeadCharacters } from "../../characters/characterPruning";
-import { playerCharacterStore } from "../../characters/state/playerCharacterStore";
-import type { State } from "../../hostTypes";
-import { getRulerId, getWorldContext } from "../nobilityContext";
+import { pruneDeadCharacters } from "@/extensions/characters/characterPruning";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
+import type { State } from "@/extensions/hostTypes";
+import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
 
 /**
  * Ids that must never be pruned, no matter how long dead: a state's current ruler and every

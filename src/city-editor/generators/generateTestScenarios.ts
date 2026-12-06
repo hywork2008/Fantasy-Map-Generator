@@ -1,7 +1,7 @@
 /** Shared settings and memoised generation for the generate*.test.ts files. */
-import type { SiteConfig } from "../types/contracts/siteConfig";
-import type { CityDocument } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import type { SiteConfig } from "@/city-editor/types/contracts/siteConfig";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { defaultGenerationSettings } from "./generation/settings";
 
 export function settings(overrides: Partial<SiteConfig>): GenerationSettings {

@@ -1,9 +1,9 @@
-import { nearestOnPolyline, pointInPolygon } from "../../generators/geom";
-import { defenseAccessSurface } from "../../generators/vector/defense";
-import { regionBoolean } from "../../generators/vector/geometry/regions";
-import type { Point } from "../../types/primitives";
-import type { VectorDefensePlan } from "../../types/vector/defense";
-import type { VectorPolygon } from "../../types/vector/generation";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorDefensePlan } from "@/city-editor/types/vector/defense";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { VectorRenderSurface } from "./renderData";
 
 /** The saved arrays use outer-ring stations; hole and clip vertices interpolate those same stations. */

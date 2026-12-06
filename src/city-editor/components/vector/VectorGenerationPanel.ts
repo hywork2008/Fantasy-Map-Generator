@@ -1,40 +1,47 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { type FortressFailureReason, fortressFailureMessage } from "../../generators/bastionedTown/validate";
+import { type FortressFailureReason, fortressFailureMessage } from "@/city-editor/generators/bastionedTown/validate";
 import {
   COMPACT_BLOCK_SCALE,
   COMPACT_BLOCK_SCALE_MAX,
   COMPACT_BLOCK_SCALE_MIN,
   compactBlockScale,
   usesCompactBlockScale
-} from "../../generators/compactBlocks";
-import { randomSeed } from "../../generators/generation/settings";
-import { fortHousehold } from "../../generators/vector/generation/castleChoice";
-import { vectorCityRequest, vectorPlotSettings } from "../../generators/vector/generation/editorCity";
-import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
-import { siteDisk, syntheticVectorInput, vectorInputFromDescriptor } from "../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION, type VectorGenerationResult } from "../../generators/vector/generation/pipeline";
-import { meshlessSettingGaps } from "../../generators/vector/generation/settingSupport";
-import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "../../generators/vector/generation/urban";
-import { vectorWallShares } from "../../generators/vector/generation/urbanCapacity";
-import { VECTOR_WALL_SHAPES, vectorWallChoice } from "../../generators/vector/generation/wallShape";
-import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../../generators/vector/validation/document";
-import { vectorUrbanStages } from "../../generators/vector/validation/urban";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { parseIncomingPayload } from "../../services/io/incomingCity";
-import { landUseShown } from "../../services/landUseViewPreferences";
+} from "@/city-editor/generators/compactBlocks";
+import { randomSeed } from "@/city-editor/generators/generation/settings";
+import { fortHousehold } from "@/city-editor/generators/vector/generation/castleChoice";
+import { vectorCityRequest, vectorPlotSettings } from "@/city-editor/generators/vector/generation/editorCity";
+import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
+import {
+  siteDisk,
+  syntheticVectorInput,
+  vectorInputFromDescriptor
+} from "@/city-editor/generators/vector/generation/input";
+import {
+  DEFAULT_VECTOR_GENERATION,
+  type VectorGenerationResult
+} from "@/city-editor/generators/vector/generation/pipeline";
+import { meshlessSettingGaps } from "@/city-editor/generators/vector/generation/settingSupport";
+import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "@/city-editor/generators/vector/generation/urban";
+import { vectorWallShares } from "@/city-editor/generators/vector/generation/urbanCapacity";
+import { VECTOR_WALL_SHAPES, vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
+import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
+import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
 import {
   prepareVectorGenerationWorker,
   startVectorGeneration,
   type VectorGenerationTask,
   type VectorGenerationTimings
-} from "../../services/vectorGenerationWorkerClient";
-import type { PlotFabric } from "../../types/contracts/burgage";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import type { GenerationSettings } from "../../types/generation";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorGenerationSettings } from "../../types/vector/generation";
-import type { TanneryBends, VectorStage } from "../../types/vector/urban";
+} from "@/city-editor/services/vectorGenerationWorkerClient";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { TanneryBends, VectorStage } from "@/city-editor/types/vector/urban";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import {
   formatGenerationTimingReport,
   generationTimingReport,

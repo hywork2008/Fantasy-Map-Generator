@@ -1,4 +1,4 @@
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** One instanced mesh per model per cell, so distant cells can be left undrawn. */
 export const INSTANCE_CELL_METERS = 128;

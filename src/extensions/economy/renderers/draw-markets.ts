@@ -1,5 +1,4 @@
 import { color, curveBasisClosed, line, select } from "d3";
-import { getIsolines, rn, TIME } from "../../hostUtils";
 import {
   getMarketCellColumn,
   getMarkets,
@@ -7,7 +6,8 @@ import {
   getMarketsLayer,
   getViewContext,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getIsolines, rn, TIME } from "@/extensions/hostUtils";
 
 export function drawMarketsLayer() {
   TIME && console.time("drawMarketsLayer");

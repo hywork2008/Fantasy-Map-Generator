@@ -1,13 +1,15 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { provincesEditorActions } from "../../controllers/provinces-editor";
-import { useProvincesEditorState } from "../../store/provincesEditorState";
-import { IconButton } from "../components/IconButton";
+import { provincesEditorActions } from "@/controllers/provinces-editor";
+import { useProvincesEditorState } from "@/store/provincesEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
+import { useDialogStoreEntry } from "./useDialogStoreEntry";
 
 export const ProvinceNameEditorDialog: React.FC = () => {
   const { t } = useTranslation();
   const nameEditor = useProvincesEditorState(state => state.nameEditor);
+  useDialogStoreEntry("provinceNameEditor", !!nameEditor, provincesEditorActions.nameEditorClose);
 
   if (!nameEditor) return null;
 

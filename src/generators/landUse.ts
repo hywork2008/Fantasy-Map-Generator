@@ -1,7 +1,8 @@
-import type { WorldContext } from "../context/worldContext";
-import { pow } from "../simulation/deterministicMath";
-import { landCoverCode } from "../types/biomeAttributes";
-import { assertValidLandUseSnapshot, type LandUseSnapshot } from "../types/landUse";
+import type { WorldContext } from "@/context/worldContext";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import { pow } from "@/simulation/deterministicMath";
+import { landCoverCode } from "@/types/biomeAttributes";
+import { assertValidLandUseSnapshot, type LandUseSnapshot } from "@/types/landUse";
 import { estimateCellFoodProduction } from "./estimatedFoodProduction";
 import { harvestForestStock } from "./forestStock";
 import { newlyConvertedForest } from "./landUseActivities";
@@ -13,7 +14,11 @@ import {
   resolveLandUseProfile
 } from "./settlementClearance";
 
-const initialLandUseWorlds = new WeakSet<WorldContext>();
+// Keyed on the world object, which outlives a replace: a generation that stopped early must not leave it pending.
+let initialLandUseWorlds = new WeakSet<WorldContext>();
+registerWorldTeardown("initialLandUse", () => {
+  initialLandUseWorlds = new WeakSet();
+});
 export function beginInitialLandUse(world: WorldContext): void {
   initialLandUseWorlds.add(world);
 }
@@ -254,7 +259,7 @@ export function recordManagedHarvest(world: WorldContext, cellId: number, year: 
 }
 
 /** Capacity is standing-timber coverage, not the area of the primary forest domain. */
-function forestCoveragePerHectare(budget: import("../types/landUse").CellLandUseBudget): number {
+function forestCoveragePerHectare(budget: import("@/types/landUse").CellLandUseBudget): number {
   if (budget.forestPolygons && budget.geometryHaPerUnit) {
     const area = budget.forestPolygons.reduce((s, p) => s + polygonArea(p) * budget.geometryHaPerUnit!, 0);
     return area > 0 ? (budget.forestCapacityCoverage ?? 0) / area : 0;

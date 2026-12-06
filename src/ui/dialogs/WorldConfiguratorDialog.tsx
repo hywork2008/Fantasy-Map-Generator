@@ -3,10 +3,12 @@ import type { TFunction } from "i18next";
 import type React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { unitsEditorActions } from "../../controllers/units-editor";
-import { updateClimateDuringStagedGeneration, updateWorld } from "../../controllers/world-configurator";
+import { worldContext } from "@/context/worldContext";
+import { setRequestedMapSetting } from "@/controllers/simulationSettings";
+import { unitsEditorActions } from "@/controllers/units-editor";
+import { updateClimateDuringStagedGeneration, updateWorld } from "@/controllers/world-configurator";
 import {
+  DEFAULT_WINDS,
   GLOBE_MERIDIAN_STEP_DEG,
   globeMeridianSliderRange,
   longitudeCenterToShift,
@@ -15,8 +17,9 @@ import {
   snapGlobeMeridian,
   unwrapLongitudeForRange,
   wrapLongitude
-} from "../../data/earthConfig";
-import { getTemplateDistanceScale, getTemplateLatitudeSpan } from "../../data/earthRegions";
+} from "@/data/earthConfig";
+import { getTemplateDistanceScale, getTemplateLatitudeSpan } from "@/data/earthRegions";
+import { currentMapExtent, type MapExtent } from "@/generators/mapCoordinates";
 import {
   getLoadedOceanCurrentClimateRaster,
   loadOceanCurrentClimateRaster,
@@ -27,20 +30,24 @@ import {
   type OceanCurrentClimateOptions,
   type OceanCurrentClimateSummary,
   summarizeOceanCurrentClimate
-} from "../../generators/oceanCurrentClimateCorrection";
+} from "@/generators/oceanCurrentClimateCorrection";
 import {
   normalizeOceanCurrentDynamics,
   OCEAN_CURRENT_DYNAMICS,
   type OceanCurrentDynamics
-} from "../../generators/oceanCurrentDynamics";
-import { useDialogState } from "../../store/dialogState";
-import { useGenerationProgressState } from "../../store/generationProgressState";
-import { useOptionsState } from "../../store/optionsState";
-import { useWorldConfiguratorFormStore } from "../../store/worldConfiguratorFormStore";
-import { convertTemperature, debounce, minmax, parseTransform, rn, round } from "../../utils";
-import { lock, locked } from "../../utils/domUtils";
-import { LockIconButton } from "../components/LockIconButton";
-import { syncRangeProgressInElement } from "../rangeInputStyles";
+} from "@/generators/oceanCurrentDynamics";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { removeStoredOption, writeStoredOption } from "@/state/optionLocks";
+import { useDialogState } from "@/store/dialogState";
+import { useGenerationProgressState } from "@/store/generationProgressState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import { editMapOptions, useMapSetting } from "@/store/mapOptionsState";
+import { useWorldConfiguratorFormStore } from "@/store/worldConfiguratorFormStore";
+import { LockIconButton } from "@/ui/components/LockIconButton";
+import { lock, locked } from "@/ui/helpers/domUtils";
+import { syncRangeProgressInElement } from "@/ui/rangeInputStyles";
+import { convertTemperature, debounce, minmax, parseTransform, rn, round } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -78,11 +85,14 @@ export const WorldConfiguratorDialog: React.FC = () => {
     () => (isOpen ? summarizeOceanCurrentClimate(worldContext) : null),
     [isOpen, oceanCurrentClimate, oceanCurrentDynamics, oceanCurrentSummaryVersion]
   );
-  const mapSize = useOptionsState(s => s.mapSize);
-  const template = useOptionsState(s => s.template);
-  const latitude = useOptionsState(s => s.latitude);
-  const longitude = useOptionsState(s => s.longitude);
-  const prec = useOptionsState(s => s.prec);
+  // The map's extent (docs/plan/options-three-sections.md K5b): generation writes it to the map only, so
+  // the form shows the map's, taken when the dialog opens. An edit locks it, and the request follows.
+  const mapSize = useWorldConfiguratorFormStore(s => s.mapSize);
+  const template = useGenerationRequest(s => s.template);
+  const latitude = useWorldConfiguratorFormStore(s => s.latitude);
+  const longitude = useWorldConfiguratorFormStore(s => s.longitude);
+  // A map value since docs/plan/options-three-sections.md K4; an edit locks it, and the request follows.
+  const prec = useMapSetting("prec");
   const lonT = rn(Math.min((mapSize / 100) * 360, 360), 1);
   const centerLongitude = longitudeShiftToCenter(longitude, lonT);
   const longitudeSlider = globeMeridianSliderRange(centralMeridian, lonT);
@@ -160,20 +170,25 @@ export const WorldConfiguratorDialog: React.FC = () => {
   // Derive globe statistics from the current world state on every render.
   const globeStats = getGlobeStats();
 
-  const updateGlobePosition = useCallback(() => {
-    if (!globeRef.current) return;
-    const globe = select(globeRef.current);
-    const path = getProjectionPath();
+  /** Redraws the map's area on the globe; with `extent` (an edit) the map's coordinates move there first. */
+  const updateGlobePosition = useCallback(
+    (extent?: MapExtent) => {
+      if (!globeRef.current) return;
+      const globe = select(globeRef.current);
+      const path = getProjectionPath();
 
-    document.dispatchEvent(new CustomEvent("fmg:world-recalculate", { detail: { coords: true } }));
+      if (extent)
+        document.dispatchEvent(new CustomEvent("fmg:world-recalculate", { detail: { coords: true, extent } }));
 
-    const mc = worldContext.mapCoordinates;
-    const area = geoGraticule().extent([
-      [mc.lonW!, mc.latN!],
-      [mc.lonE!, mc.latS!]
-    ]);
-    globe.select("#globeArea").attr("d", round(path(area.outline()) ?? "", 1));
-  }, [getProjectionPath]);
+      const mc = worldContext.mapCoordinates;
+      const area = geoGraticule().extent([
+        [mc.lonW!, mc.latN!],
+        [mc.lonE!, mc.latS!]
+      ]);
+      globe.select("#globeArea").attr("d", round(path(area.outline()) ?? "", 1));
+    },
+    [getProjectionPath]
+  );
 
   const updateWindDirections = useCallback(() => {
     if (!globeRef.current) return;
@@ -216,10 +231,10 @@ export const WorldConfiguratorDialog: React.FC = () => {
         worldContext.options.temperatureNorthPole,
         worldContext.options.temperatureSouthPole,
         worldContext.options.axialTilt,
-        useOptionsState.getState().mapSize,
-        useOptionsState.getState().latitude,
-        useOptionsState.getState().longitude,
-        useOptionsState.getState().prec
+        currentMapExtent().mapSize,
+        currentMapExtent().latitude,
+        currentMapExtent().longitude,
+        mapSetting("prec")
       );
     setOceanCurrentClimate(normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate));
     setOceanCurrentDynamics(normalizeOceanCurrentDynamics(worldContext.options.oceanCurrentDynamics));
@@ -288,23 +303,27 @@ export const WorldConfiguratorDialog: React.FC = () => {
     const formStore = useWorldConfiguratorFormStore.getState();
 
     if (stored === "temperatureEquator") {
-      worldContext.options.temperatureEquator = val;
+      editMapOptions({ options: { temperatureEquator: val } });
       formStore.setTemperatureEquator(val);
       updateGlobeTemperature();
     } else if (stored === "temperatureNorthPole") {
-      worldContext.options.temperatureNorthPole = val;
+      editMapOptions({ options: { temperatureNorthPole: val } });
       formStore.setTemperatureNorthPole(val);
       updateGlobeTemperature();
     } else if (stored === "temperatureSouthPole") {
-      worldContext.options.temperatureSouthPole = val;
+      editMapOptions({ options: { temperatureSouthPole: val } });
       formStore.setTemperatureSouthPole(val);
       updateGlobeTemperature();
     } else if (stored === "axialTilt") {
-      worldContext.options.axialTilt = val;
+      editMapOptions({ options: { axialTilt: val } });
       formStore.setAxialTilt(val);
-    } else if (stored === "mapSize" || stored === "latitude" || stored === "longitude" || stored === "prec") {
+    } else if (stored === "prec") {
+      setRequestedMapSetting("prec", val, true);
+      formStore.setPrec(val);
+      if (autoChange) scheduleWorldUpdate();
+      return;
+    } else if (stored === "mapSize" || stored === "latitude" || stored === "longitude") {
       const optionValue = stored === "longitude" ? rn(longitudeCenterToShift(val, lonT), 1) : val;
-      useOptionsState.getState().setOption(stored, optionValue);
       // Also sync to form store
       if (stored === "mapSize") {
         formStore.setMapSize(val);
@@ -316,9 +335,9 @@ export const WorldConfiguratorDialog: React.FC = () => {
         if (unwrapped < longitudeSlider.min || unwrapped > longitudeSlider.max) {
           setCentralMeridian(snapGlobeMeridian(val));
         }
-      } else if (stored === "prec") formStore.setPrec(val);
+      }
 
-      if (stored !== "prec") updateGlobePosition();
+      updateGlobePosition(formExtent());
       lock(stored, String(optionValue));
       if (autoChange) scheduleWorldUpdate();
       return;
@@ -331,11 +350,9 @@ export const WorldConfiguratorDialog: React.FC = () => {
   function applyOceanCurrentClimate(change: { mode?: OceanCurrentClimateMode; strength?: number }): void {
     const current = normalizeOceanCurrentClimate(worldContext.options.oceanCurrentClimate);
     const next = normalizeOceanCurrentClimate({ ...current, ...change });
-    worldContext.options.oceanCurrentClimate = next;
+    editMapOptions({ options: { oceanCurrentClimate: next } });
     setOceanCurrentClimate(next);
-    // The options store seeds new maps; lock so the choice survives a reload like the other inputs.
-    useOptionsState.getState().setOption("oceanCurrentClimateMode", next.mode);
-    useOptionsState.getState().setOption("oceanCurrentClimateStrength", next.strength);
+    // Editing locks the choice, and the request follows the lock (docs/plan/options-three-sections.md §6 2.).
     lock("oceanCurrentClimateMode", next.mode);
     lock("oceanCurrentClimateStrength", String(next.strength));
 
@@ -356,9 +373,8 @@ export const WorldConfiguratorDialog: React.FC = () => {
    */
   function applyOceanCurrentDynamics(value: string): void {
     const next = normalizeOceanCurrentDynamics(value);
-    worldContext.options.oceanCurrentDynamics = next;
+    editMapOptions({ options: { oceanCurrentDynamics: next } });
     setOceanCurrentDynamics(next);
-    useOptionsState.getState().setOption("oceanCurrentDynamics", next);
     lock("oceanCurrentDynamics", next);
     setOceanCurrentSummaryVersion(version => version + 1);
     if (autoChange) scheduleWorldUpdate();
@@ -398,10 +414,13 @@ export const WorldConfiguratorDialog: React.FC = () => {
     const arrow = (event.target as Element)?.nextElementSibling as SVGElement | null;
     if (!arrow) return;
     const tier = +(arrow.dataset.tier ?? 0);
-    worldContext.options.winds[tier] = (worldContext.options.winds[tier] + 45) % 360;
+    // A new array: the patch commits only a changed reference (docs/plan/options-sections.md §15).
+    const winds = [...worldContext.options.winds] as typeof worldContext.options.winds;
+    winds[tier] = (winds[tier] + 45) % 360;
+    editMapOptions({ options: { winds } });
     const tr = parseTransform(arrow.getAttribute("transform") ?? "");
-    arrow.setAttribute("transform", `rotate(${worldContext.options.winds[tier]} ${tr[1]} ${tr[2]})`);
-    localStorage.setItem("winds", String(worldContext.options.winds));
+    arrow.setAttribute("transform", `rotate(${winds[tier]} ${tr[1]} ${tr[2]})`);
+    writeStoredOption("winds", String(winds));
 
     const mapTiers = range(worldContext.mapCoordinates.latN!, worldContext.mapCoordinates.latS!, -30).map(
       c => ((90 - c) / 30) | 0
@@ -410,38 +429,43 @@ export const WorldConfiguratorDialog: React.FC = () => {
   }
 
   function restoreDefaultWinds(): void {
-    const defaultWinds: [number, number, number, number, number, number] = [225, 45, 225, 315, 135, 315];
+    const defaultWinds: [number, number, number, number, number, number] = [...DEFAULT_WINDS];
     const mapTiers = range(worldContext.mapCoordinates.latN!, worldContext.mapCoordinates.latS!, -30).map(
       c => ((90 - c) / 30) | 0
     );
     const needsUpdate = autoChange && mapTiers.some(t => worldContext.options.winds[t] !== defaultWinds[t]);
-    worldContext.options.winds = defaultWinds;
+    editMapOptions({ options: { winds: defaultWinds } });
+    // The stored winds are the next map's request; the next map takes the defaults too.
+    removeStoredOption("winds");
     updateWindDirections();
     if (needsUpdate) applyWorldUpdate();
   }
 
+  /** The extent the form shows, which an edit asks the map to take. */
+  function formExtent(): MapExtent {
+    const { mapSize, latitude, longitude } = useWorldConfiguratorFormStore.getState();
+    return { mapSize, latitude, longitude };
+  }
+
   function applyWorldPreset(size: number, centerLatitude: number): void {
-    useOptionsState.getState().setOption("mapSize", size);
-    useOptionsState.getState().setOption("latitude", centerLatitude);
     useWorldConfiguratorFormStore.getState().setMapSize(size);
     useWorldConfiguratorFormStore.getState().setLatitude(centerLatitude);
     syncEarthDistanceScale(size);
     // Preset buttons update the same coordinates as the inputs, so redraw the
     // globe selection immediately instead of waiting for a later input event.
-    updateGlobePosition();
-    lock("mapSize");
-    lock("latitude");
+    updateGlobePosition(formExtent());
+    lock("mapSize", String(size));
+    lock("latitude", String(centerLatitude));
     if (autoChange) applyWorldUpdate();
   }
 
   function syncEarthDistanceScale(mapSize: number): void {
     if (locked("distanceScale")) return;
     const distanceScale = getTemplateDistanceScale(
-      useOptionsState.getState().template,
+      generationRequestStore.getState().template,
       mapSize,
       worldContext.graphWidth
     );
-    useOptionsState.getState().setOption("distanceScale", distanceScale);
     unitsEditorActions.changeDistanceScale(distanceScale);
   }
 
@@ -957,8 +981,8 @@ function deriveGlobeMeridian(): number {
   if (typeof lonW === "number" && typeof lonE === "number" && Number.isFinite(lonW) && Number.isFinite(lonE)) {
     return snapGlobeMeridian(wrapLongitude((lonW + lonE) / 2));
   }
-  const options = useOptionsState.getState();
-  return snapGlobeMeridian(longitudeShiftToCenter(options.longitude, Math.min((options.mapSize / 100) * 360, 360)));
+  const extent = currentMapExtent();
+  return snapGlobeMeridian(longitudeShiftToCenter(extent.longitude, Math.min((extent.mapSize / 100) * 360, 360)));
 }
 
 type Translate = TFunction;
@@ -1028,7 +1052,7 @@ function formatSliderDegrees(value: number): string {
 }
 
 function getGlobeStats() {
-  const unit = useOptionsState.getState().distanceUnit;
+  const unit = mapSetting("distanceUnit");
   const { latT } = worldContext.mapCoordinates;
   const meridianInUnit = latT ? (worldContext.graphHeight * worldContext.distanceScale * 180) / latT : 0;
   const meridian = toKilometer(meridianInUnit, unit);

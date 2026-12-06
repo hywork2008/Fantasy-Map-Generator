@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { variantId } from "../modelVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { variantId } from "@/buildings/modelVariants";
 import { assembleDedicatedSmithy, dedicatedSmithyParts } from "./dedicatedSmithy";
 import { type DedicatedSmithyForm, dedicatedSmithyProfile } from "./dedicatedSmithyProfile";
 import type { MedievalModel } from "./modelKit";

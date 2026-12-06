@@ -1,15 +1,15 @@
 import { select } from "d3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   bindEconomyView,
   clearEconomyContext,
   initEconomyContext,
   setRegionalWaterSchemes,
   setUrbanWaterSystems
-} from "../economyContext";
-import type { UrbanWaterSystem } from "../generators/urbanWaterTypes";
+} from "@/extensions/economy/economyContext";
+import type { UrbanWaterSystem } from "@/extensions/economy/generators/urbanWaterTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { drawWaterSupply } from "./drawWaterSupply";
 
 function system(overrides: Partial<UrbanWaterSystem> & Pick<UrbanWaterSystem, "burgId">): UrbanWaterSystem {

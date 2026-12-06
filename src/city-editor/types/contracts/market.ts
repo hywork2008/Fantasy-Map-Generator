@@ -1,4 +1,4 @@
-import type { Point } from "../primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Saved reservations; each stall's pose and BV tier remain on its CityElement. */
 export interface MarketSite {

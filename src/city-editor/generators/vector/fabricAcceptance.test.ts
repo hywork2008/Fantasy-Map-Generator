@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseVectorDocument, serializeVectorDocument } from "../../services/io/vector/documentCodec";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { unpackLine } from "./fabric/pack";
 import { vectorPathMeasurement } from "./geometry/measurement";
 

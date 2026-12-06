@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { State } from "../../hostTypes";
+import type { State } from "@/extensions/hostTypes";
 import { issuePublicDebt, repayPublicDebt } from "./publicDebtActions";
 
 describe("publicDebtActions (PR-8/PR-9)", () => {

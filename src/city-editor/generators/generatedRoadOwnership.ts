@@ -1,4 +1,4 @@
-import type { CityDocument, EdgeFeatureGroup, EdgeRef, FeatureGroup, Id, Mesh } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, EdgeRef, FeatureGroup, Id, Mesh } from "@/city-editor/types/document";
 
 /** Roads whose route identity carries an external destination or a crossing
  * contract remain authoritative. Ordinary generated streets own only their

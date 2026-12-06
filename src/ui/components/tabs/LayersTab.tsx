@@ -1,32 +1,30 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { setRenderMode } from "../../../actions";
-import { appServices } from "../../../context/appServices";
-import { viewContext } from "../../../context/viewContext";
-import { worldContext } from "../../../context/worldContext";
+import { setRenderMode } from "@/actions";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
 import {
   handleLayersPresetChange,
   removePreset,
   savePreset,
   scheduleWebglUpdate,
   toggleLayerById
-} from "../../../controllers/layers";
-import { changeViewMode } from "../../../controllers/viewMode";
-import { PrecipitationRenderer } from "../../../renderers/draw-precipitation";
-import { useGenerationProgressState } from "../../../store/generationProgressState";
-import { DEFAULT_LAYERS, type LayerConfig, useLayerState } from "../../../store/layerState";
-import { usePrecipitationDisplayState } from "../../../store/precipitationDisplayState";
-import { useViewModeState } from "../../../store/viewModeState";
+} from "@/controllers/layers";
+import { changeViewMode } from "@/controllers/viewMode";
+import { PrecipitationRenderer } from "@/renderers/draw-precipitation";
+import { useGenerationProgressState } from "@/store/generationProgressState";
+import { DEFAULT_LAYERS, type LayerConfig, useLayerState } from "@/store/layerState";
+import { usePrecipitationDisplayState } from "@/store/precipitationDisplayState";
+import { useViewModeState } from "@/store/viewModeState";
 
 export const LayersTab: React.FC = () => {
   const rain = usePrecipitationDisplayState();
   const { t, i18n } = useTranslation();
-  const { layers, setLayers, activeLayers, presets, presetLabels, activePreset, presetDisabled, reorderLayers } =
-    useLayerState();
+  const { layers, setLayers, activeLayers, presets, presetLabels, activePreset, presetDisabled } = useLayerState();
   const { activeViewMode } = useViewModeState();
   const isMapGenerationInProgress = useGenerationProgressState(state => state.isOpen);
-  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
   // Initialize defaults if not set
   useEffect(() => {
@@ -34,23 +32,6 @@ export const LayersTab: React.FC = () => {
       setLayers(DEFAULT_LAYERS);
     }
   }, [layers, setLayers]);
-
-  const handleDragStart = (e: React.DragEvent, index: number) => {
-    setDraggedIndex(index);
-    e.dataTransfer.effectAllowed = "move";
-  };
-
-  const handleDragOver = (e: React.DragEvent, _index: number) => {
-    e.preventDefault(); // Necessary to allow dropping
-  };
-
-  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
-    e.preventDefault();
-    if (draggedIndex === null || draggedIndex === dropIndex) return;
-
-    reorderLayers(draggedIndex, dropIndex);
-    setDraggedIndex(null);
-  };
 
   const handleToggle = (e: React.MouseEvent, layer: LayerConfig) => {
     toggleLayerById(layer.id, e.nativeEvent);
@@ -171,7 +152,7 @@ export const LayersTab: React.FC = () => {
 
       <p>{t("layersTab.displayedLayers")}</p>
       <div data-tip={t("layersTab.layersListTip")} id="mapLayers">
-        {layers.map((layer, index) => {
+        {layers.map(layer => {
           const isOn = activeLayers[layer.id];
           return (
             <button
@@ -184,10 +165,6 @@ export const LayersTab: React.FC = () => {
               data-shortcut={layer.shortcut}
               className={`${isOn ? "" : "buttonoff"} ${layer.isSolid ? "solid" : ""}`}
               disabled={isMapGenerationInProgress}
-              draggable
-              onDragStart={e => handleDragStart(e, index)}
-              onDragOver={e => handleDragOver(e, index)}
-              onDrop={e => handleDrop(e, index)}
               onClick={e => handleToggle(e, layer)}
             >
               {i18n.exists(`layersTab.names.${layer.id}`) ? t(`layersTab.names.${layer.id}`) : layer.name}

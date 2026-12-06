@@ -1,17 +1,17 @@
-import { buildBlockFabric, type DistrictFabric, documentFabricFingerprint } from "../generators/blockInfill";
-import { type BridgeDeck, bridgeDecks, overSkewedBridgeDecks } from "../generators/bridgeDeck";
-import { assignBuildingAppearances } from "../generators/buildingAppearance";
-import { buildCityBuildings } from "../generators/buildingLots";
-import { assignBuildingMassing } from "../generators/buildingMassing";
-import { computeCemeteryBoundary, layoutCemetery } from "../generators/cemeteryLayout";
-import { enforceForestLandCover } from "../generators/forestLandCover";
-import { polygonArea } from "../generators/geom";
-import { buildParkLawns, type ParkLawn } from "../generators/parkFabric";
-import { populationHousingFacts } from "../generators/populationHousing";
-import { measureHousingCapacity } from "../generators/residentialCapacity";
-import { ruralFieldOverlay } from "../generators/ruralFieldOverlay";
-import { buildWatermillPlan, type WatermillPlan } from "../generators/watermillFabric";
-import type { CemeteryPlan, CityDocument } from "../types/document";
+import { buildBlockFabric, type DistrictFabric, documentFabricFingerprint } from "@/city-editor/generators/blockInfill";
+import { type BridgeDeck, bridgeDecks, overSkewedBridgeDecks } from "@/city-editor/generators/bridgeDeck";
+import { assignBuildingAppearances } from "@/city-editor/generators/buildingAppearance";
+import { buildCityBuildings } from "@/city-editor/generators/buildingLots";
+import { assignBuildingMassing } from "@/city-editor/generators/buildingMassing";
+import { computeCemeteryBoundary, layoutCemetery } from "@/city-editor/generators/cemeteryLayout";
+import { enforceForestLandCover } from "@/city-editor/generators/forestLandCover";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { buildParkLawns, type ParkLawn } from "@/city-editor/generators/parkFabric";
+import { populationHousingFacts } from "@/city-editor/generators/populationHousing";
+import { measureHousingCapacity } from "@/city-editor/generators/residentialCapacity";
+import { ruralFieldOverlay } from "@/city-editor/generators/ruralFieldOverlay";
+import { buildWatermillPlan, type WatermillPlan } from "@/city-editor/generators/watermillFabric";
+import type { CemeteryPlan, CityDocument } from "@/city-editor/types/document";
 
 import {
   type HousingViewOptions,
@@ -27,8 +27,8 @@ export interface TownFacts {
   fabric: DistrictFabric | null;
   lots: Lots;
   housing: ReturnType<typeof measureHousingCapacity> | null;
-  populationReport?: import("../types/contracts/population").PopulationReport;
-  populationClusters?: import("../types/contracts/population").ResidentialCluster[];
+  populationReport?: import("@/city-editor/types/contracts/population").PopulationReport;
+  populationClusters?: import("@/city-editor/types/contracts/population").ResidentialCluster[];
   watermills: WatermillPlan | undefined;
   parks: ParkLawn[];
 }

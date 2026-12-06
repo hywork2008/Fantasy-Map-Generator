@@ -1,7 +1,8 @@
 // Offset and hit tests for a bastioned trace. Vertex count stays with the source ring.
-import type { Point } from "../../types/primitives";
-import { add, dist, signedArea, sub, unit } from "../generation/skeleton/vector";
-import { pointInPolygon, segmentSegmentHit } from "../geom";
+
+import { add, dist, signedArea, sub, unit } from "@/city-editor/generators/generation/skeleton/vector";
+import { pointInPolygon, segmentSegmentHit } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 
 export const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value));
 /** The mesh adapter may bind a trace corner to a nearby existing vertex. */

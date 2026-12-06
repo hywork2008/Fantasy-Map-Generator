@@ -1,41 +1,50 @@
-import { editorText } from "../../i18n/editorMessages";
-import { describeImportedSite } from "../components/importedSite";
-import { inheritBuildingAppearance, withBuildingAppearance } from "../generators/buildingAppearance";
-import { inheritBuildingHeightLimits } from "../generators/buildingHeightLimits";
-import { withCastleStyle } from "../generators/castleAppearance";
-import { DEFAULT_CASTLE_SETTINGS } from "../generators/castlePlacement";
-import { sizePresetForExtent } from "../generators/document";
-import { elevationReliefScale, elevationRotationDegrees, presetAmplitude } from "../generators/elevationPreset";
-import { createFabricPlan, resolveDistricts } from "../generators/fabricDistricts";
-import { townCircuits } from "../generators/fortifications";
-import { COMPLETE_CITY_ATTEMPTS, generateCityOnDocument } from "../generators/generation/generateCity";
-import { clearGenerationPreviewCache, generateStageOnDocument } from "../generators/generation/previews";
-import { randomSeed } from "../generators/generation/settings";
-import { generateSkeletonPreview } from "../generators/generation/skeleton/previews";
-import { generationPhaseLabel, logGenerationFailures } from "../generators/generationDiagnostics";
-import { clone } from "../generators/mesh";
-import { withoutGeneratedFacilities } from "../generators/populationFacilities";
-import { RIVER_DROP_MIN, riverDropMeters, riverDropUpperFor } from "../generators/riverSurface";
-import { generateRuralFieldStage } from "../generators/ruralFieldStage";
-import { WALL_COAST_CHOICES, WALL_MATERIAL_CHOICES } from "../generators/site/siteConfig";
-import { DEFAULT_CASTLE_RISE_METERS } from "../generators/terrainEditing";
-import { fieldModeAllowed } from "../generators/terrainField/constants";
-import { withBuildingHeightPolicy } from "../generators/updateBuildingHeights";
-import { startCityGeneration } from "../services/generationWorkerClient";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { WallMaterialChoice } from "../types/contracts/siteConfig";
-import type { CastleSettings, CityDocument } from "../types/document";
-import type { UiStepResult } from "../types/editor";
-import type { GenerationStage } from "../types/generation";
+import { describeImportedSite } from "@/city-editor/components/importedSite";
+import { inheritBuildingAppearance, withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
+import { inheritBuildingHeightLimits } from "@/city-editor/generators/buildingHeightLimits";
+import { withCastleStyle } from "@/city-editor/generators/castleAppearance";
+import { DEFAULT_CASTLE_SETTINGS } from "@/city-editor/generators/castlePlacement";
+import { sizePresetForExtent } from "@/city-editor/generators/document";
+import {
+  elevationReliefScale,
+  elevationRotationDegrees,
+  presetAmplitude
+} from "@/city-editor/generators/elevationPreset";
+import { createFabricPlan, resolveDistricts } from "@/city-editor/generators/fabricDistricts";
+import { townCircuits } from "@/city-editor/generators/fortifications";
+import { COMPLETE_CITY_ATTEMPTS, generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { clearGenerationPreviewCache, generateStageOnDocument } from "@/city-editor/generators/generation/previews";
+import { randomSeed } from "@/city-editor/generators/generation/settings";
+import { generateSkeletonPreview } from "@/city-editor/generators/generation/skeleton/previews";
+import { generationPhaseLabel, logGenerationFailures } from "@/city-editor/generators/generationDiagnostics";
+import { clone } from "@/city-editor/generators/mesh";
+import { withoutGeneratedFacilities } from "@/city-editor/generators/populationFacilities";
+import { RIVER_DROP_MIN, riverDropMeters, riverDropUpperFor } from "@/city-editor/generators/riverSurface";
+import { generateRuralFieldStage } from "@/city-editor/generators/ruralFieldStage";
+import { WALL_COAST_CHOICES, WALL_MATERIAL_CHOICES } from "@/city-editor/generators/site/siteConfig";
+import { DEFAULT_CASTLE_RISE_METERS } from "@/city-editor/generators/terrainEditing";
+import { fieldModeAllowed } from "@/city-editor/generators/terrainField/constants";
+import { withBuildingHeightPolicy } from "@/city-editor/generators/updateBuildingHeights";
+import { startCityGeneration } from "@/city-editor/services/generationWorkerClient";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { WallMaterialChoice } from "@/city-editor/types/contracts/siteConfig";
+import type { CastleSettings, CityDocument } from "@/city-editor/types/document";
+import type { UiStepResult } from "@/city-editor/types/editor";
+import type { GenerationStage } from "@/city-editor/types/generation";
+import { editorText } from "@/i18n/editorMessages";
 import { generationStages } from "./generationStages";
 import { buildableLandFaceIds, STEP_FNS } from "./generationSteps";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface GenerationContext {
   root: HTMLElement;
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   rememberGenerationState: (seed?: string, stage?: number) => void;
   clearFailurePreview: () => void;
   generationLog: { reset: () => void; append: (sample: GenerationSample, seed: string) => void };
@@ -512,7 +521,7 @@ export function createGenerationController(ctx: GenerationContext) {
     ctx.generation.pendingFailurePreview = null;
     ctx.generationLog.reset();
     let next: CityDocument | null = null;
-    let skeletonOverlay: import("../types/document").Point[][] | null = null;
+    let skeletonOverlay: import("@/city-editor/types/document").Point[][] | null = null;
     try {
       const finished =
         ctx.generation.completeResult &&

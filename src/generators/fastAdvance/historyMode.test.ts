@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { PackedGraph } from "../../types/PackedGraph";
-import { createSimulationSystemRegistry, type SimulationSystem } from "../simulationSystem";
+import { createSimulationSystemRegistry, type SimulationSystem } from "@/generators/simulationSystem";
+import type { PackedGraph } from "@/types/PackedGraph";
 import {
   DEFAULT_STUB_FUNDING,
   HISTORY_MODE_PROFILES,

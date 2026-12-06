@@ -6,11 +6,11 @@ import {
   disconnectSimChannel,
   getConnectedSimChannel,
   subscribeSimChannelConnection
-} from "../../io/simChannelConnection";
-import { type ChannelInfo, deleteSimChannel, listSimChannels } from "../../io/simServer";
-import { tip } from "../../services/tooltipService";
-import { dialogStore, useDialogState } from "../../store/dialogState";
-import { useGenerationProgressState } from "../../store/generationProgressState";
+} from "@/io/simChannelConnection";
+import { type ChannelInfo, deleteSimChannel, listSimChannels } from "@/io/simServer";
+import { tip } from "@/services/tooltipService";
+import { dialogStore, useDialogState } from "@/store/dialogState";
+import { useGenerationProgressState } from "@/store/generationProgressState";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 

@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getAcademyKnowledgeStocks,
@@ -13,7 +11,9 @@ import {
   setGreatLibraryProjects,
   setGuildKnowledgeStocks,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   applyConquestDisruption,
   applyConquestPhysicalLoot,

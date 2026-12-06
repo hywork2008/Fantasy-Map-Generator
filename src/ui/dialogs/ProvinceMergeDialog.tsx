@@ -1,10 +1,11 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { provincesEditorActions } from "../../controllers/provinces-editor";
-import { useProvincesEditorState } from "../../store/provincesEditorState";
-import { FillBox } from "../components/FillBox";
+import { provincesEditorActions } from "@/controllers/provinces-editor";
+import { useProvincesEditorState } from "@/store/provincesEditorState";
+import { FillBox } from "@/ui/components/FillBox";
 import { Dialog } from "./Dialog";
+import { useDialogStoreEntry } from "./useDialogStoreEntry";
 
 export const ProvinceMergeDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -35,6 +36,7 @@ export const ProvinceMergeDialog: React.FC = () => {
   const handleClose = useCallback(() => {
     provincesEditorActions.closeMergeDialog();
   }, []);
+  useDialogStoreEntry("provinceMerge", !!mergeDialog, handleClose);
 
   if (!mergeDialog) return null;
 

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { createVectorDocument } from "../../generators/vector/document";
-import { rebuildRoadGraph } from "../../generators/vector/editing/network";
-import { curveSource } from "../../generators/vector/editing/paths";
-import { legacyLandscapeFixture } from "../../generators/vector/fixtures/legacyLandscape";
-import { VectorDocumentHistory } from "../../generators/vector/history";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import { EditorLifetime } from "../../services/editorLifetime";
-import { copyLegacyCity } from "../../services/io/vector/legacyCopy";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { legacyLandscapeFixture } from "@/city-editor/generators/vector/fixtures/legacyLandscape";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { copyLegacyCity } from "@/city-editor/services/io/vector/legacyCopy";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { createVectorEnvironmentPanel } from "./VectorEnvironmentPanel";
 
 const setup = (initial?: VectorCityDocument) => {

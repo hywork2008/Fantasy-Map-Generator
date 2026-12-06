@@ -1,4 +1,4 @@
-import type { Burg, Route } from "../types/models";
+import type { Burg, Route } from "@/types/models";
 import type { BurgApproachDryLink } from "./burgApproachDryLink";
 
 export const samePosition = (p: readonly number[], burg: Readonly<Burg>) =>

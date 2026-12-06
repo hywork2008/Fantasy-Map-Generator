@@ -1,10 +1,10 @@
 import type React from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { HeightmapEditorActions } from "../../controllers/heightmapEditor";
-import { useDialogState } from "../../store/dialogState";
-import { setHeightmapEditorState, type TemplateStep, useHeightmapEditorState } from "../../store/heightmapEditorState";
-import { IconButton } from "../components/IconButton";
+import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
+import { useDialogState } from "@/store/dialogState";
+import { setHeightmapEditorState, type TemplateStep, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

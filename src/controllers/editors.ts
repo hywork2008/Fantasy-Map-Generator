@@ -1,22 +1,23 @@
 import * as d3 from "d3";
-import { zoomTo } from "../actions";
-import { worldContext } from "../context/worldContext";
-import { findFeatureUnderCoastline } from "../services/svgHitPriority";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { useColorPickerDialogState } from "../store/colorPickerDialogState";
-import { elSelected, setElSelected } from "../store/editorState";
-import { is3DViewActive } from "../store/viewModeState";
-import type { WebglPickDetail } from "../types/webglPicking";
+import { zoomTo } from "@/actions";
+import { worldContext } from "@/context/worldContext";
+import { findFeatureUnderCoastline } from "@/services/svgHitPriority";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { useColorPickerDialogState } from "@/store/colorPickerDialogState";
+import { elSelected, setElSelected } from "@/store/editorState";
+import { is3DViewActive } from "@/store/viewModeState";
+import type { WebglPickDetail } from "@/types/webglPicking";
 
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { parseTransform, rn } from "../utils";
-import { TIME } from "../utils/debug";
-import { EditorBus } from "../utils/editorBus";
-import { getElementById } from "../utils/nodeUtils";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { parseTransform, rn } from "@/utils";
+import { TIME } from "@/utils/debug";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById } from "@/utils/nodeUtils";
 import { interactionManager } from "./interactionManager";
 
+export { downloadFile, getFileName, uploadFile } from "@/io/fileTransfer";
 // Re-export pure helpers so existing callers of controllers/editors still work
-export { confirmationDialog, downloadFile, getFileName, listen, uploadFile } from "../utils/editorHelpers";
+export { confirmationDialog, listen } from "@/ui/helpers/editorHelpers";
 
 // ─── Default viewbox events ────────────────────────────────────────────────
 
@@ -322,11 +323,11 @@ export function moveCircle(x: number, y: number, r = 20): void {
   }
 }
 
-import { registerWebglDragAvailability, registerWebglDragTargetPredicate } from "../renderers/webgl/deckRenderer";
-import { onMouseMove, shouldSuppressWebglPickChooserClick } from "../services/mapInteraction";
-import { tip } from "../services/tooltipService";
-import type { WebglDragDetail } from "../types/webglPicking";
-import { removeCircle } from "../utils/domUtils";
+import { registerWebglDragAvailability, registerWebglDragTargetPredicate } from "@/renderers/webgl/deckRenderer";
+import { onMouseMove, shouldSuppressWebglPickChooserClick } from "@/services/mapInteraction";
+import { tip } from "@/services/tooltipService";
+import type { WebglDragDetail } from "@/types/webglPicking";
+import { removeCircle } from "@/ui/helpers/domUtils";
 import * as BurgEditor from "./burg-editor";
 import * as CoastlineEditor from "./coastline-editor";
 import * as CulturesEditor from "./cultures-editor";
@@ -342,7 +343,7 @@ import * as RiversEditor from "./rivers-editor";
 import * as RoutesEditor from "./routes-editor";
 import * as StatesEditor from "./states-editor";
 
-export { removeCircle } from "../utils/domUtils";
+export { removeCircle } from "@/ui/helpers/domUtils";
 
 // ─── Misc editor utilities ────────────────────────────────────────────────
 
@@ -491,7 +492,7 @@ document.addEventListener("fmg:open-picker", (e: Event) => {
   openDialog("colorPicker");
 });
 
-// getFileName, downloadFile, uploadFile are re-exported from ../utils/editorHelpers
+// getFileName, downloadFile, uploadFile are re-exported from @/io/fileTransfer
 
 function getBBox(element: SVGRectElement): { x: number; y: number; width: number; height: number } {
   return {
@@ -802,9 +803,9 @@ export function selectIcon(initial: string, callback: (value: string) => void): 
 
 // ─── Area / units ──────────────────────────────────────────────────────────
 
-export { fitContent, getArea, getAreaUnit } from "../utils/domUtils";
+export { fitContent, getArea, getAreaUnit } from "@/ui/helpers/domUtils";
 
-// confirmationDialog and listen are re-exported from ../utils/editorHelpers
+// confirmationDialog and listen are re-exported from @/ui/helpers/editorHelpers
 
 // ─── Refresh all open editors ─────────────────────────────────────────────
 

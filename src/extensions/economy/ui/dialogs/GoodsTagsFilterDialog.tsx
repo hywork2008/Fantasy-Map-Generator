@@ -1,9 +1,8 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog } from "../../../hostUi";
-
-import { setGoodsTagsDialogState, useGoodsTagsDialogState } from "../../store/goodsTagsDialogState";
+import { setGoodsTagsDialogState, useGoodsTagsDialogState } from "@/extensions/economy/store/goodsTagsDialogState";
+import { Dialog } from "@/extensions/hostUi";
 
 export const GoodsTagsFilterDialog: React.FC = () => {
   const { t } = useTranslation();

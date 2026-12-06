@@ -1,7 +1,7 @@
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import type { Point } from "../../types/primitives";
-import { azimuthToVec, nearestOnPolyline, pointInPolygon } from "../geom";
-import { regionalSeaPolygon } from "../regionalCoast";
+import { azimuthToVec, nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { regionalSeaPolygon } from "@/city-editor/generators/regionalCoast";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
 import { siteToGeography } from "./siteInput";
 
 /** Reframe coarse, unsurveyed estuaries around dry town land. Water geometry is only translated. */

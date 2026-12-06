@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BuildingFrontageCandidate } from "../../generators/buildingFrontage";
-import type { BuildingLot } from "../../generators/buildingLots.types";
+import type { BuildingFrontageCandidate } from "@/city-editor/generators/buildingFrontage";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
 import { fabricDoorFrontage } from "./fabricDoors";
 
 // A 6 x 10 m house, its ridge along y: gable walls at y = 0 and y = 10.

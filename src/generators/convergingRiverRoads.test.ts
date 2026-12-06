@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import { buildPolylineRiverAxis } from "../services/riverGeometry";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import { buildPolylineRiverAxis } from "@/services/riverGeometry";
 import { convergeRiverRoadLegs } from "./convergingRiverRoads";
 import { type CrossingCandidateInput, createProvisionalRiverCrossing } from "./riverCrossingCandidates";
 

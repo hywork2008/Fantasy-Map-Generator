@@ -8,7 +8,7 @@ import type {
   RaceFertility,
   RaceKey,
   RaceSupernatural
-} from "../types/models";
+} from "@/types/models";
 
 export interface RaceDefinition {
   supernatural: RaceSupernatural;

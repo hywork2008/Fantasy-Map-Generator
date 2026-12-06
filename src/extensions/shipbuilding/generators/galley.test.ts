@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTransportAllocations } from "../../economy/generators/tradeCargo";
+import { getTransportAllocations } from "@/extensions/economy/generators/tradeCargo";
 import { galleysForStateHulls, planStateFleet, splitHullsByOwner } from "./initialFleet";
 import { getHighestUnlockedShipClass, getShipClass, getShipSizeTier } from "./shipClasses";
 

@@ -1,4 +1,4 @@
-import { getSmithingWorkshopLedgers, setSmithingWorkshopLedgers } from "../economyContext";
+import { getSmithingWorkshopLedgers, setSmithingWorkshopLedgers } from "@/extensions/economy/economyContext";
 import type { ProductionRecipeEntry } from "./productionRecordTypes";
 import type { SmithingWorkshopLedger, SmithingWorkshopProductLine } from "./smithingWorkshopLedgerTypes";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dot, normalize, pointSub } from "../geometry";
-import type { RegionRiver, RegionRoute } from "../types";
+import { dot, normalize, pointSub } from "@/region-editor/core/geometry";
+import type { RegionRiver, RegionRoute } from "@/region-editor/core/types";
 import { generatePerpendicularBridges, stripLegacyBridgePoints } from "./perpendicularBridges";
 
 describe("generatePerpendicularBridges", () => {

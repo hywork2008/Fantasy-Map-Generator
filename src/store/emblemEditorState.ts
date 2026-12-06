@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Burg, Province, State } from "../types/models";
+import type { Burg, Province, State } from "@/types/models";
 
 export interface OptionItem {
   i: number;

@@ -1,6 +1,6 @@
-import { getFaunaStockTable, getMarketCellColumn } from "../context/cellTables";
-import { getWorldContext } from "../context/economyApi";
-import { getGoods } from "../context/trade";
+import { getFaunaStockTable, getMarketCellColumn } from "@/extensions/economy/context/cellTables";
+import { getWorldContext } from "@/extensions/economy/context/economyApi";
+import { getGoods } from "@/extensions/economy/context/trade";
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
 import { getAnnualHerdRenewal } from "./faunaPopulation";
 import { KILOGRAMS_PER_CHEESE_LOT, LITERS_PER_MILK_LOT, MILK_LOTS_PER_CHEESE_LOT } from "./foodLots";

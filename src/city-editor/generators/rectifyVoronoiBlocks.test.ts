@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Id, Point } from "../types/document";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { createGridDocument } from "./document";
 import { polygonArea, polygonCentroid } from "./geom";
 import { facePoints, faceVertices, meshFromCells, validate } from "./mesh";

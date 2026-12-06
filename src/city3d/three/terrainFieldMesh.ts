@@ -1,16 +1,16 @@
-import type { ForestPlan } from "../../city-editor/types/contracts/forest";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import { applyForestGroundTexture, createForestGroundTexture } from "./forestGroundTexture";
 // Chunked height-field ground. Positions stay in the plan frame; Y includes the shared land offset.
 
 import * as THREE from "three";
-import { cutDitchGround, ditchGroundNearby } from "../../city-editor/generators/bastionedTown/ditchGeometry";
-import { triangularInfillParts } from "../../city-editor/generators/lotGeometry";
-import { bounds, boundsOverlap, subtractConvex } from "../../city-editor/generators/parcelGeometry";
-import { suburbSpacingFactor } from "../../city-editor/generators/terrainField/constants";
-import { type TerrainChunkGeometry, terrainChunkGeometry } from "../../city-editor/generators/terrainField/drawGrid";
-import type { BastionedTownPlan, CityDocument, Point } from "../../city-editor/types/document";
-import type { CityTerrain } from "../../city-editor/types/terrain";
-import { LAND_Y } from "../core/waterGeometry";
+import { cutDitchGround, ditchGroundNearby } from "@/city-editor/generators/bastionedTown/ditchGeometry";
+import { triangularInfillParts } from "@/city-editor/generators/lotGeometry";
+import { bounds, boundsOverlap, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import { suburbSpacingFactor } from "@/city-editor/generators/terrainField/constants";
+import { type TerrainChunkGeometry, terrainChunkGeometry } from "@/city-editor/generators/terrainField/drawGrid";
+import type { BastionedTownPlan, CityDocument, Point } from "@/city-editor/types/document";
+import type { CityTerrain } from "@/city-editor/types/terrain";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 
 /** Clip only the triangles near an excavation; interpolate the original height and color. */
 export function clipDitchChunk(chunk: TerrainChunkGeometry, plan: BastionedTownPlan | undefined): TerrainChunkGeometry {

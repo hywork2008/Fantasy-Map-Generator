@@ -22,7 +22,7 @@ import {readFileSync,writeFileSync} from "node:fs";
 import {createNodeSimulationHost} from "./src/simulation/adapters/node.ts";
 import {worldRuntime} from "./src/runtime/worldRuntime.ts";
 import {ChunkedWorldCodecAdapter} from "./src/runtime/worldArchive.ts";
-import {optionsStore} from "./src/state/optionsStore.ts";
+import {writeSettingValues} from "./src/state/settingWrites.ts";
 import {uiPreferencesStore} from "./src/state/uiPreferencesStore.ts";
 const [metaPath,inputPath,output,fantasy]=process.argv.slice(2);
 const meta=JSON.parse(readFileSync(metaPath,"utf8"));
@@ -32,7 +32,7 @@ try{
 const bytes=readFileSync(inputPath);
 const decoded=await new ChunkedWorldCodecAdapter().decode({blob:new Blob([bytes]),header:bytes.subarray(0,4)});
 worldRuntime.restoreRollbackDocument(decoded.document);
-optionsStore.setState(meta.options);uiPreferencesStore.setState(meta.preferences);
+writeSettingValues(meta.options);uiPreferencesStore.setState(meta.preferences);
 await host.prepare({all:true});
 const summary=host.api.simulationContext.extensions.characters.characters.map(c=>({i:c.i,name:c.name,age:c.age,gender:c.gender,race:c.race,wealth:c.wealth,family:c.family,titles:c.titles,roles:c.roles}));
 writeFileSync(output,JSON.stringify(summary));

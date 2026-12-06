@@ -1,4 +1,4 @@
-import { notifyCharacterInventoryTransfers } from "../../simulation/characterInventoryEvents";
+import { notifyCharacterInventoryTransfers } from "@/simulation/characterInventoryEvents";
 import { applySpecializationEducation, specializationScore } from "./specializations";
 
 /**
@@ -6,8 +6,8 @@ import { applySpecializationEducation, specializationScore } from "./specializat
  * Spec: docs/plan/characters/backstory-profile.md
  */
 
-import { getRaceById } from "../hostRaces";
-import { P, rand } from "../hostUtils";
+import { getRaceById } from "@/extensions/hostRaces";
+import { P, rand } from "@/extensions/hostUtils";
 import { attractiveness, isSameRace } from "./appearance";
 import { getCompassionFor, seedCharacterMotivation } from "./characterMotivation";
 import {
@@ -1386,7 +1386,7 @@ export function applyCharacterBackstory(character: Character, options: ApplyBack
 
   seedCharacterMotivation(character);
   if (applySkillBackground) {
-    let languageWorld: import("../../types/worldLanguages").WorldLanguages | undefined;
+    let languageWorld: import("@/types/worldLanguages").WorldLanguages | undefined;
     try {
       languageWorld = getWorldContext().pack.languageWorld;
     } catch {

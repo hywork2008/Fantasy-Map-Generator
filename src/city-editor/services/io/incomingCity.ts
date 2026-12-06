@@ -1,36 +1,36 @@
 import { gunzipSync, gzipSync } from "fflate";
-import { isBurialCultureProfile } from "../../../data/burialCultures";
-import { isCivilizationContext } from "../../../data/civilizationTraditions";
-import { editorText } from "../../../i18n/editorMessages";
-import { validRegionalContext } from "../../../types/cityRegional";
-import {
-  FIXED_SITE_CROSSING_BUDGETS,
-  fixedCrossingsMatchFrame,
-  validFixedBurgCrossings
-} from "../../../utils/fixedBurgCrossings";
-import { isRequiredSiteBounds, populationWindowMeters, requiredSiteExtent } from "../../../utils/requiredSiteBounds";
-import { validUrbanMorphology } from "../../../utils/urbanMorphology";
-import { sameBuildingHeightLimit, validBuildingHeightLimit } from "../../generators/buildingHeightLimits";
+import { sameBuildingHeightLimit, validBuildingHeightLimit } from "@/city-editor/generators/buildingHeightLimits";
 import {
   DEFAULT_BUILDING_HEIGHT_POLICY,
   sameBuildingHeightPolicy,
   validBuildingHeightPolicy,
   validHousingAreaSettings
-} from "../../generators/buildingHeightPolicy";
-import { elevationReliefScale, elevationRotationDegrees } from "../../generators/elevationPreset";
-import { generationStageDefinitions } from "../../generators/generation/stages";
+} from "@/city-editor/generators/buildingHeightPolicy";
+import { elevationReliefScale, elevationRotationDegrees } from "@/city-editor/generators/elevationPreset";
+import { generationStageDefinitions } from "@/city-editor/generators/generation/stages";
 import {
   defaultPopulationSettings,
   MAX_CITY_POPULATION,
   validPopulationSettings
-} from "../../generators/populationPlan";
-import { riverDropMeters } from "../../generators/riverSurface";
-import { joinStrandedRoadsToCrossings } from "../../generators/site/strandedRoads";
-import { repairRiverBeds } from "../../generators/terrainField/corridor";
-import type { IncomingOrigin } from "../../types/contracts/incomingCity";
-import type { CityDocument } from "../../types/document";
-import type { GenerationStage } from "../../types/generation";
-import { readMaxPatchesPreference } from "../browserPreferences";
+} from "@/city-editor/generators/populationPlan";
+import { riverDropMeters } from "@/city-editor/generators/riverSurface";
+import { joinStrandedRoadsToCrossings } from "@/city-editor/generators/site/strandedRoads";
+import { repairRiverBeds } from "@/city-editor/generators/terrainField/corridor";
+import { readMaxPatchesPreference } from "@/city-editor/services/browserPreferences";
+import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationStage } from "@/city-editor/types/generation";
+import { isBurialCultureProfile } from "@/data/burialCultures";
+import { isCivilizationContext } from "@/data/civilizationTraditions";
+import { editorText } from "@/i18n/editorMessages";
+import {
+  FIXED_SITE_CROSSING_BUDGETS,
+  fixedCrossingsMatchFrame,
+  validFixedBurgCrossings
+} from "@/services/fixedBurgCrossingContract";
+import { validRegionalContext } from "@/types/cityRegional";
+import { isRequiredSiteBounds, populationWindowMeters, requiredSiteExtent } from "@/utils/requiredSiteBounds";
+import { validUrbanMorphology } from "@/utils/urbanMorphology";
 import { parseDocument } from "./documentCodec";
 
 // FMG world map → City Editor hand-off, and shareable-link reproduction.
@@ -46,8 +46,7 @@ import { parseDocument } from "./documentCodec";
 // copy in types/contracts/burgSiteDescriptor (DESCRIPTOR_VERSION gates incompatible
 // payloads). Keep CITY_SITE_KEY in sync with src/controllers/burg-editor.ts.
 
-import { isHistoricalPeriod } from "../../../types/historicalPeriod";
-import { DESCRIPTOR_VERSION } from "../../data/siteDescriptor";
+import { DESCRIPTOR_VERSION } from "@/city-editor/data/siteDescriptor";
 import {
   type CitySizePreset,
   fitUndersizedTownFrame,
@@ -55,15 +54,16 @@ import {
   seaPortShoreDistanceMeters,
   sizePresetForExtent,
   townMeshExtentMeters
-} from "../../generators/document";
-import { hasForestState, validForestSettings } from "../../generators/forestSettings";
-import { DEFAULT_PATCH_PARAMS } from "../../generators/patches";
-import { sanitizeBurgSiteEconomy } from "../../generators/site/burgSiteEconomy";
-import { resolvePortFrontages } from "../../generators/site/portFrontages";
-import { DEFAULT_SITE_CONFIG } from "../../generators/site/siteConfig";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import type { GridKind } from "../../types/contracts/document";
-import type { GenerationSettings } from "../../types/generation";
+} from "@/city-editor/generators/document";
+import { hasForestState, validForestSettings } from "@/city-editor/generators/forestSettings";
+import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
+import { sanitizeBurgSiteEconomy } from "@/city-editor/generators/site/burgSiteEconomy";
+import { resolvePortFrontages } from "@/city-editor/generators/site/portFrontages";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { GridKind } from "@/city-editor/types/contracts/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { isHistoricalPeriod } from "@/types/historicalPeriod";
 
 /** sessionStorage key the FMG Burg editor writes before `window.open`. */
 export const CITY_SITE_KEY = "fmg.citySite";
@@ -393,7 +393,7 @@ function asDescriptor(raw: unknown): BurgSiteDescriptor | null {
   )
     return warnShape("fixedCrossings origin or requiredBounds mismatch");
   if (raw.regionalContext !== undefined) {
-    const region = raw.regionalContext as import("../../../types/cityRegional").RegionalContext;
+    const region = raw.regionalContext as import("@/types/cityRegional").RegionalContext;
     const half = raw.frame.extentMeters / 2;
     const b = region.coverageBounds;
     if (

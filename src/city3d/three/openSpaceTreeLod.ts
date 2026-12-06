@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { type TreeSpecies, treeLodProfile } from "../../buildings/landscape/trees";
-import type { OpenSpaceSite } from "../../city-editor/renderers/openSpaceSites";
-import type { CityTerrain } from "../../city-editor/types/terrain";
-import type { TreeSeason } from "../treeSeason";
+import { type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
+import type { OpenSpaceSite } from "@/city-editor/renderers/openSpaceSites";
+import type { CityTerrain } from "@/city-editor/types/terrain";
+import type { TreeSeason } from "@/city3d/treeSeason";
 import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
 
 /** Park/churchyard trees use the same BV tiers and camera selection as woodland trees. */

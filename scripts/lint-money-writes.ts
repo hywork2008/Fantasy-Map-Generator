@@ -25,7 +25,9 @@
  * - A market's claims (§4.4: the farms' grain, tithe, hay and goods credit, the salt works', merchant houses' and
  *   towns' credit, the farms' salt debt), held in `MarketTreasury.claims`: only payables.ts writes them
  *   (`.claims.salt[k] =`, `.claims ??=`, `delete x.claims…`, and the fields saves held them in before,
- *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …).
+ *   `.ruralGrainPayable =`, `.tradePayables[k] =`, …). The Economy slice migration (economy/archiveMigrations.ts)
+ *   moves those old fields into `claims` when a save is read; it does not import payables.ts, which would close an
+ *   import cycle through the host's slice registry.
  * - `.stock` (Phase 4, §4.5): a market's goods stock goes through stockMoves.ts (postStock / setStock). The files
  *   listed still write it directly. Some of them write a `stock` that is not goods: a guild's, an academy's or the
  *   technology's knowledge (a share from 0 to 1), and stay listed until that is told apart. textileCommissions.ts
@@ -51,6 +53,11 @@ interface Rule {
   notMigrated: Map<string, number>;
   /** The one file besides accounts.ts that owns this field's writes. */
   owner?: string;
+  /**
+   * The archive migration that turns the shape older saves held this field in into the current one, before the
+   * world is loaded (docs/plan/load-migration.md). It moves what the save holds and creates nothing.
+   */
+  migration?: string;
 }
 
 const CLAIM_FIELDS =
@@ -119,7 +126,8 @@ const RULES: Rule[] = [
       `(\\bdelete\\s+[^;]*\\.(${CLAIM_FIELDS})\\b|\\.(${CLAIM_FIELDS})\\b[\\w.!?\\[\\]]*?\\s*(=(?!=)|\\+=|-=|\\*=|\\/=|\\?\\?=))`
     ),
     notMigrated: new Map(),
-    owner: "src/extensions/economy/generators/payables.ts"
+    owner: "src/extensions/economy/generators/payables.ts",
+    migration: "src/extensions/economy/archiveMigrations.ts"
   },
   {
     field: "stock",
@@ -176,7 +184,7 @@ for (const rule of RULES) {
   const seen = new Set<string>();
   for (const file of sources) {
     const rel = file.split(path.sep).join("/");
-    if (rel === ACCOUNTS || rel === rule.owner) continue;
+    if (rel === ACCOUNTS || rel === rule.owner || rel === rule.migration) continue;
     const lines = fs.readFileSync(file, "utf8").split("\n");
     const hits = lines.flatMap((line, i) => (rule.pattern.test(line) ? [`${rel}:${i + 1}: ${line.trim()}`] : []));
     const allowed = rule.notMigrated.get(rel);

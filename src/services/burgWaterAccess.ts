@@ -1,7 +1,7 @@
-import { MIN_NAVIGABLE_FLUX } from "../data/waterNavigation";
-import type { BurgWaterAccess } from "../types/burgWater";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { MIN_NAVIGABLE_FLUX } from "@/data/waterNavigation";
+import type { BurgWaterAccess } from "@/types/burgWater";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { lakeCanHostPorts } from "./lakePorts";
 
 export function updateBurgWaterAccess(burg: Burg, pack: PackedGraph): BurgWaterAccess {

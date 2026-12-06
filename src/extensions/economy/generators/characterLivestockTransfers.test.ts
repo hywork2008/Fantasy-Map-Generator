@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { CHARACTER_INVENTORY_TRANSFER_EVENT } from "../../../simulation/characterInventoryEvents";
-import { simEvents } from "../../../simulation/events";
-import { offerGift } from "../../characters/backstoryProfile";
-import type { Character } from "../../characters/characterTypes";
-import { equipFromInventory, setLoadoutEditor, setSlotQuality, unequipSlot } from "../../characters/loadoutEquip";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { getEconomySlice } from "../context/economyApi";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { offerGift } from "@/extensions/characters/backstoryProfile";
+import type { Character } from "@/extensions/characters/characterTypes";
+import {
+  equipFromInventory,
+  setLoadoutEditor,
+  setSlotQuality,
+  unequipSlot
+} from "@/extensions/characters/loadoutEquip";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { CHARACTER_INVENTORY_TRANSFER_EVENT } from "@/simulation/characterInventoryEvents";
+import { simEvents } from "@/simulation/events";
 import { registerCharacterLivestockTransfers } from "./characterLivestockTransfers";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getLivestockLotLedger } from "./livestockLots";

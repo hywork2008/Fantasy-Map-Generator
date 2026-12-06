@@ -1,5 +1,5 @@
-import { pointInPolygon, segmentIntersection } from "../geometry";
-import type { Point } from "../types";
+import { pointInPolygon, segmentIntersection } from "@/region-editor/core/geometry";
+import type { Point } from "@/region-editor/core/types";
 
 export {
   approximateSlope,
@@ -13,7 +13,7 @@ export {
   signedArea,
   subtractConvex,
   trimToArea
-} from "../../../generators/landUseGeometry";
+} from "@/generators/landUseGeometry";
 /** Includes containment and edge crossings, including narrow water crossing a whole parcel. */
 export function polygonsOverlap(a: Point[], b: Point[]): boolean {
   if (!a.length || !b.length) return false;

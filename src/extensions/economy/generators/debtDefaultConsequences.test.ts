@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import {
   applyDebtDefaultConsequences,
   DEBT_COUP_DISCONTENT_THRESHOLD,

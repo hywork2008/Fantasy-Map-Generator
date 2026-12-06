@@ -1,11 +1,12 @@
-import { setReferenceEvaluation } from "../extensions/characters/reference/evaluation";
-import { encodeReference, validateReference } from "../extensions/characters/reference/model";
-import { BUILTIN_SIMULATION_EXTENSIONS } from "../extensions/simulation";
-import type { MapReadyTask } from "../runtime/mapReadyTaskCoordinator";
-import { worldRuntime } from "../runtime/worldRuntime";
-import { optionsStore } from "../state/optionsStore";
-import { uiPreferencesStore } from "../state/uiPreferencesStore";
-import { sha256Hex } from "../utils/sha256";
+import { setReferenceEvaluation } from "@/extensions/characters/reference/evaluation";
+import { encodeReference, validateReference } from "@/extensions/characters/reference/model";
+import { BUILTIN_SIMULATION_EXTENSIONS } from "@/extensions/simulation";
+import type { MapReadyTask } from "@/runtime/mapReadyTaskCoordinator";
+import { worldRuntime } from "@/runtime/worldRuntime";
+import type { SettingValues } from "@/state/settingValues";
+import { writeSettingValues } from "@/state/settingWrites";
+import { uiPreferencesStore } from "@/state/uiPreferencesStore";
+import { sha256Hex } from "@/utils/sha256";
 import { simEvents } from "./events";
 import { createSimulationHost } from "./host";
 import type { MasterReferenceMessage, MasterReferenceRequest } from "./masterReferenceProtocol";
@@ -33,7 +34,7 @@ export async function evaluateMasterReference(
   });
   try {
     worldRuntime.restoreRollbackDocument(request.document);
-    optionsStore.setState(request.options);
+    writeSettingValues(request.options as Partial<SettingValues>);
     uiPreferencesStore.setState(request.preferences);
     const inputBytes = new TextEncoder().encode(
       JSON.stringify([
@@ -71,7 +72,7 @@ export async function evaluateMasterReference(
     simEvents.dispatchEvent(new CustomEvent("fmg:map-ready-tasks-completed"));
     const people =
       (host.api.simulationContext.extensions.characters
-        ?.characters as import("../extensions/characters/characterTypes").Character[]) ?? [];
+        ?.characters as import("@/extensions/characters/characterTypes").Character[]) ?? [];
     const plan = encodeReference(
       people,
       host.api.simulationContext,

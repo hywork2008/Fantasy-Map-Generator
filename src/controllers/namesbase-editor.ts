@@ -1,11 +1,11 @@
 import { max as d3max, min as d3min, mean, median } from "d3";
-import { worldContext } from "../context/worldContext";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { rn, unique } from "../utils";
-import { ERROR } from "../utils/debug";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { rn, unique } from "@/utils";
+import { ERROR } from "@/utils/debug";
 
 const unsafe = /[|/]/g;
 

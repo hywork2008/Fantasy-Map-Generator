@@ -43,7 +43,7 @@ export type MineralCommodity = OreCommodity | FuelMineralCommodity;
 // underground-realm generator (cave systems / SubterraneanDomain) shares the same geology
 // classification, and core generators cannot import from this extension, so the definition lives
 // in `generators/geologicalProvinces.ts` and this module re-exports it for existing callers.
-import type { GeologicalProvinceKind } from "../../../generators/geologicalProvinces";
+import type { GeologicalProvinceKind } from "@/generators/geologicalProvinces";
 
 export type { GeologicalProvinceKind };
 export type MineralDistrictType =

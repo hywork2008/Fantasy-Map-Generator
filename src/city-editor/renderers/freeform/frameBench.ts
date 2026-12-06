@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { createRegionalHouseGeometry, defaultRegionalHouseSpec } from "../../../buildings/houses/regionalHouses";
-import { instanceCellKey } from "../../generators/freeform/instanceGrid";
+import { createRegionalHouseGeometry, defaultRegionalHouseSpec } from "@/buildings/houses/regionalHouses";
+import { instanceCellKey } from "@/city-editor/generators/freeform/instanceGrid";
 import {
   buildChunkPositions,
   chunkLayout,
   samplesForStep,
   sharedChunkIndices
-} from "../../generators/freeform/lodChunks";
-import type { Point } from "../../types/primitives";
+} from "@/city-editor/generators/freeform/lodChunks";
+import type { Point } from "@/city-editor/types/primitives";
 
 const EXTENT = 2400;
 const RADIUS = 900;

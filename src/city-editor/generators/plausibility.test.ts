@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { SiteConfig } from "../types/contracts/siteConfig";
-import type { CityDocument, Point } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
-import type { Gate } from "../types/geometry";
+import type { SiteConfig } from "@/city-editor/types/contracts/siteConfig";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Gate } from "@/city-editor/types/geometry";
 import { createSizedDocument } from "./document";
 import { generateStageOnDocument } from "./generation/previews";
 import { defaultGenerationSettings } from "./generation/settings";

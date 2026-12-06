@@ -1,6 +1,6 @@
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { getMarketStateShares } from "./marketStateShares";
 import { getStateArmyFoodConsumptionPerDay } from "./militaryLogistics";
 

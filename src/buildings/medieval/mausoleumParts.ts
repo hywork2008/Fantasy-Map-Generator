@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
-import type { ModelPartFactory } from "../modelParts";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { addCurvedMasonryBay } from "./curvedMasonry";
 import { HouseDetailKit } from "./houseDetailKit";
 import { ModelKit } from "./modelKit";

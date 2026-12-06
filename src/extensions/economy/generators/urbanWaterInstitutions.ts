@@ -5,7 +5,7 @@
  * Design: docs/plan/urban-water-and-sanitation-system.md §4, §7–8, §11 Phase 3.
  */
 
-import { rn } from "../../hostUtils";
+import { rn } from "@/extensions/hostUtils";
 import type { CulturalHygieneProfile, UrbanWaterSystem, WaterSanitationTier } from "./urbanWaterTypes";
 
 function clamp01(value: number): number {

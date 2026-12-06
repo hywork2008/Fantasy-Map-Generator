@@ -15,25 +15,25 @@ import type { RaceService } from "./race-service";
  *   export function cleanup(api: ExtensionAPI): void   // optional
  */
 
-import type { AppServices } from "../context/appServices";
-import type { SimulationContext } from "../context/simulationContext";
-import type { SvgGroup, ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import type { SimulationSystem } from "../generators/simulationSystem";
-import type { ExtensionReadRecord, ExtensionWorldReadView } from "../runtime/extensionReadModel";
-import type { ExtensionStateSliceSpec } from "../runtime/extensionStateSliceRegistry";
-import type { MapReadyTask } from "../runtime/mapReadyTaskCoordinator";
+import type { AppServices } from "@/context/appServices";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { SvgGroup, ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { SimulationSystem } from "@/generators/simulationSystem";
+import type { ExtensionReadRecord, ExtensionWorldReadView } from "@/runtime/extensionReadModel";
+import type { ExtensionStateSliceSpec } from "@/runtime/extensionStateSliceRegistry";
+import type { MapReadyTask } from "@/runtime/mapReadyTaskCoordinator";
 import type {
   CoreRemovalHandler,
   DataTopic,
   ExtensionCommandDefinition,
   ExtensionCommandRequest,
   WorldCommit
-} from "../runtime/worldRuntime";
-import type { BurgEconomySummary } from "../services/burgEconomyExtensions";
-import type { BurgSiteEconomy } from "../services/burgSiteEconomy";
-import type { SkillModifierFn } from "../services/skillModifierService";
-import type { SimulationSettingsSource } from "../simulation/ports";
+} from "@/runtime/worldRuntime";
+import type { BurgEconomySummary } from "@/services/burgEconomyExtensions";
+import type { BurgSiteEconomy } from "@/services/burgSiteEconomy";
+import type { SkillModifierFn } from "@/services/skillModifierService";
+import type { SimulationSettingsSource } from "@/simulation/ports";
 import type {
   BurgOverviewColumn,
   CellInfoRow,
@@ -43,9 +43,9 @@ import type {
   ExtensionEditorTab,
   ExtensionStyleConfig,
   StateOverviewColumn
-} from "../store/extensionState";
-import type { LayerConfig } from "../store/layerState";
-import type { OpenDialogConfig, RichDialogOptions } from "../ui/dialogs/dialogService";
+} from "@/store/extensionState";
+import type { LayerConfig } from "@/store/layerState";
+import type { OpenDialogConfig, RichDialogOptions } from "@/ui/dialogs/dialogService";
 import type { Marker } from "./models";
 import type { WebglPickDetail } from "./webglPicking";
 
@@ -66,8 +66,8 @@ export interface BurgEconomyExtensionHooks {
   /** City Editor site profile. A guild with zero craftsmen is still included. */
   getBurgSiteEconomy?: (burgId: number) => BurgSiteEconomy | null;
   /** Approach ledger rows of one burg (docs/plan/approach-traffic-observatory.md O4). */
-  getBurgApproachTraffic?: (burgId: number) => import("../services/burgEconomyExtensions").BurgApproachTrafficRow[];
-  getBurgApproachProfiles?: (burgId: number) => Record<string, import("../services/approachProfile").ApproachProfile>;
+  getBurgApproachTraffic?: (burgId: number) => import("@/services/burgEconomyExtensions").BurgApproachTrafficRow[];
+  getBurgApproachProfiles?: (burgId: number) => Record<string, import("@/services/approachProfile").ApproachProfile>;
 }
 
 export interface ExtensionStateSnapshot {
@@ -244,6 +244,12 @@ export interface SimulationExtensionAPI {
    * while their records still hold what they own. Call the returned function from `cleanup()`.
    */
   registerCoreRemovalHandler(handler: CoreRemovalHandler): () => void;
+  /**
+   * Register a teardown run before a new world is generated or loaded (docs/plan/world-teardown.md). Use it for
+   * module caches and per-map state that must not reach the next world; never for state the save must keep.
+   * `id` names it in error reports. Call the returned function from `cleanup()`.
+   */
+  onWorldTeardown(id: string, teardown: () => void): () => void;
   /** Execute a command previously registered by an extension. */
   dispatchExtensionCommand(request: ExtensionCommandRequest): WorldCommit<unknown> | null;
   /**

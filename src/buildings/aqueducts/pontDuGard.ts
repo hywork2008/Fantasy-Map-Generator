@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Idealized, repeatable bays, in meters; not a surveyed reconstruction. */
 export const PONT_DU_GARD = {

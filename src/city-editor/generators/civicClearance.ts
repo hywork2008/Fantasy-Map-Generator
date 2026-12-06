@@ -1,4 +1,4 @@
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { orientedRectPolylineDistance, polygonHitsTempleYard, templeRectForElement } from "./civicPlacement";
 import { circuitRing, polygonOverlaps } from "./fortifications";
 import { civicYardMeters } from "./housing";

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVectorDocument, createVectorExample } from "../../generators/vector/document";
-import { createInnerWall, setWallCircuit } from "../../generators/vector/editing/network";
-import { curveSource } from "../../generators/vector/editing/paths";
-import { VectorDocumentHistory } from "../../generators/vector/history";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import { EditorLifetime } from "../../services/editorLifetime";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import { createInnerWall, setWallCircuit } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { createVectorNetworkPanel } from "./VectorNetworkPanel";
 
 let root: HTMLElement,

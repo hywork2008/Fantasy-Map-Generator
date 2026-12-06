@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import {
   clearEconomyContext,
   getGuildKnowledgeStocks,
@@ -10,7 +7,10 @@ import {
   setGoods,
   setGuildKnowledgeStocks,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { GUILD_MASTER_STIPEND } from "./characterStipends";
 import { Goods } from "./goods-generator";

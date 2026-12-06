@@ -1,5 +1,5 @@
-import type { OpenSpace } from "../types/contracts/parcelTypes";
-import type { Id, Point, WardKind } from "../types/primitives";
+import type { OpenSpace } from "@/city-editor/types/contracts/parcelTypes";
+import type { Id, Point, WardKind } from "@/city-editor/types/primitives";
 import type { BuildingLot } from "./buildingLots.types";
 
 import type { ParcelArchetype } from "./parcelArchetypes";

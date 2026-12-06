@@ -1,5 +1,5 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { SvgPickInfo } from "../types/selection";
+import type { SvgPickInfo } from "@/city-editor/types/selection";
+import { editorText } from "@/i18n/editorMessages";
 import { cityElementMarker } from "./landmarkSvg";
 import type { RenderContext } from "./renderContext";
 import { element } from "./svgPrimitives";

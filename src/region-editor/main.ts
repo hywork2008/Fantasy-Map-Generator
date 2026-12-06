@@ -1,4 +1,4 @@
-import { setEditorPageMetadata } from "../i18n/editorMessages";
+import { setEditorPageMetadata } from "@/i18n/editorMessages";
 import { loadIncomingRegionFromStorage } from "./io/incomingRegion";
 import { mountRegionEditor } from "./ui/RegionEditorPage";
 import "./ui/region-editor.css";

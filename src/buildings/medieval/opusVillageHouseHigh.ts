@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { ModelKit, type Position, type Surface } from "./modelKit";
 import {
   clampTo,

@@ -3,10 +3,10 @@
  * See docs/plan/shipbuilding-initial-fleet.md.
  */
 
-import { isFrontierSeaborneLanding, shouldSeedInitialFleets } from "../../../utils/frontierStartMode";
-import { isTrueOceanPortBurg } from "../../../utils/oceanPort";
-import type { Burg, PackedGraph, State } from "../../hostTypes";
-import { getShipbuildingRuntimeState, getWorldContext } from "../shipbuildingContext";
+import type { Burg, PackedGraph, State } from "@/extensions/hostTypes";
+import { getShipbuildingRuntimeState, getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
+import { isFrontierSeaborneLanding, shouldSeedInitialFleets } from "@/utils/frontierStartMode";
+import { isTrueOceanPortBurg } from "@/utils/oceanPort";
 import {
   FLAGSHIP_OUTLIER_P,
   type HistoricalPeriod,

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { HistoricalPeriod } from "../types/historicalPeriod";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { TECHNOLOGY_DEFINITIONS } from "./technologyDefinitions";
 import {
   explainTechnologyGate,
@@ -108,13 +108,13 @@ function installMinimalWorld(opts: { gunpowder?: boolean; historicalPeriod?: His
 
 describe("technologyProgress", () => {
   beforeEach(() => {
-    useOptionsState.setState({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
+    setTestSettings({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
     installMinimalWorld({ gunpowder: false });
     resetTechnologyProgress();
   });
 
   afterEach(() => {
-    useOptionsState.setState({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
+    setTestSettings({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
   });
 
   it("keeps technology prerequisites resolvable, non-cyclic, and within their era", () => {
@@ -620,7 +620,7 @@ describe("technologyProgress", () => {
   });
 
   it("climbs atmospheric steam pumping in one year at 100× requirement ease without mines or trials", () => {
-    useOptionsState.setState({ technologyRequirementEase: 100 });
+    setTestSettings({ technologyRequirementEase: 100 });
     seedTechnologyStartProfile(1200);
     expect(getTechnologyStage("atmosphericSteamPumping", 1)).toBe("locked");
 
@@ -702,7 +702,7 @@ describe("technologyProgress", () => {
   });
 
   it("diffuses an adopted technology in one year at 100× development speed", () => {
-    useOptionsState.setState({ technologyDevelopmentSpeed: 100 });
+    setTestSettings({ technologyDevelopmentSpeed: 100 });
     setTechnologyProgressForTests([
       { technologyId: "improvedMining", scope: "state", ownerId: 1, stage: "adopted", diffusion: 0 }
     ]);
@@ -1921,7 +1921,7 @@ describe("erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge
     (worldContext.pack.states[stateId] as { medicalDoctrine?: { bloodletting?: number } }).medicalDoctrine;
 
   beforeEach(() => {
-    useOptionsState.setState({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
+    setTestSettings({ technologyDevelopmentSpeed: 1, technologyRequirementEase: 1 });
     installMinimalWorld({ gunpowder: false });
     resetTechnologyProgress();
   });

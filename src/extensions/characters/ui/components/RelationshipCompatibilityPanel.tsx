@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { Culture } from "../../../../types/models";
-import { canHaveDirectSolidarity } from "../../backstoryProfile";
-import { getWorldContext, hasCharactersContext } from "../../charactersContext";
-import type { Character } from "../../characterTypes";
-import { getCompatibilityProfile, getRelationshipCompatibility } from "../../relationshipCompatibility";
+import { canHaveDirectSolidarity } from "@/extensions/characters/backstoryProfile";
+import { getWorldContext, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import {
+  getCompatibilityProfile,
+  getRelationshipCompatibility
+} from "@/extensions/characters/relationshipCompatibility";
+import type { Culture } from "@/types/models";
 
 export function RelationshipCompatibilityPanel({
   character,

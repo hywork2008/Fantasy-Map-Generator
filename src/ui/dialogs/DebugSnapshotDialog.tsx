@@ -1,9 +1,9 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDebugSnapshotState } from "../../store/debugSnapshotState";
-import { useToastStore } from "../../store/toastStore";
-import { exportSnapshotsToAPI, restoreSnapshot } from "../../utils/aiDebugExporter";
+import { useDebugSnapshotState } from "@/store/debugSnapshotState";
+import { useToastStore } from "@/store/toastStore";
+import { exportSnapshotsToAPI, restoreSnapshot } from "@/ui/helpers/aiDebugExporter";
 import { Dialog } from "./Dialog";
 
 export const DebugSnapshotDialog: React.FC = () => {

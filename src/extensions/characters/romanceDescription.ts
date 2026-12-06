@@ -1,4 +1,4 @@
-import type { CultureRomanceNorms } from "../../types/models";
+import type { CultureRomanceNorms } from "@/types/models";
 import type { CharacterPersonality } from "./characterTypes";
 import { createPersonalityProfile, getPersonalityBand } from "./personalityDescription";
 

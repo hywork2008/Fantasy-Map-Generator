@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/road-overlap-1sxzofc-20261019.json";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
-import type { CityDocument } from "../types/document";
+import input from "@/city-editor/data/fixtures/road-overlap-1sxzofc-20261019.json";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { CityDocument } from "@/city-editor/types/document";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { faceVertices, validate } from "./mesh";
 import { roadPathVertices } from "./roadNetwork";

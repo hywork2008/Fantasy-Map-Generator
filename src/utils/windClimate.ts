@@ -1,4 +1,4 @@
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 /**
  * Climatological zonal wind (docs/plan/wind-aspect-climate-variability.md §5.1–5.2, stage W1).
  *

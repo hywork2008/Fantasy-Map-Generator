@@ -15,7 +15,7 @@
  * still unimplemented. See that doc's "文化とmodernizationAffinity" section for the intended hook.
  */
 
-import type { Culture, CultureType } from "../types/models";
+import type { Culture, CultureType } from "@/types/models";
 
 /**
  * Per-CultureType mean for the gaussian roll below. Ordered roughly low → high:

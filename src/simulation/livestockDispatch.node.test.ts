@@ -2,13 +2,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { offerGift } from "../extensions/characters/backstoryProfile";
-import { getCharacters, replaceCharacters } from "../extensions/characters/charactersContext";
-import type { Character } from "../extensions/characters/characterTypes";
-import { equipFromInventory, unequipSlot } from "../extensions/characters/loadoutEquip";
-import { getLivestockDispatchTable } from "../extensions/economy/context/cellTables";
-import { getGoods, getMarkets } from "../extensions/economy/context/trade";
-import { getLivestockLotLedger, moveOwnedLivestock } from "../extensions/economy/generators/livestockLots";
+import { offerGift } from "@/extensions/characters/backstoryProfile";
+import { getCharacters, replaceCharacters } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { equipFromInventory, unequipSlot } from "@/extensions/characters/loadoutEquip";
+import { getLivestockDispatchTable } from "@/extensions/economy/context/cellTables";
+import { getGoods, getMarkets } from "@/extensions/economy/context/trade";
+import { getLivestockLotLedger, moveOwnedLivestock } from "@/extensions/economy/generators/livestockLots";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 it("preserves live dispatch, herds and market stocks across a mid-cycle archive reload", async () => {

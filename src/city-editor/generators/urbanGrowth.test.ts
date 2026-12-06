@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createUrbanMorphology } from "../../utils/urbanMorphology";
-import { parseDocument } from "../services/io/documentCodec";
-import type { BurgSiteRoadEntry } from "../types/contracts/burgSiteDescriptor";
-import type { UrbanGrowthPlan } from "../types/contracts/urbanGrowth";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { BurgSiteRoadEntry } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { UrbanGrowthPlan } from "@/city-editor/types/contracts/urbanGrowth";
+import { createUrbanMorphology } from "@/utils/urbanMorphology";
 import type { DistrictFabric } from "./blockInfill";
 import { buildBlockFabric } from "./blockInfill";
 import type { BuildingLot } from "./buildingLots";

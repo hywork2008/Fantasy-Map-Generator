@@ -1,11 +1,11 @@
 import { max as d3max, mean } from "d3";
 import { type Quadtree, quadtree } from "d3-quadtree";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   isArableBiome,
   isColdBiome,
@@ -13,52 +13,54 @@ import {
   isForestBiome,
   isNomadicBiome,
   isSnowBiome
-} from "../data/biomeCatalog";
-import { CHRISTIAN_FAITHS } from "../data/civilizationTraditions";
-import { getRaceById } from "../data/races";
-import { activeLabOptions } from "../debug/riverPortLab/labOptions";
-import { selectLabSites } from "../debug/riverPortLab/selectLabSites";
-import { isLichCultureId, MAX_LICHES_PER_MAP } from "../extensions/characters/lichPolicy";
-import { bindSimulationBurg } from "../runtime/simulationBurgState";
-import { countBurgRoadLegs } from "../services/burgSiteDescriptor";
-import { updateAllBurgWaterAccess, updateBurgWaterAccess } from "../services/burgWaterAccess";
-import { dualPortHaven, dualPortShore } from "../services/dualPortShore";
-import { cellAtPoint } from "../services/harbourModel";
+} from "@/data/biomeCatalog";
+import { CHRISTIAN_FAITHS } from "@/data/civilizationTraditions";
+import { getRaceById } from "@/data/races";
+import { activeLabOptions } from "@/debug/riverPortLab/labOptions";
+import { selectLabSites } from "@/debug/riverPortLab/selectLabSites";
+import { isLichCultureId, MAX_LICHES_PER_MAP } from "@/extensions/characters/lichPolicy";
+import { bindSimulationBurg } from "@/runtime/simulationBurgState";
+import { countBurgRoadLegs } from "@/services/burgSiteDescriptor";
+import { updateAllBurgWaterAccess, updateBurgWaterAccess } from "@/services/burgWaterAccess";
+import { dualPortHaven, dualPortShore } from "@/services/dualPortShore";
+import { cellAtPoint } from "@/services/harbourModel";
 import {
   harbourModelEnabled,
   reservationRadiusMeters,
   settleHarbourPorts,
   sitedShoreTown
-} from "../services/harbourSiting";
-import { lakePortCapacity, MIN_LAKE_PORTS } from "../services/lakePorts";
-import { drawnShorePortPosition, pinnedShorePortPosition } from "../services/portShorePosition";
-import { RegionalRiverGeometry } from "../services/regionalRiverGeometry";
-import { cutRiverAtCoast } from "../services/riverCoastCut";
-import type { RiverPoint } from "../services/riverGeometry";
-import { footprintTouchesWater, pointInWater } from "../services/riverPhysicalGeometry";
-import { SettlementGeometrySession, settlementGeometrySession } from "../services/settlementGeometrySession";
+} from "@/services/harbourSiting";
+import { lakePortCapacity, MIN_LAKE_PORTS } from "@/services/lakePorts";
+import { drawnShorePortPosition, pinnedShorePortPosition } from "@/services/portShorePosition";
+import { RegionalRiverGeometry } from "@/services/regionalRiverGeometry";
+import { cutRiverAtCoast } from "@/services/riverCoastCut";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { footprintTouchesWater, pointInWater } from "@/services/riverPhysicalGeometry";
+import { SettlementGeometrySession, settlementGeometrySession } from "@/services/settlementGeometrySession";
 import {
   coveredByTerrainCells,
   findRiverSettlementSiteSteps,
   type RiverSettlementSite
-} from "../services/settlementRiverSite";
-import { pow } from "../simulation/deterministicMath";
-import { simulationView } from "../simulation/viewPort";
-import { optionsStore } from "../state/optionsStore";
-import type { Burg, Route } from "../types/models";
-import type { WorldState } from "../types/WorldState";
-import { each, findCell, gauss, minmax, normalize, P, rn } from "../utils";
-import type { FractalizedShape } from "../utils/coastlineFractal";
-import { burgLotOccupancy, occupancyRadiusMeters } from "../utils/cultureLotOccupancy";
-import { getReligionFaith, worldTraditionPeriod } from "../utils/cultureTradition";
-import { ERROR, TIME, WARN } from "../utils/debug";
-import { normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
-import { isCapitalOnlyPolityRealm, normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
-import { capScopedCount, gridDensityCells, scopedStatesNumber } from "../utils/mapScope";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { populationWindowMeters } from "../utils/requiredSiteBounds";
-import { yieldToEventLoop } from "../utils/yieldToEventLoop";
+} from "@/services/settlementRiverSite";
+import { findCell } from "@/services/worldCellLookup";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { simulationView } from "@/simulation/viewPort";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { Burg, Route } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
+import { each, gauss, minmax, normalize, P, rn } from "@/utils";
+import type { FractalizedShape } from "@/utils/coastlineFractal";
+import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
+import { getReligionFaith, worldTraditionPeriod } from "@/utils/cultureTradition";
+import { ERROR, TIME, WARN } from "@/utils/debug";
+import { normalizeFrontierStartMode } from "@/utils/frontierStartMode";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
+import { isCapitalOnlyPolityRealm, normalizeInitialPolityRealmSize } from "@/utils/initialPolityScope";
+import { capScopedCount, gridDensityCells, scopedStatesNumber } from "@/utils/mapScope";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { populationWindowMeters } from "@/utils/requiredSiteBounds";
+import { yieldToEventLoop } from "@/utils/yieldToEventLoop";
 import { buildBurgDemographics } from "./burgDemographics";
 import { COA, type Emblem } from "./emblem/generator";
 import { NON_NAVIGABLE_LAKE_GROUPS } from "./features";
@@ -272,7 +274,7 @@ class BurgModule {
         this.reservedRiverSites.set(burg.i, [burg.x, burg.y]);
     }
     try {
-      yield* this.geometrySession.prepareSteps(this.worldContext, optionsStore.getState().distanceUnit);
+      yield* this.geometrySession.prepareSteps(this.worldContext, mapSetting("distanceUnit"));
       const harbourModel = harbourModelEnabled(this.worldContext);
       for (const burg of burgs) {
         if (!burg.i || burg.lock) continue;
@@ -336,10 +338,7 @@ class BurgModule {
         }
       // Harbour model (H3): a frontage without a quay in reach is dropped; nothing moves the town.
       if (harbourModel) {
-        this.worldContext.pack.harbourSiting = settleHarbourPorts(
-          this.worldContext,
-          optionsStore.getState().distanceUnit
-        );
+        this.worldContext.pack.harbourSiting = settleHarbourPorts(this.worldContext, mapSetting("distanceUnit"));
         // Every town reserves Rres (§4.1): its land roads meet it at gates on that circle (H5).
         for (const burg of burgs) {
           if (!burg.i || burg.removed || (burg.siteRadiusMeters ?? 0) > 0) continue;
@@ -348,7 +347,7 @@ class BurgModule {
             this.worldContext.pack,
             burg,
             people,
-            optionsStore.getState().initialPopulationSaturation
+            generationRequestStore.getState().initialPopulationSaturation
           );
           burg.sitePopulation = people;
           this.gateOnlyReservations.add(burg.i);
@@ -367,7 +366,7 @@ class BurgModule {
     const highestSourceElevation = highestWaterSourceElevation(cells);
     if (highestSourceElevation === null || !states?.length) return;
 
-    const culturesSet = optionsStore.getState().culturesSet;
+    const culturesSet = mapSetting("culturesSet", this.worldContext);
     for (const burg of burgs) {
       if (!burg.i || burg.removed || !burg.state) continue;
       if (
@@ -421,7 +420,7 @@ class BurgModule {
    * capacity (`elevationFactor`, applied in portCapacity.ts) — it never excludes the candidate.
    */
   private elevationAllowsFormalHarbor(cellId: number): boolean {
-    const heightExponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+    const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
     const { tier } = evaluateHarborElevation(this.worldContext.pack.cells.h[cellId], heightExponent);
     return tier !== "unsuitable";
   }
@@ -840,10 +839,15 @@ class BurgModule {
     const world = this.worldContext;
     const { pack } = world;
     const edge = this.getSharedEdgeMidpoint(burg.cell, haven);
-    const metersPerMapUnit = mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
+    const metersPerMapUnit = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
     if (!edge || !(metersPerMapUnit > 0)) return null;
     const people = this.provisionalPopulation(burg);
-    const radius = reservationRadiusMeters(pack, burg, people, optionsStore.getState().initialPopulationSaturation);
+    const radius = reservationRadiusMeters(
+      pack,
+      burg,
+      people,
+      generationRequestStore.getState().initialPopulationSaturation
+    );
     if (this.shoreShapesFeatures !== pack.features) {
       this.shoreShapes.clear();
       this.shoreShapesFeatures = pack.features;
@@ -934,7 +938,7 @@ class BurgModule {
           riverSiteStatus: prior.riverSiteStatus
         };
         const session = settlementGeometrySession(this.worldContext);
-        session.prepare(this.worldContext, optionsStore.getState().distanceUnit);
+        session.prepare(this.worldContext, mapSetting("distanceUnit"));
         const steps = this.resiteOnRiverBankSteps(river, [burg.x, burg.y], session);
         let step = steps.next();
         while (!step.done) step = steps.next();
@@ -1004,7 +1008,7 @@ class BurgModule {
     const world = this.worldContext;
     const mode = world.options.portCoastPlacement;
     if (!mode) return null; // maps generated before the option keep the legacy slide
-    const metersPerMapUnit = mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
+    const metersPerMapUnit = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
     if (!(metersPerMapUnit > 0)) return null;
     if (mode === "pinned") return pinnedShorePortPosition(world.pack.cells.p[cellId] as Point, edge, metersPerMapUnit);
     // The module is a singleton: drop shapes from a previous map or feature set.
@@ -1085,7 +1089,7 @@ class BurgModule {
     const burg = burgOverride ?? pack.burgs.find(b => b?.i && b.cell === cellId);
     const river = pack.rivers.find(r => r.i === cells.r[cellId]);
     if (!river) return source;
-    const unit = optionsStore.getState().distanceUnit;
+    const unit = mapSetting("distanceUnit");
     const session = sessionOverride ?? this.geometrySession ?? new SettlementGeometrySession();
     if (!sessionOverride && !this.geometrySession) session.prepare(world, unit);
     const prepared = session.source(river.i);
@@ -1117,7 +1121,7 @@ class BurgModule {
           pack,
           burg ?? ({ cell: cellId, culture: cells.culture?.[cellId] } as Burg),
           Number.isFinite(population) ? population : 50,
-          optionsStore.getState().initialPopulationSaturation
+          generationRequestStore.getState().initialPopulationSaturation
         )
       : occupancyRadiusMeters(
           Number.isFinite(population) ? population : 50,
@@ -1135,8 +1139,8 @@ class BurgModule {
     // Search river banks near the coast, rather than overwriting coast placement
     // with the bank nearest an unrelated cell centre. Terrain checks still apply.
     let originMeters: Point = shore ? [shore.origin[0], shore.origin[1]] : [source[0] * scale, source[1] * scale];
-    const otherWater: import("../services/riverPhysicalGeometry").PhysicalWaterPolygon[] = [];
-    const unresolvedBounds: import("../services/worldRiverGeometry").RiverGeometryBounds[] = [];
+    const otherWater: import("@/services/riverPhysicalGeometry").PhysicalWaterPolygon[] = [];
+    const unresolvedBounds: import("@/services/worldRiverGeometry").RiverGeometryBounds[] = [];
     let reach = maxMove + radius * 2 + 22;
     let bounds = {
       minX: originMeters[0] - reach,
@@ -1256,11 +1260,11 @@ class BurgModule {
         )
           return false;
         const elevations = touched.map(t =>
-          heightToMeters(cells.h[t.id], normalizeHeightExponent(optionsStore.getState().heightExponent))
+          heightToMeters(cells.h[t.id], normalizeHeightExponent(mapSetting("heightExponent")))
         );
         // Bounded terrain proxy: relief over the core and slopes to adjacent land centres.
         if ((Math.max(...elevations) - Math.min(...elevations)) / (2 * radius) > 0.15) return false;
-        const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+        const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
         return touched.every(t =>
           (cells.c?.[t.id] ?? []).every(next => {
             if (cells.h[next] < 20) return true;
@@ -1530,8 +1534,8 @@ class BurgModule {
     cells.burg = new Uint16Array(cells.i.length);
     const giantHighlandOikoumene = seedGiantHighlandOikoumene(
       this.worldContext,
-      optionsStore.getState().culturesSet,
-      optionsStore.getState().initialPopulationSaturation / 100
+      mapSetting("culturesSet", this.worldContext),
+      generationRequestStore.getState().initialPopulationSaturation / 100
     );
 
     // The Settlement Foundation owns non-standard Burg candidates. Standard
@@ -1556,7 +1560,7 @@ class BurgModule {
       if (plannedNodes.length) {
         const capitalsNumber = getInitialPolityCapitalCount(
           pack.settlementFoundation!,
-          scopedStatesNumber(grid, optionsStore.getState().statesNumber)
+          scopedStatesNumber(grid, generationRequestStore.getState().statesNumber)
         );
         // ensureMandatoryCapitals (docs/plan/underground-realm-and-supernatural-areas.md §3.4/
         // §7.3) guarantees the Dwarf hold's "mountain" region node is a capital even when it
@@ -1737,7 +1741,7 @@ class BurgModule {
     TIME && console.timeEnd("generateBurgs");
 
     function getCapitalsNumber() {
-      let number = optionsStore.getState().statesNumber;
+      let number = generationRequestStore.getState().statesNumber;
       if (grid.scope) return capScopedCount(grid.scope, "states", number, populatedCells.length);
 
       if (populatedCells.length < number * 10) {
@@ -1827,7 +1831,7 @@ class BurgModule {
     }
 
     function getTownsNumber() {
-      const manors = optionsStore.getState().manors;
+      const manors = generationRequestStore.getState().manors;
       const isAuto = manors === 1000; // 1000 is considered as auto
       if (isAuto) return rn(populatedCells.length / 5 / pow(gridDensityCells(grid) / 10000, 0.8));
 
@@ -2025,7 +2029,7 @@ class BurgModule {
     population += (((burg.i as number) % 100) - (cellId % 100)) / 1000; // unround
     const capacity = rn(Math.max(population, 0.01), 3);
 
-    const initialPopulationSaturation = optionsStore.getState().initialPopulationSaturation / 100;
+    const initialPopulationSaturation = generationRequestStore.getState().initialPopulationSaturation / 100;
     burg.population = rn(capacity * initialPopulationSaturation, 3);
     // Group is usually assigned later in defineGroup(); apply default shares first, then
     // applyDemographics() after the group is known so fort/monastery/etc. get the right mix.

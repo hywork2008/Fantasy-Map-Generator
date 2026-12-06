@@ -1,7 +1,8 @@
 import type React from "react";
 import { useState } from "react";
-import { routeJoinDialogStore, useRouteJoinDialogState } from "../../store/routeJoinDialogState";
+import { routeJoinDialogStore, useRouteJoinDialogState } from "@/store/routeJoinDialogState";
 import { Dialog } from "./Dialog";
+import { useDialogStoreEntry } from "./useDialogStoreEntry";
 
 export const RouteJoinDialog: React.FC = () => {
   const isOpen = useRouteJoinDialogState(s => s.isOpen);
@@ -9,6 +10,7 @@ export const RouteJoinDialog: React.FC = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const close = () => routeJoinDialogStore.getState().close();
+  useDialogStoreEntry("routeJoin", isOpen, close);
 
   const join = () => {
     const id = selectedId ?? options[0]?.id;

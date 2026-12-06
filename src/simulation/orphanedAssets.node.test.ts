@@ -9,18 +9,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getBurgMarketLedgers } from "../extensions/economy/context/trade";
-import { getMarkets, getWorldContext } from "../extensions/economy/economyContext";
-import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
-import { readMoneyBalances } from "../extensions/economy/generators/moneyBalances";
-import { readOffAccountMoney } from "../extensions/economy/generators/regenerationBalance";
-import { getLordPurses } from "../extensions/economy/generators/rightsOwnership";
-import {
-  type MonthlySettlementReport,
-  startSettlementReports
-} from "../extensions/economy/generators/settlementReport";
-import { setConflictAuthorizations, setRulerId } from "../extensions/nobility/nobilityContext";
-import { mergeStates, removeBurg, removeEntity, removeState } from "../runtime/worldRuntime";
+import { getBurgMarketLedgers } from "@/extensions/economy/context/trade";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { startMoneyFlowTotals } from "@/extensions/economy/generators/accounts";
+import { readMoneyBalances } from "@/extensions/economy/generators/moneyBalances";
+import { readOffAccountMoney } from "@/extensions/economy/generators/regenerationBalance";
+import { getLordPurses } from "@/extensions/economy/generators/rightsOwnership";
+import { type MonthlySettlementReport, startSettlementReports } from "@/extensions/economy/generators/settlementReport";
+import { setConflictAuthorizations, setRulerId } from "@/extensions/nobility/nobilityContext";
+import { mergeStates, removeBurg, removeEntity, removeState } from "@/runtime/worldRuntime";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 const MAP = resolve(__dirname, "../../tests/fixtures/sim-golden.fmg");

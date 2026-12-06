@@ -1,6 +1,3 @@
-import { getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
-import type { Burg } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
 import {
   getCropLaborCoverage,
   getCultivableArea,
@@ -9,7 +6,10 @@ import {
   getMarkets,
   getRuralFoodCapacity,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
+import { getGrainRation, getTownRationRatio } from "@/generators/grainRation";
 import { getRuralGrainDietShare } from "./ruralDiet";
 
 /**

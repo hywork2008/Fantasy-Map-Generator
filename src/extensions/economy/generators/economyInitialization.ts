@@ -15,13 +15,13 @@
  * kinds' changes with the money held outside the accounts sum to minus what `external` received.
  */
 
-import { EXTENSION_ENTITY_SLICE_DEFINITIONS, EXTENSION_SLICE_DEFINITIONS } from "../../../runtime/extensionStateSlices";
-import { simEvents } from "../../../simulation/events";
-import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { readRoster } from "../../characters/roster/runtime";
-import { getEconomySlice, getWorldContext } from "../context/economyApi";
-import { getGuildKnowledgeStocks } from "../context/knowledge";
-import { getBurgMarketLedgers, getGoods, getMarkets } from "../economyContext";
+import { getSimulationCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { readRoster } from "@/extensions/characters/roster/runtime";
+import { getEconomySlice, getWorldContext } from "@/extensions/economy/context/economyApi";
+import { getGuildKnowledgeStocks } from "@/extensions/economy/context/knowledge";
+import { getBurgMarketLedgers, getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { EXTENSION_ENTITY_SLICE_DEFINITIONS, EXTENSION_SLICE_DEFINITIONS } from "@/runtime/extensionStateSlices";
+import { simEvents } from "@/simulation/events";
 import {
   dropTradeEscrow,
   postExternal,

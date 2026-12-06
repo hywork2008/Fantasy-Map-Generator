@@ -15,23 +15,29 @@
  * module instances when the extension is loaded via a blob URL.
  */
 
-import type { AcademyKnowledgeStock } from "../generators/academyKnowledgeTypes";
-import type { AdministrationEmploymentRecord } from "../generators/administrationEmployment";
-import type { ConstructionHireApplication, ConstructionNamedSeat } from "../generators/constructionHireTypes";
-import type { CraftEmploymentRecord } from "../generators/craftEmployment";
+import type { AcademyKnowledgeStock } from "@/extensions/economy/generators/academyKnowledgeTypes";
+import type { AdministrationEmploymentRecord } from "@/extensions/economy/generators/administrationEmployment";
+import type {
+  ConstructionHireApplication,
+  ConstructionNamedSeat
+} from "@/extensions/economy/generators/constructionHireTypes";
+import type { CraftEmploymentRecord } from "@/extensions/economy/generators/craftEmployment";
 import type {
   EscortActiveContract,
   EscortCooldowns,
   EscortHireApplication,
   EscortJobPosting
-} from "../generators/escortHireTypes";
-import type { GreatLibraryProject } from "../generators/greatLibraryTypes";
-import type { GuildChapter } from "../generators/guildChapterTypes";
-import type { CraftDomainEmploymentRecord, GuildKnowledgeStock } from "../generators/guildKnowledgeTypes";
-import type { CharacterDomainSkill } from "../generators/individualSkillTypes";
-import type { MartialDisciplineStock } from "../generators/martialDisciplineTypes";
-import type { BasicEmploymentSummaryRecord } from "../generators/serviceEmployment";
-import type { StateSecretStock } from "../generators/stateSecretTypes";
+} from "@/extensions/economy/generators/escortHireTypes";
+import type { GreatLibraryProject } from "@/extensions/economy/generators/greatLibraryTypes";
+import type { GuildChapter } from "@/extensions/economy/generators/guildChapterTypes";
+import type {
+  CraftDomainEmploymentRecord,
+  GuildKnowledgeStock
+} from "@/extensions/economy/generators/guildKnowledgeTypes";
+import type { CharacterDomainSkill } from "@/extensions/economy/generators/individualSkillTypes";
+import type { MartialDisciplineStock } from "@/extensions/economy/generators/martialDisciplineTypes";
+import type { BasicEmploymentSummaryRecord } from "@/extensions/economy/generators/serviceEmployment";
+import type { StateSecretStock } from "@/extensions/economy/generators/stateSecretTypes";
 import type {
   InstructionResidue,
   PatronageDeposit,
@@ -39,13 +45,13 @@ import type {
   ResearchNamedSeat,
   TechnologyHint,
   TechnologyInstructMission
-} from "../generators/technologyBiasTypes";
+} from "@/extensions/economy/generators/technologyBiasTypes";
 import type {
   CullActiveContract,
   CullCooldowns,
   CullHireApplication,
   CullJobPosting
-} from "../generators/threatCullHireTypes";
+} from "@/extensions/economy/generators/threatCullHireTypes";
 import {
   getEconomySlice,
   getLegacyPackFields,

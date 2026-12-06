@@ -1,4 +1,4 @@
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Ground chunks for the freeform measurement. Editing rebuilds one of these, not the whole frame. */
 export const FREEFORM_CHUNK_METERS = 64;

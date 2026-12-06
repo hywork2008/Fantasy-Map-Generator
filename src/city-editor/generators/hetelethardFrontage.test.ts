@@ -1,11 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import { decodeAndValidateWorldArchive } from "../../runtime/worldArchive";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { shareFromDescriptor } from "../services/io/incomingCity";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import { worldContext } from "@/context/worldContext";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { createGridDocument, descriptorFrameGridOptions } from "./document";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { defaultGenerationSettings } from "./generation/settings";
@@ -20,7 +20,7 @@ describe.skipIf(!existsSync(archive))("Hetelethard frontage", () => {
       header: new Uint8Array(buffer.buffer, buffer.byteOffset, Math.min(4, buffer.byteLength))
     });
     Object.assign(worldContext, validated.document.world);
-    const { bindSimulationBurgState } = await import("../../runtime/simulationBurgState");
+    const { bindSimulationBurgState } = await import("@/runtime/simulationBurgState");
     bindSimulationBurgState(worldContext, validated.document.simulation);
     const descriptor = getBurgSiteDescriptor(17);
     expect(descriptor?.burg.name).toBe("Hetelethard");

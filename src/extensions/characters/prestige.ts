@@ -2,7 +2,7 @@
  * Initial public prestige and observer-relative standing.
  * Spec: docs/plan/characters/prestige.md
  */
-import { gauss, rand } from "../hostUtils";
+import { gauss, rand } from "@/extensions/hostUtils";
 import { getWorldContext, hasCharactersContext } from "./charactersContext";
 import type { Character, CharacterRoleClass, CharacterSkills, SocialStratum } from "./characterTypes";
 import { careerStartAge, resolveRaceAgeProfile, scaleRaceDurationToHuman } from "./raceAge";

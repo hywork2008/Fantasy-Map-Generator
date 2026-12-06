@@ -1,12 +1,12 @@
-import type { ForestPlan } from "../../city-editor/types/contracts/forest";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
 import { createRiverHydraulicMesh } from "./riverHydraulicMesh";
 // CE 3D land, water, and bank meshes. WebGL is created by the view, not here.
 
 import * as THREE from "three";
-import { clipEscarpmentTriangles } from "../../city-editor/generators/cellPlateClip";
-import { fortWaterPolygons } from "../../city-editor/generators/fortSiteGeometry";
-import { riverDropMeters, townWaterElevations } from "../../city-editor/generators/riverSurface";
-import { type CityTerrain, cityTerrain } from "../../city-editor/generators/terrainElevation";
+import { clipEscarpmentTriangles } from "@/city-editor/generators/cellPlateClip";
+import { fortWaterPolygons } from "@/city-editor/generators/fortSiteGeometry";
+import { riverDropMeters, townWaterElevations } from "@/city-editor/generators/riverSurface";
+import { type CityTerrain, cityTerrain } from "@/city-editor/generators/terrainElevation";
 import {
   classifyTownWater,
   strictWet,
@@ -15,14 +15,14 @@ import {
   type TownWaterPart,
   townGroundPolygons,
   townWaterTriangles
-} from "../../city-editor/generators/townWater";
-import { flatSeaDropMeters } from "../../city-editor/generators/waterGeometry";
-import type { CityDocument } from "../../city-editor/types/document";
-import type { Point } from "../../city-editor/types/primitives";
-import type { TerrainRiverCorridor } from "../../city-editor/types/terrain";
-import type { TriangleSoup } from "../core/massingGeometry";
-import { planVertex } from "../core/planFrame";
-import { LAND_Y, WATER_Y, waterSurfaceGeometry } from "../core/waterGeometry";
+} from "@/city-editor/generators/townWater";
+import { flatSeaDropMeters } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
+import type { TriangleSoup } from "@/city3d/core/massingGeometry";
+import { planVertex } from "@/city3d/core/planFrame";
+import { LAND_Y, WATER_Y, waterSurfaceGeometry } from "@/city3d/core/waterGeometry";
 import { freeformRiverMesh, freeformZoneMeshes } from "./freeformOverlay";
 import { terrainFieldMeshes } from "./terrainFieldMesh";
 

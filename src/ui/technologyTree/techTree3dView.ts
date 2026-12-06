@@ -19,7 +19,7 @@ import {
   Vector3
 } from "three";
 import SpriteText from "three-spritetext";
-import type { TechnologyStage } from "../../generators/technologyTypes";
+import type { TechnologyStage } from "@/generators/technologyTypes";
 import { stageTint } from "./domainColors";
 import { extractFocusSubgraph, selectLandmarks } from "./layout/technologyGraph";
 import { buildTechTree3dLayout, createDomainForce } from "./layout/tree3dLayout";

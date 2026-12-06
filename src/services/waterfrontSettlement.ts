@@ -1,10 +1,10 @@
-import type { WorldContext } from "../context/worldContext";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WaterfrontIssue } from "../types/waterfrontSettlement";
-import { rn } from "../utils";
-import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "../utils/coastlineFractal";
-import { burgLotOccupancy, occupancyRadiusMeters } from "../utils/cultureLotOccupancy";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WaterfrontIssue } from "@/types/waterfrontSettlement";
+import { rn } from "@/utils";
+import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "@/utils/coastlineFractal";
+import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
 import { PORT_SHORE_INLAND_METERS } from "./portShorePosition";
 
 /** Dry strip FMG keeps between a river town's reservation and its bank. */
@@ -274,4 +274,4 @@ export function describeWaterfrontIssue(issue: WaterfrontIssue): string {
   }
 }
 
-export type { WaterfrontIssue } from "../types/waterfrontSettlement";
+export type { WaterfrontIssue } from "@/types/waterfrontSettlement";

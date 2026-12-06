@@ -1,6 +1,6 @@
 // MIT implementation based on City Editor's shared mesh and reference output.
 // No TownGeneratorTS / GPL source is used.
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { refreshCemeteryLayouts, syncDocumentCemeteries } from "./cemeteryLayout";
 import { featureGroupVertices } from "./features";
 import { castleWallIds } from "./fortifications";

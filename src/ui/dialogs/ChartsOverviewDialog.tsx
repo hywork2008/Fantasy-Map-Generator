@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   BURG_ENTITY_OPTION,
   type BuiltChart,
@@ -12,10 +12,10 @@ import {
   type ChartDataPoint,
   isTradePlot,
   TRADE_PLOT_OPTIONS
-} from "../../controllers/charts-overview";
-import { downloadFile, getFileName } from "../../controllers/editors";
-import { useDialogState } from "../../store/dialogState";
-import { useExtensionState } from "../../store/extensionState";
+} from "@/controllers/charts-overview";
+import { downloadFile, getFileName } from "@/controllers/editors";
+import { useDialogState } from "@/store/dialogState";
+import { useExtensionState } from "@/store/extensionState";
 import { Dialog } from "./Dialog";
 import { closeDialog, openDialog } from "./dialogService";
 

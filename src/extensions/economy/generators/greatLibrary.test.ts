@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAST_ADVANCE_PRESETS } from "../../../generators/fastAdvance/fastAdvancePresets";
-import { beginFastAdvanceRun, resetFastAdvanceRunForTests } from "../../../generators/fastAdvance/fastAdvanceRun";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { Burg, Culture, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   clearEconomyContext,
   getAcademyKnowledgeStocks,
   getGreatLibraryProjects,
   initEconomyContext,
   setGreatLibraryProjects
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, Culture, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { FAST_ADVANCE_PRESETS } from "@/generators/fastAdvance/fastAdvancePresets";
+import { beginFastAdvanceRun, resetFastAdvanceRunForTests } from "@/generators/fastAdvance/fastAdvanceRun";
 import { GreatLibrary } from "./greatLibrary";
 import {
   GREAT_LIBRARY_BUILD_POINTS,

@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bridgeSkewDegrees } from "../../utils/bridgeSkewPolicy";
-import input from "../data/fixtures/gothengsfeld-20261012.json";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { bridgeSkewDegrees } from "@/utils/bridgeSkewPolicy";
 import { bridgeDecks, documentBridgeSkewLimit } from "./bridgeDeck";
 import { castleWallIds, wallRunsOutsideGates } from "./fortifications";
 import { generateCityOnDocument } from "./generation/generateCity";

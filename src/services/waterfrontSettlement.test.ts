@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { settledRiverSite, WATERFRONT_BANK_GAP_METERS, waterfrontIssues } from "./waterfrontSettlement";
 
 /** A reservation found by findRiverSettlementSite: bank along y = 0, town north of it. */

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it } from "vitest";
-import { EditorLifetime } from "../../services/editorLifetime";
-import { writeLandUseViewPreferences } from "../../services/landUseViewPreferences";
-import type { VectorLandUseJob } from "../../services/vectorLandUseWorkerClient";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorLandUse } from "../../types/vector/landUse";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { writeLandUseViewPreferences } from "@/city-editor/services/landUseViewPreferences";
+import type { VectorLandUseJob } from "@/city-editor/services/vectorLandUseWorkerClient";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorLandUse } from "@/city-editor/types/vector/landUse";
 import { createVectorLandUseJobs } from "./vectorLandUseJobs";
 
 const town = (name: string) => ({ name, urban: {}, environment: { features: {}, hidden: [] } }) as never;

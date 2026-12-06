@@ -1,4 +1,4 @@
-import type { WorldRiverGeometrySettings } from "../services/worldRiverGeometry.types";
+import type { WorldRiverGeometrySettings } from "@/services/worldRiverGeometry.types";
 import type { ApproachCorridorSettings } from "./approachCorridorSearch";
 import type { LocalApproachGuideSettings } from "./localApproachGuides";
 import type { CrossingCandidateDimensions } from "./riverCrossingCandidates";

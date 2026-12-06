@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { setMarketSettings } from "../../../simulation/marketSettings";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import type { NobleHolding } from "../../nobility/holdings/types";
-import { clearEconomyContext, initEconomyContext, setMarketCellColumn, setMarkets } from "../economyContext";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setMarketCellColumn,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import type { NobleHolding } from "@/extensions/nobility/holdings/types";
+import { setMarketSettings } from "@/simulation/marketSettings";
 import { creditRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { accrueHarvestTithe, creditTitheGrainSale, settleLordsDues } from "./lordsDues";
 import type { FoodLedger, Market } from "./marketTypes";
@@ -11,8 +16,8 @@ import { repayRuralGrainPayable } from "./payables";
 import { getLordPurses } from "./rightsOwnership";
 
 const ledger: NobleHolding[] = [];
-vi.mock("../../nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
-vi.mock("../../nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
+vi.mock("@/extensions/nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
+vi.mock("@/extensions/nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
 
 const holding = (id: number, holderKind: NobleHolding["holderKind"], shares: [number, number][]) =>
   ({

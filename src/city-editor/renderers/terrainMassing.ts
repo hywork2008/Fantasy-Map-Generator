@@ -1,11 +1,11 @@
-import { ribbonSidePoints } from "../../city3d/core/structureGeometry";
-import type { BuildingLot } from "../generators/buildingLots.types";
-import { polygonArea } from "../generators/geom";
-import { STAIR_RISER_METERS } from "../generators/roadGrading";
-import type { CityTerrain } from "../generators/terrainElevation";
-import { BRIDGE_WATER_CLEARANCE_METERS } from "../generators/terrainField/constants";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { Point } from "../types/document";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { STAIR_RISER_METERS } from "@/city-editor/generators/roadGrading";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { BRIDGE_WATER_CLEARANCE_METERS } from "@/city-editor/generators/terrainField/constants";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/document";
+import { ribbonSidePoints } from "@/city3d/core/structureGeometry";
 
 /** The building a part belongs to, when several parts make one building (`temple:<element>:<part>`). */
 function multipartBuilding(id: string): string | null {

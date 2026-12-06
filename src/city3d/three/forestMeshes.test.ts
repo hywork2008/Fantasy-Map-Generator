@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLandscapeTree } from "../../buildings/landscape/trees";
-import { createDocument } from "../../city-editor/generators/document";
-import { forestContains, forestRegions } from "../../city-editor/generators/forestGeometry";
-import { withForestSettings } from "../../city-editor/generators/forestLandCover";
-import * as flora from "../../city-editor/renderers/landscapeTreeSpecies";
-import type { ForestPlan } from "../../city-editor/types/contracts/forest";
-import type { Point } from "../../city-editor/types/document";
+import { createLandscapeTree } from "@/buildings/landscape/trees";
+import { createDocument } from "@/city-editor/generators/document";
+import { forestContains, forestRegions } from "@/city-editor/generators/forestGeometry";
+import { withForestSettings } from "@/city-editor/generators/forestLandCover";
+import * as flora from "@/city-editor/renderers/landscapeTreeSpecies";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
+import type { Point } from "@/city-editor/types/document";
 import { createTownForest, FOREST_3D_BUDGET } from "./forestMeshes";
 
 afterEach(() => vi.restoreAllMocks());

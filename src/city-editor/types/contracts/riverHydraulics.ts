@@ -1,4 +1,4 @@
-import type { Id, Point } from "../primitives";
+import type { Id, Point } from "@/city-editor/types/primitives";
 
 /** A river height layer with an upstream-first centre line, bed profile, and banks. */
 export interface TerrainRiverCorridor {

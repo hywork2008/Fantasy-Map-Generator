@@ -1,19 +1,22 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getSolidarity } from "../../characters/backstoryProfile";
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import type { State } from "../../hostTypes";
-import { rand, rn } from "../../hostUtils";
-import { CENTRAL_OFFICES } from "../../nobility/data/titleTable";
-import { getRegimentCommander } from "../../nobility/generators/officerAssignment";
-import { getRulerId } from "../../nobility/nobilityContext";
+import { getSolidarity } from "@/extensions/characters/backstoryProfile";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   getGuildKnowledgeStocks,
   getMarkets,
   getWorldContext,
   isEconomyContextReady,
   setGuildKnowledgeStocks
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rand, rn } from "@/extensions/hostUtils";
+import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
+import { getRegimentCommander } from "@/extensions/nobility/generators/officerAssignment";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postCharacterCash, postGuildCash, postMarketCash, setCharacterCash } from "./accounts";
 import { findApprentices, findMaster } from "./guildSuccession";
 import { nominal } from "./moneyScale";

@@ -1,9 +1,9 @@
-import { setBurgCash } from "../../economy/generators/accounts";
-import { buildSeaRouteGraph } from "../../hostCore";
-import type { Burg, ChronicleEvent, MilitaryRegiment, State } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
-import { mayAdvanceConflict } from "../conflictDirector";
-import { getWorldContext } from "../nobilityContext";
+import { setBurgCash } from "@/extensions/economy/generators/accounts";
+import { buildSeaRouteGraph } from "@/extensions/hostCore";
+import type { Burg, ChronicleEvent, MilitaryRegiment, State } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
+import { mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
+import { getWorldContext } from "@/extensions/nobility/nobilityContext";
 import {
   burgPopulationPeople,
   calculateEffectiveSiegePower,

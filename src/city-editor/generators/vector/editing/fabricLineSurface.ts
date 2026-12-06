@@ -1,7 +1,7 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorPath } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { pathSurface } from "../geometry/surfaces";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { curveSource } from "./paths";
 
 /** Kept outside fabric/lines.ts: validation reads fabric lines, and editing/paths depends on validation. */

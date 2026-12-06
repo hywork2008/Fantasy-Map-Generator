@@ -5,9 +5,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { createNodeSimulationHost } from "../simulation/adapters/node";
-import { optionsStore } from "../state/optionsStore";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { createNodeSimulationHost } from "@/simulation/adapters/node";
+import { testSettings } from "@/test-support/settings";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { cellAtPoint, deriveHarbours } from "./harbourModel";
 import {
   HARBOUR_RESERVATION_FACTOR,
@@ -28,7 +28,7 @@ it("sites a pinned-coast harbour town for its reserved radius inside its own cel
   const host = await loadFixture();
   const world = host.world;
   world.options.portCoastPlacement = "pinned";
-  const scale = mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
+  const scale = mapUnitMeters(world.distanceScale, testSettings().distanceUnit);
   const { pack } = world;
   const sea = pack.burgs.filter(b => b?.i && b.port && pack.cells.haven[b.cell]);
   expect(sea.length).toBeGreaterThan(0);
@@ -58,7 +58,7 @@ it("drops only the frontages that fail, and checks a harbour-model town against 
   const host = await loadFixture();
   const world = host.world;
   const { pack } = world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = testSettings().distanceUnit;
   world.options.harbourModel = true;
 
   const burg = pack.burgs.find(b => b?.i && b.port && pack.cells.haven[b.cell])!;

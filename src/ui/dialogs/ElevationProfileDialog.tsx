@@ -1,16 +1,16 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { worldContext } from "../../context/worldContext";
-import { downloadFile, getFileName } from "../../controllers/editors";
-import { ElevationProfileRenderer } from "../../renderers/elevation-profile-renderer";
-import { getHeight } from "../../services/cellInfoService";
-import { passClassLabel } from "../../services/routeGrade";
-import { viewLayerService as view } from "../../services/viewLayerService";
-import { useDialogState } from "../../store/dialogState";
-import { useElevationProfileState } from "../../store/elevationProfileState";
-import { useOptionsState } from "../../store/optionsState";
-import type { Burg, Province, State } from "../../types/models";
-import { getLatitude, getLongitude, rn } from "../../utils";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/controllers/editors";
+import { ElevationProfileRenderer } from "@/renderers/elevation-profile-renderer";
+import { getHeight } from "@/services/heightFormat";
+import { passClassLabel } from "@/services/routeGrade";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { useDialogState } from "@/store/dialogState";
+import { useElevationProfileState } from "@/store/elevationProfileState";
+import { useMapSetting } from "@/store/mapOptionsState";
+import type { Burg, Province, State } from "@/types/models";
+import { getLatitude, getLongitude, rn } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -22,8 +22,8 @@ const BIOMES_HEIGHT = 10;
 export const ElevationProfileDialog: React.FC = () => {
   const isOpen = useDialogState(state => state.openDialogs.has("elevationProfile"));
   const { chartData, cells, routeLen, totalAscent, totalDescent, gradeProfile, reset } = useElevationProfileState();
-  const heightUnit = useOptionsState(s => s.heightUnit);
-  const distanceUnit = useOptionsState(s => s.distanceUnit);
+  const heightUnit = useMapSetting("heightUnit");
+  const distanceUnit = useMapSetting("distanceUnit");
 
   const [curveIndex, setCurveIndex] = useState(3); // Monotone X default
   const graphRef = useRef<HTMLDivElement>(null);

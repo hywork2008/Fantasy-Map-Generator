@@ -1,16 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import type { RegionalContext } from "../../types/cityRegional";
-import { renderCityPreviewSvg } from "../renderers/previewSvg";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { parseDocument } from "../services/io/documentCodec";
+import { renderCityPreviewSvg } from "@/city-editor/renderers/previewSvg";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
 import {
   decodeShare,
   encodeShare,
   parseDescriptor,
   resolveIncomingCity,
   shareFromDescriptor
-} from "../services/io/incomingCity";
+} from "@/city-editor/services/io/incomingCity";
+import i18n from "@/i18n/index";
+import type { RegionalContext } from "@/types/cityRegional";
 import { buildCityBuildings } from "./buildingLots";
 import { createDocument, createGridDocument, descriptorFrameGridOptions } from "./document";
 import { generateCityOnDocument } from "./generation/generateCity";

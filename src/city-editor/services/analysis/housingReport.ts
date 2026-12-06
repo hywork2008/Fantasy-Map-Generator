@@ -1,7 +1,7 @@
-import { simulationContext } from "../../../context/simulationContext";
-import { resolveBridgeCrossingLimit } from "../../../utils/bridgeCrossingPolicy";
-import { measureHousingCapacity } from "../../generators/residentialCapacity";
-import type { HousingCapacityReport } from "../../types/contracts/residentialCapacity";
+import { measureHousingCapacity } from "@/city-editor/generators/residentialCapacity";
+import type { HousingCapacityReport } from "@/city-editor/types/contracts/residentialCapacity";
+import { simulationContext } from "@/context/simulationContext";
+import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
 // FMG burg inputs against the houses City Editor actually draws.
 // The counts are the same core/outskirts footprints the City Editor panel
 // labels 「建物」. `houses` drops landmarks and non-residential outbuildings.
@@ -9,21 +9,22 @@ import type { HousingCapacityReport } from "../../types/contracts/residentialCap
 // Chrome and Node can differ by one block's house rows on the same burg.
 
 import { readFileSync } from "node:fs";
-import { worldContext } from "../../../context/worldContext";
-import { decodeAndValidateWorldArchive } from "../../../runtime/worldArchive";
-import { type BurgSiteDescriptor, getBurgSiteDescriptor } from "../../../services/burgSiteDescriptor";
-import { buildBlockFabric } from "../../generators/blockInfill";
-import type { BuildingLot } from "../../generators/buildingLots";
-import { generateCityOnDocument } from "../../generators/generation/generateCity";
-import { polygonArea } from "../../generators/geom";
-import { FabricCache } from "../../generators/localInfill";
-import { facePoints } from "../../generators/mesh";
-import { DEFAULT_PATCH_PARAMS } from "../../generators/patches";
-import type { HousingFitStats } from "../../types/contracts/fitImportedHousing";
-import type { GenerationSample } from "../../types/contracts/generationDiagnostics";
-import type { CityDocument, DistrictParameters } from "../../types/document";
-import { type CityEditorShare, parseIncomingPayload } from "../io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../io/shareRequest";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { FabricCache } from "@/city-editor/generators/localInfill";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
+import { type CityEditorShare, parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { HousingFitStats } from "@/city-editor/types/contracts/fitImportedHousing";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, DistrictParameters } from "@/city-editor/types/document";
+import { worldContext } from "@/context/worldContext";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { type BurgSiteDescriptor, getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { mapSetting } from "@/simulation/mapOptions";
 
 export { cityEditorDocument, cityEditorSettings };
 
@@ -56,7 +57,7 @@ export interface HousingReportInput {
 }
 
 export interface HousingReportOutput {
-  populationReport?: import("../../types/contracts/population").PopulationReport;
+  populationReport?: import("@/city-editor/types/contracts/population").PopulationReport;
   residentialCapacity?: HousingCapacityReport;
   generated: boolean;
   generationSeed: string | null;
@@ -328,25 +329,24 @@ export async function loadArchiveWorld(archivePath: string): Promise<void> {
   });
   Object.assign(worldContext, validated.document.world);
   Object.assign(simulationContext, validated.document.simulation);
-  const { bindSimulationBurgState } = await import("../../../runtime/simulationBurgState");
+  const { bindSimulationBurgState } = await import("@/runtime/simulationBurgState");
   bindSimulationBurgState(worldContext, validated.document.simulation);
   // Same post-load repair as the browser loader, so CLI reports match the app.
-  const { burgsUnplacedOnRivers, removeRepeatedRiverCells } = await import("../../../services/repairRiverCells");
+  const { burgsUnplacedOnRivers, removeRepeatedRiverCells } = await import("@/services/repairRiverCells");
   const repairedRivers = removeRepeatedRiverCells(worldContext);
   if (repairedRivers.size) {
-    const { Burgs } = await import("../../../generators/burgs-generator");
+    const { Burgs } = await import("@/generators/burgs-generator");
     Burgs.resiteRiverBurgs(burgsUnplacedOnRivers(worldContext, repairedRivers));
   }
   // Same road and river-site repairs as the browser's port task (dualPortPlacementTask).
-  const { useOptionsState } = await import("../../../store/optionsState");
-  const { SettlementGeometrySession } = await import("../../../services/settlementGeometrySession");
-  const { burgApproachDryLink } = await import("../../../services/burgApproachDryLink");
+  const { SettlementGeometrySession } = await import("@/services/settlementGeometrySession");
+  const { burgApproachDryLink } = await import("@/services/burgApproachDryLink");
   const { applyStraightenedApproach, planDetouredBurgApproaches, reconnectRelocatedBurgLandRoutes } = await import(
-    "../../../services/relocatedBurgRoutes"
+    "@/services/relocatedBurgRoutes"
   );
-  const { Burgs } = await import("../../../generators/burgs-generator");
-  const { Routes } = await import("../../../generators/routes-generator");
-  const unit = useOptionsState.getState().distanceUnit;
+  const { Burgs } = await import("@/generators/burgs-generator");
+  const { Routes } = await import("@/generators/routes-generator");
+  const unit = mapSetting("distanceUnit");
   const session = new SettlementGeometrySession();
   session.prepare(worldContext, unit);
   const { pack } = worldContext;

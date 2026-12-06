@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import type { Market } from "../generators/marketTypes";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import type { Market } from "@/extensions/economy/generators/marketTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { getMarketById, getMarkets, setMarkets } from "./trade";
 
 describe("getMarketById", () => {

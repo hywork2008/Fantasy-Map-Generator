@@ -1,19 +1,23 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { getWorldState } from "../../actions";
-import { appServices } from "../../context/appServices";
-import { viewContext } from "../../context/viewContext";
-import { worldContext } from "../../context/worldContext";
-import { selectIcon } from "../../controllers/editors";
-import { Military } from "../../generators/military-generator";
-import { tip } from "../../services/tooltipService";
-import { useDialogState } from "../../store/dialogState";
-import { useMilitaryOverviewState } from "../../store/militaryOverviewState";
-import { useOptionsState } from "../../store/optionsState";
-import type { MilitaryUnit } from "../../types/models";
-import { sanitizeId } from "../../utils";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../../utils/gunpowderEra";
-import { IconButton } from "../components/IconButton";
+import { getWorldState } from "@/actions";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { selectIcon } from "@/controllers/editors";
+import { setStoredMapSetting } from "@/controllers/simulationSettings";
+import { Military } from "@/generators/military-generator";
+import { tip } from "@/services/tooltipService";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { writeStoredOption } from "@/state/optionLocks";
+import { useDialogState } from "@/store/dialogState";
+import { editMapOptions, useMapSetting } from "@/store/mapOptionsState";
+import { useMilitaryOverviewState } from "@/store/militaryOverviewState";
+import type { MilitaryUnit } from "@/types/models";
+import { IconButton } from "@/ui/components/IconButton";
+import { LockIconButton } from "@/ui/components/LockIconButton";
+import { sanitizeId } from "@/utils";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 import type { SelectionItem } from "./SelectionDialog";
@@ -47,7 +51,7 @@ type SelectionDialogState = {
 
 export const MilitaryOptionsDialog: React.FC = () => {
   const isOpen = useDialogState(state => state.openDialogs.has("militaryOptions"));
-  const militaryHierarchy = useOptionsState(state => state.militaryHierarchy);
+  const militaryHierarchy = useMapSetting("militaryHierarchy");
   const [units, setUnits] = useState<MilitaryUnitConfig[]>([]);
   const [gunpowderEraEnabled, setGunpowderEraEnabled] = useState(true);
   const [selectionDialog, setSelectionDialog] = useState<SelectionDialogState>(null);
@@ -101,11 +105,10 @@ export const MilitaryOptionsDialog: React.FC = () => {
     const updatedUnits = units.map(unit =>
       !gunpowderEraEnabled && isGunpowderEraMilitaryUnit(unit) ? { ...unit, enabled: false } : unit
     );
-    worldContext.options.military = updatedUnits;
-    worldContext.options.gunpowderEraEnabled = gunpowderEraEnabled;
-    useOptionsState.getState().setOption("gunpowderEraEnabled", gunpowderEraEnabled);
-    localStorage.setItem("military", JSON.stringify(updatedUnits));
-    localStorage.setItem("gunpowderEraEnabled", String(gunpowderEraEnabled));
+    editMapOptions({ options: { military: updatedUnits, gunpowderEraEnabled } });
+    generationRequestStore.getState().setRequest("gunpowderEraEnabled", gunpowderEraEnabled);
+    writeStoredOption("military", JSON.stringify(updatedUnits));
+    writeStoredOption("gunpowderEraEnabled", String(gunpowderEraEnabled));
     Military.generate(worldContext, viewContext, appServices, getWorldState());
     document.dispatchEvent(new CustomEvent("fmg:refresh-military"));
     document.dispatchEvent(new CustomEvent("fmg:gunpowder-era-changed"));
@@ -119,6 +122,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
         <div id="militaryOptionsContainer">
           <div>
             <div style={{ marginBottom: "10px" }}>
+              <LockIconButton id="militaryHierarchy" value={militaryHierarchy} />
               <label
                 htmlFor="militaryHierarchyMode"
                 data-tip="Simple keeps the classic fixed field-army cap. Dynamic lets a field army split off ~150-troop detachments to react to a second simultaneous threat, merging them back once it's gone (docs/plan/military-movement.md Phase 4)."
@@ -128,9 +132,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
               <select
                 id="militaryHierarchyMode"
                 value={militaryHierarchy}
-                onChange={e =>
-                  useOptionsState.getState().setOption("militaryHierarchy", e.target.value as "simple" | "dynamic")
-                }
+                onChange={e => setStoredMapSetting("militaryHierarchy", e.target.value as "simple" | "dynamic")}
               >
                 <option value="simple">Simple (fixed field armies)</option>
                 <option value="dynamic">Dynamic (split/merge detachments)</option>

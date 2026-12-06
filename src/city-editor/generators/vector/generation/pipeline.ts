@@ -1,24 +1,15 @@
-import type { WallShape } from "../../../types/generation";
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type {
-  VectorBlock,
-  VectorGeneration,
-  VectorGenerationSettings,
-  VectorPolygon
-} from "../../../types/vector/generation";
-import { planCirculadeLayout } from "../../circuladeLayout";
-import { bulkGatePoint } from "../../commerceGateFacilities";
-import { barbicanEra, MAX_BARBICAN_REACH_METERS } from "../../defenseClearance";
-import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
-import { pointInPolygon, polygonCentroid } from "../../geom";
+import { planCirculadeLayout } from "@/city-editor/generators/circuladeLayout";
+import { bulkGatePoint } from "@/city-editor/generators/commerceGateFacilities";
+import { barbicanEra, MAX_BARBICAN_REACH_METERS } from "@/city-editor/generators/defenseClearance";
+import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import {
   bramCoreRadiusMeters,
   planPolygonalCirculadeLayout,
   urbanDiskRadiusMeters
-} from "../../polygonalCirculadeLayout";
-import { economyHorseMills } from "../../populationFacilityRequests";
-import { mapDocumentAnchors } from "../editing/anchors";
+} from "@/city-editor/generators/polygonalCirculadeLayout";
+import { economyHorseMills } from "@/city-editor/generators/populationFacilityRequests";
+import { mapDocumentAnchors } from "@/city-editor/generators/vector/editing/anchors";
 import {
   createVectorGate,
   joinVectorGenerationAnchors,
@@ -26,21 +17,47 @@ import {
   rebuildRoadGraph,
   setWallCircuit,
   withInPlaceEdits
-} from "../editing/network";
-import { curveSource, removeVectorPath } from "../editing/paths";
-import { featureReservations } from "../environmentState";
-import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "../geometry/curves";
-import { pathIntersections } from "../geometry/intersections";
-import { bridgeGeometry, distance, gateOpening, nearestRoadAnchor, unit, widthAt } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionContains, regionsOverlap } from "../geometry/regions";
-import { compactRing, offsetRing } from "../geometry/routing";
-import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
-import { vectorHarborWater, vectorPortWater } from "../harbor";
-import { vectorOccupiedSites } from "../occupancy";
-import { townWallPaths } from "../townWalls";
-import { assertVectorDocument, validateVectorDocument, withDeferredValidation } from "../validation/document";
+} from "@/city-editor/generators/vector/editing/network";
+import { curveSource, removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
+import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
+import {
+  bridgeGeometry,
+  distance,
+  gateOpening,
+  nearestRoadAnchor,
+  unit,
+  widthAt
+} from "@/city-editor/generators/vector/geometry/network";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionContains,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { compactRing, offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pointSegmentDistance, samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { vectorHarborWater, vectorPortWater } from "@/city-editor/generators/vector/harbor";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import {
+  assertVectorDocument,
+  validateVectorDocument,
+  withDeferredValidation
+} from "@/city-editor/generators/vector/validation/document";
+import type { WallShape } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type {
+  VectorBlock,
+  VectorGeneration,
+  VectorGenerationSettings,
+  VectorPolygon
+} from "@/city-editor/types/vector/generation";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
 import {
   CASTLE_FEATURE_ID,
@@ -139,7 +156,7 @@ export function generationFingerprint(doc: VectorCityDocument, ids: Set<string>)
     ...(doc.environment?.defenses ? { defenses: doc.environment.defenses } : {})
   });
 }
-export { joinVectorGenerationAnchors } from "../editing/network";
+export { joinVectorGenerationAnchors } from "@/city-editor/generators/vector/editing/network";
 
 function walls(doc: VectorCityDocument): VectorPolygon[] {
   return Object.values(doc.paths)

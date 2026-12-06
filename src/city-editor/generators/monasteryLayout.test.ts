@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, pointInPolygon } from "./geom";
 import { fitMonastery, type Monastery, type MonasteryKind } from "./monasteryLayout";
 import { makeRng } from "./prng";

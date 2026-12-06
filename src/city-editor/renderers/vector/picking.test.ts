@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { createVectorDocument } from "../../generators/vector/document";
-import { curveSource } from "../../generators/vector/editing/paths";
-import { vectorPathMeasurement } from "../../generators/vector/geometry/measurement";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { vectorPathMeasurement } from "@/city-editor/generators/vector/geometry/measurement";
 import { vectorPickOwner } from "./picking";
 
 describe("stable selection and source-curve measurement", () => {

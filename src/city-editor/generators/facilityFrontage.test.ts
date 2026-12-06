@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/facility-frontage-20261106.json";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
-import type { Point } from "../types/document";
+import input from "@/city-editor/data/fixtures/facility-frontage-20261106.json";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { Point } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { nearestOnPolyline, segmentSegmentHit } from "./geom";

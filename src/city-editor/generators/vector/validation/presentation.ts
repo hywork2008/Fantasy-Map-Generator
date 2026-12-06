@@ -1,6 +1,6 @@
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { ringInside } from "../geometry/routing";
-import { simpleContour } from "../geometry/surfaces";
+import { ringInside } from "@/city-editor/generators/vector/geometry/routing";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 export function validateVectorPresentation(doc: VectorCityDocument): string[] {
   const errors: string[] = [];
   const point = (p: unknown) =>

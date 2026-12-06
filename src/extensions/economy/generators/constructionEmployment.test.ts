@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getConstructionOperations,
@@ -12,7 +10,10 @@ import {
   setMarketCellColumn,
   setMarkets,
   setQuarryOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import {
   BASE_ANNUAL_STOCK_GROWTH,
   CONSTRUCTION_EMPLOYMENT_BASE_PEOPLE,
@@ -132,7 +133,7 @@ function emptyTown(operation: { dwellingStock: number; buildingStock: number }):
 }
 
 describe("getTargetBuildingStock / getMasonShare (K17)", () => {
-  afterEach(() => optionsStore.setState({ culturesSet: "world" }));
+  afterEach(() => setTestSettings({ culturesSet: "world" }));
 
   it("saturates toward 1 as adults grow, and is 0 with no population", () => {
     expect(getTargetBuildingStock(0)).toBe(0);
@@ -142,7 +143,7 @@ describe("getTargetBuildingStock / getMasonShare (K17)", () => {
 
   it("is 0 without quarry when brick is unavailable", () => {
     expect(getMasonShare(false, { brickAvailable: false })).toBe(0);
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     expect(getMasonShare(false, { brickAvailable: false, highFantasy: true })).toBe(0);
   });
 
@@ -416,7 +417,7 @@ describe("ConstructionOperationsModule", () => {
   beforeEach(() => initEconomyContext({ worldContext } as unknown as ExtensionAPI));
   afterEach(() => {
     clearEconomyContext();
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
   });
 
   it("creates one operation per market Burg, housed at the start and a shanty town only in part", () => {

@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import { createDocument } from "../generators/document";
-import { readForestViewPreferences } from "../services/forestViewPreferences";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import type { CityDocument } from "../types/document";
+import { createDocument } from "@/city-editor/generators/document";
+import { readForestViewPreferences } from "@/city-editor/services/forestViewPreferences";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
@@ -11,7 +11,7 @@ const view = vi.hoisted(() => ({
   getDocument: null as (() => CityDocument) | null,
   getQuality: null as (() => string) | null
 }));
-vi.mock("../renderers/cityView", () => ({
+vi.mock("@/city-editor/renderers/cityView", () => ({
   mountCity3d: (options: { getDocument: () => CityDocument; getForestQuality: () => string }) => {
     view.getDocument = options.getDocument;
     view.getQuality = options.getForestQuality;

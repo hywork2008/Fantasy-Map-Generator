@@ -1,27 +1,13 @@
-import { withFrozenClimateInputs } from "../../generators/climateInputScope";
-import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "../../runtime/calendarDuration";
-import type { DataTopic } from "../../runtime/worldRuntime";
-import { registerDayFinalizer } from "../../runtime/worldRuntime";
-import { simEvents } from "../../simulation/events";
-import { isRepairAtVersion, markRepairAtVersion } from "../../simulation/loadRepairs";
-import { prepareMasterReference } from "../../simulation/masterReference";
-import {
-  SETTLEMENTS_REBUILDING_EVENT,
-  SETTLEMENTS_REBUILT_EVENT,
-  type SettlementsRebuiltDetail
-} from "../../simulation/settlementRebuild";
-import { uiPreferencesStore } from "../../state/uiPreferencesStore";
-import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
-import { buildWorldRoster } from "../characters/roster/build";
+import { buildWorldRoster } from "@/extensions/characters/roster/build";
 import {
   FAST_ADVANCE_COARSE_GATE_DAYS,
   FUNERAL_DEMAND_EVENT,
   isStateInActiveConflict,
-  optionsStore,
+  mapSetting,
   resolveFastAdvanceRates,
   runWithSimulationRandom,
   setFrontierSpendingPayee
-} from "../hostCore";
+} from "@/extensions/hostCore";
 import {
   isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
@@ -30,8 +16,22 @@ import {
   isShipbuildingProcurementStatusRequest,
   isShipbuildingShipGoodStockRequest,
   isShipbuildingSurplusShipRequest
-} from "../hostTypes";
-import { measureTickStep, measureTickStepAsync, TIME } from "../hostUtils";
+} from "@/extensions/hostTypes";
+import { measureTickStep, measureTickStepAsync, TIME } from "@/extensions/hostUtils";
+import { withFrozenClimateInputs } from "@/generators/climateInputScope";
+import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "@/runtime/calendarDuration";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import { registerDayFinalizer } from "@/runtime/worldRuntime";
+import { simEvents } from "@/simulation/events";
+import { isRepairAtVersion, markRepairAtVersion } from "@/simulation/loadRepairs";
+import { prepareMasterReference } from "@/simulation/masterReference";
+import {
+  SETTLEMENTS_REBUILDING_EVENT,
+  SETTLEMENTS_REBUILT_EVENT,
+  type SettlementsRebuiltDetail
+} from "@/simulation/settlementRebuild";
+import { uiPreferencesStore } from "@/state/uiPreferencesStore";
+import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
@@ -58,7 +58,6 @@ import {
   getTradeSecurityLedgers,
   getWorldContext,
   initEconomyContext,
-  migrateLegacyAnnualGateYears,
   setBurgMarketLedgers,
   setCaravans,
   setDeals,
@@ -128,74 +127,7 @@ import { settleForestTarKilns } from "./generators/forestTarKilns";
 import { FortificationMastery } from "./generators/fortificationMastery";
 import { consumeFuneralMaterialsFromPending } from "./generators/funeralGoodsConsumption";
 import { GasPowerStations } from "./generators/gasPowerStations";
-import {
-  type Good,
-  Goods,
-  getDefaultGoodTradeProfile,
-  isGunpowderEraGood,
-  migrateAlloySteelGoods,
-  migrateBarillaGood,
-  migrateBeeswaxByproduct,
-  migrateCastileSoapGood,
-  migrateChemMedGoods,
-  migrateColdLandShoreDeposits,
-  migrateDyeCropGoods,
-  migrateDyedWoolClothGoods,
-  migrateElectricalGoods,
-  migrateElectrolyticIndustryGoods,
-  migrateFoodProcessingLotContracts,
-  migrateFreshFoodTags,
-  migrateGrapesGood,
-  migrateHearthAshGoods,
-  migrateHoneyForageLands,
-  migrateHorseshoeCategory,
-  migrateIndustrialSteamGoods,
-  migrateInkBarrel,
-  migrateLeatherByproduct,
-  migrateLeatherGoods,
-  migrateLegacyOreIngotGoods,
-  migrateLinenBale,
-  migrateLinenGarmentGoods,
-  migrateLiveAnimalTags,
-  migrateLiveCatsGood,
-  migrateLiveDogsGood,
-  migrateLivestock1300Values,
-  migrateLivestockFeedDemand,
-  migrateMeadGood,
-  migrateMeasuredCargoSlots,
-  migrateMeatGood,
-  migrateMedievalArmourGoods,
-  migrateMercuryChainGoods,
-  migrateNaturalGasChainGoods,
-  migrateOliveSoapRecipe,
-  migrateOrdinaryWoolGoods,
-  migratePeatFuelValue,
-  migratePerennialFruitGoods,
-  migratePetroleumChainGoods,
-  migratePewterGood,
-  migratePhosphateGoods,
-  migratePomaceDistillationGoods,
-  migrateRaisinsGood,
-  migrateRennetBarrel,
-  migrateRennetCalfContract,
-  migrateSmeltedMetalValues,
-  migrateSmeltingFuelAndAshGoods,
-  migrateSoap1300,
-  migrateStapleCropGoods,
-  migrateSyntheticAmmoniaGoods,
-  migrateTallowByproduct,
-  migrateTallowCandleGoods,
-  migrateTarredRopes,
-  migrateTextileQualityGoods,
-  migrateUntaxedSaltValue,
-  migrateWage1300Values,
-  migrateWeightRepricing,
-  migrateWineRecipe,
-  migrateWoodPhysicalRecipes,
-  migrateWool1300Values,
-  migrateWoolBlanketGoods,
-  migrateWoolClothYield
-} from "./generators/goods-generator";
+import { type Good, Goods, getDefaultGoodTradeProfile, isGunpowderEraGood } from "./generators/goods-generator";
 import { GreatLibrary } from "./generators/greatLibrary";
 import { GuildChapters } from "./generators/guildChapters";
 import { GuildKnowledge } from "./generators/guildKnowledge";
@@ -247,7 +179,6 @@ import { OilRefineryPlants } from "./generators/oilRefineryPlants";
 import { handleCoreRemoval } from "./generators/orphanedAssets";
 import { buyOutfitterPiece } from "./generators/outfitterShop";
 import { OverseasRelations } from "./generators/overseasRelations";
-import { migrateAllLegacyClaims } from "./generators/payables";
 import { initializeRosterCash, registerPersonalCash } from "./generators/personalCash";
 import { PhosphateFertilizerPlants } from "./generators/phosphateFertilizerPlants";
 import { clearPlayerMarketCommerce, executePlayerMarketTrade } from "./generators/playerCommerce";
@@ -267,7 +198,6 @@ import {
 } from "./generators/retailInventory";
 import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
-import { migrateSaltworksOwnership } from "./generators/saltOwnership";
 import { closeSettlementPeriod, restartSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
 import { clearPrepaidStapleBills } from "./generators/slaughter";
@@ -327,6 +257,7 @@ import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./gene
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
+import { markLoadedWorldMigrationsCurrent, runLoadedWorldMigration } from "./loadedWorldMigrations";
 import {
   parseSettlementRequest,
   runFoodCalendarMonths,
@@ -334,6 +265,7 @@ import {
   type SettlementRequest
 } from "./monthlySettlement";
 import { ECONOMY_TICK_SYSTEM_IDS, ECONOMY_TICK_TOPIC_CONTRACTS, type EconomyTickSystemId } from "./tickSystemIds";
+import { teardownEconomyWorldState } from "./worldTeardown";
 
 export const ECONOMY_EXTENSION_ID = "economy";
 
@@ -351,114 +283,6 @@ export const ECONOMY_INITIALIZED_EVENT = "fmg:economy-initialized";
 
 function notifyEconomyGoodsChanged(webgl: boolean): void {
   simEvents.dispatchEvent(new CustomEvent(ECONOMY_GOODS_CHANGED_EVENT, { detail: { webgl } }));
-}
-
-/**
- * Goods-catalog migrations replayed on every map load, oldest first.
- *
- * Each entry returns true when it actually rewrote something; if any did, the caller re-syncs
- * Goods and re-prices markets once. They run unconditionally rather than against a saved schema
- * version because each is individually idempotent and cheap on an already-migrated map — a
- * version gate is the eventual improvement, but it needs a stored version these maps do not
- * carry yet. Order matters where one migration's output is another's input (the metals chain
- * before the smelting fuel/ash split, the crop goods before the fresh-food tags).
- *
- * Registry form is deliberate: the previous shape declared one `const migratedX` per migration
- * and OR-ed all of them in a 21-term condition, so adding a migration meant editing three places
- * and forgetting the third silently skipped the re-sync.
- * docs/plan/economy-coupling-audit.md T5.
- */
-const GOODS_CATALOG_MIGRATIONS: readonly (() => boolean)[] = [
-  migrateLegacyOreIngotGoods,
-  migrateLiveCatsGood,
-  migrateLiveDogsGood,
-  migrateIndustrialSteamGoods,
-  migrateChemMedGoods,
-  migratePhosphateGoods,
-  migrateSyntheticAmmoniaGoods,
-  migrateElectricalGoods,
-  migrateElectrolyticIndustryGoods,
-  migrateAlloySteelGoods,
-  migrateMercuryChainGoods,
-  migratePetroleumChainGoods,
-  migrateNaturalGasChainGoods,
-  migrateGrapesGood,
-  migratePerennialFruitGoods,
-  migrateRaisinsGood,
-  migrateStapleCropGoods,
-  migrateWineRecipe,
-  migrateSmeltingFuelAndAshGoods,
-  migrateSmeltedMetalValues,
-  migratePomaceDistillationGoods,
-  migrateFoodProcessingLotContracts,
-  migrateFreshFoodTags,
-  migrateLiveAnimalTags,
-  migrateLinenBale,
-  migrateInkBarrel,
-  migrateBeeswaxByproduct,
-  migrateRennetBarrel,
-  migrateRennetCalfContract,
-  migrateLeatherByproduct,
-  migrateTallowByproduct,
-  migrateMeasuredCargoSlots,
-  migrateWeightRepricing,
-  migrateTextileQualityGoods,
-  migrateLinenGarmentGoods,
-  migrateOrdinaryWoolGoods,
-  migrateLivestockFeedDemand,
-  migrateWoolBlanketGoods,
-  migrateWoodPhysicalRecipes,
-  migrateHearthAshGoods,
-  migratePeatFuelValue,
-  migrateMeatGood,
-  migrateUntaxedSaltValue,
-  migrateHoneyForageLands,
-  migrateColdLandShoreDeposits,
-  // docs/plan/mead.md: after Honey has its lands, add Mead on this save's Honey and Barrels ids.
-  migrateMeadGood,
-  migrateBarillaGood,
-  // docs/plan/castile-soap.md: after Barilla, add the hard soap as its own good and take the
-  // barilla recipe saves of docs/plan/barilla-soap.md gave Soap.
-  migrateCastileSoapGood,
-  // docs/plan/soap-by-period.md §3.2: olive oil soap is Castile Soap, not the soft soap.
-  migrateOliveSoapRecipe,
-  migrateLeatherGoods,
-  // docs/plan/candle-split.md: the homes' tallow candles apart from the wax Candles.
-  migrateTallowCandleGoods,
-  // docs/analytics/wool-sources-20261117.md: 4 lots of wool a lot of cloth, not 6.
-  migrateWoolClothYield,
-  // docs/plan/wage-multiple-1300.md §4: values that fit materials and labour at the 1300 wage.
-  migrateWage1300Values,
-  // docs/plan/wool-chain-prices-1300.md §3: wool at the c.1300 price of the wool in cheap cloth.
-  migrateWool1300Values,
-  // docs/plan/livestock-values-1300.md §3: livestock at c.1300 English prices.
-  migrateLivestock1300Values,
-  // docs/plan/soap-value-1300.md §3: soft soap of half a barrel of tallow, at c.1300 prices.
-  migrateSoap1300,
-  // docs/plan/iron-uses-1300.md §7.5: horseshoes a utility good, essential in war, not military.
-  migrateHorseshoeCategory,
-  // docs/plan/dyes-lead-pewter-1300.md §2.1: Dyes into the field crops Woad and Madder, and Kermes.
-  migrateDyeCropGoods,
-  // Same plan §2.2-§2.3: dyed wool cloth, the undyed cloth and clothes, and scarlet.
-  migrateDyedWoolClothGoods,
-  // Same plan §3.2: the town households' pewter, of tin and lead.
-  migratePewterGood,
-  migrateMedievalArmourGoods,
-  // docs/plan/town-demand-coverage.md §7: hemp rope tarred, the coil at 6.
-  migrateTarredRopes
-];
-
-/**
- * Runs every goods-catalog migration in order and reports whether any changed the catalog.
- * Never short-circuits: a later migration may still have work to do after an earlier one
- * already returned true.
- */
-function runGoodsCatalogMigrations(): boolean {
-  let changed = false;
-  for (const migrate of GOODS_CATALOG_MIGRATIONS) {
-    if (migrate()) changed = true;
-  }
-  return changed;
 }
 
 let _unregisterGoodsAssignCellCommand: (() => void) | null = null;
@@ -729,6 +553,8 @@ function generateEconomyBeforeProduction(step: GenerationStep, { seedMissingTrea
   // updateAnnualAgriculture() re-ran on the first "Advance Time" tick (found via live-map
   // verification while diagnosing "Cattle/Sheep never appear").
   step("Goods.generate", () => Goods.generate());
+  // A new catalog and the economy made after it are in the current shape (loadedWorldMigrations.ts).
+  step("markLoadedWorldMigrationsCurrent", () => markLoadedWorldMigrationsCurrent());
   step("DevelopmentPotential.generate", () => DevelopmentPotential.generate());
   step("Markets.generate", () => Markets.generate());
   step("SaltLogistics.generate", () => SaltLogistics.generate());
@@ -1774,6 +1600,7 @@ function register(api: SimulationExtensionAPI): () => void {
   const _unregisterTickSystems: (() => void)[] = [];
 
   initEconomyContext(api);
+  const unregisterWorldTeardown = api.onWorldTeardown("economy", teardownEconomyWorldState);
   const unregisterPersonalCash = registerPersonalCash(api);
   const unregisterCharacterLivestockTransfers = registerCharacterLivestockTransfers(api.events, () =>
     api.isExtensionEnabled(ECONOMY_EXTENSION_ID)
@@ -1782,9 +1609,9 @@ function register(api: SimulationExtensionAPI): () => void {
   setFrontierSpendingPayee((stateId, amount) =>
     api.isExtensionEnabled(ECONOMY_EXTENSION_ID) ? payStateHouseholds(stateId, amount) : 0
   );
-  const economySlice = api.simulationContext?.extensions?.economy;
-  if (economySlice) migrateLegacyAnnualGateYears(economySlice);
   registerEconomyCommands(api);
+  // The tasks after the economy's (Characters, personal cash, ships) still change its money and goods.
+  on("fmg:map-ready-tasks-completed", () => restartSettlementPeriod());
   on("fmg:economy-mounted-capacity-request", event => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (event as CustomEvent<unknown>).detail;
@@ -1909,8 +1736,7 @@ function register(api: SimulationExtensionAPI): () => void {
         syncBurgMarketLedgers();
         synchronizePlayerCommerce();
         FoodProduction.seedFoodLedgerBootstrap();
-        const migratedMetallurgHarnesses = MetallurgWork.migrateLegacyHarnessUnitScale();
-        const migratedMetallurg = MetallurgWork.migrateLegacyToolsUnitScale() || migratedMetallurgHarnesses;
+        const migratedMetallurg = runLoadedWorldMigration("metallurgUnitScale");
         if (!getMetallurgAssetLedgers().length) {
           MetallurgWork.generate();
           MetallurgWork.settleMonthly();
@@ -2025,22 +1851,23 @@ function register(api: SimulationExtensionAPI): () => void {
   on("fmg:world-loaded", () => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     scheduleLivestockFeedPeriods(0);
-    migrateSaltworksOwnership();
-    // Saves from before the one claims record per market (payables.ts).
-    migrateAllLegacyClaims(getMarkets());
+    // Migrations of the loaded Economy run once per world, by the version it records
+    // (loadedWorldMigrations.ts). A `.map` load ran the first two already at fmg:map-layers-reinitialized.
+    runLoadedWorldMigration("saltworksOwnership");
     Goods.sync();
     Markets.sync();
-    clearStateFiscalReports();
-    // Like the fiscal reports: the Treasury Overview shows the loaded world's first settlement,
-    // not the previous world's last one (collectTaxes() no longer runs on load).
-    clearTreasuryAllocationSnapshots();
-    const migratedGoodsCatalog = runGoodsCatalogMigrations();
+    // The previous world's fiscal reports and treasury snapshots went with the world teardown
+    // (worldTeardown.ts), before the replace.
+    const migratedGoodsCatalog = runLoadedWorldMigration("goodsCatalog");
     Caravans.discardFreshCargo();
     Caravans.refreshLoadingPolicies();
     if (migratedGoodsCatalog) {
       Goods.sync();
       Markets.initializeMarketPrices();
     }
+    // After the crop goods: the aggregate Grain becomes this save's Wheat.
+    runLoadedWorldMigration("grainInventory");
+    runLoadedWorldMigration("playerGrainInventory");
     // Run after the crop migration so a loaded map immediately receives crop-specific climate,
     // soil, and field-output columns rather than waiting for its next annual tick — once per
     // formula version, so a save/load continues the saved columns (§23).
@@ -2074,8 +1901,7 @@ function register(api: SimulationExtensionAPI): () => void {
     }
     if (!getTradeSecurityLedgers().length) TradeSecurity.generate();
     if (!getDistantRealms().length) OverseasRelations.generate();
-    const migratedMetallurgHarnesses = MetallurgWork.migrateLegacyHarnessUnitScale();
-    const migratedMetallurg = MetallurgWork.migrateLegacyToolsUnitScale() || migratedMetallurgHarnesses;
+    const migratedMetallurg = runLoadedWorldMigration("metallurgUnitScale");
     if (!getMetallurgAssetLedgers().length) {
       MetallurgWork.generate();
       MetallurgWork.settleMonthly();
@@ -2431,7 +2257,7 @@ function register(api: SimulationExtensionAPI): () => void {
     // tick where agriculture wasn't refreshed would re-read last year's (already-extracted) figures.
     // Options -> Simulation "Settlement growth" gate: "independent" keeps the classic
     // births-only-toward-own-capacity behavior with no deliberate rural→urban movement.
-    if (agricultureRefreshed && optionsStore.getState().ruralUrbanMigration === "megacity") {
+    if (agricultureRefreshed && mapSetting("ruralUrbanMigration") === "megacity") {
       releaseRuralLaborSurplus(getWorldContext());
     }
   });
@@ -2793,11 +2619,11 @@ function register(api: SimulationExtensionAPI): () => void {
   // The view rebuilt its layers for a loaded or regenerated map; upgrade the loaded economy data.
   on("fmg:map-layers-reinitialized", () => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
-    migrateSaltworksOwnership();
-    migrateAllLegacyClaims(getMarkets());
+    // The same once-per-world migrations as fmg:world-loaded, which follows and finds them recorded.
+    runLoadedWorldMigration("saltworksOwnership");
     Goods.sync();
     Markets.sync();
-    const migratedGoodsCatalog = runGoodsCatalogMigrations();
+    const migratedGoodsCatalog = runLoadedWorldMigration("goodsCatalog");
     Caravans.discardFreshCargo();
     Caravans.refreshLoadingPolicies();
     if (migratedGoodsCatalog) {
@@ -2905,6 +2731,7 @@ function register(api: SimulationExtensionAPI): () => void {
     for (const unregister of _unregisterTickSystems.reverse()) unregister();
     unregisterMarketTerritorySystem();
     unregisterDayFinalizer();
+    unregisterWorldTeardown();
     unsubscribe();
     unregisterMapReadyTask();
     for (const [type, listener] of listeners) api.events.removeEventListener(type, listener);

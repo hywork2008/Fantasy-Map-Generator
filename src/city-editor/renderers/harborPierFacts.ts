@@ -1,10 +1,14 @@
-import { pointInPolygon, polygonCentroid } from "../generators/geom";
-import type { HarborPlan } from "../generators/harborFabric";
-import { harborLandFace, harborRootIsDry } from "../generators/harborLand";
-import { type HarborWaterField, harborWaterField, seaBerthIsNavigable } from "../generators/harborNavigation";
-import { facePoints } from "../generators/mesh";
-import { riverPortShore } from "../generators/riverPortShore";
-import type { CityDocument, Id, Point } from "../types/document";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import type { HarborPlan } from "@/city-editor/generators/harborFabric";
+import { harborLandFace, harborRootIsDry } from "@/city-editor/generators/harborLand";
+import {
+  type HarborWaterField,
+  harborWaterField,
+  seaBerthIsNavigable
+} from "@/city-editor/generators/harborNavigation";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { riverPortShore } from "@/city-editor/generators/riverPortShore";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 
 /** A sea berth placed on a harbor-ward shore when the harbor plan has no piers of its own. */
 export interface FallbackPier {

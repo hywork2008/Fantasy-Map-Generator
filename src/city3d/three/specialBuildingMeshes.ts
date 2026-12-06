@@ -1,15 +1,15 @@
 import * as THREE from "three";
-import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "../../buildings/appearance/resolver";
-import { models as churches } from "../../buildings/medieval/14-parish-churchesModels";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
-import { BASILICA_QUALITIES } from "../../buildings/temples/basilicaTemple";
-import { BASILICA_VARIANTS } from "../../buildings/temples/basilicaVariants";
-import { templeFootprintMeters } from "../../city-editor/generators/housing";
-import { townExtentMeters } from "../../city-editor/generators/settlementExtent";
-import { BASILICA_LENGTH, BASILICA_ORIGIN_X, BASILICA_WIDTH } from "../../city-editor/renderers/structureMassing";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
-import type { CityDocument } from "../../city-editor/types/document";
-import { adopt, medievalDefinition } from "../adoption";
+import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@/buildings/appearance/resolver";
+import { models as churches } from "@/buildings/medieval/14-parish-churchesModels";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
+import { BASILICA_QUALITIES } from "@/buildings/temples/basilicaTemple";
+import { BASILICA_VARIANTS } from "@/buildings/temples/basilicaVariants";
+import { templeFootprintMeters } from "@/city-editor/generators/housing";
+import { townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { BASILICA_LENGTH, BASILICA_ORIGIN_X, BASILICA_WIDTH } from "@/city-editor/renderers/structureMassing";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument } from "@/city-editor/types/document";
+import { adopt, medievalDefinition } from "@/city3d/adoption";
 import { type BvDefinition, type BvPlacement, type BvPrototypeCache, createBvInstances } from "./bvInstances";
 import { fitBvBuilding } from "./bvPlacement";
 

@@ -1,4 +1,4 @@
-import calibration from "../data/foodClimateCalibration.json";
+import calibration from "@/data/foodClimateCalibration.json";
 
 export type EstimatedFoodSoil = "loam" | "alluvial" | "humus" | "clay" | "sandy" | "thin";
 

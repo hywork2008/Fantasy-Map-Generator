@@ -1,5 +1,5 @@
-import { assembleMonasteryParts, createFriary, monasteryPartFactories } from "../monasteries/friary";
-import { FRIARY_VARIANTS } from "../siteVariants";
+import { assembleMonasteryParts, createFriary, monasteryPartFactories } from "@/buildings/monasteries/friary";
+import { FRIARY_VARIANTS } from "@/buildings/siteVariants";
 import type { MedievalModel } from "./modelKit";
 
 export const models: MedievalModel[] = [

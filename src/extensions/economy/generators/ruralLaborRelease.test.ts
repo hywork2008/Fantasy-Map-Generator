@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   getMobileAdultCohorts,
   initEconomyContext,
   setMigratableAdults,
   setRuralReleasePressure
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { releaseRuralLaborSurplus } from "./ruralLaborRelease";
 
 afterEach(() => clearEconomyContext());

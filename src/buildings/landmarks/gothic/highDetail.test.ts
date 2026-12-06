@@ -1,16 +1,16 @@
 import { expect, it } from "vitest";
-import { modelParts } from "../../modelParts";
-import { model as amiens } from "../amiens";
-import type { LandmarkModel } from "../architectureKit";
-import { model as bruges } from "../brugesCityHall";
-import { model as burgos } from "../burgos";
-import { model as chartres } from "../chartres";
-import { model as cologne } from "../cologne";
-import { checkLandmark } from "../landmarkTestSupport";
-import { model as milan } from "../milan";
-import { model as reims } from "../reims";
-import { model as sainteChapelle } from "../sainteChapelle";
-import { model as salisbury } from "../salisbury";
+import { model as amiens } from "@/buildings/landmarks/amiens";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
+import { model as bruges } from "@/buildings/landmarks/brugesCityHall";
+import { model as burgos } from "@/buildings/landmarks/burgos";
+import { model as chartres } from "@/buildings/landmarks/chartres";
+import { model as cologne } from "@/buildings/landmarks/cologne";
+import { checkLandmark } from "@/buildings/landmarks/landmarkTestSupport";
+import { model as milan } from "@/buildings/landmarks/milan";
+import { model as reims } from "@/buildings/landmarks/reims";
+import { model as sainteChapelle } from "@/buildings/landmarks/sainteChapelle";
+import { model as salisbury } from "@/buildings/landmarks/salisbury";
+import { modelParts } from "@/buildings/modelParts";
 
 const models = [chartres, amiens, reims, cologne, sainteChapelle, salisbury, milan, burgos, bruges];
 const triangles = (assembly: ReturnType<LandmarkModel["create"]>) =>

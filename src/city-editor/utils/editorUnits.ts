@@ -1,4 +1,4 @@
-import { rn } from "../../utils/numberUtils";
+import { rn } from "@/utils/numberUtils";
 export function niceScale(targetMeters: number): number {
   const exponent = 10 ** Math.floor(Math.log10(Math.max(targetMeters, 1)));
   const normalized = targetMeters / exponent;

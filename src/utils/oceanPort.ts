@@ -1,5 +1,5 @@
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 /**
  * True salt-water harbor: the adjacent haven cell sits on an ocean feature.

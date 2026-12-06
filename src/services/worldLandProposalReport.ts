@@ -1,8 +1,8 @@
-import type { WorldContext } from "../context/worldContext";
-import type { LandConnectionAssessment } from "../generators/landConnectionAssessment";
-import type { SharedConnectionAssessment } from "../generators/sharedLandConnectionAssessment";
-import type { WorldConnectionPair } from "../generators/worldConnectionPair";
-import type { WorldLandProposalResult } from "../generators/worldLandConnectionProposals.types";
+import type { WorldContext } from "@/context/worldContext";
+import type { LandConnectionAssessment } from "@/generators/landConnectionAssessment";
+import type { SharedConnectionAssessment } from "@/generators/sharedLandConnectionAssessment";
+import type { WorldConnectionPair } from "@/generators/worldConnectionPair";
+import type { WorldLandProposalResult } from "@/generators/worldLandConnectionProposals.types";
 
 export interface LandProposalExplanation {
   key: string;

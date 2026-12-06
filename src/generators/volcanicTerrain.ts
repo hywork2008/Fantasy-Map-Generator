@@ -1,7 +1,7 @@
-import { HeightThreshold, VolcanoConstants } from "../data/constants";
-import type { Grid } from "../types/Grid";
-import type { PackedGraphFeature } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { HeightThreshold, VolcanoConstants } from "@/data/constants";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraphFeature } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 export type LakeVolcanism = "active" | "dormant";
 

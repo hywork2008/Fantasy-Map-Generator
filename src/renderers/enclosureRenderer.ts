@@ -1,8 +1,8 @@
 import * as d3 from "d3";
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, OverlayLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getPackPolygon, isWater } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, OverlayLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getPackPolygon, isWater } from "@/utils";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

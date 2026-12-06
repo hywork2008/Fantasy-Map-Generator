@@ -1,5 +1,5 @@
 import polygonClipping, { type MultiPolygon, type Polygon } from "polygon-clipping";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { circuitRing, outerTownCircuit } from "./fortifications";
 import { convexHull, pointInPolygon, polygonArea } from "./geom";
 import { facePoints } from "./mesh";

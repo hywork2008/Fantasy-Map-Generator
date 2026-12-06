@@ -1,4 +1,4 @@
-import type { CityDocument, LandmarkAsset, Point } from "../types/document";
+import type { CityDocument, LandmarkAsset, Point } from "@/city-editor/types/document";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import { buildBlockFabric } from "./blockInfill";
 import type { DistrictFabric } from "./blockInfill.types";

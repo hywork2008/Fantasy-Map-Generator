@@ -1,12 +1,17 @@
-import type { SimulationContext } from "../../../context/simulationContext";
-import type { WorldContext } from "../../../context/worldContext";
-import type { Character } from "../characterTypes";
-import { synchronizeCharacterFinance } from "../financialLifecycle";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { synchronizeCharacterFinance } from "@/extensions/characters/financialLifecycle";
 import { flushReference, readReference, referencePeople } from "./model";
 
+/**
+ * The live Characters with the dormant reference people. `synchronize: false` is a read that changes
+ * nothing (an observation, docs/plan/dom-free-generation.md §9): the people are not bound to cash accounts.
+ */
 export function operationalCharacters(
   simulation: Pick<SimulationContext, "extensions">,
-  visible: Character[]
+  visible: Character[],
+  { synchronize = true }: { readonly synchronize?: boolean } = {}
 ): Character[] {
   const plan = readReference(simulation);
   if (!plan) return visible;
@@ -15,10 +20,9 @@ export function operationalCharacters(
     | { slots?: { referenceId?: number; removedFromWorld?: boolean }[] }
     | undefined;
   const removed = new Set(roster?.slots?.filter(s => s.removedFromWorld).map(s => s.referenceId));
-  const projected = synchronizeCharacterFinance([
-    ...referencePeople(plan).filter(c => !ids.has(c.i) && !removed.has(c.i)),
-    ...visible
-  ]);
+  const people = [...referencePeople(plan).filter(c => !ids.has(c.i) && !removed.has(c.i)), ...visible];
+  if (!synchronize) return people;
+  const projected = synchronizeCharacterFinance(people);
   // Legacy explicit creators append to their simulation view. Publish only those new people.
   Object.defineProperty(projected, "push", {
     value: (...people: Character[]) => {

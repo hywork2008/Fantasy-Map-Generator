@@ -1,8 +1,8 @@
-import { DECLINE_AGE_THRESHOLD } from "../../characters/advanceAge";
-import { rollLooksForRace } from "../../characters/appearance";
-import { rollCharacterArcane } from "../../characters/arcane";
-import { applyCharacterBackstory } from "../../characters/backstoryProfile";
-import { nextCharacterId } from "../../characters/charactersContext";
+import { DECLINE_AGE_THRESHOLD } from "@/extensions/characters/advanceAge";
+import { rollLooksForRace } from "@/extensions/characters/appearance";
+import { rollCharacterArcane } from "@/extensions/characters/arcane";
+import { applyCharacterBackstory } from "@/extensions/characters/backstoryProfile";
+import { nextCharacterId } from "@/extensions/characters/charactersContext";
 import type {
   Character,
   CharacterRole,
@@ -10,12 +10,15 @@ import type {
   CharacterSkills,
   DemonCoverStratum,
   DemonIdentity
-} from "../../characters/characterTypes";
-import { applyDemonInfernalSkillBoost, initializeDemonSocietyExperience } from "../../characters/demonExperience";
-import { createPerson } from "../../characters/personFactory";
-import { rollDefaultAdultAge } from "../../characters/raceAge";
-import { getRaceDefinitions, HUMAN_RACE_ID, rollCharacterRaceAppearance } from "../../hostRaces";
-import type { State } from "../../hostTypes";
+} from "@/extensions/characters/characterTypes";
+import {
+  applyDemonInfernalSkillBoost,
+  initializeDemonSocietyExperience
+} from "@/extensions/characters/demonExperience";
+import { createPerson } from "@/extensions/characters/personFactory";
+import { rollDefaultAdultAge } from "@/extensions/characters/raceAge";
+import { getRaceDefinitions, HUMAN_RACE_ID, rollCharacterRaceAppearance } from "@/extensions/hostRaces";
+import type { State } from "@/extensions/hostTypes";
 
 const STRATUM_SHARE: Readonly<Record<DemonCoverStratum, number>> = {
   ruler: 0.15,

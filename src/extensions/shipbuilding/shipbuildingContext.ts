@@ -6,7 +6,7 @@
  * module instances when the extension is loaded via a blob URL.
  */
 
-import type { ExtensionAPI, SimulationExtensionAPI } from "../hostTypes";
+import type { ExtensionAPI, SimulationExtensionAPI } from "@/extensions/hostTypes";
 import type {
   MerchantHullOrder,
   ShipHull,

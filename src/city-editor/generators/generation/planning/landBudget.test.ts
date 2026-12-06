@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import type { Point } from "../../../types/document";
-import type { Cell } from "../../../types/geometry";
-import { classifyUrban } from "../../classifyUrban";
-import { buildHexGrid } from "../../hexGrid";
-import { plotArea } from "../../parcelGeometry";
+import { classifyUrban } from "@/city-editor/generators/classifyUrban";
+import { buildHexGrid } from "@/city-editor/generators/hexGrid";
+import { plotArea } from "@/city-editor/generators/parcelGeometry";
+import type { Point } from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
 import { urbanLandAreas } from "./landBudget";
 
 const rectangle = (left: number, bottom: number, right: number, top: number): Point[] => [

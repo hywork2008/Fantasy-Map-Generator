@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import { type SideJudgedHouse, streetHouseSides } from "./streetHouseSides";
 
 /** A plot-wide neighbour of the given width beside a 6 × 10 m house, its eaves at `top`. */

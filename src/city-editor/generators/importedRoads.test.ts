@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/autruyles-20261003.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { Point } from "../types/document";
+import input from "@/city-editor/data/fixtures/autruyles-20261003.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { Point } from "@/city-editor/types/document";
 import { normalizeApproachBeyond } from "./approachBeyond";
 import { buildCityBuildings } from "./buildingLots";
 import { featureGroupVertices } from "./features";

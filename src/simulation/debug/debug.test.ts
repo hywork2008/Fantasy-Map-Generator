@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../context/simulationContext";
-import { worldContext } from "../../context/worldContext";
-import type { PackedGraph } from "../../types/PackedGraph";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { debugFind, registerDebugFinder } from "./debugFind";
 import { DEBUG_READ_ARRAY_LIMIT, debugRead } from "./debugRead";
 import { type DebugScenarioPorts, runDebugScenario } from "./debugScenario";

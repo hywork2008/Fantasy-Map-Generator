@@ -1,10 +1,10 @@
-import { resolveTreeAppearance, TREE_PHENOLOGY, type TreeAppearanceState } from "../buildings/landscape/treePhenology";
-import type { TreeAppearanceOptions } from "../buildings/landscape/treeSeasonLayers";
-import type { TreeSpecies } from "../buildings/landscape/trees";
-import type { BurgSiteDescriptor } from "../city-editor/types/contracts/burgSiteDescriptor";
-import { EARTH_AXIAL_TILT_DEG } from "../data/earthConfig";
-import { getMonthlyMeanTemperaturesC } from "../utils/earthlikeClimate";
-import { getDrySeasonCandidates } from "../utils/precipitationSeasonality";
+import { resolveTreeAppearance, TREE_PHENOLOGY, type TreeAppearanceState } from "@/buildings/landscape/treePhenology";
+import type { TreeAppearanceOptions } from "@/buildings/landscape/treeSeasonLayers";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { EARTH_AXIAL_TILT_DEG } from "@/data/earthConfig";
+import { getMonthlyMeanTemperaturesC } from "@/utils/earthlikeClimate";
+import { getDrySeasonCandidates } from "@/utils/precipitationSeasonality";
 
 /** CE's display month: the descriptor's own month, or one the viewer picked. Never saved in the city. */
 export type TreeDisplayMonth = "descriptor" | number;

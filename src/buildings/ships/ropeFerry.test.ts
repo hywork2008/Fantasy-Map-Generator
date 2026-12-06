@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { MEDIEVAL_WAGON } from "../vehicles/medievalWagon";
+import { MEDIEVAL_WAGON } from "@/buildings/vehicles/medievalWagon";
 import { createRopeFerry, ROPE_FERRY } from "./ropeFerry";
 
 const box = (mesh: THREE.Object3D) => new THREE.Box3().setFromObject(mesh);

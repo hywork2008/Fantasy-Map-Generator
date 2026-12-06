@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapshotToBiomesData } from "../../data/biomeCatalog";
+import { snapshotToBiomesData } from "@/data/biomeCatalog";
 import { decodeLegacyBiomesV1, LEGACY_BIOME_KEY_BY_CODE, parseLegacyBiomesField } from "./legacyBiomesV1";
 
 describe("LegacyBiomeCodec (legacyBiomesV1)", () => {

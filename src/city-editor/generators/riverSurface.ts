@@ -2,7 +2,7 @@
 // A river is highest upstream, never rises downstream, and never stands above
 // the land it touches. The drop is how far the surface sits below that land.
 
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { faceLocator } from "./cellRelief";
 import { nearestOnPolyline } from "./geom";
 import { incidentFaces } from "./mesh";

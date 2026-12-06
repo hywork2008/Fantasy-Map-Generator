@@ -1,4 +1,3 @@
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getCraftDomainEmploymentRecords,
@@ -7,8 +6,9 @@ import {
   getWorldContext,
   setGuildKnowledgeStocks,
   settleAnnualOnce
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
 import { postGuildCash, reportGuildCashGone } from "./accounts";
 import { guildSaturationPoints, peopleToPoints } from "./craftScale";
 import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledgeTypes";

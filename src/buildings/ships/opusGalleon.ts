@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { ModelKit } from "../medieval/modelKit";
-import type { ModelPart, ModelPartFactory, ModelPartRange } from "../modelParts";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import type { ModelPart, ModelPartFactory, ModelPartRange } from "@/buildings/modelParts";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { GalleonState } from "./galleonArmament";
 import { addSailBundle } from "./sailingAssembly";
 

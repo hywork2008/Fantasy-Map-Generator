@@ -12,13 +12,9 @@
  * (sellMeat); what they do not buy is eaten by the farm families and never stands in stock.
  */
 
-import { getGrainRation } from "../../../generators/grainRation";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getMarketCellColumn, getOrCreateFaunaStockTable } from "../context/cellTables";
-import { getSimulationYear } from "../context/economyApi";
-import { isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
+import { getMarketCellColumn, getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
+import { getSimulationYear } from "@/extensions/economy/context/economyApi";
+import { isWinterSlaughterExperimentEnabled } from "@/extensions/economy/context/winterSlaughter";
 import {
   getEconomicMonth,
   getGoods,
@@ -26,7 +22,11 @@ import {
   getOrCreateCumulativeGoodsSales,
   getOrCreateMarketGoodProductionTotals,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getGrainRation } from "@/generators/grainRation";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, setMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";

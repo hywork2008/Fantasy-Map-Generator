@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type ModelPart, type ModelPartRange, modelParts } from "../../buildings/modelParts";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
-import { MONASTERY_VARIANTS } from "../../buildings/siteVariants";
-import type { Monastery } from "../../city-editor/generators/monasteryLayout";
-import type { CityTerrain } from "../../city-editor/generators/terrainElevation";
-import { adopt, markVariant } from "../adoption";
+import { type ModelPart, type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
+import { MONASTERY_VARIANTS } from "@/buildings/siteVariants";
+import type { Monastery } from "@/city-editor/generators/monasteryLayout";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { adopt, markVariant } from "@/city3d/adoption";
 import type { CityStructureMeshes } from "./structureMeshes";
 
 /** Merge solid-color BV parts into one vertex-colored city mesh, retaining the fitted CE geometry. */

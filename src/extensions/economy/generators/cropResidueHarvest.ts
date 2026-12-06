@@ -1,6 +1,6 @@
-import { getCropResidueState } from "../context/cropResidues";
-import { isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
-import { getWorldContext } from "../economyContext";
+import { getCropResidueState } from "@/extensions/economy/context/cropResidues";
+import { isWinterSlaughterExperimentEnabled } from "@/extensions/economy/context/winterSlaughter";
+import { getWorldContext } from "@/extensions/economy/economyContext";
 import { creditCropResidueHarvest, residueCell } from "./cropResidues";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";

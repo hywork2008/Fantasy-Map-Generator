@@ -1,5 +1,5 @@
-import { pointInPolygon } from "../core/geometry";
-import type { RegionBiomeArea, RegionWetlandPatch } from "../core/types";
+import { pointInPolygon } from "@/region-editor/core/geometry";
+import type { RegionBiomeArea, RegionWetlandPatch } from "@/region-editor/core/types";
 import { FOREST_KINDS, type ForestKind, type ForestMass } from "./forestMass";
 import type { ForestCanopyColors } from "./styles/themes";
 

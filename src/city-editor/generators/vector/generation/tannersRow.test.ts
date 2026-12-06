@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import { tannersRow } from "./tannersRow";
 
 const arc = (r: number, degrees: number, sign = 1): Point[] =>

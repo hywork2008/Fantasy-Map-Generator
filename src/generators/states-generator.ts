@@ -1,16 +1,18 @@
 import { mean, median, sum } from "d3";
 import FlatQueue from "flatqueue";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { isForestBiome } from "../data/biomeCatalog";
-import { HeightThreshold } from "../data/constants";
-import { findWarRouteCells } from "../services/warRouteFinder";
-import { pow } from "../simulation/deterministicMath";
-import { getDefaultMaxWarDisparityRatioEnabled, optionsStore } from "../state/optionsStore";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { isForestBiome } from "@/data/biomeCatalog";
+import { HeightThreshold } from "@/data/constants";
+import { findWarRouteCells } from "@/services/warRouteFinder";
+import { findCell } from "@/services/worldCellLookup";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
 import type {
   Campaign,
   State,
@@ -19,11 +21,10 @@ import type {
   WarNonBelligerent,
   WarParticipant,
   WarPledge
-} from "../types/models";
-import type { WorldState } from "../types/WorldState";
+} from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
 import {
   each,
-  findCell,
   gauss,
   getAdjective,
   getMixedColor,
@@ -35,10 +36,9 @@ import {
   rn,
   rw,
   trimVowels
-} from "../utils";
-import { TIME } from "../utils/debug";
-import { locked } from "../utils/optionLocks";
-import { generateWorldLanguages } from "../utils/worldLanguages";
+} from "@/utils";
+import { TIME } from "@/utils/debug";
+import { generateWorldLanguages } from "@/utils/worldLanguages";
 import { getStateExpandDangerCost } from "./dangerExpandPolicy";
 import { COA } from "./emblem/generator";
 import { enforceGiantWaterSourceSovereignty } from "./giantWaterSourceSovereignty";
@@ -65,7 +65,7 @@ class StatesModule {
     const states: State[] = [{ i: 0, name: "Neutrals" } as State];
     if (!pack.burgs?.length) return states;
     const each5th = each(5);
-    const sizeVariety = optionsStore.getState().sizeVariety;
+    const sizeVariety = generationRequestStore.getState().sizeVariety;
 
     pack.burgs.forEach(burg => {
       if (!burg.i || !burg.capital) return;
@@ -154,7 +154,7 @@ class StatesModule {
       burgs: pack.burgs,
       cells: pack.cells,
       cultures: pack.cultures,
-      culturesSet: optionsStore.getState().culturesSet,
+      culturesSet: mapSetting("culturesSet", this.worldContext),
       races: pack.races,
       rivers: pack.rivers,
       states: pack.states
@@ -234,7 +234,7 @@ class StatesModule {
     const queue = new FlatQueue<{ e: number; p: number; s: number; b: number }>();
     const cost: number[] = [];
 
-    const { growthRate: globalGrowthRate, statesGrowthRate } = optionsStore.getState();
+    const { growthRate: globalGrowthRate, statesGrowthRate } = generationRequestStore.getState();
     const growthRate = (cells.i.length / 2) * globalGrowthRate * statesGrowthRate; // limit cost for state growth
 
     // remove state from all cells except of locked
@@ -658,18 +658,10 @@ class StatesModule {
       return { infantry, cavalry, naval: navalForces, total };
     };
 
-    const diplomacyHistoryAttempts = optionsStore.getState().diplomacyHistoryAttempts ?? 1;
-    const culturesSet = worldContext.options?.culturesSet ?? optionsStore.getState().culturesSet;
-    const defaultDisparityEnabled = getDefaultMaxWarDisparityRatioEnabled(culturesSet);
-    const maxWarDisparityRatioEnabled =
-      worldContext.options?.maxWarDisparityRatioEnabled ??
-      (worldContext.options?.culturesSet &&
-      worldContext.options.culturesSet !== optionsStore.getState().culturesSet &&
-      !locked("maxWarDisparityRatioEnabled")
-        ? defaultDisparityEnabled
-        : (optionsStore.getState().maxWarDisparityRatioEnabled ?? defaultDisparityEnabled));
-    const maxWarDisparityRatio =
-      worldContext.options?.maxWarDisparityRatio ?? optionsStore.getState().maxWarDisparityRatio ?? 8;
+    const diplomacyHistoryAttempts = generationRequestStore.getState().diplomacyHistoryAttempts ?? 1;
+    // Generation writes these with the culture set (O1), so the map copy is the one to read.
+    const maxWarDisparityRatioEnabled = mapSetting("maxWarDisparityRatioEnabled", worldContext);
+    const maxWarDisparityRatio = mapSetting("maxWarDisparityRatio", worldContext);
     for (let attempt = 0; attempt < diplomacyHistoryAttempts; attempt++) {
       for (let attacker = 1; attacker < states.length; attacker++) {
         const ad = states[attacker].diplomacy as string[]; // attacker relations;

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createSizedDocument } from "../generators/document";
-import { boundaryEdges, validateFortifications } from "../generators/fortifications";
-import { generateGateStep } from "../generators/generation/previews";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { meshFromCells } from "../generators/mesh";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument } from "../types/document";
+import { createSizedDocument } from "@/city-editor/generators/document";
+import { boundaryEdges, validateFortifications } from "@/city-editor/generators/fortifications";
+import { generateGateStep } from "@/city-editor/generators/generation/previews";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { meshFromCells } from "@/city-editor/generators/mesh";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument } from "@/city-editor/types/document";
 import { renderMoats } from "./moatSvg";
 import { renderStandaloneCitySvg, serializeCitySvg } from "./standaloneSvg";
 

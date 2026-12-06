@@ -1,8 +1,8 @@
-import type { WorldContext } from "../context/worldContext";
-import { corridorDelta, corridorUnit } from "../services/approachCorridorGeometry";
-import type { RiverPoint } from "../services/riverGeometry";
-import type { WorldRiverGeometryRegistry } from "../services/worldRiverGeometry";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { corridorDelta, corridorUnit } from "@/services/approachCorridorGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import type { ApproachCorridorInput } from "./approachCorridorSearch";
 import { buildLocalApproachGuides, type LocalApproachGuideResult } from "./localApproachGuides";
 import { connectRiverCrossingApproaches, type RiverCrossingApproachResult } from "./riverCrossingApproaches";

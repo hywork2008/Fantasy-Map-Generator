@@ -1,13 +1,13 @@
+import type { BurgSiteDescriptor, BurgSiteRiver } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/document";
 import {
   footprintTouchesWater,
   normalWaterSection,
   type PhysicalWaterPolygon,
   pointInWater
-} from "../../services/riverPhysicalGeometry";
-import { resolveBridgeCrossingLimit } from "../../utils/bridgeCrossingPolicy";
-import { planRiverCrossing } from "../../utils/riverCrossing";
-import type { BurgSiteDescriptor, BurgSiteRiver } from "../types/contracts/burgSiteDescriptor";
-import type { Point } from "../types/document";
+} from "@/services/riverPhysicalGeometry";
+import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
+import { planRiverCrossing } from "@/utils/riverCrossing";
 import { BRIDGE_BANK_SEAT } from "./bridgeDeck";
 import { seaPortShoreDistanceMeters, townMeshExtentMeters } from "./document";
 import { segmentSegmentHit } from "./geom";

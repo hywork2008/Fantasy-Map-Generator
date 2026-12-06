@@ -1,7 +1,11 @@
 import * as THREE from "three";
-import type { ModelPartFactory } from "../../modelParts";
-import type { LandmarkModel } from "../architectureKit";
-import { assembleLandmarkParts, type LandmarkComponent, landmarkPartFactories } from "../components/assembly";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
+import {
+  assembleLandmarkParts,
+  type LandmarkComponent,
+  landmarkPartFactories
+} from "@/buildings/landmarks/components/assembly";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { addNotreDameAmbulatory } from "./ambulatory";
 import { notreDameChapelPlan } from "./chevetPlan";
 import { NotreDameKit } from "./details";

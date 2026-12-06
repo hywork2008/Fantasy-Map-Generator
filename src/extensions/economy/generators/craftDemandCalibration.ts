@@ -3,8 +3,8 @@
  * laborPointsPerLot is an authored constant (policy A) — not solved at runtime from expected/lots.
  */
 
-import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "../../../generators/settlementClearance";
-import { getMarketSettings } from "../../../simulation/marketSettings";
+import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {

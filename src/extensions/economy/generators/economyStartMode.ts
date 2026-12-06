@@ -1,5 +1,5 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { EconomyStartMode, WorldOptions } from "../../../types/WorldState";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import type { EconomyStartMode, WorldOptions } from "@/types/WorldState";
 import { getMoneyScale } from "./moneyScale";
 
 /**

@@ -1,7 +1,7 @@
-import { editorText } from "../../i18n/editorMessages";
-import { riverRibbons } from "../generators/bridgeDeck";
-import { riverWallPassagePath } from "../generators/riverWallPassage";
-import type { CityDocument } from "../types/document";
+import { riverRibbons } from "@/city-editor/generators/bridgeDeck";
+import { riverWallPassagePath } from "@/city-editor/generators/riverWallPassage";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 /** Visible in checkpoint, failure preview and exported SVG alike. */
 export function renderRiverWallSvg(city: CityDocument): SVGGElement {

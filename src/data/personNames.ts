@@ -6,8 +6,8 @@
  * Falls back to Names.getCulture Markov when no pool or short-lived race.
  */
 
-import type { Gender } from "../extensions/characters/characterTypes";
-import type { Culture, Race } from "../types/models";
+import type { Gender } from "@/extensions/characters/characterTypes";
+import type { Culture, Race } from "@/types/models";
 import { MYTHIC_NAMES_BY_BASE, type MythicAncientNameEntry } from "./mythicAncientNames";
 import { raceUsesMythicPersonNames, resolvePersonNameSphere } from "./personNameSpheres";
 import { normalizePersonNameKey, type PersonNameRandom, uniquifyMythicPersonName } from "./personNameVariation";

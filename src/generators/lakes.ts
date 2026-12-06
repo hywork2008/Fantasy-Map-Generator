@@ -1,16 +1,17 @@
 import { mean, min } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { HeightmapConstants } from "../data/constants";
-import { pow } from "../simulation/deterministicMath";
-import { optionsStore } from "../state/optionsStore";
-import type { PackedGraphFeature } from "../types/models";
-import type { WorldState } from "../types/WorldState";
-import { rn } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { HeightmapConstants } from "@/data/constants";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { PackedGraphFeature } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
+import { rn } from "@/utils";
 import { Names } from "./names-generator";
 import { indexLakeVolcanism } from "./volcanicTerrain";
 
@@ -75,7 +76,7 @@ export class LakesModule {
     };
 
     const getLakeEvaporation = (lake: PackedGraphFeature) => {
-      const height = pow(lake.height - 18, Number(optionsStore.getState().heightExponent)); // height in meters
+      const height = pow(lake.height - 18, Number(mapSetting("heightExponent"))); // height in meters
       const evaporation = ((700 * (lake.temp + 0.006 * height)) / 50 + 75) / (80 - lake.temp); // based on Penman formula, [1-11]
       return rn(evaporation * lake.cells);
     };
@@ -106,7 +107,7 @@ export class LakesModule {
   detectCloseLakes(h: number[] | Uint8Array) {
     const { pack } = this.worldContext;
     const { cells } = pack;
-    const ELEVATION_LIMIT = optionsStore.getState().lakeElevationLimit;
+    const ELEVATION_LIMIT = generationRequestStore.getState().lakeElevationLimit;
 
     pack.features.forEach(feature => {
       if (feature.type !== "lake") return;

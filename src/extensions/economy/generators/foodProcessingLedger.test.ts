@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { recordCumulativeCellFoodProcessing } from "../economyContext";
+import { recordCumulativeCellFoodProcessing } from "@/extensions/economy/economyContext";
 import type { Market } from "./marketTypes";
 
 let simulationMonth = 1;
@@ -19,7 +19,7 @@ const market: Market = {
 };
 const urbanWaterSystems: unknown[] = [];
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getMarkets: () => [market],
   getEconomicMonth: () => simulationMonth,
   getSimulationMonth: () => simulationMonth,
@@ -70,7 +70,7 @@ vi.mock("./marketPopulation", () => ({
 // What households may spend on these goods: unlimited unless a test sets it (docs/plan/market-goods-settlement.md §2.1).
 const purses = vi.hoisted(() => ({ town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0 }));
 const settings = vi.hoisted(() => ({ householdGoodsPayment: "free" as "free" | "pay" }));
-vi.mock("../../../simulation/marketSettings", () => ({ getMarketSettings: () => settings }));
+vi.mock("@/simulation/marketSettings", () => ({ getMarketSettings: () => settings }));
 vi.mock("./burgMarketLedgers", () => ({
   debitHouseholdWealth: (_burgId: number, amount: number) => {
     const paid = Math.min(purses.town, amount);

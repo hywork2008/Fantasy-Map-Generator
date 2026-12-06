@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import atheiate from "../data/fixtures/atheiate-20261003.json";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { decodeShare, encodeShare, shareFromDescriptor } from "../services/io/incomingCity";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import atheiate from "@/city-editor/data/fixtures/atheiate-20261003.json";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { decodeShare, encodeShare, shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { buildBlockFabric } from "./blockInfill";
 import { HOUSING_FIT_TOLERANCE } from "./fitImportedHousing";
 import { generateCityOnDocument } from "./generation/generateCity";

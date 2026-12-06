@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5218, strictPort: true, hmr: false, watch: null } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5218, strictPort: true, hmr: false, watch: null } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [];
 try {

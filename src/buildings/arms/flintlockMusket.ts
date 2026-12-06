@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { meshProjection } from "../meshProjection";
-import type { ModelPart } from "../modelParts";
+import type { Author } from "@/buildings/authors";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { ModelPart } from "@/buildings/modelParts";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /**
  * Illustrative European infantry flintlock, in meters.

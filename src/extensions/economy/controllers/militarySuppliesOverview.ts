@@ -1,11 +1,16 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getGoods, getMetallurgAssetLedgers, getMilitaryResourceLedgers, getWorldContext } from "../economyContext";
-import { isMountedUnit } from "../generators/militaryLogistics";
+import {
+  getGoods,
+  getMetallurgAssetLedgers,
+  getMilitaryResourceLedgers,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { isMountedUnit } from "@/extensions/economy/generators/militaryLogistics";
 import {
   type MilitarySuppliesOverviewRow,
   setMilitarySuppliesOverviewState
-} from "../store/militarySuppliesOverviewState";
+} from "@/extensions/economy/store/militarySuppliesOverviewState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 type AssetGoodName = "Arms" | "Muskets" | "Artillery";
 

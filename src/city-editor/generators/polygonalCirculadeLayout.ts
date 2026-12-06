@@ -2,7 +2,7 @@
 // Models Bram's 3-tier concentric core (~240m diameter) using an N-sided polygon (e.g. 16-gon)
 // for clean straight-line parcel subdivision and seamless joining with peripheral Voronoi blocks.
 
-import type { Point, Precinct } from "../types/geometry";
+import type { Point, Precinct } from "@/city-editor/types/geometry";
 import { makeRng } from "./prng";
 
 export interface PolygonalRing {

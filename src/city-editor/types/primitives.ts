@@ -1,4 +1,4 @@
-import type { HistoricalPeriod as FmgHistoricalPeriod } from "../../types/historicalPeriod";
+import type { HistoricalPeriod as FmgHistoricalPeriod } from "@/types/historicalPeriod";
 export type Id = string;
 
 export type Point = [number, number];

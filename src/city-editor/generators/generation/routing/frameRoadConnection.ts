@@ -1,13 +1,17 @@
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../../../utils/fixedBurgCrossings";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { CityDocument, Point } from "../../../types/document";
-import { featureGroupVertices } from "../../features";
-import { wallRunsOutsideGates } from "../../fortifications";
-import { hasStraightBridgeLead } from "../../frameRoads";
-import { isSimplePolygon, polygonArea, segmentSegmentHit } from "../../geom";
-import { facePoints } from "../../mesh";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../settlementExtent";
-import { type DocumentWaterTest, documentWaterTest, lineHitsDocumentWater } from "../../waterGeometry";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { wallRunsOutsideGates } from "@/city-editor/generators/fortifications";
+import { hasStraightBridgeLead } from "@/city-editor/generators/frameRoads";
+import { isSimplePolygon, polygonArea, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import {
+  type DocumentWaterTest,
+  documentWaterTest,
+  lineHitsDocumentWater
+} from "@/city-editor/generators/waterGeometry";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 
 type Leg = NonNullable<CityDocument["frameRoads"]>[number];
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);

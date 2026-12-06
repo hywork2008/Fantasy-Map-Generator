@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import type { RNGService } from "../../../utils/probabilityUtils";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   getEscortActiveContracts,
@@ -10,7 +7,10 @@ import {
   getEscortJobPostings,
   initEconomyContext,
   setEscortJobPostings
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import type { RNGService } from "@/utils/probabilityUtils";
 import {
   applyCharacterToEscortJob,
   cancelEscortApplication,

@@ -1,5 +1,5 @@
-import { generateVectorSkeleton } from "../generators/vector/generation/pipeline";
-import { generateVectorUrban } from "../generators/vector/generation/urban";
+import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import type { VectorRecipe } from "./io/vector/share";
 
 self.onmessage = ({ data }: MessageEvent<VectorRecipe>) => {

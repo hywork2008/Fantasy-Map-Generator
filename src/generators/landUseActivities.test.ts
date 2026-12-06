@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { assertValidLandUseSnapshot } from "../types/landUse";
+import type { WorldContext } from "@/context/worldContext";
+import { assertValidLandUseSnapshot } from "@/types/landUse";
 import { commitLandUsePlan, deliverConversionTimber, recordManagedHarvest } from "./landUse";
 import { clearanceLabor, managedHarvestAllowance, newlyConvertedForest, recoveryYears } from "./landUseActivities";
 import { clipConvex, polygonArea } from "./landUseGeometry";

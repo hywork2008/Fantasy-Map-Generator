@@ -2,19 +2,19 @@ import {
   SHIPBUILDING_MATERIAL_IDS,
   type ShipbuildingProcurementStatus,
   type ShipbuildingProcurementStatusRequest
-} from "../../hostTypes";
-import { closeDialog, openDialog } from "../../hostUi";
-import type { PortCapacity } from "../generators/portCapacity";
-import { getShipClass, getShipSizeTier, type ShipSizeTier } from "../generators/shipClasses";
-import type { ShipyardCandidate } from "../generators/shipyardCandidates";
-import { getCompletedHulls, getHullsAtBurg, getQueueEntry } from "../generators/shipyardQueue";
-import { getShipyardMaterialObservations } from "../generators/strategicMaterialObservations";
-import { getWorldContext } from "../shipbuildingContext";
+} from "@/extensions/hostTypes";
+import { closeDialog, openDialog } from "@/extensions/hostUi";
+import type { PortCapacity } from "@/extensions/shipbuilding/generators/portCapacity";
+import { getShipClass, getShipSizeTier, type ShipSizeTier } from "@/extensions/shipbuilding/generators/shipClasses";
+import type { ShipyardCandidate } from "@/extensions/shipbuilding/generators/shipyardCandidates";
+import { getCompletedHulls, getHullsAtBurg, getQueueEntry } from "@/extensions/shipbuilding/generators/shipyardQueue";
+import { getShipyardMaterialObservations } from "@/extensions/shipbuilding/generators/strategicMaterialObservations";
+import { getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
 import {
   type ShipyardOverviewRow,
   setShipyardsOverviewState,
   useShipyardsOverviewState
-} from "../store/shipyardsOverviewState";
+} from "@/extensions/shipbuilding/store/shipyardsOverviewState";
 
 const SIZE_ORDER: ShipSizeTier[] = ["small", "medium", "large"];
 

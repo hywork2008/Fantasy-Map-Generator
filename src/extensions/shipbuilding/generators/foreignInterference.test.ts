@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Burg } from "../../hostTypes";
+import type { Burg } from "@/extensions/hostTypes";
 import { checkForeignInterference } from "./foreignInterference";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 

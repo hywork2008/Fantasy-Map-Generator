@@ -1,4 +1,3 @@
-import type { CityDocument, Point } from "../../../types/document";
 import {
   orientedRectPolylineDistance,
   orientTempleHybrid,
@@ -7,13 +6,14 @@ import {
   templeFitsLand,
   templeHazards,
   templeRectForElement
-} from "../../civicPlacement";
-import { COASTAL_BUILDING_SETBACK_METERS, oceanShoreSegments } from "../../coastalSuitability";
-import { featureGroupVertices } from "../../features";
-import { pointInPolygon, polygonCentroid } from "../../geom";
-import { templeReservationMeters } from "../../housing";
-import { facePoints } from "../../mesh";
-import { townExtentMeters } from "../../settlementExtent";
+} from "@/city-editor/generators/civicPlacement";
+import { COASTAL_BUILDING_SETBACK_METERS, oceanShoreSegments } from "@/city-editor/generators/coastalSuitability";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { templeReservationMeters } from "@/city-editor/generators/housing";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 
 /** Push the temple nave off finished roads, rivers and walls, then re-align it. */
 export function settleTempleOnDocument(document: CityDocument): void {

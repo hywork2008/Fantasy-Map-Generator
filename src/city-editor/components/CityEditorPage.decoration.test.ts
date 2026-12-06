@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import { createDocument } from "../generators/document";
-import * as cityFiles from "../services/io/cityEditorFile";
+import { createDocument } from "@/city-editor/generators/document";
+import * as cityFiles from "@/city-editor/services/io/cityEditorFile";
+import { editorText } from "@/i18n/editorMessages";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};

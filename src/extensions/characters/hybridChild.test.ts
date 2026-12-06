@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultRaces, raceIdByKey } from "../../data/races";
+import { createDefaultRaces, raceIdByKey } from "@/data/races";
 import { resolveChildRaceId, resolveChildRaceKey } from "./hybridChild";
 
 describe("hybridChild", () => {

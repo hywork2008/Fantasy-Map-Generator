@@ -34,7 +34,11 @@ import { extractLabSample } from "./debug/riverPortLab/labSample";
 import { injectInfrastructure, injectVisibleUI } from "./dom/initDOM";
 import { initExtensions } from "./extensions/index";
 import { getGenerationProfile } from "./generators/generationProfiler";
-import { initModules } from "./generators/index";
+import "./generators/index";
+import { layerIsOn } from "@/store/layerUtils";
+import { installDebugSnapshotCapture } from "@/ui/helpers/aiDebugExporter";
+import { removeCircle } from "@/ui/helpers/domUtils";
+import { installHeightmapImageReader } from "./generators/heightmap-generator";
 import { getTickProfile, resetTickProfile } from "./generators/tickProfiler";
 import { buildGeoJsonZones, saveGeoJsonZones } from "./io/export";
 import { prepareWorldArchive } from "./io/save";
@@ -53,6 +57,7 @@ import {
   registerExtensionMapPickHandler,
   unregisterExtensionMapPickHandler
 } from "./services/extensionMapPickHandlers";
+import { initFonts } from "./services/fonts";
 import { tip, tooltipExtensions } from "./services/tooltipService";
 import { UITour } from "./services/ui-tour";
 import { debugFind } from "./simulation/debug/debugFind";
@@ -67,10 +72,8 @@ import type { SvgLayerSpec } from "./store/layerState";
 import { useLayerState } from "./store/layerState";
 import type { ExtensionAPI } from "./types/extension-api";
 import { closeDialog, isDialogOpen, openDialog, openRichDialog } from "./ui/dialogs/dialogService";
-import { installDebugSnapshotCapture } from "./utils/aiDebugExporter";
-import { removeCircle } from "./utils/domUtils";
+import { readHeightmapImageWithCanvas } from "./ui/helpers/heightmapImageReader";
 import { initUtils } from "./utils/index";
-import { layerIsOn } from "./utils/layerUtils";
 
 export interface FMGInitOptions {
   container?: HTMLElement;
@@ -213,6 +216,7 @@ function buildExtensionAPI(host: SimulationHost): ExtensionAPI {
 /** Browser handlers for the view side effects the simulation core requests (S1). */
 function installBrowserSimulationViewPort(): void {
   installBrowserMasterReference();
+  installHeightmapImageReader(readHeightmapImageWithCanvas);
   installSimulationViewPort({
     tip,
     burgAdded: (burgId, coa, x, y) => {
@@ -274,7 +278,7 @@ export async function initApp(options: FMGInitOptions = {}): Promise<void> {
   console.log("Initializing utils...");
   initUtils();
   console.log("Initializing modules...");
-  initModules();
+  initFonts();
   if (drawMap) {
     console.log("Initializing renderers...");
     initRenderers();

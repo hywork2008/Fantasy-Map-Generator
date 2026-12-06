@@ -10,9 +10,6 @@
  * Design: docs/plan/chlor-alkali-electrolysis-vertical-slice.md §3.7.
  */
 
-import { getTechnologyProgressEntries, getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getChlorAlkaliPlants,
@@ -20,7 +17,10 @@ import {
   getWorldContext,
   setChlorAlkaliPlants,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyProgressEntries, getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import {
   addNamedStock,
   CHLOR_ALKALI_PLANT_BUDGET,

@@ -1,6 +1,6 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { type ModelCredit, type ModelVariant, variantId } from "../modelVariants";
+import type { Author } from "@/buildings/authors";
+import { type ModelCredit, type ModelVariant, variantId } from "@/buildings/modelVariants";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createNorwaySpruceOpus } from "./norwaySpruceOpus";
 import { applySeasonalLook, SEASONAL_LOOKS, type SeasonalLookSpecies } from "./seasonalLooks";
 import { createSmallLeavedLimeOpus } from "./smallLeavedLimeOpus";

@@ -1,5 +1,5 @@
 import FlatQueue from "flatqueue";
-import type { CityDocument, EdgeRef, Id, Point } from "../types/document";
+import type { CityDocument, EdgeRef, Id, Point } from "@/city-editor/types/document";
 import { castleWallIds } from "./fortifications";
 import { nearestOnPolyline } from "./geom";
 import { edgeBetween, insertEdgeVertex } from "./mesh";

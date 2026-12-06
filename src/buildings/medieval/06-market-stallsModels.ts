@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { axisBoxFromBounds, footprintBox } from "../placementContract";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { axisBoxFromBounds, footprintBox } from "@/buildings/placementContract";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { isMarketPalette, MARKET_PALETTE_OPTIONS } from "./marketAppearance";
 import { createHighGoodsBooth, createHighProduceStall } from "./marketDetails";
 import { createMarketFoodStall, MARKET_FOOD_IDS } from "./marketFoodDetails";

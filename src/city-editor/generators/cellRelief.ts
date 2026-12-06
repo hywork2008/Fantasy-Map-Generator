@@ -5,7 +5,7 @@
 // bank where the bank fits, and a retaining wall otherwise. Levelling only those cells keeps a building or a
 // street off the cone that a single raised cell used to leave.
 
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { pointInPolygon, polygonCentroid } from "./geom";
 import { triangularInfillParts } from "./lotGeometry";
 import { facePoints, faceVertices } from "./mesh";

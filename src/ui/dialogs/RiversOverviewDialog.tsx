@@ -1,23 +1,23 @@
 import { mean } from "d3";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { viewContext } from "../../context/viewContext";
-import { worldContext } from "../../context/worldContext";
-import { getFileName, highlightElement } from "../../controllers/editors";
-import { toggleRivers } from "../../controllers/layers";
-import { createRiver } from "../../controllers/rivers-creator";
-import { editRiver } from "../../controllers/rivers-editor";
-import { toggleAddRiver } from "../../controllers/tools";
-import { removeRivers } from "../../renderers/draw-rivers";
-import { clearRivers, removeRiver } from "../../runtime/worldRuntime";
-import { viewLayerService as view } from "../../services/viewLayerService";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import { useRiversOverviewState } from "../../store/riversOverviewState";
-import { rn } from "../../utils";
-import { layerIsOn } from "../../utils/layerUtils";
-import { IconButton } from "../components/IconButton";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { getFileName, highlightElement } from "@/controllers/editors";
+import { toggleRivers } from "@/controllers/layers";
+import { createRiver } from "@/controllers/rivers-creator";
+import { editRiver } from "@/controllers/rivers-editor";
+import { toggleAddRiver } from "@/controllers/tools";
+import { removeRivers } from "@/renderers/draw-rivers";
+import { clearRivers, removeRiver } from "@/runtime/worldRuntime";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { useDialogState } from "@/store/dialogState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useMapSetting } from "@/store/mapOptionsState";
+import { useRiversOverviewState } from "@/store/riversOverviewState";
+import { IconButton } from "@/ui/components/IconButton";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { rn } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 
@@ -94,7 +94,7 @@ export const RiversOverviewDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("riversOverview"));
   const { search, sortBy, sortOrder, refreshCounter, setSearch, toggleSortBy, refresh } = useRiversOverviewState();
-  const unit = useOptionsState(s => s.distanceUnit);
+  const unit = useMapSetting("distanceUnit");
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: We explicitly depend on refreshCounter to force a re-calculation when data mutates externally
   const { filteredRivers, riversById } = useMemo(() => {

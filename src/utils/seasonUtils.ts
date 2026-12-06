@@ -13,7 +13,7 @@
  * constants from there does not violate this constraint.
  */
 
-import { EARTH_AXIAL_TILT_DEG } from "../data/earthConfig";
+import { EARTH_AXIAL_TILT_DEG } from "@/data/earthConfig";
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
 

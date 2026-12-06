@@ -6,7 +6,7 @@
 // edge, ending exactly at the mouth. See docs/city-generator/design.md §4.2.
 
 import FlatQueue from "flatqueue";
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import type { EdgeGraph } from "./edgeGraph";
 import { graphEdgeKey, MERGE_QUANTUM, nearestNode, smoothPath, vertexKey } from "./edgeGraph";
 import { nearestOnPolyline, pointInPolygon, segmentsIntersect } from "./geom";
@@ -34,7 +34,7 @@ export interface RoutedRiver {
   fallback: boolean;
   /** Whether the site permits a road bridge across this physical channel. */
   bridgeAllowed: boolean;
-  crossing?: import("../../utils/riverCrossing").RiverCrossingPlan;
+  crossing?: import("@/utils/riverCrossing").RiverCrossingPlan;
 }
 
 // Two passes, not three: on the coarse ward-scale grid the walked `edgePoints`

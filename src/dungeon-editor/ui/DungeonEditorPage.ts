@@ -6,21 +6,21 @@ import {
   setMainEntrance,
   updateOpening,
   updateSpace
-} from "../core/commands";
-import { accessSummary } from "../core/connectivity";
-import { validateDocument } from "../core/document";
-import { generateDungeon } from "../core/gen/pipeline";
-import { boundaryPoints, distance, hasLocks } from "../core/geometry";
-import { DungeonHistory } from "../core/history";
+} from "@/dungeon-editor/core/commands";
+import { accessSummary } from "@/dungeon-editor/core/connectivity";
+import { validateDocument } from "@/dungeon-editor/core/document";
+import { generateDungeon } from "@/dungeon-editor/core/gen/pipeline";
+import { boundaryPoints, distance, hasLocks } from "@/dungeon-editor/core/geometry";
+import { DungeonHistory } from "@/dungeon-editor/core/history";
 import {
   DEFAULT_SETTINGS,
   type Diagnostic,
   type DungeonDocument,
   type GenerationSettings,
   type Point
-} from "../core/types";
-import { exportDungeonJson, exportDungeonSvg, readDungeonFile } from "../io/dungeonEditorFile";
-import { escapeXml, renderDungeonSvg } from "../render/svg";
+} from "@/dungeon-editor/core/types";
+import { exportDungeonJson, exportDungeonSvg, readDungeonFile } from "@/dungeon-editor/io/dungeonEditorFile";
+import { escapeXml, renderDungeonSvg } from "@/dungeon-editor/render/svg";
 
 type Selection = { kind: "space" | "boundary" | "opening"; id: string } | null;
 const numberField = (name: keyof GenerationSettings, label: string, min: number, max: number, step = 0.25): string =>

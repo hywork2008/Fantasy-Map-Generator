@@ -1,4 +1,4 @@
-import { getDaysInMonth, isLeapYear } from "../utils/seasonUtils";
+import { getDaysInMonth, isLeapYear } from "@/utils/seasonUtils";
 
 /**
  * Mean Gregorian year length used to convert a count of simulated calendar days into

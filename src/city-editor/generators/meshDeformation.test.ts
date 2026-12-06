@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import fixture from "../data/fixtures/river-wall-deformation-20261002.json";
-import type { CityDocument, Point } from "../types/document";
+import fixture from "@/city-editor/data/fixtures/river-wall-deformation-20261002.json";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import i18n from "@/i18n/index";
 import { finishCityGeometry } from "./finishCityGeometry";
 import { isSimplePolygon, nearestOnPolyline, polygonArea, polygonCentroid, segmentSegmentHit } from "./geom";
 import { facePoints, faceVertices, meshFromCells, moveVertex, validate } from "./mesh";

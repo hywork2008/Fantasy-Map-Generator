@@ -1,5 +1,5 @@
-import type { BurgSiteDescriptor } from "../contracts/burgSiteDescriptor";
-import type { Point } from "../primitives";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorNode, VectorPath } from "./document";
 export interface VectorPolygon {
   outer: Point[];
@@ -38,7 +38,7 @@ export interface VectorGenerationSettings {
   roadWidthMeters: number;
   clearanceMeters: number;
   branches: number;
-  wall: "none" | "rectangle" | "ellipse" | import("../generation").WallShape;
+  wall: "none" | "rectangle" | "ellipse" | import("@/city-editor/types/generation").WallShape;
   /** `polygon` and `bastioned` walls: number of sides (3–12). */
   wallSides?: number;
   /** Generated wall material; sets its thickness and 3D body. Absent keeps the 2 m wall of a preset. */

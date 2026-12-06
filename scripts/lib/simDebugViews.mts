@@ -13,8 +13,8 @@ import {
   settlementDiagnostics as worldSettlementDiagnostics
 } from "../../src/services/harbourDiagnostics";
 import { burgHarbours, getHarbours } from "../../src/services/harbourModel";
+import { mapSetting } from "../../src/simulation/mapOptions";
 import { burgCityRadiusMeters, drawnShoreNearBurg, waterfrontIssues } from "../../src/services/waterfrontSettlement";
-import { optionsStore } from "../../src/state/optionsStore";
 import type { Burg, Route } from "../../src/types/models";
 import type { FractalizedShape } from "../../src/utils/coastlineFractal";
 import { mapUnitMeters } from "../../src/utils/mapUnitMeters";
@@ -26,7 +26,8 @@ const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
 export function createDebugViews(getWorld: () => WorldContext) {
   const shapes = new Map<number, FractalizedShape | null>();
   const world = () => getWorld();
-  const scale = () => mapUnitMeters(world().distanceScale, optionsStore.getState().distanceUnit);
+  const distanceUnit = () => mapSetting("distanceUnit", world());
+  const scale = () => mapUnitMeters(world().distanceScale, distanceUnit());
   const polygon = (cellId: number): Point[] => {
     const { cells, vertices } = world().pack;
     return (cells.v[cellId] ?? []).map(v => vertices.p[v] as Point);
@@ -114,7 +115,7 @@ export function createDebugViews(getWorld: () => WorldContext) {
         drawnShore: shore ? { distanceMeters: Math.round(shore.distanceMeters), point: shore.point, onLand: shore.onLand([burg.x, burg.y]) } : null,
         waterfrontIssues: waterfrontIssues(w, burg, radius, metres, shapes)
       },
-      harbours: burgHarbours(w, optionsStore.getState().distanceUnit, burg.i!),
+      harbours: burgHarbours(w, distanceUnit(), burg.i!),
       homeCell: cell(burg.cell),
       underCell: physical !== null && physical !== burg.cell ? cell(physical) : null,
       nearbyBurgs: nearbyBurgs(burg),
@@ -131,11 +132,11 @@ export function createDebugViews(getWorld: () => WorldContext) {
 
   /** World-wide settlement defects (docs/plan/estuary-port-pair-relocation.md §2). */
   const settlementDiagnostics = (minSeparationRadii = 2) =>
-    worldSettlementDiagnostics(world(), optionsStore.getState().distanceUnit, minSeparationRadii, shapes);
+    worldSettlementDiagnostics(world(), distanceUnit(), minSeparationRadii, shapes);
 
   /** Harbour-model baseline (docs/plan/fmg-harbour-model.md §7). */
   const harbours = (detailLimit = 50, quayScope?: "cellAndAdjacentWater" | "homeCell") =>
-    harbourDiagnostics(world(), optionsStore.getState().distanceUnit, { detailLimit, quayScope });
+    harbourDiagnostics(world(), distanceUnit(), { detailLimit, quayScope });
 
   function burgSite(burgId: number) {
     const descriptor = getBurgSiteDescriptor(burgId);
@@ -145,7 +146,7 @@ export function createDebugViews(getWorld: () => WorldContext) {
 
   /** Harbour read model (docs/plan/fmg-harbour-model.md §4, stage H1), optionally one town's. */
   const harbourList = (burgId?: number) => {
-    const all = getHarbours(world(), optionsStore.getState().distanceUnit);
+    const all = getHarbours(world(), distanceUnit());
     return burgId === undefined ? all : all.filter(h => h.burg === burgId);
   };
 

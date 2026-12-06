@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { adopt } from "../../city3d/adoption";
+import { adopt } from "@/city3d/adoption";
 import { SHIP_CARGO_GEOMETRY } from "./cargoGeometry";
 import { SHIP_VARIANTS } from "./shipVariants";
 

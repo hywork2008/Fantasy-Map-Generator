@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getGoods, getMarketById, getMarketCellColumn } from "../economyContext";
+import { getGoods, getMarketById, getMarketCellColumn } from "@/extensions/economy/economyContext";
 import { harvestWood } from "./forestStock";
 import { consumeFuneralMaterialsFromPending } from "./funeralGoodsConsumption";
 import type { Market } from "./marketTypes";
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getGoods: vi.fn(),
   getMarketById: vi.fn(),
   getMarketCellColumn: vi.fn()

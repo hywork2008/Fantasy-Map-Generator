@@ -1,6 +1,6 @@
-import { buildPerimeterBlocks } from "../city-editor/generators/perimeterBlocks";
-import type { BlockBoundary } from "../city-editor/generators/streetBlockGeometry";
-import type { DistrictParameters, Face, Point } from "../city-editor/types/document";
+import { buildPerimeterBlocks } from "@/city-editor/generators/perimeterBlocks";
+import type { BlockBoundary } from "@/city-editor/generators/streetBlockGeometry";
+import type { DistrictParameters, Face, Point } from "@/city-editor/types/document";
 
 const face: Face = {
   id: "f1",

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { facingFromRotation } from "../../../buildings/placementContract";
-import { createGridDocument } from "../document";
-import { cityTerrain } from "../terrainElevation";
-import { buildTerrainFieldRecipe } from "../terrainField/build";
-import { validateTerrainLayer } from "../terrainValidation";
+import { facingFromRotation } from "@/buildings/placementContract";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { buildTerrainFieldRecipe } from "@/city-editor/generators/terrainField/build";
+import { validateTerrainLayer } from "@/city-editor/generators/terrainValidation";
 import { commitPlacement, isPlotPlacement, previewPlacement, removePlacement } from "./commitPlacement";
 import { facingToward, snapFacing } from "./facing";
 import { frontRoadLevel } from "./frontRoad";

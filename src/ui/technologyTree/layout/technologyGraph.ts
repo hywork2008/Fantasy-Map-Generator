@@ -3,7 +3,7 @@
  * (docs/plan/technology-tree-and-erroneous-knowledge.md §3).
  */
 
-import type { TechnologyDefinition } from "../../../generators/technologyTypes";
+import type { TechnologyDefinition } from "@/generators/technologyTypes";
 import type { TechGraph } from "./types";
 
 export function buildTechnologyGraph(

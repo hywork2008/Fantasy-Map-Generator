@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MilitaryUnit } from "../types/models";
+import type { MilitaryUnit } from "@/types/models";
 import { ensureCoreMilitaryUnits } from "./coreMilitaryUnits";
 
 describe("core military unit migration", () => {

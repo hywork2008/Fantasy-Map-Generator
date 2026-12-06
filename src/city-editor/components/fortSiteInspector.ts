@@ -1,7 +1,7 @@
-import { editorText } from "../../i18n/editorMessages";
-import { editFortSite, removeFortComponent } from "../generators/fortSiteEditing";
-import type { CityDocument } from "../types/document";
-import type { FortSite } from "../types/fortSite";
+import { editFortSite, removeFortComponent } from "@/city-editor/generators/fortSiteEditing";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { FortSite } from "@/city-editor/types/fortSite";
+import { editorText } from "@/i18n/editorMessages";
 import type { createEditorControls } from "./editorControls";
 
 export function populateFortSiteInspector(

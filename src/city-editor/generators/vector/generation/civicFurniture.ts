@@ -1,14 +1,14 @@
-import { placementFootprint } from "../../../../buildings/placementModels";
-import { CHRISTIAN_FAITHS } from "../../../../data/civilizationTraditions";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { polygonOverlaps } from "../../fortifications";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
-import { civicSizeForPopulation } from "../../housing";
-import { insetConvexKernel } from "../../lotGeometry";
-import { regionsOverlap } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { placementFootprint } from "@/buildings/placementModels";
+import { polygonOverlaps } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { civicSizeForPopulation } from "@/city-editor/generators/housing";
+import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { CHRISTIAN_FAITHS } from "@/data/civilizationTraditions";
 import { CIVIC_PLAZA_ID } from "./market";
 
 /**

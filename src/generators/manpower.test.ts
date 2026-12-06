@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { Burg, MilitaryRegiment, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { Burg, MilitaryRegiment, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import {
   assertManpowerInvariant,
   currentLandCapacity,
@@ -287,8 +287,8 @@ describe("manpower ledger", () => {
   });
 
   it("fillRegimentFromManpower dilutes quality with green recruits", () => {
-    useOptionsState.getState().setOption("recruitQualityEnabled", true);
-    useOptionsState.getState().setOption("simManpower", true);
+    setTestSettings({ recruitQualityEnabled: true });
+    setTestSettings({ simManpower: true });
     const pack = worldContext.pack as PackedGraph;
     const state = pack.states[1];
     const r = state.military![0];

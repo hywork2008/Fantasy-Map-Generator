@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setConstructionOperations, setGoods } from "../economyContext";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setConstructionOperations,
+  setGoods
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import { getHousingRecipe } from "./housingRecipes";
 import {
@@ -130,12 +136,12 @@ describe("unitCost / fortificationPremium", () => {
 describe("getBurgSettlementValue", () => {
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     setUpWorld();
   });
   afterEach(() => {
     clearEconomyContext();
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
   });
 
   it("returns null when there is no construction operation", () => {

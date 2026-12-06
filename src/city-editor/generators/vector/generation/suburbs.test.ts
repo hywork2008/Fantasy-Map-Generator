@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import goth from "../../../data/fixtures/gothengsfeld-20261012.json";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { cellHouseCount, cellHouseRing, unpackPoints } from "../fabric/pack";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
+import goth from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

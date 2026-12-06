@@ -1,7 +1,7 @@
 import { select } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { OverlayLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import type { OverlayLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 import type { IRenderer } from "./core/IRenderer";
 
 export const GridRenderer: IRenderer = {

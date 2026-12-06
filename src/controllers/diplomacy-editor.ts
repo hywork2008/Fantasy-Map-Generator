@@ -1,25 +1,26 @@
 import { color, interpolateString, pointer } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { generateWarCasusBelli } from "../generators/warCasusBelli";
-import { StatesRenderer } from "../renderers";
-import { legacyMutation } from "../runtime/worldRuntime";
-import { refreshDiplomacyEditorData, selectDiplomacyRelation } from "../services/diplomacyEditorService";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { getDiplomacyEditorState, setDiplomacyEditorState } from "../store/diplomacyEditorState";
-import { diplomacyHistoryDialogStore } from "../store/diplomacyHistoryDialogState";
-import { closeDialogs, isDialogOpen, openDialog } from "../ui/dialogs/dialogService";
-import { findCell, getAdjective } from "../utils";
-import { type RelationKey, relations } from "../utils/diplomacyRelations";
-import { EditorBus } from "../utils/editorBus";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
-import { layerIsOn } from "../utils/layerUtils";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { generateWarCasusBelli } from "@/generators/warCasusBelli";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { StatesRenderer } from "@/renderers";
+import { legacyMutation } from "@/runtime/worldRuntime";
+import { refreshDiplomacyEditorData, selectDiplomacyRelation } from "@/services/diplomacyEditorService";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { getDiplomacyEditorState, setDiplomacyEditorState } from "@/store/diplomacyEditorState";
+import { diplomacyHistoryDialogStore } from "@/store/diplomacyHistoryDialogState";
+import { layerIsOn } from "@/store/layerUtils";
+import { closeDialogs, isDialogOpen, openDialog } from "@/ui/dialogs/dialogService";
+import { getAdjective } from "@/utils";
+import { type RelationKey, relations } from "@/utils/diplomacyRelations";
+import { EditorBus } from "@/utils/editorBus";
 import { renderDiplomacyBadges } from "./diplomacy-badges";
 import { interactionManager } from "./interactionManager";
 import {
@@ -106,7 +107,7 @@ function selectStateOnMapClick(this: SVGElement, event: MouseEvent): void {
   refreshDiplomacyEditor();
 }
 
-function selectStateOnWebglMapPick(event: CustomEvent<import("../types/webglPicking").WebglPickDetail | null>): void {
+function selectStateOnWebglMapPick(event: CustomEvent<import("@/types/webglPicking").WebglPickDetail | null>): void {
   if (viewContext.renderMode !== "webglHybrid") return;
   const cellId = event.detail?.cellId;
   if (cellId === null || cellId === undefined) return;

@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { isSimplePolygon, polygonArea } from "./geom";
 import { triangularInfillParts } from "./lotGeometry";
 import { bounds, boundsOverlap, intersectConvex } from "./parcelGeometry";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Cell, CityGeography, Point } from "../types/geometry";
+import type { Cell, CityGeography, Point } from "@/city-editor/types/geometry";
 import { MERGE_QUANTUM } from "./edgeGraph";
 import { pointInPolygon, vecToAzimuth } from "./geom";
 import { buildStreets, type StreetInputs } from "./streets";

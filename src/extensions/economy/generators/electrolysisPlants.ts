@@ -5,9 +5,6 @@
  * Design: docs/plan/electrolytic-industry-vertical-slice.md §3.7.
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getElectrolysisPlants,
@@ -15,7 +12,10 @@ import {
   getWorldContext,
   setElectrolysisPlants,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import {
   addNamedStock,
   consumeNamed,

@@ -12,10 +12,11 @@
  * lives in `urbanWaterSystem.ts`; settlements are placed below a high water
  * source by the core burg generator before that inheritance is applied.
  */
-import { isFantasyCulturesSet } from "../../hostRaces";
-import type { RaceKey } from "../../hostTypes";
-import { raceCatalogEntry } from "../data/raceCatalog";
-import type { RaceWaterTechBias } from "../data/raceTypes";
+
+import { raceCatalogEntry } from "@/extensions/economy/data/raceCatalog";
+import type { RaceWaterTechBias } from "@/extensions/economy/data/raceTypes";
+import { isFantasyCulturesSet } from "@/extensions/hostRaces";
+import type { RaceKey } from "@/extensions/hostTypes";
 
 export type WaterTechRaceBias = RaceWaterTechBias;
 

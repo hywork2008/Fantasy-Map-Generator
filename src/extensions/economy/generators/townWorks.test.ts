@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getGrainRation } from "../../../generators/grainRation";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getGrainRation } from "@/generators/grainRation";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getTownNeedLots } from "./foodConstants";
 import { payTownWorks, TOWN_WORKS_RESERVE_MONTHS, TOWN_WORKS_TARGET_MONTHS } from "./townWorks";

@@ -10,9 +10,9 @@
  * biomeCode column for the normal archive path.
  */
 
-import { STANDARD_BIOME_DEFINITIONS } from "../../data/biomeCatalog";
-import type { BiomeCatalogSnapshot, BiomeCode, BiomeDefinition, BiomeKey, BiomeTag } from "../../types/biome";
-import { BIOME_CATALOG_VERSION } from "../../types/biome";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import type { BiomeCatalogSnapshot, BiomeCode, BiomeDefinition, BiomeKey, BiomeTag } from "@/types/biome";
+import { BIOME_CATALOG_VERSION } from "@/types/biome";
 
 /** Fixed mapping used only inside this codec. Not part of the runtime contract. */
 export const LEGACY_BIOME_KEY_BY_CODE: readonly BiomeKey[] = [

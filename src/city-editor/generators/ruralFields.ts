@@ -1,5 +1,5 @@
-import type { CityDocument, Point } from "../types/document";
-import type { RuralFieldProfiler } from "../utils/ruralFieldProfiler";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { RuralFieldProfiler } from "@/city-editor/utils/ruralFieldProfiler";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import type { DistrictFabric } from "./blockInfill.types";
 import { COASTAL_ARABLE_SETBACK_METERS, coastalBandOverlap, oceanShoreSegments } from "./coastalSuitability";

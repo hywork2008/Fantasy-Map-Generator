@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BurgSiteEconomy, SiteGuild } from "../types/contracts/burgSiteEconomy";
-import type { Cell, Point } from "../types/geometry";
+import type { BurgSiteEconomy, SiteGuild } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import { craftDomainsFor, economyWardMix, marketSlotCount, merchantSlotCount } from "./economicWards";
 import { assignWards } from "./wards";
 

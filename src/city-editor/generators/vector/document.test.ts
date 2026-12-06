@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../../data/fixtures/vector-manual-v1.json";
-import { parseVectorDocument, serializeVectorDocument } from "../../services/io/vector/documentCodec";
-import type { CurveAnchor } from "../../types/vector/document";
+import fixture from "@/city-editor/data/fixtures/vector-manual-v1.json";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { CurveAnchor } from "@/city-editor/types/vector/document";
 import { createVectorDocument, createVectorExample } from "./document";
 import { remapSplitAnchor, splitVectorPath } from "./editing/splitPath";
 import { evaluateAnchor, pathSegmentIds, segmentTangent } from "./geometry/curves";

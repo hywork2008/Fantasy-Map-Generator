@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HISTORICAL_RURAL_STAPLE_SHARE } from "../../../generators/grainRation";
-import { DEFAULT_MARKET_SETTINGS } from "../../../simulation/marketSettings";
+import { HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { buildDietFormsRecord, getCropBreadShare, ruralDietForms, townDietForms } from "./grainDietForms";

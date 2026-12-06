@@ -1,9 +1,9 @@
-import type { CityDocument, Id } from "../../../types/document";
-import { addInnerTownWall, INNER_WALL_FAILURES } from "../../innerTownWall";
-import { addBridge, addWideRiverBridge, openBarrierPassage } from "../../passages";
-import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
-import { GEN_PREFIX, INNER_WALL_MIN_GAP_CELLS } from "../constants";
-import type { Plan } from "../contracts";
+import { GEN_PREFIX, INNER_WALL_MIN_GAP_CELLS } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { addInnerTownWall, INNER_WALL_FAILURES } from "@/city-editor/generators/innerTownWall";
+import { addBridge, addWideRiverBridge, openBarrierPassage } from "@/city-editor/generators/passages";
+import { DEFAULT_INNER_WALLED_AREA_SHARE } from "@/city-editor/generators/settlementExtent";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import type { AssemblyCheckpoint, AssemblyMark } from "./contracts";
 
 export interface ApplyCrossingsInput {
@@ -13,7 +13,7 @@ export interface ApplyCrossingsInput {
   innerFirst: boolean;
   wallCheckpoint: AssemblyCheckpoint | undefined;
   mark: AssemblyMark;
-  mesh: import("../../../types/document").Mesh;
+  mesh: import("@/city-editor/types/document").Mesh;
 }
 /** Opens permitted river crossings and the outer-first inner curtain before any town streets. The inner-wall checkpoint returns before routing. */
 export function applyCrossings(input: ApplyCrossingsInput) {

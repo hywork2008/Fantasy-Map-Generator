@@ -1,6 +1,6 @@
-import type { GenerationObserver } from "../generators/generationDiagnostics";
-import type { CityDocument } from "../types/document";
-import type { RenderSelection } from "../types/selection";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
 import { renderEditorSvg } from "./editorSvg";
 import type { ForestSvgOptions } from "./forestSvg";
 import { getLandscapeSuburbFaceColor } from "./landscape";

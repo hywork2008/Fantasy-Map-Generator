@@ -1,4 +1,4 @@
-import type { ExtensionStateSnapshot } from "../types/extension-api";
+import type { ExtensionStateSnapshot } from "@/types/extension-api";
 
 /**
  * Which extensions are enabled, as the simulation core sees it (docs/plan/simulation-core-separation.md

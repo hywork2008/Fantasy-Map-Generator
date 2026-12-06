@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
   setCraftDomainEmploymentRecords,
   setGuildChapters,
   setGuildKnowledgeStocks
-} from "../economyContext";
-import { getGuildOverviewState } from "../store/guildOverviewState";
+} from "@/extensions/economy/economyContext";
+import { getGuildOverviewState } from "@/extensions/economy/store/guildOverviewState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { refreshGuildOverview } from "./guild-overview";
 
 describe("refreshGuildOverview", () => {

@@ -1,11 +1,11 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
 import {
   getHayCatchUpDays,
   getHusbandryMonthlyWorkDays,
   getHusbandryWorkers,
   getRestDayHayDays,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { WORKABLE_DAYS_PER_ADULT } from "./agriculturalLandUse";
 import type { HusbandryDemand } from "./husbandryTypes";
 import { getFeedShortfallResponse } from "./livestockFeedState";

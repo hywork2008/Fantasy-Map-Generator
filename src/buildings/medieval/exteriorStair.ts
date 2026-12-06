@@ -1,4 +1,4 @@
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { ModelKit } from "./modelKit";
 
 export interface ExteriorStairOptions {

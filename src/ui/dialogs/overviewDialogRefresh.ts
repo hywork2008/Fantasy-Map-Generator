@@ -1,12 +1,12 @@
-import { useBurgsOverviewState } from "../../store/burgsOverviewState";
-import { registerDialogBeforeOpen } from "../../store/dialogState";
-import { useMarkersOverviewState } from "../../store/markersOverviewState";
-import { useMilitaryOverviewState } from "../../store/militaryOverviewState";
-import { usePopulationOverviewState } from "../../store/populationOverviewState";
-import { useRegimentsOverviewState } from "../../store/regimentsOverviewState";
-import { useRiversOverviewState } from "../../store/riversOverviewState";
-import { useRoutesOverviewState } from "../../store/routesOverviewState";
-import { useTechnologyOverviewState } from "../../store/technologyOverviewState";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { registerDialogBeforeOpen } from "@/store/dialogState";
+import { useMarkersOverviewState } from "@/store/markersOverviewState";
+import { useMilitaryOverviewState } from "@/store/militaryOverviewState";
+import { usePopulationOverviewState } from "@/store/populationOverviewState";
+import { useRegimentsOverviewState } from "@/store/regimentsOverviewState";
+import { useRiversOverviewState } from "@/store/riversOverviewState";
+import { useRoutesOverviewState } from "@/store/routesOverviewState";
+import { useTechnologyOverviewState } from "@/store/technologyOverviewState";
 
 let registered = false;
 

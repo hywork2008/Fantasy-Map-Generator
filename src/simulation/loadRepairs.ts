@@ -1,4 +1,4 @@
-import type { WorldOptions } from "../types/WorldState";
+import type { WorldOptions } from "@/types/WorldState";
 
 /**
  * Versions of the load-time repairs that are not idempotent (docs/plan/simulation-core-separation.md

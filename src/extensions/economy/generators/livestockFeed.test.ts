@@ -11,12 +11,8 @@ vi.mock("./seasonalCropClimate", async original => ({
   })
 }));
 
-import { getGrainRation } from "../../../generators/grainRation";
-import { setMarketSettings } from "../../../simulation/marketSettings";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { getRuralHouseholdFoodStock, setRuralHouseholdFoodStock } from "../context/agriculture";
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import { getRuralHouseholdFoodStock, setRuralHouseholdFoodStock } from "@/extensions/economy/context/agriculture";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getGoods,
   getMarkets,
@@ -32,7 +28,11 @@ import {
   setMarkets,
   setMilitaryResourceLedgers,
   withSettlementMonth
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getGrainRation } from "@/generators/grainRation";
+import { setMarketSettings } from "@/simulation/marketSettings";
 import { getMilkOutput } from "./dairy";
 import { getDomesticatedCarryingCapacity } from "./faunaPopulation";
 import { getRuralNeedLots } from "./foodConstants";

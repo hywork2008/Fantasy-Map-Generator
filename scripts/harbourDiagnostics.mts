@@ -39,7 +39,7 @@ const log = (message: string) => console.error(`[harbours] ${message}`);
 const { createNodeSimulationHost } = await import("../src/simulation/adapters/node");
 const { harbourDiagnostics } = await import("../src/services/harbourDiagnostics");
 const { repairDualPortPlacements } = await import("../src/runtime/dualPortPlacementTask");
-const { optionsStore } = await import("../src/state/optionsStore");
+const { mapSetting } = await import("../src/simulation/mapOptions");
 
 // One host per process: the core keeps module-level state, so each file replaces the world.
 const host = createNodeSimulationHost({ extensions: [] });
@@ -49,7 +49,7 @@ for (const file of files) {
   const started = performance.now();
   await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
   const world = host.world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = mapSetting("distanceUnit", world);
   log(`${basename(file)}: loaded ${Math.round(performance.now() - started)} ms, ${world.pack.cells.i.length} cells`);
   const measure = () => {
     const t = performance.now();

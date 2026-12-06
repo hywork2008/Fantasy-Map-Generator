@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { MIN_HOUSE_SPAN_METERS } from "./houseFootprint";
 
 /** Match the road-side clearance used when deriving local housing fabric. */

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DistCondition, MatchingCellCount } from "../controllers/goodsDistributionExpression";
+import type { DistCondition, MatchingCellCount } from "@/extensions/economy/controllers/goodsDistributionExpression";
 
 export type DistributionPickerType = "biomes" | "shore" | "featureType";
 

@@ -1,6 +1,10 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
-
+import {
+  open as openTreasuryOverview,
+  refreshTreasuryOverview
+} from "@/extensions/economy/controllers/treasury-overview";
+import { type TreasuryOverviewRow, useTreasuryOverviewState } from "@/extensions/economy/store/treasuryOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -8,10 +12,7 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-
-import { open as openTreasuryOverview, refreshTreasuryOverview } from "../../controllers/treasury-overview";
-import { type TreasuryOverviewRow, useTreasuryOverviewState } from "../../store/treasuryOverviewState";
+} from "@/extensions/hostUi";
 
 type SortField = keyof Omit<TreasuryOverviewRow, "id">;
 

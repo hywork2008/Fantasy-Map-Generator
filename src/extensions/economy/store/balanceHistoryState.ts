@@ -1,7 +1,7 @@
 import { create } from "zustand";
-import type { BalanceSnapshot } from "../generators/balanceSnapshot";
-import type { GoodBalanceInterval, GoodFlowAttribution } from "../generators/goodsBalanceLedger";
-import type { MonthlySettlementReport } from "../generators/settlementReport";
+import type { BalanceSnapshot } from "@/extensions/economy/generators/balanceSnapshot";
+import type { GoodBalanceInterval, GoodFlowAttribution } from "@/extensions/economy/generators/goodsBalanceLedger";
+import type { MonthlySettlementReport } from "@/extensions/economy/generators/settlementReport";
 
 /** Settlement reports kept (ten years of months, about 115 KB each as JSON): the oldest are dropped. */
 export const MAX_SETTLEMENT_REPORTS = 120;

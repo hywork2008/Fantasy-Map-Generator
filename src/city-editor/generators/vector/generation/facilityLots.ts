@@ -1,21 +1,23 @@
 import RBush from "rbush";
-import { DEDICATED_TANNERY } from "../../../../buildings/medieval/dedicatedTanneryProfile";
-import { placementFootprint } from "../../../../buildings/placementModels";
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { TanneryBends } from "../../../types/vector/urban";
-import type { BVFacilityRequest } from "../../allocateBVFacilities";
-import { facilityUseOf } from "../../facilityUses";
-import { convexHull, isSimplePolygon, nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
-import { intersectConvex, plotArea } from "../../parcelGeometry";
-import { riverFlowsFromDescriptor } from "../../riverFlow";
-import { fabricLineSurface } from "../editing/fabricLineSurface";
-import { curveSource } from "../editing/paths";
-import { builtFeatureReservations, featureReservations } from "../environmentState";
-import { fabricLaneId, fabricStreetId } from "../fabric/lines";
-import { evaluateAnchor } from "../geometry/curves";
-import { gateOpening, junctionSurface, nearestRoadAnchor } from "../geometry/network";
+import { DEDICATED_TANNERY } from "@/buildings/medieval/dedicatedTanneryProfile";
+import { placementFootprint } from "@/buildings/placementModels";
+import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
+import { facilityUseOf } from "@/city-editor/generators/facilityUses";
+import {
+  convexHull,
+  isSimplePolygon,
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonCentroid
+} from "@/city-editor/generators/geom";
+import { intersectConvex, plotArea } from "@/city-editor/generators/parcelGeometry";
+import { riverFlowsFromDescriptor } from "@/city-editor/generators/riverFlow";
+import { fabricLineSurface } from "@/city-editor/generators/vector/editing/fabricLineSurface";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { builtFeatureReservations, featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { fabricLaneId, fabricStreetId } from "@/city-editor/generators/vector/fabric/lines";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening, junctionSurface, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
 import {
   containsRegion,
   regionArea,
@@ -26,11 +28,15 @@ import {
   regionsOverlap,
   ringSurelyApart,
   ringSurelyInside
-} from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour, surfacesOverlap } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { vectorOccupiedSites } from "../occupancy";
+} from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { TanneryBends } from "@/city-editor/types/vector/urban";
 import type { VectorPerimeterPlan } from "./perimeter";
 import { recordableCellRing, restRectangle } from "./perimeter";
 import { TANNERS_ROW_DEFAULTS, type TannersRowYard, tannersRow } from "./tannersRow";

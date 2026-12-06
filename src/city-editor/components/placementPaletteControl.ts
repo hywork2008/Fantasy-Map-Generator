@@ -1,6 +1,6 @@
-import { MARKET_PALETTES, type MarketPalette } from "../../buildings/medieval/marketAppearance";
-import { placementPalette } from "../../buildings/placementModels";
-import { editorText } from "../../i18n/editorMessages";
+import { MARKET_PALETTES, type MarketPalette } from "@/buildings/medieval/marketAppearance";
+import { placementPalette } from "@/buildings/placementModels";
+import { editorText } from "@/i18n/editorMessages";
 
 export function syncPlacementPaletteControl(
   select: HTMLSelectElement,

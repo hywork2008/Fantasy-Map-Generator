@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { openSpaceBoundary } from "./openSpaceBoundary";
 
 const rect = (x: number, y: number, w: number, h: number): Point[] => [

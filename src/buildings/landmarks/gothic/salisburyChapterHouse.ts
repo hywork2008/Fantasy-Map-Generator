@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Position } from "../../medieval/modelKit";
+import type { Position } from "@/buildings/medieval/modelKit";
 import type { GothicDetailKit } from "./detailKit";
 
 /** Fitted to the existing landmark study, not surveyed dimensions or a generic guild hall. */

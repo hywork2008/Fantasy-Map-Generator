@@ -1,12 +1,12 @@
-import type { NetworkEnvironment } from "../generators/constrainedLandNetwork";
-import type { LandConnectionSnapshot } from "../generators/landConnectionAdoption";
-import { exportRegisteredLandRouteSections } from "../generators/registeredLandRouteSections";
+import type { NetworkEnvironment } from "@/generators/constrainedLandNetwork";
+import type { LandConnectionSnapshot } from "@/generators/landConnectionAdoption";
+import { exportRegisteredLandRouteSections } from "@/generators/registeredLandRouteSections";
+import type { RequiredSiteBounds } from "@/utils/requiredSiteBounds";
 import {
   type FixedBurgCrossings,
   type FixedCrossingBudgets,
   validFixedBurgCrossings
-} from "../utils/fixedBurgCrossings";
-import type { RequiredSiteBounds } from "../utils/requiredSiteBounds";
+} from "./fixedBurgCrossingContract";
 import { evaluateRiverAxis } from "./riverAxisSampling";
 import type { RiverPoint } from "./riverGeometry";
 

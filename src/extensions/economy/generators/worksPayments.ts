@@ -6,9 +6,9 @@
  * (regularised 1738, abolished 1787–1790) called up each rural parish for 8–40 days a year.
  */
 
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getMarketCellColumn, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { payStateHouseholds } from "./householdWealth";

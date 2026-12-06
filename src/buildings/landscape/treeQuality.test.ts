@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { adoptedTree } from "../../city3d/adoption";
-import { models } from "../medieval/43-landscape-treesModels";
+import { models } from "@/buildings/medieval/43-landscape-treesModels";
+import { adoptedTree } from "@/city3d/adoption";
 import { TREE_QUALITIES, treeQualityAtDistance, treeQualityAtPixels } from "./treeQuality";
 import { createLandscapeTree, treeLodProfile } from "./trees";
 

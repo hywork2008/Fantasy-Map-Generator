@@ -1,7 +1,7 @@
-import { simulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { pow } from "../simulation/deterministicMath";
-import { getAnnualPrecipitationProxy } from "../utils/precipitationUnits";
+import { simulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { pow } from "@/simulation/deterministicMath";
+import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { createCellClimateNormalsReader } from "./cellClimateNormals";
 import { type EstimatedFoodSoil, estimateFoodClimateYield, estimateFoodWaterTarget } from "./foodClimateEstimate";
 import { allocateRiverWater, compileRiverWaterNetwork, type RiverWithdrawal } from "./riverWaterAllocation";

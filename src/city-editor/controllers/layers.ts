@@ -1,14 +1,14 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { createEditorControls, FloatingWindow } from "../components/editorControls";
-import { div, text } from "../components/editorControls";
-import { approachBeyondLabel } from "../generators/approachBeyond";
-import { removeGroup, smoothFeatureGroup } from "../generators/features";
-import type { DocumentsState, InteractionState } from "../state/editorSession";
-import type { CityDocument } from "../types/document";
+import type { createEditorControls, FloatingWindow } from "@/city-editor/components/editorControls";
+import { div, text } from "@/city-editor/components/editorControls";
+import { approachBeyondLabel } from "@/city-editor/generators/approachBeyond";
+import { removeGroup, smoothFeatureGroup } from "@/city-editor/generators/features";
+import type { DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 export interface LayersContext {
   controls: ReturnType<typeof createEditorControls>;
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   groups: FloatingWindow;
   refresh: () => void;
   commit: (next: CityDocument, label?: string) => void;

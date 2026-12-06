@@ -7,33 +7,33 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   getActiveTechnologyDefinitions,
   TECHNOLOGY_DEFINITION_BY_ID,
   TECHNOLOGY_DEFINITIONS
-} from "../../generators/technologyDefinitions";
+} from "@/generators/technologyDefinitions";
 import {
   currentTechnologyWorldGates,
   explainTechnologyGate,
   getTechnologyAdoptionShare,
   getTechnologyProgressEntries,
   getTechnologyStage
-} from "../../generators/technologyProgress";
+} from "@/generators/technologyProgress";
 import {
   isTechnologyStageAtLeast,
   TECHNOLOGY_DOMAINS,
   TECHNOLOGY_STAGES,
   type TechnologyEraBand,
   type TechnologyStage
-} from "../../generators/technologyTypes";
-import { listTechnologyUnlocks, type TechnologyUnlock } from "../../generators/technologyUnlocks";
-import { useDialogState } from "../../store/dialogState";
-import { useTechnologyTreeState } from "../../store/technologyTreeState";
-import { practiceShare } from "../../utils/medicalDoctrinePolicy";
-import { stageTint, TECHNOLOGY_DOMAIN_COLORS } from "../technologyTree/domainColors";
-import { buildTechnologyGraph } from "../technologyTree/layout/technologyGraph";
-import type { TechTree3dView } from "../technologyTree/techTree3dView";
+} from "@/generators/technologyTypes";
+import { listTechnologyUnlocks, type TechnologyUnlock } from "@/generators/technologyUnlocks";
+import { useDialogState } from "@/store/dialogState";
+import { useTechnologyTreeState } from "@/store/technologyTreeState";
+import { stageTint, TECHNOLOGY_DOMAIN_COLORS } from "@/ui/technologyTree/domainColors";
+import { buildTechnologyGraph } from "@/ui/technologyTree/layout/technologyGraph";
+import type { TechTree3dView } from "@/ui/technologyTree/techTree3dView";
+import { practiceShare } from "@/utils/medicalDoctrinePolicy";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -167,7 +167,7 @@ export const TechnologyTreeDialog: React.FC = () => {
     let observer: ResizeObserver | null = null;
     setStatus("loading");
 
-    import("../technologyTree/techTree3dView")
+    import("@/ui/technologyTree/techTree3dView")
       .then(({ createTechTree3dView }) => {
         if (cancelled) return;
         const view = createTechTree3dView(container, {

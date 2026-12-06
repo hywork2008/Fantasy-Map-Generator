@@ -8,7 +8,7 @@ import { createServer } from "vite";
 
 const output = resolve("docs/analytics/ce-forest-quality-matrix-20261029");
 mkdirSync(output, { recursive: true });
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5216, strictPort: true } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5216, strictPort: true } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await server.listen();

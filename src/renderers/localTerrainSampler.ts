@@ -2,16 +2,16 @@
  * Real-DEM heights for the campaign window of an Earth-region map, plus the dev tuning knobs
  * used while the resolution and LOD are being chosen. See docs/plan/japan-local-war-terrain.md.
  */
-import { getEarthRegion } from "../data/earthRegions";
-import { encodeEarthCellHeight, loadEarthRaster, loadEarthRasterBytes } from "../generators/earthRegionHeightmap";
-import { decodeEarthRaster, type EarthRaster, sampleElevation, sampleLand } from "../generators/earthRegionRaster";
-import type { EarthRegionGeoref } from "../types/WorldState";
+import { getEarthRegion } from "@/data/earthRegions";
+import { encodeEarthCellHeight, loadEarthRaster, loadEarthRasterBytes } from "@/generators/earthRegionHeightmap";
+import { decodeEarthRaster, type EarthRaster, sampleElevation, sampleLand } from "@/generators/earthRegionRaster";
+import type { EarthRegionGeoref } from "@/types/WorldState";
 import {
   type GeorefConsistency,
   georefConsistency,
   georefLonLatToMap,
   georefMapToLonLat
-} from "../utils/localTerrainGeoref";
+} from "@/utils/localTerrainGeoref";
 import { DEFAULT_VALLEY_TUNING, type ValleyTuning } from "./valleyProfile";
 
 /** `dem` = baked Japan local levels (scripts/bakeJapanLocalDem.mjs), falling back to `japanBin`. */

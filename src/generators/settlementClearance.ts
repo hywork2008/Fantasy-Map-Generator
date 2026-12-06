@@ -3,7 +3,7 @@ import {
   LAND_USE_MODEL_VERSION,
   type LandUseProfile,
   type LandUseSnapshot
-} from "../types/landUse";
+} from "@/types/landUse";
 import { getGrainRation } from "./grainRation";
 import { addActivities, clearanceLabor, placeLandUses, recoveryYears, supplyCatchments } from "./landUseActivities";
 import type { ClearanceCellInput, GrainRation } from "./settlementClearance.types";

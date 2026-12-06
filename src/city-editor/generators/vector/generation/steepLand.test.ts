@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { regionArea } from "../geometry/regions";
+import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { ARABLE_MAX_SLOPE, contourAngle, type GroundSlope, steepGround } from "./steepLand";
 
 const square = (half: number) => [

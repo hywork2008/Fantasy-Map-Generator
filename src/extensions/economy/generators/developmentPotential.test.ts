@@ -1,8 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { resolveStaticLandUseInputs } from "../../../generators/landUse";
-import { clearanceLabor } from "../../../generators/landUseActivities";
-import type { WorldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   getOrCreateFaunaStockTable,
@@ -13,7 +9,11 @@ import {
   setHuntingWorkers,
   setHusbandryWorkers,
   setViticultureWorkers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { WorldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { resolveStaticLandUseInputs } from "@/generators/landUse";
+import { clearanceLabor } from "@/generators/landUseActivities";
 import {
   calculateFoodPotential,
   calculateSettlementDevelopmentPotential,

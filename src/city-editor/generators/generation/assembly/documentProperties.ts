@@ -1,6 +1,6 @@
-import type { CityDocument, Mesh } from "../../../types/document";
-import type { WardKind } from "../../../types/geometry";
-import { clone } from "../../mesh";
+import { clone } from "@/city-editor/generators/mesh";
+import type { CityDocument, Mesh } from "@/city-editor/types/document";
+import type { WardKind } from "@/city-editor/types/geometry";
 
 export function assignFrameRoads(next: CityDocument, plan: Pick<CityDocument, "frameRoads">): void {
   if (plan.frameRoads?.length) next.frameRoads = clone(plan.frameRoads);

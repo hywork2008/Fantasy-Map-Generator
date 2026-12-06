@@ -1,4 +1,4 @@
-import type { Point, RegionLabel, RegionSettlement } from "../types";
+import type { Point, RegionLabel, RegionSettlement } from "@/region-editor/core/types";
 
 export interface BoundingBox {
   minX: number;

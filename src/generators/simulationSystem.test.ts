@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { TransactionWriter } from "../runtime/transactionWriter";
-import { createRNGService } from "../utils/probabilityUtils";
+import type { TransactionWriter } from "@/runtime/transactionWriter";
+import { createRNGService } from "@/utils/probabilityUtils";
 import { createSimulationSystemRegistry, type SimulationStepContext, type SimulationSystem } from "./simulationSystem";
 
 const stubRng = createRNGService(() => 0.5);

@@ -1,4 +1,4 @@
-import type { WinterSlaughterState } from "../generators/winterSlaughter";
+import type { WinterSlaughterState } from "@/extensions/economy/generators/winterSlaughter";
 import { cropResiduesNeedPhysicalSettlement } from "./cropResidues";
 import { getWorldContext, peekEconomySlice } from "./economyApi";
 

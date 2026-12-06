@@ -1,5 +1,5 @@
-import type { Burg, Culture } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg, Culture } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { getUrbanDwellings } from "./urbanDwellings";
 
 /** Lot occupancy a culture builds towards when its own guide is unset. */

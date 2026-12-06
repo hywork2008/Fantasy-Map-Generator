@@ -1,5 +1,5 @@
-import { rn } from "../../hostUtils";
-import { getMarkets } from "../economyContext";
+import { getMarkets } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { setStock } from "./stockMoves";
 

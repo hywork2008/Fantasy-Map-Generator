@@ -1,4 +1,4 @@
-import { editorText } from "../../i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
 import { documentBridgeSkewLimit, overSkewedBridgeDecks } from "./bridgeDeck";
 import { townGates } from "./fortifications";
 import {
@@ -18,7 +18,7 @@ import { defaultRoadWidthMeters, townExtentMeters } from "./settlementExtent";
 // of degree < 4, raise the degree by merging the nearest neighbour on the
 // barrier, or by splitting an incident cell, then thread the road through.
 
-import type { CityDocument, Edge, FeatureGroup, Id, Point } from "../types/document";
+import type { CityDocument, Edge, FeatureGroup, Id, Point } from "@/city-editor/types/document";
 import { appendEdge, createGroup, featureGroupVertices, groupUsesEdge } from "./features";
 import {
   clone,

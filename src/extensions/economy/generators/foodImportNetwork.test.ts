@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getGrainRation } from "../../../generators/grainRation";
-import type { WorldContext } from "../../hostCore";
-import { buildLandRouteGraph, buildSeaRouteGraph, findLandRouteDistance, findSeaRouteDistance } from "../../hostCore";
-import { getGoods, getMarkets } from "../economyContext";
+import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import type { WorldContext } from "@/extensions/hostCore";
+import {
+  buildLandRouteGraph,
+  buildSeaRouteGraph,
+  findLandRouteDistance,
+  findSeaRouteDistance
+} from "@/extensions/hostCore";
+import { getGrainRation } from "@/generators/grainRation";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getTownGrainLots } from "./foodConstants";
 import { getFoodImportAttempts, resolveFoodImportNetwork } from "./foodImportNetwork";
@@ -10,14 +15,14 @@ import { Markets } from "./markets-generator";
 import { calculateRouteDurationFromDistances } from "./tradeRouteDuration";
 import { TradeSecurity } from "./tradeSecurity";
 
-vi.mock("../../hostCore", () => ({
+vi.mock("@/extensions/hostCore", () => ({
   buildLandRouteGraph: vi.fn(),
   buildSeaRouteGraph: vi.fn(),
   findLandRouteDistance: vi.fn(),
   findSeaRouteDistance: vi.fn()
 }));
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getGoods: vi.fn(),
   getMarkets: vi.fn()
 }));

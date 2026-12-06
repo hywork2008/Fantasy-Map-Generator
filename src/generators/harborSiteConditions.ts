@@ -24,12 +24,12 @@
  * capacity) rather than excluding the burg outright.
  */
 
-import { getCoastalHabitatKey } from "../data/coastalHabitatCatalog";
-import type { CoastalHabitatCode } from "../types/coastalHabitat";
-import type { PackedGraph } from "../types/PackedGraph";
-import { isWater } from "../utils/graphUtils";
-import { depthToMeters, heightToMeters } from "../utils/height";
-import { lerp } from "../utils/numberUtils";
+import { getCoastalHabitatKey } from "@/data/coastalHabitatCatalog";
+import type { CoastalHabitatCode } from "@/types/coastalHabitat";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { isWater } from "@/utils/graphUtils";
+import { depthToMeters, heightToMeters } from "@/utils/height";
+import { lerp } from "@/utils/numberUtils";
 
 export type HarborElevationTier = "ideal" | "marginal" | "unsuitable";
 
@@ -64,7 +64,7 @@ export const HARBOR_DEPTH_SEARCH_RADIUS_LARGE = 3;
 /**
  * Classify a burg's land-side elevation into ideal/marginal/unsuitable tiers, with the capacity
  * multiplier to apply at that elevation. `hIndex` is `pack.cells.h[burg.cell]` — a single sampled
- * value per cell (`reGraph()`, `main.ts`), not an area mean/median, so no aggregation is needed.
+ * value per cell (`reGraph()`, `pack-generator.ts`), not an area mean/median, so no aggregation is needed.
  */
 export function evaluateHarborElevation(hIndex: number, heightExponent: number): HarborElevationEvaluation {
   const elevationM = heightToMeters(hIndex, heightExponent);

@@ -1,8 +1,8 @@
 // Extruded wearing-course ribbons for the CE 3D view.
 // Plan positions go through planVertex. No three.js, and no city-editor import.
 
-import type { RoadRibbon, RoadSurfaceId } from "../../utils/roadSurface";
-import { ROAD_SURFACE_COLOR } from "../../utils/roadSurface";
+import type { RoadRibbon, RoadSurfaceId } from "@/utils/roadSurface";
+import { ROAD_SURFACE_COLOR } from "@/utils/roadSurface";
 import { planVertex } from "./planFrame";
 
 /** Top of the wearing course, 5 cm above the land disc. */

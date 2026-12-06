@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { syntheticVectorInput } from "../generators/vector/generation/input";
-import { perimeterPlansKept, planPerimeterRequest } from "../generators/vector/generation/perimeter";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../generators/vector/generation/urban";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { perimeterPlansKept, planPerimeterRequest } from "@/city-editor/generators/vector/generation/perimeter";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import type { VectorDistrictReply, VectorDistrictRequest, VectorDistrictWorker } from "./vectorDistrictPool";
 import { createVectorPlanPreparation } from "./vectorPlanPreparation";
 

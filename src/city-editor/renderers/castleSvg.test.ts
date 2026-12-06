@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getBurialCulturePreset } from "../../data/burialCultures";
-import type { BurgCivilization } from "../../data/civilizationTraditions";
-import { boundaryEdges } from "../generators/fortifications";
-import { meshFromCells } from "../generators/mesh";
-import type { CastlePart, CastlePlan, CityDocument, DefenseCircuit, Point } from "../types/document";
+import { boundaryEdges } from "@/city-editor/generators/fortifications";
+import { meshFromCells } from "@/city-editor/generators/mesh";
+import type { CastlePart, CastlePlan, CityDocument, DefenseCircuit, Point } from "@/city-editor/types/document";
+import { getBurialCulturePreset } from "@/data/burialCultures";
+import type { BurgCivilization } from "@/data/civilizationTraditions";
 import { buildFortressPlan } from "./castleLayoutBuilder";
 import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "./castlePatterns";
 import { renderCastle } from "./castleSvg";

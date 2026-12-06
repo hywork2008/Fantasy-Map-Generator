@@ -1,6 +1,6 @@
-import type { SimulationContext, SimulationMilitaryRosters } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { MilitaryRegiment, State } from "../types/models";
+import type { SimulationContext, SimulationMilitaryRosters } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { MilitaryRegiment, State } from "@/types/models";
 
 function getStateId(state: State, index: number): number | null {
   if (Number.isInteger(state.i) && state.i > 0) return state.i;

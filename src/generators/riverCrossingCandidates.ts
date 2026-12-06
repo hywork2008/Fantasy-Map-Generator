@@ -1,6 +1,6 @@
-import type { PhysicalWaterIndex } from "../services/physicalWaterIndex";
-import { sampleRiverAxis } from "../services/riverAxisSampling";
-import { RIVER_GEOMETRY_TOLERANCE, type RiverPoint } from "../services/riverGeometry";
+import type { PhysicalWaterIndex } from "@/services/physicalWaterIndex";
+import { sampleRiverAxis } from "@/services/riverAxisSampling";
+import { RIVER_GEOMETRY_TOLERANCE, type RiverPoint } from "@/services/riverGeometry";
 import {
   footprintTouchesWater,
   type NormalBankHit,
@@ -9,9 +9,9 @@ import {
   type PhysicalWaterPolygon,
   validTransientWaterPolygon,
   validWaterPolygon
-} from "../services/riverPhysicalGeometry";
-import { BRIDGE_SKEW_MAX_DEGREES } from "../utils/bridgeSkewPolicy";
-import { planRiverCrossing, type RiverCrossingPlan } from "../utils/riverCrossing";
+} from "@/services/riverPhysicalGeometry";
+import { BRIDGE_SKEW_MAX_DEGREES } from "@/utils/bridgeSkewPolicy";
+import { planRiverCrossing, type RiverCrossingPlan } from "@/utils/riverCrossing";
 
 /** Design values are explicit until seed-based calibration supplies central defaults. */
 export interface CrossingCandidateDimensions {

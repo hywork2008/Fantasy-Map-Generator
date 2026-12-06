@@ -1,4 +1,4 @@
-import type { Point } from "../../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Rings of a concentric plan stay at least this far apart where one bends out round the civic centre: a row of
  * plots between them. */

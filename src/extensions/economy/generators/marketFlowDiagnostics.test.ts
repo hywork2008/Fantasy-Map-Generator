@@ -56,7 +56,7 @@ const deals = [
 
 const mockState: { history: FlowCycleSnapshot[] } = { history: [] };
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getMarkets: () => markets,
   getGoods: () => goods,
   getDeals: () => deals,

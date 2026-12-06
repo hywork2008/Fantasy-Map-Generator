@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { Rivers } from "../generators/river-generator";
+import type { WorldContext } from "@/context/worldContext";
+import { Rivers } from "@/generators/river-generator";
 import {
   generateWorldRiverCrossingCandidates,
   type WorldCrossingCandidateEnvironment,
   type WorldCrossingCandidateSettings
-} from "../generators/worldRiverCrossingCandidates";
-import type { River } from "../types/models";
-import { physicalRiverWidth, riverDisplayOffset } from "../utils/riverShape";
+} from "@/generators/worldRiverCrossingCandidates";
+import type { River } from "@/types/models";
+import { physicalRiverWidth, riverDisplayOffset } from "@/utils/riverShape";
 import type { PhysicalWaterPolygon } from "./riverPhysicalGeometry";
 import {
   buildWorldRiverGeometry,

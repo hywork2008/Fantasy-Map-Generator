@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { WATERMILL_HOUSE_METERS } from "./millDimensions";
 
 /** Imagined medieval European grain mill; all dimensions are illustrative meters. */

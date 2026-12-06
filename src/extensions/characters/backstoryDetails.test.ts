@@ -1,7 +1,7 @@
 import { createInstance } from "i18next";
 import { describe, expect, it } from "vitest";
-import en from "../../i18n/locales/en.json";
-import ja from "../../i18n/locales/ja.json";
+import en from "@/i18n/locales/en.json";
+import ja from "@/i18n/locales/ja.json";
 import { backstoryDetailRows, formatCharacterTaste, formatOfficeExitReason } from "./backstoryDetails";
 import type { CharacterBackstory } from "./characterTypes";
 

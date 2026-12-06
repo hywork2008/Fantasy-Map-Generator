@@ -1,6 +1,6 @@
-import type { RiverHydraulicProfile, RiverHydraulicStation } from "../types/contracts/riverHydraulics";
-import type { Point } from "../types/document";
-import type { TerrainRiverCorridor } from "../types/terrain";
+import type { RiverHydraulicProfile, RiverHydraulicStation } from "@/city-editor/types/contracts/riverHydraulics";
+import type { Point } from "@/city-editor/types/document";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import { riverDropMeters } from "./riverSurface";
 
 export const RIVER_GRAVITY_MPS2 = 9.80665;

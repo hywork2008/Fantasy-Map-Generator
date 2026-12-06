@@ -1,6 +1,3 @@
-import { Routes } from "../../../generators/routes-generator";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getMarketCellColumn,
@@ -9,7 +6,10 @@ import {
   getMineralDeposits,
   getWorldContext,
   setMineOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { Routes } from "@/generators/routes-generator";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";

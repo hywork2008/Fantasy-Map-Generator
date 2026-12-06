@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import enJson from "../../../i18n/locales/en.json";
-import jaJson from "../../../i18n/locales/ja.json";
-import { SPECIALIZATION_DEFINITIONS } from "../../characters/specializationCatalog";
+import { SPECIALIZATION_DEFINITIONS } from "@/extensions/characters/specializationCatalog";
+import enJson from "@/i18n/locales/en.json";
+import jaJson from "@/i18n/locales/ja.json";
 import {
   CRAFT_DOMAIN_TO_CATEGORY,
   CRAFT_SKILL_CATEGORIES,

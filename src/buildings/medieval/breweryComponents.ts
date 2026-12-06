@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { compactModel } from "@/buildings/compactModel";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { HouseDetailKit, type HouseOpening } from "./houseDetailKit";
 import { ModelKit } from "./modelKit";
 import { cutRoofRectangle } from "./roofCut";

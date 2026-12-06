@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { featureGroupVertices } from "./features";
 import { pointInPolygon, polygonArea, polygonCentroid, segmentSegmentHit } from "./geom";
 import { edgeBetween, facePoints, faceVertices, splitFace } from "./mesh";

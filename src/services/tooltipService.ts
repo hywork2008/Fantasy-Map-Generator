@@ -1,22 +1,23 @@
 import * as d3 from "d3";
-import { worldContext } from "../context/worldContext";
-import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "../data/coastalHabitatCatalog";
-import { findFeatureUnderCoastline } from "../services/svgHitPriority";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { setHoverNotesState } from "../store/hoverNotesState";
-import { useToastStore } from "../store/toastStore";
-import type { EmblemEl } from "../types/models";
-import { getVisibleDialogElement, isDialogVisible } from "../utils/domUtils";
-import { layerIsOn } from "../utils/layerUtils";
-import { getComposedPath } from "../utils/nodeUtils";
-import { convertTemperature, si } from "../utils/unitUtils";
+import { worldContext } from "@/context/worldContext";
+import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
+import { findFeatureUnderCoastline } from "@/services/svgHitPriority";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { setHoverNotesState } from "@/store/hoverNotesState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useToastStore } from "@/store/toastStore";
+import type { EmblemEl } from "@/types/models";
+import { getVisibleDialogElement, isDialogVisible } from "@/ui/helpers/domUtils";
+import { getComposedPath } from "@/utils/nodeUtils";
+import { convertTemperature, si } from "@/utils/unitUtils";
 import {
   getCellPoliticalSummary,
   getCombatDeathsTip,
   getDisplayedPrecipitation,
-  getFriendlyHeight,
   getPopulationTip
 } from "./cellInfoService";
+import { getFriendlyHeight } from "./heightFormat";
 
 import { tooltipExtensions } from "./tooltipExtensions";
 
@@ -103,7 +104,7 @@ export function showNotes(e: MouseEvent): void {
     currentNoteId = id;
 
     setHoverNotesState({ isVisible: true, name: note.name, legend: note.legend });
-  } else if (currentNoteId === null && !worldContext.options.pinNotes && !isDialogVisible("markerEditor")) {
+  } else if (currentNoteId === null && !appPreferencesStore.getState().pinNotes && !isDialogVisible("markerEditor")) {
     // Only clear notes if none are currently pinned/shown; once a note is visible, keep it
     // until another note replaces it so iframes (e.g. encounter, dungeon) don't reload on mouse-out
     setHoverNotesState({ isVisible: false, name: "", legend: "" });

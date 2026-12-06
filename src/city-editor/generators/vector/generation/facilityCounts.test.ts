@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { validateVectorDocument } from "../validation/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorPlacedFacilityCount } from "./facilityCounts";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

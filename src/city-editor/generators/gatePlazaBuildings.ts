@@ -1,5 +1,5 @@
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
 import type { BuildingLot } from "./buildingLots.types";
 import { pointInPolygon, polygonArea, polygonCentroid } from "./geom";
 import { gatePlazaDisks } from "./passages";

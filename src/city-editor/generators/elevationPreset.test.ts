@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { reliefShade } from "../renderers/cellElevationSvg";
-import type { CityDocument, Id, RiverGroup } from "../types/document";
+import { reliefShade } from "@/city-editor/renderers/cellElevationSvg";
+import type { CityDocument, Id, RiverGroup } from "@/city-editor/types/document";
 import { createGridDocument } from "./document";
 import {
   applyElevationRelief,

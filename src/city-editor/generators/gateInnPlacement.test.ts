@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { ApproachProfile } from "../../services/approachProfile";
-import { renderAerialLandmarks } from "../renderers/aerialLandmarksSvg";
-import type { BurgSiteRoadEntry } from "../types/contracts/burgSiteDescriptor";
-import type { BurgSiteEconomy } from "../types/contracts/burgSiteEconomy";
-import type { CityDocument, EdgeFeatureGroup } from "../types/document";
-import type { GenerationSettings } from "../types/generationSettings";
-import type { Point } from "../types/primitives";
+import { renderAerialLandmarks } from "@/city-editor/renderers/aerialLandmarksSvg";
+import type { BurgSiteRoadEntry } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { BurgSiteEconomy } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { CityDocument, EdgeFeatureGroup } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generationSettings";
+import type { Point } from "@/city-editor/types/primitives";
+import type { ApproachProfile } from "@/services/approachProfile";
 import { buildAerialLandmarkPlan } from "./aerialLandmarks";
 import type { BuildingLot } from "./buildingLots";
 import {

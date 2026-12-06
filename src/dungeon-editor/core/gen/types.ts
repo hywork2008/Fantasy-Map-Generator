@@ -1,4 +1,4 @@
-import type { Point, SpaceKind } from "../types";
+import type { Point, SpaceKind } from "@/dungeon-editor/core/types";
 
 export interface PlannedSpace {
   id: string;

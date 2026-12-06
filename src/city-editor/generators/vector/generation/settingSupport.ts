@@ -1,5 +1,5 @@
-import type { GenerationSettings } from "../../../types/generation";
-import { defaultGenerationSettings } from "../../generation/settings";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 
 /** How meshless treats each mesh-editor generation setting. Mirrors the setting rows of the parity table
  * (docs/plan/data/ce-meshless-parity.json); a test keeps the two equal. */

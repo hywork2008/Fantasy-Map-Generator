@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import { planSquareSteps } from "./squareSteps";
 
 // A 40 m square on x, y in [0, 40] with a street along its west side (x in [-6, 0]).

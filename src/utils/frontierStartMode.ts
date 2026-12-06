@@ -1,4 +1,4 @@
-import type { FrontierPolitySpacing, FrontierStartMode, WorldOptions } from "../types/WorldState";
+import type { FrontierPolitySpacing, FrontierStartMode, WorldOptions } from "@/types/WorldState";
 
 export const DEFAULT_FRONTIER_START_MODE: FrontierStartMode = "landOrigin";
 

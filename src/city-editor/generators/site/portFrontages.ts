@@ -1,6 +1,6 @@
-import { RIVER_CARGO_VESSEL } from "../../../utils/riverCrossing";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import { nearestOnPolyline } from "../geom";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
 
 /** World-route flux is not a test for a local landing at a sea port. Small
  * river craft can use a surveyed nearby bank without making the river a

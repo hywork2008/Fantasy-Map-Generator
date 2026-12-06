@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   getMarkets,
@@ -9,7 +7,9 @@ import {
   initEconomyContext,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { Markets } from "./markets-generator";
 import { Minting } from "./minting";
 

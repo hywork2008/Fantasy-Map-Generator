@@ -1,20 +1,20 @@
-import { featureGroupVertices } from "../../generators/features";
-import { frameRoadTarget } from "../../generators/frameRoads";
-import { generateCityOnDocument } from "../../generators/generation/generateCity";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { frameRoadTarget } from "@/city-editor/generators/frameRoads";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
 import {
   frameRoadApproachBend,
   frameRoadAttachedToTown,
   frameRoadJunction,
   frameRoadJunctionIssue
-} from "../../generators/generation/routing/frameRoadConnection";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../generators/settlementExtent";
-import { importedRoadsForSite } from "../../generators/site/importedRoads";
-import { lineHitsDocumentWater } from "../../generators/waterGeometry";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import type { GenerationDebugPreview } from "../../types/contracts/generationDebug";
-import type { GenerationSample } from "../../types/contracts/generationDiagnostics";
-import type { CityDocument, Point } from "../../types/document";
-import { parseIncomingPayload } from "../io/incomingCity";
+} from "@/city-editor/generators/generation/routing/frameRoadConnection";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { importedRoadsForSite } from "@/city-editor/generators/site/importedRoads";
+import { lineHitsDocumentWater } from "@/city-editor/generators/waterGeometry";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { cityEditorDocument, cityEditorSettings } from "./housingReport";
 
 /** Same incoming payload, grid and completed generator as the CE UI. No housing

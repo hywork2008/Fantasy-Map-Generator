@@ -1,6 +1,6 @@
-import inner from "../catalogue/krak-inner-ward.json";
-import type { BuildingRecord, Point } from "../record";
-import { validateBuildingRecord } from "../validate";
+import inner from "@/buildings/catalogue/krak-inner-ward.json";
+import type { BuildingRecord, Point } from "@/buildings/record";
+import { validateBuildingRecord } from "@/buildings/validate";
 
 const checked = validateBuildingRecord(inner);
 if (!checked.ok) throw new Error(`Invalid Krak inner ward: ${checked.errors.join("; ")}`);

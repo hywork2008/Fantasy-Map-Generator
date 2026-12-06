@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STANDARD_BIOME_KEYS } from "../types/biome";
+import { STANDARD_BIOME_KEYS } from "@/types/biome";
 import {
   biomeHasTag,
   biomesDataToSnapshot,

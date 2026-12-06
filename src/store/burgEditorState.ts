@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { PopulationAgeBands } from "../services/populationAgeBands";
+import type { PopulationAgeBands } from "@/services/populationAgeBands";
 
 export interface BurgCulture {
   id: number;

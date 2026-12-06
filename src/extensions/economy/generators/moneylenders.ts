@@ -1,7 +1,10 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Character, CharacterRole } from "../../characters/characterTypes";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import type { Character, CharacterRole } from "@/extensions/characters/characterTypes";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postCharacterCash, setStateCash } from "./accounts";
 import { payToCreditPool, resolveCapitalMarket } from "./creditPool";
 import { DEBT_DEFAULT_RATE_PENALTY } from "./debtDefault";

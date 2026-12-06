@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import autruyles from "../data/fixtures/autruyles-20261003.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import autruyles from "@/city-editor/data/fixtures/autruyles-20261003.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { generateCityOnDocument } from "./generation/generateCity";
 import {
   CLEAN_JUNCTION_DEGREES,

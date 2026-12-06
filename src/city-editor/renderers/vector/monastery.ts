@@ -1,6 +1,6 @@
-import type { Monastery, PrecinctBuilding } from "../../generators/monasteryLayout";
-import { defenseAccessSurface } from "../../generators/vector/defense";
-import type { Point } from "../../types/primitives";
+import type { Monastery, PrecinctBuilding } from "@/city-editor/generators/monasteryLayout";
+import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorRenderSurface } from "./renderData";
 
 /** Heights of a precinct's buildings by role, as massing (the catalogue has no precinct models in meshless yet). */

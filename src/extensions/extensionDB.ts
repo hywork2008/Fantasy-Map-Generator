@@ -1,5 +1,5 @@
 import { type IDBPDatabase, openDB } from "idb";
-import type { ExtensionDependency } from "../store/extensionState";
+import type { ExtensionDependency } from "@/store/extensionState";
 
 export interface ExtensionManifest {
   id: string;

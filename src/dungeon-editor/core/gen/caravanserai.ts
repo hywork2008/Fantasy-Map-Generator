@@ -1,5 +1,5 @@
-import { snap } from "../geometry";
-import type { GenerationSettings, Point } from "../types";
+import { snap } from "@/dungeon-editor/core/geometry";
+import type { GenerationSettings, Point } from "@/dungeon-editor/core/types";
 import type { LayoutPlan, PlannedSpace } from "./types";
 
 function cuts(lo: number, hi: number, minimum: number, random: () => number, symmetric: boolean): number[] {

@@ -1,19 +1,17 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getMineOperations,
   getMineralDeposits,
   getStrategicProcurementOrders,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import {
   FUEL_MINERAL_COMMODITIES,
   getIngotGoodName,
   type MineralCommodity,
   type MineralDeposit,
   ORE_COMMODITIES
-} from "../generators/mineralResources";
+} from "@/extensions/economy/generators/mineralResources";
 import {
   type MineralAccessStatus,
   type MineralCommodityOverviewRow,
@@ -21,7 +19,9 @@ import {
   type MineralOverviewStateOption,
   type MineralSupplyStatus,
   setMineralOverviewState
-} from "../store/mineralOverviewState";
+} from "@/extensions/economy/store/mineralOverviewState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 const ALL_MINERAL_COMMODITIES: readonly MineralCommodity[] = [...ORE_COMMODITIES, ...FUEL_MINERAL_COMMODITIES];
 

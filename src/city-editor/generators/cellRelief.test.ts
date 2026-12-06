@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
-import type { WardKind } from "../types/primitives";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { WardKind } from "@/city-editor/types/primitives";
 import { cellRelief } from "./cellRelief";
 import { meshFromCells } from "./mesh";
 import { cityTerrain } from "./terrainElevation";

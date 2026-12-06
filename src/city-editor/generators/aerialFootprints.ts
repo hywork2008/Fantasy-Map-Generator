@@ -1,4 +1,4 @@
-import type { Point } from "../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import type { AerialLandmarkPlan } from "./aerialLandmarks.types";
 import { convexHull } from "./geom";
 

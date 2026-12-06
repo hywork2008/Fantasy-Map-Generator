@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { bridgeGeometry } from "../geometry/network";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

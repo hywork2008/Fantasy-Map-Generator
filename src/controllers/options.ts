@@ -1,59 +1,59 @@
 import { hsl } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import {
-  getHeightmapTemplateWeights,
-  getInitialSettlementPatternPreset,
-  INITIAL_SETTLEMENT_PATTERN_PRESETS
-} from "../data";
-import { convertLegacyLatitudeToGeographic, earthRegionFitGraph } from "../data/earthConfig";
-import { getEarthRegion } from "../data/earthRegions";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { convertLegacyLatitudeToGeographic } from "@/data/earthConfig";
 import {
   DEFAULT_ALLOWED_RACE_KEYS,
   parseAllowedRaceKeys,
   parseRacePersonNameMapping,
   resolveRacePersonNameMapping
-} from "../data/racePersonNameConfig";
-import { setAllowedCharacterRaceKeys } from "../extensions/characters/charactersContext";
-import { Cultures } from "../generators/cultures-generator";
-import { COA } from "../generators/emblem/generator";
-import { Names } from "../generators/names-generator";
-import { culturesSetUsesFrontierSettlement, getThreatOptionDefaults } from "../generators/threatProfiles";
-import { syncSimulationClockFromOptions } from "../generators/timeEngine";
-import { Cloud } from "../io/cloud";
-import { loadMapFromURL } from "../io/load";
-import { StatesRenderer } from "../renderers";
-import type { Emblem as RendererEmblem } from "../renderers/emblem-renderer";
-import { COArenderer } from "../renderers/emblem-renderer";
-import { fitMapToScreen, resizeGraphRects } from "../services/mapViewport";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { viewStateStore } from "../store";
-import { loadMapDialogStore } from "../store/loadMapDialogState";
-import { loadMapUrlDialogStore } from "../store/loadMapUrlDialogState";
-import { DEFAULT_UI_OPTIONS, type OptionsState, useOptionsState } from "../store/optionsState";
-import type { HistoricalPeriod } from "../types/historicalPeriod";
-import type { Burg, Culture, Province, State } from "../types/models";
-import type { InitialSettlementPattern } from "../types/WorldState";
-import { closeAllDialogs, closeDialogs, openAlert, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { gauss, last, minmax, P, rand, rn, rw } from "../utils";
-import { isValidCanvasDimension, isValidCanvasSize, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "../utils/canvasSize";
-import { applyOption, lock, locked, store, stored, unlock } from "../utils/domUtils";
-import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import type { ScopedGridRequest } from "../utils/graphUtils";
-import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
-import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
-import { layerIsOn } from "../utils/layerUtils";
-import { densityCellsForPoints, normalizeMapScope, resolveGridMapScope } from "../utils/mapScope";
-import { getElementById, getElementBySelector, getElementsBySelector } from "../utils/nodeUtils";
-import { clampTechnologyDevelopmentSpeed } from "../utils/technologyDevelopmentSpeed";
-import { clampTechnologyRequirementEase } from "../utils/technologyRequirementEase";
-import { cleanupData } from "../versioning";
+} from "@/data/racePersonNameConfig";
+import { setAllowedCharacterRaceKeys } from "@/extensions/characters/charactersContext";
+import { Cultures } from "@/generators/cultures-generator";
+import { COA } from "@/generators/emblem/generator";
+import { applyCanvasSize, applyCultureSetDefaults } from "@/generators/generationPrepare";
+import { Names } from "@/generators/names-generator";
+import { syncSimulationClockFromOptions, syncSimulationEraFromOptions } from "@/generators/timeEngine";
+import { Cloud } from "@/io/cloud";
+import { loadMapFromURL } from "@/io/load";
+import { StatesRenderer } from "@/renderers";
+import type { Emblem as RendererEmblem } from "@/renderers/emblem-renderer";
+import { COArenderer } from "@/renderers/emblem-renderer";
+import { fitMapToScreen, resizeGraphRects } from "@/services/mapViewport";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { mapName } from "@/simulation/mapOptions";
+import { type AppPreferences, appPreferencesStore } from "@/state/appPreferencesStore";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { DEFAULT_UI_OPTIONS, keepStoredOptionValue, pickOptionValues } from "@/state/optionDefaults";
+import { readStoredOption, removeStoredOption, writeStoredOption } from "@/state/optionLocks";
+import { deriveRestoredOptionValues } from "@/state/restoredOptionValues";
+import {
+  APP_PREFERENCE_KEYS,
+  GENERATION_REQUEST_KEYS,
+  RESTORED_OPTION_KEYS,
+  UNREQUESTED_MAP_OPTION_KEYS
+} from "@/state/settingsCatalog";
+import type { SettingValues } from "@/state/settingValues";
+import { viewStateStore } from "@/store";
+import { layerIsOn } from "@/store/layerUtils";
+import { loadMapDialogStore } from "@/store/loadMapDialogState";
+import { loadMapUrlDialogStore } from "@/store/loadMapUrlDialogState";
+import { editMapOptions, eraShortOf } from "@/store/mapOptionsState";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
+import type { Burg, Culture, Province, State } from "@/types/models";
+import { closeAllDialogs, closeDialogs, openAlert, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { applyOption, locked, stored, unlock } from "@/ui/helpers/domUtils";
+import { last, minmax, P, rand, rn } from "@/utils";
+import { isValidCanvasDimension, isValidCanvasSize, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "@/utils/canvasSize";
+import { getElementById, getElementBySelector, getElementsBySelector } from "@/utils/nodeUtils";
+import { cleanupData } from "@/versioning";
 import { exportToJson as exportToJsonModule } from "./export-json";
+import { followLockedRequest } from "./simulationSettings";
 import { editWorld } from "./world-configurator";
 
 // ─── Options pane show/hide ───────────────────────────────────────────────────
@@ -101,14 +101,14 @@ function getWindowCanvasSize(): { mapWidth: number; mapHeight: number } {
 }
 
 function mapSizeInputChange(): void {
-  const options = useOptionsState.getState();
+  const options = generationRequestStore.getState();
   const canvasSize = isValidCanvasSize(options)
     ? { mapWidth: options.mapWidth, mapHeight: options.mapHeight }
     : getWindowCanvasSize();
-  if (!isValidCanvasSize(options)) options.setOptions(canvasSize);
+  if (!isValidCanvasSize(options)) options.setRequests(canvasSize);
   fitMapToScreen();
-  localStorage.setItem("mapWidth", String(canvasSize.mapWidth));
-  localStorage.setItem("mapHeight", String(canvasSize.mapHeight));
+  writeStoredOption("mapWidth", String(canvasSize.mapWidth));
+  writeStoredOption("mapHeight", String(canvasSize.mapHeight));
 
   const tooWide = canvasSize.mapWidth > view.svgWidth;
   const tooHigh = canvasSize.mapHeight > view.svgHeight;
@@ -120,50 +120,18 @@ function mapSizeInputChange(): void {
 }
 
 function restoreDefaultCanvasSize(): void {
-  const options = useOptionsState.getState();
-  options.setOptions({ mapWidth: window.innerWidth, mapHeight: window.innerHeight });
-  localStorage.removeItem("mapHeight");
-  localStorage.removeItem("mapWidth");
+  generationRequestStore.getState().setRequests({ mapWidth: window.innerWidth, mapHeight: window.innerHeight });
+  removeStoredOption("mapHeight");
+  removeStoredOption("mapWidth");
   fitMapToScreen();
 }
 
 export function applyGraphSize(): void {
-  const options = useOptionsState.getState();
-  const canvasSize = isValidCanvasSize(options)
-    ? { mapWidth: options.mapWidth, mapHeight: options.mapHeight }
-    : getWindowCanvasSize();
-  if (!isValidCanvasSize(options)) options.setOptions(canvasSize);
-  const earthRegion = getEarthRegion(options.template);
-  const graphSize = earthRegion
-    ? earthRegionFitGraph(earthRegion, canvasSize.mapWidth, canvasSize.mapHeight)
-    : { width: canvasSize.mapWidth, height: canvasSize.mapHeight };
-  worldContext.graphWidth = graphSize.width;
-  worldContext.graphHeight = graphSize.height;
+  applyCanvasSize(getWindowCanvasSize());
   resizeGraphRects();
 }
 
-/**
- * Shrinks the graph applyGraphSize() just set to the Province/Islet scope, keeping the cell
- * spacing of a full map at the current density (src/utils/mapScope.ts). Returns the scoped grid
- * request, or null on the world scope.
- */
-export function applyMapScope(): ScopedGridRequest | null {
-  const { mapScope, mapScopeCells, points } = useOptionsState.getState();
-  const resolved = resolveGridMapScope(
-    normalizeMapScope(mapScope),
-    mapScopeCells,
-    densityCellsForPoints(points),
-    worldContext.graphWidth,
-    worldContext.graphHeight
-  );
-  if (!resolved) return null;
-  worldContext.graphWidth = resolved.width;
-  worldContext.graphHeight = resolved.height;
-  resizeGraphRects();
-  return { cellsDesired: resolved.cellsDesired, scope: resolved.scope };
-}
-
-export { fitMapToScreen, resizeGraphRects } from "../services/mapViewport";
+export { fitMapToScreen, resizeGraphRects } from "@/services/mapViewport";
 
 function toggleTranslateExtent(el: HTMLElement): void {
   el.dataset.on = String(+!+(el.dataset.on ?? "0"));
@@ -185,14 +153,13 @@ function toggleTranslateExtent(el: HTMLElement): void {
 // ─── Voice synthesis ──────────────────────────────────────────────────────────
 
 function testSpeaker(): void {
-  const store = useOptionsState.getState();
-  const text = `${store.mapName}, ${store.year} ${store.era}`;
+  const request = generationRequestStore.getState();
+  const { speakerVoice } = appPreferencesStore.getState();
+  const text = `${mapName()}, ${worldContext.options.year ?? request.year} ${worldContext.options.era ?? request.era}`;
   const speaker = new SpeechSynthesisUtterance(text);
   const voices = speechSynthesis.getVoices();
   if (voices.length) {
-    const selectedVoice = store.speakerVoice
-      ? (voices.find(v => v.name === store.speakerVoice) ?? voices[0])
-      : voices[0];
+    const selectedVoice = speakerVoice ? (voices.find(v => v.name === speakerVoice) ?? voices[0]) : voices[0];
     speaker.voice = selectedVoice;
   }
   speechSynthesis.speak(speaker);
@@ -201,11 +168,11 @@ function testSpeaker(): void {
 // ─── Seed / map history ────────────────────────────────────────────────────────
 
 function generateMapWithSeed(): void {
-  if (useOptionsState.getState().seed === worldContext.seed) {
+  if (generationRequestStore.getState().seed === worldContext.seed) {
     tip("The current map already has this seed", false, "error");
     return;
   }
-  regeneratePrompt({ seed: useOptionsState.getState().seed });
+  regeneratePrompt({ seed: generationRequestStore.getState().seed });
 }
 
 export function showSeedHistoryDialog(): void {
@@ -219,7 +186,7 @@ export function showSeedHistoryDialog(): void {
 
 export function restoreSeed(id: number): void {
   const { seed: s, width, height, template } = worldContext.mapHistory[id];
-  useOptionsState.getState().setOptions({ seed: s, mapWidth: width, mapHeight: height, template });
+  generationRequestStore.getState().setRequests({ seed: s, mapWidth: width, mapHeight: height, template });
 
   if (locked("template")) unlock("template");
 
@@ -229,7 +196,7 @@ export function restoreSeed(id: number): void {
 export function copyMapURL(): void {
   const lockedCount = getElementsBySelector<HTMLElement>("i.icon-lock").length;
   const { graphWidth, graphHeight } = worldContext;
-  const search = `?seed=${useOptionsState.getState().seed}&width=${graphWidth}&height=${graphHeight}${lockedCount ? "" : "&options=default"}`;
+  const search = `?seed=${worldContext.seed}&width=${graphWidth}&height=${graphHeight}${lockedCount ? "" : "&options=default"}`;
   navigator.clipboard
     .writeText(location.host + location.pathname + search)
     .then(() => tip("Map URL is copied to clipboard", false, "success", 3000))
@@ -253,7 +220,7 @@ export const cellsDensityMap: Record<number, number> = {
 };
 
 export function changeCellsDensity(value: number): void {
-  useOptionsState.getState().setOptions({ points: value });
+  generationRequestStore.getState().setRequests({ points: value });
   // const cells = cellsDensityMap[value] || +(10000);
   // pointsOutputFormatted.value = `${cells / 1000}K`;
   // pointsOutputFormatted.style.color = getCellsDensityColor(cells);
@@ -266,50 +233,7 @@ export function getCellsDensityColor(cells: number): string {
 // ─── Options changes ───────────────────────────────────────────────────────────
 
 function changeCultureSet(): void {
-  // Fantasy presets: marches oikoumene (~45% land share, several polity islands) +
-  // culture-set threat profile defaults into Danger Options (Threats.generate reads Options).
-  // Always rewrite these values (and lock storage if present) so switching to High Fantasy
-  // after experimenting with Frontier does not leave a sticky locked "frontier" setting.
-  const { culturesSet } = useOptionsState.getState();
-  const isFantasy = culturesSetUsesFrontierSettlement(culturesSet);
-
-  if (!isFantasy) {
-    if (!locked("maxWarDisparityRatioEnabled") && !useOptionsState.getState().maxWarDisparityRatioEnabled) {
-      useOptionsState.getState().setOption("maxWarDisparityRatioEnabled", true);
-    }
-    if (!locked("maxWarDisparityRatio") && useOptionsState.getState().maxWarDisparityRatio === 1) {
-      useOptionsState.getState().setOption("maxWarDisparityRatio", 8);
-    }
-    return;
-  }
-
-  const threatDefaults = getThreatOptionDefaults(culturesSet);
-  useOptionsState.getState().setOptions({
-    initialSettlementPattern: "marches",
-    oikoumeneLandShare: 0.45,
-    initialPopulationSaturation: 45,
-    // Danger is on by default for fantasy sets but stays user-toggleable.
-    // A lock keeps the stored choice; do not force it back on.
-    ...(!locked("dangerEnabled") ? { dangerEnabled: true } : {}),
-    fireSpiritsEnabled: true,
-    gremlinsEnabled: true,
-    ...(!locked("maxWarDisparityRatioEnabled") ? { maxWarDisparityRatioEnabled: false } : {}),
-    ...(!locked("maxWarDisparityRatio") && useOptionsState.getState().maxWarDisparityRatio === 1
-      ? { maxWarDisparityRatio: 8 }
-      : {}),
-    ...(threatDefaults ?? {})
-  });
-  // Keep lock keys in sync with the new fantasy defaults when they were already locked.
-  if (locked("initialSettlementPattern")) store("initialSettlementPattern", "marches");
-  if (locked("oikoumeneLandShare")) store("oikoumeneLandShare", "0.45");
-  if (locked("initialPopulationSaturation")) store("initialPopulationSaturation", "45");
-  if (locked("fireSpiritsEnabled")) store("fireSpiritsEnabled", "true");
-  if (locked("gremlinsEnabled")) store("gremlinsEnabled", "true");
-  // Profiles no longer seed this mode. Paint ignores the saved value.
-  // Keep the lock apply so a culture-set change does not clear an old locked key.
-  if (threatDefaults?.threatCalculation && locked("threatCalculation")) {
-    store("threatCalculation", threatDefaults.threatCalculation);
-  }
+  applyCultureSetDefaults();
 }
 
 function changeEmblemShape(emblemShape: string): void {
@@ -366,7 +290,7 @@ function changeUiSize(value: number): void {
   const max = getUImaxSize();
   if (value > max) value = max;
 
-  useOptionsState.getState().setOptions({ uiSize: value });
+  appPreferencesStore.getState().setPreferences({ uiSize: value });
   const newSize = `${rn(value * 10, 2)}px`;
   getElementBySelector<HTMLElement>("body")!.style.fontSize = newSize;
   document.documentElement.style.fontSize = newSize;
@@ -384,29 +308,30 @@ function changeTooltipSize(value: string): void {
 // ─── Theme / color ─────────────────────────────────────────────────────────────
 
 function restoreDefaultThemeColor(): void {
-  localStorage.removeItem("themeColor");
-  changeDialogsTheme(DEFAULT_UI_OPTIONS.themeColor, String(useOptionsState.getState().transparency));
+  removeStoredOption("themeColor");
+  changeDialogsTheme(DEFAULT_UI_OPTIONS.themeColor, String(appPreferencesStore.getState().transparency));
 }
 
 function restoreDefaultRadarChartColor(): void {
-  localStorage.removeItem("radarChartColor");
-  useOptionsState.getState().setOptions({ radarChartColor: DEFAULT_UI_OPTIONS.radarChartColor });
+  removeStoredOption("radarChartColor");
+  appPreferencesStore.getState().setPreferences({ radarChartColor: DEFAULT_UI_OPTIONS.radarChartColor });
 }
 
 export function changeThemeHue(hue: string): void {
-  const { s, l } = hsl(useOptionsState.getState().themeColor);
+  const { themeColor, transparency } = appPreferencesStore.getState();
+  const { s, l } = hsl(themeColor);
   const newColor = hsl(+hue, s, l).formatHex();
-  changeDialogsTheme(newColor, String(useOptionsState.getState().transparency));
+  changeDialogsTheme(newColor, String(transparency));
 }
 
 function changeDialogsTheme(themeColor: string, transparency: string): void {
-  useOptionsState.getState().setOptions({ transparency: +transparency });
+  appPreferencesStore.getState().setPreferences({ transparency: +transparency });
   const alpha = (100 - +transparency) / 100;
   const alphaReduced = Math.min(alpha + 0.3, 1);
 
   const resolvedThemeColor = themeColor || DEFAULT_UI_OPTIONS.themeColor;
   const { h, s, l } = hsl(resolvedThemeColor);
-  useOptionsState.getState().setOptions({ themeColor: resolvedThemeColor });
+  appPreferencesStore.getState().setPreferences({ themeColor: resolvedThemeColor });
 
   const getRGBA = (hue: number, saturation: number, lightness: number, a: number): string => {
     return hsl(hue, saturation, lightness, a).toString();
@@ -444,13 +369,13 @@ function changeDialogsTheme(themeColor: string, transparency: string): void {
 // ─── Zoom extent ──────────────────────────────────────────────────────────────
 
 function changeZoomExtent(value: string): void {
-  const store = useOptionsState.getState();
+  const store = appPreferencesStore.getState();
   let curMin = store.zoomExtentMin;
   let curMax = store.zoomExtentMax;
   if (curMin > curMax) [curMin, curMax] = [curMax, curMin];
   const min = Math.max(curMin, 0.01);
   const max = Math.min(curMax, 200);
-  store.setOptions({ zoomExtentMin: min, zoomExtentMax: max });
+  store.setPreferences({ zoomExtentMin: min, zoomExtentMax: max });
   view.zoom.scaleExtent([min, max]);
   const scale = minmax(+value, 0.01, 200);
   view.zoom.scaleTo(view.svg, scale);
@@ -458,14 +383,14 @@ function changeZoomExtent(value: string): void {
 
 function restoreDefaultZoomExtent(): void {
   const { zoomExtentMin, zoomExtentMax } = DEFAULT_UI_OPTIONS;
-  useOptionsState.getState().setOptions({ zoomExtentMin, zoomExtentMax });
+  appPreferencesStore.getState().setPreferences({ zoomExtentMin, zoomExtentMax });
   view.zoom.scaleExtent([zoomExtentMin, zoomExtentMax]).scaleTo(view.svg, zoomExtentMin);
 }
 
 // ─── Apply stored options ─────────────────────────────────────────────────────
 
 export function applyStoredOptions(): void {
-  const optionsStore = useOptionsState.getState();
+  const request = generationRequestStore.getState();
   const storedMapWidth = stored("mapWidth");
   const storedMapHeight = stored("mapHeight");
   const storedCanvasSize = {
@@ -474,166 +399,53 @@ export function applyStoredOptions(): void {
   };
 
   if (storedMapWidth === null || storedMapHeight === null || !isValidCanvasSize(storedCanvasSize)) {
-    optionsStore.setOptions(getWindowCanvasSize());
-    localStorage.removeItem("mapWidth");
-    localStorage.removeItem("mapHeight");
+    request.setRequests(getWindowCanvasSize());
+    removeStoredOption("mapWidth");
+    removeStoredOption("mapHeight");
   } else {
-    optionsStore.setOptions(storedCanvasSize);
+    request.setRequests(storedCanvasSize);
   }
 
   const heightmapId = stored("template");
   if (heightmapId) {
-    optionsStore.setOption("template", heightmapId);
+    request.setRequest("template", heightmapId);
   }
 
-  const loadedOptions: Partial<Omit<OptionsState, "setOption" | "setOptions">> = {};
+  const loadedOptions: Partial<SettingValues> = {};
 
-  // This list includes every OptionsState-backed lock control and the
-  // pre-existing non-lock preferences that this startup path owns. Keep the
-  // lock entries aligned with every LockIconButton: a lock promises that its
-  // latest value survives a browser reload.
-  const persistedOptionKeys = [
-    "seed",
-    "points",
-    "mapScope",
-    "mapScopeCells",
-    "isletLandCells",
-    "mapName",
-    "year",
-    "era",
-    "historicalPeriod",
-    "forceIndustrialCultures",
-    "cultures",
-    "culturesSet",
-    "statesNumber",
-    "diplomacyHistoryAttempts",
-    "provincesRatio",
-    "sizeVariety",
-    "growthRate",
-    "initialPopulationSaturation",
-    "siteBonusFullHabitability",
-    "initialSettlementPattern",
-    "initialPolityRealmSize",
-    "frontierStartMode",
-    "frontierPolitySpacing",
-    "oikoumeneLandShare",
-    "biomeRegionProfile",
-    "templateRandomization",
-    "volcanismChance",
-    "volcanoActiveChance",
-    "volcanicSoilStrength",
-    "oceanCurrentClimateMode",
-    "oceanCurrentClimateStrength",
-    "oceanCurrentDynamics",
-    "economyStartMode",
-    // No UI control; a stored value overrides the money scale base for calibration runs.
-    "moneyScaleBase",
-    "startMoneyScale",
-    "ironDepositsPerState",
-    "enclosureCalculationMode",
-    "manors",
-    "religionsNumber",
-    "stateLabelsMode",
-    "demographicBirthRate",
-    "demographicChildMortalityRate",
-    "goldToSilverRate",
-    "silverToCopperRate",
-    "warFrequency",
-    "maxWarDisparityRatio",
-    "maxWarDisparityRatioEnabled",
-    "technologyDevelopmentSpeed",
-    "technologyRequirementEase",
-    "dangerEnabled",
-    "threatCalculation",
-    "emblemShape",
-    "distanceScale",
-    "mapSize",
-    "latitude",
-    "longitude",
-    "prec",
-    "uiSize",
-    "tooltipSize",
-    "themeColor",
-    "radarChartColor",
-    "transparency",
-    // This setting is stored by the legacy control without a React lock button.
-    "gunpowderEraEnabled",
-    "initialFirearmsUnstocked",
-    "fireSpiritsEnabled",
-    "gremlinsEnabled"
-  ] as const satisfies readonly (keyof Omit<OptionsState, "setOption" | "setOptions">)[];
-
-  type PersistedOptionKey = (typeof persistedOptionKeys)[number];
-  const isPersistedOptionKey = (key: string): key is PersistedOptionKey =>
-    (persistedOptionKeys as readonly string[]).includes(key);
+  // Every Options panel lock control and the non-lock preferences this start-up path owns
+  // are marked `restoreOnStart` in the settings catalog: a lock promises that its latest value
+  // survives a browser reload.
+  type PersistedOptionKey = (typeof RESTORED_OPTION_KEYS)[number];
 
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)!;
-    if (key === "speakerVoice") continue;
+    // Style presets are a library of their own, not settings (`style<Name>` keys).
+    if (key.slice(0, 5) === "style") applyOption(getElementById<HTMLSelectElement>("stylePreset")!, key, key.slice(5));
+  }
 
+  for (const key of RESTORED_OPTION_KEYS) {
+    if (readStoredOption(key) === null) continue;
     const value = stored(key)!;
 
     if (key === "points") changeCellsDensity(+value);
-    if (key === "distanceScale") worldContext.distanceScale = +value;
 
-    if (key.slice(0, 5) === "style") applyOption(getElementById<HTMLSelectElement>("stylePreset")!, key, key.slice(5));
-
-    if (isPersistedOptionKey(key)) {
-      const parsedValue =
-        key === "gunpowderEraEnabled" ||
-        key === "initialFirearmsUnstocked" ||
-        key === "forceIndustrialCultures" ||
-        key === "fireSpiritsEnabled" ||
-        key === "gremlinsEnabled" ||
-        key === "dangerEnabled" ||
-        key === "maxWarDisparityRatioEnabled"
-          ? value === "true"
-          : Number.isNaN(+value)
-            ? value
-            : +value;
-      (loadedOptions as Record<PersistedOptionKey, string | number | boolean>)[key] = parsedValue;
-    }
+    const parsedValue =
+      key === "gunpowderEraEnabled" ||
+      key === "initialFirearmsUnstocked" ||
+      key === "forceIndustrialCultures" ||
+      key === "fireSpiritsEnabled" ||
+      key === "gremlinsEnabled" ||
+      key === "dangerEnabled" ||
+      key === "maxWarDisparityRatioEnabled" ||
+      key === "pinNotes"
+        ? value === "true"
+        : Number.isNaN(+value)
+          ? value
+          : +value;
+    (loadedOptions as Record<PersistedOptionKey, string | number | boolean>)[key] = parsedValue;
   }
-  const legacyPolityScope = stored("initialPolityScope");
-  if (loadedOptions.initialPolityRealmSize == null && legacyPolityScope != null) {
-    loadedOptions.initialPolityRealmSize = normalizeInitialPolityRealmSize(legacyPolityScope);
-  }
-  if (loadedOptions.initialPolityRealmSize != null) {
-    loadedOptions.initialPolityRealmSize = normalizeInitialPolityRealmSize(loadedOptions.initialPolityRealmSize);
-  }
-  loadedOptions.frontierStartMode = normalizeFrontierStartMode(loadedOptions.frontierStartMode);
-  loadedOptions.frontierPolitySpacing = normalizeFrontierPolitySpacing(loadedOptions.frontierPolitySpacing);
-  if (loadedOptions.technologyDevelopmentSpeed != null) {
-    loadedOptions.technologyDevelopmentSpeed = clampTechnologyDevelopmentSpeed(
-      loadedOptions.technologyDevelopmentSpeed
-    );
-  }
-  if (loadedOptions.technologyRequirementEase != null) {
-    loadedOptions.technologyRequirementEase = clampTechnologyRequirementEase(loadedOptions.technologyRequirementEase);
-  }
-  if (typeof loadedOptions.initialSettlementPattern === "string") {
-    loadedOptions.initialSettlementPattern = normalizeInitialSettlementPattern(loadedOptions.initialSettlementPattern);
-    // Settlement patterns have a recommended population saturation. Restore
-    // that derived value unless the user explicitly locked a custom one.
-    if (!locked("initialPopulationSaturation")) {
-      loadedOptions.initialPopulationSaturation = getInitialSettlementPatternPreset(
-        loadedOptions.initialSettlementPattern
-      ).initialPopulationSaturation;
-    }
-    if (!locked("oikoumeneLandShare")) {
-      loadedOptions.oikoumeneLandShare = getInitialSettlementPatternPreset(
-        loadedOptions.initialSettlementPattern
-      ).settledFootprint;
-    }
-  }
-  if (typeof loadedOptions.oikoumeneLandShare === "number") {
-    // Stored as percent (45) or fraction (0.45) depending on older builds.
-    const share = loadedOptions.oikoumeneLandShare;
-    loadedOptions.oikoumeneLandShare = share > 1 ? share / 100 : share;
-    if (loadedOptions.oikoumeneLandShare < 0.1 || loadedOptions.oikoumeneLandShare > 0.95) {
-      loadedOptions.oikoumeneLandShare = 0.45;
-    }
-  }
+  deriveRestoredOptionValues(loadedOptions, stored("initialPolityScope"));
   const latitudeCoordinateVersionKey = "latitudeCoordinateVersion";
   if (localStorage.getItem(latitudeCoordinateVersionKey) !== "1") {
     if (typeof loadedOptions.latitude === "number") {
@@ -642,46 +454,31 @@ export function applyStoredOptions(): void {
       const legacyMapSize = typeof loadedOptions.mapSize === "number" ? loadedOptions.mapSize : undefined;
       const geographicLatitude = convertLegacyLatitudeToGeographic(loadedOptions.latitude, legacyMapSize);
       loadedOptions.latitude = geographicLatitude;
-      localStorage.setItem("latitude", String(geographicLatitude));
+      writeStoredOption("latitude", String(geographicLatitude));
     }
     localStorage.setItem(latitudeCoordinateVersionKey, "1");
   }
 
-  optionsStore.setOptions(loadedOptions);
+  // Each section's store takes its own values. A map value with no request has no store: the next map
+  // reads its lock (docs/plan/options-three-sections.md K7), which keeps the value as checked here.
+  request.setRequests(pickOptionValues(loadedOptions, GENERATION_REQUEST_KEYS));
+  appPreferencesStore.getState().setPreferences(pickOptionValues(loadedOptions, APP_PREFERENCE_KEYS));
+  for (const [key, value] of Object.entries(pickOptionValues(loadedOptions, UNREQUESTED_MAP_OPTION_KEYS)))
+    keepStoredOptionValue(key, value);
 
   // Remove stale heightExponent values that are outside the valid slider range (1–5).
   // These can accumulate when the slider defaults incorrectly, causing all land cells to become glacier.
   const storedHeightExp = stored("heightExponent");
   if (storedHeightExp !== null) {
     const exp = +storedHeightExp;
-    if (!Number.isFinite(exp) || exp < 1 || exp > 5) localStorage.removeItem("heightExponent");
+    if (!Number.isFinite(exp) || exp < 1 || exp > 5) removeStoredOption("heightExponent");
   }
 
-  if (stored("winds"))
-    worldContext.options.winds = stored("winds")!.split(",").map(Number) as [
-      number,
-      number,
-      number,
-      number,
-      number,
-      number
-    ];
-  if (stored("temperatureEquator")) worldContext.options.temperatureEquator = +stored("temperatureEquator")!;
-  if (stored("temperatureNorthPole")) worldContext.options.temperatureNorthPole = +stored("temperatureNorthPole")!;
-  if (stored("temperatureSouthPole")) worldContext.options.temperatureSouthPole = +stored("temperatureSouthPole")!;
-  if (stored("axialTilt")) worldContext.options.axialTilt = +stored("axialTilt")!;
-  if (stored("military")) worldContext.options.military = JSON.parse(stored("military")!);
-  if (stored("gunpowderEraEnabled")) {
-    worldContext.options.gunpowderEraEnabled = stored("gunpowderEraEnabled") === "true";
-  }
-  if (stored("initialFirearmsUnstocked")) {
-    worldContext.options.initialFirearmsUnstocked = stored("initialFirearmsUnstocked") === "true";
-  }
   // Race → person-name spheres: always-persisted JSON (not a simple lock string).
   if (stored("racePersonNameSpheres")) {
     try {
       const parsed = JSON.parse(stored("racePersonNameSpheres")!);
-      optionsStore.setOption("racePersonNameSpheres", resolveRacePersonNameMapping(parseRacePersonNameMapping(parsed)));
+      request.setRequest("racePersonNameSpheres", resolveRacePersonNameMapping(parseRacePersonNameMapping(parsed)));
     } catch {
       // keep defaults when storage is corrupt
     }
@@ -692,7 +489,7 @@ export function applyStoredOptions(): void {
       const known = new Set(parsed);
       const newKeys = (DEFAULT_ALLOWED_RACE_KEYS as readonly string[]).filter(k => !known.has(k));
       const full = newKeys.length ? [...parsed, ...newKeys] : parsed;
-      optionsStore.setOption("allowedRaceKeys", full);
+      request.setRequest("allowedRaceKeys", full);
       setAllowedCharacterRaceKeys(full);
     }
   }
@@ -701,7 +498,7 @@ export function applyStoredOptions(): void {
   if (stored("regions")) changeStatesNumber(stored("regions")!);
 
   if (stored("uiSize")) changeUiSize(+stored("uiSize")!);
-  else changeUiSize(minmax(rn(optionsStore.mapWidth / 1280, 1), 1, 2.5));
+  else changeUiSize(minmax(rn(generationRequestStore.getState().mapWidth / 1280, 1), 1, 2.5));
 
   const params = new URL(window.location.href).searchParams;
   const width = Number(params.get("width"));
@@ -709,9 +506,10 @@ export function applyStoredOptions(): void {
   const hasValidWidth = isValidCanvasDimension(width, MIN_CANVAS_WIDTH);
   const hasValidHeight = isValidCanvasDimension(height, MIN_CANVAS_HEIGHT);
   if (hasValidWidth || hasValidHeight) {
-    optionsStore.setOptions({
-      mapWidth: hasValidWidth ? width : optionsStore.mapWidth,
-      mapHeight: hasValidHeight ? height : optionsStore.mapHeight
+    const { mapWidth, mapHeight } = generationRequestStore.getState();
+    request.setRequests({
+      mapWidth: hasValidWidth ? width : mapWidth,
+      mapHeight: hasValidHeight ? height : mapHeight
     });
   }
 
@@ -719,88 +517,7 @@ export function applyStoredOptions(): void {
   const themeColor = stored("themeColor") ?? DEFAULT_UI_OPTIONS.themeColor;
   changeDialogsTheme(themeColor, transparency);
 
-  setRendering(optionsStore.shapeRendering);
-  worldContext.options.stateLabelsMode = optionsStore.stateLabelsMode as "auto" | "short" | "full";
-}
-
-// ─── Randomize options ─────────────────────────────────────────────────────────
-
-export function randomizeOptions(): void {
-  const randomize = new URL(window.location.href).searchParams.get("options") === "default";
-
-  if (randomize || !locked("points")) changeCellsDensity(4);
-  if (randomize || !locked("mapScope")) useOptionsState.getState().setOptions({ mapScope: "world" });
-  if (randomize || !locked("template")) randomizeHeightmapTemplate();
-  if (randomize || !locked("statesNumber"))
-    useOptionsState.getState().setOptions({ statesNumber: Math.round(gauss(18, 5, 2, 30)) });
-  if (randomize || !locked("provincesRatio"))
-    useOptionsState.getState().setOptions({ provincesRatio: Math.round(gauss(20, 10, 20, 100)) });
-  if (randomize || !locked("manors")) {
-    useOptionsState.getState().setOptions({ manors: 1000 });
-  }
-  if (randomize || !locked("religionsNumber"))
-    useOptionsState.getState().setOptions({ religionsNumber: Math.round(gauss(6, 3, 2, 10)) });
-  if (randomize || !locked("sizeVariety"))
-    useOptionsState.getState().setOptions({ sizeVariety: gauss(4, 2, 0, 10, 1) });
-  if (randomize || !locked("growthRate"))
-    useOptionsState.getState().setOptions({ growthRate: rn(1 + Math.random(), 1) });
-  if (randomize || !locked("cultures"))
-    useOptionsState.getState().setOptions({ cultures: Math.round(gauss(12, 3, 5, 30)) });
-  if (randomize || !locked("culturesSet")) randomizeCultureSet();
-  randomizeInitialSettlementOptions(randomize);
-
-  generateEra();
-}
-
-function randomizeHeightmapTemplate(): void {
-  const { templateRandomization } = useOptionsState.getState();
-  const template = rw(getHeightmapTemplateWeights(templateRandomization));
-  useOptionsState.getState().setOption("template", template);
-}
-
-function randomizeCultureSet(): void {
-  const sets: Record<string, number> = {
-    world: 10,
-    european: 10,
-    oriental: 2,
-    english: 5,
-    antique: 3,
-    highFantasy: 11,
-    darkFantasy: 3,
-    random: 1
-  };
-  const chosen = rw(sets);
-  useOptionsState.getState().setOption("culturesSet", chosen);
-  changeCultureSet();
-}
-
-/**
- * Culture-set defaults are applied before this step. Re-select settlement options
- * afterwards so an unlocked High/Dark Fantasy result does not permanently pin
- * subsequent landscapes to Marches and its 45% land share.
- */
-function randomizeInitialSettlementOptions(randomize: boolean): void {
-  const shouldRandomizePattern = randomize || !locked("initialSettlementPattern");
-  const shouldRandomizeLandShare = randomize || !locked("oikoumeneLandShare");
-  if (!shouldRandomizePattern && !shouldRandomizeLandShare) return;
-
-  const options = useOptionsState.getState();
-  const initialSettlementPattern = shouldRandomizePattern
-    ? randomInitialSettlementPattern()
-    : options.initialSettlementPattern;
-  const oikoumeneLandShare = shouldRandomizeLandShare
-    ? getInitialSettlementPatternPreset(initialSettlementPattern).settledFootprint
-    : options.oikoumeneLandShare;
-
-  options.setOptions({ initialSettlementPattern, oikoumeneLandShare });
-}
-
-function randomInitialSettlementPattern(): InitialSettlementPattern {
-  const patternWeights = Object.fromEntries(INITIAL_SETTLEMENT_PATTERN_PRESETS.map(({ id }) => [id, 1])) as Record<
-    InitialSettlementPattern,
-    number
-  >;
-  return rw(patternWeights) as InitialSettlementPattern;
+  setRendering(appPreferencesStore.getState().shapeRendering);
 }
 
 // ─── Rendering ────────────────────────────────────────────────────────────────
@@ -824,45 +541,11 @@ function setRendering(value: string): void {
 
 // ─── Era ──────────────────────────────────────────────────────────────────────
 
-function generateEra(): void {
-  const store = useOptionsState.getState();
-  if (!stored("year")) store.setOptions({ year: rand(100, 2000) });
-  if (!stored("era"))
-    store.setOptions({
-      era: `${Names.getBaseShort(P(0.7) ? 1 : rand(worldContext.nameBases.length))} Era`
-    });
-
-  // Re-read after the conditional setOptions() calls above — `store` is a snapshot
-  // taken before them, so store.year/era would still be the pre-randomization values.
-  const { year, era } = useOptionsState.getState();
-  worldContext.options.year = year;
-  worldContext.options.era = era;
-  worldContext.options.eraShort = worldContext.options.era
-    .split(" ")
-    .map((w: string) => w[0].toUpperCase())
-    .join("");
-}
-
 function regenerateEra(): void {
   unlock("era");
   const era = `${Names.getBaseShort(P(0.7) ? 1 : rand(worldContext.nameBases.length))} Era`;
-  useOptionsState.getState().setOptions({ era });
-  worldContext.options.era = era;
-  worldContext.options.eraShort = worldContext.options.era
-    .split(" ")
-    .map((w: string) => w[0].toUpperCase())
-    .join("");
-}
-
-export function changeYear(): void {
-  // state managed by react, just sync global
-  worldContext.options.year = useOptionsState.getState().year;
-}
-
-export function changeEra(): void {
-  // state managed by react, just sync global
-  lock("era");
-  worldContext.options.era = useOptionsState.getState().era;
+  editMapOptions({ options: { era, eraShort: eraShortOf(era) } });
+  syncSimulationEraFromOptions();
 }
 
 function openTemplateSelectionDialog(): void {
@@ -988,7 +671,7 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
   document.addEventListener("react-generate-map-with-seed", (e: Event) => {
     const detail = (e as CustomEvent).detail;
     // Update legacy inputs in case other parts of the system read from them
-    useOptionsState.getState().setOptions({ seed: detail.seed });
+    generationRequestStore.getState().setRequests({ seed: detail.seed });
     generateMapWithSeed();
   });
 
@@ -1018,32 +701,45 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
 
   document.addEventListener("react-test-speaker", testSpeaker);
 
+  // The fields below show the map's value and write it (docs/plan/options-sections.md O3). Editing one
+  // locks it, and the request follows the lock (options-three-sections.md §6 2., K5c).
   document.addEventListener("react-regenerate-map-name", () => {
-    Names.getMapName(true);
+    const name = Names.getMapName();
+    if (name === undefined) return;
+    unlock("mapName");
+    editMapOptions({ options: { mapName: name } });
+  });
+
+  document.addEventListener("react-change-map-name", (e: Event) => {
+    const mapName = String((e as CustomEvent).detail.mapName);
+    editMapOptions({ options: { mapName } });
+    followLockedRequest("mapName", mapName, true);
   });
 
   document.addEventListener("react-change-year", (e: Event) => {
-    worldContext.options.year = (e as CustomEvent).detail.year;
+    const year = (e as CustomEvent).detail.year;
+    editMapOptions({ options: { year } });
+    followLockedRequest("year", year, true);
     syncSimulationClockFromOptions();
   });
 
   document.addEventListener("react-change-era", (e: Event) => {
-    lock("era");
-    worldContext.options.era = (e as CustomEvent).detail.era;
-    worldContext.options.eraShort = (worldContext.options.era ?? "")
-      .split(" ")
-      .map((w: string) => w[0]?.toUpperCase() ?? "")
-      .join("");
+    const era = String((e as CustomEvent).detail.era ?? "");
+    editMapOptions({ options: { era, eraShort: eraShortOf(era) } });
+    followLockedRequest("era", era, true);
     syncSimulationClockFromOptions();
   });
 
   document.addEventListener("react-change-historical-period", (e: Event) => {
-    lock("historicalPeriod");
-    worldContext.options.historicalPeriod = (e as CustomEvent).detail.period as HistoricalPeriod;
+    const period = (e as CustomEvent).detail.period as HistoricalPeriod;
+    editMapOptions({ options: { historicalPeriod: period } });
+    followLockedRequest("historicalPeriod", period, true);
   });
 
   document.addEventListener("react-change-state-labels-mode", (e: Event) => {
-    worldContext.options.stateLabelsMode = (e as CustomEvent).detail.mode as "auto" | "short" | "full";
+    const mode = (e as CustomEvent).detail.mode as "auto" | "short" | "full";
+    editMapOptions({ options: { stateLabelsMode: mode } });
+    followLockedRequest("stateLabelsMode", mode, true);
   });
 
   document.addEventListener("react-change-cultures-set", () => {
@@ -1057,9 +753,9 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
       darkFantasy: 36,
       random: 100
     };
-    const { culturesSet, cultures } = useOptionsState.getState();
+    const { culturesSet, cultures } = generationRequestStore.getState();
     const max = culturesSetMaxMap[culturesSet] ?? 100;
-    if (cultures > max) useOptionsState.getState().setOption("cultures", max);
+    if (cultures > max) generationRequestStore.getState().setRequest("cultures", max);
     // Apply frontier oikoumene + fantasy threat mood for High/Dark Fantasy.
     changeCultureSet();
   });
@@ -1088,13 +784,13 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
 
   document.addEventListener("react-change-shape-rendering", (e: Event) => {
     const { value } = (e as CustomEvent<{ value: string }>).detail;
-    useOptionsState.getState().setOption("shapeRendering", value as OptionsState["shapeRendering"]);
+    appPreferencesStore.getState().setPreference("shapeRendering", value as AppPreferences["shapeRendering"]);
     setRendering(value);
   });
 
   document.addEventListener("react-change-population-rendering-mode", () => {
     if (layerIsOn("togglePopulation")) {
-      import("../renderers").then(({ PopulationRenderer }) => {
+      import("@/renderers").then(({ PopulationRenderer }) => {
         PopulationRenderer.render(worldContext, viewContext, appServices);
       });
       // WebGL hybrid always uses the cell-heatmap projection; rebuild when style mode changes.
@@ -1104,7 +800,7 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
 
   document.addEventListener("react-change-population-color-scale", () => {
     if (!layerIsOn("togglePopulation")) return;
-    import("../renderers").then(({ PopulationRenderer }) => {
+    import("@/renderers").then(({ PopulationRenderer }) => {
       PopulationRenderer.render(worldContext, viewContext, appServices);
     });
     import("./layers").then(({ scheduleWebglUpdate }) => scheduleWebglUpdate());
@@ -1113,14 +809,14 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
   document.addEventListener("react-change-heightmap-rendering-mode", () => {
     // This choice applies only to the legacy SVG renderer. Hybrid mode keeps its deck.gl terrain path.
     if (viewContext.renderMode !== "svg" || !layerIsOn("toggleHeight")) return;
-    import("../renderers").then(({ HeightmapRenderer }) => {
+    import("@/renderers").then(({ HeightmapRenderer }) => {
       HeightmapRenderer.render(worldContext, viewContext, appServices);
     });
   });
 
   document.addEventListener("react-change-danger-rendering-mode", () => {
     if (layerIsOn("toggleDanger")) {
-      import("../renderers").then(({ DangerRenderer }) => {
+      import("@/renderers").then(({ DangerRenderer }) => {
         DangerRenderer.render(worldContext, viewContext, appServices);
       });
       // Hybrid mode hides #danger SVG; refresh the deck.gl cell layer too.
@@ -1133,10 +829,10 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
   // water river navigation) update without a full regenerate.
   document.addEventListener("react-change-enclosure-calculation", () => {
     if (!worldContext.pack?.cells?.i?.length) return;
-    void import("../generators/features").then(({ Features }) => {
+    void import("@/generators/features").then(({ Features }) => {
       Features.recalculateEnclosure();
       if (layerIsOn("toggleEnclosure")) {
-        void import("../renderers").then(({ EnclosureRenderer }) => {
+        void import("@/renderers").then(({ EnclosureRenderer }) => {
           EnclosureRenderer.render(worldContext, viewContext, appServices);
         });
       }
@@ -1155,7 +851,7 @@ export function initOptions(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: 
 
   document.addEventListener("react-change-combat-deaths-rendering-mode", () => {
     if (layerIsOn("toggleCombatDeaths")) {
-      import("../renderers").then(({ CombatDeathsRenderer }) => {
+      import("@/renderers").then(({ CombatDeathsRenderer }) => {
         CombatDeathsRenderer.render(worldContext, viewContext, appServices);
       });
     }

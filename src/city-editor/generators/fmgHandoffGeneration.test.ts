@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import ablos from "../data/fixtures/ablos-road-gap-20261012.json";
-import inputs from "../data/fixtures/vilealand-fmg-handoff-20261004.json";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import ablos from "@/city-editor/data/fixtures/ablos-road-gap-20261012.json";
+import inputs from "@/city-editor/data/fixtures/vilealand-fmg-handoff-20261004.json";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { featureGroupVertices } from "./features";
 import { validateFortifications } from "./fortifications";
 import { generateCityOnDocument } from "./generation/generateCity";

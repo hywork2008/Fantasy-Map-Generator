@@ -3,9 +3,6 @@
  * Design: docs/plan/chemistry-medicine-knowledge-accumulation.md §5.2, §6–8
  */
 
-import { getTechnologyProgressEntries, getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getAcidPlants,
@@ -15,7 +12,10 @@ import {
   setAcidPlants,
   setChemistryTrials,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyProgressEntries, getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import type { ChemistryTrial } from "./chemistryTypes";
 import {
   ACID_PLANT_BUDGET,

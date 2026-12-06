@@ -1,10 +1,10 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
 // Need to import actions from heightmapEditor
-import { HeightmapEditorActions } from "../../controllers/heightmapEditor";
-import { useDialogState } from "../../store/dialogState";
-import { setHeightmapEditorState, useHeightmapEditorState } from "../../store/heightmapEditorState";
-import { SliderInput } from "../components/SliderInput";
+import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
+import { useDialogState } from "@/store/dialogState";
+import { setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { SliderInput } from "@/ui/components/SliderInput";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

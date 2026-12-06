@@ -3,8 +3,8 @@
 // generated gc:bridge-* and for any road, including one drawn by hand, that
 // passes through a river vertex.
 
-import { bridgeSkewDegrees, resolveBridgeSkewLimit, withinBridgeSkewLimit } from "../../utils/bridgeSkewPolicy";
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import { bridgeSkewDegrees, resolveBridgeSkewLimit, withinBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { featureGroupVertices } from "./features";
 import { nearestOnPolyline, segmentSegmentHit } from "./geom";
 

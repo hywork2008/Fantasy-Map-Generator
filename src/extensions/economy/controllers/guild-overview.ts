@@ -1,8 +1,8 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getGuildChapters, getGuildKnowledgeStocks, getWorldContext } from "../economyContext";
-import { collectGuildPractitioners, getGuildBonus } from "../generators/guildKnowledge";
-import { type GuildOverviewRow, setGuildOverviewState } from "../store/guildOverviewState";
+import { getGuildChapters, getGuildKnowledgeStocks, getWorldContext } from "@/extensions/economy/economyContext";
+import { collectGuildPractitioners, getGuildBonus } from "@/extensions/economy/generators/guildKnowledge";
+import { type GuildOverviewRow, setGuildOverviewState } from "@/extensions/economy/store/guildOverviewState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 /**
  * Debug/transparency view over every Burg-scoped craft guild's technique stock and private

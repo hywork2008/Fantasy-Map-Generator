@@ -1,12 +1,15 @@
-import { openDialog } from "../../hostUi";
-import { getGreatLibraryProjects, getWorldContext } from "../economyContext";
-import { isGreatLibraryProjectOccupied, resolveGreatLibraryEligibility } from "../generators/greatLibrary";
-import { GREAT_LIBRARY_BUILD_POINTS } from "../generators/greatLibraryTypes";
+import { getGreatLibraryProjects, getWorldContext } from "@/extensions/economy/economyContext";
+import {
+  isGreatLibraryProjectOccupied,
+  resolveGreatLibraryEligibility
+} from "@/extensions/economy/generators/greatLibrary";
+import { GREAT_LIBRARY_BUILD_POINTS } from "@/extensions/economy/generators/greatLibraryTypes";
 import {
   type GreatLibraryOverviewEligibilityRow,
   type GreatLibraryOverviewProjectRow,
   setGreatLibraryOverviewState
-} from "../store/greatLibraryOverviewState";
+} from "@/extensions/economy/store/greatLibraryOverviewState";
+import { openDialog } from "@/extensions/hostUi";
 
 /** Read-only status board for map makers/players (docs/plan/great-library.md PR6). */
 export function open(): void {

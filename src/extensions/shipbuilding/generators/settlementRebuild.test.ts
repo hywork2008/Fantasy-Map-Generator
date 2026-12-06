@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
-import type { SettlementIdMap } from "../../../simulation/settlementRebuild";
-import { getShipbuildingRuntimeState } from "../shipbuildingContext";
+import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
+import type { SettlementIdMap } from "@/simulation/settlementRebuild";
 import { berthHullsAfterEconomyReset, repointShipbuilding } from "./settlementRebuild";
 import { clearShipyardQueues } from "./shipyardQueue";
 import type { ShipHull } from "./shipyardQueueTypes";

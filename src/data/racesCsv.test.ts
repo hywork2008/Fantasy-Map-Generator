@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import characters from "@/extensions/characters/data/races.generated.json";
+import type { CharacterRaceParameters } from "@/extensions/characters/data/raceTypes";
+import economy from "@/extensions/economy/data/races.generated.json";
 import source from "../../docs/plan/data/races.csv?raw";
 import { joinRaceCatalog } from "../../scripts/races/catalogArtifacts";
 import { exportRacesCsv, parseRacesCsv, RACE_CSV_HEADERS } from "../../scripts/races/racesCsv";
-import characters from "../extensions/characters/data/races.generated.json";
-import type { CharacterRaceParameters } from "../extensions/characters/data/raceTypes";
-import economy from "../extensions/economy/data/races.generated.json";
 import { applyCatalogRaceDefaults, createDefaultRaces, RACE_DEFINITIONS } from "./races";
 
 const fullCatalog = joinRaceCatalog([...RACE_DEFINITIONS], characters as CharacterRaceParameters[], economy);

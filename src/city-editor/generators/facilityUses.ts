@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { polygonArea } from "./geom";
 
 /** Placement districts from the facility-packing design. Demand is not redefined. */

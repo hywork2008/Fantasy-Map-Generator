@@ -1,14 +1,14 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { CityDocument } from "../../../types/document";
-import { orientTempleHybrid } from "../../civicPlacement";
-import { plazaFootprintMeters, templeFootprintMeters } from "../../housing";
-import { faceNeighbors } from "../../mesh";
-import { townExtentMeters } from "../../settlementExtent";
-import { GEN_PREFIX } from "../constants";
-import type { Plan } from "../contracts";
+import { orientTempleHybrid } from "@/city-editor/generators/civicPlacement";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { plazaFootprintMeters, templeFootprintMeters } from "@/city-editor/generators/housing";
+import { faceNeighbors } from "@/city-editor/generators/mesh";
+import { townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 export function applyLandmarks(
   next: CityDocument,
-  mesh: import("../../../types/document").Mesh,
+  mesh: import("@/city-editor/types/document").Mesh,
   faceIdOf: string[],
   plan: Pick<Plan, "precincts" | "templeHarbor">
 ): void {

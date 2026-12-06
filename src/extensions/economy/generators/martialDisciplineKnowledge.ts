@@ -1,4 +1,3 @@
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getMartialDisciplineStocks,
@@ -6,7 +5,8 @@ import {
   isEconomyContextReady,
   setMartialDisciplineStocks,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import type { MartialDisciplineDomain, MartialDisciplineStock } from "./martialDisciplineTypes";
 
 /**

@@ -1,4 +1,4 @@
-import type { CityDocument, EdgeFeatureGroup, Id, Point } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, Id, Point } from "@/city-editor/types/document";
 import { clipPolylineOutsideRivers, type RiverRibbon, riverRibbons } from "./bridgeDeck";
 import { featureGroupVertices } from "./features";
 import { vertexHasCrossing } from "./passages";

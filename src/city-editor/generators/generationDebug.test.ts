@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
 import { createGridDocument } from "./document";
 import { generateCityAttempt, generateCityOnDocument } from "./generation/generateCity";
 import { generateStageOnDocument } from "./generation/previews";

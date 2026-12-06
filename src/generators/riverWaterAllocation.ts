@@ -1,4 +1,4 @@
-import type { PackedGraph, PackedGraphCells } from "../types/PackedGraph";
+import type { PackedGraph, PackedGraphCells } from "@/types/PackedGraph";
 
 export type AnnualWater = number;
 

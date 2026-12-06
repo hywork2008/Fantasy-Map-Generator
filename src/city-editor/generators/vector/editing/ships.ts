@@ -1,13 +1,13 @@
-import { SHIP_DIMENSIONS } from "../../../data/ships";
-import type { Point } from "../../../types/primitives";
-import type { ShipDisplayState, ShipType } from "../../../types/ships";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorHarborShip } from "../../../types/vector/harbor";
-import { nearestOnPolyline } from "../../geom";
-import { BRUSH_SHIP_STATE } from "../../shipDisplayState";
-import { containsRegion, regionsOverlap } from "../geometry/regions";
-import { validateVectorHarbor, vectorShipFootprint } from "../harbor";
-import { vectorOccupiedSites } from "../occupancy";
+import { SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { BRUSH_SHIP_STATE } from "@/city-editor/generators/shipDisplayState";
+import { containsRegion, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { validateVectorHarbor, vectorShipFootprint } from "@/city-editor/generators/vector/harbor";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { ShipDisplayState, ShipType } from "@/city-editor/types/ships";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorHarborShip } from "@/city-editor/types/vector/harbor";
 import { commitVectorBeside } from "./objects";
 
 /** Ids of the ships placed by hand (P9k-2), as the mesh editor's ship tool places them. */

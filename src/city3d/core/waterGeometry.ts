@@ -1,7 +1,7 @@
 // Flat water tops and bank skirts for the CE 3D view.
 // Plan positions go through planVertex. No three.js import, and no town generator import.
 
-import type { Point } from "../../city-editor/types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import type { TriangleSoup } from "./massingGeometry";
 import { planVertex } from "./planFrame";
 

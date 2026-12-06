@@ -1,5 +1,7 @@
 import type React from "react";
 import tinymce from "tinymce";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { writeStoredOption } from "@/state/optionLocks";
 import "tinymce/themes/silver";
 import "tinymce/plugins/autolink";
 import "tinymce/plugins/lists";
@@ -13,20 +15,21 @@ import "tinymce/plugins/image";
 import "tinymce/plugins/wordcount";
 import "tinymce/icons/default/icons";
 import "tinymce/models/dom/model";
-import { worldContext } from "../context/worldContext";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { getNotesEditorState, setNotesEditorState } from "../store/notesEditorState";
-import type { WorldNote } from "../types/WorldState";
-import { closeDialog, openDialog } from "../ui/dialogs/dialogService";
-import { EditorBus } from "../utils/editorBus";
-import { confirmationDialog, downloadFile, getFileName, uploadFile } from "../utils/editorHelpers";
-import { getElementById } from "../utils/nodeUtils";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName, uploadFile } from "@/io/fileTransfer";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { getNotesEditorState, setNotesEditorState } from "@/store/notesEditorState";
+import type { WorldNote } from "@/types/WorldState";
+import { closeDialog, openDialog } from "@/ui/dialogs/dialogService";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById } from "@/utils/nodeUtils";
 import { generateWithAi } from "./ai-generator";
 
 export function editNotes(id?: string, name?: string): void {
   const availableNotes = worldContext.notes.map(({ id: noteId }) => ({ id: noteId }));
-  const isPinned = worldContext.options.pinNotes;
+  const isPinned = appPreferencesStore.getState().pinNotes;
 
   if (worldContext.notes.length || id) {
     if (!id) id = worldContext.notes[0].id;
@@ -218,8 +221,10 @@ function triggerNotesRemove(): void {
 }
 
 function toggleNotesPin(): void {
-  const isPinned = !worldContext.options.pinNotes;
-  worldContext.options.pinNotes = isPinned;
+  // A preference of this browser since docs/plan/options-three-sections.md K5c, kept across reloads.
+  const isPinned = !appPreferencesStore.getState().pinNotes;
+  appPreferencesStore.getState().setPreference("pinNotes", isPinned);
+  writeStoredOption("pinNotes", String(isPinned));
   setNotesEditorState({ isPinned });
 }
 

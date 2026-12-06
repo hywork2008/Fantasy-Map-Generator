@@ -3,9 +3,6 @@
  * Design: docs/plan/chemistry-medicine-knowledge-accumulation.md §8.1
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getHospitalInstallations,
@@ -14,7 +11,10 @@ import {
   setHospitalInstallations,
   setMedicalCareReliefByBurg,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import type { HospitalInstallation, MedicalCareReliefRow } from "./chemistryTypes";
 import {
   clamp01,

@@ -1,4 +1,4 @@
-import { rasterizeSvgToPngDataUrl } from "../svgRasterize";
+import { rasterizeSvgToPngDataUrl } from "@/renderers/svgRasterize";
 
 // Bridges the static SVG <symbol> definitions referenced by burg group `data-icon` attributes
 // (src/index.html, e.g. "#icon-circle", "#icon-watabou-capital") into deck.gl IconLayer icons.

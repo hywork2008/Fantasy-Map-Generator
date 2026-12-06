@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 
 /** Pure label/handle sizing and placement; no DOM. */
 const REFERENCE_LABEL_EXTENT_METERS = 1200;

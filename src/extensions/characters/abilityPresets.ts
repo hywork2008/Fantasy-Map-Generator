@@ -1,4 +1,4 @@
-import { rand } from "../hostUtils";
+import { rand } from "@/extensions/hostUtils";
 import type { AbilityPreset } from "./characterTypes";
 
 /** D&D 5e ability modifier for an ability score (e.g. 16 → +3, 9 → -1). */

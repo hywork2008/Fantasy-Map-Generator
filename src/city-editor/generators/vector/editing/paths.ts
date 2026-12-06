@@ -1,17 +1,25 @@
-import type { Point } from "../../../types/primitives";
+import {
+  evaluateAnchor,
+  pathIsClosed,
+  VECTOR_CONNECTION_EPSILON
+} from "@/city-editor/generators/vector/geometry/curves";
+import { simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import { refitVectorLandUse } from "@/city-editor/generators/vector/landUse";
+import { overlapsOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import {
+  assertVectorDocument,
+  validateVectorDocument,
+  validateVectorPath
+} from "@/city-editor/generators/vector/validation/document";
+import type { Point } from "@/city-editor/types/primitives";
 import type {
   VectorCityDocument,
   VectorHandleMode,
   VectorPath,
   VectorPathSource,
   VectorSegment
-} from "../../../types/vector/document";
-import { evaluateAnchor, pathIsClosed, VECTOR_CONNECTION_EPSILON } from "../geometry/curves";
-import { simplifyFreehand } from "../geometry/sampling";
-import { pathSurface, surfacesOverlap } from "../geometry/surfaces";
-import { refitVectorLandUse } from "../landUse";
-import { overlapsOccupiedSites } from "../occupancy";
-import { assertVectorDocument, validateVectorDocument, validateVectorPath } from "../validation/document";
+} from "@/city-editor/types/vector/document";
 import { mapDocumentAnchors, pathAnchors } from "./anchors";
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);

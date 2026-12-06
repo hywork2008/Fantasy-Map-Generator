@@ -1,5 +1,5 @@
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { defenseWater } from "../defense";
+import { defenseWater } from "@/city-editor/generators/vector/defense";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type PathSurface, pathSurface } from "./surfaces";
 export function vectorWaterSurfaces(document: VectorCityDocument): Map<string, PathSurface> {
   const result = new Map(

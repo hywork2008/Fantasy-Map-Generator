@@ -1,25 +1,25 @@
-import type { WorldContext } from "../context/worldContext";
-import { getEarthCoordinatesAtMapPoint } from "../data/earthConfig";
-import { optionsStore } from "../state/optionsStore";
+import type { WorldContext } from "@/context/worldContext";
+import { getEarthCoordinatesAtMapPoint } from "@/data/earthConfig";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
 import {
   getGlobalClimateAnomaly,
   getMonthlyCellAnomalyC,
   normalizeClimateVariability
-} from "../utils/climateVariability";
+} from "@/utils/climateVariability";
 import {
   CLIMATE_MODEL_VERSION,
   getMonthlyMeanTemperaturesC,
   getTemperatureCurveParameters,
   type TemperatureCurve
-} from "../utils/earthlikeClimate";
-import { normalizeHeightExponent } from "../utils/height";
+} from "@/utils/earthlikeClimate";
+import { normalizeHeightExponent } from "@/utils/height";
 import {
   distributeSeasonalPrecipitation,
   PRECIPITATION_MODEL_VERSION,
   type PrecipitationSeasonalitySource
-} from "../utils/precipitationSeasonality";
-import { getAnnualPrecipitationProxy, precipitationProxyToMillimeters } from "../utils/precipitationUnits";
-import { getDaysInMonth } from "../utils/seasonUtils";
+} from "@/utils/precipitationSeasonality";
+import { getAnnualPrecipitationProxy, precipitationProxyToMillimeters } from "@/utils/precipitationUnits";
+import { getDaysInMonth } from "@/utils/seasonUtils";
 import { type CellPrecipitationClimate, ensureCellPrecipitationClimate } from "./cellPrecipitationClimate";
 import { frozenClimateEpoch } from "./climateInputScope";
 import { computeOceanCurrentAmplitudeOffset, oceanCurrentClimateKey } from "./oceanCurrentClimateCorrection";
@@ -27,6 +27,7 @@ import { computeWorldTerrainAspect } from "./terrainAspect";
 
 export type { ContinentalitySource } from "./cellClimateGeography";
 
+import { mapSetting } from "@/simulation/mapOptions";
 import {
   type ContinentalitySource,
   ensureClimateGeography,
@@ -65,8 +66,13 @@ interface ClimateCache {
   year: number;
   precipitation: CellPrecipitationClimate;
 }
-const cache = new WeakMap<WorldContext, ClimateCache>();
-const validated = new WeakMap<WorldContext, { climate: ClimateCache; epoch: number }>();
+let cache = new WeakMap<WorldContext, ClimateCache>();
+let validated = new WeakMap<WorldContext, { climate: ClimateCache; epoch: number }>();
+// Keyed on the world object, which a replace keeps: drop the previous world's climate (world-teardown.md D4).
+registerWorldTeardown("cellClimateNormals", () => {
+  cache = new WeakMap();
+  validated = new WeakMap();
+});
 let nextRevision = 0;
 
 function fallbackLatitude(world: WorldContext, cell: number): number {
@@ -101,7 +107,7 @@ function validateCellClimateNormals(
 ): ClimateCache {
   const precipitationClimate = ensureCellPrecipitationClimate(world);
   const geoKey = geographyKey(world);
-  const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+  const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const variability = normalizeClimateVariability(world.options.climateVariability);
   const globalAnomaly = getGlobalClimateAnomaly(variability, world.seed ?? "", year);
   const key = `${CLIMATE_MODEL_VERSION}:${precipitationClimate.key}:${geoKey}:${hash(world.grid.cells.temp)}:${hash(world.grid.cells.prec)}:${world.grid.cells.precHalf ? hash(world.grid.cells.precHalf) : 0}:${world.options.axialTilt}:${world.distanceScale}:${exponent}:${globalAnomaly.episodeC}:${globalAnomaly.volcanicC}:${oceanCurrentClimateKey(world.options, currentsKey(world))}:${year}`;

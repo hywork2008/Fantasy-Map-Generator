@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { ArchitectureKit } from "../architectureKit";
+import type { ArchitectureKit } from "@/buildings/landmarks/architectureKit";
 
 const SEGMENTS = 32;
 

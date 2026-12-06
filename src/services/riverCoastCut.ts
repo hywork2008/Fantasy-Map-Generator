@@ -8,10 +8,10 @@
  * where its (Catmull-Rom, α 0.1) centreline last leaves the drawn land before the sea; past
  * that point the water is the sea. Maps without the option keep their geometry unchanged.
  */
-import type { WorldContext } from "../context/worldContext";
-import type { River } from "../types/models";
-import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "../utils/coastlineFractal";
-import { physicalRiverWidth, riverDisplayOffset } from "../utils/riverShape";
+import type { WorldContext } from "@/context/worldContext";
+import type { River } from "@/types/models";
+import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "@/utils/coastlineFractal";
+import { physicalRiverWidth, riverDisplayOffset } from "@/utils/riverShape";
 import { catmullRomRiverCubics, evaluateRiverCubic, type RiverCubic } from "./riverCurveGeometry";
 
 type World = Readonly<WorldContext>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultRaces, HUMAN_RACE_ID } from "../../data/races";
+import { createDefaultRaces, HUMAN_RACE_ID } from "@/data/races";
 import type { Character } from "./characterTypes";
 import {
   fallbackRaceIdWhenLichDisallowed,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { setSolidarity } from "../../characters/backstoryProfile";
-import type { Character } from "../../characters/characterTypes";
+import { setSolidarity } from "@/extensions/characters/backstoryProfile";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   assessApprenticeDeparture,
   getApprenticeRecruitmentChance,

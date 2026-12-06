@@ -1,5 +1,11 @@
-import { createCellClimateNormalsReader } from "../../hostCore";
-import { getEconomicMonth, getGoods, getMarkets, getSimulationYear, getWorldContext } from "../economyContext";
+import {
+  getEconomicMonth,
+  getGoods,
+  getMarkets,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { createCellClimateNormalsReader } from "@/extensions/hostCore";
 import { getBasicWorkersByBurg, getChildLabourEquivalent, getCraftWorkforce } from "./craftWorkforce";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";

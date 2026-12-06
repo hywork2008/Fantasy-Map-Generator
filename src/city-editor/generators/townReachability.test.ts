@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { onReachableLand, pointOnReachableLand, reachableLand } from "./townReachability";
 
 const rect = (x0: number, y0: number, x1: number, y1: number): [number, number][][] => [

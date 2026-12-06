@@ -1,7 +1,7 @@
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { getRaceById } from "../data/races";
-import type { Culture, Race, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { getRaceById } from "@/data/races";
+import type { Culture, Race, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 type WaterSitingCells = Pick<PackedGraph["cells"], "c" | "f" | "h" | "i" | "r" | "s" | "state">;
 

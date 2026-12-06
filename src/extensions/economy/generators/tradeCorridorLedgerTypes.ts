@@ -1,4 +1,4 @@
-import type { SiteTradePartner } from "../../../services/burgSiteEconomy";
+import type { SiteTradePartner } from "@/services/burgSiteEconomy";
 
 export interface TradeCorridor {
   /** Smaller burg id first. The pair is undirected. */

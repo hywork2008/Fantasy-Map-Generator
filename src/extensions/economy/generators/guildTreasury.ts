@@ -1,7 +1,4 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getSimulationCharacters } from "../../characters/charactersContext";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import { getSimulationCharacters } from "@/extensions/characters/charactersContext";
 import {
   ANNUAL_GATE,
   getGoods,
@@ -9,7 +6,10 @@ import {
   getWorldContext,
   setGuildKnowledgeStocks,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postCharacterCash, postGuildCash, postMarketCash, postStateCash, setBurgCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { backPayCycles, GUILD_MASTER_STIPEND } from "./characterStipends";

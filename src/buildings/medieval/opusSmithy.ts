@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { TradeKit, type TradeQuality } from "./opusTradeKit";
 import { OPUS_SMITHY } from "./opusTradeProfiles";
 

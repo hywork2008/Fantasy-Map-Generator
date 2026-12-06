@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces } from "../../data/races";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI } from "../hostTypes";
+import { createDefaultRaces } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { clearCharactersContext, initCharactersContext } from "./charactersContext";
 import {
   HUMAN_DEFAULT_ADULT_MAX,

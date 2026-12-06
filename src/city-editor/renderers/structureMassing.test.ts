@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { concatPositions, meshIsClosed } from "../../city3d/core/massingGeometry";
-import { structureSurfaces } from "../../city3d/core/structureGeometry";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
+import { concatPositions, meshIsClosed } from "@/city3d/core/massingGeometry";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
 import { collectCityStructures, cutWallOpenings, landmarkLotStructures } from "./structureMassing";
 import { renderWallStructure } from "./wallSvg";
 

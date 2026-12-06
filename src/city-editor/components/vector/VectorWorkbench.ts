@@ -1,7 +1,6 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { convertVectorPreset } from "../../generators/vector/editing/convertPreset";
-import { prepareVectorEdit } from "../../generators/vector/editing/dependencies";
-import { replaceVectorPathCandidate } from "../../generators/vector/editing/pathCandidate";
+import { convertVectorPreset } from "@/city-editor/generators/vector/editing/convertPreset";
+import { prepareVectorEdit } from "@/city-editor/generators/vector/editing/dependencies";
+import { replaceVectorPathCandidate } from "@/city-editor/generators/vector/editing/pathCandidate";
 import {
   curveSource,
   freshPathId,
@@ -13,20 +12,26 @@ import {
   reverseVectorPath,
   setCurveClosed,
   setVectorPathPolicy
-} from "../../generators/vector/editing/paths";
-import { splitVectorPath } from "../../generators/vector/editing/splitPath";
-import { fabricHouseInCell, fabricHouseInfo } from "../../generators/vector/fabric/houses";
-import { nearestFabricLine } from "../../generators/vector/fabric/lines";
-import { pathSegmentIds } from "../../generators/vector/geometry/curves";
-import { vectorPathMeasurement } from "../../generators/vector/geometry/measurement";
-import { presetArea, presetDimensionsForArea } from "../../generators/vector/geometry/presets";
-import { clearVectorGeometryCache } from "../../generators/vector/geometry/surfaces";
-import { element, line } from "../../renderers/svgPrimitives";
-import { renderVectorDocument, updateVectorSelection, vectorPathSvg } from "../../renderers/vector/documentSvg";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { landUseShown } from "../../services/landUseViewPreferences";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument, VectorHandleMode, VectorPath, VectorPreset } from "../../types/vector/document";
+} from "@/city-editor/generators/vector/editing/paths";
+import { splitVectorPath } from "@/city-editor/generators/vector/editing/splitPath";
+import { fabricHouseInCell, fabricHouseInfo } from "@/city-editor/generators/vector/fabric/houses";
+import { nearestFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
+import { vectorPathMeasurement } from "@/city-editor/generators/vector/geometry/measurement";
+import { presetArea, presetDimensionsForArea } from "@/city-editor/generators/vector/geometry/presets";
+import { clearVectorGeometryCache } from "@/city-editor/generators/vector/geometry/surfaces";
+import { element, line } from "@/city-editor/renderers/svgPrimitives";
+import { renderVectorDocument, updateVectorSelection, vectorPathSvg } from "@/city-editor/renderers/vector/documentSvg";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
+import type { Point } from "@/city-editor/types/primitives";
+import type {
+  VectorCityDocument,
+  VectorHandleMode,
+  VectorPath,
+  VectorPreset
+} from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { createVectorNetworkPanel } from "./VectorNetworkPanel";
 
 const text = (key: string) => editorText(`cityEditor.vector.edit.${key}` as EditorMessageKey);

@@ -4,7 +4,7 @@ import {
   getWorldContext,
   setMarkets,
   setStrategicLaborMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { reanchorBurgWorks } from "./burgWorksMarkets";
 import { ExportStaging } from "./exportStaging";
 import { moveFarmHoldings } from "./householdWealth";

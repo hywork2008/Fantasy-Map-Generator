@@ -49,9 +49,7 @@ const FORBIDDEN_MODULES: ReadonlyArray<{ readonly reason: string; readonly test:
         "src/services/tooltipService.ts",
         "src/services/viewLayerService.ts",
         "src/services/mapViewport.ts",
-        "src/services/mapInteraction.ts",
-        "src/utils/domUtils.ts",
-        "src/utils/editorHelpers.ts"
+        "src/services/mapInteraction.ts"
       ].includes(file)
   }
 ];
@@ -92,8 +90,14 @@ function listSourceFiles(directory: string): string[] {
   });
 }
 
+/**
+ * Map generation runs without DOM too (docs/plan/dom-free-generation.md): the declared steps are held to
+ * the same boundary as the time simulation.
+ */
+const GENERATION_ENTRIES = ["src/generators/generationPrepare.ts", "src/generators/generationSteps.ts"];
+
 function coreEntries(): string[] {
-  const entries = ["src/simulation/core.ts"];
+  const entries = ["src/simulation/core.ts", ...GENERATION_ENTRIES];
   const extensionFiles = listSourceFiles("src/extensions");
   for (const [id, provisional] of Object.entries(EXTENSION_ENTRIES)) {
     const simulationEntry = `src/extensions/${id}/simulation.ts`;

@@ -1,8 +1,8 @@
-import type { BuildingMassing } from "../types/contracts/buildingMassing";
-import type { Id, Point } from "../types/primitives";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { Id, Point } from "@/city-editor/types/primitives";
 
 export interface BuildingLot {
-  residentialCluster?: import("../types/contracts/population").ResidentialCluster;
+  residentialCluster?: import("@/city-editor/types/contracts/population").ResidentialCluster;
   faceId: Id;
   polygon: Point[];
   landmark: boolean;
@@ -22,5 +22,5 @@ export interface BuildingLot {
   /** Present on derived lots after `assignBuildingMassing`. Not saved on the document. */
   massing?: BuildingMassing;
   /** Derived surface colors; never serialized with the document. */
-  appearance?: import("../../buildings/appearance/types").BuildingAppearance;
+  appearance?: import("@/buildings/appearance/types").BuildingAppearance;
 }

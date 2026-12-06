@@ -1,23 +1,28 @@
-import { editorText } from "../../../i18n/editorMessages";
-import type { CityDocument, Id } from "../../types/document";
-import type { GenerationSettings, GenerationStepResult, StageCheckpoint, UrbanPatchStep } from "../../types/generation";
-import type { WardAssignment } from "../../types/geometry";
-import { tagExternalGateRoads } from "../approachBeyond";
-import { planBastionedCity } from "../bastionedTown/plan";
-import { syncDocumentCemeteries } from "../cemeteryLayout";
-import { hasForestState, validForestSettings, validLandCoverOverride } from "../forestSettings";
-import { captureGenerationDebugPreview, type GenerationDebugObserver } from "../generationDebug";
-import { type GenerationObserver, reportGenerationFailure } from "../generationDiagnostics";
-import { generationSettingIssues } from "../generationSettingIssues";
-import { pointInPolygon, polygonCentroid } from "../geom";
-import { spawnHarborShips } from "../harborShips";
-import { clone, facePoints } from "../mesh";
-import { withoutGeneratedFacilities } from "../populationFacilities";
-import { preparePopulationGeneration } from "../populationGeneration";
-import { cultivateRoadside } from "../roadsideFarms";
-import { generateRuralFieldStage } from "../ruralFieldStage";
-import { townExtentMeters } from "../settlementExtent";
-import { generateTerrainOnDocument } from "../terrainGeneration";
+import { tagExternalGateRoads } from "@/city-editor/generators/approachBeyond";
+import { planBastionedCity } from "@/city-editor/generators/bastionedTown/plan";
+import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
+import { hasForestState, validForestSettings, validLandCoverOverride } from "@/city-editor/generators/forestSettings";
+import { captureGenerationDebugPreview, type GenerationDebugObserver } from "@/city-editor/generators/generationDebug";
+import { type GenerationObserver, reportGenerationFailure } from "@/city-editor/generators/generationDiagnostics";
+import { generationSettingIssues } from "@/city-editor/generators/generationSettingIssues";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { spawnHarborShips } from "@/city-editor/generators/harborShips";
+import { clone, facePoints } from "@/city-editor/generators/mesh";
+import { withoutGeneratedFacilities } from "@/city-editor/generators/populationFacilities";
+import { preparePopulationGeneration } from "@/city-editor/generators/populationGeneration";
+import { cultivateRoadside } from "@/city-editor/generators/roadsideFarms";
+import { generateRuralFieldStage } from "@/city-editor/generators/ruralFieldStage";
+import { townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { generateTerrainOnDocument } from "@/city-editor/generators/terrainGeneration";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import type {
+  GenerationSettings,
+  GenerationStepResult,
+  StageCheckpoint,
+  UrbanPatchStep
+} from "@/city-editor/types/generation";
+import type { WardAssignment } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import { applyPlan } from "./assembly/applyPlan";
 import type { Plan } from "./contracts";
 import { planningDebugDocument } from "./debugPreview";

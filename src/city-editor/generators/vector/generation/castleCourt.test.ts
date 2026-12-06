@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
-import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
-import { CASTLE_STYLE_PROFILES } from "../../castlePatterns";
-import { pointInPolygon } from "../../geom";
+import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 import { fitVectorCastlePlan } from "./castleCourt";
 
 const square = (side: number): Point[] => [

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkCorridorArc, corridorPieceTangents, makeCorridorTurn } from "../services/approachCorridorGeometry";
-import { checkDryLandSegment } from "../services/dryLandCorridor";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import { buildPolylineRiverAxis, type RiverPoint } from "../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../services/riverPhysicalGeometry";
+import { checkCorridorArc, corridorPieceTangents, makeCorridorTurn } from "@/services/approachCorridorGeometry";
+import { checkDryLandSegment } from "@/services/dryLandCorridor";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import { buildPolylineRiverAxis, type RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
 import {
   type ApproachCorridorInput,
   type ApproachCorridorSettings,

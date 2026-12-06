@@ -1,14 +1,14 @@
-import { SHIP_CARGO_GEOMETRY } from "../../buildings/ships/cargoGeometry";
-import { isModelShipType, SHIP_DIMENSIONS } from "../data/ships";
-import type { CargoBerthAssignment, CargoQuay } from "../types/contracts/harborCargo";
-import type { CityElement, Point } from "../types/document";
+import { SHIP_CARGO_GEOMETRY } from "@/buildings/ships/cargoGeometry";
+import { isModelShipType, SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import type { CargoBerthAssignment, CargoQuay } from "@/city-editor/types/contracts/harborCargo";
+import type { CityElement, Point } from "@/city-editor/types/document";
 
-import type { ShipType } from "../types/ships";
+import type { ShipType } from "@/city-editor/types/ships";
 import { pointInPolygon } from "./geom";
 import { corridor, distance } from "./parcelGeometry";
 
-export { HARBOR_CRANE_PROFILES } from "../../buildings/medieval/harborCraneDimensions";
-export type { CargoBerthAssignment, CargoQuay } from "../types/contracts/harborCargo";
+export { HARBOR_CRANE_PROFILES } from "@/buildings/medieval/harborCraneDimensions";
+export type { CargoBerthAssignment, CargoQuay } from "@/city-editor/types/contracts/harborCargo";
 
 export function cargoShipGeometry(type: ShipType, length: number) {
   // Hand-placed Model Viewer ships take no cargo: they keep the galleon's handling profile, scaled.

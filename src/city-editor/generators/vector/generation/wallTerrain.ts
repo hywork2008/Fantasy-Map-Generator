@@ -1,7 +1,7 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { simplifyFreehand } from "../geometry/sampling";
-import { vectorGroundNow } from "../terrain";
+import { simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorGroundNow } from "@/city-editor/generators/vector/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * The town wall's line on natural relief (docs/plan/ce-meshless-natural-relief.md §6.5): the outline is moved in or

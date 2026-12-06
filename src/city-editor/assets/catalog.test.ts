@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createDocument } from "../generators/document";
-import { nearestOnPolyline, pointInPolygon } from "../generators/geom";
-import { placeLandmark, validateLandmarks } from "../generators/landmarks";
-import { meshFromCells } from "../generators/mesh";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Point } from "../types/document";
+import { createDocument } from "@/city-editor/generators/document";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { placeLandmark, validateLandmarks } from "@/city-editor/generators/landmarks";
+import { meshFromCells } from "@/city-editor/generators/mesh";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { historicLandmarkPrototypes } from "./catalog";
 
 describe("historic landmark prototypes", () => {

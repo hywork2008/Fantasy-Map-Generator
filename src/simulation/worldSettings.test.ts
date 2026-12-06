@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { CaravanMovement } from "../extensions/economy/generators/caravanMovement";
-import { TradeLogisticsSettings } from "../extensions/economy/generators/tradeLogisticsSettings";
-import { getMilitaryGradeEffectStrength } from "../generators/regimentMovement";
+import { simulationContext } from "@/context/simulationContext";
+import { CaravanMovement } from "@/extensions/economy/generators/caravanMovement";
+import { TradeLogisticsSettings } from "@/extensions/economy/generators/tradeLogisticsSettings";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { getMilitaryGradeEffectStrength } from "@/generators/regimentMovement";
 import { materializeWorldSettings, resetWorldSettingsFromHost, worldSettings } from "./worldSettings";
 
 afterEach(() => {
@@ -71,5 +72,39 @@ describe("world-scoped simulation settings", () => {
     delete simulationContext.worldSettings;
     materializeWorldSettings();
     expect(worldSettings.getItem("fmg-luxury-value-demand")).toBeNull();
+  });
+});
+
+describe("settings browser stores held before K3 (options-three-sections.md §6 3.)", () => {
+  it("takes the browser stores' old values once and fills them into a map saved without them", () => {
+    localStorage.setItem("fmg-economy-calibration", JSON.stringify({ state: { applyCalibration: false }, version: 0 }));
+    localStorage.setItem(
+      "fmg-ui-preferences",
+      JSON.stringify({ state: { nobilityCharacterGenerationBias: "youngFemaleHeavy" }, version: 0 })
+    );
+    simulationContext.worldSettings = { "fmg-money-supply": "on" };
+    materializeWorldSettings();
+    expect(simulationContext.worldSettings).toEqual({
+      "fmg-money-supply": "on",
+      "fmg-economy-apply-calibration": "off",
+      "fmg-nobility-character-bias": "youngFemaleHeavy"
+    });
+    expect(localStorage.getItem("fmg-economy-apply-calibration")).toBe("off");
+    expect(getEconomyCalibrationState().applyCalibration).toBe(false);
+  });
+
+  it("keeps a map's own value and writes the default when the browser has none", () => {
+    simulationContext.worldSettings = { "fmg-nobility-character-bias": "youngMaleHeavy" };
+    materializeWorldSettings();
+    expect(simulationContext.worldSettings).toEqual({
+      "fmg-nobility-character-bias": "youngMaleHeavy",
+      "fmg-economy-apply-calibration": "on"
+    });
+    expect(getEconomyCalibrationState().applyCalibration).toBe(true);
+    resetWorldSettingsFromHost();
+    expect(simulationContext.worldSettings).toMatchObject({
+      "fmg-economy-apply-calibration": "on",
+      "fmg-nobility-character-bias": "none"
+    });
   });
 });

@@ -1,11 +1,11 @@
 import * as d3 from "d3";
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { type DeathWindow, deathWindowDays, getCombatDeathsByCell } from "../generators/populationLossTracker";
-import { useOptionsState } from "../store/optionsState";
-import { usePopulationOverviewState } from "../store/populationOverviewState";
-import { getGappedFillPaths, getIsolines } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { type DeathWindow, deathWindowDays, getCombatDeathsByCell } from "@/generators/populationLossTracker";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { usePopulationOverviewState } from "@/store/populationOverviewState";
+import { getGappedFillPaths, getIsolines } from "@/utils";
 import { getScopedGraph, isCellInScope, scopedGetType } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 
@@ -34,7 +34,7 @@ export const CombatDeathsRenderer: IRenderer = {
 
     const window = activeDeathWindow();
     const byCell = getCombatDeathsByCell(window);
-    const renderingMode = useOptionsState.getState().combatDeathsRenderingMode;
+    const renderingMode = appPreferencesStore.getState().combatDeathsRenderingMode;
 
     combatDeaths.selectAll("*").remove();
     combatDeaths.attr("mask", renderingMode === "contour" ? "url(#land)" : null);

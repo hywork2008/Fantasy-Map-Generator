@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentSegmentHit, simplifyPolyline } from "./geom";
 import { facePoints } from "./mesh";
 

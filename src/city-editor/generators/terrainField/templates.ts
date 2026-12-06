@@ -1,6 +1,6 @@
-import type { Point } from "../../types/primitives";
-import type { TerrainFieldPart, TerrainTemplateId } from "../../types/terrain";
-import { makeRng } from "../prng";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainFieldPart, TerrainTemplateId } from "@/city-editor/types/terrain";
 
 function jitter(rng: ReturnType<typeof makeRng>, reach: number): number {
   return rng.range(-reach, reach);

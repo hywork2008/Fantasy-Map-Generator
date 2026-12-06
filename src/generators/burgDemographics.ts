@@ -1,5 +1,5 @@
-import type { BurgDemographics } from "../types/models";
-import { rn } from "../utils";
+import type { BurgDemographics } from "@/types/models";
+import { rn } from "@/utils";
 
 /**
  * Fractions of total population for age/sex buckets.

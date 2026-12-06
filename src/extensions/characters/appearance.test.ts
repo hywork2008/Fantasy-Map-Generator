@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces, HUMAN_RACE_ID, raceIdByKey } from "../../data/races";
-import { APPEARANCE_AXIS_IDS } from "../../types/models";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { createDefaultRaces, HUMAN_RACE_ID, raceIdByKey } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { APPEARANCE_AXIS_IDS } from "@/types/models";
 import {
   APPEARANCE_SCORE_CENTER,
   attractiveness,

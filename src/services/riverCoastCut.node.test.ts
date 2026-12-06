@@ -5,11 +5,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { Rivers } from "../generators/river-generator";
-import { createNodeSimulationHost } from "../simulation/adapters/node";
-import { optionsStore } from "../state/optionsStore";
-import type { Burg } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { Rivers } from "@/generators/river-generator";
+import { createNodeSimulationHost } from "@/simulation/adapters/node";
+import { testSettings } from "@/test-support/settings";
+import type { Burg } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { harbourDiagnostics } from "./harbourDiagnostics";
 import { regionalRiverGeometry } from "./regionalRiverGeometry";
 import { findRiverCoastCut, riverCenterline } from "./riverCoastCut";
@@ -25,7 +25,7 @@ it("ends ocean rivers at the drawn coast only on maps with riverMouthAtCoast", a
   await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
   const world = host.world;
   const { pack } = world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = testSettings().distanceUnit;
   const scale = mapUnitMeters(world.distanceScale, unit);
   const meander = (river: (typeof pack.rivers)[number]) =>
     Rivers.addMeandering(river.cells, river.points?.length === river.cells.length ? river.points : null);

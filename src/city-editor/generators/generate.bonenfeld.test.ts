@@ -1,12 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import { decodeAndValidateWorldArchive } from "../../runtime/worldArchive";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { shareFromDescriptor } from "../services/io/incomingCity";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { worldContext } from "@/context/worldContext";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { bridgeDecks, clipPolylineOutsideRivers, documentBridgeSkewLimit, riverRibbons } from "./bridgeDeck";
 import { createGridDocument } from "./document";
 import { featureGroupVertices } from "./features";
@@ -32,7 +32,7 @@ describe("Bonenfeld wide-river generation", () => {
 
       const validated = await decodeAndValidateWorldArchive({ blob, header });
       Object.assign(worldContext, validated.document.world);
-      const { bindSimulationBurgState } = await import("../../runtime/simulationBurgState");
+      const { bindSimulationBurgState } = await import("@/runtime/simulationBurgState");
       bindSimulationBurgState(worldContext, validated.document.simulation);
 
       const pack = worldContext.pack;

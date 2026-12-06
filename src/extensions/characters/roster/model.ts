@@ -1,5 +1,5 @@
 import Alea from "alea";
-import { MASTER_COMMIT, MASTER_PROFILE } from "../reference/model";
+import { MASTER_COMMIT, MASTER_PROFILE } from "@/extensions/characters/reference/model";
 import { validatePresetData } from "./presetValidation";
 import type {
   PersonSlot,

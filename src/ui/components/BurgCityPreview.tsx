@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { burgEditorActions } from "../../controllers/burg-editor";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import type { BurgData } from "../../store/burgEditorState";
+import { burgEditorActions } from "@/controllers/burg-editor";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import type { BurgData } from "@/store/burgEditorState";
 import { CityPreviewViewport } from "./CityPreviewViewport";
 
 export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
@@ -18,7 +18,7 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
   } | null>(null);
 
   const [progress, setProgress] = useState<
-    import("../../city-editor/services/vectorGenerationWorkerClient").VectorGenerationProgress | null
+    import("@/city-editor/services/vectorGenerationWorkerClient").VectorGenerationProgress | null
   >(null);
   const [snapshot, setSnapshot] = useState<string | null>(null);
   useEffect(() => {
@@ -60,13 +60,13 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
         { startVectorGeneration },
         { serializeVectorSvg }
       ] = await Promise.all([
-        import("../../city-editor/services/io/incomingCity"),
-        import("../../city-editor/generators/document"),
-        import("../../city-editor/generators/generation/settings"),
-        import("../../city-editor/generators/vector/generation/handoffSettings"),
-        import("../../city-editor/generators/vector/generation/editorCity"),
-        import("../../city-editor/services/vectorGenerationWorkerClient"),
-        import("../../city-editor/services/io/vector/exports")
+        import("@/city-editor/services/io/incomingCity"),
+        import("@/city-editor/generators/document"),
+        import("@/city-editor/generators/generation/settings"),
+        import("@/city-editor/generators/vector/generation/handoffSettings"),
+        import("@/city-editor/generators/vector/generation/editorCity"),
+        import("@/city-editor/services/vectorGenerationWorkerClient"),
+        import("@/city-editor/services/io/vector/exports")
       ]);
       if (disposed) return;
       const inputStarted = performance.now();

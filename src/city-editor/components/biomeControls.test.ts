@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
-import { inheritBuildingAppearance } from "../generators/buildingAppearance";
-import { withCityBiome } from "../generators/cityBiome";
-import { createGridDocument } from "../generators/document";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { DocumentHistory } from "../generators/history";
-import { resolveLandscapeTheme } from "../renderers/landscape";
-import { landscapeTreeSpecies } from "../renderers/landscapeTreeSpecies";
-import { EditorLifetime } from "../services/editorLifetime";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
+import { inheritBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
+import { withCityBiome } from "@/city-editor/generators/cityBiome";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { resolveLandscapeTheme } from "@/city-editor/renderers/landscape";
+import { landscapeTreeSpecies } from "@/city-editor/renderers/landscapeTreeSpecies";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
 import { buildBiomeControls } from "./biomeControls";
 import { createEditorControls } from "./editorControls";
 

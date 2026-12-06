@@ -1,5 +1,5 @@
-import type { CorridorPiece } from "../services/approachCorridorGeometry";
-import type { RiverPoint } from "../services/riverGeometry";
+import type { CorridorPiece } from "@/services/approachCorridorGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
 import { getConstrainedNetworkCrossings, type NetworkEnvironment, type NetworkNode } from "./constrainedLandNetwork";
 import { isRegisteredLandConnectionSnapshot, type LandConnectionSnapshot } from "./landConnectionAdoption";
 import type { ProvisionalRiverCrossing } from "./riverCrossingCandidates";

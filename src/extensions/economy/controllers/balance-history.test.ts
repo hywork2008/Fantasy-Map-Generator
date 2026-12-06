@@ -1,16 +1,22 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getMarkets, initEconomyContext, setGoods, setMarkets } from "../economyContext";
-import type { Good } from "../generators/goods-generator";
+import {
+  clearEconomyContext,
+  getMarkets,
+  initEconomyContext,
+  setGoods,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import type { Good } from "@/extensions/economy/generators/goods-generator";
 import {
   beginGoodsBalanceInterval,
   clearGoodsBalanceLedger,
   closeGoodsBalanceInterval
-} from "../generators/goodsBalanceLedger";
-import type { Market } from "../generators/marketTypes";
-import { postStock } from "../generators/stockMoves";
-import { useBalanceHistoryState } from "../store/balanceHistoryState";
+} from "@/extensions/economy/generators/goodsBalanceLedger";
+import type { Market } from "@/extensions/economy/generators/marketTypes";
+import { postStock } from "@/extensions/economy/generators/stockMoves";
+import { useBalanceHistoryState } from "@/extensions/economy/store/balanceHistoryState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { clearBalanceHistory } from "./balance-history";
 
 const point = (day: number) => ({ year: 1, month: 1, day, tickCount: day });

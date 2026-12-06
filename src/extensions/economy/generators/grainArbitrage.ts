@@ -11,9 +11,9 @@
  * is taken (a first stage, §9.3).
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { transferMarketCash } from "./accounts";
 import { drawFoodForExport, foodDeliveredShare, receiveFoodImport, syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getExportCropGoodId, getSecurityRisk } from "./foodImportNetwork";

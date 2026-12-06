@@ -1,8 +1,8 @@
 import type React from "react";
 import { Fragment, useMemo, useState } from "react";
-import { useStateEditorState } from "../../../../store/stateEditorState";
-import { formatPrice, rn } from "../../../hostUtils";
-import { type StateFiscalReport, useStateFiscalReportState } from "../../store/stateFiscalReportState";
+import { type StateFiscalReport, useStateFiscalReportState } from "@/extensions/economy/store/stateFiscalReportState";
+import { formatPrice, rn } from "@/extensions/hostUtils";
+import { useStateEditorState } from "@/store/stateEditorState";
 
 type ReportPeriod = "quarter" | "year" | "both";
 

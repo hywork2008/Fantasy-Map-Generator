@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { collectModelMetrics } from "../../../model-viewer/modelMetrics";
-import { model } from "../notreDame";
+import { model } from "@/buildings/landmarks/notreDame";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 
 const factory = (role: string) => model.highDetail!.parts!().find(part => part.role === role)!;
 const down = (meshes: THREE.Object3D[], x: number, z: number) =>

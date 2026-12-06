@@ -37,9 +37,6 @@
  * since `ruralLaborRelease.ts` still expects population points to match `cells.maleAdults`/`femaleAdults`.
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { historicalPeriodIndex } from "../../../types/historicalPeriod";
-import { LIVELIHOOD_CODE, type WorldContext } from "../../hostCore";
 import {
   getFishingRequiredWorkers,
   getFishingWorkers,
@@ -48,7 +45,10 @@ import {
   getHuntingWorkers,
   getMarketCellColumn,
   getOrCreateFaunaStockTable
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { LIVELIHOOD_CODE, type WorldContext } from "@/extensions/hostCore";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import {
   type AgriculturalLandProfile,
   FARM_LABOUR_SAFETY_MARGIN,

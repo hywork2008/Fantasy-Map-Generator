@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import { createSimulationRngState } from "../runtime/simulationRng";
+import type { SimulationContext } from "@/context/simulationContext";
+import { createSimulationRngState } from "@/runtime/simulationRng";
 import { applySimulationTimeline } from "./simulationTimeline";
 
 const savedSimulation = () => {

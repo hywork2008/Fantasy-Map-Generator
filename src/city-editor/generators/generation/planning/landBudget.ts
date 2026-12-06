@@ -1,7 +1,7 @@
-import type { Point } from "../../../types/document";
-import type { Cell } from "../../../types/geometry";
-import { convexInfillParts } from "../../lotGeometry";
-import { bounds, PlotIndex, plotArea, subtractConvex } from "../../parcelGeometry";
+import { convexInfillParts } from "@/city-editor/generators/lotGeometry";
+import { bounds, PlotIndex, plotArea, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import type { Point } from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
 
 /** Exact dry area, counting overlapping water only once. Whole-cell area is
  * not residential capacity when a surveyed channel cuts through the cell. */

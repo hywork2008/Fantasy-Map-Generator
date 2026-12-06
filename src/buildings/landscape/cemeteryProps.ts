@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ModelKit } from "../medieval/modelKit";
+import { ModelKit } from "@/buildings/medieval/modelKit";
 
 export const CEMETERY_PROP_KINDS = [
   "ossuary_charnel_house",

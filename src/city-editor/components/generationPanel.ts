@@ -1,21 +1,26 @@
-import { editorOptionText, editorText } from "../../i18n/editorMessages";
-import { inferredWallSettings, supportsUrbanMorphology } from "../../utils/urbanMorphology";
-import { generationStages } from "../controllers/generationStages";
-import type { PanelEventsContext } from "../controllers/panelEvents";
-import { bindPanelEvents } from "../controllers/panelEvents";
-import { removeBastionedTown } from "../generators/bastionedTown/edit";
-import { bastionedTownSettingConflicts } from "../generators/bastionedTown/validate";
-import { inheritBuildingAppearance } from "../generators/buildingAppearance";
-import { withForestSettings } from "../generators/forestLandCover";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { bastionEra, skeletonUnsupportedSettings } from "../generators/generation/settings";
-import { generationSettingIssues } from "../generators/generationSettingIssues";
-import { CITY_LAYOUTS, FEATURE_KEYS, WALL_MATERIAL_CHOICES } from "../generators/site/siteConfig";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { CityFeatureSet, WallCoastChoice, WallMaterialChoice } from "../types/contracts/siteConfig";
-import type { FarNodeMode } from "../types/contracts/streets";
-import type { CityDocument } from "../types/document";
-import type { GenerationStage } from "../types/generation";
+import { generationStages } from "@/city-editor/controllers/generationStages";
+import type { PanelEventsContext } from "@/city-editor/controllers/panelEvents";
+import { bindPanelEvents } from "@/city-editor/controllers/panelEvents";
+import { removeBastionedTown } from "@/city-editor/generators/bastionedTown/edit";
+import { bastionedTownSettingConflicts } from "@/city-editor/generators/bastionedTown/validate";
+import { inheritBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
+import { withForestSettings } from "@/city-editor/generators/forestLandCover";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { bastionEra, skeletonUnsupportedSettings } from "@/city-editor/generators/generation/settings";
+import { generationSettingIssues } from "@/city-editor/generators/generationSettingIssues";
+import { CITY_LAYOUTS, FEATURE_KEYS, WALL_MATERIAL_CHOICES } from "@/city-editor/generators/site/siteConfig";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { CityFeatureSet, WallCoastChoice, WallMaterialChoice } from "@/city-editor/types/contracts/siteConfig";
+import type { FarNodeMode } from "@/city-editor/types/contracts/streets";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationStage } from "@/city-editor/types/generation";
+import { editorOptionText, editorText } from "@/i18n/editorMessages";
+import { inferredWallSettings, supportsUrbanMorphology } from "@/utils/urbanMorphology";
 import { buildBiomeControls } from "./biomeControls";
 import { buildBuildingAppearanceControls } from "./buildingAppearanceControls";
 import { div, text } from "./editorControls";
@@ -30,7 +35,7 @@ export interface GenerationPanelContext {
   syncCity3d: () => void;
   documents: DocumentsState;
   panelEventContext: () => {
-    readonly scope: import("../services/editorLifetime").EditorLifetime;
+    readonly scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
     readonly landmarkSelect: HTMLSelectElement;
     readonly interaction: InteractionState;
     readonly refresh: () => void;
@@ -199,7 +204,7 @@ export function buildGenerationPanel(ctx: GenerationPanelContext) {
   currentBuildingPatternSelect.options[1].textContent = editorText(
     "cityEditor.messages.medievalLotsStoresHousesAndGardens"
   );
-  const periodOptions: import("../types/document").HistoricalPeriod[] = [
+  const periodOptions: import("@/city-editor/types/document").HistoricalPeriod[] = [
     "ageOfExploration",
     "lateMedieval",
     "highMedieval",
@@ -910,7 +915,8 @@ export function buildGenerationPanel(ctx: GenerationPanelContext) {
     invalidateSkeletonSelection();
   });
   ctx.panelEventContext().scope.listen(shapeSelect, "change", () => {
-    ctx.generation.generateSettings.wallShape = shapeSelect.value as import("../types/generation").WallShapeChoice;
+    ctx.generation.generateSettings.wallShape =
+      shapeSelect.value as import("@/city-editor/types/generation").WallShapeChoice;
     invalidateSkeletonSelection();
   });
   ctx.panelEventContext().scope.listen(sidesInput, "change", () => {

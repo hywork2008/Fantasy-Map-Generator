@@ -1,9 +1,9 @@
-import { OBJECT_CATEGORIES, placeableObject } from "../../../buildings/placeableObjects";
-import { placeableObjectsFor } from "../../../buildings/placeablePeriod";
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { addVectorObject, isVectorObject, removeVectorObject } from "../../generators/vector/editing/objects";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { OBJECT_CATEGORIES, placeableObject } from "@/buildings/placeableObjects";
+import { placeableObjectsFor } from "@/buildings/placeablePeriod";
+import { addVectorObject, isVectorObject, removeVectorObject } from "@/city-editor/generators/vector/editing/objects";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.objects.${key}` as EditorMessageKey);
 

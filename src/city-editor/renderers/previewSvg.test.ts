@@ -1,23 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDocument } from "../generators/document";
+import { createDocument } from "@/city-editor/generators/document";
 import { renderCityPreviewSvg } from "./previewSvg";
 
-vi.mock("../generators/blockInfill", () => ({
+vi.mock("@/city-editor/generators/blockInfill", () => ({
   buildBlockFabric: vi.fn(() => {
     throw new Error("Detailed fabric called");
   })
 }));
-vi.mock("../generators/buildingLots", () => ({
+vi.mock("@/city-editor/generators/buildingLots", () => ({
   buildCityBuildings: vi.fn(() => {
     throw new Error("Detailed lots called");
   })
 }));
-vi.mock("../generators/parkFabric", () => ({
+vi.mock("@/city-editor/generators/parkFabric", () => ({
   buildParkLawns: vi.fn(() => {
     throw new Error("Detailed parks called");
   })
 }));
-vi.mock("../generators/watermillFabric", () => ({
+vi.mock("@/city-editor/generators/watermillFabric", () => ({
   buildWatermillPlan: vi.fn(() => {
     throw new Error("Detailed watermills called");
   })

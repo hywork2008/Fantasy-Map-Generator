@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ViewContext } from "../../context/viewContext";
-import type { WorldContext } from "../../context/worldContext";
-import { presentationData } from "../../runtime/presentationData";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { presentationData } from "@/runtime/presentationData";
 import {
   getBurgIconStyle,
   getCoastlinePaint,

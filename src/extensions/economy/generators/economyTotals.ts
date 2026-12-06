@@ -6,7 +6,6 @@
  * inventory into physical stock as a read-normalization step — see its own doc-comment).
  */
 
-import { rn } from "../../hostUtils";
 import {
   getBurgProductionRecords,
   getBurgRetailInventories,
@@ -18,7 +17,8 @@ import {
   getMineralDeposits,
   getSaltworks,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { Goods, isGoodEnabled } from "./goods-generator";
 import { granaryStock } from "./goodsAnnualBalance";
 import { getGoodUnitsPerTon } from "./goodUnits";

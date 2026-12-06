@@ -1,5 +1,5 @@
-import type { SiteStorageYard, StorageForm } from "../types/contracts/burgSiteEconomy";
-import type { Id, Point } from "../types/document";
+import type { SiteStorageYard, StorageForm } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { Id, Point } from "@/city-editor/types/document";
 import { externalGateRoads } from "./approachBeyond";
 import { MAX_BARBICAN_REACH_METERS } from "./defenseClearance";
 import { azimuthDelta, nearestOnPolyline, pointInPolygon, polygonArea } from "./geom";

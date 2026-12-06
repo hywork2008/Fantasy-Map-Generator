@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
-import type { ModelPartFactory } from "../modelParts";
-import { variantId } from "../modelVariants";
-import { addMonasteryMasonryWall } from "../monasteries/friaryDetails";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import type { ModelPartFactory } from "@/buildings/modelParts";
+import { variantId } from "@/buildings/modelVariants";
+import { addMonasteryMasonryWall } from "@/buildings/monasteries/friaryDetails";
 import { createExteriorStair, exteriorStairLayout } from "./exteriorStair";
 import { ModelKit, type Position } from "./modelKit";
 import { createHighFodderTrough, createHighStoneWaterTrough } from "./troughDetails";

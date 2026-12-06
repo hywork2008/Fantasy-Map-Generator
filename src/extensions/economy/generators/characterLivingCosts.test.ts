@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   applyCharacterLivingCosts,
   computeLivingCost,

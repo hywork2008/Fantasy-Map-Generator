@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/gothengsfeld-20261012.json";
-import { cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { CityDocument, Point } from "../types/document";
+import input from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { createGridDocument } from "./document";
 import { finishCityGeometry } from "./finishCityGeometry";
 import { wallRunsOutsideGates } from "./fortifications";

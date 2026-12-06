@@ -9,7 +9,16 @@
  * - Tier 0 baseline user settings scaled without double-application (or fixed when livestockEraScaling="fixed")
  */
 
-import { getMarketSettings, type MarketSettings } from "../../../simulation/marketSettings";
+import { ANNUAL_GATE, settleAnnualOnce } from "@/extensions/economy/context/annualGates";
+import {
+  getEconomySlice,
+  getWorldContext,
+  isEconomyContextReady,
+  registerContextFallbackReset
+} from "@/extensions/economy/context/economyApi";
+import { getMarkets } from "@/extensions/economy/economyContext";
+import { getStateLivestockTechTarget } from "@/extensions/hostCore";
+import { getMarketSettings, type MarketSettings } from "@/simulation/marketSettings";
 import {
   ERA_HOUSEHOLD_BYPRODUCT_DEMAND,
   getEraHouseholdByproductDemand,
@@ -22,16 +31,7 @@ import {
   type LivestockHusbandryTier,
   type LivestockTierProfile,
   resolveLivestockFloorTier
-} from "../../../utils/livestockHusbandryPolicy";
-import { getStateLivestockTechTarget } from "../../hostCore";
-import { ANNUAL_GATE, settleAnnualOnce } from "../context/annualGates";
-import {
-  getEconomySlice,
-  getWorldContext,
-  isEconomyContextReady,
-  registerContextFallbackReset
-} from "../context/economyApi";
-import { getMarkets } from "../economyContext";
+} from "@/utils/livestockHusbandryPolicy";
 import type { Market } from "./marketTypes";
 
 export interface LivestockBodyProfile {

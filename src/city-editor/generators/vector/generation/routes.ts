@@ -1,8 +1,8 @@
-import type { Point } from "../../../types/primitives";
-import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
-import { segmentDistance } from "../geometry/network";
-import { indexedContains, type VectorPolygon } from "../geometry/regions";
-import { compactRing, offsetRing } from "../geometry/routing";
+import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
+import { segmentDistance } from "@/city-editor/generators/vector/geometry/network";
+import { indexedContains, type VectorPolygon } from "@/city-editor/generators/vector/geometry/regions";
+import { compactRing, offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import type { Point } from "@/city-editor/types/primitives";
 export interface RouteLink {
   from: Point;
   to: Point;

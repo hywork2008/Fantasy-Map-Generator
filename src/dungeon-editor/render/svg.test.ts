@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { generateDungeon } from "../core/gen/pipeline";
-import { DEFAULT_SETTINGS } from "../core/types";
+import { generateDungeon } from "@/dungeon-editor/core/gen/pipeline";
+import { DEFAULT_SETTINGS } from "@/dungeon-editor/core/types";
 import { renderDungeonSvg } from "./svg";
 
 describe("dungeon SVG export", () => {

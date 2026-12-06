@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { encyclopediaStore } from "../store/encyclopediaState";
+import { encyclopediaStore } from "@/store/encyclopediaState";
 import type { EncyclopediaProvider } from "./encyclopediaTypes";
 import { resolveText } from "./localizedText";
 import { collectEntryLinks, parseInline, parseMarkdown } from "./markdown";

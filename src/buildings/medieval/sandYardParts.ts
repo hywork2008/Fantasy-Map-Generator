@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
-import type { ModelPartFactory } from "../modelParts";
-import { variantId } from "../modelVariants";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import type { ModelPartFactory } from "@/buildings/modelParts";
+import { variantId } from "@/buildings/modelVariants";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { createHighHandCart } from "./handCartDetails";
 import { HouseDetailKit } from "./houseDetailKit";
 import { ModelKit, type Surface } from "./modelKit";

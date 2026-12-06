@@ -1,8 +1,9 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { createUrbanMorphology } from "../utils/urbanMorphology";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createUrbanMorphology } from "@/utils/urbanMorphology";
+import { rewriteArchiveJson, withCurrentSimulationState } from "./fixtures/currentSimulationState";
 import { createPresentationData } from "./presentationData";
 import {
   ChunkedWorldCodecAdapter,
@@ -25,7 +26,7 @@ function sampleWorld(): WorldContext {
 }
 
 function sampleSimulation(): SimulationContext {
-  return { currentYear: 100, currentMonth: 2, currentDay: 3, tickCount: 4 } as SimulationContext;
+  return withCurrentSimulationState({ currentYear: 100, currentMonth: 2, currentDay: 3, tickCount: 4 }, 2);
 }
 
 describe("ChunkedWorldCodecAdapter", () => {
@@ -329,8 +330,11 @@ describe("ChunkedWorldCodecAdapter", () => {
       lastEvaluatedYear: 101,
       budgetByState: { 1: 80 },
       stateCooldownUntilYear: { 1: 102 },
+      governanceByState: {},
       seaborneBeachheadsByState: { 1: [1] },
-      applicantPoolByState: { 1: { maleAdults: 2, femaleAdults: 3 } }
+      resourceClaimsByCell: {},
+      applicantPoolByState: { 1: { maleAdults: 2, femaleAdults: 3 } },
+      incorporatedYearByCell: {}
     };
     simulation.extensions = {
       economy: { forestDepletion: { 0: 0.4, 1: 0.1 } },
@@ -359,24 +363,47 @@ describe("ChunkedWorldCodecAdapter", () => {
     ).toEqual({ "1:2": 5 });
   });
 
-  it("normalizes missing populationLoss, navalTechBonus, and frontier state on older archives", async () => {
+  it("fills state older archives lack on decode, and refuses to encode a document without it", async () => {
     const document = createWorldDocument(sampleWorld(), sampleSimulation(), createPresentationData(), []);
-    delete (document.simulation as { populationLoss?: unknown }).populationLoss;
-    delete (document.simulation as { navalTechBonus?: unknown }).navalTechBonus;
-    delete (document.simulation as { frontier?: unknown }).frontier;
-
     const codec = new ChunkedWorldCodecAdapter();
-    const blob = await codec.encode(document);
+    const current = await codec.encode(document);
+    const withoutSimulationState = await rewriteArchiveJson(current, "simulation/core.json", simulation => {
+      for (const key of ["populationLoss", "funeral", "navalTechBonus", "technology", "wilderness"])
+        delete simulation[key];
+      const frontier = simulation.frontier as Record<string, unknown>;
+      delete frontier.governanceByState;
+      delete frontier.seaborneBeachheadsByState;
+      delete frontier.applicantPoolByState;
+    });
+    const blob = await rewriteArchiveJson(withoutSimulationState, "presentation.json", presentation => {
+      delete presentation.layerOrder;
+      delete presentation.overlays;
+    });
     const staged = await codec.decode({
       header: new Uint8Array(await blob.slice(0, 4).arrayBuffer()),
       blob
     });
 
     expect(staged.document.simulation.populationLoss).toEqual({ simDay: 0, history: [] });
+    expect(staged.document.simulation.funeral).toEqual({
+      seeded: false,
+      remainsByCell: {},
+      pendingMaterialsByCell: {},
+      raisedByCell: {}
+    });
     expect(staged.document.simulation.navalTechBonus).toEqual({});
+    expect(staged.document.simulation.technology).toEqual({ lastEvaluatedYear: null, progress: [] });
+    expect(staged.document.simulation.wilderness.pestSuppressionByCell).toEqual({});
     expect(staged.document.simulation.frontier.cellStages).toEqual(new Uint8Array([0, 0]));
+    expect(staged.document.simulation.frontier.governanceByState).toEqual({});
     expect(staged.document.simulation.frontier.seaborneBeachheadsByState).toEqual({});
     expect(staged.document.simulation.frontier.applicantPoolByState).toEqual({});
+    expect(staged.document.presentation.layerOrder).toEqual([]);
+    expect(staged.document.presentation.overlays).toEqual({});
+
+    // A live document always carries them; one without them is refused, not filled, on save.
+    delete (document.simulation as { populationLoss?: unknown }).populationLoss;
+    await expect(codec.encode(document)).rejects.toThrow("Archive simulation.populationLoss must be a record");
   });
 
   it("migrates a v1 archive without a settlement pattern to standard", async () => {
@@ -417,6 +444,24 @@ describe("ChunkedWorldCodecAdapter", () => {
     expect(staged.document.world.options.initialSettlementPattern).toBe("standard");
     expect(staged.document.world.options.frontierStartMode).toBe("landOrigin");
     expect(staged.document.world.options.frontierPolitySpacing).toBe("dispersed");
+  });
+
+  it("migrates a v2 archive's legacy option names before world.replace", async () => {
+    const world = sampleWorld();
+    world.options = { ...world.options, initialPolityScope: "capital" };
+    delete world.options.initialPolityRealmSize;
+    delete world.options.frontierStartMode;
+    delete world.options.frontierPolitySpacing;
+    const codec = new ChunkedWorldCodecAdapter();
+    const blob = await codec.encode(createWorldDocument(world, sampleSimulation(), createPresentationData(), []));
+    const staged = await codec.decode({ header: new Uint8Array(await blob.slice(0, 4).arrayBuffer()), blob });
+
+    // Readers take these from the map as they are (load-migration.md M6).
+    const options = staged.document.world.options;
+    expect(options.initialPolityRealmSize).toBe(1);
+    expect(options.initialPolityScope).toBeUndefined();
+    expect(options.frontierStartMode).toBe("landOrigin");
+    expect(options.frontierPolitySpacing).toBe("dispersed");
   });
 
   it("stages a legacy positional map without changing live state", async () => {

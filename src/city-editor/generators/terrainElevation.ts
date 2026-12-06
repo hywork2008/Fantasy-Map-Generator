@@ -1,7 +1,7 @@
-import type { RoadRibbon } from "../../utils/roadSurface";
-import type { CityDocument, Face, Point } from "../types/document";
-import type { Id } from "../types/primitives";
-import type { CityTerrain, TerrainPatch as Patch, TerrainGrid, TerrainModel } from "../types/terrain";
+import type { CityDocument, Face, Point } from "@/city-editor/types/document";
+import type { Id } from "@/city-editor/types/primitives";
+import type { CityTerrain, TerrainPatch as Patch, TerrainGrid, TerrainModel } from "@/city-editor/types/terrain";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { type CellRelief, cellRelief, faceLocator } from "./cellRelief";
 import { fortCircle } from "./fortSiteGeometry";
 import { fortSiteTerrainFeatures } from "./fortSiteTerrain";
@@ -34,7 +34,7 @@ import {
   terrainLevelAt
 } from "./terrainModel";
 
-export type { CityTerrain } from "../types/terrain";
+export type { CityTerrain } from "@/city-editor/types/terrain";
 
 /** Triangles near a graded road are split at least down to this edge, so a corridor cannot slip between samples. */
 const COARSE_CORRIDOR_EDGE_METERS = 8;

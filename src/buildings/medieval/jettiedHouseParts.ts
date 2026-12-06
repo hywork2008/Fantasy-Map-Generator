@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import type { ModelPartFactory } from "../modelParts";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { createExteriorStair } from "./exteriorStair";
 import { HouseDetailKit, type HouseOpening } from "./houseDetailKit";
 import { ModelKit } from "./modelKit";

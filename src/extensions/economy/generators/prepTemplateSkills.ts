@@ -3,10 +3,10 @@
  * Raises individualSkills proficiency to the template floor without lowering higher values.
  * Does not touch base Character.skills.
  */
-import type { PrepTemplateId } from "../../characters/adventurerTemplates";
-import { getPrepTemplate } from "../../characters/adventurerTemplates";
-import type { Character } from "../../characters/characterTypes";
-import { getSimulationYear } from "../economyContext";
+import type { PrepTemplateId } from "@/extensions/characters/adventurerTemplates";
+import { getPrepTemplate } from "@/extensions/characters/adventurerTemplates";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getSimulationYear } from "@/extensions/economy/economyContext";
 import { getIndividualSkill } from "./individualSkillMastery";
 import { ensureMartialDomainSkill, type MartialIndividualDomain } from "./martialIndividualMastery";
 

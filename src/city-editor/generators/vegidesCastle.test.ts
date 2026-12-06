@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/vegides-20261026.json";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
+import input from "@/city-editor/data/fixtures/vegides-20261026.json";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
 import { castleRoadEdgeAllowed } from "./castles";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { validate } from "./mesh";

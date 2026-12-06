@@ -1,4 +1,4 @@
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 /**
  * Regroup an array of values by multiple keys and reduce each group
  * @param {Array} values - The array of values to regroup

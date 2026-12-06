@@ -1,32 +1,32 @@
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "../data/coastalHabitatCatalog";
-import { ARCTIC_CIRCLE_LATITUDE_DEG } from "../data/earthConfig";
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { getCellClimateNormals } from "../generators/cellClimateNormals";
-import { getCellDiurnalParameters, getCellWind, getDailyWindStats } from "../generators/cellWindClimate";
-import { evaluateCellFireSpiritStatus } from "../generators/fireSpirits";
-import { getForestClearingRate } from "../generators/forestStock";
-import { getFuneralRemainsAtCell } from "../generators/funeralRites";
-import { evaluateStateGremlinStatus } from "../generators/gremlins";
-import { deathWindowDays, getCombatDeathsAtCell } from "../generators/populationLossTracker";
-import { getRiverCellHydrology } from "../generators/riverHydrology";
-import { getCellSubsistenceCapacity, getLivelihoodKind } from "../generators/subsistenceCapacity";
-import { buildStateSignals } from "../generators/technologyProgress";
-import { useCellInfoState } from "../store/cellInfoState";
-import { useOptionsState } from "../store/optionsState";
-import { usePopulationOverviewState } from "../store/populationOverviewState";
-import { usePrecipitationDisplayState } from "../store/precipitationDisplayState";
-import type { PackedGraphFeature } from "../types/models";
-import { getLatitude, getLongitude } from "../utils/commonUtils";
-import { getCultureFuneralRite } from "../utils/cultureFuneralRite";
-import { getArea, getAreaUnit } from "../utils/domUtils";
-import { findCell, findGridCell } from "../utils/graphUtils";
-import { depthToMeters, heightToMeters } from "../utils/height";
-import { rn } from "../utils/numberUtils";
-import { getAnnualPrecipitationProxy } from "../utils/precipitationUnits";
-import { convertTemperature, formatAnnualPrecipitation, si } from "../utils/unitUtils";
-import { bearingToCompass8, getBeaufortForce, windVectorToFromDeg } from "../utils/windClimate";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
+import { ARCTIC_CIRCLE_LATITUDE_DEG } from "@/data/earthConfig";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { getCellClimateNormals } from "@/generators/cellClimateNormals";
+import { getCellDiurnalParameters, getCellWind, getDailyWindStats } from "@/generators/cellWindClimate";
+import { evaluateCellFireSpiritStatus } from "@/generators/fireSpirits";
+import { getForestClearingRate } from "@/generators/forestStock";
+import { getFuneralRemainsAtCell } from "@/generators/funeralRites";
+import { evaluateStateGremlinStatus } from "@/generators/gremlins";
+import { deathWindowDays, getCombatDeathsAtCell } from "@/generators/populationLossTracker";
+import { getRiverCellHydrology } from "@/generators/riverHydrology";
+import { getCellSubsistenceCapacity, getLivelihoodKind } from "@/generators/subsistenceCapacity";
+import { buildStateSignals } from "@/generators/technologyProgress";
+import { mapSetting } from "@/simulation/mapOptions";
+import { useCellInfoState } from "@/store/cellInfoState";
+import { usePopulationOverviewState } from "@/store/populationOverviewState";
+import { usePrecipitationDisplayState } from "@/store/precipitationDisplayState";
+import type { PackedGraphFeature } from "@/types/models";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { getLatitude, getLongitude } from "@/utils/commonUtils";
+import { getCultureFuneralRite } from "@/utils/cultureFuneralRite";
+import { findGridCell } from "@/utils/graphUtils";
+import { rn } from "@/utils/numberUtils";
+import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
+import { convertTemperature, formatAnnualPrecipitation, si } from "@/utils/unitUtils";
+import { bearingToCompass8, getBeaufortForce, windVectorToFromDeg } from "@/utils/windClimate";
+import { getHeight } from "./heightFormat";
 import { tooltipExtensions } from "./tooltipExtensions";
 
 /**
@@ -191,12 +191,12 @@ export function toDMS(coord: number, c: "lat" | "lon"): string {
 }
 export function getElevation(f: PackedGraphFeature, h: number): string {
   if (f.land) return `${getHeight(h)} (${h})`;
-  if (f.border) return `0 ${useOptionsState.getState().heightUnit}`;
+  if (f.border) return `0 ${mapSetting("heightUnit")}`;
   if (f.type === "lake") return `${getHeight(f.height)} (${f.height})`;
   return "";
 }
 export function getDepth(f: PackedGraphFeature, p: [number, number]): string {
-  if (f.land) return `0 ${useOptionsState.getState().heightUnit}`;
+  if (f.land) return `0 ${mapSetting("heightUnit")}`;
 
   const gridH = worldContext.grid.cells.h[findGridCell(p[0], p[1], worldContext.grid)];
   if (f.type === "lake") {
@@ -205,25 +205,6 @@ export function getDepth(f: PackedGraphFeature, p: [number, number]): string {
   }
 
   return getHeight(gridH, "abs");
-}
-export function getFriendlyHeight([x, y]: [number, number]): string {
-  const packH = worldContext.pack.cells.h[findCell(x, y)];
-  const gridH = worldContext.grid.cells.h[findGridCell(x, y, worldContext.grid)];
-  const h = packH < 20 ? gridH : packH;
-  return getHeight(h);
-}
-export function getHeight(h: number, abs?: string): string {
-  const unit = useOptionsState.getState().heightUnit;
-  let unitRatio = 3.281;
-  if (unit === "m") unitRatio = 1;
-  else if (unit === "f") unitRatio = 0.5468;
-
-  let height = -990;
-  if (h >= 20) height = heightToMeters(h, useOptionsState.getState().heightExponent);
-  else if (h < 20 && h > 0) height = depthToMeters(h);
-
-  if (abs) height = Math.abs(height);
-  return `${rn(height * unitRatio)} ${unit}`;
 }
 export function getPrecipitation(prec: number): string {
   return formatAnnualPrecipitation(prec);

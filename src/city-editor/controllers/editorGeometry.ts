@@ -1,4 +1,4 @@
-import type { Id, Point } from "../types/document";
+import type { Id, Point } from "@/city-editor/types/document";
 
 export function pointToSegmentDistance(point: Point, a: Point, b: Point): number {
   const dx = b[0] - a[0];

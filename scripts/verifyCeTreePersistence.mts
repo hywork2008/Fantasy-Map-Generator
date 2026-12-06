@@ -12,7 +12,7 @@ mkdirSync(output,{ recursive: true }); mkdirSync(raw,{ recursive: true });
 const inputPath = "docs/analytics/raw/ce-forest-f0/small-flat.json";
 const inputBytes = readFileSync(inputPath);
 const input = JSON.parse(inputBytes.toString());
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5218, strictPort: true } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5218, strictPort: true } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await server.listen(); browser = await chromium.launch({ headless: true, args: ["--use-angle=metal"] });

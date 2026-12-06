@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createEmptyWildernessEcologyState, simulationContext } from "../../../context/simulationContext";
-import { createDefaultBiomesData } from "../../../data/biomeCatalog";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
+import { createEmptyWildernessEcologyState, simulationContext } from "@/context/simulationContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
 import {
   clearEconomyContext,
   getCullJobPostings,
   initEconomyContext,
   setCullHireApplications,
   setCullJobPostings
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import {
   CULL_MAX_POSTINGS_PER_BURG,
   CULL_POST_EXPIRE_DAYS,
@@ -113,7 +114,7 @@ describe("rebuildCullJobPostings", () => {
       worldContext,
       simulationContext
     } as unknown as ExtensionAPI);
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     clearCullHireState();
   });
 
@@ -135,7 +136,7 @@ describe("rebuildCullJobPostings", () => {
   it("posts pest targets without painted danger on forest hinterland", () => {
     setupWorld({ monsters: false, forest: true });
     worldContext.pack.cells.danger.fill(0);
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     rebuildCullJobPostings({ clearAll: true });
     const posts = getCullJobPostings();
     expect(posts.some(p => p.target.kind === "pest")).toBe(true);
@@ -190,11 +191,11 @@ describe("rebuildCullJobPostings", () => {
 
   it("skips forts unless darkFantasy border fort flag path", () => {
     setupWorld({ monsters: true, forest: true, fort: true });
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     rebuildCullJobPostings({ clearAll: true });
     expect(getCullJobPostings().filter(p => p.burgId === 1)).toHaveLength(0);
 
-    optionsStore.setState({ culturesSet: "darkFantasy" });
+    setTestSettings({ culturesSet: "darkFantasy" });
     rebuildCullJobPostings({ clearAll: true });
     // Border fort on darkFantasy may post.
     expect(getCullJobPostings().some(p => p.burgId === 1)).toBe(true);

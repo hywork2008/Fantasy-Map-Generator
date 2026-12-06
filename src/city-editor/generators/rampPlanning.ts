@@ -1,8 +1,8 @@
 // Access ramps up cliff-edged platforms: a walled deck hugging the cliff foot, folding back in switchbacks
 // when one run along the cliff is too short, with its top landing at the platform gate.
 
-import type { CityDocument, Id, Point } from "../types/document";
-import type { TerrainPlatform, TerrainRamp } from "../types/terrain";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { TerrainPlatform, TerrainRamp } from "@/city-editor/types/terrain";
 import { reservedCastleFaces } from "./fortifications";
 import { pointInPolygon, segmentsIntersect } from "./geom";
 import { facePoints } from "./mesh";

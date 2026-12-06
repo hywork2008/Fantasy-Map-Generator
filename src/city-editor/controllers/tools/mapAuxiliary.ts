@@ -1,8 +1,8 @@
-import { clamp } from "../../components/editorControls";
-import { snapFacing } from "../../generators/freeform/facing";
-import type { DisplayState, DocumentsState, InteractionState } from "../../state/editorSession";
+import { clamp } from "@/city-editor/components/editorControls";
+import { snapFacing } from "@/city-editor/generators/freeform/facing";
+import type { DisplayState, DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
 export interface MapAuxiliaryContext {
-  scope: import("../../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   interaction: InteractionState;
   documents: DocumentsState;
   display: DisplayState;

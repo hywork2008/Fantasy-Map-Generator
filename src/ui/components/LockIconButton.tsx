@@ -1,14 +1,19 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { lock, stored, unlock } from "../../utils/domUtils";
+import { lock, stored, unlock } from "@/ui/helpers/domUtils";
 import { IconButton } from "./IconButton";
 
 interface LockIconButtonProps {
   /** The setting ID to lock, e.g., "points" or "temperatureEquator" */
   id: string;
+  /**
+   * The value the lock keeps, for a field that shows a map value rather than a request or a
+   * preference (docs/plan/options-three-sections.md §3.1). Without it the owning store's value is kept.
+   */
+  value?: string;
 }
 
-export const LockIconButton: React.FC<LockIconButtonProps> = ({ id }) => {
+export const LockIconButton: React.FC<LockIconButtonProps> = ({ id, value }) => {
   const [isLocked, setIsLocked] = useState(() => stored(id) !== null);
 
   useEffect(() => {
@@ -25,7 +30,7 @@ export const LockIconButton: React.FC<LockIconButtonProps> = ({ id }) => {
     if (isLocked) {
       unlock(id);
     } else {
-      lock(id);
+      lock(id, value);
     }
   };
 

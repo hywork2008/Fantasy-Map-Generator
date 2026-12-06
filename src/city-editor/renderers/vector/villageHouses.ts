@@ -1,10 +1,10 @@
-import type { VillageHouseKind, VillageHouseProfile } from "../../../buildings/medieval/opusVillageHouses";
-import { growthRandom } from "../../../utils/urbanMorphology";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
-import { cellHouseCount, cellHouseRing, unpackPoints } from "../../generators/vector/fabric/pack";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorFabricCell } from "../../types/vector/fabric";
+import type { VillageHouseKind, VillageHouseProfile } from "@/buildings/medieval/opusVillageHouses";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFabricCell } from "@/city-editor/types/vector/fabric";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorHouseProfile } from "./houseAppearance";
 import type { VillageHouse3d } from "./renderData";
 

@@ -1,6 +1,6 @@
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { CityDocument, Id } from "../types/document";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 
 export type GenerationDebugObserver = (preview: GenerationDebugPreview) => void;
 

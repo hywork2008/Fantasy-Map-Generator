@@ -1,11 +1,8 @@
 /** One physical pasture/hay budget per cell; farmers and the army share real Fodder market stock. */
 
-import { getGrainRation } from "../../../generators/grainRation";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
-import { getRuralHouseholdFoodStock, setRuralHouseholdFoodStock } from "../context/agriculture";
-import { getCropResidueState } from "../context/cropResidues";
-import { getMilitaryResourceLedgers } from "../context/fiscal";
+import { getRuralHouseholdFoodStock, setRuralHouseholdFoodStock } from "@/extensions/economy/context/agriculture";
+import { getCropResidueState } from "@/extensions/economy/context/cropResidues";
+import { getMilitaryResourceLedgers } from "@/extensions/economy/context/fiscal";
 import {
   getGoods,
   getMarketCellColumn,
@@ -13,7 +10,10 @@ import {
   getOrCreateFaunaStockTable,
   getOrCreateLivestockFeedTable,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getGrainRation } from "@/generators/grainRation";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { consumeCropResidues } from "./cropResidues";

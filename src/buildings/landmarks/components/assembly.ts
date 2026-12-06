@@ -1,7 +1,7 @@
-import { type Author, DEFAULT_AUTHOR } from "../../authors";
-import { compactModel } from "../../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../../modelParts";
-import type { ArchitectureKit } from "../architectureKit";
+import { type Author, DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import type { ArchitectureKit } from "@/buildings/landmarks/architectureKit";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
 
 export interface LandmarkComponent<Kit extends ArchitectureKit = ArchitectureKit> {
   id: string;

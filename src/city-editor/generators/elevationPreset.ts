@@ -1,7 +1,7 @@
 // Cell-elevation presets and river orientation. Water profiles are resolved separately.
 
-import type { CityDocument, Id, Mesh, Point, RiverGroup } from "../types/document";
-import type { ElevationPreset } from "../types/generationSettings";
+import type { CityDocument, Id, Mesh, Point, RiverGroup } from "@/city-editor/types/document";
+import type { ElevationPreset } from "@/city-editor/types/generationSettings";
 import { reservedCastleFaces } from "./fortifications";
 import { landElevation } from "./generation/assembly/documentProperties";
 import { polygonCentroid } from "./geom";

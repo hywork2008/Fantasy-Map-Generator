@@ -1,4 +1,4 @@
-import type { Id, Point } from "../types/primitives";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import type {
   TerrainCircle,
   TerrainFeature,
@@ -6,7 +6,7 @@ import type {
   TerrainRamp,
   TerrainRingCut,
   TerrainRiverCorridor
-} from "../types/terrain";
+} from "@/city-editor/types/terrain";
 import { pointInPolygon } from "./geom";
 import { corridorGround } from "./terrainField/corridor";
 

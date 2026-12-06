@@ -3,7 +3,7 @@ import { circuitRing, outerTownCircuit } from "./fortifications";
 // drawing drops the stretches that sit inside the outer wall, and the block
 // lanes are omitted entirely by the renderer.
 
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { featureGroupVertices } from "./features";
 import {
   nearestOnPolyline,

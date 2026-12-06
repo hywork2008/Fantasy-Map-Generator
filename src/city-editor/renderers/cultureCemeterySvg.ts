@@ -1,6 +1,6 @@
-import { cemeteryGroundColor } from "../generators/cultureCemeteryLayout";
-import { polygonCentroid } from "../generators/geom";
-import type { CemeteryPlan, CityDocument, Point } from "../types/document";
+import { cemeteryGroundColor } from "@/city-editor/generators/cultureCemeteryLayout";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import type { CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
 
 import { landscapeTreeSpecies } from "./landscapeTreeSpecies";
 

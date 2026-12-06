@@ -1,7 +1,7 @@
-import type { BurgageCellPlan, BurgagePlot } from "../../types/contracts/burgage";
-import type { Point } from "../../types/geometry";
-import { cleanRing, isSimplePolygon } from "../geom";
-import { makeRng, type Rng } from "../prng";
+import { cleanRing, isSimplePolygon } from "@/city-editor/generators/geom";
+import { makeRng, type Rng } from "@/city-editor/generators/prng";
+import type { BurgageCellPlan, BurgagePlot } from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/geometry";
 import {
   clipToBox,
   drawIn,

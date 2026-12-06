@@ -1,5 +1,3 @@
-import { getCultureFuneralMechanics } from "../../hostCore";
-import type { Burg, Culture } from "../../hostTypes";
 import {
   ANNUAL_GATE,
   getConstructionOperations,
@@ -13,7 +11,9 @@ import {
   setInnConstructionOrders,
   setInnFacilities,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getCultureFuneralMechanics } from "@/extensions/hostCore";
+import type { Burg, Culture } from "@/extensions/hostTypes";
 import { isGoodEnabled } from "./goods-generator";
 import {
   INN_CLASSES,

@@ -1,8 +1,6 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import { useBurgEditorState } from "../../../hostUi";
-import { rn } from "../../../hostUtils";
-import { getAleDemandMultiplier, getAleWaterRisk } from "../../generators/aleDemand";
+import { getAleDemandMultiplier, getAleWaterRisk } from "@/extensions/economy/generators/aleDemand";
 import {
   culturalHygieneProfile,
   getUrbanWaterSystemForBurg,
@@ -10,14 +8,16 @@ import {
   WATER_DEMAND_SIGNAL_LABELS,
   WATER_SANITATION_TIER_LABELS,
   WATER_WORKS_PROJECT_LABELS
-} from "../../generators/urbanWaterSystem";
+} from "@/extensions/economy/generators/urbanWaterSystem";
 import {
   CLEANSING_MATERIALS,
   type CleansingMaterial,
   ORGANIC_WASTE_ROUTES,
   type OrganicWasteRoute
-} from "../../generators/urbanWaterTypes";
-import { formatUrbanWaterSummary } from "../urbanWaterSummary";
+} from "@/extensions/economy/generators/urbanWaterTypes";
+import { formatUrbanWaterSummary } from "@/extensions/economy/ui/urbanWaterSummary";
+import { useBurgEditorState } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 /** English fallbacks used when a translation is missing; canonical labels live in i18n under economy.water.*. */
 const CLEANSING_LABELS: Readonly<Record<CleansingMaterial, string>> = {

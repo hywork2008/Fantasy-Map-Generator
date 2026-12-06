@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, LandmarkPolygon, Point } from "../types/document";
+import type { CityDocument, LandmarkPolygon, Point } from "@/city-editor/types/document";
 import { type BuildingLot, buildCityBuildings } from "./buildingLots";
 import { createDocument } from "./document";
 import { rebuildLandmarkHousing } from "./landmarkIntegration";

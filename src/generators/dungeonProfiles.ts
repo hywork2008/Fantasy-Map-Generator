@@ -2,7 +2,7 @@
  * High Fantasy dungeon spawn profiles.
  * Spec: docs/plan/high-fantasy-dungeons.md
  */
-import type { DungeonKind } from "../types/models";
+import type { DungeonKind } from "@/types/models";
 
 export type DungeonCultureMode = "none" | "highFantasy" | "darkFantasy";
 

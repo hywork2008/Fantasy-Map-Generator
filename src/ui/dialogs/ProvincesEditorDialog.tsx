@@ -1,9 +1,9 @@
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { provincesEditorActions, sortProvinceRows } from "../../controllers/provinces-editor";
-import { setProvincesEditorState, useProvincesEditorState } from "../../store/provincesEditorState";
-import { ProvincesTable } from "../components/tables/ProvincesTable";
+import { provincesEditorActions, sortProvinceRows } from "@/controllers/provinces-editor";
+import { setProvincesEditorState, useProvincesEditorState } from "@/store/provincesEditorState";
+import { ProvincesTable } from "@/ui/components/tables/ProvincesTable";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

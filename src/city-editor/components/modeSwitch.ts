@@ -1,5 +1,5 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { EditorLifetime } from "../services/editorLifetime";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { editorText } from "@/i18n/editorMessages";
 
 export type EditorMode = "mesh" | "meshless";
 

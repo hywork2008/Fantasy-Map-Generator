@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings, testSettings } from "@/test-support/settings";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
 import { getFuneralRemainsAtCell, resetFuneralState, takePendingFuneralMaterials } from "./funeralRites";
 
@@ -11,18 +11,18 @@ describe("urban funeral headcount", () => {
     populationRate: worldContext.populationRate,
     urbanization: worldContext.urbanization
   };
-  const originalOptions = useOptionsState.getState();
+  const originalOptions = testSettings();
 
   beforeEach(() => {
     resetFuneralState();
     worldContext.populationRate = 10;
     worldContext.urbanization = 4;
-    useOptionsState.setState({ demographicBirthRate: 0, demographicChildMortalityRate: 0 });
+    setTestSettings({ demographicBirthRate: 0, demographicChildMortalityRate: 0 });
   });
 
   afterEach(() => {
     Object.assign(worldContext, originalWorld);
-    useOptionsState.setState(originalOptions);
+    setTestSettings(originalOptions);
     resetFuneralState();
   });
 

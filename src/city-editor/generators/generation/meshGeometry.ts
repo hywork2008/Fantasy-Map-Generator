@@ -1,9 +1,9 @@
-import type { EdgeRef, Id, Mesh, Point } from "../../types/document";
-import type { MeshBorderLoop } from "../../types/generation";
-import type { Cell } from "../../types/geometry";
-import { orderedBoundaryLoops } from "../features";
-import { polygonCentroid, polygonTouchesRectEdge } from "../geom";
-import { edgeEnd, faceNeighbors, facePoints } from "../mesh";
+import { orderedBoundaryLoops } from "@/city-editor/generators/features";
+import { polygonCentroid, polygonTouchesRectEdge } from "@/city-editor/generators/geom";
+import { edgeEnd, faceNeighbors, facePoints } from "@/city-editor/generators/mesh";
+import type { EdgeRef, Id, Mesh, Point } from "@/city-editor/types/document";
+import type { MeshBorderLoop } from "@/city-editor/types/generation";
+import type { Cell } from "@/city-editor/types/geometry";
 
 export function cellsFromMesh(mesh: Mesh, half: number): { cells: Cell[]; faceIdOf: string[] } {
   const faces = Object.values(mesh.faces);

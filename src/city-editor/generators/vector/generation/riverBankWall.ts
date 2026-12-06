@@ -1,6 +1,12 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { containsRegion, regionArea, regionBoolean, regionContains, regionsOverlap } from "../geometry/regions";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionContains,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 /** Share of the walled dry land beyond the river above which the far bank is walled too: the town spans both banks
  * (a synthesized `through` river leaves a quarter of the town beyond it). An FMG town on one bank holds a sliver. */

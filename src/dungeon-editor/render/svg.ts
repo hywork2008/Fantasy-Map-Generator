@@ -1,6 +1,6 @@
-import { accessSummary } from "../core/connectivity";
-import { boundaryPoints, distance, labelPoint, pointAlong, spacePolygon } from "../core/geometry";
-import type { DungeonDocument, Point } from "../core/types";
+import { accessSummary } from "@/dungeon-editor/core/connectivity";
+import { boundaryPoints, distance, labelPoint, pointAlong, spacePolygon } from "@/dungeon-editor/core/geometry";
+import type { DungeonDocument, Point } from "@/dungeon-editor/core/types";
 
 export const escapeXml = (value: string): string =>
   value.replace(

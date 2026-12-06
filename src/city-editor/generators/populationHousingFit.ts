@@ -1,5 +1,5 @@
-import { residentialStoreys } from "../../utils/urbanMorphology";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { buildBlockFabric, type DistrictFabric } from "./blockInfill";
 import { hasBuildingHeightLimits } from "./buildingHeightLimits";
 import { hasBuildingHeightVariation } from "./buildingHeightPolicy";

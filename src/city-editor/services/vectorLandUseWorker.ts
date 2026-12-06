@@ -1,4 +1,4 @@
-import { vectorUrbanLandUse } from "../generators/vector/generation/urban";
+import { vectorUrbanLandUse } from "@/city-editor/generators/vector/generation/urban";
 import type { VectorLandUseReply, VectorLandUseRequest } from "./vectorLandUseWorkerClient";
 
 // The open land of a town generated without it, split off the page (ce-meshless-deferred-land-use.md §4.2).

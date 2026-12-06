@@ -1,5 +1,5 @@
-import type { PromptConfig } from "../../store/dialogState";
-import { dialogStore } from "../../store/dialogState";
+import type { PromptConfig } from "@/store/dialogState";
+import { dialogStore } from "@/store/dialogState";
 
 export type AlertOptions = { title?: string };
 export type ConfirmOptions = {

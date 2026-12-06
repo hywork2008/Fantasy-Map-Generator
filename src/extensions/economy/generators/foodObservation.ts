@@ -1,6 +1,6 @@
 /** Read-only food boundaries. Missing ledgers and unmeasured flows are never consumption zeroes. */
-import type { WorldContext } from "../../../context/worldContext";
-import type { CumulativeCellFoodFlow } from "../context/cellTables";
+import type { WorldContext } from "@/context/worldContext";
+import type { CumulativeCellFoodFlow } from "@/extensions/economy/context/cellTables";
 import { type CropResidueState, observeCropResidues } from "./cropResidues";
 import type { Good } from "./goodsGeneratorTypes";
 import type { Market } from "./marketTypes";

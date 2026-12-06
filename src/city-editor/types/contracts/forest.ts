@@ -1,4 +1,4 @@
-import type { Id, Point } from "../primitives";
+import type { Id, Point } from "@/city-editor/types/primitives";
 
 /** Local display quality; never changes forest area or the shared city. */
 export type ForestQualityPreference = "auto" | "light" | "standard" | "high";

@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import {
-  getDefaultMaxWarDisparityRatio,
-  getDefaultMaxWarDisparityRatioEnabled,
-  useOptionsState
-} from "../store/optionsState";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { getDefaultMaxWarDisparityRatio, getDefaultMaxWarDisparityRatioEnabled } from "@/state/generationRequestStore";
+import { setTestSettings, testSettings } from "@/test-support/settings";
 import { STATE_EXPAND_DANGER_BAN } from "./dangerExpandPolicy";
 import { States } from "./states-generator";
 
 describe("States.expandStates", () => {
   it("does not annex high-danger land under standard flood-fill", () => {
-    const { initialSettlementPattern, growthRate, statesGrowthRate } = useOptionsState.getState();
-    useOptionsState.setState({ initialSettlementPattern: "standard", growthRate: 100, statesGrowthRate: 1 });
+    const { initialSettlementPattern, growthRate, statesGrowthRate } = testSettings();
+    setTestSettings({ initialSettlementPattern: "standard", growthRate: 100, statesGrowthRate: 1 });
 
     try {
       const danger = new Uint8Array([0, STATE_EXPAND_DANGER_BAN, 0]);
@@ -58,15 +55,15 @@ describe("States.expandStates", () => {
       // Cell 1 is banned by danger; flood cannot claim it or leapfrog to cell 2 via it.
       expect(worldContext.pack.cells.state[1]).toBe(0);
     } finally {
-      useOptionsState.setState({ initialSettlementPattern, growthRate, statesGrowthRate });
+      setTestSettings({ initialSettlementPattern, growthRate, statesGrowthRate });
     }
   });
 
   it("does not create a Cold Desert administrative corridor without an initial movement route", () => {
-    const { initialSettlementPattern, growthRate, statesGrowthRate } = useOptionsState.getState();
+    const { initialSettlementPattern, growthRate, statesGrowthRate } = testSettings();
     // Without an initial route, both the distant burg and the intervening
     // Cold Desert remain unclaimed rather than forming a State-only corridor.
-    useOptionsState.setState({ initialSettlementPattern: "frontier", growthRate: 1, statesGrowthRate: 1 });
+    setTestSettings({ initialSettlementPattern: "frontier", growthRate: 1, statesGrowthRate: 1 });
 
     try {
       const worldContext = {
@@ -113,13 +110,13 @@ describe("States.expandStates", () => {
       expect(worldContext.pack.cells.state).toEqual(new Uint16Array([1, 0, 0, 0, 0, 0, 0]));
       expect(worldContext.pack.burgs[2].state).toBe(0);
     } finally {
-      useOptionsState.setState({ initialSettlementPattern, growthRate, statesGrowthRate });
+      setTestSettings({ initialSettlementPattern, growthRate, statesGrowthRate });
     }
   });
 
   it("does not infer an administrative connection from a route without a Settlement Foundation plan", () => {
-    const { initialSettlementPattern, growthRate, statesGrowthRate } = useOptionsState.getState();
-    useOptionsState.setState({ initialSettlementPattern: "frontier", growthRate: 100, statesGrowthRate: 1 });
+    const { initialSettlementPattern, growthRate, statesGrowthRate } = testSettings();
+    setTestSettings({ initialSettlementPattern: "frontier", growthRate: 100, statesGrowthRate: 1 });
 
     try {
       const worldContext = {
@@ -161,13 +158,13 @@ describe("States.expandStates", () => {
 
       expect(worldContext.pack.cells.state).toEqual(new Uint16Array([1, 0, 0]));
     } finally {
-      useOptionsState.setState({ initialSettlementPattern, growthRate, statesGrowthRate });
+      setTestSettings({ initialSettlementPattern, growthRate, statesGrowthRate });
     }
   });
 
   it("leaves non-foundation wilderness unclaimed outside the capital", () => {
-    const { initialSettlementPattern, growthRate, statesGrowthRate } = useOptionsState.getState();
-    useOptionsState.setState({ initialSettlementPattern: "frontier", growthRate: 100, statesGrowthRate: 1 });
+    const { initialSettlementPattern, growthRate, statesGrowthRate } = testSettings();
+    setTestSettings({ initialSettlementPattern: "frontier", growthRate: 100, statesGrowthRate: 1 });
 
     try {
       const worldContext = {
@@ -214,7 +211,7 @@ describe("States.expandStates", () => {
 
       expect(worldContext.pack.cells.state).toEqual(new Uint16Array([1, 0, 0, 0]));
     } finally {
-      useOptionsState.setState({ initialSettlementPattern, growthRate, statesGrowthRate });
+      setTestSettings({ initialSettlementPattern, growthRate, statesGrowthRate });
     }
   });
 });
@@ -346,8 +343,8 @@ describe("States.generateDiplomacy", () => {
   });
 
   it("generates WarDetails with mobilized forces and motivation pledges for coalition wars", () => {
-    const prevAttempts = useOptionsState.getState().diplomacyHistoryAttempts;
-    useOptionsState.setState({ diplomacyHistoryAttempts: 10 });
+    const prevAttempts = testSettings().diplomacyHistoryAttempts;
+    setTestSettings({ diplomacyHistoryAttempts: 10 });
 
     const mockWorldContext = {
       options: { year: 1000 },
@@ -456,12 +453,12 @@ describe("States.generateDiplomacy", () => {
     expect(event.fromBurg).toBeDefined();
     expect(event.toBurg).toBeDefined();
 
-    useOptionsState.setState({ diplomacyHistoryAttempts: prevAttempts });
+    setTestSettings({ diplomacyHistoryAttempts: prevAttempts });
   });
 
   it("sets tacticalRole, fromBurg, and toBurg on war events", () => {
-    const prevAttempts = useOptionsState.getState().diplomacyHistoryAttempts;
-    useOptionsState.setState({ diplomacyHistoryAttempts: 10 });
+    const prevAttempts = testSettings().diplomacyHistoryAttempts;
+    setTestSettings({ diplomacyHistoryAttempts: 10 });
 
     const mockWorldContext = {
       options: { year: 1000 },
@@ -551,7 +548,7 @@ describe("States.generateDiplomacy", () => {
     }
     expect(foundTacticalOrLeader).toBe(true);
 
-    useOptionsState.setState({ diplomacyHistoryAttempts: prevAttempts });
+    setTestSettings({ diplomacyHistoryAttempts: prevAttempts });
   });
 
   it("does not form Ally relations with states that are neither land neighbors nor sea-connected", () => {
@@ -601,9 +598,9 @@ describe("States.generateDiplomacy", () => {
   });
 
   it("skips declaring war when power/force disparity exceeds maxWarDisparityRatio", () => {
-    const prevDisparity = useOptionsState.getState().maxWarDisparityRatio;
-    const prevAttempts = useOptionsState.getState().diplomacyHistoryAttempts;
-    useOptionsState.setState({ diplomacyHistoryAttempts: 10, maxWarDisparityRatio: 8 });
+    const prevDisparity = testSettings().maxWarDisparityRatio;
+    const prevAttempts = testSettings().diplomacyHistoryAttempts;
+    setTestSettings({ diplomacyHistoryAttempts: 10, maxWarDisparityRatio: 8 });
 
     // State 1 is a giant empire (area 2000), State 2 is a micro-state (area 50) -> ratio = 40x > 8x
     const mockWorldContext = {
@@ -652,7 +649,7 @@ describe("States.generateDiplomacy", () => {
     }
 
     // When maxWarDisparityRatio is disabled (0) or high (e.g. 1000), war can be generated
-    useOptionsState.setState({ maxWarDisparityRatio: 0 });
+    setTestSettings({ maxWarDisparityRatio: 0 });
     let warOccurredWithHighRatio = false;
     for (let run = 0; run < 15; run++) {
       mockWorldContext.pack.states[1].campaigns = [];
@@ -666,7 +663,7 @@ describe("States.generateDiplomacy", () => {
     }
     expect(warOccurredWithHighRatio).toBe(true);
 
-    useOptionsState.setState({
+    setTestSettings({
       maxWarDisparityRatio: prevDisparity,
       diplomacyHistoryAttempts: prevAttempts
     });
@@ -689,8 +686,8 @@ describe("States.generateDiplomacy", () => {
   });
 
   it("disables disparity check by default for High Fantasy so war can be declared", () => {
-    const prevAttempts = useOptionsState.getState().diplomacyHistoryAttempts;
-    useOptionsState.setState({ diplomacyHistoryAttempts: 10 });
+    const prevAttempts = testSettings().diplomacyHistoryAttempts;
+    setTestSettings({ diplomacyHistoryAttempts: 10 });
 
     // State 1 has area 200, State 2 has area 100 -> ratio = 2.0x
     const fantasyWorldContext = {
@@ -752,6 +749,6 @@ describe("States.generateDiplomacy", () => {
       expect(chronicle.length).toBe(0);
     }
 
-    useOptionsState.setState({ diplomacyHistoryAttempts: prevAttempts });
+    setTestSettings({ diplomacyHistoryAttempts: prevAttempts });
   });
 });

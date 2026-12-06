@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { initRng } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { worldRuntime } from "../runtime/worldRuntime";
-import { useOptionsState } from "../store/optionsState";
-import { useTimeSimulationState } from "../store/timeSimulationState";
+import { initRng } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { worldRuntime } from "@/runtime/worldRuntime";
+
+import { useTimeSimulationState } from "@/store/timeSimulationState";
+import { setTestSettings } from "@/test-support/settings";
 import { registerSimulationSystem, runTimeSimulation } from "./timeEngine";
 
 function installMinimalWorld(): void {
@@ -32,7 +33,7 @@ function installMinimalWorld(): void {
 
   // Disable core subsystems that need a full generated map; this suite is about
   // the asynchronous chunking behavior, not demographics or manpower.
-  useOptionsState.setState({
+  setTestSettings({
     simDemographics: false,
     simManpower: false,
     simMilitaryRecovery: false,

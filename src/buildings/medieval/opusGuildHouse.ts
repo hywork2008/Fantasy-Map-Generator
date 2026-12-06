@@ -1,5 +1,5 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel, uncompactedModelHeight } from "../compactModel";
+import { compactModel, uncompactedModelHeight } from "@/buildings/compactModel";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { EnclosedGuildRole } from "./enclosedGuildTrades";
 import type { Surface } from "./modelKit";
 import {

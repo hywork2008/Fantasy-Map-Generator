@@ -1,17 +1,19 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
+import { generationRequestStore } from "@/state/generationRequestStore";
 import {
   GENERATION_STAGES,
   generationProgressStore,
   getGenerationReviewProfile,
   useGenerationProgressState
-} from "../../store/generationProgressState";
-import { useOptionsState } from "../../store/optionsState";
-import type { BiomeRegionProfile } from "../../types/biomeRegion";
-import { lock } from "../../utils/domUtils";
-import { IconButton } from "../components/IconButton";
+} from "@/store/generationProgressState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import type { BiomeRegionProfile } from "@/types/biomeRegion";
+import { IconButton } from "@/ui/components/IconButton";
+import { lock } from "@/ui/helpers/domUtils";
 import { Dialog } from "./Dialog";
 import "./generationProgressDialog.css";
+import { editMapOptions, useMapSetting } from "@/store/mapOptionsState";
 
 export const GenerationProgressDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -20,8 +22,8 @@ export const GenerationProgressDialog: React.FC = () => {
   const currentStage = useGenerationProgressState(state => state.currentStage);
   const autoRun = useGenerationProgressState(state => state.autoRun);
   const reviewLayers = useGenerationProgressState(state => state.reviewLayers);
-  const biomeRegionProfile = useOptionsState(state => state.biomeRegionProfile);
-  const heightExponent = useOptionsState(state => state.heightExponent);
+  const biomeRegionProfile = useGenerationRequest(state => state.biomeRegionProfile);
+  const heightExponent = useMapSetting("heightExponent");
   const stage = GENERATION_STAGES[currentStage] ?? GENERATION_STAGES[0];
   const reviewProfile = getGenerationReviewProfile(currentStage);
   const completed = currentStage;
@@ -40,7 +42,7 @@ export const GenerationProgressDialog: React.FC = () => {
   };
 
   const handleBiomeRegionChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    useOptionsState.getState().setOption("biomeRegionProfile", event.target.value as BiomeRegionProfile);
+    generationRequestStore.getState().setRequest("biomeRegionProfile", event.target.value as BiomeRegionProfile);
     lock("biomeRegionProfile");
   };
 
@@ -56,7 +58,8 @@ export const GenerationProgressDialog: React.FC = () => {
     const value = Number(event.target.value);
     if (!Number.isFinite(value)) return;
 
-    useOptionsState.getState().setOption("heightExponent", Math.min(2.2, Math.max(1.5, value)));
+    // The map's own value (docs/plan/options-three-sections.md K3); a restarted stage keeps it.
+    editMapOptions({ options: { heightExponent: Math.min(2.2, Math.max(1.5, value)) } });
     document.dispatchEvent(new CustomEvent("fmg:world-recalculate", { detail: { temps: true, biomes: true } }));
     document.dispatchEvent(new CustomEvent("fmg:render-generation-review"));
   };

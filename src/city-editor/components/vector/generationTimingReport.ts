@@ -1,4 +1,4 @@
-import type { VectorGenerationTimings } from "../../services/vectorGenerationWorkerClient";
+import type { VectorGenerationTimings } from "@/city-editor/services/vectorGenerationWorkerClient";
 
 export interface GenerationTimingRow {
   stage: string;

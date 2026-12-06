@@ -1,18 +1,22 @@
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { hasBuildingHeightLimits, maximumBuildingStoreys } from "../buildingHeightLimits";
+import { hasBuildingHeightLimits, maximumBuildingStoreys } from "@/city-editor/generators/buildingHeightLimits";
 import {
   hasBuildingHeightVariation,
   heightPeriod,
   residentialHeightWeights,
   sampleResidentialStoreys
-} from "../buildingHeightPolicy";
-import type { BuildingLot } from "../buildingLots.types";
-import { polygonArea } from "../geom";
-import { measureHousingCapacity } from "../residentialCapacity";
-import { dwellingCapacity, isResidentialBuilding, residentialCapacity } from "../residentialCapacityFormula";
-import { innerWalledAreaShare, townExtentMeters } from "../settlementExtent";
-import { importedRoadsForSite } from "../site/importedRoads";
+} from "@/city-editor/generators/buildingHeightPolicy";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { measureHousingCapacity } from "@/city-editor/generators/residentialCapacity";
+import {
+  dwellingCapacity,
+  isResidentialBuilding,
+  residentialCapacity
+} from "@/city-editor/generators/residentialCapacityFormula";
+import { innerWalledAreaShare, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { importedRoadsForSite } from "@/city-editor/generators/site/importedRoads";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 
 /** Measure the sampled low-rise fabric, before any population-pressure increase in storeys. */
 export function initialHeightCapacity(document: CityDocument, lots: readonly BuildingLot[]): number {

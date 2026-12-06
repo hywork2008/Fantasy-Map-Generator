@@ -1,14 +1,5 @@
-import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
-import { getMechanizedTextilesOutputMultiplier, getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { getContainerReuseCost } from "../../../simulation/containerReuseSettings";
-import { getCraftEmploymentScale } from "../../../simulation/craftSettings";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { yieldToHost } from "../../../simulation/ports";
-import type { Burg, State } from "../../hostTypes";
-import { DEBUG, ERROR, rn, TIME } from "../../hostUtils";
-import { getTownHarvestHelperDays } from "../context/agriculture";
-import { isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
+import { getTownHarvestHelperDays } from "@/extensions/economy/context/agriculture";
+import { isWinterSlaughterExperimentEnabled } from "@/extensions/economy/context/winterSlaughter";
 import {
   getBurgProductionRecords,
   getConstructionOperations,
@@ -29,8 +20,18 @@ import {
   setCraftEmploymentRecords,
   setDeals,
   setStrategicLaborMarkets
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { DEBUG, ERROR, rn, TIME } from "@/extensions/hostUtils";
+import { withFrozenClimateInputs } from "@/generators/climateInputScope";
+import { getMechanizedTextilesOutputMultiplier, getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { getContainerReuseCost } from "@/simulation/containerReuseSettings";
+import { getCraftEmploymentScale } from "@/simulation/craftSettings";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { yieldToHost } from "@/simulation/ports";
+import { postBurgCash, setStateCash } from "./accounts";
 import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { settleArmsTheft } from "./armsTheft";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
@@ -198,6 +199,7 @@ import {
   getStrategicProductionDemandByGood,
   type StrategicProductionDemand
 } from "./strategicProductionDemand";
+import { getSubsistenceWage } from "./subsistenceWage";
 import {
   getAffordableTextileDemand,
   getBlanketProductionHeadroom,
@@ -238,9 +240,6 @@ export type {
   ProductionRecipeEntry,
   ProductionRecord
 } from "./productionRecordTypes";
-
-import { postBurgCash, setStateCash } from "./accounts";
-import { getSubsistenceWage } from "./subsistenceWage";
 
 const BONUS_URBAN_PRODUCTION = 1;
 /** Days between production cycles, for the port warehouses' building clock. */

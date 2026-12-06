@@ -1,8 +1,8 @@
-import type { AppearanceAxes, CharacterRaceAppearance } from "../../types/models";
+import type { AppearanceAxes, CharacterRaceAppearance } from "@/types/models";
 import type { CharacterSpecializationProfile } from "./specializationTypes";
 
 export type Gender = "male" | "female";
-export type { AppearanceAxes, AppearanceAxisId, CharacterRaceAppearance } from "../../types/models";
+export type { AppearanceAxes, AppearanceAxisId, CharacterRaceAppearance } from "@/types/models";
 
 /**
  * Optional directorial skew applied at character creation, on top of the fully-random default.

@@ -1,6 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
+import {
+  open as openCalibrationOverview,
+  refreshCalibrationOverview
+} from "@/extensions/economy/controllers/calibrationOverview";
+import {
+  type CalibrationOverviewRow,
+  useCalibrationOverviewState
+} from "@/extensions/economy/store/calibrationOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -8,10 +15,7 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-
-import { open as openCalibrationOverview, refreshCalibrationOverview } from "../../controllers/calibrationOverview";
-import { type CalibrationOverviewRow, useCalibrationOverviewState } from "../../store/calibrationOverviewState";
+} from "@/extensions/hostUi";
 
 type SortField = keyof Pick<
   CalibrationOverviewRow,

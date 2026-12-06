@@ -1,17 +1,17 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cellsDensityMap, getCellsDensityColor } from "../../controllers/options";
-import { submapToolActions } from "../../controllers/submap-tool";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
+import { cellsDensityMap, getCellsDensityColor } from "@/controllers/options";
+import { submapToolActions } from "@/controllers/submap-tool";
+import { useDialogState } from "@/store/dialogState";
+import { useGenerationRequest } from "@/store/generationRequestState";
 import { Dialog } from "./Dialog";
 import { closeAllDialogs, closeDialog } from "./dialogService";
 
 export const SubmapToolDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("submapTool"));
-  const defaultPoints = useOptionsState(state => state.points);
+  const defaultPoints = useGenerationRequest(state => state.points);
 
   const [pointsValue, setPointsValue] = useState<number>(defaultPoints);
   const [rescaleBurgStyles, setRescaleBurgStyles] = useState<boolean>(true);

@@ -31,11 +31,11 @@
  * from junctions, towns, gates and bridges are rounded here, so the crossings found on the stored
  * points are the crossings on the map.
  */
-import type { WorldContext } from "../context/worldContext";
-import { MIN_NAVIGABLE_FLUX, Rivers } from "../generators/river-generator";
-import type { Burg } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { planRiverCrossing, RIVER_CARGO_VESSEL, type RiverCrossingPlan } from "../utils/riverCrossing";
+import type { WorldContext } from "@/context/worldContext";
+import { MIN_NAVIGABLE_FLUX, Rivers } from "@/generators/river-generator";
+import type { Burg } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { planRiverCrossing, RIVER_CARGO_VESSEL, type RiverCrossingPlan } from "@/utils/riverCrossing";
 import { DrawnLand } from "./drawnLand";
 import { riverCenterline } from "./riverCoastCut";
 import { evaluateRiverCubic } from "./riverCurveGeometry";

@@ -1,7 +1,8 @@
-import { getSimulationCharacters as getCharacters } from "../characters/charactersContext";
-import { readReference } from "../characters/reference/model";
-import { operationalWorld } from "../characters/reference/operational";
-import { readRoster } from "../characters/roster/runtime";
+import { getSimulationCharacters as getCharacters } from "@/extensions/characters/charactersContext";
+import { readReference } from "@/extensions/characters/reference/model";
+import { operationalWorld } from "@/extensions/characters/reference/operational";
+import { readRoster } from "@/extensions/characters/roster/runtime";
+
 /**
  * Module-level context holder for the nobility extension.
  * Populated once by init(api) in index.tsx; read by all nobility sub-modules.
@@ -10,10 +11,10 @@ import { readRoster } from "../characters/roster/runtime";
  * module instances when the extension is loaded via a blob URL.
  */
 
-import { uiPreferencesStore } from "../../state/uiPreferencesStore";
-import type { ExtensionAPI, SimulationExtensionAPI } from "../../types/extension-api";
-import type { State } from "../../types/models";
-import type { CharacterGenerationBias } from "../characters/characterTypes";
+import type { CharacterGenerationBias } from "@/extensions/characters/characterTypes";
+import { getCharacterGenerationBiasSetting } from "@/simulation/characterGenerationBiasSetting";
+import type { ExtensionAPI, SimulationExtensionAPI } from "@/types/extension-api";
+import type { State } from "@/types/models";
 import type { GaelicPeriod, NobleHolding } from "./holdings/types";
 import type { ConflictAuthorization } from "./types";
 
@@ -71,16 +72,12 @@ export function getWorldContext() {
 }
 
 /**
- * Standing user preference for skewing every character Nobility creates (see
- * uiPreferencesState.ts's nobilityCharacterGenerationBias). Read directly from the Zustand store
- * rather than threaded through every generator call — the setting is a stable, persisted UI
- * preference, not per-call state, the same rationale economy/index.tsx uses for
- * economySkipTradeOnGenerate. Falls back to "none" (fully random, unchanged behavior) when read
- * without a mounted store (e.g. minimal test doubles).
+ * The map's skew for every character Nobility creates (a world setting since
+ * docs/plan/options-three-sections.md K3). Falls back to "none" (fully random) when it cannot be read.
  */
 export function getCharacterGenerationBias(): CharacterGenerationBias {
   try {
-    return uiPreferencesStore.getState().nobilityCharacterGenerationBias;
+    return getCharacterGenerationBiasSetting();
   } catch {
     return "none";
   }

@@ -1,10 +1,10 @@
-import { getWarPreference } from "../../characters/characterMotivation";
-import type { Character, TitleHolding } from "../../characters/characterTypes";
-import { effectiveDemonSecretSkill } from "../../characters/demonExperience";
-import { simulationContext } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { mayAdvanceAutonomousConflict } from "../conflictDirector";
-import { hasNobilityContext, setRulerId } from "../nobilityContext";
+import { getWarPreference } from "@/extensions/characters/characterMotivation";
+import type { Character, TitleHolding } from "@/extensions/characters/characterTypes";
+import { effectiveDemonSecretSkill } from "@/extensions/characters/demonExperience";
+import { simulationContext } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { mayAdvanceAutonomousConflict } from "@/extensions/nobility/conflictDirector";
+import { hasNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 
 export const MILITARY_COUP_REASON = "Deposed by military coup";
 export const SEIZED_THRONE_REASON = "Seized the throne";

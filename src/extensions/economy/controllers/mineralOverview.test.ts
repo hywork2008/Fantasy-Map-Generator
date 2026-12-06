@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMineOperations, setMineralDeposits } from "../economyContext";
-import { getMineralOverviewState } from "../store/mineralOverviewState";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setMineOperations,
+  setMineralDeposits
+} from "@/extensions/economy/economyContext";
+import { getMineralOverviewState } from "@/extensions/economy/store/mineralOverviewState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { refreshMineralOverview } from "./mineralOverview";
 
 describe("refreshMineralOverview", () => {

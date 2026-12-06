@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Burg } from "../../hostTypes";
+import type { Burg } from "@/extensions/hostTypes";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 import {

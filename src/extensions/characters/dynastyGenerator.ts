@@ -2,7 +2,7 @@
  * Lightweight dynasty / house assignment (Phase E).
  */
 
-import { P, rand } from "../hostUtils";
+import { P, rand } from "@/extensions/hostUtils";
 import { inferRoleClass } from "./backstoryProfile";
 import type { Character, Dynasty } from "./characterTypes";
 

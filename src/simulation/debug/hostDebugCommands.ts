@@ -3,10 +3,10 @@
  * registered under `extensionId: "debug"` whatever extensions are enabled.
  */
 
-import { worldContext } from "../../context/worldContext";
-import { buildBurgDemographics } from "../../generators/burgDemographics";
-import type { ExtensionCommandDefinition } from "../../runtime/worldRuntime";
-import type { DataTopic } from "../../runtime/worldTopics";
+import { worldContext } from "@/context/worldContext";
+import { buildBurgDemographics } from "@/generators/burgDemographics";
+import type { ExtensionCommandDefinition } from "@/runtime/worldRuntime";
+import type { DataTopic } from "@/runtime/worldTopics";
 import {
   DEBUG_EXTENSION_ID,
   type DebugMedicalDoctrineShares,

@@ -4,10 +4,11 @@
  * (docs/analytics/money-1300-20261121.md); the default gives about 2.1. Applied once, at the end of a new
  * map's economy generation; loaded maps keep the money they were saved with.
  */
-import { normalizeStartMoneyScale } from "../../../utils/moneyScale";
-import { getWorldContext } from "../context/economyApi";
-import { getGuildChapters, getGuildKnowledgeStocks } from "../context/knowledge";
-import { getBurgMarketLedgers, getMarkets } from "../context/trade";
+
+import { getWorldContext } from "@/extensions/economy/context/economyApi";
+import { getGuildChapters, getGuildKnowledgeStocks } from "@/extensions/economy/context/knowledge";
+import { getBurgMarketLedgers, getMarkets } from "@/extensions/economy/context/trade";
+import { normalizeStartMoneyScale } from "@/utils/moneyScale";
 import {
   setBurgCash,
   setDepartmentCash,

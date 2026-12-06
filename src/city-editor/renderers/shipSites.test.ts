@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { collectShipSites } from "./shipSites";
 
 it("matches SVG visibility and defaults, keeping manually placed ships but hiding ships of deleted harbors", () => {

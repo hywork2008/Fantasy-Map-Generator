@@ -1,11 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, IconButton, useDialogState, VirtualTableBody } from "../../../hostUi";
-import { formatPrice, rn } from "../../../hostUtils";
-
-import { closeTradeDetails } from "../../controllers/trade-details";
-import { useTradeDetailsState } from "../../store/tradeDetailsState";
-import { GoodIcon } from "../components/GoodIcon";
+import { useTradeDetailsState } from "@/extensions/economy/store/tradeDetailsState";
+import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
+import { closeDialog, Dialog, IconButton, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
+import { formatPrice, rn } from "@/extensions/hostUtils";
 
 const ROUTE_MODE_KEYS = {
   land: "extensions.tradeDetails.modeLand",
@@ -59,10 +57,7 @@ export const TradeDetailsDialog: React.FC = () => {
       isOpen={isOpen}
       title={t("extensions.titles.tradeDetails")}
       className="fmg-dialog--table"
-      onClose={() => {
-        closeDialog("tradeDetails");
-        closeTradeDetails();
-      }}
+      onClose={() => closeDialog("tradeDetails")}
     >
       <div id="tradeDetailsContainer">
         <div id="tradeDetailsSummary" className="totalLine header">

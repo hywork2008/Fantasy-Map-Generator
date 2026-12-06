@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getMarkets,
@@ -12,7 +10,9 @@ import {
   setMineOperations,
   setMineralDeposits,
   setSmelterOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { getSmelterRequiredWorkers, SmelterOperations } from "./smelterOperations";

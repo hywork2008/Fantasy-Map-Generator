@@ -1,8 +1,8 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { reliefEditorActions } from "../../controllers/relief-editor";
-import type { ReliefIconSet } from "../../store/reliefEditorState";
-import { useReliefEditorState } from "../../store/reliefEditorState";
+import { reliefEditorActions } from "@/controllers/relief-editor";
+import type { ReliefIconSet } from "@/store/reliefEditorState";
+import { useReliefEditorState } from "@/store/reliefEditorState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

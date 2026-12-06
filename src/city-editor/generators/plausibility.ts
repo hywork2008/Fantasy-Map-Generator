@@ -6,7 +6,7 @@
 // single source of truth, and anything that sits in it is dropped or reclassified.
 // Inspired by publicly documented algorithms only — no GPL code.
 
-import type { Gate, Point } from "../types/geometry";
+import type { Gate, Point } from "@/city-editor/types/geometry";
 import {
   longestDryRun,
   pointInPolygon,

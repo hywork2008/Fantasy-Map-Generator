@@ -1,5 +1,5 @@
-import type { State } from "../types/models";
-import type { WorldOptions } from "../types/WorldState";
+import type { State } from "@/types/models";
+import type { WorldOptions } from "@/types/WorldState";
 import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "./gunpowderEra";
 
 export function getDiplomacyMilitaryPersonnel(state: Pick<State, "military">, options: WorldOptions): number {

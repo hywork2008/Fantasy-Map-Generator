@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LocalTerrainSampler } from "../localTerrainSampler";
+import type { LocalTerrainSampler } from "@/renderers/localTerrainSampler";
 import type { TerrainTileLayer } from "./terrainTileLayer";
 import { createTileTerrainSampler } from "./tileTerrainSampler";
 

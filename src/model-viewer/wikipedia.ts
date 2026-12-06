@@ -1,4 +1,4 @@
-import type { MedievalModel } from "../buildings/medieval/modelKit";
+import type { MedievalModel } from "@/buildings/medieval/modelKit";
 
 export function wikipediaLink(article: string): HTMLAnchorElement {
   const link = document.createElement("a");

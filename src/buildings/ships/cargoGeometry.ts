@@ -1,4 +1,4 @@
-import type { ModelShipType, ShipType } from "../../city-editor/types/ships";
+import type { ModelShipType, ShipType } from "@/city-editor/types/ships";
 
 /** Authored Codex hull coordinates, excluding bowsprits. Closed hatches are deck handover
  * areas, not a claim that these exterior-only models contain accessible holds.

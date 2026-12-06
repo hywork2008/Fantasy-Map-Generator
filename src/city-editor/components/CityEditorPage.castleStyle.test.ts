@@ -1,15 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import { withCastleStyle } from "../generators/castleAppearance";
-import { createCastleBuildingOnFace } from "../generators/castles";
-import { createFortressStudy } from "../generators/fortressStudy";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import type { CityDocument } from "../types/document";
+import { withCastleStyle } from "@/city-editor/generators/castleAppearance";
+import { createCastleBuildingOnFace } from "@/city-editor/generators/castles";
+import { createFortressStudy } from "@/city-editor/generators/fortressStudy";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
 const view = vi.hoisted(() => ({ sync: vi.fn(), getDocument: null as (() => CityDocument) | null }));
-vi.mock("../renderers/cityView", () => ({
+vi.mock("@/city-editor/renderers/cityView", () => ({
   mountCity3d: (options: { getDocument: () => CityDocument }) => {
     view.getDocument = options.getDocument;
     return { sync: view.sync, dispose: vi.fn() };

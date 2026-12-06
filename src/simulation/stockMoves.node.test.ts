@@ -9,14 +9,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getGoods, getMarkets } from "../extensions/economy/economyContext";
-import { granaryStock } from "../extensions/economy/generators/goodsAnnualBalance";
+import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { granaryStock } from "@/extensions/economy/generators/goodsAnnualBalance";
 import {
   beginGoodsBalanceInterval,
   clearGoodsBalanceLedger,
   closeGoodsBalanceInterval
-} from "../extensions/economy/generators/goodsBalanceLedger";
-import { startStockMoveTotals } from "../extensions/economy/generators/stockMoves";
+} from "@/extensions/economy/generators/goodsBalanceLedger";
+import { startStockMoveTotals } from "@/extensions/economy/generators/stockMoves";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 /** Each Good's stock summed over the markets' rows (the staples' rows are their granary copies). */

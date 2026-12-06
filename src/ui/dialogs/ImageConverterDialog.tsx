@@ -1,9 +1,9 @@
 import type React from "react";
 import { useRef } from "react";
-import { HeightmapEditorActions } from "../../controllers/heightmapEditor";
-import { useDialogState } from "../../store/dialogState";
-import { setHeightmapEditorState, useHeightmapEditorState } from "../../store/heightmapEditorState";
-import { IconButton } from "../components/IconButton";
+import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
+import { useDialogState } from "@/store/dialogState";
+import { setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

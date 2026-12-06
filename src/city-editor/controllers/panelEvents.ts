@@ -1,22 +1,32 @@
-import { editorText } from "../../i18n/editorMessages";
-import { orientTempleHybrid } from "../generators/civicPlacement";
-import { setBuildingPattern } from "../generators/fabricDistricts";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { randomSeed, riversForCount } from "../generators/generation/settings";
-import { validateLandmarks } from "../generators/landmarks";
-import { SHIP_SPECS } from "../renderers/shipSpecifications";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { GridKind } from "../types/contracts/document";
-import type { CityLayout, SiteConfig, WallCoastChoice, WallMaterialChoice } from "../types/contracts/siteConfig";
-import type { FarNodeMode } from "../types/contracts/streets";
-import type { CityDocument, LandmarkAsset } from "../types/document";
-import type { EraseTarget } from "../types/editor";
-import type { GenerationSettings } from "../types/generation";
-import type { ShipType } from "../types/ships";
-import { formatDistance } from "../utils/editorUnits";
+import { orientTempleHybrid } from "@/city-editor/generators/civicPlacement";
+import { setBuildingPattern } from "@/city-editor/generators/fabricDistricts";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { randomSeed, riversForCount } from "@/city-editor/generators/generation/settings";
+import { validateLandmarks } from "@/city-editor/generators/landmarks";
+import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { GridKind } from "@/city-editor/types/contracts/document";
+import type {
+  CityLayout,
+  SiteConfig,
+  WallCoastChoice,
+  WallMaterialChoice
+} from "@/city-editor/types/contracts/siteConfig";
+import type { FarNodeMode } from "@/city-editor/types/contracts/streets";
+import type { CityDocument, LandmarkAsset } from "@/city-editor/types/document";
+import type { EraseTarget } from "@/city-editor/types/editor";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { ShipType } from "@/city-editor/types/ships";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 import { generationStages } from "./generationStages";
 export interface PanelEventsContext {
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   landmarkSelect: HTMLSelectElement;
   interaction: InteractionState;
   refresh: () => void;
@@ -222,7 +232,7 @@ export function bindPanelEvents(ctx: PanelEventsContext, binding: PanelBinding) 
     }
     case "historicalPeriodSelect:change": {
       ctx.scope.listen(ctx.historicalPeriodSelect, "change", () => {
-        const period = ctx.historicalPeriodSelect.value as import("../types/document").HistoricalPeriod;
+        const period = ctx.historicalPeriodSelect.value as import("@/city-editor/types/document").HistoricalPeriod;
         ctx.generation.generateSettings.historicalPeriod = period;
         const next = { ...ctx.documents.documentState, historicalPeriod: period };
         const plaza = next.elements.find(e => e.kind === "plaza");

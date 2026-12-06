@@ -8,7 +8,7 @@ import {
   opusGuildHouseLayout,
   opusGuildHouseModel,
   opusGuildHousePreset
-} from "../../../../buildings/medieval/opusGuildHouseProfiles";
+} from "@/buildings/medieval/opusGuildHouseProfiles";
 import {
   OPUS_WORKHOME_DEPTH_STEP,
   OPUS_WORKHOME_MIN_WIDTH,
@@ -18,8 +18,8 @@ import {
   opusWorkhomeLayout,
   opusWorkhomeModel,
   opusWorkhomePreset
-} from "../../../../buildings/medieval/opusWorkhomeProfiles";
-import type { LandmarkAsset, Point } from "../../../types/document";
+} from "@/buildings/medieval/opusWorkhomeProfiles";
+import type { LandmarkAsset, Point } from "@/city-editor/types/document";
 
 /** Widest plot-fitted workhome on the width grid (the model takes 7.7 m, its grid stops at 7.5). */
 const MAX_FITTED_WIDTH = 7.5;

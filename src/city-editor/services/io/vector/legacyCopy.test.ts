@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createGridDocument } from "../../../generators/document";
-import { facePoints } from "../../../generators/mesh";
-import { serializeDocument } from "../documentCodec";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { serializeDocument } from "@/city-editor/services/io/documentCodec";
 import { parseVectorDocument, serializeVectorDocument } from "./documentCodec";
 import { copyLegacyCity, restoreLegacyCopy } from "./legacyCopy";
 

@@ -1,6 +1,6 @@
-import type { CastlePlan, CastleSettings, CityDocument, Point } from "../types/document";
-import type { Id } from "../types/primitives";
-import type { TerrainPlatform, TerrainRamp } from "../types/terrain";
+import type { CastlePlan, CastleSettings, CityDocument, Point } from "@/city-editor/types/document";
+import type { Id } from "@/city-editor/types/primitives";
+import type { TerrainPlatform, TerrainRamp } from "@/city-editor/types/terrain";
 import { polygonCentroid } from "./geom";
 import { facePoints } from "./mesh";
 import { planPlatformRamp } from "./rampPlanning";

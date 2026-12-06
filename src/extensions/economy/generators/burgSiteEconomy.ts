@@ -1,7 +1,4 @@
-import { PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
-import type { BurgSiteEconomy, GuildDomain, SiteGuild, SiteLodging } from "../../../services/burgSiteEconomy";
-import { GUILD_DOMAINS } from "../../../services/burgSiteEconomy";
-import { rn } from "../../../utils";
+import { PERENNIAL_CROP_PROFILES } from "@/data/perennialCrops";
 import {
   getGoods,
   getGuildChapters,
@@ -14,7 +11,10 @@ import {
   getTradeCorridors,
   getWorldContext,
   isEconomyContextReady
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { BurgSiteEconomy, GuildDomain, SiteGuild, SiteLodging } from "@/services/burgSiteEconomy";
+import { GUILD_DOMAINS } from "@/services/burgSiteEconomy";
+import { rn } from "@/utils";
 import type { GuildChapter } from "./guildChapterTypes";
 import { collectGuildPractitioners } from "./guildKnowledge";
 import type { CraftKnowledgeDomain, GuildKnowledgeStock } from "./guildKnowledgeTypes";

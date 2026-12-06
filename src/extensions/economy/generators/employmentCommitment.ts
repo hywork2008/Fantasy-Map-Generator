@@ -13,7 +13,7 @@ import {
   getResearchHireApplications,
   getResearchInstructMissions,
   getResearchNamedSeats
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 
 /** Named construction seat or pending construction application. */
 export function characterHasConstructionCommitment(characterId: number): boolean {

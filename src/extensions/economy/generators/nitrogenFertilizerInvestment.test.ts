@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getMarkets,
@@ -10,7 +8,9 @@ import {
   setGoods,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { NITROGEN_FERTILIZER_ADOPTION_RATE, NitrogenFertilizerInvestment } from "./nitrogenFertilizerInvestment";

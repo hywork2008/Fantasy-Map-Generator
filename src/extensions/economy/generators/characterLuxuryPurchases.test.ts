@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { simulationContext } from "@/context/simulationContext";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { applyCharacterLivingCosts } from "./characterLivingCosts";
 import { buyCharacterLuxuries } from "./characterLuxuryPurchases";

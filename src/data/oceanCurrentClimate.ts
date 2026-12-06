@@ -7,7 +7,7 @@
  * `amplitudeC` changes the seasonal half-amplitude (summer − winter of that hemisphere, halved):
  * negative means milder winters and/or cooler summers.
  */
-import { sha256Bytes } from "../utils/sha256";
+import { sha256Bytes } from "@/utils/sha256";
 
 export interface OceanCurrentClimateVertex {
   /** Degrees, east positive. */

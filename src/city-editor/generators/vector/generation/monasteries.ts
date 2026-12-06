@@ -1,21 +1,34 @@
-import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import { MONASTERY_NAMES, monasteryCountFor, monasteryKindsFor } from "../../aerialLandmarks";
-import { facilityMonasteryKinds, requestedFacilityCounts } from "../../facilitySettings";
-import { bufferPolygon, convexHull, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { fitMonastery, type Monastery } from "../../monasteryLayout";
-import { makeRng } from "../../prng";
-import { featureReservations } from "../environmentState";
-import { pathIsClosed } from "../geometry/curves";
-import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { validateVectorMonasteries } from "../monastery";
-import { vectorOccupiedSites } from "../occupancy";
-import { townWallPaths } from "../townWalls";
+import { MONASTERY_NAMES, monasteryCountFor, monasteryKindsFor } from "@/city-editor/generators/aerialLandmarks";
+import { facilityMonasteryKinds, requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
+import {
+  bufferPolygon,
+  convexHull,
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonArea,
+  polygonCentroid
+} from "@/city-editor/generators/geom";
+import { fitMonastery, type Monastery } from "@/city-editor/generators/monasteryLayout";
+import { makeRng } from "@/city-editor/generators/prng";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorMonasteries } from "@/city-editor/generators/vector/monastery";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 
 /** The mesh editor's precinct rules (`aerialLandmarks.ts`): a block pulled back from its streets and big enough. */
 const STREET_VERGE = 1.8;

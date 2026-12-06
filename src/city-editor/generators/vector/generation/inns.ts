@@ -1,11 +1,11 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import { facilityLodging, requestedFacilityCounts } from "../../facilitySettings";
-import { placeInnsOnApproach } from "../../gateInnPlacement";
-import { regionBoolean, regionsExceed } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { validateVectorInns } from "../inn";
+import { facilityLodging, requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
+import { placeInnsOnApproach } from "@/city-editor/generators/gateInnPlacement";
+import { regionBoolean, regionsExceed } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { validateVectorInns } from "@/city-editor/generators/vector/inn";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorCommerceInn } from "./commerce";
 import { vectorWorksSite } from "./guilds";
 

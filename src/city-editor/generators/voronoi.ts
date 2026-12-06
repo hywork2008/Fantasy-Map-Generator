@@ -5,7 +5,7 @@
 // nothing from the world map's module graph. `delaunator` is a plain npm dep.
 
 import Delaunator from "delaunator";
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 
 export interface RawCell {
   /** Voronoi vertices (triangle circumcenters) around this site, in fan order. */

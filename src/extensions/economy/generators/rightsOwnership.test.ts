@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import type { NobleHolding } from "../../nobility/holdings/types";
 import {
   clearEconomyContext,
   initEconomyContext,
   setMarkets,
   setMineOperations,
   setMineralDeposits
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import type { NobleHolding } from "@/extensions/nobility/holdings/types";
 import type { Market } from "./marketTypes";
 import type { MineOperation, MineralDeposit } from "./mineralResources";
 import {
@@ -21,8 +21,8 @@ import {
 } from "./rightsOwnership";
 
 const ledger: NobleHolding[] = [];
-vi.mock("../../nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
-vi.mock("../../nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
+vi.mock("@/extensions/nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
+vi.mock("@/extensions/nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
 
 const holding = (id: number, holderKind: NobleHolding["holderKind"], shares: [number, number][]): NobleHolding => ({
   id,

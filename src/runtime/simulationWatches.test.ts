@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
 import { registerSimulationWatch } from "./simulationWatches";
 import { createWorldRuntime } from "./worldRuntime";
 

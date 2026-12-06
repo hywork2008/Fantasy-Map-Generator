@@ -1,4 +1,4 @@
-import { worldSettings } from "../../../simulation/worldSettings";
+import { worldSettings } from "@/simulation/worldSettings";
 
 export const LONG_DISTANCE_TRADE_SETTING = "fmg-long-distance-trade";
 

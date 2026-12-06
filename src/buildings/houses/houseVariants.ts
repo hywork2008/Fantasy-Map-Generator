@@ -1,7 +1,7 @@
 import type * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { type ModelVariant, variantId } from "../modelVariants";
+import type { Author } from "@/buildings/authors";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createEarthenHouse, createEarthenHouseGeometry, EARTHEN_HOUSES, type EarthenHouseSpec } from "./earthenHouses";
 import { createPolygonHouse, createPolygonHouseGeometry, POLYGON_HOUSES, type PolygonHouseSpec } from "./polygonHouses";
 import {

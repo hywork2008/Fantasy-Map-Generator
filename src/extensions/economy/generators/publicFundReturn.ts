@@ -2,7 +2,7 @@
  * Where public money held outside the accounts (contract escrow, an expedition's outlay) goes back
  * to when its holder lets it go (docs/plan/economy/orphaned-asset-attribution.md §3.3, §4 item 1).
  */
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
 import { postBurgCash, postExternal, postStateCash } from "./accounts";
 
 /**

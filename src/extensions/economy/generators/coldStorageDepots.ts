@@ -9,9 +9,6 @@
  * side effect (refrigeration has no stated spillover into that domain).
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getColdStorageDepots,
@@ -19,7 +16,10 @@ import {
   getWorldContext,
   setColdStorageDepots,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import {
   COLD_STORAGE_DEPOT_BUDGET,
   consumeNamed,

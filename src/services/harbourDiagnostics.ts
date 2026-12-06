@@ -8,15 +8,15 @@
  * Nothing is written back. Shared by the simulation channel server (`/diagnostics/harbours`),
  * River-Port Lab (`include: ["harbours"]`) and `scripts/harbourDiagnostics.mts`.
  */
-import type { WorldContext } from "../context/worldContext";
-import { Rivers } from "../generators/river-generator";
-import type { Burg, Route } from "../types/models";
-import type { HarbourQuayScope } from "../types/WorldState";
-import { BRIDGE_SKEW_MAX_DEGREES } from "../utils/bridgeSkewPolicy";
-import { type FractalizedShape, sampleCatmullRomPolyline } from "../utils/coastlineFractal";
-import { harbourQuayScope } from "../utils/harbourQuayScope";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { routeVessel } from "../utils/routeVessel";
+import type { WorldContext } from "@/context/worldContext";
+import { Rivers } from "@/generators/river-generator";
+import type { Burg, Route } from "@/types/models";
+import type { HarbourQuayScope } from "@/types/WorldState";
+import { BRIDGE_SKEW_MAX_DEGREES } from "@/utils/bridgeSkewPolicy";
+import { type FractalizedShape, sampleCatmullRomPolyline } from "@/utils/coastlineFractal";
+import { harbourQuayScope } from "@/utils/harbourQuayScope";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { routeVessel } from "@/utils/routeVessel";
 import { DrawnLand } from "./drawnLand";
 import { prepareHarbourLanes, WATER_LANE_CLEARANCE_METERS } from "./harbourLanes";
 import { cellAtPoint, deriveHarbours } from "./harbourModel";

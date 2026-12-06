@@ -1,4 +1,4 @@
-import type { RoofMaterial, WallMaterial } from "../../city-editor/types/contracts/buildingMassing";
+import type { RoofMaterial, WallMaterial } from "@/city-editor/types/contracts/buildingMassing";
 
 export const WALL_COLOR: Record<WallMaterial, readonly [number, number, number]> = {
   "timber-frame": [0.72, 0.55, 0.38],

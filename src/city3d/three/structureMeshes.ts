@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { StructureMassing, StructureMaterial } from "../../city-editor/types/contracts/structureMassing";
-import type { TriangleSoup } from "../core/massingGeometry";
-import { structureSurfaces } from "../core/structureGeometry";
+import type { StructureMassing, StructureMaterial } from "@/city-editor/types/contracts/structureMassing";
+import type { TriangleSoup } from "@/city3d/core/massingGeometry";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
 import { ROOF_COLOR } from "./palette";
 
 const BODY: Record<StructureMaterial, readonly [number, number, number]> = {

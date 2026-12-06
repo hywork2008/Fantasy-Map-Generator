@@ -1,12 +1,13 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { pointInPolygon, polygonArea, segmentSegmentHit, segmentsIntersect } from "../../geom";
-import { createVectorGate, joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { featureReservations } from "../environmentState";
-import { pathIsClosed } from "../geometry/curves";
-import { nearestRoadAnchor } from "../geometry/network";
+import { pointInPolygon, polygonArea, segmentSegmentHit, segmentsIntersect } from "@/city-editor/generators/geom";
+import {
+  createVectorGate,
+  joinVectorGenerationAnchors,
+  rebuildRoadGraph
+} from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
 import {
   containsRegion,
   convexIntersection,
@@ -14,12 +15,15 @@ import {
   regionBoolean,
   regionContains,
   regionsOverlap
-} from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { vectorHarborWater, vectorPortWater } from "../harbor";
-import { vectorOccupiedSites } from "../occupancy";
-import { townWallPaths } from "../townWalls";
+} from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorHarborWater, vectorPortWater } from "@/city-editor/generators/vector/harbor";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { openTownRing, wallBerm } from "./suburbs";
 
 /** A port water this far from the town's centre is not its harbour's. */

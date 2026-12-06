@@ -1,4 +1,5 @@
-import { bindRaceService } from "../hostRaces";
+import { mapSetting } from "@/extensions/hostCore";
+import { bindRaceService } from "@/extensions/hostRaces";
 import { canRemoveCharacterFinance, preserveCharacterFinance, synchronizeCharacterFinance } from "./financialLifecycle";
 import { isReferenceEvaluation } from "./reference/evaluation";
 import { flushReference, readReference } from "./reference/model";
@@ -12,12 +13,11 @@ import { operationalCharacters } from "./reference/operational";
  * module instances when the extension is loaded via a blob URL.
  */
 
-import { simEvents } from "../../simulation/events";
-import { simulationSettings } from "../../simulation/ports";
-import type { ExtensionAPI, SimulationExtensionAPI } from "../../types/extension-api";
-import type { Race } from "../../types/models";
+import { simEvents } from "@/simulation/events";
+import { readStoredOption, removeStoredOption, writeStoredOption } from "@/state/optionLocks";
+import type { ExtensionAPI, SimulationExtensionAPI } from "@/types/extension-api";
+import type { Race } from "@/types/models";
 import { ck3Preset, dnd5ePreset } from "./abilityPresets";
-import { migrateDemonAges } from "./characterAge";
 import type { AbilityPreset, Character } from "./characterTypes";
 import { raceCatalog } from "./data/raceCatalog";
 import { isLichRaceKey } from "./lichPolicy";
@@ -44,7 +44,7 @@ const DEFAULT_ALLOWED_CHARACTER_RACE_KEYS = raceCatalog.filter(race => race.key 
 function resolveInitialAllowedRaceKeys(): string[] {
   try {
     {
-      const raw = simulationSettings.getItem("allowedRaceKeys");
+      const raw = readStoredOption("allowedRaceKeys");
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -84,7 +84,7 @@ export function clearCharactersContext(): void {
   _api = null;
   _fallbackAllowedCharacterRaceKeys = [...DEFAULT_ALLOWED_CHARACTER_RACE_KEYS];
   try {
-    simulationSettings.removeItem("allowedRaceKeys");
+    removeStoredOption("allowedRaceKeys");
   } catch {
     // Ignore
   }
@@ -130,6 +130,11 @@ export function getWorldContext() {
   return getApi().worldContext;
 }
 
+/** The map's culture set (docs/plan/options-sections.md O2); the request only before a world is bound. */
+export function getMapCulturesSet(): string {
+  return mapSetting("culturesSet", _api?.worldContext);
+}
+
 /**
  * Live simulation year. Falls back to generation options only when a minimal
  * test double omits simulationContext.
@@ -148,7 +153,7 @@ export function getCharacters(): Character[] {
   if (!simulation?.extensions) {
     const pack = getWorldContext().pack;
     if (!pack.characters) pack.characters = [];
-    return synchronizeCharacterFinance(migrateDemonAges(pack.characters));
+    return synchronizeCharacterFinance(pack.characters);
   }
   const extensions = simulation.extensions;
   let slice = extensions.characters;
@@ -157,10 +162,21 @@ export function getCharacters(): Character[] {
     extensions.characters = slice;
   }
   const characters = slice.characters;
-  if (Array.isArray(characters)) return synchronizeCharacterFinance(migrateDemonAges(characters as Character[]));
+  if (Array.isArray(characters)) return synchronizeCharacterFinance(characters as Character[]);
   const next: Character[] = [];
   slice.characters = next;
   return next;
+}
+
+/**
+ * The Characters a simulation read sees, without binding any of them to cash or updating them: for a read
+ * that only observes (the settlement report's balances), which must not change the world it records.
+ */
+export function peekSimulationCharacters(): Character[] {
+  const visible = getCharacters();
+  const simulation = _api?.simulationContext;
+  if (!simulation?.extensions || !readReference(simulation)) return visible;
+  return operationalCharacters(simulation, visible, { synchronize: false });
 }
 
 /** Simulation reads include dormant master candidates; views keep using getCharacters(). */
@@ -302,7 +318,7 @@ export function setAllowedCharacterRaceKeys(keys: Iterable<string>, persist = tr
 
   if (persist) {
     try {
-      simulationSettings.setItem("allowedRaceKeys", JSON.stringify(valid));
+      writeStoredOption("allowedRaceKeys", JSON.stringify(valid));
       simEvents.dispatchEvent(new CustomEvent("fmg:lock-changed", { detail: { id: "allowedRaceKeys", locked: true } }));
     } catch {
       // Ignore storage errors in restricted environments

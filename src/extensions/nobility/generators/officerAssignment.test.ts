@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import "@/extensions/nobility/types";
 import {
   assignOfficers,
   getRegimentCommander,

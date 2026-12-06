@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { BuildingMassing } from "../../city-editor/types/contracts/buildingMassing";
-import type { Point } from "../../city-editor/types/primitives";
-import { buildingSurfaces } from "../../city3d/core/massingGeometry";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { BUILDING_PALETTES } from "../appearance/palette";
-import type { BuildingAppearance } from "../appearance/types";
+import { BUILDING_PALETTES } from "@/buildings/appearance/palette";
+import type { BuildingAppearance } from "@/buildings/appearance/types";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { Point } from "@/city-editor/types/primitives";
+import { buildingSurfaces } from "@/city3d/core/massingGeometry";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { RegionalHouseQuality } from "./regionalHouses";
 
 export const POLYGON_HOUSES = {

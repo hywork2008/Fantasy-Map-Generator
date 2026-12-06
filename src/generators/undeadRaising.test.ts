@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createEmptyFuneralSimulationState, simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { createDefaultRaces, raceIdByKey } from "../data/races";
-import type { MilitaryRegiment } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { createEmptyFuneralSimulationState, simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { createDefaultRaces, raceIdByKey } from "@/data/races";
+import type { MilitaryRegiment } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { processFuneralDeaths, resetFuneralState } from "./funeralRites";
 import { currentLandTroops, scaleLandMilitary } from "./manpower";
 import { advanceAlongPath } from "./regimentMovement";

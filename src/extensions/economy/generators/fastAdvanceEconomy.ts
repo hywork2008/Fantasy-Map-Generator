@@ -1,9 +1,9 @@
-import { annualGrowthFactor, jitterFactor } from "../../../generators/fastAdvance/fastAdvanceMath";
-import type { FastAdvanceRates } from "../../../generators/fastAdvance/fastAdvancePresets";
-import type { RNGService } from "../../../utils/probabilityUtils";
-import { isHistoryModeRunActive } from "../../hostCore";
-import { rn } from "../../hostUtils";
-import { getMarkets, getWorldContext } from "../economyContext";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { isHistoryModeRunActive } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
+import { annualGrowthFactor, jitterFactor } from "@/generators/fastAdvance/fastAdvanceMath";
+import type { FastAdvanceRates } from "@/generators/fastAdvance/fastAdvancePresets";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { setBurgCash, setStateCash } from "./accounts";
 import { setStock } from "./stockMoves";
 

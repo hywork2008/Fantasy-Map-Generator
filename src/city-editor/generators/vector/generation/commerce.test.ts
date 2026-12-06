@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { nearestOnPolyline, polygonCentroid } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { cellHouseCount, cellHouseRing } from "../fabric/pack";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { cellHouseCount, cellHouseRing } from "@/city-editor/generators/vector/fabric/pack";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { inMarketFunnel, vectorCommercePlan } from "./commerce";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

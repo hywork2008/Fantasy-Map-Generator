@@ -1,5 +1,3 @@
-import { optionsStore, recordDeaths, type WorldContext } from "../../hostCore";
-import type { Burg } from "../../hostTypes";
 import {
   addFrontierApplicants,
   getBanditCohorts,
@@ -14,7 +12,9 @@ import {
   setFrontierAdultCohorts,
   setMobileAdultCohorts,
   setUrbanLaborIntakes
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { mapSetting, recordDeaths, type WorldContext } from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
 import { getDiscontentOutflowRate } from "./burgDiscontent";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { trackGranary } from "./granaryMoves";
@@ -87,7 +87,7 @@ export class UrbanLaborIntakeModule {
     // referencing formula only in "megacity" mode. In "independent" mode (the default), the
     // employmentDemand model (docs/plan/urban-employment-demand.md) is never evaluated — the
     // classic population*rate formula runs unchanged, matching the §6 invariant.
-    const employmentDemandDriven = optionsStore.getState().ruralUrbanMigration === "megacity";
+    const employmentDemandDriven = mapSetting("ruralUrbanMigration") === "megacity";
     const employmentDemandByBurg = employmentDemandDriven
       ? new Map(
           getBasicEmploymentSummary().map(record => [

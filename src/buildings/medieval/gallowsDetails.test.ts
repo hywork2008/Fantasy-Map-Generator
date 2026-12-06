@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
+import { meshProjection } from "@/buildings/meshProjection";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { adoptedVariant, medievalDefinition } from "@/city3d/adoption";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { adoptedVariant, medievalDefinition } from "../../city3d/adoption";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { meshProjection } from "../meshProjection";
-import { type ModelPartRange, modelParts } from "../modelParts";
 import { models } from "./36-gallowsModels";
 import { assembleGallowsParts, gallowsPartFactories } from "./gallowsParts";
 import { createTimberLadder } from "./timberLadder";

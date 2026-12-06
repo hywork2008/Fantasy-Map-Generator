@@ -7,9 +7,8 @@
  * (docs/plan/lords-domain.md), so it is refreshed here and the roster provider calls the same code.
  */
 
-import type { FrontierSegment } from "../../../generators/frontierAnalysis";
-import { analyzeFrontiers } from "../../hostCore";
-import type { State } from "../../hostTypes";
+import { analyzeFrontiers } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
 import {
   getApi,
   getCurrentDay,
@@ -19,7 +18,8 @@ import {
   getWorldContext,
   hasHoldingsStore,
   setHoldingsLedger
-} from "../nobilityContext";
+} from "@/extensions/nobility/nobilityContext";
+import type { FrontierSegment } from "@/generators/frontierAnalysis";
 import { allocateEuropeanHoldings } from "./allocateEuropean";
 import { assignGaelicProvinceLords, readHoldingInput, regimeForState } from "./assignGaelicHoldings";
 import type { GaelicPeriod } from "./types";

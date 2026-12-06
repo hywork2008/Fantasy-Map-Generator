@@ -1,3 +1,9 @@
+import type { BurgSiteRoadEntry } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { OpenSpace } from "@/city-editor/types/contracts/parcelTypes";
+import type { UrbanGrowthPlan, UrbanGrowthRegion } from "@/city-editor/types/contracts/urbanGrowth";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
 import {
   clampGrowth,
   growthRandom,
@@ -5,13 +11,7 @@ import {
   relationAccess,
   relationDefense,
   residentialStoreys
-} from "../../utils/urbanMorphology";
-import type { BurgSiteRoadEntry } from "../types/contracts/burgSiteDescriptor";
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { OpenSpace } from "../types/contracts/parcelTypes";
-import type { UrbanGrowthPlan, UrbanGrowthRegion } from "../types/contracts/urbanGrowth";
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+} from "@/utils/urbanMorphology";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import type { DistrictFabric } from "./blockInfill.types";
 import { fitMorphologyHeightDistribution } from "./buildingHeightPolicy";

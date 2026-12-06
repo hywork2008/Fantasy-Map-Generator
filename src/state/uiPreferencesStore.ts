@@ -1,14 +1,6 @@
 import { createJSONStorage, persist } from "zustand/middleware";
 import { createStore } from "zustand/vanilla";
-import { simulationSettings } from "../simulation/ports";
-
-/**
- * Kept as a standalone literal union (rather than importing the extension's
- * CharacterGenerationBias type) so this host-level store never depends on `src/extensions/*` —
- * see AGENTS.md's unidirectional State → Generator/Renderer/Editor layering. The extension re-uses
- * the identical string values; see CharacterGenerationBias in src/extensions/characters/characterTypes.ts.
- */
-type NobilityCharacterGenerationBias = "none" | "youngMaleHeavy" | "youngFemaleHeavy";
+import { appStoreStorage } from "@/state/optionLocks";
 
 type UiPreferencesState = {
   dontAskRegenerateFeature: boolean;
@@ -22,16 +14,6 @@ type UiPreferencesState = {
    */
   economySkipTradeOnGenerate: boolean;
   setEconomySkipTradeOnGenerate: (value: boolean) => void;
-  /**
-   * Standing directorial skew for every character the Nobility extension creates (rulers,
-   * central officers, field/fleet officers, province lords, and successions). "none" keeps the
-   * existing fully-random rolls. Read via getCharacterGenerationBias() in
-   * src/extensions/nobility/nobilityContext.ts, which personFactory.ts's createPerson() consumes
-   * to skew age, Appearance, and gender. See docs on CharacterGenerationBias for the exact effect
-   * of each mode.
-   */
-  nobilityCharacterGenerationBias: NobilityCharacterGenerationBias;
-  setNobilityCharacterGenerationBias: (value: NobilityCharacterGenerationBias) => void;
   /**
    * What happens to the simulation RNG when a map is loaded (src/simulation/simulationTimeline.ts):
    * "new" starts a fresh random timeline so the same map plays out differently each time;
@@ -48,12 +30,10 @@ export const uiPreferencesStore = createStore<UiPreferencesState>()(
       setDontAskRegenerateFeature: (value: boolean) => set({ dontAskRegenerateFeature: value }),
       economySkipTradeOnGenerate: false,
       setEconomySkipTradeOnGenerate: (value: boolean) => set({ economySkipTradeOnGenerate: value }),
-      nobilityCharacterGenerationBias: "none",
-      setNobilityCharacterGenerationBias: (value: NobilityCharacterGenerationBias) =>
-        set({ nobilityCharacterGenerationBias: value }),
       simulationTimelineOnLoad: "new",
       setSimulationTimelineOnLoad: (value: "new" | "continue") => set({ simulationTimelineOnLoad: value })
     }),
-    { name: "fmg-ui-preferences", storage: createJSONStorage(() => simulationSettings) }
+    // Kept in `fmg-app` (docs/plan/options-three-sections.md K6); the name is the pre-K6 key.
+    { name: "fmg-ui-preferences", storage: createJSONStorage(() => appStoreStorage("uiPreferences")) }
   )
 );

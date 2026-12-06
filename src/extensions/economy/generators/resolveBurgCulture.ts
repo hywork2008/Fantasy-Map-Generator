@@ -5,9 +5,10 @@
  * but people should not inherit the Unknown race — prefer any real culture, then a
  * Human-majority culture on the map.
  */
-import { getRaceById, HUMAN_RACE_ID } from "../../hostRaces";
-import type { Burg, RaceKey } from "../../hostTypes";
-import { getWorldContext } from "../economyContext";
+
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { getRaceById, HUMAN_RACE_ID } from "@/extensions/hostRaces";
+import type { Burg, RaceKey } from "@/extensions/hostTypes";
 
 /** First positive culture id among candidates, else 0. */
 export function firstNonWildCultureId(...candidates: Array<number | undefined | null>): number {

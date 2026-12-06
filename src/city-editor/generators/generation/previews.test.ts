@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createGridDocument } from "../document";
-import { clone } from "../mesh";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { clone } from "@/city-editor/generators/mesh";
 import * as pipeline from "./pipeline";
 import { clearGenerationPreviewCache, generateWardStep } from "./previews";
 import { defaultGenerationSettings } from "./settings";

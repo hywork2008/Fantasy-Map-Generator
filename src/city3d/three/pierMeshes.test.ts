@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { corridor } from "../../city-editor/generators/parcelGeometry";
-import { LAND_Y } from "../core/waterGeometry";
+import { corridor } from "@/city-editor/generators/parcelGeometry";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { createTownPiers } from "./pierMeshes";
 
 it("keeps oblique decks on the SVG footprint, joins raised land and extends piles beneath the water", () => {

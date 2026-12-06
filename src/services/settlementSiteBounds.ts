@@ -2,8 +2,8 @@
  * Where a relocated town may stand (docs/plan/estuary-port-pair-relocation.md §4.1–4.2): FMG keeps one
  * town per cell, so waterfront settlement moves a town within its own cell and never next to a neighbour.
  */
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 type Point = readonly [number, number];
 

@@ -76,7 +76,7 @@ for (const sample of cases) {
     clearBlockFabricCache(city);
   }
 }
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5217, strictPort: true, hmr: false, watch: null } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5217, strictPort: true, hmr: false, watch: null } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 const errors: string[] = [];
 try {

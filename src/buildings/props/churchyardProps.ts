@@ -1,6 +1,6 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel } from "../compactModel";
-import { ModelKit } from "../medieval/modelKit";
+import { compactModel } from "@/buildings/compactModel";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export type YardPropDetail = "low" | "high";
 const HALF_PI = Math.PI / 2;

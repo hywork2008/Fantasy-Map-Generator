@@ -9,9 +9,9 @@
  * Design: urban-water-and-sanitation-system.md §6, §11 Phase 4.
  */
 
-import type { HistoricalPeriod } from "../../../types/historicalPeriod";
-import { miasmaMunicipalTargetBonus } from "../../../utils/medicalDoctrinePolicy";
-import { rn } from "../../hostUtils";
+import { rn } from "@/extensions/hostUtils";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
+import { miasmaMunicipalTargetBonus } from "@/utils/medicalDoctrinePolicy";
 import type { UrbanWaterSystem, WaterSanitationTier, WaterTechStocks, WaterWorksProjectKind } from "./urbanWaterTypes";
 
 function clamp01(value: number): number {

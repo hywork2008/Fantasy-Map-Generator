@@ -1,4 +1,4 @@
-import type { RiverPoint } from "../services/riverGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
 import type { LandConnectionAssessmentSettings } from "./landConnectionAssessment";
 
 export interface WorldConnectionPair {

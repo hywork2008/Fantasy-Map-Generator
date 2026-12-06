@@ -1,4 +1,4 @@
-import { ISLET_MAX_LAND_CELLS } from "../utils/mapScope";
+import { ISLET_MAX_LAND_CELLS } from "@/utils/mapScope";
 
 interface IsletGrid {
   points: readonly (readonly [number, number])[];
@@ -27,7 +27,9 @@ export function buildIsletHeights(
   let best = Infinity;
   for (let i = 0; i < count; i++) {
     const [x, y] = grid.points[i];
-    const d2 = (x - graphWidth / 2) ** 2 + (y - graphHeight / 2) ** 2;
+    const dx = x - graphWidth / 2;
+    const dy = y - graphHeight / 2;
+    const d2 = dx * dx + dy * dy;
     if (d2 < best) {
       best = d2;
       center = i;

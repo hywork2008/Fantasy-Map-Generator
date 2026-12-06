@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import type { Caravan } from "../generators/marketTypes";
-import { TradeAnimation } from "../generators/trade-animation";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import type { Caravan } from "@/extensions/economy/generators/marketTypes";
+import { TradeAnimation } from "@/extensions/economy/generators/trade-animation";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { getCaravanHighlightPoints, getCaravanInstanceKey } from "./draw-trade-animation";
 
 describe("trade animation highlight", () => {

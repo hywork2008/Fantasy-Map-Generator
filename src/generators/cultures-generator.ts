@@ -1,35 +1,37 @@
 import { max, quadtree, range } from "d3";
 import FlatQueue from "flatqueue";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   isDesertBiome,
   isForestBiome,
   isNomadicBiome,
   isWetlandBiome,
   STANDARD_BIOME_DEFINITIONS
-} from "../data/biomeCatalog";
-import { corpseTreatmentToFuneralRite } from "../data/burialCultures";
-import { defaultMonoRacialForRaceKey, isFantasyCulturesSet } from "../data/raceCivicStance";
-import { applyRacePersonNameSpheres } from "../data/racePersonNameConfig";
-import { createDefaultRaces, DEFAULT_RACE_KEY, HUMAN_RACE_ID, raceIdByKey, UNKNOWN_RACE_ID } from "../data/races";
-import { useOptionsState } from "../store/optionsState";
-import { type HistoricalPeriod, historicalPeriodIndex } from "../types/historicalPeriod";
-import type { Culture, RaceKey } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
-import { openAlert } from "../ui/dialogs/dialogService";
-import { abbreviate, biased, getColors, getRandomColor, minmax, P, rand, rn, rw } from "../utils";
-import { getCultureBurialProfile, rollCultureBurialProfile } from "../utils/cultureBurialProfile";
-import { rollCultureKnowledgeValue } from "../utils/cultureKnowledgeValue";
-import { rollCultureModernizationAffinity } from "../utils/cultureModernizationAffinity";
-import { worldTraditionPeriod } from "../utils/cultureTradition";
-import { ERROR, TIME, WARN } from "../utils/debug";
-import { capScopedCount } from "../utils/mapScope";
+} from "@/data/biomeCatalog";
+import { corpseTreatmentToFuneralRite } from "@/data/burialCultures";
+import { defaultMonoRacialForRaceKey, isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { applyRacePersonNameSpheres } from "@/data/racePersonNameConfig";
+import { createDefaultRaces, DEFAULT_RACE_KEY, HUMAN_RACE_ID, raceIdByKey, UNKNOWN_RACE_ID } from "@/data/races";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { simulationView } from "@/simulation/viewPort";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
+import type { Culture, RaceKey } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
+import { abbreviate, biased, getColors, getRandomColor, minmax, P, rand, rn, rw } from "@/utils";
+import { rollCultureKnowledgeValue } from "@/utils/cultureKnowledgeValue";
+import { rollCultureModernizationAffinity } from "@/utils/cultureModernizationAffinity";
+import { worldTraditionPeriod } from "@/utils/cultureTradition";
+import { ERROR, TIME, WARN } from "@/utils/debug";
+import { capScopedCount } from "@/utils/mapScope";
+import { getCultureBurialProfile, rollCultureBurialProfile } from "./cultureBurialProfile";
 import { COA } from "./emblem/generator";
 import { Names } from "./names-generator";
 
@@ -57,7 +59,7 @@ function assignCultureRaces(pack: PackedGraph, cultures: Culture[]): void {
     // See src/data/raceCivicStance.ts and multi-race-geopolitics.md.
     if (c.monoRacial === undefined) {
       const raceKey = (races[c.race]?.key ?? key) as RaceKey;
-      const culturesSet = useOptionsState.getState().culturesSet;
+      const culturesSet = mapSetting("culturesSet");
       c.monoRacial = isFantasyCulturesSet(culturesSet) ? defaultMonoRacialForRaceKey(raceKey, Math.random) : true;
     }
   }
@@ -106,7 +108,7 @@ class CulturesModule {
     const sf = (cell: number, fee = 4) =>
       cells.haven[cell] && pack.features[cells.f[cells.haven[cell]]].type !== "lake" ? 1 : fee; // not on sea coast fee
 
-    if (useOptionsState.getState().culturesSet === "european") {
+    if (mapSetting("culturesSet", this.worldContext) === "european") {
       return [
         {
           name: "Shwazen",
@@ -225,7 +227,7 @@ class CulturesModule {
       ];
     }
 
-    if (useOptionsState.getState().culturesSet === "oriental") {
+    if (mapSetting("culturesSet", this.worldContext) === "oriental") {
       return [
         {
           name: "Koryo",
@@ -321,7 +323,7 @@ class CulturesModule {
       ];
     }
 
-    if (useOptionsState.getState().culturesSet === "english") {
+    if (mapSetting("culturesSet", this.worldContext) === "english") {
       const getName = () => Names.getBase(1, 5, 9, "");
       return [
         { name: getName(), base: 1, odd: 1, shield: "heater" },
@@ -337,7 +339,7 @@ class CulturesModule {
       ];
     }
 
-    if (useOptionsState.getState().culturesSet === "antique") {
+    if (mapSetting("culturesSet", this.worldContext) === "antique") {
       return [
         {
           name: "Roman",
@@ -392,14 +394,14 @@ class CulturesModule {
           name: "Celtic",
           base: 22,
           odd: 1,
-          sort: (i: number) => n(i) / td(i, 11) ** 0.5 / bd(i, [6, 8]),
+          sort: (i: number) => n(i) / pow(td(i, 11), 0.5) / bd(i, [6, 8]),
           shield: "round"
         },
         {
           name: "Germanic",
           base: 0,
           odd: 1,
-          sort: (i: number) => n(i) / td(i, 10) ** 0.5 / bd(i, [6, 8]),
+          sort: (i: number) => n(i) / pow(td(i, 10), 0.5) / bd(i, [6, 8]),
           shield: "round"
         },
         {
@@ -413,7 +415,7 @@ class CulturesModule {
           name: "Scythian",
           base: 24,
           odd: 0.5,
-          sort: (i: number) => n(i) / td(i, 11) ** 0.5 / bd(i, [4]),
+          sort: (i: number) => n(i) / pow(td(i, 11), 0.5) / bd(i, [4]),
           shield: "round"
         }, // Iranian
         {
@@ -463,7 +465,7 @@ class CulturesModule {
       ];
     }
 
-    if (useOptionsState.getState().culturesSet === "highFantasy") {
+    if (mapSetting("culturesSet", this.worldContext) === "highFantasy") {
       return [
         // Culture name + separate race (raceKey) — no race parentheticals in names
         {
@@ -644,7 +646,7 @@ class CulturesModule {
       ];
     }
 
-    if (useOptionsState.getState().culturesSet === "darkFantasy") {
+    if (mapSetting("culturesSet", this.worldContext) === "darkFantasy") {
       return [
         // common real-world English
         {
@@ -807,7 +809,7 @@ class CulturesModule {
           name: "Keltan",
           base: 22,
           odd: 0.1,
-          sort: (i: number) => n(i) / td(i, 11) ** 0.5 / bd(i, [6, 8]),
+          sort: (i: number) => n(i) / pow(td(i, 11), 0.5) / bd(i, [6, 8]),
           shield: "vesicaPiscis"
         },
         {
@@ -953,7 +955,7 @@ class CulturesModule {
       ];
     }
 
-    if (useOptionsState.getState().culturesSet === "random") {
+    if (mapSetting("culturesSet", this.worldContext) === "random") {
       return range(count).map(() => {
         const rnd = rand(nameBases.length - 1);
         const name = Names.getBaseShort(rnd);
@@ -1220,7 +1222,7 @@ class CulturesModule {
     this.cells = pack.cells;
     const cultureIds = new Uint16Array(this.cells!.i.length); // cell cultures
 
-    const culturesInputNumber = useOptionsState.getState().cultures;
+    const culturesInputNumber = generationRequestStore.getState().cultures;
     let count = Math.min(culturesInputNumber, 100);
     const populated = this.cells!.i.filter((i: number) => this.cells!.s[i]); // populated cells
     // Province/Islet scope: a culture or two even on a handful of livable cells.
@@ -1235,21 +1237,21 @@ class CulturesModule {
         this.cells!.culture = cultureIds;
 
         pack.races = createDefaultRaces();
-        openAlert(
-          `The climate is harsh and people cannot live in this world.<br />
+        simulationView.report({
+          title: "Extreme climate warning",
+          message: `The climate is harsh and people cannot live in this world.<br />
           No cultures, states and burgs will be created.<br />
-          Please consider changing climate settings in the World Configurator`,
-          { title: "Extreme climate warning" }
-        );
+          Please consider changing climate settings in the World Configurator`
+        });
         return;
       } else {
         WARN && console.warn(`Not enough populated cells (${populated.length}). Will generate only ${count} cultures`);
-        openAlert(
-          `There are only ${populated.length} populated cells and it's insufficient livable area.<br />
+        simulationView.report({
+          title: "Extreme climate warning",
+          message: `There are only ${populated.length} populated cells and it's insufficient livable area.<br />
           Only ${count} out of ${culturesInputNumber} requested cultures will be generated.<br />
-          Please consider changing climate settings in the World Configurator`,
-          { title: "Extreme climate warning" }
-        );
+          Please consider changing climate settings in the World Configurator`
+        });
       }
     }
 
@@ -1257,7 +1259,7 @@ class CulturesModule {
       // Stamp person-name spheres from Options → Race person names (per race).
       const defaultCultures = applyRacePersonNameSpheres(
         this.getDefault(culturesNumber),
-        useOptionsState.getState().racePersonNameSpheres
+        generationRequestStore.getState().racePersonNameSpheres
       );
       const cultures: Culture[] = [];
 
@@ -1281,7 +1283,7 @@ class CulturesModule {
       }
 
       // Dark Fantasy guarantees at least one undead Lich realm.
-      if (useOptionsState.getState().culturesSet === "darkFantasy" && !cultures.some(c => c.raceKey === "lich")) {
+      if (mapSetting("culturesSet", this.worldContext) === "darkFantasy" && !cultures.some(c => c.raceKey === "lich")) {
         const morbaneIndex = defaultCultures.findIndex(c => c.raceKey === "lich");
         if (morbaneIndex !== -1) {
           const morbane = defaultCultures[morbaneIndex] as Culture;
@@ -1301,7 +1303,7 @@ class CulturesModule {
     pack.cultures = cultures;
     const centers = quadtree<[number, number]>();
     const colors = getColors(count);
-    const emblemShape = useOptionsState.getState().emblemShape;
+    const emblemShape = mapSetting("emblemShape", this.worldContext);
 
     const codes: string[] = [];
 
@@ -1332,7 +1334,8 @@ class CulturesModule {
     const defineCultureType = (i: number) => {
       const { biomesData } = this.worldContext;
       const biomeCode = this.cells!.biomeCode[i];
-      const options = useOptionsState.getState();
+      // The map's values (docs/plan/options-sections.md §12): generation writes the request first.
+      const options = this.worldContext.options;
       const period = options.historicalPeriod;
       // Debug/override generation option (optionsState.ts's `forceIndustrialCultures` doc comment,
       // docs/plan/modern-urban-water-treatment-and-governance.md §19): unconditionally short-
@@ -1420,7 +1423,7 @@ class CulturesModule {
       else if (type === "Industrial")
         base = 1.3; // industrial-era economic growth drives fast annexation
       else if (type === "Colonial") base = 1.4; // aggressive claiming of "unclaimed" frontier land
-      return rn(((Math.random() * useOptionsState.getState().sizeVariety) / 2 + 1) * base, 1);
+      return rn(((Math.random() * generationRequestStore.getState().sizeVariety) / 2 + 1) * base, 1);
     };
 
     cultures.forEach((c: Culture, i: number) => {
@@ -1472,7 +1475,7 @@ class CulturesModule {
         Math.random,
         c.raceKey ?? pack.races?.[c.race ?? 0]?.key,
         this.burialGeography(pack, center),
-        { base: c.base, period: worldTraditionPeriod(useOptionsState.getState()) }
+        { base: c.base, period: worldTraditionPeriod(this.worldContext.options) }
       );
       c.burialProfile = generatedBurial;
       c.funeralRite = corpseTreatmentToFuneralRite(generatedBurial.bodyFate);
@@ -1518,7 +1521,7 @@ class CulturesModule {
     const { pack } = this.worldContext;
     const defaultCultures = applyRacePersonNameSpheres(
       this.getDefault(),
-      useOptionsState.getState().racePersonNameSpheres
+      generationRequestStore.getState().racePersonNameSpheres
     );
     let culture: number, base: number, name: string;
 
@@ -1549,14 +1552,14 @@ class CulturesModule {
     const color = getRandomColor();
 
     // define emblem shape
-    const emblemShape = useOptionsState.getState().emblemShape;
+    const emblemShape = mapSetting("emblemShape", this.worldContext);
 
     const burialProfile = rollCultureBurialProfile(
       "Generic",
       Math.random,
       pack.races?.[resolvedRace]?.key,
       this.burialGeography(pack, center),
-      { base, period: worldTraditionPeriod(useOptionsState.getState()) }
+      { base, period: worldTraditionPeriod(this.worldContext.options) }
     );
     pack.cultures.push({
       name,
@@ -1589,7 +1592,7 @@ class CulturesModule {
     const queue = new FlatQueue<{ cellId: number; cultureId: number; priority: number }>();
     const cost: number[] = [];
 
-    const neutralRate = useOptionsState.getState().neutralRate;
+    const neutralRate = generationRequestStore.getState().neutralRate;
     const maxExpansionCost = cells.i.length * 0.6 * neutralRate; // limit cost for culture growth
 
     // remove culture from all cells except of locked

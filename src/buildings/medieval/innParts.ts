@@ -1,8 +1,8 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
-import { variantId } from "../modelVariants";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import { variantId } from "@/buildings/modelVariants";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { createHighInnComponent, type InnKind, type InnPart } from "./innComponents";
 import { ModelKit } from "./modelKit";
 

@@ -31,7 +31,7 @@ it("matches the Node golden for 0, 30 and 365 days with every extension", async 
 
   const { connectSimulationEventsToDocument } = await import("./events");
   connectSimulationEventsToDocument(window.document);
-  const { BUILTIN_SIMULATION_EXTENSIONS } = await import("../extensions/simulation");
+  const { BUILTIN_SIMULATION_EXTENSIONS } = await import("@/extensions/simulation");
   const { createSimulationHost } = await import("./host");
   const host = createSimulationHost({ extensions: BUILTIN_SIMULATION_EXTENSIONS });
   // The default ports must resolve to the DOM here, not to the in-memory / setImmediate fallbacks.

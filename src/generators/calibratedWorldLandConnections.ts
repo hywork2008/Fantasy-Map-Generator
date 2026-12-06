@@ -1,4 +1,4 @@
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { type LandBudgetPolicy, type LandSearchMeasurements, tuneLandConnectionBudgets } from "./landConnectionBudgets";
 import {
   calibrateApproachCost,

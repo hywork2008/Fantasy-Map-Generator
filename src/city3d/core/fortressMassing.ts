@@ -1,8 +1,8 @@
-import { KRAK, type KrakPhase } from "../../buildings/fortresses/krak";
-import { pointInRing, ringArea } from "../../buildings/geometry";
-import type { Point } from "../../buildings/record";
-import { type FortressPlacement, fortressPoint } from "../../city-editor/generators/fortressPlacement";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
+import { KRAK, type KrakPhase } from "@/buildings/fortresses/krak";
+import { pointInRing, ringArea } from "@/buildings/geometry";
+import type { Point } from "@/buildings/record";
+import { type FortressPlacement, fortressPoint } from "@/city-editor/generators/fortressPlacement";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
 import { catalogueMassing } from "./catalogueMassing";
 
 export interface FortressAssembly {

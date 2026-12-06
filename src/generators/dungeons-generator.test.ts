@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
+import type { WorldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
 import { Dungeons, dungeonsAsDangerSources, rollTreasureTier } from "./dungeons-generator";
 
 function makeCells(n: number) {
@@ -53,7 +53,7 @@ function createWorld(cellCount = 40): WorldContext {
 
 describe("Dungeons.generate", () => {
   beforeEach(() => {
-    useOptionsState.setState({ culturesSet: "highFantasy", dangerEnabled: true, year: 100, threatCalculation: "max" });
+    setTestSettings({ culturesSet: "highFantasy", dangerEnabled: true, year: 100, threatCalculation: "max" });
   });
 
   it("places only on land and within maxActive for highFantasy", () => {
@@ -74,7 +74,7 @@ describe("Dungeons.generate", () => {
   });
 
   it("does nothing for non-fantasy culture sets", () => {
-    useOptionsState.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     const world = createWorld();
     const dungeons = Dungeons.generate(world, { random: () => 0.5 });
     expect(dungeons).toEqual([]);

@@ -6,10 +6,6 @@
  * Design: docs/plan/dam-flood-control-and-hydropower.md §3.
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast, type TechnologyStage } from "../../../generators/technologyTypes";
-import type { PackedGraphCells } from "../../../types/PackedGraph";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getDamSites,
@@ -20,7 +16,11 @@ import {
   setDams,
   setFloodProtection,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/technologyTypes";
+import type { PackedGraphCells } from "@/types/PackedGraph";
 import {
   CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE,
   consumeNamed,

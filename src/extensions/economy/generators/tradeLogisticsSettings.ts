@@ -4,8 +4,8 @@
  * maps); pure defaults live in marketFlowBudget / tradeSailSchedule.
  */
 
-import { worldSettings } from "../../../simulation/worldSettings";
-import { minmax } from "../../hostUtils";
+import { minmax } from "@/extensions/hostUtils";
+import { worldSettings } from "@/simulation/worldSettings";
 import {
   DEFAULT_MAX_WAIT_DAYS_LAND,
   DEFAULT_MAX_WAIT_DAYS_SEA,

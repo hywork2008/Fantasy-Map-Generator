@@ -1,13 +1,13 @@
 import type React from "react";
-import { HeightmapEditorActions } from "../../controllers/heightmapEditor";
-import { setHeightmapEditorState, useHeightmapEditorState } from "../../store/heightmapEditorState";
-import { useOptionsState } from "../../store/optionsState";
-import { useViewModeState } from "../../store/viewModeState";
-import { useViewState } from "../../store/viewState";
+import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import { setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { useViewModeState } from "@/store/viewModeState";
+import { useViewState } from "@/store/viewState";
 import { SliderInput } from "./SliderInput";
 export const CustomizationMenu: React.FC = () => {
   const { isCustomizationMode, activeMenu } = useViewState();
-  const options = useOptionsState();
+  const options = useGenerationRequest();
   const editor = useHeightmapEditorState();
   const { activeViewMode } = useViewModeState();
   const isVisible = isCustomizationMode && activeMenu === "toolsTab";
@@ -103,7 +103,7 @@ export const CustomizationMenu: React.FC = () => {
             min={0}
             max={500}
             value={options.resolveDepressionsSteps}
-            onChange={val => options.setOption("resolveDepressionsSteps", Number(val))}
+            onChange={val => options.setRequest("resolveDepressionsSteps", Number(val))}
           >
             <div>Depressions filling max iterations:</div>
           </SliderInput>
@@ -115,7 +115,7 @@ export const CustomizationMenu: React.FC = () => {
             min={0}
             max={80}
             value={options.lakeElevationLimit}
-            onChange={val => options.setOption("lakeElevationLimit", Number(val))}
+            onChange={val => options.setRequest("lakeElevationLimit", Number(val))}
           >
             <div>Depression depth threshold:</div>
           </SliderInput>

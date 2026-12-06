@@ -4,8 +4,8 @@
  *
  * Does not inflate base Character.skills (K5). Commander annual growth is untouched.
  */
-import type { Character } from "../../characters/characterTypes";
-import { getSimulationYear } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getSimulationYear } from "@/extensions/economy/economyContext";
 import { getIndividualSkill } from "./individualSkillMastery";
 import type { AptitudeTier } from "./individualSkillTypes";
 import { ensureMartialDomainSkill, type MartialIndividualDomain } from "./martialIndividualMastery";

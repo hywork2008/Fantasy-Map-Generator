@@ -4,7 +4,7 @@
  * Authored tables only — does not write world state.
  */
 
-import { type HistoricalPeriod, historicalPeriodIndex } from "../../../types/historicalPeriod";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 import { peopleToPoints, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 import type { HousingRecipe } from "./housingRecipes";

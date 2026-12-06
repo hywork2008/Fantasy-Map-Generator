@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getInnStayLedgers,
@@ -8,7 +6,9 @@ import {
   initEconomyContext,
   setInnFacilities,
   setMobileAdultCohorts
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { admitTemporaryLodgers, getAvailableTemporaryInnBeds, settleInnStaysMonthly } from "./innStays";
 
 beforeEach(() => {

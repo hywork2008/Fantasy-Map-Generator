@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { type VillageHouseSpec, villageHouseDefinition } from "../../buildings/medieval/opusVillageHouses";
+import { type VillageHouseSpec, villageHouseDefinition } from "@/buildings/medieval/opusVillageHouses";
 import { type BvPrototypeCache, createBvInstances } from "./bvInstances";
 
 /** One village building: its model spec, its centre in the scene's plan frame (x east, y north), ground and turn. */

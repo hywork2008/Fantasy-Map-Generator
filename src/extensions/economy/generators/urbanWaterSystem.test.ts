@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getBurialCulturePreset } from "../../../data/burialCultures";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { getBurialCulturePreset } from "@/data/burialCultures";
 import {
   ANNUAL_GATE,
   clearEconomyContext,
@@ -13,7 +10,11 @@ import {
   setGuildKnowledgeStocks,
   setMarkets,
   setUrbanWaterSystems
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
+import { setTestSettings } from "@/test-support/settings";
 import type { Good } from "./goodsGeneratorTypes";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
@@ -1679,7 +1680,7 @@ describe("UrbanWater module", () => {
       setGuildKnowledgeStocks([{ burgId: 1, domain: "masonry", stock: 0.5, treasury: 0 }]);
     });
 
-    afterEach(() => optionsStore.setState({ culturesSet: "world" }));
+    afterEach(() => setTestSettings({ culturesSet: "world" }));
 
     function settleYears(count: number): void {
       for (let i = 0; i < count; i++) {
@@ -1693,7 +1694,7 @@ describe("UrbanWater module", () => {
     const YEARS = 15;
 
     it("seeds every Giant-state capital/city with Roman works, including a city without a local river", () => {
-      optionsStore.setState({ culturesSet: "highFantasy" });
+      setTestSettings({ culturesSet: "highFantasy" });
       // The capital's river is the high gravity source; the inland city sits below it and its
       // lower river cell is the trunk-sewer outfall.
       worldContext.pack.cells.h[0] = 60;
@@ -1724,7 +1725,7 @@ describe("UrbanWater module", () => {
     });
 
     it("never spends Giant burg treasury on Modern Phase 2/4/5 construction, even when analyticalChemistry/catalyticChemistry/generatorAndMotor are all ready for the Giant State (regression: computeUrbanWaterSystem always overrides a Giant's tiers back to 1, so any such spend would be silently wasted — §15.2)", () => {
-      optionsStore.setState({ culturesSet: "highFantasy" });
+      setTestSettings({ culturesSet: "highFantasy" });
       worldContext.options = { historicalPeriod: "steamEra" } as typeof worldContext.options;
       setTechnologyProgressForTests([
         { technologyId: "analyticalChemistry", scope: "state", ownerId: 1, stage: "demonstrated", diffusion: 0 },
@@ -1755,7 +1756,7 @@ describe("UrbanWater module", () => {
     });
 
     it("extends the inherited aqueduct and trunk sewer to Giant-state villages and forts", () => {
-      optionsStore.setState({ culturesSet: "highFantasy" });
+      setTestSettings({ culturesSet: "highFantasy" });
       worldContext.pack.burgs[2]!.group = "fort";
       UrbanWater.generate();
 
@@ -1766,7 +1767,7 @@ describe("UrbanWater module", () => {
     });
 
     it("does not seed Roman works outside Fantasy culture sets, even for the same Giant state", () => {
-      optionsStore.setState({ culturesSet: "world" });
+      setTestSettings({ culturesSet: "world" });
       UrbanWater.generate();
       settleYears(YEARS);
 

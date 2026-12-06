@@ -1,5 +1,5 @@
 import RBush from "rbush";
-import type { CurveAnchor, VectorPath } from "../../../types/vector/document";
+import type { CurveAnchor, VectorPath } from "@/city-editor/types/vector/document";
 import { evaluateAnchor } from "./curves";
 import { samplePath } from "./sampling";
 export function pathIntersections(a: VectorPath, b: VectorPath): { a: CurveAnchor; b: CurveAnchor }[] {

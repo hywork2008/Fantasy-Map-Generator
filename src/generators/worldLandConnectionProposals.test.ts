@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { bridgePassageFootprint } from "../services/bridgePassageGeometry";
-import { exportFixedBurgCrossings } from "../services/fixedBurgCrossings";
-import { getWorldLandProposalReport } from "../services/worldLandProposalReport";
-import { WorldRiverGeometryRegistry } from "../services/worldRiverGeometry";
-import { validFixedBurgCrossings } from "../utils/fixedBurgCrossings";
+import type { WorldContext } from "@/context/worldContext";
+import { bridgePassageFootprint } from "@/services/bridgePassageGeometry";
+import { validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
+import { exportFixedBurgCrossings } from "@/services/fixedBurgCrossings";
+import { getWorldLandProposalReport } from "@/services/worldLandProposalReport";
+import { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
 import { type ApproachCorridorInput, findApproachCorridor } from "./approachCorridorSearch";
 import { createLandCalibrationWorldFixture } from "./fixtures/landConnectionCalibrationWorld";
 import { evaluateWorldCellLandConnectionProposals } from "./worldCellLandConnectionProposals";

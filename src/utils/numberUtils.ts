@@ -1,4 +1,4 @@
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 /**
  * Rounds a number to a specified number of decimal places.
  * @param v - The number to be rounded.

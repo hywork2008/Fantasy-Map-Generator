@@ -1,15 +1,15 @@
 import type React from "react";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { zoomTo } from "../../actions";
-import { worldContext } from "../../context/worldContext";
-import { getCharacters } from "../../extensions/characters/charactersContext";
-import { useCharactersUiState } from "../../extensions/characters/ui/charactersUiState";
-import { getCharacterRoleLabel, getCharacterTitleLabel } from "../../extensions/characters/utils/characterLabels";
-import { dialogStore } from "../../store/dialogState";
-import { useWarDetailsDialogState, warDetailsDialogStore } from "../../store/warDetailsDialogState";
-import type { WarNonBelligerent, WarParticipant } from "../../types/models";
-import { si } from "../../utils";
+import { zoomTo } from "@/actions";
+import { worldContext } from "@/context/worldContext";
+import { getCharacters } from "@/extensions/characters/charactersContext";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { getCharacterRoleLabel, getCharacterTitleLabel } from "@/extensions/characters/utils/characterLabels";
+import { dialogStore } from "@/store/dialogState";
+import { useWarDetailsDialogState, warDetailsDialogStore } from "@/store/warDetailsDialogState";
+import type { WarNonBelligerent, WarParticipant } from "@/types/models";
+import { si } from "@/utils";
 import { Dialog } from "./Dialog";
 
 const DIALOG_ID = "warDetails";

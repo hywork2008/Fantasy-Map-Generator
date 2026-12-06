@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import { parseDocument } from "../services/io/documentCodec";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import i18n from "@/i18n/index";
 import {
   approachBeyondLabel,
   assignApproachBeyonds,

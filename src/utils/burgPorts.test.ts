@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { getBurgPorts } from "./burgPorts";
 
 const burg: Burg = { i: 1, cell: 0, x: 0, y: 0, port: 1 };

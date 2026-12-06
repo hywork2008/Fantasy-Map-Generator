@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Floats a projected surface may hold (200,000 triangles). */
 const RENDER_BUDGET = 1800000;

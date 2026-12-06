@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { ProcessingProfiler } from "../../utils/processingProfiler";
-import inputs from "../data/fixtures/nidyia-waterfront-20261027.json";
-import { cityFingerprint } from "../services/analysis/cityGenerationPerformance";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { CityDocument, Id } from "../types/document";
+import inputs from "@/city-editor/data/fixtures/nidyia-waterfront-20261027.json";
+import { cityFingerprint } from "@/city-editor/services/analysis/cityGenerationPerformance";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import { ProcessingProfiler } from "@/utils/processingProfiler";
 import { buildBlockFabric } from "./blockInfill";
 import { oceanShoreSegments } from "./coastalSuitability";
 import { townGates } from "./fortifications";

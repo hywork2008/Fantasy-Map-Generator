@@ -1,16 +1,16 @@
 import * as d3 from "d3";
-import { worldContext } from "../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   getHeightmapEditingGrid,
   getHeightmapEditingHeights,
   replaceHeightmapEditingHeights
-} from "../runtime/heightmapEditSession";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { type BrushMode, setHeightmapEditorState, useHeightmapEditorState } from "../store/heightmapEditorState";
-import { findGridAll, findGridCell, minmax, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
+} from "@/runtime/heightmapEditSession";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { type BrushMode, setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { findGridAll, findGridCell, minmax, rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
 import { interactionManager } from "./interactionManager";
 
 export interface HeightmapBrushesCallbacks {

@@ -2,7 +2,7 @@
 // not one field: it is cut into headland-separated furlongs whose ridge-and-
 // furrow runs a few dozen metres, and neighbouring holdings turn.
 
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { chord } from "./fieldChord";
 import { clipPolygonHalfPlane, polygonArea, splitPolygon } from "./geom";
 import { makeRng } from "./prng";

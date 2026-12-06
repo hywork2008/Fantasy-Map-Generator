@@ -1,18 +1,18 @@
 import { mean } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { createDefaultBiomesData, getBiomeCode } from "../data/biomeCatalog";
-import { ensureCoastalHabitatColumns } from "../data/coastalHabitatCatalog";
-import { BiomeConstants, HeightThreshold } from "../data/constants";
-import type { StandardBiomeKey } from "../types/biome";
-import { DEFAULT_BIOME_REGION_PROFILE, normalizeBiomeRegionProfile } from "../types/biomeRegion";
-import type { WorldState } from "../types/WorldState";
-import { rn } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { createDefaultBiomesData, getBiomeCode } from "@/data/biomeCatalog";
+import { ensureCoastalHabitatColumns } from "@/data/coastalHabitatCatalog";
+import { BiomeConstants, HeightThreshold } from "@/data/constants";
+import type { StandardBiomeKey } from "@/types/biome";
+import { DEFAULT_BIOME_REGION_PROFILE, normalizeBiomeRegionProfile } from "@/types/biomeRegion";
+import type { WorldState } from "@/types/WorldState";
+import { rn } from "@/utils";
+import { TIME } from "@/utils/debug";
 import {
   type AssignmentOptions,
   applyRegionalForestMask,
@@ -181,4 +181,4 @@ export {
   isWetlandBiome,
   STANDARD_BIOME_COUNT,
   STANDARD_BIOME_DEFINITIONS
-} from "../data/biomeCatalog";
+} from "@/data/biomeCatalog";

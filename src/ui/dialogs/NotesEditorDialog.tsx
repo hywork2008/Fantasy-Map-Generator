@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { notesEditorActions } from "../../controllers/notes-editor";
-import { useNotesEditorState } from "../../store/notesEditorState";
+import { notesEditorActions } from "@/controllers/notes-editor";
+import { useNotesEditorState } from "@/store/notesEditorState";
 
 // ignore-legacy-dom
 // biome-ignore lint/suspicious/noExplicitAny: globally loaded legacy script

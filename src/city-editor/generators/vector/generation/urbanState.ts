@@ -1,5 +1,5 @@
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorUrbanAlgorithm, VectorUrbanSettings } from "../../../types/vector/urban";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorUrbanAlgorithm, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 
 /** Output-changing revisions bump this; recipe links refuse documents adopted by another version. */
 // v21–v23: the Opus shop-house workhomes (docs/plan/bv-workhome-facade-variation.md W3, W4) on each plot fabric.

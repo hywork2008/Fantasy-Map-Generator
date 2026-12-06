@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { polygonCentroid } from "../../generators/geom";
-import { fabricHouseInfo } from "../../generators/vector/fabric/houses";
-import { syntheticVectorInput } from "../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import { vectorPickHouse } from "../../renderers/vector/picking";
-import { vectorRenderData } from "../../renderers/vector/renderData";
-import { createVectorScene } from "../../renderers/vector/scene3d";
-import { EditorLifetime } from "../../services/editorLifetime";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { fabricHouseInfo } from "@/city-editor/generators/vector/fabric/houses";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { vectorPickHouse } from "@/city-editor/renderers/vector/picking";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { createVectorScene } from "@/city-editor/renderers/vector/scene3d";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { createVectorFabricHousePanel } from "./VectorFabricHousePanel";
 import { createVectorWorkbench } from "./VectorWorkbench";
 

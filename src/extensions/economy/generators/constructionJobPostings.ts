@@ -1,12 +1,12 @@
-import { getBurgDemographics, optionsStore } from "../../hostCore";
-import { rn } from "../../hostUtils";
 import {
   getConstructionHireApplications,
   getConstructionNamedSeats,
   getConstructionOperations,
   getWorldContext
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { getBurgDemographics, mapSetting } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
 import {
   getConstructionRequiredPeople,
   getConstructionRequiredWorkers,
@@ -83,7 +83,7 @@ export interface ConstructionJobPosting {
 function masonContextForBurg(burg: { culture?: number; type?: string }): MasonShareContext {
   return {
     cultureType: resolveBurgCultureType(burg),
-    highFantasy: optionsStore.getState().culturesSet === "highFantasy",
+    highFantasy: mapSetting("culturesSet") === "highFantasy",
     brickAvailable: isBrickGoodAvailable()
   };
 }

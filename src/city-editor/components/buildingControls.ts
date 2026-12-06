@@ -1,9 +1,9 @@
-import type { MarketPalette } from "../../buildings/medieval/marketAppearance";
-import type { PlacementQuality } from "../../buildings/placementContract";
-import { placementCatalog } from "../../buildings/placementModels";
-import { editorText } from "../../i18n/editorMessages";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { InteractionState } from "../state/editorSession";
+import type { MarketPalette } from "@/buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "@/buildings/placementContract";
+import { placementCatalog } from "@/buildings/placementModels";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import { editorText } from "@/i18n/editorMessages";
 import { div } from "./editorControls";
 import { syncPlacementPaletteControl } from "./placementPaletteControl";
 import { syncPlacementQualityControl } from "./placementQualityControl";

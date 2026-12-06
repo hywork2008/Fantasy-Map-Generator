@@ -1,5 +1,5 @@
-import type { Character } from "../../characters/characterTypes";
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getConstructionHireApplications,
   getConstructionNamedSeats,
@@ -7,8 +7,8 @@ import {
   getWorldContext,
   setConstructionHireApplications,
   setConstructionNamedSeats
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import type { ConstructionHireApplication, ConstructionHireRole, ConstructionNamedSeat } from "./constructionHireTypes";
 import { getConstructionJobPosting } from "./constructionJobPostings";
 import { peopleToPoints } from "./craftScale";

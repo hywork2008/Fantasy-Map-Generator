@@ -2,5 +2,5 @@
  * callers use generators/document and services/io/documentCodec directly.
  * Remove with the retired City Generator; no new imports of this path are allowed.
  */
-export * from "../generators/document";
-export { parseDocument } from "../services/io/documentCodec";
+export * from "@/city-editor/generators/document";
+export { parseDocument } from "@/city-editor/services/io/documentCodec";

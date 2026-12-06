@@ -1,2 +1,2 @@
-export { getHeight } from "../services/cellInfoService";
-export { clearMainTip, showMainTip, tip } from "../services/tooltipService";
+export { getHeight } from "@/services/heightFormat";
+export { clearMainTip, showMainTip, tip } from "@/services/tooltipService";

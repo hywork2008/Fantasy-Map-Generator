@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Character } from "../../characters/characterTypes";
-import { emptySpecializations } from "../../characters/specializations";
-import type { MilitaryRegiment, PackedGraph } from "../../hostTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { emptySpecializations } from "@/extensions/characters/specializations";
+import type { MilitaryRegiment, PackedGraph } from "@/extensions/hostTypes";
 
 const { getWorld, random } = vi.hoisted(() => ({ getWorld: vi.fn(), random: vi.fn() }));
-vi.mock("../nobilityContext", () => ({
+vi.mock("@/extensions/nobility/nobilityContext", () => ({
   getWorldContext: getWorld,
   getApi: () => ({ simulationContext: { currentYear: 1000, currentMonth: 6, currentDay: 1 } }),
   getRulerId: () => undefined
 }));
-vi.mock("../../hostCore", () => ({
+vi.mock("@/extensions/hostCore", () => ({
   appServices: { rng: { rand: random } },
   buildSeaRouteGraph: () => ({}),
   applyDemographicCasualties: vi.fn(),

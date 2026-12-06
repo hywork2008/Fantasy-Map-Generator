@@ -1,20 +1,24 @@
-import { placementCatalog } from "../../../buildings/placementModels";
-import { BURIAL_CULTURE_PRESETS } from "../../../data/burialCultures";
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { historicalPeriodIndex } from "../../../types/historicalPeriod";
-import { materializeFreeform } from "../../generators/freeform/freeformCity";
-import { prepareVectorEdit } from "../../generators/vector/editing/dependencies";
-import { combineVectorRegions, setVectorRegion } from "../../generators/vector/editing/regions";
-import { addVectorFeature, removeVectorFeature, setVectorFeatureActivity } from "../../generators/vector/features";
-import { regenerateVectorLandscape } from "../../generators/vector/landscape";
-import { assertVectorDocument } from "../../generators/vector/validation/document";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { restoreVectorFreeform, vectorFromFreeform } from "../../services/io/vector/freeform";
-import type { CityDocument } from "../../types/document";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { VECTOR_FEATURE_KINDS, type VectorFeatureKind } from "../../types/vector/environment";
-import type { VectorUse } from "../../types/vector/urban";
+import { placementCatalog } from "@/buildings/placementModels";
+import { materializeFreeform } from "@/city-editor/generators/freeform/freeformCity";
+import { prepareVectorEdit } from "@/city-editor/generators/vector/editing/dependencies";
+import { combineVectorRegions, setVectorRegion } from "@/city-editor/generators/vector/editing/regions";
+import {
+  addVectorFeature,
+  removeVectorFeature,
+  setVectorFeatureActivity
+} from "@/city-editor/generators/vector/features";
+import { regenerateVectorLandscape } from "@/city-editor/generators/vector/landscape";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { restoreVectorFreeform, vectorFromFreeform } from "@/city-editor/services/io/vector/freeform";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { VECTOR_FEATURE_KINDS, type VectorFeatureKind } from "@/city-editor/types/vector/environment";
+import type { VectorUse } from "@/city-editor/types/vector/urban";
+import { BURIAL_CULTURE_PRESETS } from "@/data/burialCultures";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 
 const text = (key: string) => editorText(`cityEditor.vector.environment.${key}` as EditorMessageKey);
 export function createVectorEnvironmentPanel(

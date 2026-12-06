@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   clearEconomyContext,
   initEconomyContext,
   setGoods,
   setTradeCorridors
-} from "../extensions/economy/economyContext";
-import { WAIN_KG } from "../extensions/economy/generators/goodMeasureCatalog";
-import type { Good } from "../extensions/economy/generators/goodsGeneratorTypes";
-import type { TradeCorridor } from "../extensions/economy/generators/tradeCorridorLedgerTypes";
-import type { ExtensionAPI } from "../types/extension-api";
+} from "@/extensions/economy/economyContext";
+import { WAIN_KG } from "@/extensions/economy/generators/goodMeasureCatalog";
+import type { Good } from "@/extensions/economy/generators/goodsGeneratorTypes";
+import type { TradeCorridor } from "@/extensions/economy/generators/tradeCorridorLedgerTypes";
+import type { ExtensionAPI } from "@/types/extension-api";
 import { buildChart } from "./charts-overview";
 
 const grain = {

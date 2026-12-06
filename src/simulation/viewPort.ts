@@ -1,4 +1,4 @@
-import type { Emblem } from "../generators/emblem/generator";
+import type { Emblem } from "@/generators/emblem/generator";
 
 /**
  * View side effects the simulation core requests but must not implement
@@ -32,9 +32,32 @@ export function installSimulationViewPort(port: SimulationViewPort): void {
   current = port;
 }
 
+/** A message for the user that waits until the generation is over (upstream `report`). */
+export interface GenerationReport {
+  title: string;
+  /** HTML, as the alert dialog shows it. */
+  message: string;
+}
+
+const pendingReports: GenerationReport[] = [];
+
+/**
+ * Collects a generation report. The browser shows the collected reports in one window after the
+ * map is drawn (`showGenerationReports`); without a browser they wait for `takeGenerationReports`.
+ */
+function report(entry: GenerationReport): void {
+  pendingReports.push(entry);
+}
+
+/** The reports since the last take. A generation run takes the stale ones before it starts. */
+export function takeGenerationReports(): GenerationReport[] {
+  return pendingReports.splice(0);
+}
+
 /** Stable facade so callers never hold a stale port. */
-export const simulationView: SimulationViewPort = {
+export const simulationView: SimulationViewPort & { report: typeof report } = {
   tip: (message, main, type, time) => current.tip(message, main, type, time),
   burgAdded: (burgId, coa, x, y) => current.burgAdded(burgId, coa, x, y),
-  burgRemoved: burgId => current.burgRemoved(burgId)
+  burgRemoved: burgId => current.burgRemoved(burgId),
+  report
 };

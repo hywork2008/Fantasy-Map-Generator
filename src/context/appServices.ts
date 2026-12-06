@@ -1,5 +1,5 @@
-import { bindSimulationRng, createSimulationRngState, installSimulationRng } from "../runtime/simulationRng";
-import { createRNGService, type RNGService } from "../utils/probabilityUtils";
+import { bindSimulationRng, createSimulationRngState, installSimulationRng } from "@/runtime/simulationRng";
+import { createRNGService, type RNGService } from "@/utils/probabilityUtils";
 import type { SimulationContext } from "./simulationContext";
 import { simulationContext } from "./simulationContext";
 

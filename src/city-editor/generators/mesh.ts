@@ -1,5 +1,15 @@
-import type { CityDocument, Edge, EdgeRef, Face, FeatureGroup, Id, Mesh, Point, WaterKind } from "../types/document";
-import type { Cell } from "../types/geometry";
+import type {
+  CityDocument,
+  Edge,
+  EdgeRef,
+  Face,
+  FeatureGroup,
+  Id,
+  Mesh,
+  Point,
+  WaterKind
+} from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
 import { stricterHeightLimit } from "./buildingHeightLimits";
 import { refreshCastleLayouts } from "./castleLayout";
 import { mergedLandCover } from "./forestSettings";

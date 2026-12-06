@@ -1,4 +1,4 @@
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { assembleCivicHallParts } from "./civicHallParts";
 import { type JettiedHouseKind, jettiedHousePartFactories } from "./jettiedHouseParts";
 import { type MedievalModel, ModelKit } from "./modelKit";

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generators/generation/settings";
-import { defaultPopulationSettings } from "../../generators/populationPlan";
-import { createVectorDocument } from "../../generators/vector/document";
-import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
-import { vectorInputFromEditor } from "../../generators/vector/generation/editorInput";
-import { vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
-import { VectorDocumentHistory } from "../../generators/vector/history";
-import { vectorRenderData } from "../../renderers/vector/renderData";
-import { EditorLifetime } from "../../services/editorLifetime";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { createVectorCitySettingsPanel } from "./VectorCitySettingsPanel";
 
 const mount = () => {

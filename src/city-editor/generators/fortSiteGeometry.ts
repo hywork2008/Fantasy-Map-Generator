@@ -1,6 +1,6 @@
-import { bridgeSkewDegrees, resolveBridgeSkewLimit, withinBridgeSkewLimit } from "../../utils/bridgeSkewPolicy";
-import type { CityDocument, Point } from "../types/document";
-import type { FortSite } from "../types/fortSite";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { FortSite } from "@/city-editor/types/fortSite";
+import { bridgeSkewDegrees, resolveBridgeSkewLimit, withinBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { fortSiteTerrainFeatures } from "./fortSiteTerrain";
 import { nearestOnPolyline, polygonArea } from "./geom";
 import { bounds, boundsOverlap, subtractConvex } from "./parcelGeometry";

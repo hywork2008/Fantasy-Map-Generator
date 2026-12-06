@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, MilitaryRegiment, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, MilitaryRegiment, PackedGraph, State } from "@/extensions/hostTypes";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 import { getStateFoodStockDays, getStateSurplus, refreshStateEconomySummaries } from "./stateEconomySummary";

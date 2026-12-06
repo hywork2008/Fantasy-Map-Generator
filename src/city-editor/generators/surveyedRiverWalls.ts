@@ -1,4 +1,4 @@
-import type { CityDocument, EdgeFeatureGroup, EdgeRef, Id, Point } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, EdgeRef, Id, Point } from "@/city-editor/types/document";
 import { oceanShoreSegments } from "./coastalSuitability";
 import { finishOpenEstuaryCurtain } from "./estuaryWallContinuity";
 import { castleWallIds } from "./fortifications";

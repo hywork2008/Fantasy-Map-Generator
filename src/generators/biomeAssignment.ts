@@ -3,10 +3,10 @@
  * Returns BiomeKey only — never hard-coded numeric codes.
  */
 
-import { BiomeConstants, HeightThreshold, VolcanoConstants } from "../data/constants";
-import type { StandardBiomeKey } from "../types/biome";
-import type { BiomeRegionProfile } from "../types/biomeRegion";
-import { minmax } from "../utils";
+import { BiomeConstants, HeightThreshold, VolcanoConstants } from "@/data/constants";
+import type { StandardBiomeKey } from "@/types/biome";
+import type { BiomeRegionProfile } from "@/types/biomeRegion";
+import { minmax } from "@/utils";
 
 export interface CellBiomeClimate {
   readonly moisture: number;

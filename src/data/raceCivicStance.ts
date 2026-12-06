@@ -10,7 +10,7 @@
  * Multi-race states are uncommon — mono is the map default.
  * Lore: docs/world/help/multi-race-geopolitics.md
  */
-import type { RaceKey } from "../types/models";
+import type { RaceKey } from "@/types/models";
 export function isBoundServitorRaceKey(key: string | undefined | null): boolean {
   return raceCatalogEntry(key)?.civicStance === "bound";
 }

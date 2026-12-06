@@ -1,6 +1,7 @@
-import type { WorldContext } from "../context/worldContext";
-import { EARTH_EQUATORIAL_CIRCUMFERENCE_KM, getEarthCoordinatesAtMapPoint } from "../data/earthConfig";
-import { pow } from "../simulation/deterministicMath";
+import type { WorldContext } from "@/context/worldContext";
+import { EARTH_EQUATORIAL_CIRCUMFERENCE_KM, getEarthCoordinatesAtMapPoint } from "@/data/earthConfig";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import { pow } from "@/simulation/deterministicMath";
 import { frozenClimateEpoch } from "./climateInputScope";
 
 export type ContinentalitySource = "mappedCoast" | "regionalFallback";
@@ -55,7 +56,7 @@ export function hash(values: ArrayLike<number> | undefined, initial = 2166136261
   }
   return Math.imul(result ^ values.length, 16777619) >>> 0;
 }
-const frozenGeographyKeys = new WeakMap<WorldContext, { key: string; epoch: number }>();
+let frozenGeographyKeys = new WeakMap<WorldContext, { key: string; epoch: number }>();
 /** Inside a frozen climate input scope the key is hashed once per scope (climateInputScope.ts). */
 export function geographyKey(world: WorldContext): string {
   const epoch = frozenClimateEpoch();
@@ -149,7 +150,12 @@ function buildGeography(world: WorldContext, key: string): Geography {
   return { key, continentality, source };
 }
 
-const geographyCache = new WeakMap<WorldContext, Geography>();
+let geographyCache = new WeakMap<WorldContext, Geography>();
+// Keyed on the world object, which a replace keeps: drop the previous world's climate (world-teardown.md D4).
+registerWorldTeardown("cellClimateGeography", () => {
+  frozenGeographyKeys = new WeakMap();
+  geographyCache = new WeakMap();
+});
 /** Year-independent continentality, shared with consumers (wind) that must not evict the yearly climate cache. */
 export function ensureClimateGeography(world: WorldContext, key = geographyKey(world)): Geography {
   const cached = geographyCache.get(world);

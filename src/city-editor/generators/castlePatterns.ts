@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { CastleStyle } from "../types/contracts/castlePatterns";
-import type { CastlePlan, CityDocument, HistoricalPeriod } from "../types/document";
+import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
+import type { CastlePlan, CityDocument, HistoricalPeriod } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 // Classical antiquity Roman castra / Greek acropolis with colonnades & rectangular redoubts
 

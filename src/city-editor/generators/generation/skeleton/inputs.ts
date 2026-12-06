@@ -1,14 +1,14 @@
 // K1 — normalise the outer layer (coast, rivers, roads) into fixed vector inputs.
 
-import { bridgeSkewDegrees, resolveBridgeSkewLimit } from "../../../../utils/bridgeSkewPolicy";
-import type { GenerationSettings } from "../../../types/generation";
-import type { CityGeography, CityParams, CityProgram, Point } from "../../../types/geometry";
-import { azimuthToVec, pointInPolygon, polylineLength, segmentSegmentHit } from "../../geom";
-import { minGateSpacingMeters } from "../../passages";
-import { urbanDiskRadiusMeters } from "../../polygonalCirculadeLayout";
-import { resolveWalledAreaShare } from "../../settlementExtent";
-import { skeletonRiverCourses } from "../../site/siteInput";
-import { requiredExternalRoads } from "../planning/roadGeometry";
+import { requiredExternalRoads } from "@/city-editor/generators/generation/planning/roadGeometry";
+import { azimuthToVec, pointInPolygon, polylineLength, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { minGateSpacingMeters } from "@/city-editor/generators/passages";
+import { urbanDiskRadiusMeters } from "@/city-editor/generators/polygonalCirculadeLayout";
+import { resolveWalledAreaShare } from "@/city-editor/generators/settlementExtent";
+import { skeletonRiverCourses } from "@/city-editor/generators/site/siteInput";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { CityGeography, CityParams, CityProgram, Point } from "@/city-editor/types/geometry";
+import { bridgeSkewDegrees, resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import type { SkeletonInputs, SkeletonRiver, SkeletonRoad, SkeletonWater } from "./contracts";
 import { add, bandRing, closeCorridor, dist, distanceToPolyline, exitSquare, rayRingHit, sub, unit } from "./vector";
 import { bastionEra } from "./wallShapes";

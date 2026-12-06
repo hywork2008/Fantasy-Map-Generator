@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { type ModelPartRange, modelParts } from "../modelParts";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { models } from "./08-shop-housesModels";
 
 it.each(models)("$id keeps component quality, supported presets and merged part ranges consistent", definition => {

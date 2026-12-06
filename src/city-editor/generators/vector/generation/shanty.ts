@@ -1,14 +1,14 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { pointInPolygon } from "../../geom";
-import { featureReservations } from "../environmentState";
-import { pathIsClosed } from "../geometry/curves";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { townWallPaths } from "../townWalls";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { descriptorRoadIndex, OPEN_SEAM_METERS, openTownRing, wallBerm } from "./suburbs";
 
 /** Half the width of the faubourg either side of its approach road. */

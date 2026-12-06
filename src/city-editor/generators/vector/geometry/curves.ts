@@ -1,5 +1,5 @@
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorPath, VectorPreset, VectorSegment } from "../../../types/vector/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorPath, VectorPreset, VectorSegment } from "@/city-editor/types/vector/document";
 import { evaluatePresetPiece, presetPieces } from "./presets";
 
 export const VECTOR_CONNECTION_EPSILON = 1e-6;

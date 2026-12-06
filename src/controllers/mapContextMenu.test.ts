@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { getMapContextMenuState, setMapContextMenuState } from "../store/mapContextMenuState";
+import { worldContext } from "@/context/worldContext";
+import { getMapContextMenuState, setMapContextMenuState } from "@/store/mapContextMenuState";
 import * as cityHandshake from "./city-editor-handshake";
 import {
   isMapContextMenuTarget,

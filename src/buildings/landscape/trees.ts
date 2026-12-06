@@ -1,4 +1,4 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createArabicaCoffee } from "./arabicaCoffee";
 import { createAridTree, type DatePalmForm } from "./aridTrees";
 import { createBorealTree } from "./borealTrees";

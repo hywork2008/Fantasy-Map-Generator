@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import share from "../../data/fixtures/amerford-20261027.json";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import { terrainHeight } from "../castlePlacement";
-import { pointInPolygon } from "../geom";
+import share from "@/city-editor/data/fixtures/amerford-20261027.json";
+import { terrainHeight } from "@/city-editor/generators/castlePlacement";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { centerWideWaterfront } from "./centerWideWaterfront";
 import { siteToGeography } from "./siteInput";
 

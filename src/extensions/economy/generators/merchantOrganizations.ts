@@ -1,20 +1,20 @@
-import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { applyCharacterBackstory, seedRelationsWithPeers } from "../../characters/backstoryProfile";
-import { isOnDemandRosterEnabled, nextCharacterId } from "../../characters/charactersContext";
-import type { Character, CharacterRole, CharacterSkills } from "../../characters/characterTypes";
-import { finalizeCharacterSocietyForPeer } from "../../characters/finalizeCharacterSociety";
-import { createPerson } from "../../characters/personFactory";
-import { simulationContext } from "../../hostCore";
-import type { Burg } from "../../hostTypes";
-import { rand, rn } from "../../hostUtils";
+import { applyCharacterBackstory, seedRelationsWithPeers } from "@/extensions/characters/backstoryProfile";
+import { isOnDemandRosterEnabled, nextCharacterId } from "@/extensions/characters/charactersContext";
+import type { Character, CharacterRole, CharacterSkills } from "@/extensions/characters/characterTypes";
+import { finalizeCharacterSocietyForPeer } from "@/extensions/characters/finalizeCharacterSociety";
+import { createPerson } from "@/extensions/characters/personFactory";
 import {
   getBurgMarketLedgers,
   getMarkets,
   getMerchantOrganizations,
   getWorldContext,
   setMerchantOrganizations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext } from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
+import { rand, rn } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { rollBalancedEconomyGender } from "./economyCharacterGender";
 import { isLongDistanceTradeEnabled } from "./longDistanceTradeSettings";
 import type { Market } from "./marketTypes";

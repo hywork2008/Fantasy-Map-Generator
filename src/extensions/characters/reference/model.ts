@@ -1,5 +1,5 @@
-import type { SimulationContext } from "../../../context/simulationContext";
-import type { Character } from "../characterTypes";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { Character } from "@/extensions/characters/characterTypes";
 
 export const MASTER_PROFILE = "master-20261022-v1";
 export const MASTER_COMMIT = "8622cd2449a0ce93ec6d8409a7437ef54864802b";

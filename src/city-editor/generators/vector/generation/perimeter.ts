@@ -1,26 +1,17 @@
 import RBush from "rbush";
-import { growthRandom } from "../../../../utils/urbanMorphology";
-import type { InfillLane } from "../../../types/contracts/localInfill";
-import type { Face, Point } from "../../../types/document";
-import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/document";
-import type {
-  VectorFabric,
-  VectorFabricCell,
-  VectorFabricDetachedLine,
-  VectorFabricDistrict
-} from "../../../types/vector/fabric";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import type { VectorUrbanSettings } from "../../../types/vector/urban";
-import { fitResidentialHeightCapacity, type ResidentialHeightKind } from "../../buildingHeightPolicy";
+import {
+  fitResidentialHeightCapacity,
+  type ResidentialHeightKind
+} from "@/city-editor/generators/buildingHeightPolicy";
 import {
   type BurgagePlanContext,
   burgagePerimeterCell,
   burgageSetting,
   burgageStreetCellMeters
-} from "../../burgage/perimeterCell";
-import { burgageProfileFor, isBurgageFabric } from "../../burgage/profiles";
-import { compactBlockScale, isCompactV2Fabric } from "../../compactBlocks";
-import { withoutHolesNatural } from "../../compactV2";
+} from "@/city-editor/generators/burgage/perimeterCell";
+import { burgageProfileFor, isBurgageFabric } from "@/city-editor/generators/burgage/profiles";
+import { compactBlockScale, isCompactV2Fabric } from "@/city-editor/generators/compactBlocks";
+import { withoutHolesNatural } from "@/city-editor/generators/compactV2";
 import {
   isSimplePolygon,
   nearestOnPolyline,
@@ -28,7 +19,7 @@ import {
   polygonArea,
   polygonCentroid,
   segmentSegmentHit
-} from "../../geom";
+} from "@/city-editor/generators/geom";
 import {
   buildOrganicStreetCell,
   COARSE_STREET_CELL_METERS,
@@ -36,24 +27,36 @@ import {
   type OrganicStreetCell,
   planOrganicStreetCells,
   ROAD_FACADE_CLEARANCE_METERS
-} from "../../organicBlocks";
-import { buildPerimeterBlocks } from "../../perimeterBlocks";
-import { dwellingCapacity } from "../../residentialCapacityFormula";
-import { createGenerationJoiner } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { fabricCellHash, fabricDistrictHash } from "../fabric/hash";
-import { fabricLine, isDetachedFabricLine } from "../fabric/lines";
-import { packLines, packPoints, unpackPoints } from "../fabric/pack";
-import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { gateOpening, junctionSurface } from "../geometry/network";
-import { regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { offsetRing, sampledClosedRing } from "../geometry/routing";
-import { samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface, simpleContour, surfacesOverlap } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { vectorOccupiedSites } from "../occupancy";
-import { vectorTerrain } from "../terrain";
-import { townCircuits, townWallPaths } from "../townWalls";
+} from "@/city-editor/generators/organicBlocks";
+import { buildPerimeterBlocks } from "@/city-editor/generators/perimeterBlocks";
+import { dwellingCapacity } from "@/city-editor/generators/residentialCapacityFormula";
+import { createGenerationJoiner } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vector/fabric/hash";
+import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { packLines, packPoints, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing, sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
+import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { Face, Point } from "@/city-editor/types/document";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
+import type {
+  VectorFabric,
+  VectorFabricCell,
+  VectorFabricDetachedLine,
+  VectorFabricDistrict
+} from "@/city-editor/types/vector/fabric";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorDistrictId } from "./districtId";
 import { vectorHousingCulture } from "./housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "./housingHeights";

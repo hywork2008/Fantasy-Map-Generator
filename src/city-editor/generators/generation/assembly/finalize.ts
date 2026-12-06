@@ -1,16 +1,21 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { RoadRoutingTrace } from "../../../types/contracts/generationDiagnostics";
-import type { CityDocument, Id } from "../../../types/document";
-import type { Cell, CityProgram } from "../../../types/geometry";
-import { finalizeCastles } from "../../castles";
-import { syncDocumentCemeteries } from "../../cemeteryLayout";
-import { reservedCastleFaces, townCircuits, townGates } from "../../fortifications";
-import { polygonArea } from "../../geom";
-import { facePoints, validate } from "../../mesh";
-import { kindEdgeIds, throughEdgesAt, vertexHasCrossing, vertexHasKindPassage } from "../../passages";
-import { installRegionalRoadGates } from "../../regionalRoadGates";
-import { GEN_PREFIX } from "../constants";
-import type { Plan } from "../contracts";
+import { finalizeCastles } from "@/city-editor/generators/castles";
+import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
+import { reservedCastleFaces, townCircuits, townGates } from "@/city-editor/generators/fortifications";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { facePoints, validate } from "@/city-editor/generators/mesh";
+import {
+  kindEdgeIds,
+  throughEdgesAt,
+  vertexHasCrossing,
+  vertexHasKindPassage
+} from "@/city-editor/generators/passages";
+import { installRegionalRoadGates } from "@/city-editor/generators/regionalRoadGates";
+import type { RoadRoutingTrace } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import type { Cell, CityProgram } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import type { AssemblyMark, AssemblyReject } from "./contracts";
 import { faceFor } from "./documentProperties";
 import { settleTempleOnDocument } from "./temple";
@@ -20,7 +25,7 @@ export interface FinalizeAssemblyInput {
   complete: boolean;
   stageStep: number;
   reject: AssemblyReject;
-  mesh: import("../../../types/document").Mesh;
+  mesh: import("@/city-editor/types/document").Mesh;
   gateRouting: Map<string, RoadRoutingTrace[]>;
   program: CityProgram;
   cells: Cell[];

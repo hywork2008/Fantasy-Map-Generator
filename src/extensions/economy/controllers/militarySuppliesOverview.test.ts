@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
   setGoods,
   setMetallurgAssetLedgers,
   setMilitaryResourceLedgers
-} from "../economyContext";
-import { getMilitarySuppliesOverviewState } from "../store/militarySuppliesOverviewState";
+} from "@/extensions/economy/economyContext";
+import { getMilitarySuppliesOverviewState } from "@/extensions/economy/store/militarySuppliesOverviewState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { refreshMilitarySuppliesOverview } from "./militarySuppliesOverview";
 
 describe("refreshMilitarySuppliesOverview", () => {

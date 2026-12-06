@@ -1,14 +1,14 @@
-import { TREE_SPECIES } from "../../../../buildings/landscape/treeSpecies";
-import { isBurialCultureProfile } from "../../../../data/burialCultures";
-import { isCivilizationContext } from "../../../../data/civilizationTraditions";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { validForestSettings } from "../../forestSettings";
-import { treeCrown, VECTOR_LANDSCAPE_TREE_LIMIT } from "../geometry/landscape";
-import { regionsExceed } from "../geometry/regions";
-import { ringInside } from "../geometry/routing";
-import { simpleContour } from "../geometry/surfaces";
+import { TREE_SPECIES } from "@/buildings/landscape/treeSpecies";
+import { validForestSettings } from "@/city-editor/generators/forestSettings";
+import { treeCrown, VECTOR_LANDSCAPE_TREE_LIMIT } from "@/city-editor/generators/vector/geometry/landscape";
+import { regionsExceed } from "@/city-editor/generators/vector/geometry/regions";
+import { ringInside } from "@/city-editor/generators/vector/geometry/routing";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { isBurialCultureProfile } from "@/data/burialCultures";
+import { isCivilizationContext } from "@/data/civilizationTraditions";
 
 /** Recent results by content: generation validates the whole document after every edit (each gate, each road),
  * while the landscape, checked tree by tree against its forest, stays the same. */

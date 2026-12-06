@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { BUILDING_PALETTES, type BuildingPaletteId } from "../appearance/palette";
-import { compactModel, uncompactedModelHeight } from "../compactModel";
+import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
+import { compactModel, uncompactedModelHeight } from "@/buildings/compactModel";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Surface } from "./modelKit";
 import { TradeKit, type TradeQuality, WALL_THICKNESS, type WallOpening } from "./opusTradeKit";
 import { tradeGoods } from "./opusWorkhomeGoods";

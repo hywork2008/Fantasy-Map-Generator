@@ -1,12 +1,12 @@
-import type { BirthFloorProviderArgs } from "../../../generators/birthModifiers";
+import { getUrbanPregnancy, getWorldContext, setUrbanPregnancy } from "@/extensions/economy/economyContext";
+import { mapSetting } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
+import type { BirthFloorProviderArgs } from "@/generators/birthModifiers";
 import {
   clearBirthFloorProvider,
   registerBirthFloorProvider,
   unregisterBirthFloorProvider
-} from "../../../generators/birthModifiers";
-import { optionsStore } from "../../hostCore";
-import { rn } from "../../hostUtils";
-import { getUrbanPregnancy, getWorldContext, setUrbanPregnancy } from "../economyContext";
+} from "@/generators/birthModifiers";
 import type { UrbanPregnancyRecord } from "./urbanPregnancyTypes";
 
 export type { UrbanPregnancyRecord } from "./urbanPregnancyTypes";
@@ -46,7 +46,7 @@ function upsertUrbanPregnancyRecord(record: UrbanPregnancyRecord): void {
  * writes the slice, returns due completions as birthsFromPregnancy (population points).
  */
 export function urbanPregnancyBirthFloorProvider(args: BirthFloorProviderArgs): number {
-  const birthRate = optionsStore.getState().demographicBirthRate;
+  const birthRate = mapSetting("demographicBirthRate");
   const previous = getUrbanPregnancy().find(record => record.burgId === args.burgId);
   const record = advanceBurgPregnancy(previous, {
     burgId: args.burgId,
@@ -170,7 +170,7 @@ export function tickUrbanPregnancy(effectiveDeltaYears: number): void {
 
   const { pack } = getWorldContext();
   const burgs = pack.burgs ?? [];
-  const birthRate = optionsStore.getState().demographicBirthRate;
+  const birthRate = mapSetting("demographicBirthRate");
   const previousByBurg = new Map(getUrbanPregnancy().map(record => [record.burgId, record]));
   const next: UrbanPregnancyRecord[] = [];
 

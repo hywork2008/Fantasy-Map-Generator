@@ -1,6 +1,6 @@
-import type { FixedApproachProvider } from "../types/contracts/fixedApproachAdoption";
-import type { CityDocument, Edge, Face, Id, Vertex } from "../types/document";
-import type { DocumentHistoryState, HistoryEntry } from "../types/history";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { CityDocument, Edge, Face, Id, Vertex } from "@/city-editor/types/document";
+import type { DocumentHistoryState, HistoryEntry } from "@/city-editor/types/history";
 import { restoreFixedCrossingApproaches } from "./fixedApproachAdoption";
 import { clone } from "./mesh";
 

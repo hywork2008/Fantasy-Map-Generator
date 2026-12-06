@@ -9,7 +9,7 @@ import { defaultGenerationSettings } from "../src/city-editor/generators/generat
 import type { CityDocument } from "../src/city-editor/types/document";
 
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5199, strictPort: true }
 });

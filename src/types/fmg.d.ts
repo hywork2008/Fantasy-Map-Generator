@@ -1,10 +1,10 @@
-import type { SimulationContext } from "../context/simulationContext";
-import type { RenderMode, ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import type { GenerationProfile } from "../generators/generationProfiler";
-import type { BurgSiteDescriptor } from "../services/burgSiteDescriptor";
-import type { UITourModule } from "../services/ui-tour";
-import type { Grid } from "../utils/graphUtils";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { RenderMode, ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { GenerationProfile } from "@/generators/generationProfiler";
+import type { BurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import type { UITourModule } from "@/services/ui-tour";
+import type { Grid } from "@/utils/graphUtils";
 import type { ExtensionAPI } from "./extension-api";
 import type { WorldState } from "./WorldState";
 
@@ -80,23 +80,23 @@ export interface FMGNamespace {
    */
   readonly debug: {
     run(
-      steps: readonly import("../simulation/debug/debugScenario").DebugScenarioStep[]
-    ): ReturnType<typeof import("../simulation/debug/debugScenario").runDebugScenario>;
-    read: typeof import("../simulation/debug/debugRead").debugRead;
-    find: typeof import("../simulation/debug/debugFind").debugFind;
+      steps: readonly import("@/simulation/debug/debugScenario").DebugScenarioStep[]
+    ): ReturnType<typeof import("@/simulation/debug/debugScenario").runDebugScenario>;
+    read: typeof import("@/simulation/debug/debugRead").debugRead;
+    find: typeof import("@/simulation/debug/debugFind").debugFind;
   };
   /** River-Port Lab debug generation (docs/plan/river-port-lab.md); applies to Province scope only. */
   readonly lab: {
-    getOptions(): import("../debug/riverPortLab/labOptions").RiverPortLabOptions;
+    getOptions(): import("@/debug/riverPortLab/labOptions").RiverPortLabOptions;
     setOptions(
-      update: Partial<import("../debug/riverPortLab/labOptions").RiverPortLabOptions>
-    ): import("../debug/riverPortLab/labOptions").RiverPortLabOptions;
+      update: Partial<import("@/debug/riverPortLab/labOptions").RiverPortLabOptions>
+    ): import("@/debug/riverPortLab/labOptions").RiverPortLabOptions;
     /** Generates one lab map in this page and returns its statistics (no .fmg is saved). */
     generate(
-      request: import("../debug/riverPortLab/labGenerate").LabGenerateRequest
-    ): ReturnType<typeof import("../debug/riverPortLab/labGenerate").generateLabMap>;
+      request: import("@/debug/riverPortLab/labGenerate").LabGenerateRequest
+    ): ReturnType<typeof import("@/debug/riverPortLab/labGenerate").generateLabMap>;
     /** Statistics records of the map now loaded. */
-    extract: typeof import("../debug/riverPortLab/labSample").extractLabSample;
+    extract: typeof import("@/debug/riverPortLab/labSample").extractLabSample;
   };
 }
 

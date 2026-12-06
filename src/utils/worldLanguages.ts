@@ -1,5 +1,5 @@
-import type { Culture, State } from "../types/models";
-import type { CharacterLanguageSkill, WorldLanguages } from "../types/worldLanguages";
+import type { Culture, State } from "@/types/models";
+import type { CharacterLanguageSkill, WorldLanguages } from "@/types/worldLanguages";
 
 /** Uses independent stable IDs, never the names database or UI language. */
 export function generateWorldLanguages(cultures: readonly Culture[], states: readonly State[]): WorldLanguages {

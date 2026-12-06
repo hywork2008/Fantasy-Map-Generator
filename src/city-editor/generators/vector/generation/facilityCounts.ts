@@ -1,6 +1,6 @@
-import type { FacilityKind } from "../../../types/facilities";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { HALL_DOMAINS, YARD_DOMAINS } from "../../facilitySettings";
+import { HALL_DOMAINS, YARD_DOMAINS } from "@/city-editor/generators/facilitySettings";
+import type { FacilityKind } from "@/city-editor/types/facilities";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * The facilities whose count the meshless city settings set (P9i-2), as the mesh editor's facility panel does: the

@@ -37,7 +37,9 @@ export function cityEditorArchitectureViolations(sources: ReadonlyMap<string, st
   const violations: string[] = [];
   const graph = new Map<string, Edge[]>();
   const resolve = (from: string, specifier: string) => {
-    const base = specifier.startsWith(".") ? path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier)) : specifier;
+    const base = specifier.startsWith(".")
+      ? path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier))
+      : specifier.startsWith("@/") ? `src/${specifier.slice(2)}` : specifier;
     return [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find(file => sources.has(file)) ?? base;
   };
   for (const [file, source] of sources) {
@@ -50,7 +52,7 @@ export function cityEditorArchitectureViolations(sources: ReadonlyMap<string, st
     const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
     if (file === documentCompatibility && ast.statements.some(node =>
       !ts.isExportDeclaration(node) || !node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier) ||
-      !["../generators/document", "../services/io/documentCodec"].includes(node.moduleSpecifier.text)
+      ![`${CE}generators/document`, `${CE}services/io/documentCodec`].includes(resolve(file, node.moduleSpecifier.text).replace(/\.tsx?$/, ""))
     )) violations.push(`${file}: compatibility facade may only reexport document creation and the native codec`);
     const edges: Edge[] = [];
     const at = (node: ts.Node) => ast.getLineAndCharacterOfPosition(node.getStart()).line + 1;
@@ -63,7 +65,7 @@ export function cityEditorArchitectureViolations(sources: ReadonlyMap<string, st
       if (allowed[layer] && !allowed[layer].includes(targetLayer)) {
         violations.push(`${file}:${at(node)}: ${layer} must not depend on ${targetLayer}${typeOnly ? " (type)" : ""}`);
       }
-      if (specifier.startsWith(".") && /(?:\.tsx?$|\/[\w-]+$)/.test(target) && !sources.has(target)) {
+      if ((specifier.startsWith(".") || specifier.startsWith("@/")) && /(?:\.tsx?$|\/[\w-]+$)/.test(target) && !sources.has(target)) {
         violations.push(`${file}:${at(node)}: unresolved CE module ${specifier}`);
       }
       edges.push({ target, typeOnly, line: at(node) });

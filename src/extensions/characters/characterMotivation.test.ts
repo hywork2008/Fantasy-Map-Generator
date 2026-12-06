@@ -1,7 +1,7 @@
 import Alea from "alea";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import en from "../../i18n/locales/en.json";
-import ja from "../../i18n/locales/ja.json";
+import en from "@/i18n/locales/en.json";
+import ja from "@/i18n/locales/ja.json";
 import { applyCharacterBackstory, gamblingPersonalityMult, offerGift } from "./backstoryProfile";
 import {
   determineCompassionScope,

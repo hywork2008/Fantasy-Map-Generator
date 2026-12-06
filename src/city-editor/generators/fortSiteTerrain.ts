@@ -1,5 +1,5 @@
-import type { FortSite } from "../types/fortSite";
-import type { TerrainFeature } from "../types/terrain";
+import type { FortSite } from "@/city-editor/types/fortSite";
+import type { TerrainFeature } from "@/city-editor/types/terrain";
 
 /** Moat banks slope over this fraction of each half width. */
 const MOAT_BANK_FRACTION = 0.35;

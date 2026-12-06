@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { EARTH_AXIAL_TILT_DEG, EARTH_DEFAULT_MAP_SIZE, EARTH_TEMPERATURE_PRESET } from "../data/earthConfig";
+import { EARTH_AXIAL_TILT_DEG, EARTH_DEFAULT_MAP_SIZE, EARTH_TEMPERATURE_PRESET } from "@/data/earthConfig";
 
 interface WorldConfiguratorFormState {
   // Temperature settings

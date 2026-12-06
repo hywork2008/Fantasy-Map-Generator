@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import share from "../data/fixtures/amerford-20261027.json";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import share from "@/city-editor/data/fixtures/amerford-20261027.json";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { editorText } from "@/i18n/editorMessages";
 import { describeImportedSite } from "./importedSite";
 
 it("lists sea and river port access independently in the FMG parameters", () => {

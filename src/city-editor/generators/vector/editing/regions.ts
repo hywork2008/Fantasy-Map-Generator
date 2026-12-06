@@ -1,7 +1,7 @@
-import type { VectorCityDocument, VectorRegion } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { regionBoolean } from "../geometry/regions";
-import { assertVectorDocument } from "../validation/document";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { VectorCityDocument, VectorRegion } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { prepareVectorEdit } from "./dependencies";
 import { networkId } from "./network";
 export function setVectorRegion(

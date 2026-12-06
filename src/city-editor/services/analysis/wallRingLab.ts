@@ -3,13 +3,13 @@ import {
   type CitySizePreset,
   createGridDocument,
   nPatchesForTownCells
-} from "../../generators/document";
-import { polygonArea, polygonCentroid } from "../../generators/geom";
-import { facePoints } from "../../generators/mesh";
-import { DEFAULT_PATCH_PARAMS } from "../../generators/patches";
-import { makeRng } from "../../generators/prng";
-import type { GridKind } from "../../types/contracts/document";
-import type { Id, Mesh, Point } from "../../types/document";
+} from "@/city-editor/generators/document";
+import { polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { GridKind } from "@/city-editor/types/contracts/document";
+import type { Id, Mesh, Point } from "@/city-editor/types/document";
 
 /**
  * Wall-ring lab (docs/plan/ce-multi-ring-walls.md). Geometry only: on a real

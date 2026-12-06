@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { SimulatedCurrentClimateConstants } from "../data/constants";
+import { SimulatedCurrentClimateConstants } from "@/data/constants";
 import { computeSimulatedCurrentClimate, type SimulatedCurrentClimateWorld } from "./oceanCurrentGyreClimate";
 
 const SIZE = 20;

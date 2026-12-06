@@ -1,7 +1,7 @@
-import { historicLandmarkPrototypes } from "../../assets/catalog";
-import type { CityDocument, LandmarkAsset } from "../../types/document";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { validateLandmarks } from "../landmarks";
+import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
+import { validateLandmarks } from "@/city-editor/generators/landmarks";
+import type { CityDocument, LandmarkAsset } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /** The asset limits of the landmark tool: the mesh editor's normalised art is read up to 100 kB. */
 const ASSET_LIMIT = 64;

@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import type { ApproachProfile } from "../../services/approachProfile";
-import { renderAerialLandmarks } from "../renderers/aerialLandmarksSvg";
-import type { CityDocument, Point } from "../types/document";
-import type { GenerationSettings } from "../types/generationSettings";
-import type { Cell } from "../types/geometry";
+import { renderAerialLandmarks } from "@/city-editor/renderers/aerialLandmarksSvg";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generationSettings";
+import type { Cell } from "@/city-editor/types/geometry";
+import i18n from "@/i18n/index";
+import type { ApproachProfile } from "@/services/approachProfile";
 import type { ApproachCommerceRoad } from "./approachCommerce";
 import {
   bulkGatePoint,

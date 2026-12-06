@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createDocument } from "../../city-editor/generators/document";
-import { cityTerrain } from "../../city-editor/generators/terrainElevation";
-import { buildDrawGrid, terrainChunkGeometry } from "../../city-editor/generators/terrainField/drawGrid";
-import type { Point } from "../../city-editor/types/document";
+import { createDocument } from "@/city-editor/generators/document";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { buildDrawGrid, terrainChunkGeometry } from "@/city-editor/generators/terrainField/drawGrid";
+import type { Point } from "@/city-editor/types/document";
 import { terrainFieldMeshes } from "./terrainFieldMesh";
 
 describe("terrain chunk shading", () => {

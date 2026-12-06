@@ -12,7 +12,8 @@
  * reason) stays centralized in advanceCharacterAging().
  */
 
-import { pow } from "../../simulation/deterministicMath";
+import { minmax, normalize, P } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
 import {
   ARSPHENAMINE_RECOVERY_BOOST,
   apothecaryMercuryHealthDrag,
@@ -24,9 +25,8 @@ import {
   type MedicalDoctrineShares,
   mercuryToxicityDeathRisk,
   venerealDiseasePressure
-} from "../../utils/medicalDoctrinePolicy";
-import { getWorldMoneyScale } from "../../utils/moneyScale";
-import { minmax, normalize, P } from "../hostUtils";
+} from "@/utils/medicalDoctrinePolicy";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
 import { resolveCharacterRaceId } from "./appearance";
 import {
   getSimulationCharacters as getCharacters,

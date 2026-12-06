@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { adoptedDefinition } from "../city3d/adoption";
-import { catalogueMassing } from "../city3d/core/catalogueMassing";
-import type { BvDefinition } from "../city3d/three/bvInstances";
-import { createStructureMassing } from "../city3d/three/structureMeshes";
+import { adoptedDefinition } from "@/city3d/adoption";
+import { catalogueMassing } from "@/city3d/core/catalogueMassing";
+import type { BvDefinition } from "@/city3d/three/bvInstances";
+import { createStructureMassing } from "@/city3d/three/structureMeshes";
 import { BUILDING_APPEARANCE_PROFILES } from "./appearance/types";
 import {
   COLLEGIATE_CHURCH,

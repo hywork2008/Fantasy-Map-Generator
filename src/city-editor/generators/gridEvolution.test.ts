@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PatchParams } from "../types/contracts/patches";
+import type { PatchParams } from "@/city-editor/types/contracts/patches";
 import { buildGridEvolution } from "./gridEvolution";
 import { buildPatchCells, DEFAULT_PATCH_PARAMS } from "./patches";
 import { makeRng } from "./prng";

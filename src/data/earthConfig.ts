@@ -1,5 +1,5 @@
-import { pow } from "../simulation/deterministicMath";
-import { minmax, rn } from "../utils/numberUtils";
+import { pow } from "@/simulation/deterministicMath";
+import { minmax, rn } from "@/utils/numberUtils";
 
 /** Earth-equivalent equatorial circumference used to calibrate generated map distances. */
 export const EARTH_EQUATORIAL_CIRCUMFERENCE_KM = 40_075;
@@ -52,7 +52,7 @@ export const EARTH_TEMPERATURE_PRESET = {
  * Latitude of the Arctic/Antarctic Circle, in degrees — the conventional boundary between
  * the temperate and cold (polar) climate zones. Shared by `getGeozone()`
  * (`src/services/cellInfoService.ts`, geozone classification for the cell info panel) and
- * `defineMapSize()` (`src/main.ts`, bounds the World Configurator's random `latitude` draw
+ * `defineMapSize()` (`src/generators/mapCoordinates.ts`, bounds the World Configurator's random `latitude` draw
  * so a freshly generated map's pole-ward edge never drifts far past this line).
  */
 export const ARCTIC_CIRCLE_LATITUDE_DEG = 66.5;
@@ -64,6 +64,9 @@ export const ARCTIC_CIRCLE_LATITUDE_DEG = 66.5;
  * larger values widen the seasonal swing at a given latitude.
  */
 export const EARTH_AXIAL_TILT_DEG = 23.5;
+
+/** Prevailing wind directions (degrees) of the six 30° latitude tiers, north to south. */
+export const DEFAULT_WINDS: readonly [number, number, number, number, number, number] = [225, 45, 225, 315, 135, 315];
 
 /**
  * Converts an Earth-relative map extent to kilometres per map pixel.
@@ -100,6 +103,22 @@ export function computeMapCoordinates(
   const lonE = rn(180 - (360 - lonT) * lonShift, 1);
   const lonW = rn(lonE - lonT, 1);
   return { latT, latN, latS, lonT, lonW, lonE };
+}
+
+/**
+ * The map size, central latitude and longitude shift a map's coordinates were computed from
+ * (inverse of `computeMapCoordinates`), or `null` when the coordinates are incomplete.
+ */
+export function mapExtentFromCoordinates(
+  coordinates: MapCoordinates | undefined
+): { mapSize: number; latitude: number; longitude: number } | null {
+  const { lonT, latN, latS, lonE } = coordinates ?? {};
+  if (![lonT, latN, latS, lonE].every(Number.isFinite)) return null;
+  const longitudeSpan = lonT as number;
+  const mapSize = rn((longitudeSpan / 360) * 100, 1);
+  const latitude = rn(((latN as number) + (latS as number)) / 2, 1);
+  const longitude = longitudeSpan >= 360 ? 50 : rn(((180 - (lonE as number)) / (360 - longitudeSpan)) * 100, 1);
+  return { mapSize, latitude, longitude };
 }
 
 /** Allowed central-latitude range so the map stays on the globe. */
@@ -176,7 +195,7 @@ export function earthRegionView(region: EarthBBox, _graphWidth?: number, _graphH
  * that keeps the map within ±90°) is applied as an outer clamp for oversized spans where the
  * Arctic bound alone would place the center out of range.
  *
- * Used by `defineMapSize()` (`src/main.ts`) to bound the World Configurator's automatic
+ * Used by `defineMapSize()` (`src/generators/mapCoordinates.ts`) to bound the World Configurator's automatic
  * `latitude` draw. Does not affect manually setting `latitude` after unlocking it — that can
  * still place the map deep in an uninhabitably cold band.
  */

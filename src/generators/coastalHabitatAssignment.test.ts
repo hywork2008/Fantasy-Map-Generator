@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getCoastalHabitatCode } from "../data/coastalHabitatCatalog";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph } from "../types/PackedGraph";
+import { getCoastalHabitatCode } from "@/data/coastalHabitatCatalog";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { assignCoastalHabitats, measureSandyBeachShare } from "./coastalHabitatAssignment";
 
 function makeCoastPack(): PackedGraph {

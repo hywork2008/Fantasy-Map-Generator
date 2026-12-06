@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getAcademyKnowledgeStocks,
@@ -12,8 +10,10 @@ import {
   setHospitalInstallations,
   setInstructionResidues,
   setResearchNamedSeats
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   ACADEMY_CONQUEST_DISRUPTION_PENALTY,
   ACADEMY_SATURATION_WORKERS,

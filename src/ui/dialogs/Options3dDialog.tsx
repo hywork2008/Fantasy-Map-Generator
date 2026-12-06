@@ -1,9 +1,9 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ThreeDRenderer } from "../../renderers/three-d-renderer";
-import { useDialogState } from "../../store/dialogState";
-import { use3DOptionsStore } from "../../store/options3dStore";
+import { ThreeDRenderer } from "@/renderers/three-d-renderer";
+import { useDialogState } from "@/store/dialogState";
+import { use3DOptionsStore } from "@/store/options3dStore";
 import { Dialog } from "./Dialog";
 import { closeDialog, openDialog } from "./dialogService";
 

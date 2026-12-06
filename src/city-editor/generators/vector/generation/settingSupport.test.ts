@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { vectorInputFromEditor } from "./editorInput";
 import { MESHLESS_SETTING_SUPPORT, meshlessSettingGaps } from "./settingSupport";
 

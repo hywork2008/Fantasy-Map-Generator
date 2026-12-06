@@ -1,9 +1,9 @@
-import type { CityDocument, Point } from "../../../types/document";
-import type { CityProgram } from "../../../types/geometry";
-import { pointInPolygon } from "../../geom";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../settlementExtent";
-import { lineHitsDocumentWater } from "../../waterGeometry";
-import type { Plan } from "../contracts";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { lineHitsDocumentWater } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { CityProgram } from "@/city-editor/types/geometry";
 
 /** Town-side remainder of an approach whose line enters surveyed water. The outer goal is polyline[0]. */
 export function dryTownApproachLine(polyline: Point[], wet: (a: Point, b: Point) => boolean): Point[] | null {

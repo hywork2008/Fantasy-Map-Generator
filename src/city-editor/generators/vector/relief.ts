@@ -1,18 +1,18 @@
-import type { GenerationSettings } from "../../types/generation";
-import type { Point } from "../../types/primitives";
-import type { PointTerrainPart, TerrainTemplateId } from "../../types/terrain";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { elevationRotationDegrees, presetAmplitude } from "@/city-editor/generators/elevationPreset";
+import { makeRng } from "@/city-editor/generators/prng";
+import { isPointTerrainPart, partHeightAt } from "@/city-editor/generators/terrainField/parts";
+import { templateParts } from "@/city-editor/generators/terrainField/templates";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { PointTerrainPart, TerrainTemplateId } from "@/city-editor/types/terrain";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type {
   VectorEarthwork,
   VectorRelief,
   VectorReliefLatticePart,
   VectorReliefPart,
   VectorReliefPresetPart
-} from "../../types/vector/relief";
-import { elevationRotationDegrees, presetAmplitude } from "../elevationPreset";
-import { makeRng } from "../prng";
-import { isPointTerrainPart, partHeightAt } from "../terrainField/parts";
-import { templateParts } from "../terrainField/templates";
+} from "@/city-editor/types/vector/relief";
 import { samplePath } from "./geometry/sampling";
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §4.2, §6.2). */

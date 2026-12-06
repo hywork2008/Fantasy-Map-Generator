@@ -1,4 +1,4 @@
-import type { RosterOrganization } from "../roster/types";
+import type { RosterOrganization } from "@/extensions/characters/roster/types";
 
 /** Follow stable parent links rather than inferring hierarchy from display names. */
 export function organizationPath(organizations: RosterOrganization[], id?: string): RosterOrganization[] {

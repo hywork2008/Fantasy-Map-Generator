@@ -1,10 +1,10 @@
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { CityDocument, Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Cell, Precinct } from "../../../types/geometry";
-import { frameRoadLegs } from "../../frameRoads";
-import { minExternalRoadsForExtent } from "../../settlementExtent";
-import { dryRuns } from "../../waterGeometry";
+import { frameRoadLegs } from "@/city-editor/generators/frameRoads";
+import { minExternalRoadsForExtent } from "@/city-editor/generators/settlementExtent";
+import { dryRuns } from "@/city-editor/generators/waterGeometry";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, Precinct } from "@/city-editor/types/geometry";
 export function keepCitySide(lines: Point[][], polygon: Point[]): Point[][] {
   const out: Point[][] = [];
   for (const line of lines) {

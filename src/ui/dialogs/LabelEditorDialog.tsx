@@ -1,8 +1,8 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { closeLabelEditor, labelsEditorActions } from "../../controllers/labels-editor";
-import { useLabelsEditorState } from "../../store/labelsEditorState";
-import { IconButton } from "../components/IconButton";
+import { closeLabelEditor, labelsEditorActions } from "@/controllers/labels-editor";
+import { useLabelsEditorState } from "@/store/labelsEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 
 export const LabelEditorDialog: React.FC = () => {

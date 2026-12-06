@@ -1,4 +1,4 @@
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildFortressPlan, createCirclePolygon } from "./castleLayoutBuilder";
 import { resolveCastleStyle } from "./castlePatterns";
 import { type GlacisBand, gapBelow, requiredClearance } from "./defenseClearance";

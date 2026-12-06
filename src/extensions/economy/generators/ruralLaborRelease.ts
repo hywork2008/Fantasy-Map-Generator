@@ -1,5 +1,5 @@
-import { CHILD_COHORT_YEARS, getCellDemographics, setCellDemographics, type WorldContext } from "../../hostCore";
-import { getMigratableAdults, getRuralReleasePressure } from "../economyContext";
+import { getMigratableAdults, getRuralReleasePressure } from "@/extensions/economy/economyContext";
+import { CHILD_COHORT_YEARS, getCellDemographics, setCellDemographics, type WorldContext } from "@/extensions/hostCore";
 import { UrbanLaborIntake } from "./urbanLaborIntake";
 
 /**

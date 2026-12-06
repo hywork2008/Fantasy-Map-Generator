@@ -1,9 +1,9 @@
 import * as d3 from "d3";
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, SettlementLayers, ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import { getGappedFillPaths, getIsolines } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, SettlementLayers, ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { getGappedFillPaths, getIsolines } from "@/utils";
 import { getScopedGraph, isCellInScope, scopedGetType } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 import { buildPopulationColorMetrics, heatBucketToColorT } from "./populationColorScale";
@@ -20,7 +20,7 @@ export const PopulationRenderer: IRenderer = {
     const { population, focusScope } = viewContext;
     const { cells, burgs } = pack;
 
-    const renderingMode = useOptionsState.getState().populationRenderingMode;
+    const renderingMode = appPreferencesStore.getState().populationRenderingMode;
 
     population.selectAll("*").remove();
     population.attr("mask", renderingMode === "contour" ? "url(#land)" : null);
@@ -108,7 +108,7 @@ export const PopulationRenderer: IRenderer = {
         .attr("stroke", "none")
         .attr("opacity", 0.7);
     } else if (renderingMode === "choropleth") {
-      const colorScale = useOptionsState.getState().populationColorScale;
+      const colorScale = appPreferencesStore.getState().populationColorScale;
       const { getBucket } = buildPopulationColorMetrics({
         cellIds: cells.i,
         pop: cells.pop,
@@ -165,7 +165,7 @@ export function animatePopulationTurnOn(
   onEnd: () => void
 ): void {
   const { population } = viewContext;
-  const renderingMode = useOptionsState.getState().populationRenderingMode;
+  const renderingMode = appPreferencesStore.getState().populationRenderingMode;
 
   population.interrupt();
   population.selectAll("*").interrupt();

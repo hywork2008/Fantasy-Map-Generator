@@ -21,7 +21,7 @@ export interface VectorUrbanSettings {
   tanneryBends?: TanneryBends;
   /** Street blocks of house-sized lots (`compact`, absent) or historical burgage plots
    * (docs/plan/ce-burgage-plot-fabric.md). */
-  plotFabric?: import("../contracts/burgage").PlotFabric;
+  plotFabric?: import("@/city-editor/types/contracts/burgage").PlotFabric;
   /** Edge-length multiplier of the lane-bounded blocks on `compact-medium` (1.1–2.2, `compactBlockScale`); absent
    * means the default 1.5. Ignored on other plot fabrics. */
   compactBlockScale?: number;
@@ -196,8 +196,8 @@ export interface VectorUrban {
     inside: boolean;
     polygon: VectorPolygon;
     /** The economic ward, by the mesh editor's ward mix (P6g); town districts only. */
-    ward?: import("../geometry").WardKind;
-    craftDomain?: import("../contracts/burgSiteEconomy").GuildDomain;
+    ward?: import("@/city-editor/types/geometry").WardKind;
+    craftDomain?: import("@/city-editor/types/contracts/burgSiteEconomy").GuildDomain;
   }[];
   /** Park wards laid out as lawns by the mesh editor's park fabric (P7c); no house stands on them. */
   parks?: VectorPark[];

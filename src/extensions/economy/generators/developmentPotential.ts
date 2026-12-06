@@ -1,18 +1,4 @@
-import { getGrainRation } from "../../../generators/grainRation";
-import { isInitialLandUsePending, resolveStaticLandUseInputs } from "../../../generators/landUse";
-import { type ClearanceCellInput, requiredFieldAreaHectares } from "../../../generators/settlementClearance";
-import { markRepairAtVersion } from "../../../simulation/loadRepairs";
-import {
-  applyRiverResidualFlows,
-  Burgs,
-  clearRiverResidualFlows,
-  getFourCourseRotationEffect,
-  optionsStore,
-  reconcileSubsistenceCapacityFromFood,
-  type WorldContext
-} from "../../hostCore";
-import type { Burg } from "../../hostTypes";
-import { getFaunaStockTable } from "../context/cellTables";
+import { getFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import {
   ANNUAL_GATE,
   clearAnnualGateYear,
@@ -85,7 +71,21 @@ import {
   setViticultureRequiredWorkers,
   setViticultureWorkers,
   setYieldPerArea
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import {
+  applyRiverResidualFlows,
+  Burgs,
+  clearRiverResidualFlows,
+  getFourCourseRotationEffect,
+  mapSetting,
+  reconcileSubsistenceCapacityFromFood,
+  type WorldContext
+} from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
+import { getGrainRation } from "@/generators/grainRation";
+import { isInitialLandUsePending, resolveStaticLandUseInputs } from "@/generators/landUse";
+import { type ClearanceCellInput, requiredFieldAreaHectares } from "@/generators/settlementClearance";
+import { markRepairAtVersion } from "@/simulation/loadRepairs";
 import {
   type AgriculturalConditions,
   type AgriculturalLandProfile,
@@ -301,7 +301,7 @@ export class DevelopmentPotentialModule {
     markRepairAtVersion(world.options, DEVELOPMENT_POTENTIAL_LOAD_REPAIR, DEVELOPMENT_POTENTIAL_LOAD_REPAIR_VERSION);
     const agTechStockByCell = resolveAgTechStockByCell(world.pack.cells?.i?.length ?? 0);
     const stateProductivityByCell = resolveStateProductivityByCell(world.pack.cells);
-    const megacity = optionsStore.getState().ruralUrbanMigration === "megacity";
+    const megacity = mapSetting("ruralUrbanMigration") === "megacity";
     const demandOptions = {
       includeUrbanFoodDemand: !megacity,
       preserveLegacyStock: !world.pack.landUse && !isInitialLandUsePending(world)
@@ -396,7 +396,7 @@ export class DevelopmentPotentialModule {
     const world = getWorldContext();
     const agTechStockByCell = resolveAgTechStockByCell(world.pack.cells?.i?.length ?? 0);
     const stateProductivityByCell = resolveStateProductivityByCell(world.pack.cells);
-    const megacity = optionsStore.getState().ruralUrbanMigration === "megacity";
+    const megacity = mapSetting("ruralUrbanMigration") === "megacity";
     const demandOptions = {
       includeUrbanFoodDemand: !megacity,
       year,
@@ -431,7 +431,7 @@ export class DevelopmentPotentialModule {
     const agTechStockByCell = resolveAgTechStockByCell(world.pack.cells?.i?.length ?? 0);
     const stateProductivityByCell = resolveStateProductivityByCell(world.pack.cells);
     const demandOptions = {
-      includeUrbanFoodDemand: optionsStore.getState().ruralUrbanMigration !== "megacity",
+      includeUrbanFoodDemand: mapSetting("ruralUrbanMigration") !== "megacity",
       year: getSimulationYear(),
       annual: true,
       worldBirth: true

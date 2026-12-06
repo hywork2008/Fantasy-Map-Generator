@@ -1,16 +1,18 @@
-import type { ExtensionStateSlices, SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { readReference, validateReference } from "../extensions/characters/reference/model";
-import { validateWorldRoster } from "../extensions/characters/roster/model";
-import { validateSpecializationProfile } from "../extensions/characters/specializationValidation";
-import { validatePersonalCash } from "../extensions/economy/generators/personalCashLedger";
+import type { ExtensionStateSlices, SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { CHARACTERS_SLICE_SCHEMA_VERSION, migrateCharactersSlice } from "@/extensions/characters/archiveMigrations";
+import { readReference, validateReference } from "@/extensions/characters/reference/model";
+import { validateWorldRoster } from "@/extensions/characters/roster/model";
+import { validateSpecializationProfile } from "@/extensions/characters/specializationValidation";
+import { ECONOMY_SLICE_SCHEMA_VERSION, migrateEconomySlice } from "@/extensions/economy/archiveMigrations";
+import { validatePersonalCash } from "@/extensions/economy/generators/personalCashLedger";
 import {
   HOLDER_KINDS,
   HOLDING_DIGNITIES,
   HOLDING_OFFICES,
   HOLDING_TENURES
-} from "../extensions/nobility/holdings/types";
-import { getTechnologyDefinition } from "../generators/technologyDefinitions";
+} from "@/extensions/nobility/holdings/types";
+import { getTechnologyDefinition } from "@/generators/technologyDefinitions";
 import type { CoreReference } from "./extensionArchiveTypes";
 import {
   collectEntityReferences,
@@ -886,24 +888,24 @@ function identityMigrate(_fromVersion: number, value: unknown): unknown {
 const BUILTIN_STATE_SLICE_SPECS: readonly ExtensionStateSliceSpec[] = [
   {
     extensionId: "characters",
-    schemaVersion: 1,
+    schemaVersion: CHARACTERS_SLICE_SCHEMA_VERSION,
     defaultState: () => ({ characters: [] }),
     validate: value => {
       assertRecord(value, "simulation.extensions.characters");
       validateCharactersSlice(value);
     },
-    migrate: identityMigrate,
+    migrate: migrateCharactersSlice,
     collectCoreReferences: () => []
   },
   {
     extensionId: "economy",
-    schemaVersion: 1,
+    schemaVersion: ECONOMY_SLICE_SCHEMA_VERSION,
     defaultState: () => ({}),
     validate: (value, world) => {
       assertRecord(value, "simulation.extensions.economy");
       validateEconomySlice(value, world);
     },
-    migrate: identityMigrate,
+    migrate: migrateEconomySlice,
     collectCoreReferences: slice => collectEconomyCoreReferences(slice)
   },
   {
@@ -975,7 +977,7 @@ export function assertValidExtensionStateSlices(world: WorldContext, simulation:
 
   const reference = readReference(simulation);
   if (reference && characters?.roster) {
-    const roster = characters.roster as import("../extensions/characters/roster/types").WorldRoster;
+    const roster = characters.roster as import("@/extensions/characters/roster/types").WorldRoster;
     if (
       roster.referenceProfile?.inputHash !== reference.inputHash ||
       roster.slots.some(s => s.referenceId !== undefined && !reference.people.some(p => p.id === s.referenceId))
@@ -985,8 +987,7 @@ export function assertValidExtensionStateSlices(world: WorldContext, simulation:
   const economy = simulation.extensions.economy;
   if (economy) validateEconomySlice(economy, world);
   if (economy?.personalCash && Array.isArray(characters?.characters)) {
-    const cash =
-      economy.personalCash as import("../extensions/economy/generators/personalCashLedger").PersonalCashState;
+    const cash = economy.personalCash as import("@/extensions/economy/generators/personalCashLedger").PersonalCashState;
     const dormant = new Map<string, number>();
     const cashField = reference?.fields.indexOf("cashAccountId") ?? -1;
     for (const person of reference?.people ?? []) {

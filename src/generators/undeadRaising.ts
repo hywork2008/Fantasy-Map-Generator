@@ -1,13 +1,13 @@
 /**
  * Lich armies raise graves only upon entering enemy land, or when enemies enter their land.
  */
-import type { RaisedUndeadAtCell } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { isLichState } from "../extensions/characters/lichPolicy";
-import type { MilitaryRegiment, MilitaryUnit, State } from "../types/models";
-import { getCultureFuneralMechanics } from "../utils/cultureBurialProfile";
-import { rn } from "../utils/numberUtils";
+import type { RaisedUndeadAtCell } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { isLichState } from "@/extensions/characters/lichPolicy";
+import type { MilitaryRegiment, MilitaryUnit, State } from "@/types/models";
+import { rn } from "@/utils/numberUtils";
 import { isPeaceMode } from "./activeConflict";
+import { getCultureFuneralMechanics } from "./cultureBurialProfile";
 import { ensureFuneralRemainsSeeded, getFuneralState, takeFuneralRemains } from "./funeralRites";
 
 export const SKELETON_UNIT_NAME = "skeletons";

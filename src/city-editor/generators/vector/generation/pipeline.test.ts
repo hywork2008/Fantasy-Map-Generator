@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
+import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { curveSource, replaceVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
 import cases from "../../../../../docs/plan/data/ce-meshless-m0-cases.json";
-import fixture from "../../../data/fixtures/gothengsfeld-20261012.json";
-import { renderVectorDocument } from "../../../renderers/vector/documentSvg";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { Point } from "../../../types/primitives";
-import { createVectorDocument } from "../document";
-import { curveSource, replaceVectorPath } from "../editing/paths";
-import { evaluateAnchor } from "../geometry/curves";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { VectorDocumentHistory } from "../history";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 

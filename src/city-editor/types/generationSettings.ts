@@ -45,7 +45,7 @@ export interface GenerationSettings {
   /** Single generated river: pass through town, or skirt the planned wall by roughly 1–3 cells. */
   riverPlacement?: "through" | "outside" | "outsideNear";
   historicalPeriod?: import("./primitives").HistoricalPeriod;
-  burialProfile?: import("../../data/burialCultures").BurialCultureProfile;
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile;
   buildingPattern?: import("./primitives").BuildingPattern;
   castle?: Partial<import("./castle").CastleSettings>;
   /** Level the site's relief into flat terraces this many metres apart. Absent leaves the ground as generated. */
@@ -97,8 +97,8 @@ export interface GenerationSettings {
   facilityCounts?: Partial<Record<import("./facilities").FacilityKind, number>>;
   /** Meshless: the housing climate and wall finish set in the city settings, as the mesh editor keeps them on the
    * document (`buildingAppearanceClimate`, `buildingWallFinish`); absent is the site's own. Applied at once. */
-  buildingAppearanceClimate?: import("../../buildings/appearance/types").BuildingAppearanceClimate;
-  buildingWallFinish?: import("../../buildings/appearance/types").BuildingWallFinish;
+  buildingAppearanceClimate?: import("@/buildings/appearance/types").BuildingAppearanceClimate;
+  buildingWallFinish?: import("@/buildings/appearance/types").BuildingWallFinish;
   /** Meshless: a standalone town's biome (a standard biome's key), as the mesh editor's biome control sets the
    * document's `biome`; an FMG city keeps its own. Read on the next generation. */
   biomeKey?: string;

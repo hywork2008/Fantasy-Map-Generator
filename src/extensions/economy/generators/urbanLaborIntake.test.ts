@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getDeathsByState, optionsStore, resetPopulationLossTracker } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   getBanditCohorts,
@@ -13,7 +11,10 @@ import {
   setFrontierAdultCohorts,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getDeathsByState, resetPopulationLossTracker } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { setTestSettings, testSettings } from "@/test-support/settings";
 import { DISCONTENT_OUTFLOW_MAX_RATE } from "./burgDiscontent";
 import {
   calculateAnnualUrbanLaborIntake,
@@ -21,12 +22,12 @@ import {
   UrbanLaborIntakeModule
 } from "./urbanLaborIntake";
 
-const DEFAULT_RURAL_URBAN_MIGRATION = optionsStore.getState().ruralUrbanMigration;
+const DEFAULT_RURAL_URBAN_MIGRATION = testSettings().ruralUrbanMigration;
 
 afterEach(() => {
   clearEconomyContext();
   resetPopulationLossTracker();
-  optionsStore.setState({ ruralUrbanMigration: DEFAULT_RURAL_URBAN_MIGRATION });
+  setTestSettings({ ruralUrbanMigration: DEFAULT_RURAL_URBAN_MIGRATION });
 });
 
 describe("annual urban labour intake", () => {
@@ -210,7 +211,7 @@ describe("employment-demand-driven intake (Phase 4, §5.1 decision 4)", () => {
   });
 
   it("ignores basicEmploymentSummary in 'independent' mode — the classic population-rate formula runs unchanged (§6 invariant)", () => {
-    optionsStore.setState({ ruralUrbanMigration: "independent" });
+    setTestSettings({ ruralUrbanMigration: "independent" });
     const world = buildWorld();
     initEconomyContext({
       worldContext: world,
@@ -227,7 +228,7 @@ describe("employment-demand-driven intake (Phase 4, §5.1 decision 4)", () => {
   });
 
   it("drives intake from employmentDemand in 'megacity' mode", () => {
-    optionsStore.setState({ ruralUrbanMigration: "megacity" });
+    setTestSettings({ ruralUrbanMigration: "megacity" });
     const world = buildWorld();
     initEconomyContext({
       worldContext: world,
@@ -243,7 +244,7 @@ describe("employment-demand-driven intake (Phase 4, §5.1 decision 4)", () => {
   });
 
   it("offers nothing in 'megacity' mode to a Burg with no recorded employment demand", () => {
-    optionsStore.setState({ ruralUrbanMigration: "megacity" });
+    setTestSettings({ ruralUrbanMigration: "megacity" });
     const world = buildWorld();
     initEconomyContext({
       worldContext: world,

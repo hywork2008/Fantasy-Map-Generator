@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import { type Burg, type ExtensionAPI, type PackedGraph, SHIP_CLASS_DEFINITIONS } from "../../hostTypes";
 import {
   clearEconomyContext,
   getMarkets,
@@ -8,7 +6,9 @@ import {
   initEconomyContext,
   setFlowCycleHistory,
   setGoods
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import { type Burg, type ExtensionAPI, type PackedGraph, SHIP_CLASS_DEFINITIONS } from "@/extensions/hostTypes";
 import type { Good } from "./goodsGeneratorTypes";
 import type { TransportAllocation } from "./marketTypes";
 import {
@@ -21,8 +21,8 @@ import {
 } from "./merchantTransportAssets";
 
 const steam = vi.hoisted(() => ({ adopted: false }));
-vi.mock("../../../generators/technologyProgress", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../../generators/technologyProgress")>()),
+vi.mock("@/generators/technologyProgress", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/generators/technologyProgress")>()),
   isTechnologyAtLeast: (technologyId: string) => technologyId === "coastalSteamNavigation" && steam.adopted
 }));
 

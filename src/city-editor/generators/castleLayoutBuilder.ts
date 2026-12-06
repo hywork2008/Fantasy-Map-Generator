@@ -19,8 +19,8 @@
  * 詳細仕様・拡張ガイドライン: docs/city-editor/castle-architecture-guide.md を参照。
  */
 
-import type { CastleStyle } from "../types/contracts/castlePatterns";
-import type { CastlePart, CastlePlan, CityDocument, Point } from "../types/document";
+import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
+import type { CastlePart, CastlePlan, CityDocument, Point } from "@/city-editor/types/document";
 import type { CastleStyleProfile } from "./castlePatterns";
 import { circuitRing, polygonOverlaps, townCircuits } from "./fortifications";
 import { polygonArea, polygonCentroid } from "./geom";

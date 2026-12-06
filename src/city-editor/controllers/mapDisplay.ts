@@ -1,43 +1,48 @@
-import { editorText } from "../../i18n/editorMessages";
-import { historicLandmarkPrototypes } from "../assets/catalog";
-import { buildBlockFabric, documentFabricFingerprint } from "../generators/blockInfill";
-import { buildLandmarkLaneNetwork } from "../generators/landmarkLaneNetwork";
-import { placeLandmark, transformLandmarkPolygons } from "../generators/landmarks";
-import { facePoints, validate } from "../generators/mesh";
-import { ruralFieldOverlay, storeRuralFieldOverlay } from "../generators/ruralFieldOverlay";
-import { defaultWalledAreaShare } from "../generators/settlementExtent";
-import { BRUSH_SHIP_STATE } from "../generators/shipDisplayState";
-import { renderApproachLabels } from "../renderers/approachLabelSvg";
-import { syncCellReliefFace } from "../renderers/cellElevationSvg";
-import { type RenderQuality, renderEditorSvg } from "../renderers/editorSvg";
-import { updateForestScale } from "../renderers/forestSvg";
-import { renderLedgerDraft } from "../renderers/freeform/citySvg";
-import { renderFootprintSvg } from "../renderers/freeform/footprintSvg";
-import { renderWayOverlay } from "../renderers/freeform/waySvg";
-import { renderGenerationDebugSvg } from "../renderers/generationDebugSvg";
-import { faceClassName, renderFaceWardLandmark } from "../renderers/landmarkSvg";
-import { renderObjectRotationHandle, renderObjectSvg } from "../renderers/objectSvg";
+import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
+import { buildBlockFabric, documentFabricFingerprint } from "@/city-editor/generators/blockInfill";
+import { buildLandmarkLaneNetwork } from "@/city-editor/generators/landmarkLaneNetwork";
+import { placeLandmark, transformLandmarkPolygons } from "@/city-editor/generators/landmarks";
+import { facePoints, validate } from "@/city-editor/generators/mesh";
+import { ruralFieldOverlay, storeRuralFieldOverlay } from "@/city-editor/generators/ruralFieldOverlay";
+import { defaultWalledAreaShare } from "@/city-editor/generators/settlementExtent";
+import { BRUSH_SHIP_STATE } from "@/city-editor/generators/shipDisplayState";
+import { renderApproachLabels } from "@/city-editor/renderers/approachLabelSvg";
+import { syncCellReliefFace } from "@/city-editor/renderers/cellElevationSvg";
+import { type RenderQuality, renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import { updateForestScale } from "@/city-editor/renderers/forestSvg";
+import { renderLedgerDraft } from "@/city-editor/renderers/freeform/citySvg";
+import { renderFootprintSvg } from "@/city-editor/renderers/freeform/footprintSvg";
+import { renderWayOverlay } from "@/city-editor/renderers/freeform/waySvg";
+import { renderGenerationDebugSvg } from "@/city-editor/renderers/generationDebugSvg";
+import { faceClassName, renderFaceWardLandmark } from "@/city-editor/renderers/landmarkSvg";
+import { renderObjectRotationHandle, renderObjectSvg } from "@/city-editor/renderers/objectSvg";
 import {
   appendFaceSelectionLabels,
   type GridOverlay,
   renderHoverOverlay,
   renderRoutePreview
-} from "../renderers/overlays/editorOverlays";
-import { featureGroupPickInfo, parsePickInfo } from "../renderers/pickInfo";
-import { renderShipRotationHandle, renderShipSvg } from "../renderers/shipSvg";
-import { readModelQualityPreference } from "../services/browserPreferences";
-import { readForestViewPreferences } from "../services/forestViewPreferences";
-import { startRuralFields } from "../services/ruralFieldWorkerClient";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { CityDocument, Id, LandmarkAsset, Tool, WardKind } from "../types/document";
-import { formatDistance, niceScale } from "../utils/editorUnits";
+} from "@/city-editor/renderers/overlays/editorOverlays";
+import { featureGroupPickInfo, parsePickInfo } from "@/city-editor/renderers/pickInfo";
+import { renderShipRotationHandle, renderShipSvg } from "@/city-editor/renderers/shipSvg";
+import { readModelQualityPreference } from "@/city-editor/services/browserPreferences";
+import { readForestViewPreferences } from "@/city-editor/services/forestViewPreferences";
+import { startRuralFields } from "@/city-editor/services/ruralFieldWorkerClient";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { CityDocument, Id, LandmarkAsset, Tool, WardKind } from "@/city-editor/types/document";
+import { formatDistance, niceScale } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 import { placementLabel, previewBuilding } from "./tools/buildingTool";
 import { ledgerActive, ledgerPreviewLine, ledgerPreviewOk, ledgerStatusText } from "./tools/ledgerTool";
 import { isBrushTool } from "./tools/toolTypes";
 import { currentWayPreview, rubberCenterline, wayStatusText } from "./tools/wayTool";
 export interface MapDisplayContext {
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   documents: DocumentsState;
   landmarkSelect: HTMLSelectElement;
   interaction: InteractionState;
@@ -489,7 +494,7 @@ export function createMapDisplayController(ctx: MapDisplayContext) {
     const population = svg.hasAttribute("data-population-report")
       ? (JSON.parse(
           svg.getAttribute("data-population-report")!
-        ) as import("../types/contracts/population").PopulationReport)
+        ) as import("@/city-editor/types/contracts/population").PopulationReport)
       : ctx.documents.documentState.populationReport;
     if (population) {
       ctx.housingSummary.hidden = false;

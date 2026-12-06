@@ -1,8 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   clearEconomyContext,
   getDams,
@@ -13,7 +9,11 @@ import {
   setFloodProtection,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, DAM_BUDGET } from "./chemMedCommon";
 import { Dams, HYDRO_BASE_CAPACITY, MAX_DAMS_PER_STATE } from "./dams";
 import type { DamSite } from "./damTypes";

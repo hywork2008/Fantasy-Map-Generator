@@ -1,5 +1,5 @@
 import FlatQueue from "flatqueue";
-import type { Burg, PackedGraph } from "../../hostTypes";
+import type { Burg, PackedGraph } from "@/extensions/hostTypes";
 import { getClosedRiverIds } from "./urbanRiverBasin";
 import type { UrbanWaterSystem } from "./urbanWaterTypes";
 

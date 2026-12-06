@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { buildingAppearanceColors } from "../../buildings/appearance/colors";
-import type { BuildingLot } from "../../city-editor/generators/buildingLots.types";
-import type { Point } from "../../city-editor/types/primitives";
-import { type FacadeDetailGeometry, facadeDetails } from "../core/facadeDetails";
+import { buildingAppearanceColors } from "@/buildings/appearance/colors";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import type { Point } from "@/city-editor/types/primitives";
+import { type FacadeDetailGeometry, facadeDetails } from "@/city3d/core/facadeDetails";
 
 export const BUILDING_DETAIL_BUDGET = {
   buildings: 50,

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, it } from "vitest";
-import { writeCsv } from "../services/analysis/batchCsv";
+import { writeCsv } from "@/city-editor/services/analysis/batchCsv";
 
 const exec = promisify(execFile);
 const root = process.cwd();

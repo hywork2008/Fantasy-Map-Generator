@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { modelParts } from "../modelParts";
+import { modelParts } from "@/buildings/modelParts";
 import {
   createOpusShipOfTheLine,
   OPUS_SHIP_OF_THE_LINE,

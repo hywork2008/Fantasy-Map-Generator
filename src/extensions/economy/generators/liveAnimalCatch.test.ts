@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { simulationContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { simulationContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { clearLiveAnimalCatchAccumulators, getLiveAnimalCatchKey, rollLiveAnimalCatch } from "./liveAnimalCatch";
 
 describe("liveAnimalCatch", () => {

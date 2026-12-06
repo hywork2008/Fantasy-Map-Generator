@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { HeightThreshold } from "../data/constants";
-import { earthRegionAspect, earthRegionFitGraph, KM_PER_DEG_LAT, KM_PER_DEG_LON_EQUATOR } from "../data/earthConfig";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { HeightThreshold } from "@/data/constants";
+import { earthRegionAspect, earthRegionFitGraph, KM_PER_DEG_LAT, KM_PER_DEG_LON_EQUATOR } from "@/data/earthConfig";
 import {
   ANCIENT_ROME_REGION,
   ARABIA_REGION,
@@ -16,12 +16,11 @@ import {
   INDIAN_OCEAN_REGION,
   JAPAN_REGION,
   MEDITERRANEAN_SEA_REGION
-} from "../data/earthRegions";
-import { installSimulationSettings } from "../simulation/ports";
-import { useOptionsState } from "../store/optionsState";
-import { generateGrid } from "../utils/graphUtils";
+} from "@/data/earthRegions";
+import { setTestSettings } from "@/test-support/settings";
 import { loadEarthRaster } from "./earthRegionHeightmap";
 import { lonLatToMapPoint, mapPointToLonLat, sampleLand } from "./earthRegionRaster";
+import { generateGrid } from "./grid-generator";
 import { HeightmapGenerator } from "./heightmap-generator";
 
 const MAX_GRAPH_WIDTH = 960;
@@ -90,7 +89,7 @@ function landComponentId(heights: Uint8Array, grid: ReturnType<typeof generateGr
 async function generateEastAsia(points = 4) {
   worldContext.graphWidth = EAST_ASIA_GRAPH.width;
   worldContext.graphHeight = EAST_ASIA_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "east-asia", heightExponent: 1.8 });
+  setTestSettings({ points, template: "east-asia", heightExponent: 1.8 });
   const grid = generateGrid("earth-asia-test", EAST_ASIA_GRAPH.width, EAST_ASIA_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -136,7 +135,7 @@ describe("fromEarthRegion east-asia", () => {
 async function generateJapan(points = 4) {
   worldContext.graphWidth = JAPAN_GRAPH.width;
   worldContext.graphHeight = JAPAN_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "japan", heightExponent: 1.8 });
+  setTestSettings({ points, template: "japan", heightExponent: 1.8 });
   const grid = generateGrid("earth-japan-test", JAPAN_GRAPH.width, JAPAN_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -320,12 +319,12 @@ const BRITAIN_IN_FRAME = {
   calais: { lon: 1.86, lat: 50.95 }
 };
 
-async function generateBritain(points = 4) {
+async function generateBritain(points = 4, request: { precreatedVolcanism?: boolean } = {}) {
   worldContext.graphWidth = BRITAIN_GRAPH.width;
   worldContext.graphHeight = BRITAIN_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "britain", heightExponent: 1.8 });
+  setTestSettings({ points, template: "britain", heightExponent: 1.8 });
   const grid = generateGrid("earth-britain-test", BRITAIN_GRAPH.width, BRITAIN_GRAPH.height);
-  const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
+  const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid, request);
   return { grid, heights };
 }
 
@@ -447,20 +446,14 @@ describe("fromEarthRegion britain", () => {
   }, 20000);
 
   it("places a volcano only when Volcanism chance is set explicitly (locked)", async () => {
-    const stored = new Map<string, string>();
-    installSimulationSettings({
-      getItem: key => stored.get(key) ?? null,
-      setItem: (key, value) => void stored.set(key, value),
-      removeItem: key => void stored.delete(key)
-    });
+    // The settings model passes a locked Volcanism chance as `precreatedVolcanism` (fixedGenerationValues()).
     try {
-      useOptionsState.getState().setOption("volcanismChance", 100);
+      setTestSettings({ volcanismChance: 100 });
       const unlocked = await generateBritain(4);
       expect(unlocked.grid.volcanoes ?? []).toEqual([]);
       expect(unlocked.grid.cells.volcanic?.some(v => v > 0) ?? false).toBe(false);
 
-      stored.set("volcanismChance", "100");
-      const locked = await generateBritain(4);
+      const locked = await generateBritain(4, { precreatedVolcanism: true });
       expect(locked.grid.volcanoes).toHaveLength(1);
       const { peakCell } = locked.grid.volcanoes![0];
       expect(locked.heights[peakCell]).toBe(HeightThreshold.WATER_MAX_HEIGHT - 1);
@@ -468,8 +461,7 @@ describe("fromEarthRegion britain", () => {
       const changed = locked.heights.reduce((n, h, i) => n + (h !== unlocked.heights[i] ? 1 : 0), 0);
       expect(changed).toBe(1);
     } finally {
-      installSimulationSettings(null);
-      useOptionsState.getState().setOption("volcanismChance", 30);
+      setTestSettings({ volcanismChance: 30 });
     }
   }, 20000);
 
@@ -514,7 +506,7 @@ const MED_IN_FRAME = {
 async function generateMediterranean(points = 4) {
   worldContext.graphWidth = MED_GRAPH.width;
   worldContext.graphHeight = MED_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "mediterranean-sea", heightExponent: 1.8 });
+  setTestSettings({ points, template: "mediterranean-sea", heightExponent: 1.8 });
   const grid = generateGrid("earth-med-test", MED_GRAPH.width, MED_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -670,7 +662,7 @@ const EUROPE_CENTRAL_IN_FRAME = {
 async function generateEuropeCentral(points = 4) {
   worldContext.graphWidth = EUROPE_CENTRAL_GRAPH.width;
   worldContext.graphHeight = EUROPE_CENTRAL_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "europe-central", heightExponent: 1.8 });
+  setTestSettings({ points, template: "europe-central", heightExponent: 1.8 });
   const grid = generateGrid("earth-europe-central-test", EUROPE_CENTRAL_GRAPH.width, EUROPE_CENTRAL_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -854,7 +846,7 @@ const ATLANTICS_IN_FRAME = {
 async function generateAtlantics(points = 4) {
   worldContext.graphWidth = ATLANTICS_GRAPH.width;
   worldContext.graphHeight = ATLANTICS_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "atlantics", heightExponent: 1.8 });
+  setTestSettings({ points, template: "atlantics", heightExponent: 1.8 });
   const grid = generateGrid("earth-atlantics-test", ATLANTICS_GRAPH.width, ATLANTICS_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -1013,7 +1005,7 @@ const CARIBBEAN_IN_FRAME = {
 async function generateCaribbean(points = 4) {
   worldContext.graphWidth = CARIBBEAN_GRAPH.width;
   worldContext.graphHeight = CARIBBEAN_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "caribbean", heightExponent: 1.8 });
+  setTestSettings({ points, template: "caribbean", heightExponent: 1.8 });
   const grid = generateGrid("earth-caribbean-test", CARIBBEAN_GRAPH.width, CARIBBEAN_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -1160,7 +1152,7 @@ const EUROPE_IN_FRAME = {
 async function generateEurope(points = 4) {
   worldContext.graphWidth = EUROPE_GRAPH.width;
   worldContext.graphHeight = EUROPE_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "europe", heightExponent: 1.8 });
+  setTestSettings({ points, template: "europe", heightExponent: 1.8 });
   const grid = generateGrid("earth-europe-test", EUROPE_GRAPH.width, EUROPE_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -1275,7 +1267,7 @@ const INDIAN_OCEAN_LANDMARKS = {
 async function generateIndianOcean(points = 4) {
   worldContext.graphWidth = INDIAN_OCEAN_GRAPH.width;
   worldContext.graphHeight = INDIAN_OCEAN_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "indian-ocean", heightExponent: 1.8 });
+  setTestSettings({ points, template: "indian-ocean", heightExponent: 1.8 });
   const grid = generateGrid("earth-indian-ocean-test", INDIAN_OCEAN_GRAPH.width, INDIAN_OCEAN_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -1436,7 +1428,7 @@ const ARABIA_LANDMARKS = {
 async function generateArabia(points = 4) {
   worldContext.graphWidth = ARABIA_GRAPH.width;
   worldContext.graphHeight = ARABIA_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "arabia", heightExponent: 1.8 });
+  setTestSettings({ points, template: "arabia", heightExponent: 1.8 });
   const grid = generateGrid("earth-arabia-test", ARABIA_GRAPH.width, ARABIA_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };
@@ -1573,7 +1565,7 @@ const ROME_LANDMARKS = {
 async function generateAncientRome(points = 4) {
   worldContext.graphWidth = ANCIENT_ROME_GRAPH.width;
   worldContext.graphHeight = ANCIENT_ROME_GRAPH.height;
-  useOptionsState.getState().setOptions({ points, template: "ancient-rome", heightExponent: 1.8 });
+  setTestSettings({ points, template: "ancient-rome", heightExponent: 1.8 });
   const grid = generateGrid("earth-ancient-rome-test", ANCIENT_ROME_GRAPH.width, ANCIENT_ROME_GRAPH.height);
   const heights = await HeightmapGenerator.generate(worldContext, viewContext, appServices, grid);
   return { grid, heights };

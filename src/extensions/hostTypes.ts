@@ -1,6 +1,6 @@
-export type { BurgEconomySummary } from "../services/burgEconomyExtensions";
-export type { ExtensionAPI, SimulationExtension, SimulationExtensionAPI } from "../types/extension-api";
-export type { Grid } from "../types/Grid";
+export type { BurgEconomySummary } from "@/services/burgEconomyExtensions";
+export type { ExtensionAPI, SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
+export type { Grid } from "@/types/Grid";
 export type {
   Burg,
   CharacterGenderMode,
@@ -21,9 +21,9 @@ export type {
   WarParticipant,
   WarPledge,
   Zone
-} from "../types/models";
-export { CHARACTER_GENDER_MODES, DEFAULT_CULTURE_TYPE } from "../types/models";
-export type { PackedGraph } from "../types/PackedGraph";
+} from "@/types/models";
+export { CHARACTER_GENDER_MODES, DEFAULT_CULTURE_TYPE } from "@/types/models";
+export type { PackedGraph } from "@/types/PackedGraph";
 export {
   isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
@@ -66,11 +66,11 @@ export {
   type ShipbuildingSurplusShipRequest,
   type ShipGoodName,
   type ShipGoodStock
-} from "../types/shipbuildingMaterials";
+} from "@/types/shipbuildingMaterials";
 export {
   MERCHANT_SHIP_CLASS_DEFINITIONS,
   SHIP_CLASS_DEFINITIONS,
   SHIP_VALUE_PER_BUILD_POINT,
   type ShipClassDefinition
-} from "../types/shipClasses";
-export type { BiomesData, ConflictAutonomy } from "../types/WorldState";
+} from "@/types/shipClasses";
+export type { BiomesData, ConflictAutonomy } from "@/types/WorldState";

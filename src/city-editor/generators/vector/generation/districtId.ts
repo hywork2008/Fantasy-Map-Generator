@@ -1,5 +1,5 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorBlock } from "../../../types/vector/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorBlock } from "@/city-editor/types/vector/generation";
 
 /** Integer centimetres in a fixed vertex order: counter-clockwise from the lowest (x, y) vertex. */
 function canonicalRing(ring: Point[]): number[] {

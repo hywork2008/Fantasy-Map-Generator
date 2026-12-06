@@ -1,8 +1,12 @@
-import { createGridDocument, descriptorFrameGridOptions, seaPortShoreDistanceMeters } from "../../generators/document";
-import { defaultGenerationSettings } from "../../generators/generation/settings";
-import { preparePopulationGeneration } from "../../generators/populationGeneration";
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
+import {
+  createGridDocument,
+  descriptorFrameGridOptions,
+  seaPortShoreDistanceMeters
+} from "@/city-editor/generators/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { preparePopulationGeneration } from "@/city-editor/generators/populationGeneration";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { CityEditorShare } from "./incomingCity";
 
 /** Settings object City Editor builds in `applyShare` before generating. */

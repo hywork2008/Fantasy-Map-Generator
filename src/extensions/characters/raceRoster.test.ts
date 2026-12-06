@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createDefaultRaces } from "../../data/races";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI } from "../hostTypes";
+import { createDefaultRaces } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { readStoredOption } from "@/state/optionLocks";
 import {
   clearCharactersContext,
   getAllowedCharacterRaceKeys,
@@ -260,7 +261,7 @@ describe("sampleRaceIdForState", () => {
     it("persists allowedRaceKeys to localStorage and survives context reinitialization", () => {
       initCharactersContext({ worldContext } as unknown as ExtensionAPI);
       expect(setAllowedCharacterRaceKeys(["elf", "dwarf"])).toBe(true);
-      expect(localStorage.getItem("allowedRaceKeys")).toBe(JSON.stringify(["elf", "dwarf"]));
+      expect(readStoredOption("allowedRaceKeys")).toBe(JSON.stringify(["elf", "dwarf"]));
       expect(getAllowedCharacterRaceKeys()).toEqual(["elf", "dwarf"]);
 
       // Re-initialize context with a clean simulation slice (simulating reload)

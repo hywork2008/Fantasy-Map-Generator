@@ -1,5 +1,5 @@
 import FlatQueue from "flatqueue";
-import type { CityDocument, EdgeRef, Id, Point } from "../types/document";
+import type { CityDocument, EdgeRef, Id, Point } from "@/city-editor/types/document";
 import { normalizeGeneratedRoadOwnership } from "./generatedRoadOwnership";
 import { isSimplePolygon, nearestOnPolyline, pointInPolygon, polygonCentroid } from "./geom";
 import { facePoints } from "./mesh";

@@ -1,10 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
-import { open as openGreatLibraryOverview, refreshGreatLibraryOverview } from "../../controllers/greatLibraryOverview";
-import type { GreatLibraryPhase, GreatLibraryStatus } from "../../generators/greatLibraryTypes";
-import { useGreatLibraryOverviewState } from "../../store/greatLibraryOverviewState";
+import {
+  open as openGreatLibraryOverview,
+  refreshGreatLibraryOverview
+} from "@/extensions/economy/controllers/greatLibraryOverview";
+import type { GreatLibraryPhase, GreatLibraryStatus } from "@/extensions/economy/generators/greatLibraryTypes";
+import { useGreatLibraryOverviewState } from "@/extensions/economy/store/greatLibraryOverviewState";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 
 const STATUS_LABEL_KEY: Record<GreatLibraryStatus, string> = {
   planning: "extensions.greatLibrary.statusPlanning",

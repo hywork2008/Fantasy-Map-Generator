@@ -1,16 +1,17 @@
 import * as d3 from "d3";
-import { worldContext } from "../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   isTradeChartEntity,
   readTradeContributions,
   type TradeChartBasis
-} from "../extensions/economy/generators/tradeChartSeries";
-import { getHeight, getPrecipitation } from "../services/cellInfoService";
-import { tip } from "../services/tooltipService";
-import { openDialog } from "../ui/dialogs/dialogService";
-import { capitalize, convertTemperature, rn, si } from "../utils";
-import { getArea, getAreaUnit } from "../utils/domUtils";
-import { isWater } from "../utils/graphUtils";
+} from "@/extensions/economy/generators/tradeChartSeries";
+import { getPrecipitation } from "@/services/cellInfoService";
+import { getHeight } from "@/services/heightFormat";
+import { tip } from "@/services/tooltipService";
+import { openDialog } from "@/ui/dialogs/dialogService";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { capitalize, convertTemperature, rn, si } from "@/utils";
+import { isWater } from "@/utils/graphUtils";
 
 export interface ChartDataPoint {
   name: string;

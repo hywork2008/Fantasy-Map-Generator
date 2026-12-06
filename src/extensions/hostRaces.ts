@@ -1,4 +1,4 @@
-import type { RaceService } from "../types/race-service";
+import type { RaceService } from "@/types/race-service";
 
 let service: RaceService | undefined;
 /** Each extension bundle binds its own adapter from init(api); no host runtime imports. */

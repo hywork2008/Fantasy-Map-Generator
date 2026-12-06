@@ -7,10 +7,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { createNodeSimulationHost, loadWorld } from "../../../simulation/adapters/node";
-import { debugFind } from "../../../simulation/debug/debugFind";
-import type { SimulationHost } from "../../../simulation/host";
-import type { MineOperation, MineralDeposit } from "../generators/mineralResourcesTypes";
+import type { MineOperation, MineralDeposit } from "@/extensions/economy/generators/mineralResourcesTypes";
+import { createNodeSimulationHost, loadWorld } from "@/simulation/adapters/node";
+import { debugFind } from "@/simulation/debug/debugFind";
+import type { SimulationHost } from "@/simulation/host";
 
 let host: SimulationHost;
 

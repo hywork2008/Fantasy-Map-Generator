@@ -5,7 +5,7 @@
 //    the on-edge polyline. `bank` component 0 = the side the burg sits on.
 // See docs/city-generator/design.md §4.
 
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import { polylineCrossesSegment } from "./geom";
 
 export interface RiverBand {

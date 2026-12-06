@@ -1,13 +1,17 @@
-import { materializeFreeform, parseFreeformCity, serializeFreeform } from "../../generators/freeform/freeformCity";
-import { serializeGenerationDebugSvg } from "../../renderers/generationDebugSvg";
-import { serializeCitySvg } from "../../renderers/standaloneSvg";
-import type { FixedApproachProvider } from "../../types/contracts/fixedApproachAdoption";
-import type { GenerationDebugPreview } from "../../types/contracts/generationDebug";
-import type { CityDocument } from "../../types/document";
-import { type EditorDocument, isVectorDocument } from "../../types/editorDocument";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { buildingInventoryCsv } from "../analysis/buildingInventoryCsv";
-import { readForestViewPreferences } from "../forestViewPreferences";
+import {
+  materializeFreeform,
+  parseFreeformCity,
+  serializeFreeform
+} from "@/city-editor/generators/freeform/freeformCity";
+import { serializeGenerationDebugSvg } from "@/city-editor/renderers/generationDebugSvg";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { buildingInventoryCsv } from "@/city-editor/services/analysis/buildingInventoryCsv";
+import { readForestViewPreferences } from "@/city-editor/services/forestViewPreferences";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { CityDocument } from "@/city-editor/types/document";
+import { type EditorDocument, isVectorDocument } from "@/city-editor/types/editorDocument";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { parseDocument, serializeDocument } from "./documentCodec";
 import { importMfcgJson, importMfcgSvg } from "./mfcgImport";
 import { parseVectorDocument, serializeVectorDocument } from "./vector/documentCodec";

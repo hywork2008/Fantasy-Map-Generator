@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces, HUMAN_RACE_ID } from "../../data/races";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI } from "../hostTypes";
+import { createDefaultRaces, HUMAN_RACE_ID } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { applyCharacterBackstory } from "./backstoryProfile";
 import { clearCharactersContext, initCharactersContext } from "./charactersContext";
 import type { Character, CharacterRoleClass, SocialStratum } from "./characterTypes";

@@ -1,6 +1,6 @@
-import type * as civic from "../data/raceCivicStance";
-import type * as supernatural from "../data/raceSupernatural";
-import type * as catalog from "../data/races";
+import type * as civic from "@/data/raceCivicStance";
+import type * as supernatural from "@/data/raceSupernatural";
+import type * as catalog from "@/data/races";
 
 /** Host-owned species data and pure queries. No extension-owned balance fields. */
 export type RaceService = Readonly<

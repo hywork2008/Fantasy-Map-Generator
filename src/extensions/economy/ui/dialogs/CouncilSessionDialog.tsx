@@ -1,14 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { toTranslate } from "../../../../utils/translate";
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
 import {
   openCouncilSession,
   refreshCouncilSession,
   selectCouncilReplaySession,
   selectCouncilSessionState
-} from "../../controllers/councilSession";
-import { useCouncilSessionState } from "../../store/councilSessionState";
+} from "@/extensions/economy/controllers/councilSession";
+import { useCouncilSessionState } from "@/extensions/economy/store/councilSessionState";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
+import { toTranslate } from "@/utils/translate";
 
 /**
  * PR-13/14/15 — assembly chronicle, faction vote bars, and session replay scrubber.

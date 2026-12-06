@@ -1,31 +1,32 @@
 import { mean, sum } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { isForestBiome, isWetlandBiome } from "../data/biomeCatalog";
-import { getFormationMatchupFactor, getTacticalSkill, resolveBattleFormations } from "../data/militaryFormations";
-import type { Character } from "../extensions/characters/characterTypes";
-import { isLichRaceKey, raceKeyForId } from "../extensions/characters/lichPolicy";
-import { applyDemographicCasualties } from "../generators/demography-simulator";
-import { battleCampaignAnchor } from "../renderers/campaignFocus";
-import { CombatDeathsRenderer, moveRegiment } from "../renderers/index";
-import { createMarker } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import type { BattleRegimentDisplay, BattleSide } from "../store/battleScreenState";
-import { getBattleScreenState } from "../store/battleScreenState";
-import { useOptionsState } from "../store/optionsState";
-import type { MilitaryFormation, MilitaryRegiment } from "../types/models";
-import { closeDialog, closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { findCell, getAdjective, last, list, minmax, P, Pint, rand, rn, wiki } from "../utils";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../utils/gunpowderEra";
-import { layerIsOn } from "../utils/layerUtils";
-import { isUndeadMilitaryUnit } from "../utils/regimentPopulation";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { isForestBiome, isWetlandBiome } from "@/data/biomeCatalog";
+import { getFormationMatchupFactor, getTacticalSkill, resolveBattleFormations } from "@/data/militaryFormations";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { isLichRaceKey, raceKeyForId } from "@/extensions/characters/lichPolicy";
+import { applyDemographicCasualties } from "@/generators/demography-simulator";
+import { battleCampaignAnchor } from "@/renderers/campaignFocus";
+import { CombatDeathsRenderer, moveRegiment } from "@/renderers/index";
+import { createMarker } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { BattleRegimentDisplay, BattleSide } from "@/store/battleScreenState";
+import { getBattleScreenState } from "@/store/battleScreenState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { MilitaryFormation, MilitaryRegiment } from "@/types/models";
+import { closeDialog, closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { getAdjective, last, list, minmax, P, Pint, rand, rn, wiki } from "@/utils";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
+import { isUndeadMilitaryUnit } from "@/utils/regimentPopulation";
 
 interface BattleRegiment extends MilitaryRegiment {
   casualties: Record<string, number>;
@@ -100,6 +101,11 @@ export class Battle {
 
     store.setBattleState({ name: this.name, type: this.type, place: this.place });
 
+    this.openScreen();
+  }
+
+  /** Every (re)open passes the close handler: a config without it would drop the cancel on close-all. */
+  private openScreen(): void {
     openDialog("battleScreen", {
       title: this.name,
       resizable: false,
@@ -177,7 +183,7 @@ export class Battle {
 
     const state = worldContext.pack.states[regiment.state];
     const distance = (Math.hypot(this.y - regiment.by, this.x - regiment.bx) * worldContext.distanceScale) | 0;
-    const distanceUnit = useOptionsState.getState().distanceUnit ?? "km";
+    const distanceUnit = mapSetting("distanceUnit") ?? "km";
     const color = (state.color ?? "#999")[0] === "#" ? (state.color ?? "#999") : "#999";
 
     const display: BattleRegimentDisplay = {
@@ -217,7 +223,7 @@ export class Battle {
   changeName(value: string): void {
     this.name = value;
     getBattleScreenState().setBattleState({ name: this.name });
-    openDialog("battleScreen", { title: this.name });
+    this.openScreen();
   }
 
   changePlace(value: string): void {
@@ -233,7 +239,7 @@ export class Battle {
     this.place = place;
     this.name = this.defineName();
     getBattleScreenState().setBattleState({ place: this.place, name: this.name });
-    openDialog("battleScreen", { title: this.name });
+    this.openScreen();
   }
 
   getJoinedForces(regiments: BattleRegiment[]): Record<string, number> {
@@ -868,7 +874,7 @@ export class Battle {
     this.calculateStrength("defenders");
     this.name = this.defineName();
     getBattleScreenState().setBattleState({ name: this.name });
-    openDialog("battleScreen", { title: this.name });
+    this.openScreen();
   }
 
   changePhase(side: BattleSide, phase: string): void {

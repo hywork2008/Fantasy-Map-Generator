@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { HeightThreshold } from "../data/constants";
+import { HeightThreshold } from "@/data/constants";
 import { heightFromImageLightness } from "./heightmap-generator";
 
 const require = createRequire(import.meta.url);

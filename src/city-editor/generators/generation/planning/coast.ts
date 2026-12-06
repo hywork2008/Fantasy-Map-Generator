@@ -1,13 +1,13 @@
-import type { Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Cell, CityGeography } from "../../../types/geometry";
-import { type CoastResult, classifyCoast, conformSeaToShore } from "../../classifySea";
-import type { EdgeGraph } from "../../edgeGraph";
-import { azimuthToVec, pointInPolygon } from "../../geom";
-import { makeRng } from "../../prng";
-import { meshShoreChain, regionalSeaPolygon, regionalShoreline } from "../../regionalCoast";
-import { cellInsideWaterPolygons, fixedWaterPolygons } from "../../waterGeometry";
-import type { Plan } from "../contracts";
+import { type CoastResult, classifyCoast, conformSeaToShore } from "@/city-editor/generators/classifySea";
+import type { EdgeGraph } from "@/city-editor/generators/edgeGraph";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { azimuthToVec, pointInPolygon } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { meshShoreChain, regionalSeaPolygon, regionalShoreline } from "@/city-editor/generators/regionalCoast";
+import { cellInsideWaterPolygons, fixedWaterPolygons } from "@/city-editor/generators/waterGeometry";
+import type { Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, CityGeography } from "@/city-editor/types/geometry";
 import { urbanLandAreas } from "./landBudget";
 import { applyWideChannels } from "./waterTerrain";
 

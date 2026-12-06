@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   getApothecaryWorkshops,
@@ -10,7 +7,10 @@ import {
   initEconomyContext,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { ApothecaryWorkshops } from "./apothecaryWorkshops";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";

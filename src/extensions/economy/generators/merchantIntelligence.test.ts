@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import type { Market } from "./marketTypes";
 import {
   hearPriceGapRumour,

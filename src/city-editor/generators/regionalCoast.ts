@@ -1,5 +1,5 @@
-import type { CityDocument, Point } from "../types/document";
-import type { Cell } from "../types/geometry";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
 import { closeShorelineToFrame } from "./classifySea";
 import { boundaryEdges, boundaryRings, refPoints } from "./fortifications";
 import { nearestOnPolyline, polygonArea } from "./geom";

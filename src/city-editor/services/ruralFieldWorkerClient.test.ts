@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import type { DistrictFabric } from "../generators/blockInfill.types";
-import type { CityDocument } from "../types/document";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import type { CityDocument } from "@/city-editor/types/document";
 import { RURAL_FIELD_TIMEOUT_MS, startRuralFields } from "./ruralFieldWorkerClient";
 
 class FakeWorker {

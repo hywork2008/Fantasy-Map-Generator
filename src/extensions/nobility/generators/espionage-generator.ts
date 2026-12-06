@@ -1,7 +1,7 @@
-import { specializationScore } from "../../characters/specializations";
-import { appServices, type IntelligenceReport, simulationContext } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { getRulerId, getWorldContext } from "../nobilityContext";
+import { specializationScore } from "@/extensions/characters/specializations";
+import { appServices, type IntelligenceReport, simulationContext } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
 
 /**
  * PR-17d (docs/plan/department-budget-spending-effects.md §3.2) — Spymastery funding effect.

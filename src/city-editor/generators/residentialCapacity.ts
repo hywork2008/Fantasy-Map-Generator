@@ -1,7 +1,7 @@
-import { URBAN_DWELLING_SIZE } from "../../utils/urbanDwellings";
-import { residentialStoreys } from "../../utils/urbanMorphology";
-import type { HousingCapacityReport } from "../types/contracts/residentialCapacity";
-import type { CityDocument } from "../types/document";
+import type { HousingCapacityReport } from "@/city-editor/types/contracts/residentialCapacity";
+import type { CityDocument } from "@/city-editor/types/document";
+import { URBAN_DWELLING_SIZE } from "@/utils/urbanDwellings";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { applyBuildingHeightLimits, maximumBuildingStoreys } from "./buildingHeightLimits";
 import { assignResidentialHeightDistribution, hasBuildingHeightVariation, heightPeriod } from "./buildingHeightPolicy";
 import type { BuildingLot } from "./buildingLots.types";

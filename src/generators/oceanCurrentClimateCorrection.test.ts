@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { BRITAIN_REGION } from "../data/earthRegions";
-import type { OceanCurrentClimateRaster } from "../data/oceanCurrentClimateRaster";
+import { BRITAIN_REGION } from "@/data/earthRegions";
+import type { OceanCurrentClimateRaster } from "@/data/oceanCurrentClimateRaster";
 import {
   computeOceanCurrentAnnualOffset,
   getOceanCurrentClimateStatus,

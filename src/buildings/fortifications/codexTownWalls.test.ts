@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { BUILDING_PALETTES } from "../appearance/palette";
+import { BUILDING_PALETTES } from "@/buildings/appearance/palette";
 import { CODEX_TOWN_WALLS } from "./codexTownWalls";
 
 function hits(

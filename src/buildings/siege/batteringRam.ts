@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Imagined covered medieval ram, in meters; the striking head faces positive X. */
 export const BATTERING_RAM = {

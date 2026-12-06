@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import { type City3dPerformanceSnapshot, collectSvgMetrics } from "../renderers/renderMetrics";
-import type { CityDocument } from "../types/document";
+import { type City3dPerformanceSnapshot, collectSvgMetrics } from "@/city-editor/renderers/renderMetrics";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 /** What the panel records of the open city, from either editor (the meshless view's too, P9j-2). */
 export interface PerformanceCity {

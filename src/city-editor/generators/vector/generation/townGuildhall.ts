@@ -1,13 +1,13 @@
-import type { EnclosedGuildRole } from "../../../../buildings/medieval/enclosedGuildTrades";
-import { MARKET_GUILD_HALL } from "../../../../buildings/medieval/marketGuildHall";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { bvFacilityAsset } from "../../bvFacilityAsset";
-import { polygonCentroid, segmentSegmentHit } from "../../geom";
-import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
-import { regionsExceed, regionsOverlap } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
+import type { EnclosedGuildRole } from "@/buildings/medieval/enclosedGuildTrades";
+import { MARKET_GUILD_HALL } from "@/buildings/medieval/marketGuildHall";
+import { bvFacilityAsset } from "@/city-editor/generators/bvFacilityAsset";
+import { polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { buildPopulationFacilityRequests } from "@/city-editor/generators/populationFacilityRequests";
+import { regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { CIVIC_PLAZA_ID } from "./market";
 

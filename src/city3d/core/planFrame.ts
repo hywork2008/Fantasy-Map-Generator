@@ -1,4 +1,4 @@
-import type { Point } from "../../city-editor/types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /**
  * CE plan point in the city view.

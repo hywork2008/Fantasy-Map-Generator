@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { getOrCreateFaunaStockTable } from "../context/cellTables";
+import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import {
   clearEconomyContext,
   getMarkets,
@@ -12,7 +10,9 @@ import {
   setGoods,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { AgTechInvestment } from "./agTechInvestment";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";

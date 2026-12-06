@@ -1,4 +1,4 @@
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 /**
  * Height-index conversion shared by site descriptors, route grade, and related tooling.
  *

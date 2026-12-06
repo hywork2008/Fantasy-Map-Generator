@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { variantId } from "../modelVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { variantId } from "@/buildings/modelVariants";
 import { assembleEnclosedGuildHall, enclosedGuildHallParts } from "./enclosedGuildHall";
 import { ENCLOSED_GUILD_TRADES } from "./enclosedGuildTrades";
 import type { MedievalModel } from "./modelKit";

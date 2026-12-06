@@ -3,9 +3,19 @@ import {
   getStapleCropSuitability,
   getWetPrecipitationSuitability,
   isStapleCropAvailable
-} from "../../../data/stapleCrops";
-import { type GrainRation, getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
-import { commitLandUsePlan, resolveStaticLandUseInputs, usesFantasyForestDefaults } from "../../../generators/landUse";
+} from "@/data/stapleCrops";
+import { getRuralFoodCapacity } from "@/extensions/economy/context/agriculture";
+import {
+  allocateRiverWater,
+  CHILD_COHORT_YEARS,
+  compileRiverWaterNetwork,
+  type RiverWaterAllocation,
+  type RiverWithdrawal,
+  type WorldContext
+} from "@/extensions/hostCore";
+import { type CultureType, DEFAULT_CULTURE_TYPE } from "@/extensions/hostTypes";
+import { type GrainRation, getGrainRation, getTownRationRatio } from "@/generators/grainRation";
+import { commitLandUsePlan, resolveStaticLandUseInputs, usesFantasyForestDefaults } from "@/generators/landUse";
 import {
   ANNUAL_SOWN_SHARE,
   BASE_NET_YIELD_KG_PER_SOWN_HECTARE,
@@ -19,20 +29,10 @@ import {
   planSettlementLandUse,
   resolveLandUseProfile,
   requiredFieldAreaHectares as sharedRequiredFieldAreaHectares
-} from "../../../generators/settlementClearance";
-import { pow } from "../../../simulation/deterministicMath";
-import type { LandUseSnapshot } from "../../../types/landUse";
-import { getAnnualPrecipitationProxy } from "../../../utils/precipitationUnits";
-import {
-  allocateRiverWater,
-  CHILD_COHORT_YEARS,
-  compileRiverWaterNetwork,
-  type RiverWaterAllocation,
-  type RiverWithdrawal,
-  type WorldContext
-} from "../../hostCore";
-import { type CultureType, DEFAULT_CULTURE_TYPE } from "../../hostTypes";
-import { getRuralFoodCapacity } from "../context/agriculture";
+} from "@/generators/settlementClearance";
+import { pow } from "@/simulation/deterministicMath";
+import type { LandUseSnapshot } from "@/types/landUse";
+import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { getCropClimateBand, getRegionalCropShares } from "./cropAcreageShares";
 import { computeNaturalFloodRisk } from "./floodHazard";
 import { getRuralNeedLots } from "./foodConstants";
@@ -51,7 +51,7 @@ export {
   BASE_NET_YIELD_KG_PER_SOWN_HECTARE,
   getYieldScaledLabourMultiplier,
   STAPLE_NEED_KG_PER_PERSON_YEAR
-} from "../../../generators/settlementClearance";
+} from "@/generators/settlementClearance";
 export const LABOUR_DAYS_PER_HECTARE = FIELD_LABOUR_DAYS_PER_HECTARE;
 export const WORKABLE_DAYS_PER_ADULT = FIELD_WORK_DAYS_PER_ADULT;
 /** Calendar capacity used by the shared rural labour allocator. */

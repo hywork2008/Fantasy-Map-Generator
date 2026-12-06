@@ -3,10 +3,8 @@
  * Mirrors threat-cull board lifecycle with destination arrival on success.
  */
 
-import type { RNGService } from "../../../utils/probabilityUtils";
-import type { Character } from "../../characters/characterTypes";
-import { rn } from "../../hostUtils";
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getBanditCohorts,
   getEscortActiveContracts,
@@ -19,7 +17,9 @@ import {
   setEscortActiveContracts,
   setEscortCooldowns,
   setEscortHireApplications
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { postCharacterCash, postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";

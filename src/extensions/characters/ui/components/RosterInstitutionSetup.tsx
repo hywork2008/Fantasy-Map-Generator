@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getWorldContext } from "../../charactersContext";
-import { religiousSiteCandidates } from "../../roster/institutions";
-import { ROLE_PURPOSES, type RolePurpose } from "../../roster/presetTypes";
-import type { WorldRoster } from "../../roster/types";
+import { getWorldContext } from "@/extensions/characters/charactersContext";
+import { religiousSiteCandidates } from "@/extensions/characters/roster/institutions";
+import { ROLE_PURPOSES, type RolePurpose } from "@/extensions/characters/roster/presetTypes";
+import type { WorldRoster } from "@/extensions/characters/roster/types";
 
 export function RosterInstitutionSetup({
   roster,

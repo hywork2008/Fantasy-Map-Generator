@@ -7,7 +7,7 @@ export interface GenerationSample {
   fixedApproaches?: import("./automaticFixedApproaches").AutomaticFixedApproachResult["diagnostics"];
   housingFit?: import("./fitImportedHousing").HousingFitStats;
   /** On the `accepted-attempt` sample: how to start a later roll of the same input at this attempt. */
-  retry?: import("../generation").GenerationRetry;
+  retry?: import("@/city-editor/types/generation").GenerationRetry;
   phase: string;
   elapsedMs: number;
   attempt: number;

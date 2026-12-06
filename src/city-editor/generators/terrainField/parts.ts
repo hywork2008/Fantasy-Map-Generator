@@ -1,5 +1,5 @@
-import type { Point } from "../../types/primitives";
-import type { PointTerrainPart, TerrainFieldPart } from "../../types/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { PointTerrainPart, TerrainFieldPart } from "@/city-editor/types/terrain";
 import { type FieldGrid, fieldIndex, fieldPoint, sampleGrid } from "./sample";
 
 function hash2(ix: number, iy: number, seed: number): number {

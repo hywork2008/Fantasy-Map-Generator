@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createMoneyFlowRecorder, createObserveViews } from "../../../../scripts/lib/observeViews.mts";
-import { simEvents } from "../../../simulation/events";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { distributeSeasonalPrecipitation, getPrecipitationDailyScores } from "../../../utils/precipitationSeasonality";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext, setRulerId } from "../../nobility/nobilityContext";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import {
   clearEconomyContext,
   getApi,
@@ -23,7 +16,15 @@ import {
   setMarkets,
   setMineralDeposits,
   setSaltShipments
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
+import { simEvents } from "@/simulation/events";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { distributeSeasonalPrecipitation, getPrecipitationDailyScores } from "@/utils/precipitationSeasonality";
+import { createMoneyFlowRecorder, createObserveViews } from "../../../../scripts/lib/observeViews.mts";
+import { ECONOMY_LOADED_WORLD_MIGRATIONS, runLoadedWorldMigration } from "../loadedWorldMigrations";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { getCouncilSupport } from "./councilAssembly";
@@ -49,7 +50,6 @@ import {
   getSaltOwnerAccount,
   getSaltworksOperator,
   getSaltworksOwnerOptions,
-  migrateSaltworksOwnership,
   setSaltworksOwner
 } from "./saltOwnership";
 import { configureSaltPolicy, shouldAdoptSaltMonopoly, updateSaltPolicies } from "./saltPolicy";
@@ -489,14 +489,37 @@ describe("SaltLogisticsModule", () => {
     expect(setSaltworksOwner(getSaltworks()[1].i, { kind: "burg", id: 2 })).toBe(true);
     const before = cash();
     const capacity = getSaltworks().map(o => o.annualCapacityBags);
-    migrateSaltworksOwnership();
-    migrateSaltworksOwnership();
+    const migration = ECONOMY_LOADED_WORLD_MIGRATIONS.saltworksOwnership;
+    expect(migration.run()).toBe(true);
+    expect(migration.run()).toBe(false);
     expect(getSaltworks().map(o => o.owner)).toEqual([
       { kind: "state", id: 1 },
       { kind: "burg", id: 2 }
     ]);
     expect(getSaltworks().map(o => o.annualCapacityBags)).toEqual(capacity);
     expect(cash()).toBe(before);
+  });
+
+  it("runs a loaded-world migration once per world and leaves an ungenerated economy unrecorded", () => {
+    seedOwners();
+    SaltLogistics.generate();
+    const options = worldContext.options;
+    worldContext.options = { ...options, loadRepairs: {} };
+    try {
+      delete getSaltworks()[0].owner;
+      expect(runLoadedWorldMigration("saltworksOwnership")).toBe(true);
+      expect(worldContext.options.loadRepairs).toEqual({ "economy.saltworksOwnership": 1 });
+      delete getSaltworks()[0].owner;
+      expect(runLoadedWorldMigration("saltworksOwnership")).toBe(false);
+      expect(getSaltworks()[0].owner).toBeUndefined();
+
+      worldContext.options.loadRepairs = {};
+      setGoods([]);
+      expect(runLoadedWorldMigration("saltworksOwnership")).toBe(false);
+      expect(worldContext.options.loadRepairs).toEqual({});
+    } finally {
+      worldContext.options = options;
+    }
   });
 
   it("rejects foreign or missing rights and never uses the state purse for an invalid private owner", () => {

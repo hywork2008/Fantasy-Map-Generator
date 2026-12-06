@@ -1,10 +1,10 @@
 import type React from "react";
-import { biomesExitCustomization } from "../../controllers/biomes-editor";
-import { diplomacyEditorActions } from "../../controllers/diplomacy-editor";
-import { closeEmblemEditor } from "../../controllers/emblems-editor";
-import { closeNotesEditor } from "../../controllers/notes-editor";
-import { statesEditorActions } from "../../controllers/states-editor";
-import { zonesEditorActions } from "../../controllers/zones-editor";
+import { biomesExitCustomization } from "@/controllers/biomes-editor";
+import { diplomacyEditorActions } from "@/controllers/diplomacy-editor";
+import { closeEmblemEditor } from "@/controllers/emblems-editor";
+import { closeNotesEditor } from "@/controllers/notes-editor";
+import { statesEditorActions } from "@/controllers/states-editor";
+import { zonesEditorActions } from "@/controllers/zones-editor";
 import { BiomesEditorContent } from "./BiomesEditorDialog";
 import { CoastlineEditorContent } from "./CoastlineEditorDialog";
 import { CoastlineSettingsEditorContent } from "./CoastlineSettingsEditorDialog";

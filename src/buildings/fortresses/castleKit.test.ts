@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { buildFortressPlanOnRing } from "../../city-editor/generators/castleLayoutBuilder";
-import { CASTLE_STYLE_PROFILES } from "../../city-editor/generators/castlePatterns";
-import { castleAssemblyInput } from "../../city-editor/generators/vector/generation/castleAssembly";
-import { fitVectorCastlePlan } from "../../city-editor/generators/vector/generation/castleCourt";
+import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
+import { castleAssemblyInput } from "@/city-editor/generators/vector/generation/castleAssembly";
+import { fitVectorCastlePlan } from "@/city-editor/generators/vector/generation/castleCourt";
 import { createCastleAssembly, createCastlePart } from "./castleKit";
 import { CASTLE_KIT_PARTS, CASTLE_KIT_SAMPLES } from "./castleKitSamples";
 

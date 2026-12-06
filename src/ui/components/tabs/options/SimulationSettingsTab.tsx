@@ -1,41 +1,51 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../../../context/worldContext";
-import { setConflictAutonomy } from "../../../../controllers/simulationSettings";
+import { worldContext } from "@/context/worldContext";
+import { setConflictAutonomy, setRequestedMapSetting, setStoredMapSetting } from "@/controllers/simulationSettings";
+import {
+  clampTechnologyDevelopmentSpeed,
+  MAX_TECHNOLOGY_DEVELOPMENT_SPEED,
+  MIN_TECHNOLOGY_DEVELOPMENT_SPEED
+} from "@/generators/technologyDevelopmentSpeed";
+import {
+  clampTechnologyRequirementEase,
+  MAX_TECHNOLOGY_REQUIREMENT_EASE,
+  MIN_TECHNOLOGY_REQUIREMENT_EASE
+} from "@/generators/technologyRequirementEase";
 import {
   CONTAINER_REUSE_COST_LIMITS,
   getContainerReuseCost,
   setContainerReuseCost
-} from "../../../../simulation/containerReuseSettings";
+} from "@/simulation/containerReuseSettings";
 import {
   CRAFT_CREDIT_MONTHS_LIMITS,
   getCraftCreditMonths,
   setCraftCreditMonths
-} from "../../../../simulation/craftCreditSettings";
+} from "@/simulation/craftCreditSettings";
 import {
   CRAFT_EMPLOYMENT_SHARE_LIMITS,
   getCraftEmploymentShare,
   setCraftEmploymentShare
-} from "../../../../simulation/craftSettings";
+} from "@/simulation/craftSettings";
 import {
   applyEconomyPreset,
   detectEconomyPreset,
   ECONOMY_PRESET_IDS,
   type EconomyPresetId
-} from "../../../../simulation/economyPresets";
+} from "@/simulation/economyPresets";
 import {
   ERRONEOUS_ABANDONMENT_RATE_LIMITS,
   getErroneousAbandonmentRate,
   isErroneousKnowledgeEnabled,
   setErroneousAbandonmentRate,
   setErroneousKnowledgeEnabled
-} from "../../../../simulation/erroneousKnowledgeSettings";
+} from "@/simulation/erroneousKnowledgeSettings";
 import {
   getHouseholdHoneyKilograms,
   HOUSEHOLD_HONEY_KG_LIMITS,
   setHouseholdHoneyKilograms
-} from "../../../../simulation/householdHoneySettings";
+} from "@/simulation/householdHoneySettings";
 import {
   BEDDING_CASH_RESERVE_MODES,
   type BeddingCashReserveMode,
@@ -180,51 +190,59 @@ import {
   type WaxSurplusMode,
   WOOL_EXPORT_MODES,
   type WoolExportMode
-} from "../../../../simulation/marketSettings";
+} from "@/simulation/marketSettings";
 import {
   getRaisinStorageLoss,
   RAISIN_STORAGE_LOSS_LIMITS,
   setRaisinStorageLoss
-} from "../../../../simulation/raisinStorageSettings";
+} from "@/simulation/raisinStorageSettings";
 import {
   SETTLEMENT_REBUILD_PEOPLE_MODES,
   SETTLEMENT_REBUILD_SHIPS_MODES,
   type SettlementRebuildPeopleMode,
   type SettlementRebuildShipsMode
-} from "../../../../simulation/settlementRebuild";
+} from "@/simulation/settlementRebuild";
 import {
   getTreelessTownAleWoodland,
   setTreelessTownAleWoodland,
   TREELESS_TOWN_ALE_WOODLAND_LIMITS
-} from "../../../../simulation/townAleSettings";
-import { getTownMeadLiters, setTownMeadLiters, TOWN_MEAD_LITERS_LIMITS } from "../../../../simulation/townMeadSettings";
-import {
-  getTownSoapKilograms,
-  setTownSoapKilograms,
-  TOWN_SOAP_KG_LIMITS
-} from "../../../../simulation/townSoapSettings";
-import { useOptionsState } from "../../../../store/optionsState";
-import { MIN_CURRENCY_EXCHANGE_RATE } from "../../../../utils/currency";
-import { lock } from "../../../../utils/domUtils";
-import {
-  clampTechnologyDevelopmentSpeed,
-  MAX_TECHNOLOGY_DEVELOPMENT_SPEED,
-  MIN_TECHNOLOGY_DEVELOPMENT_SPEED
-} from "../../../../utils/technologyDevelopmentSpeed";
-import {
-  clampTechnologyRequirementEase,
-  MAX_TECHNOLOGY_REQUIREMENT_EASE,
-  MIN_TECHNOLOGY_REQUIREMENT_EASE
-} from "../../../../utils/technologyRequirementEase";
-import { LockIconButton } from "../../LockIconButton";
-import { SliderInput } from "../../SliderInput";
+} from "@/simulation/townAleSettings";
+import { getTownMeadLiters, setTownMeadLiters, TOWN_MEAD_LITERS_LIMITS } from "@/simulation/townMeadSettings";
+import { getTownSoapKilograms, setTownSoapKilograms, TOWN_SOAP_KG_LIMITS } from "@/simulation/townSoapSettings";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import { useMapSetting, useMapValue } from "@/store/mapOptionsState";
+import { LockIconButton } from "@/ui/components/LockIconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { lock } from "@/ui/helpers/domUtils";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
+import { MIN_CURRENCY_EXCHANGE_RATE } from "@/utils/currency";
 
 export const SimulationSettingsTab: React.FC = () => {
   const { t } = useTranslation();
-  const options = useOptionsState();
-  const updateOption = options.setOption;
+  // This browser's preferences (docs/plan/options-three-sections.md §3.1, K5c).
+  const options = useAppPreferences();
+  const requestedConflictAutonomy = useGenerationRequest(state => state.conflictAutonomy);
+  const conflictAutonomy = normalizeConflictAutonomy(
+    useMapValue(world => world.options?.conflictAutonomy) ?? requestedConflictAutonomy
+  );
+  const updateOption = options.setPreference;
+  // Map values the time progression reads (docs/plan/options-three-sections.md K3): the fields show the map.
+  const demographicBirthRate = useMapSetting("demographicBirthRate");
+  const demographicChildMortalityRate = useMapSetting("demographicChildMortalityRate");
+  const warFrequency = useMapSetting("warFrequency");
+  const technologyDevelopmentSpeed = useMapSetting("technologyDevelopmentSpeed");
+  const technologyRequirementEase = useMapSetting("technologyRequirementEase");
+  const simDemographics = useMapSetting("simDemographics");
+  const simManpower = useMapSetting("simManpower");
+  const ruralUrbanMigration = useMapSetting("ruralUrbanMigration");
+  const simMilitaryRecovery = useMapSetting("simMilitaryRecovery");
+  const recruitQualityEnabled = useMapSetting("recruitQualityEnabled");
+  const femaleLevyEnabled = useMapSetting("femaleLevyEnabled");
+  const goldToSilverRate = useMapSetting("goldToSilverRate");
+  const silverToCopperRate = useMapSetting("silverToCopperRate");
 
-  const updateOptionAndLock = <K extends keyof Omit<typeof options, "setOption" | "setOptions">>(
+  const updateOptionAndLock = <K extends keyof Omit<typeof options, "setPreference" | "setPreferences">>(
     key: K,
     value: (typeof options)[K]
   ) => {
@@ -257,7 +275,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const updateCurrencyRate = (key: "goldToSilverRate" | "silverToCopperRate", value: string) => {
     const rate = Number(value);
     if (!Number.isInteger(rate) || rate < MIN_CURRENCY_EXCHANGE_RATE) return;
-    updateOptionAndLock(key, rate);
+    setStoredMapSetting(key, rate, true);
   };
 
   return (
@@ -292,7 +310,7 @@ export const SimulationSettingsTab: React.FC = () => {
           </tr>
           <tr data-tip={t("simulation.baseBirthRateTip")}>
             <td>
-              <LockIconButton id="demographicBirthRate" />
+              <LockIconButton id="demographicBirthRate" value={String(demographicBirthRate)} />
             </td>
             <td>{t("simulation.baseBirthRate")}</td>
             <td colSpan={2}>
@@ -300,15 +318,15 @@ export const SimulationSettingsTab: React.FC = () => {
                 min="0.05"
                 max="1.0"
                 step="0.025"
-                value={options.demographicBirthRate}
-                onChange={v => updateOptionAndLock("demographicBirthRate", Number(v))}
+                value={demographicBirthRate}
+                onChange={v => setStoredMapSetting("demographicBirthRate", Number(v), true)}
               />
             </td>
           </tr>
 
           <tr data-tip={t("simulation.childMortalityTip")}>
             <td>
-              <LockIconButton id="demographicChildMortalityRate" />
+              <LockIconButton id="demographicChildMortalityRate" value={String(demographicChildMortalityRate)} />
             </td>
             <td>{t("simulation.childMortality")}</td>
             <td colSpan={2}>
@@ -316,8 +334,8 @@ export const SimulationSettingsTab: React.FC = () => {
                 min="0"
                 max="90"
                 step="1"
-                value={Math.round(options.demographicChildMortalityRate * 100)}
-                onChange={v => updateOptionAndLock("demographicChildMortalityRate", Number(v) / 100)}
+                value={Math.round(demographicChildMortalityRate * 100)}
+                onChange={v => setStoredMapSetting("demographicChildMortalityRate", Number(v) / 100, true)}
               />
             </td>
           </tr>
@@ -331,7 +349,7 @@ export const SimulationSettingsTab: React.FC = () => {
                   type="radio"
                   name="conflictAutonomy"
                   value="autonomous"
-                  checked={options.conflictAutonomy === "autonomous"}
+                  checked={conflictAutonomy === "autonomous"}
                   onChange={e => setConflictAutonomy(e.target.value)}
                 />{" "}
                 {t("simulation.autonomous")}
@@ -341,7 +359,7 @@ export const SimulationSettingsTab: React.FC = () => {
                   type="radio"
                   name="conflictAutonomy"
                   value="playerDirected"
-                  checked={options.conflictAutonomy === "playerDirected"}
+                  checked={conflictAutonomy === "playerDirected"}
                   onChange={e => setConflictAutonomy(e.target.value)}
                 />{" "}
                 {t("simulation.playerDirected")}
@@ -351,7 +369,7 @@ export const SimulationSettingsTab: React.FC = () => {
                   type="radio"
                   name="conflictAutonomy"
                   value="peace"
-                  checked={options.conflictAutonomy === "peace"}
+                  checked={conflictAutonomy === "peace"}
                   onChange={e => setConflictAutonomy(e.target.value)}
                 />{" "}
                 {t("simulation.peace")}
@@ -417,15 +435,15 @@ export const SimulationSettingsTab: React.FC = () => {
                 min="0"
                 max="3"
                 step="0.1"
-                value={options.warFrequency}
-                onChange={v => updateOptionAndLock("warFrequency", Number(v))}
+                value={warFrequency}
+                onChange={v => setRequestedMapSetting("warFrequency", Number(v), true)}
               />
             </td>
           </tr>
 
           <tr data-tip={t("simulation.technologyDevelopmentSpeedTip")}>
             <td>
-              <LockIconButton id="technologyDevelopmentSpeed" />
+              <LockIconButton id="technologyDevelopmentSpeed" value={String(technologyDevelopmentSpeed)} />
             </td>
             <td>{t("simulation.technologyDevelopmentSpeed")}</td>
             <td colSpan={2}>
@@ -433,15 +451,17 @@ export const SimulationSettingsTab: React.FC = () => {
                 min={MIN_TECHNOLOGY_DEVELOPMENT_SPEED}
                 max={MAX_TECHNOLOGY_DEVELOPMENT_SPEED}
                 step="1"
-                value={options.technologyDevelopmentSpeed}
-                onChange={v => updateOptionAndLock("technologyDevelopmentSpeed", clampTechnologyDevelopmentSpeed(v))}
+                value={technologyDevelopmentSpeed}
+                onChange={v =>
+                  setStoredMapSetting("technologyDevelopmentSpeed", clampTechnologyDevelopmentSpeed(v), true)
+                }
               />
             </td>
           </tr>
 
           <tr data-tip={t("simulation.technologyRequirementEaseTip")}>
             <td>
-              <LockIconButton id="technologyRequirementEase" />
+              <LockIconButton id="technologyRequirementEase" value={String(technologyRequirementEase)} />
             </td>
             <td>{t("simulation.technologyRequirementEase")}</td>
             <td colSpan={2}>
@@ -450,8 +470,10 @@ export const SimulationSettingsTab: React.FC = () => {
                 min={MIN_TECHNOLOGY_REQUIREMENT_EASE}
                 max={MAX_TECHNOLOGY_REQUIREMENT_EASE}
                 step="1"
-                value={options.technologyRequirementEase}
-                onChange={v => updateOptionAndLock("technologyRequirementEase", clampTechnologyRequirementEase(v))}
+                value={technologyRequirementEase}
+                onChange={v =>
+                  setStoredMapSetting("technologyRequirementEase", clampTechnologyRequirementEase(v), true)
+                }
               />
             </td>
           </tr>
@@ -495,7 +517,7 @@ export const SimulationSettingsTab: React.FC = () => {
           </tr>
           <tr data-tip={t("simulation.goldToSilverTip")}>
             <td>
-              <LockIconButton id="goldToSilverRate" />
+              <LockIconButton id="goldToSilverRate" value={String(goldToSilverRate)} />
             </td>
             <td>
               <label htmlFor="goldToSilverRate">{t("simulation.oneGoldPiece")}</label>
@@ -507,7 +529,7 @@ export const SimulationSettingsTab: React.FC = () => {
                 type="number"
                 min={MIN_CURRENCY_EXCHANGE_RATE}
                 step="1"
-                value={options.goldToSilverRate}
+                value={goldToSilverRate}
                 onChange={e => updateCurrencyRate("goldToSilverRate", e.target.value)}
               />
             </td>
@@ -515,7 +537,7 @@ export const SimulationSettingsTab: React.FC = () => {
           </tr>
           <tr data-tip={t("simulation.silverToCopperTip")}>
             <td>
-              <LockIconButton id="silverToCopperRate" />
+              <LockIconButton id="silverToCopperRate" value={String(silverToCopperRate)} />
             </td>
             <td>
               <label htmlFor="silverToCopperRate">{t("simulation.oneSilverPiece")}</label>
@@ -527,7 +549,7 @@ export const SimulationSettingsTab: React.FC = () => {
                 type="number"
                 min={MIN_CURRENCY_EXCHANGE_RATE}
                 step="1"
-                value={options.silverToCopperRate}
+                value={silverToCopperRate}
                 onChange={e => updateCurrencyRate("silverToCopperRate", e.target.value)}
               />
             </td>
@@ -4316,7 +4338,9 @@ export const SimulationSettingsTab: React.FC = () => {
             </td>
           </tr>
           <tr data-tip={t("simulation.demographicsTip")}>
-            <td />
+            <td>
+              <LockIconButton id="simDemographics" value={String(simDemographics)} />
+            </td>
             <td>
               <label htmlFor="simDemographics">{t("simulation.demographics")}</label>
             </td>
@@ -4324,8 +4348,8 @@ export const SimulationSettingsTab: React.FC = () => {
               <input
                 id="simDemographics"
                 type="checkbox"
-                checked={options.simDemographics}
-                onChange={e => updateOption("simDemographics", e.target.checked)}
+                checked={simDemographics}
+                onChange={e => setStoredMapSetting("simDemographics", e.target.checked)}
               />
             </td>
           </tr>
@@ -4344,7 +4368,9 @@ export const SimulationSettingsTab: React.FC = () => {
             </td>
           </tr>
           <tr data-tip={t("simulation.manpowerLedgerTip")}>
-            <td />
+            <td>
+              <LockIconButton id="simManpower" value={String(simManpower)} />
+            </td>
             <td>
               <label htmlFor="simManpower">{t("simulation.manpowerLedger")}</label>
             </td>
@@ -4352,21 +4378,23 @@ export const SimulationSettingsTab: React.FC = () => {
               <input
                 id="simManpower"
                 type="checkbox"
-                checked={options.simManpower}
-                onChange={e => updateOption("simManpower", e.target.checked)}
+                checked={simManpower}
+                onChange={e => setStoredMapSetting("simManpower", e.target.checked)}
               />
             </td>
           </tr>
           <tr data-tip={t("simulation.settlementGrowthTip")}>
-            <td />
+            <td>
+              <LockIconButton id="ruralUrbanMigration" value={String(ruralUrbanMigration)} />
+            </td>
             <td>
               <label htmlFor="ruralUrbanMigration">{t("simulation.settlementGrowth")}</label>
             </td>
             <td colSpan={2}>
               <select
                 id="ruralUrbanMigration"
-                value={options.ruralUrbanMigration}
-                onChange={e => updateOption("ruralUrbanMigration", e.target.value as "independent" | "megacity")}
+                value={ruralUrbanMigration}
+                onChange={e => setStoredMapSetting("ruralUrbanMigration", e.target.value as "independent" | "megacity")}
               >
                 <option value="independent">{t("simulation.growthIndependent")}</option>
                 <option value="megacity">{t("simulation.growthMegacity")}</option>
@@ -4374,7 +4402,9 @@ export const SimulationSettingsTab: React.FC = () => {
             </td>
           </tr>
           <tr data-tip={t("simulation.militaryRecoveryTip")}>
-            <td />
+            <td>
+              <LockIconButton id="simMilitaryRecovery" value={String(simMilitaryRecovery)} />
+            </td>
             <td>
               <label htmlFor="simMilitaryRecovery">{t("simulation.militaryRecovery")}</label>
             </td>
@@ -4382,13 +4412,15 @@ export const SimulationSettingsTab: React.FC = () => {
               <input
                 id="simMilitaryRecovery"
                 type="checkbox"
-                checked={options.simMilitaryRecovery}
-                onChange={e => updateOption("simMilitaryRecovery", e.target.checked)}
+                checked={simMilitaryRecovery}
+                onChange={e => setStoredMapSetting("simMilitaryRecovery", e.target.checked)}
               />
             </td>
           </tr>
           <tr data-tip={t("simulation.recruitQualityTip")}>
-            <td />
+            <td>
+              <LockIconButton id="recruitQualityEnabled" value={String(recruitQualityEnabled)} />
+            </td>
             <td>
               <label htmlFor="recruitQualityEnabled">{t("simulation.recruitQuality")}</label>
             </td>
@@ -4396,13 +4428,15 @@ export const SimulationSettingsTab: React.FC = () => {
               <input
                 id="recruitQualityEnabled"
                 type="checkbox"
-                checked={options.recruitQualityEnabled}
-                onChange={e => updateOption("recruitQualityEnabled", e.target.checked)}
+                checked={recruitQualityEnabled}
+                onChange={e => setStoredMapSetting("recruitQualityEnabled", e.target.checked)}
               />
             </td>
           </tr>
           <tr data-tip={t("simulation.femaleLevyTip")}>
-            <td />
+            <td>
+              <LockIconButton id="femaleLevyEnabled" value={String(femaleLevyEnabled)} />
+            </td>
             <td>
               <label htmlFor="femaleLevyEnabled">{t("simulation.femaleLevy")}</label>
             </td>
@@ -4410,8 +4444,8 @@ export const SimulationSettingsTab: React.FC = () => {
               <input
                 id="femaleLevyEnabled"
                 type="checkbox"
-                checked={options.femaleLevyEnabled}
-                onChange={e => updateOption("femaleLevyEnabled", e.target.checked)}
+                checked={femaleLevyEnabled}
+                onChange={e => setStoredMapSetting("femaleLevyEnabled", e.target.checked)}
               />
             </td>
           </tr>

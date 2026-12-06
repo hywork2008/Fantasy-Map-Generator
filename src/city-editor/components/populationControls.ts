@@ -1,14 +1,14 @@
-import { editorText } from "../../i18n/editorMessages";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { validatePopulationGeneration } from "../generators/populationGeneration";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { validatePopulationGeneration } from "@/city-editor/generators/populationGeneration";
 import {
   DEFAULT_CITY_POPULATION,
   defaultPopulationSettings,
   MAX_CITY_POPULATION,
   POPULATION_MESH_CELLS,
   planPopulation
-} from "../generators/populationPlan";
-import type { PopulationGenerationSettings } from "../types/contracts/population";
+} from "@/city-editor/generators/populationPlan";
+import type { PopulationGenerationSettings } from "@/city-editor/types/contracts/population";
+import { editorText } from "@/i18n/editorMessages";
 import type { GenerationPanelContext } from "./generationPanel";
 
 export function buildPopulationControls(ctx: GenerationPanelContext) {

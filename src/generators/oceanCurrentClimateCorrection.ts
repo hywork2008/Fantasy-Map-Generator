@@ -4,18 +4,18 @@
  * source); other maps can use the anomaly simulated from the solved currents ("simulated" source,
  * docs/plan/ocean-current-gyre-climate.md §3). The annual offset is added in calculateTemperatures().
  */
-import { getEarthRegion } from "../data/earthRegions";
+import { getEarthRegion } from "@/data/earthRegions";
 import {
   OCEAN_CURRENT_CLIMATE_EFFECTS,
   type OceanCurrentClimateEffect,
   oceanCurrentClimateTableHash
-} from "../data/oceanCurrentClimate";
+} from "@/data/oceanCurrentClimate";
 import {
   decodeOceanCurrentClimateRaster,
   OCEAN_CURRENT_RASTER_PATH,
   type OceanCurrentClimateRaster,
   sampleOceanCurrentClimateRaster
-} from "../data/oceanCurrentClimateRaster";
+} from "@/data/oceanCurrentClimateRaster";
 import { loadEarthRasterBytes } from "./earthRegionHeightmap";
 import { normalizeOceanCurrentDynamics } from "./oceanCurrentDynamics";
 import { computeSimulatedCurrentClimate, type SimulatedCurrentClimateWorld } from "./oceanCurrentGyreClimate";

@@ -1,16 +1,16 @@
-import { offsetStrip } from "../../generators/freeform/wayGeometry";
-import type { CityDocument, Tool } from "../../types/document";
-import type { LandZone } from "../../types/freeformCity";
-import type { Point } from "../../types/primitives";
-import type { RenderSelection } from "../../types/selection";
-import type { TerrainRiverCorridor } from "../../types/terrain";
-import { renderCityElements } from "../cityElementsSvg";
-import { getLandscapeGroundColor } from "../landscape";
-import { renderMarketAreas } from "../marketSvg";
-import type { RenderContext } from "../renderContext";
-import { frameScene } from "../sceneFrameSvg";
-import { element, polygon } from "../svgPrimitives";
-import { renderTerrainFieldOverlay } from "../terrainFieldSvg";
+import { offsetStrip } from "@/city-editor/generators/freeform/wayGeometry";
+import { renderCityElements } from "@/city-editor/renderers/cityElementsSvg";
+import { getLandscapeGroundColor } from "@/city-editor/renderers/landscape";
+import { renderMarketAreas } from "@/city-editor/renderers/marketSvg";
+import type { RenderContext } from "@/city-editor/renderers/renderContext";
+import { frameScene } from "@/city-editor/renderers/sceneFrameSvg";
+import { element, polygon } from "@/city-editor/renderers/svgPrimitives";
+import { renderTerrainFieldOverlay } from "@/city-editor/renderers/terrainFieldSvg";
+import type { CityDocument, Tool } from "@/city-editor/types/document";
+import type { LandZone } from "@/city-editor/types/freeformCity";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RenderSelection } from "@/city-editor/types/selection";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
 
 const ZONE_FILL: Record<LandZone["kind"], string> = {
   forest: "rgba(61, 107, 69, 0.45)",

@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createEmptyWildernessEcologyState, simulationContext } from "../../../context/simulationContext";
-import { createDefaultBiomesData } from "../../../data/biomeCatalog";
-import type { RNGService } from "../../../utils/probabilityUtils";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { createEmptyWildernessEcologyState, simulationContext } from "@/context/simulationContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
 import {
   clearEconomyContext,
   getConstructionNamedSeats,
@@ -13,7 +10,11 @@ import {
   initEconomyContext,
   setConstructionOperations,
   setGoods
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
+import type { RNGService } from "@/utils/probabilityUtils";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import {
   applyCharacterToConstructionJob,
@@ -152,7 +153,7 @@ describe("threatCullHire PR-3a", () => {
       worldContext,
       simulationContext
     } as unknown as ExtensionAPI);
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     clearConstructionHireState();
     clearCullHireState();
     clearCullHiringSession();

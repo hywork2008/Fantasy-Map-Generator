@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, EdgeRef, Point } from "../types/document";
+import type { CityDocument, EdgeRef, Point } from "@/city-editor/types/document";
 import { finishCityGeometry } from "./finishCityGeometry";
 import { nearestVertexLookup } from "./generation/planning/meshLookup";
 import { completeRoadRouter } from "./generation/routing/completeRoadRouter";

@@ -49,6 +49,16 @@ export function densityCellsForPoints(points: number): number {
   return points === 4 ? 10000 : points * 2500;
 }
 
+/**
+ * Full-canvas cell density this grid was generated at: the map's result of the `points` request,
+ * which readers after generation use instead of the request (docs/plan/options-sections.md O2).
+ */
+export function mapDensityCells(grid: { cellsDesired?: number; scope?: GridMapScope }): number {
+  if (grid.scope?.densityCells) return grid.scope.densityCells;
+  if (grid.cellsDesired) return grid.cellsDesired;
+  return 10000;
+}
+
 export function scopeTargetCells(kind: MapScopeKind, provinceCells: number): number | null {
   if (kind === "province") {
     const cells = Number.isFinite(provinceCells) ? Math.round(provinceCells) : PROVINCE_SCOPE_DEFAULT_CELLS;

@@ -1,6 +1,6 @@
-import type { SimulationContext, StateSimulationState, StateSimulationStates } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { State } from "../types/models";
+import type { SimulationContext, StateSimulationState, StateSimulationStates } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { State } from "@/types/models";
 
 type StateSimulationField = keyof StateSimulationState;
 type StateSimulationValue = boolean | number | undefined;

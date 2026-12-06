@@ -1,10 +1,4 @@
 import {
-  SHIPBUILDING_MATERIAL_IDS,
-  type ShipbuildingHullMaterialOutlook,
-  type ShipbuildingProcurementStatus
-} from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import {
   getDeals,
   getGoods,
   getMarketById,
@@ -16,7 +10,13 @@ import {
   setNextStrategicProcurementOrderId,
   setStrategicGoodsPolicies,
   setStrategicProcurementOrders
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import {
+  SHIPBUILDING_MATERIAL_IDS,
+  type ShipbuildingHullMaterialOutlook,
+  type ShipbuildingProcurementStatus
+} from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postBurgCash, postExternal, setStateCash } from "./accounts";
 import { Caravans, type StrategicDispatchFailure } from "./caravans";
 import type { Good } from "./goods-generator";

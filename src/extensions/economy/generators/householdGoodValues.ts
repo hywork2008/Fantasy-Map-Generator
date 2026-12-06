@@ -5,8 +5,9 @@
  * and a Candles value of 2.4 left by the earlier `historical` mode goes back to the wax candles' 14. A value is switched only
  * while it is still the other mode's default, so a value set in the Goods editor is kept.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getGoods } from "../economyContext";
+
+import { getGoods } from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 
 const LEGACY_HISTORICAL_CANDLE_VALUE = 2.4;
 const WAX_CANDLE_VALUE = 14;

@@ -1,5 +1,5 @@
-import { earthRegionView } from "../data/earthConfig";
-import type { EarthRegion } from "../data/earthRegions";
+import { earthRegionView } from "@/data/earthConfig";
+import type { EarthRegion } from "@/data/earthRegions";
 
 export const EARTH_RASTER_MAGIC = 0x45474d46; // "FMGE" little-endian
 export const EARTH_RASTER_VERSION = 1;

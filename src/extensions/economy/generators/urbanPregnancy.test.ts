@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getBirthFloorProvider } from "../../../generators/birthModifiers";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getUrbanPregnancy, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, getUrbanPregnancy, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getBirthFloorProvider } from "@/generators/birthModifiers";
+import { setTestSettings } from "@/test-support/settings";
 import {
   advanceBurgPregnancy,
   clearUrbanPregnancy,
@@ -139,7 +140,7 @@ describe("advanceBurgPregnancy", () => {
 describe("tickUrbanPregnancy", () => {
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
-    optionsStore.setState({ demographicBirthRate: 0.25 });
+    setTestSettings({ demographicBirthRate: 0.25 });
     setBirthFloorProviderActive(false);
   });
   afterEach(() => {
@@ -198,7 +199,7 @@ describe("tickUrbanPregnancy", () => {
 describe("urbanPregnancy birth floor provider (PR-P2)", () => {
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
-    optionsStore.setState({ demographicBirthRate: 0.25 });
+    setTestSettings({ demographicBirthRate: 0.25 });
     clearUrbanPregnancyBirthFloorRegistration();
   });
   afterEach(() => {

@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { isSimplePolygon, polygonArea } from "./geom";
 import { facePoints, faceVertices, moveVertices, protectedVertex } from "./mesh";
 

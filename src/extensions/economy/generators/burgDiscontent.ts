@@ -10,9 +10,9 @@
  * Downstream: a small manufacture productivity haircut and annual urban adult outflow.
  */
 
-import type { Burg, State } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
-import { getBurgMarketLedgers, getWorldContext } from "../economyContext";
+import { getBurgMarketLedgers, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
 import { clampDomainLevyRate, DOMAIN_LEVY_RATE_DEFAULT, DOMAIN_LEVY_RATE_MAX } from "./domainFiscalPolicy";
 import { getEconomyStartProfile } from "./economyStartMode";
 

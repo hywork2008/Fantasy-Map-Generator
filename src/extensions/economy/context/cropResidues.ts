@@ -1,4 +1,4 @@
-import type { CropResidueState } from "../generators/cropResidues";
+import type { CropResidueState } from "@/extensions/economy/generators/cropResidues";
 import { getEconomySlice, peekEconomySlice } from "./economyApi";
 
 export function getCropResidueState(create = false): CropResidueState | null {

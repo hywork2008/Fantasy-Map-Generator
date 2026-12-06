@@ -1,12 +1,12 @@
-import type { GenerationSettings, WallShape } from "../../../types/generation";
-import type { HistoricalPeriod, Point } from "../../../types/primitives";
-import type { VectorGenerationSettings } from "../../../types/vector/generation";
-import { resolveEffectiveLayout } from "../../generation/settings";
-import { bastionEra, resolveWallShape, unitWallShape } from "../../generation/skeleton/wallShapes";
-import { polygonArea } from "../../geom";
-import { makeRng } from "../../prng";
-import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
-import { portTargets } from "../../site/siteConfig";
+import { resolveEffectiveLayout } from "@/city-editor/generators/generation/settings";
+import { bastionEra, resolveWallShape, unitWallShape } from "@/city-editor/generators/generation/skeleton/wallShapes";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { DEFAULT_INNER_WALLED_AREA_SHARE } from "@/city-editor/generators/settlementExtent";
+import { portTargets } from "@/city-editor/generators/site/siteConfig";
+import type { GenerationSettings, WallShape } from "@/city-editor/types/generation";
+import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
+import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import { unitBastionedTownArea } from "./bastions";
 import {
   fortGarrison,

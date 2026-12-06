@@ -1,10 +1,10 @@
-import { type CorridorGuideNode, findApproachCorridor } from "../../generators/approachCorridorSearch";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../../services/physicalWaterIndex";
-import type { RiverPoint } from "../../services/riverGeometry";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../utils/fixedBurgCrossings";
-import { requiredSiteExtent } from "../../utils/requiredSiteBounds";
-import type { CityDocument } from "../types/document";
-import type { FixedApproachInput } from "../types/fixedApproachInput";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { FixedApproachInput } from "@/city-editor/types/fixedApproachInput";
+import { type CorridorGuideNode, findApproachCorridor } from "@/generators/approachCorridorSearch";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { requiredSiteExtent } from "@/utils/requiredSiteBounds";
 
 /** Read-only bounded CE mesh→fixed E adapter. Guides are not new street junctions;
  * finalized line/arc pieces must be adopted separately without snapping/smoothing. */

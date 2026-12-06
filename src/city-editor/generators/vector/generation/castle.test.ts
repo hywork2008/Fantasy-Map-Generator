@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import type { CastleSettings } from "../../../types/castle";
-import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
-import { CASTLE_STYLE_PROFILES } from "../../castlePatterns";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { pointInPolygon } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { withPortTargets } from "../../site/siteConfig";
-import { cellHouseCount, cellHouseRing } from "../fabric/pack";
-import { pathIsClosed } from "../geometry/curves";
-import { samplePath } from "../geometry/sampling";
-import { vectorTerrain } from "../terrain";
-import { validateVectorDocument } from "../validation/document";
+import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
+import { cellHouseCount, cellHouseRing } from "@/city-editor/generators/vector/fabric/pack";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import type { CastleSettings } from "@/city-editor/types/castle";
 import {
   CASTLE_FEATURE_ID,
   CASTLE_SITE_ID,

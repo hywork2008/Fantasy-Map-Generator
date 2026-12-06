@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setBurgMarketLedgers, setMarkets } from "../economyContext";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setBurgMarketLedgers,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import type { Market } from "./marketTypes";
 import { settleStartMoney } from "./startMoney";
 

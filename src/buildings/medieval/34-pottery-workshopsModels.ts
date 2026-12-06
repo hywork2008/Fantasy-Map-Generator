@@ -1,4 +1,4 @@
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { assemblePotteryParts, createHighPottery, potteryPartFactories } from "./potteryParts";
 import { registerHighVariants } from "./qualityVariants";

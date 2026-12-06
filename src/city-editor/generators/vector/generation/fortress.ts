@@ -1,21 +1,25 @@
-import { bridgeSkewDegrees, resolveBridgeSkewLimit } from "../../../../utils/bridgeSkewPolicy";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Point } from "../../../types/primitives";
-import type { VectorDefensePlan } from "../../../types/vector/defense";
-import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import { planBastionedTownFromInputs } from "../../bastionedTown/plan";
-import { type FortressFailureReason, fortressFrameExtent } from "../../bastionedTown/validate";
-import type { SkeletonInputs, SkeletonRiver, SkeletonRoad } from "../../generation/skeleton/contracts";
-import { bastionEra } from "../../generation/skeleton/wallShapes";
-import { minGateSpacingMeters } from "../../passages";
-import { minExternalRoadsForExtent } from "../../settlementExtent";
-import { createVectorGate, rebuildRoadGraph, setWallCircuit } from "../editing/network";
-import { curveSource, removeVectorPath } from "../editing/paths";
-import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { pathIntersections } from "../geometry/intersections";
-import { distance, nearestRoadAnchor, unit, widthAt } from "../geometry/network";
-import { samplePath } from "../geometry/sampling";
-import { assertVectorDocument } from "../validation/document";
+import { planBastionedTownFromInputs } from "@/city-editor/generators/bastionedTown/plan";
+import { type FortressFailureReason, fortressFrameExtent } from "@/city-editor/generators/bastionedTown/validate";
+import type {
+  SkeletonInputs,
+  SkeletonRiver,
+  SkeletonRoad
+} from "@/city-editor/generators/generation/skeleton/contracts";
+import { bastionEra } from "@/city-editor/generators/generation/skeleton/wallShapes";
+import { minGateSpacingMeters } from "@/city-editor/generators/passages";
+import { minExternalRoadsForExtent } from "@/city-editor/generators/settlementExtent";
+import { createVectorGate, rebuildRoadGraph, setWallCircuit } from "@/city-editor/generators/vector/editing/network";
+import { curveSource, removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
+import { distance, nearestRoadAnchor, unit, widthAt } from "@/city-editor/generators/vector/geometry/network";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorDefensePlan } from "@/city-editor/types/vector/defense";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import { bridgeSkewDegrees, resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { layBridgeLegs, placeSiteBridges, type SiteCrossing } from "./syntheticCrossings";
 import { VECTOR_WALL_WIDTH_METERS } from "./wallShape";
 

@@ -1,7 +1,7 @@
-import type { CastleSettings } from "../types/castle";
-import type { BurgSiteTerrain } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { CastleSettings } from "@/city-editor/types/castle";
+import type { BurgSiteTerrain } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import { type CastleSitingConstraints, emptySitingReport, makeCastleJudge } from "./approachCorridors";
 import { layoutCastle } from "./castleLayout";
 import type { CastleSite } from "./castlePlacement.types";

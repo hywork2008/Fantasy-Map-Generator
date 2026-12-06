@@ -7,8 +7,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
-import { readMoneyBalances } from "../extensions/economy/generators/moneyBalances";
+import { startMoneyFlowTotals } from "@/extensions/economy/generators/accounts";
+import { readMoneyBalances } from "@/extensions/economy/generators/moneyBalances";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 it("changes each account kind's money by exactly what its ledger received", async () => {

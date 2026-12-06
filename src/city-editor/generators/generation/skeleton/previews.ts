@@ -1,9 +1,12 @@
-import type { CityDocument, Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import { planBastionedTown } from "../../bastionedTown/plan";
-import { bastionedTownSettingConflicts, fortressSettingsMessage } from "../../bastionedTown/validate";
-import type { GenerationObserver } from "../../generationDiagnostics";
-import { reportGenerationFailure } from "../../generationDiagnostics";
+import { planBastionedTown } from "@/city-editor/generators/bastionedTown/plan";
+import {
+  bastionedTownSettingConflicts,
+  fortressSettingsMessage
+} from "@/city-editor/generators/bastionedTown/validate";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import { reportGenerationFailure } from "@/city-editor/generators/generationDiagnostics";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { planSkeletonCore } from "./cityCore";
 import { buildConformingMesh } from "./conformingMesh";
 import { planSkeleton, type SkeletonPlanResult } from "./pipeline";

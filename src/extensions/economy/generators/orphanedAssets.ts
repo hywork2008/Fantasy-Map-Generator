@@ -19,15 +19,15 @@
  * `fmg:economy-claims-written-off` and in getLastWriteOffs().
  */
 
-import type { CoreRemoval, DataTopic } from "../../../runtime/worldRuntime";
-import { simEvents } from "../../../simulation/events";
-import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Burg, State } from "../../hostTypes";
-import { getRulerId } from "../../nobility/nobilityContext";
-import { getEconomySlice } from "../context/economyApi";
-import { getGuildKnowledgeStocks } from "../context/knowledge";
-import { listNavyWagesOwed, setNavyWagesOwed } from "../context/navyWages";
-import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { getSimulationCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import { getGuildKnowledgeStocks } from "@/extensions/economy/context/knowledge";
+import { listNavyWagesOwed, setNavyWagesOwed } from "@/extensions/economy/context/navyWages";
+import { getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import type { CoreRemoval, DataTopic } from "@/runtime/worldRuntime";
+import { simEvents } from "@/simulation/events";
 import {
   postBurgCash,
   postCharacterCash,

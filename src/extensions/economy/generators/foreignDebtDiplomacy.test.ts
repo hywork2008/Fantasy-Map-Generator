@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMarkets } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { FOREIGN_DEBT_DEFAULT_STREAK, serviceForeignDebtWithDiplomacy } from "./foreignDebtDiplomacy";
 
 describe("foreignDebtDiplomacy (PR-14)", () => {

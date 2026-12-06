@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { PackedGraph } from "../types/PackedGraph";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { clearBirthFloorProvider, registerBirthFloorProvider } from "./birthModifiers";
 import { simulateDemographics } from "./demography-simulator";
 
@@ -25,7 +25,7 @@ function resetBurg(group = "town"): void {
 
 describe("simulateDemographics birth floor (PR-P2)", () => {
   beforeEach(() => {
-    useOptionsState.setState({
+    setTestSettings({
       demographicBirthRate: 0.25,
       demographicChildMortalityRate: 0
     });

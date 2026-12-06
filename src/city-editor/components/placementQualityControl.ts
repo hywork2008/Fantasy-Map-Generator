@@ -1,6 +1,6 @@
-import type { PlacementQuality } from "../../buildings/placementContract";
-import { placementQualities, placementQuality } from "../../buildings/placementModels";
-import { editorText } from "../../i18n/editorMessages";
+import type { PlacementQuality } from "@/buildings/placementContract";
+import { placementQualities, placementQuality } from "@/buildings/placementModels";
+import { editorText } from "@/i18n/editorMessages";
 
 /** Hide quality choices for models that still use their compatibility factory. */
 export function syncPlacementQualityControl(

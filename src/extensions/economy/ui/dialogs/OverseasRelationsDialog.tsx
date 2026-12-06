@@ -1,7 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { Dialog, useDialogState } from "../../../hostUi";
 import {
   close,
   refresh,
@@ -10,8 +8,9 @@ import {
   sendRaidExpedition,
   sendTradeExpedition,
   sendTributeExpedition
-} from "../../controllers/overseasRelations";
-import { useOverseasRelationsState } from "../../store/overseasRelationsState";
+} from "@/extensions/economy/controllers/overseasRelations";
+import { useOverseasRelationsState } from "@/extensions/economy/store/overseasRelationsState";
+import { Dialog, useDialogState } from "@/extensions/hostUi";
 
 export const OverseasRelationsDialog: React.FC = () => {
   const { t } = useTranslation();

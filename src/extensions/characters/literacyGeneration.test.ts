@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ExtensionAPI } from "../../types/extension-api";
-import type { WorldLanguages } from "../../types/worldLanguages";
-import { literacyScore } from "../../utils/worldLanguages";
+import type { ExtensionAPI } from "@/types/extension-api";
+import type { WorldLanguages } from "@/types/worldLanguages";
+import { literacyScore } from "@/utils/worldLanguages";
 import { clearCharactersContext, initCharactersContext } from "./charactersContext";
 import type { Character, CharacterOrigin, EstateStatus, RaisedIn, SocialStratum } from "./characterTypes";
 import {

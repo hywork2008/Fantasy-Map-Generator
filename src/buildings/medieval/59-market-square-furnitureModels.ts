@@ -2,7 +2,7 @@ import {
   createCanopiedMarketCross,
   createPilloryAndStocks,
   createSteppedMarketCross
-} from "../props/marketSquareProps";
+} from "@/buildings/props/marketSquareProps";
 import type { MedievalModel } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
 

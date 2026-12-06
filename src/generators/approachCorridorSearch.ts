@@ -9,10 +9,10 @@ import {
   corridorUnit,
   makeCorridorTurn,
   sameCorridorDirection
-} from "../services/approachCorridorGeometry";
-import { checkDryLandSegment } from "../services/dryLandCorridor";
-import type { PhysicalWaterIndex } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
+} from "@/services/approachCorridorGeometry";
+import { checkDryLandSegment } from "@/services/dryLandCorridor";
+import type { PhysicalWaterIndex } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
 
 /** Navigation guides, not registered road junctions; fillets need not pass through them. */
 export interface CorridorGuideNode {

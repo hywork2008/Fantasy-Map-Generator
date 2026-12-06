@@ -1,11 +1,11 @@
-import { pathIsClosed } from "../../../generators/vector/geometry/curves";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import {
   assertVectorDocument,
   VECTOR_DOCUMENT_LIMITS,
   validateVectorDocument
-} from "../../../generators/vector/validation/document";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { parseDocument } from "../documentCodec";
+} from "@/city-editor/generators/vector/validation/document";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 export function parseVectorDocument(text: string): VectorCityDocument | null {
   if (text.length > VECTOR_DOCUMENT_LIMITS.textLength) return null;

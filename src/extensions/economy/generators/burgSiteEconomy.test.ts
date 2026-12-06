@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getSimulationYear,
@@ -14,8 +12,10 @@ import {
   setMarkets,
   setQuarryOperations,
   setTradeCorridors
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { buildBurgSiteEconomy, projectBurgGuilds, projectLodging } from "./burgSiteEconomy";
 import type { Good } from "./goodsGeneratorTypes";
 import type { Market } from "./marketTypes";

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setMintLedgers } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setMintLedgers } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { MONEY_TRADE_CAPACITY_FLOOR } from "./currencySufficiency";
 import { allocateMarketProcurementBudgets } from "./marketProcurementBudget";
 import type { Market } from "./marketTypes";

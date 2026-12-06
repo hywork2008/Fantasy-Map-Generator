@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { createDocument, createGridDocument, createSizedDocument } from "./document";
 import { appendEdge, createGroup } from "./features";
 import { isSimplePolygon, polygonArea } from "./geom";
@@ -295,7 +295,7 @@ describe("local edge insertion", () => {
 
 describe("water depth", () => {
   it("edits depth independently of sea-level elevation and preserves it on save/load", async () => {
-    const { parseDocument } = await import("../services/io/documentCodec");
+    const { parseDocument } = await import("@/city-editor/services/io/documentCodec");
     const base = createDocument("depth", 200);
     const id = Object.keys(base.mesh.faces)[0];
     const sea = setFaceWater(base, id, "sea");

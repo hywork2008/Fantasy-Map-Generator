@@ -1,7 +1,12 @@
-import type { Point } from "../../../types/primitives";
-import { type BuildingGeometry, createRotatedRect, type FortressPlan, offsetPolygon } from "../../castleLayoutBuilder";
-import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { offsetRing } from "../geometry/routing";
+import {
+  type BuildingGeometry,
+  createRotatedRect,
+  type FortressPlan,
+  offsetPolygon
+} from "@/city-editor/generators/castleLayoutBuilder";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Clear walk between the inner face of a curtain and the buildings in its court (castle overhaul §5.2). */
 const COURT_WALK_METERS = 2;

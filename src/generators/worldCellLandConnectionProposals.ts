@@ -1,7 +1,7 @@
-import type { WorldContext } from "../context/worldContext";
-import { buildWorldLandFootprintPolicy, type WorldFootprintPolicySettings } from "../services/worldLandFootprintPolicy";
-import { publishWorldLandProposalReport } from "../services/worldLandProposalReport";
-import { WorldNonRiverWaterRegistry } from "../services/worldNonRiverWater";
+import type { WorldContext } from "@/context/worldContext";
+import { buildWorldLandFootprintPolicy, type WorldFootprintPolicySettings } from "@/services/worldLandFootprintPolicy";
+import { publishWorldLandProposalReport } from "@/services/worldLandProposalReport";
+import { WorldNonRiverWaterRegistry } from "@/services/worldNonRiverWater";
 import { buildWorldDryLandConnections, type WorldDryConnectionSettings } from "./worldDryLandConnections";
 import { evaluateWorldLandConnectionProposals, type WorldLandProposalResult } from "./worldLandConnectionProposals";
 

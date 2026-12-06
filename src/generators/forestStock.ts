@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import type { PackedGraphCells } from "../types/PackedGraph";
+import type { WorldContext } from "@/context/worldContext";
+import type { PackedGraphCells } from "@/types/PackedGraph";
 
 /**
  * One Economy Wood unit is 10 m³ of solid roundwood, the same everywhere on every map. At the

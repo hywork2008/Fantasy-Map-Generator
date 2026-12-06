@@ -1,13 +1,13 @@
-import { facingFromRotation, frontAxisOf } from "../../../buildings/placementContract";
-import { placementFootprint } from "../../../buildings/placementModels";
-import { editorText } from "../../../i18n/editorMessages";
-import { settleRiverGrades } from "../../generators/elevationPreset";
-import { encloseCircleWithWalls, rerouteGroupAcrossFace } from "../../generators/features";
-import { commitPlacement, isPlotPlacement } from "../../generators/freeform/commitPlacement";
-import { mergeVertices } from "../../generators/mesh";
-import type { DocumentsState, InteractionState } from "../../state/editorSession";
-import type { CityDocument, Id, Point } from "../../types/document";
-import type { RouteStroke } from "../../types/editor";
+import { facingFromRotation, frontAxisOf } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { settleRiverGrades } from "@/city-editor/generators/elevationPreset";
+import { encloseCircleWithWalls, rerouteGroupAcrossFace } from "@/city-editor/generators/features";
+import { commitPlacement, isPlotPlacement } from "@/city-editor/generators/freeform/commitPlacement";
+import { mergeVertices } from "@/city-editor/generators/mesh";
+import type { DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { RouteStroke } from "@/city-editor/types/editor";
+import { editorText } from "@/i18n/editorMessages";
 import { placementFailureText } from "./buildingTool";
 export interface DragCompletionContext {
   interaction: InteractionState;

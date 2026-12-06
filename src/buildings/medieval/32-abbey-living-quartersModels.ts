@@ -1,11 +1,11 @@
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import {
   assembleMonasteryParts,
   createMonastery,
   monasteryPartFactories,
   monasteryPreviewPlan
-} from "../monasteries/friary";
-import { MONASTERY_VARIANTS } from "../siteVariants";
+} from "@/buildings/monasteries/friary";
+import { MONASTERY_VARIANTS } from "@/buildings/siteVariants";
 import { abbeyDomesticPartFactories, assembleDomesticParts, createHighAbbeyDomestic } from "./abbeyDomesticParts";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";

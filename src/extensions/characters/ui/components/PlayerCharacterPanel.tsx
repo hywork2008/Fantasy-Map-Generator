@@ -1,13 +1,17 @@
 import type React from "react";
 import { useEffect, useMemo } from "react";
-import { useExtensionState } from "../../../../store/extensionState";
-import { Dialog, isDialogOpen, openDialog } from "../../../hostUi";
-import { formatCharacterAge } from "../../characterAge";
-import { getCharacters, getViewApi, getWorldContext } from "../../charactersContext";
-import { selectRandomPlayerCharacter } from "../../controllers/playerCharacter";
-import { usePlayerCharacterState } from "../../store/playerCharacterState";
-import { getCharacterEpithetSuffix, getCharacterRoleLabel, getCharacterTitleLabel } from "../../utils/characterLabels";
-import { useCharactersUiState } from "../charactersUiState";
+import { formatCharacterAge } from "@/extensions/characters/characterAge";
+import { getCharacters, getViewApi, getWorldContext } from "@/extensions/characters/charactersContext";
+import { selectRandomPlayerCharacter } from "@/extensions/characters/controllers/playerCharacter";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import {
+  getCharacterEpithetSuffix,
+  getCharacterRoleLabel,
+  getCharacterTitleLabel
+} from "@/extensions/characters/utils/characterLabels";
+import { Dialog, isDialogOpen, openDialog } from "@/extensions/hostUi";
+import { useExtensionState } from "@/store/extensionState";
 import "./playerCharacterPanel.css";
 
 function characterPosition(character: ReturnType<typeof getCharacters>[number]): string {

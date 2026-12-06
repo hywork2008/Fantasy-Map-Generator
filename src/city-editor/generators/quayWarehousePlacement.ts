@@ -1,6 +1,10 @@
-import { historicalPeriodIndex } from "../../types/historicalPeriod";
-import type { PortWarehouseLayout, SitePortWarehouse, SiteStorageYard } from "../types/contracts/burgSiteEconomy";
-import type { HistoricalPeriod, Id, Point } from "../types/document";
+import type {
+  PortWarehouseLayout,
+  SitePortWarehouse,
+  SiteStorageYard
+} from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { HistoricalPeriod, Id, Point } from "@/city-editor/types/document";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { polygonArea } from "./geom";
 import type { GuildWorksSite } from "./guildFacilityPlacement";
 import { facePoints } from "./mesh";

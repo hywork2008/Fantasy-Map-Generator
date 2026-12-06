@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { LandmarkModel } from "../buildings/landmarks/architectureKit";
-import type { MedievalModel } from "../buildings/medieval/modelKit";
-import type { BuildingRecord } from "../buildings/record";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
+import type { MedievalModel } from "@/buildings/medieval/modelKit";
+import type { BuildingRecord } from "@/buildings/record";
 import { catalogueWikipedia, landmarkWikipedia, medievalWikipediaArticle, wikipediaLink } from "./wikipedia";
 
 const medieval = import.meta.glob<{ models: MedievalModel[] }>("../buildings/medieval/*Models.ts", { eager: true });

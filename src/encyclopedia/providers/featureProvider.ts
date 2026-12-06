@@ -1,8 +1,8 @@
-import dataSourcesEn from "../content/features/data-sources.en.md?raw";
-import dataSourcesJa from "../content/features/data-sources.ja.md?raw";
-import encyclopediaEn from "../content/features/encyclopedia.en.md?raw";
-import encyclopediaJa from "../content/features/encyclopedia.ja.md?raw";
-import type { EncyclopediaEntry } from "../encyclopediaTypes";
+import dataSourcesEn from "@/encyclopedia/content/features/data-sources.en.md?raw";
+import dataSourcesJa from "@/encyclopedia/content/features/data-sources.ja.md?raw";
+import encyclopediaEn from "@/encyclopedia/content/features/encyclopedia.en.md?raw";
+import encyclopediaJa from "@/encyclopedia/content/features/encyclopedia.ja.md?raw";
+import type { EncyclopediaEntry } from "@/encyclopedia/encyclopediaTypes";
 import { createStaticProvider } from "./staticProvider";
 
 /** Feature help pages. Cost of Living reuses the About tab's i18n strings so the two never drift apart. */

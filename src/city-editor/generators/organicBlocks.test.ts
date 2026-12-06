@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DistrictParameters, Face, Point } from "../types/document";
+import type { DistrictParameters, Face, Point } from "@/city-editor/types/document";
 import { nearestOnPolyline } from "./geom";
 import { COARSE_STREET_CELL_METERS, COARSE_STREET_WIDTH_METERS, planOrganicStreetCells } from "./organicBlocks";
 import type { BlockBoundary } from "./streetBlockGeometry";

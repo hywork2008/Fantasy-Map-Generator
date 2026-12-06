@@ -22,7 +22,7 @@ const lots = buildBlockFabric(city).buildings.filter(l => l.massing);
 if (!lots.length) throw new Error("No massing lots");
 const fabricMs = performance.now() - fabricStart;
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5198, strictPort: true }
 });

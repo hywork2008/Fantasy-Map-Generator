@@ -8,9 +8,15 @@
  * keep the finishing work and no longer make Glass themselves; port towns keep their own glasshouses.
  */
 
-import { getForestCapacity, getForestStockRatio } from "../../../generators/forestStock";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarketCellColumn, getMarkets, getSimulationYear, getWorldContext } from "../economyContext";
+import {
+  getGoods,
+  getMarketCellColumn,
+  getMarkets,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getForestCapacity, getForestStockRatio } from "@/generators/forestStock";
 import { postMarketCash } from "./accounts";
 import { calculatePhysicalAreaHectares } from "./agriculturalLandUse";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";

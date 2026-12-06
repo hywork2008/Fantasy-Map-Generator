@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { vectorRenderData } from "../../renderers/vector/renderData";
-import { createVectorScene } from "../../renderers/vector/scene3d";
-import { parseVectorDocument, serializeVectorDocument } from "../../services/io/vector/documentCodec";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { createVectorScene } from "@/city-editor/renderers/vector/scene3d";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { createVectorDocument } from "./document";
 import { rebuildRoadGraph } from "./editing/network";
 import { curveSource } from "./editing/paths";

@@ -29,7 +29,7 @@
  * only when the economy ExtensionAPI is not initialized (unit tests without a full host).
  */
 
-import { getOrCreateLiveAnimalCatchTable } from "../economyContext";
+import { getOrCreateLiveAnimalCatchTable } from "@/extensions/economy/economyContext";
 
 /** Fallback when `simulationContext` is unavailable (minimal unit tests). */
 let _fallback: Record<string, number> = {};

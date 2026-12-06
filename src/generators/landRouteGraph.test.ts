@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_INFANTRY_GRADE_SENSITIVITY, landEdgeEffortCost } from "../services/routeGrade";
-import type { PackedGraph } from "../types/PackedGraph";
+import { DEFAULT_INFANTRY_GRADE_SENSITIVITY, landEdgeEffortCost } from "@/services/routeGrade";
+import type { PackedGraph } from "@/types/PackedGraph";
 import {
   buildLandRouteGraph,
   findLandRouteDistance,

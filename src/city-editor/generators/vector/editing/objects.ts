@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import { placeableObject } from "../../../../buildings/placeableObjects";
-import { placementFootprint } from "../../../../buildings/placementModels";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
-import { regionsOverlap } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { vectorOccupiedSites } from "../occupancy";
-import { assertVectorDocument } from "../validation/document";
+import { placeableObject } from "@/buildings/placeableObjects";
+import { placementFootprint } from "@/buildings/placementModels";
+import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { refreshUrbanLedger } from "./fabricHouses";
 
 /** Ids of objects placed by hand with the object tool. */

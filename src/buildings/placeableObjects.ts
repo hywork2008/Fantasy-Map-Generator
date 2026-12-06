@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Author } from "./authors";
 import { createPostMill, POST_MILL } from "./mills/postMill";
 import { createTowerMill, TOWER_MILL } from "./mills/towerMill";

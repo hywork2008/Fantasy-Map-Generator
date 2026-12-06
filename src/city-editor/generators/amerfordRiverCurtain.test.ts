@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import share from "../data/fixtures/amerford-20261027.json";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
+import share from "@/city-editor/data/fixtures/amerford-20261027.json";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
 import { buildBlockFabric } from "./blockInfill";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { polygonArea, polygonCentroid } from "./geom";

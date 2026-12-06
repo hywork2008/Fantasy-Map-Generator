@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Burg, IndependentBurgStance, State } from "../types/models";
+import type { Burg, IndependentBurgStance, State } from "@/types/models";
 import {
   applyBurgIncorporation,
   evaluateDiplomaticIncorporation,

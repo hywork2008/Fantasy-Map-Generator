@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getWorldLandProposalReport } from "../services/worldLandProposalReport";
+import { getWorldLandProposalReport } from "@/services/worldLandProposalReport";
 import {
   evaluateCalibratedWorldCellLandConnections,
   evaluateCalibratedWorldLandConnections

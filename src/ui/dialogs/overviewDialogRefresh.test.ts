@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { useBurgsOverviewState } from "../../store/burgsOverviewState";
-import { dialogStore } from "../../store/dialogState";
-import { useMarkersOverviewState } from "../../store/markersOverviewState";
-import { useMilitaryOverviewState } from "../../store/militaryOverviewState";
-import { usePopulationOverviewState } from "../../store/populationOverviewState";
-import { useRegimentsOverviewState } from "../../store/regimentsOverviewState";
-import { useRiversOverviewState } from "../../store/riversOverviewState";
-import { useRoutesOverviewState } from "../../store/routesOverviewState";
-import { useTechnologyOverviewState } from "../../store/technologyOverviewState";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { dialogStore } from "@/store/dialogState";
+import { useMarkersOverviewState } from "@/store/markersOverviewState";
+import { useMilitaryOverviewState } from "@/store/militaryOverviewState";
+import { usePopulationOverviewState } from "@/store/populationOverviewState";
+import { useRegimentsOverviewState } from "@/store/regimentsOverviewState";
+import { useRiversOverviewState } from "@/store/riversOverviewState";
+import { useRoutesOverviewState } from "@/store/routesOverviewState";
+import { useTechnologyOverviewState } from "@/store/technologyOverviewState";
 import { registerOverviewDialogRefreshers } from "./overviewDialogRefresh";
 
 registerOverviewDialogRefreshers();

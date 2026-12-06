@@ -1,11 +1,11 @@
-import { WINDMILL_HUB_HEIGHT_METERS, WINDMILL_SAIL_RADIUS_METERS } from "../../../../buildings/mills/millDimensions";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { windmillFacingRadians } from "../../aerialLandmarks";
-import { nearestOnPolyline } from "../../geom";
-import { makeRng } from "../../prng";
-import { samplePath } from "../geometry/sampling";
-import { reliefHeightFunction } from "../relief";
+import { WINDMILL_HUB_HEIGHT_METERS, WINDMILL_SAIL_RADIUS_METERS } from "@/buildings/mills/millDimensions";
+import { windmillFacingRadians } from "@/city-editor/generators/aerialLandmarks";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { reliefHeightFunction } from "@/city-editor/generators/vector/relief";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorHousingHeights } from "./housingHeights";
 
 /**

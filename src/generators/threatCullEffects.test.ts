@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createEmptyWildernessEcologyState, type SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { createDefaultBiomesData } from "../data/biomeCatalog";
-import { useOptionsState } from "../store/optionsState";
+import { createEmptyWildernessEcologyState, type SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
+import { setTestSettings } from "@/test-support/settings";
 import {
   armyYearPowerChunk,
   decayPestSuppression,
@@ -107,7 +107,7 @@ describe("threatCullEffects cost helpers", () => {
 
 describe("resolvePlayerCullEffect", () => {
   beforeEach(() => {
-    useOptionsState.setState({ culturesSet: "highFantasy", threatCalculation: "max" });
+    setTestSettings({ culturesSet: "highFantasy", threatCalculation: "max" });
   });
 
   it("reduces monster power and returns simulation.cells + map.annotations topics", () => {
@@ -255,7 +255,7 @@ describe("decayPestSuppression", () => {
 
 describe("getCullTargetsNearBurg", () => {
   beforeEach(() => {
-    useOptionsState.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
   });
 
   it("lists nearby monsters for a border burg", () => {

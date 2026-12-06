@@ -1,8 +1,8 @@
 import { geoEquirectangular, geoGraticule, geoPath } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { OverlayLayers, RootLayers, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { rn, round } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { OverlayLayers, RootLayers, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { rn, round } from "@/utils";
 import type { IRenderer } from "./core/IRenderer";
 
 export const CoordinatesRenderer: IRenderer = {

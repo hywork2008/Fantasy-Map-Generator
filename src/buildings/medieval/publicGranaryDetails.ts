@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { HouseDetailKit, type HouseOpening } from "./houseDetailKit";
 
 function sack(k: HouseDetailKit, x: number, y: number, z: number) {

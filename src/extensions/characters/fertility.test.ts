@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultRaces, DEFAULT_RACE_FERTILITY, getRaceFertility } from "../../data/races";
+import { createDefaultRaces, DEFAULT_RACE_FERTILITY, getRaceFertility } from "@/data/races";
 import {
   EPISODIC_PAIRING_AVAILABILITY,
   expectedChildrenEpisodic,

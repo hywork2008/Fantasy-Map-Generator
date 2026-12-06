@@ -4,7 +4,7 @@
  * Keep these rules independent of a particular generator: capitals, rulers, and
  * undead NPCs all consult the same policy rather than carrying their own limits.
  */
-import type { Race } from "../../types/models";
+import type { Race } from "@/types/models";
 import type { Character, CharacterRoleClass } from "./characterTypes";
 
 /** Minimal race identity used by policy lookups (id-indexed or sparse tables). */

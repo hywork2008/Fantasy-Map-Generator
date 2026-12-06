@@ -3,8 +3,8 @@
  * biome predators). Shared by Threats.generate and wilderness ecology.
  */
 
-import type { Monster } from "../types/models";
-import type { BiomesData } from "../types/WorldState";
+import type { Monster } from "@/types/models";
+import type { BiomesData } from "@/types/WorldState";
 import { applyBiomePredatorDanger } from "./biomePredators";
 import { type MonsterMedium, monsterContribution, natureForMonster } from "./monsterNature";
 

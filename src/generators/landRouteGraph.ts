@@ -1,8 +1,8 @@
 import FlatQueue from "flatqueue";
-import type { MapCoordinates } from "../context/worldContext";
-import type { PackedGraph } from "../types/PackedGraph";
-import { getLatitude } from "../utils/commonUtils";
-import { getSeason } from "../utils/seasonUtils";
+import type { MapCoordinates } from "@/context/worldContext";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { getLatitude } from "@/utils/commonUtils";
+import { getSeason } from "@/utils/seasonUtils";
 
 /**
  * Navigable graph over every charted "roads"/"trails" route, keyed by cell id. Same design as

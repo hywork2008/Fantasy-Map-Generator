@@ -5,7 +5,7 @@ import {
   getMerchantVesselOwnerships,
   getWorldContext,
   setMerchantVesselOwnerships
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import type { MerchantVesselOwnership } from "./vesselOwnershipTypes";
 
 export function recordMerchantHullOwnership(shipHullId: number, burgId: number): void {

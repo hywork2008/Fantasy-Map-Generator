@@ -1,6 +1,4 @@
-import { getMaxShipClassTierForState } from "../../../generators/technologyProgress";
-import { simEvents } from "../../../simulation/events";
-import { isPeaceMode } from "../../hostCore";
+import { isPeaceMode } from "@/extensions/hostCore";
 import {
   type Burg,
   SHIPBUILDING_MATERIAL_IDS,
@@ -12,8 +10,10 @@ import {
   type ShipbuildingStrategicProcurementDemand,
   type ShipGoodStock,
   type State
-} from "../../hostTypes";
-import { getHistoricalPeriodIfReady, getShipbuildingRuntimeState } from "../shipbuildingContext";
+} from "@/extensions/hostTypes";
+import { getHistoricalPeriodIfReady, getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
+import { getMaxShipClassTierForState } from "@/generators/technologyProgress";
+import { simEvents } from "@/simulation/events";
 import type { PortCapacity } from "./portCapacity";
 import {
   getAnnualShipbuildingMaterialDemand,

@@ -22,7 +22,8 @@ export {
   animatePrecipitationTurnOff,
   animatePrecipitationTurnOn,
   drawPrecipitationWindDirections,
-  PrecipitationRenderer
+  PrecipitationRenderer,
+  redrawPrecipitationWindDirections
 } from "./draw-precipitation";
 export { ProvincesRenderer } from "./draw-provinces";
 export { ReliefIconsRenderer } from "./draw-relief-icons";
@@ -38,6 +39,7 @@ export { TextureRenderer } from "./draw-texture";
 export { ZonesRenderer } from "./draw-zones";
 export { drawFrontierFort, FrontierFortsRenderer } from "./drawFrontierForts";
 export { EnclosureRenderer } from "./enclosureRenderer";
+export { eraseMapLayers } from "./layers";
 export { UndergroundRenderer } from "./underground-renderer";
 
 export function initRenderers(): void {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { accessSummary } from "../connectivity";
-import { validateDocument } from "../document";
-import { bounds, spacePolygon } from "../geometry";
-import { DEFAULT_SETTINGS, type DungeonDocument, type GenerationSettings } from "../types";
+import { accessSummary } from "@/dungeon-editor/core/connectivity";
+import { validateDocument } from "@/dungeon-editor/core/document";
+import { bounds, spacePolygon } from "@/dungeon-editor/core/geometry";
+import { DEFAULT_SETTINGS, type DungeonDocument, type GenerationSettings } from "@/dungeon-editor/core/types";
 import { generateDungeon } from "./pipeline";
 
 function generate(settings: Partial<GenerationSettings> = {}): DungeonDocument {

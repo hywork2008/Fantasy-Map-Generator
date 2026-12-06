@@ -1,4 +1,4 @@
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { createHighPublicGranary } from "./publicGranaryDetails";
 import { registerHighVariants } from "./qualityVariants";

@@ -1,5 +1,5 @@
-import type { StructureMassing } from "../../types/contracts/structureMassing";
-import type { Point } from "../../types/primitives";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/primitives";
 
 /**
  * Town walls on natural relief (docs/plan/ce-meshless-natural-relief.md §5.4): the curtain's footing follows the

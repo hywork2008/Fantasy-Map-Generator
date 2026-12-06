@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { useOptionsState } from "../../../store/optionsState";
-import type { PackedGraph } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
+import type { PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import { Mobilization } from "./mobilization";
 
 function makeState(
@@ -38,7 +38,7 @@ describe("Mobilization.conscript", () => {
   beforeEach(() => {
     simulationContext.intelligence = {};
     // Legacy path under test — core tickManpower owns drafting when simManpower is on.
-    useOptionsState.getState().setOption("simManpower", false);
+    setTestSettings({ simManpower: false });
   });
 
   it("raises regiment capacity toward the 1% population baseline when under-conscripted", () => {

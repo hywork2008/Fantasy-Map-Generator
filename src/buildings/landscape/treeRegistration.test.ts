@@ -48,12 +48,12 @@ it("propagates a newly tiered species' factories and policy through BV, woodland
       expect(model.pickables[0].geometry.getAttribute("position").count).toBe(24);
       model.dispose();
     }
-    const { createTownForest } = await import("../../city3d/three/forestMeshes");
-    const { createTownOpenSpaces } = await import("../../city3d/three/openSpaceMeshes");
-    const landscape = await import("../../city-editor/renderers/landscapeTreeSpecies");
+    const { createTownForest } = await import("@/city3d/three/forestMeshes");
+    const { createTownOpenSpaces } = await import("@/city3d/three/openSpaceMeshes");
+    const landscape = await import("@/city-editor/renderers/landscapeTreeSpecies");
     vi.spyOn(landscape, "landscapeTreeSpecies").mockReturnValue("rowan");
-    const { createDocument } = await import("../../city-editor/generators/document");
-    const { forestRegions } = await import("../../city-editor/generators/forestGeometry");
+    const { createDocument } = await import("@/city-editor/generators/document");
+    const { forestRegions } = await import("@/city-editor/generators/forestGeometry");
     const document = createDocument("registered-forest", 200);
     document.biome = { id: 1, key: "newWoodland", name: "New woodland", color: "green" };
     const regions = forestRegions([

@@ -1,7 +1,7 @@
-import { buildBlockFabric } from "../city-editor/generators/blockInfill";
-import { createGridDocument } from "../city-editor/generators/document";
-import { generateCityOnDocument } from "../city-editor/generators/generation/generateCity";
-import { defaultGenerationSettings } from "../city-editor/generators/generation/settings";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 
 const seed = "reference-town";
 const base = createGridDocument({ size: "small", grid: "evolution", seed });

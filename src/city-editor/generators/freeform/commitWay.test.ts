@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { frontAxisOf, rotationFromFacing } from "../../../buildings/placementContract";
-import { placementFootprint } from "../../../buildings/placementModels";
-import type { CityDocument } from "../../types/document";
-import type { TerrainPlatform, TerrainRiverCorridor } from "../../types/terrain";
-import { createGridDocument } from "../document";
-import { cityTerrain } from "../terrainElevation";
-import { validateTerrainLayer } from "../terrainValidation";
+import { frontAxisOf, rotationFromFacing } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { validateTerrainLayer } from "@/city-editor/generators/terrainValidation";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { TerrainPlatform, TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import { commitPlacement, previewPlacement } from "./commitPlacement";
 import { commitWay, removeWay } from "./commitWay";
 import { buildingFrontPoint, connectEntrance } from "./entrance";

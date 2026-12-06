@@ -2,15 +2,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getCharacters, replaceCharacters } from "../extensions/characters/charactersContext";
-import type { Character } from "../extensions/characters/characterTypes";
-import { getSlaughterLedger } from "../extensions/economy/context/slaughter";
-import { getGoods, getMarkets } from "../extensions/economy/context/trade";
-import { recordGoodFlow } from "../extensions/economy/generators/goodsBalanceLedger";
-import { livestockFeedPeriod } from "../extensions/economy/generators/livestockFeedState";
-import { getLivestockLotLedger } from "../extensions/economy/generators/livestockLots";
-import { commitOwnedSlaughter } from "../extensions/economy/generators/ownedSlaughter";
-import type { CarcassProfile } from "../extensions/economy/generators/slaughterTransactions";
+import { getCharacters, replaceCharacters } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getSlaughterLedger } from "@/extensions/economy/context/slaughter";
+import { getGoods, getMarkets } from "@/extensions/economy/context/trade";
+import { recordGoodFlow } from "@/extensions/economy/generators/goodsBalanceLedger";
+import { livestockFeedPeriod } from "@/extensions/economy/generators/livestockFeedState";
+import { getLivestockLotLedger } from "@/extensions/economy/generators/livestockLots";
+import { commitOwnedSlaughter } from "@/extensions/economy/generators/ownedSlaughter";
+import type { CarcassProfile } from "@/extensions/economy/generators/slaughterTransactions";
 import { createNodeSimulationHost, loadWorld } from "./adapters/node";
 
 it("persists carcass stock, input debits and receipt replay across a real archive reload", async () => {

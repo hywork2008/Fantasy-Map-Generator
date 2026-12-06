@@ -134,21 +134,25 @@ prepareGenerationStage()
   ├─ pack を空にする（Heightmap 生成より前）
   ├─ landUse を消し beginInitialLandUse()、frontier / wilderness、
   │    拡張・simulation の burg / state / military を reset
-  └─ [renderMap] undraw()
+  ├─ [renderMap] undraw()
+  ├─ resetRulers()
+  └─ 前の生成の知らせ（report）を捨てる
 
-getGenerationStages()（同じ SettlementGeometrySession を 2 回の shift で共有）
+createGenerationRunContext()（同じ SettlementGeometrySession を 2 回の shift で共有）
+runGenerationStage() を段ごとに呼ぶ（段の中身は src/generators/generationSteps.ts の GENERATION_STEPS）
   1. Landscape outline
      await HeightmapGenerator.generate() → grid.cells.h
      → [River-Port Lab が有効] applyLabTerrain()
      → Features.markupGrid() → addLakesInDeepDepressions() → openNearSeaLakes()
-     → reGraph() → Features.markupPack() → resetRulers()
+     → reGraph() → Features.markupPack()
 
   2. Climate and waterways
-     [renderMap] OceanLayers() → defineMapSize() → calculateMapCoordinates()
+     defineMapSize() → calculateMapCoordinates()
      → calculateTemperatures() → generatePrecipitation()
      → OceanCurrents.generate() → Features.applyOceanCurrentEnclosure()
      → Rivers.generate() → LavaFlows.generate() → Biomes.define()
      → Features.defineGroups() → Ice.generate()
+     （段の後に main.ts が [renderMap] redrawPrecipitationWindDirections() で風向きを描く）
 
   3. Cultures and settlements
      入植オプションを live の Options から取り直す
@@ -183,7 +187,11 @@ getGenerationStages()（同じ SettlementGeometrySession を 2 回の shift で�
      → simulation burg/state/military と extension state slices を bind
      → applyHistoricalWarScars() → Threats.appendCasualtyNotes()
      → Names.getMapName(false) → mapId が未設定なら Date.now() を設定
+
+[生成成功] showGenerationReports()（生成中に集めた知らせを1つの窓で見せる）
 ```
+
+生成器は描画しない（2026-12-05、[upstream-architecture-adoption.md](plan/upstream-architecture-adoption.md) §4 U2）。海面の層（`OceanLayers()`）は段の確認のプレビューと、`world.generate` のコミットを受けた `renderCoordinator` が描く。
 
 各工程・generator・描画の所要時間は [FMG 生成計測 CLI](tools/fmg-performance.md)（`npm run fmg:perf`）で計測する。
 
@@ -293,7 +301,7 @@ worker 内、または reference が無い直接実行では、候補港と港�
 実測（2026-08-13）では、疎らな入植パターン・小規模マップでは `generateEconomy` 合計は 400〜550ms 程度だが、Standard 入植パターン・現実的な burg 数（375 burgs 規模）では **6 秒超**に達し、うち `Markets.runGlobalTrade()` + `Caravans.spawnFromDeals()`（Trade レイヤー/アニメーションが描画するデータ）だけで全体の 3 割前後、`planRetailReplenishment()`（小売補充計画、交易固有ではない）が単独で最大の割合を占めることが確認された。これを受けて、`produceIncrementally()` の burg バッチ yield を他の重いループにも広げた。2026-11-16 時点でもこの yield と交易スキップは残っている。既定の新規地図では、それらを呼ぶ経済手順そのものが §3.3 の worker 内で動く。
 
 - **yield 化**: `Markets.runGlobalTradeIncrementally()`（good 単位でバッチ yield）、`Caravans.spawnFromDealsIncrementally()`（route bundle 単位）、`planRetailReplenishmentIncrementally()`（market 単位）を追加。共通の `runBatchedYielding()`（`src/extensions/economy/generators/incrementalBatching.ts`）を使い、`requestAnimationFrame` へ定期的に制御を返す。同期版（`runGlobalTrade()` / `spawnFromDeals()` / `planRetailReplenishment()` / `Production.produce()`）は Advance Time・「regenerate」コマンド・エディタ操作向けにそのまま残る — 呼び出し契約は変更していない。`Production.produceIncrementally()` は内部で `finishProductionCycleIncrementally()`（新設の private メソッド）を呼び、この 3 つの Incrementally 版を使う。
-- **Trade route 生成スキップ**: Options > Generation タブに「Skip trade route generation」チェックボックス（`useUiPreferencesState.economySkipTradeOnGenerate`、`fmg-ui-preferences` に永続化）を追加。ON の場合、初回の Preparing economy task が `Markets.runGlobalTradeIncrementally()` / `Caravans.spawnFromDealsIncrementally()` を丸ごとスキップする（`Production.produceIncrementally({ skipGlobalTrade: true })`）。Burg↔Market のローカルな売買（`produceForBurg()` 内の `Markets.buy()`/`sell()`）や Deal は影響を受けず、スキップされるのは Market↔Market の広域交易マッチングと、それに伴う Caravan 生成（Trade レイヤー/アニメーションのデータ源）だけである。後から `Tools > Economy > Regenerate > Production`（`economy-regenerate-production`、内部的には同期版 `Production.produce()` を呼ぶ）で通常どおり再生成できる。
+- **Trade route 生成スキップ**: Options > Generation タブに「Skip trade route generation」チェックボックス（`useUiPreferencesState.economySkipTradeOnGenerate`、`fmg-app` の `stores.uiPreferences` に永続化。K6 の前は `fmg-ui-preferences`）を追加。ON の場合、初回の Preparing economy task が `Markets.runGlobalTradeIncrementally()` / `Caravans.spawnFromDealsIncrementally()` を丸ごとスキップする（`Production.produceIncrementally({ skipGlobalTrade: true })`）。Burg↔Market のローカルな売買（`produceForBurg()` 内の `Markets.buy()`/`sell()`）や Deal は影響を受けず、スキップされるのは Market↔Market の広域交易マッチングと、それに伴う Caravan 生成（Trade レイヤー/アニメーションのデータ源）だけである。後から `Tools > Economy > Regenerate > Production`（`economy-regenerate-production`、内部的には同期版 `Production.produce()` を呼ぶ）で通常どおり再生成できる。
 
 yield は `Production.produceIncrementally()` の中に残る。既定の新規地図ではこの関数は §3.3 の worker の中で動く。メインスレッドが同じ手順を直接実行するときだけ、`requestAnimationFrame` へ制御を返すことで UI を空ける。同期版（`runGlobalTrade()` / `spawnFromDeals()` / `planRetailReplenishment()` / `Production.produce()`）は Advance Time・「regenerate」コマンド・エディタ操作向けに残る。
 
@@ -326,7 +334,7 @@ worker は入力のコピー上で既存の generator を実行する。経済�
 
 ### 3.4 道路・河川準備の回数と内容（2026-10-08 改修後）
 
-以下は工程確認で戻る・再試行する操作のない **pipeline 1 周**の呼び出し回数である。2026-11-16 に `getGenerationStages()` と `Routes.generate()` を再確認し、回数は変わっていない。途中から戻る場合は pipeline を先頭から再実行するため、既に通った工程の回数は増える。描画、拡張、プレビューによる追加の問い合わせは含まない。Map Ready の港再配置は、この表の生成中の回数には入らない。
+以下は工程確認で戻る・再試行する操作のない **pipeline 1 周**の呼び出し回数である。2026-11-16 に段の一覧（当時の `getGenerationStages()`、今の `GENERATION_STEPS`）と `Routes.generate()` を再確認し、回数は変わっていない。途中から戻る場合は pipeline を先頭から再実行するため、既に通った工程の回数は増える。描画、拡張、プレビューによる追加の問い合わせは含まない。Map Ready の港再配置は、この表の生成中の回数には入らない。
 
 | 処理 | standard | standard 以外 | 内容 |
 | :-- | --: | --: | :-- |
@@ -700,7 +708,8 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 | ファイル | 役割 |
 | :-- | :-- |
 | [src/app.ts](../src/app.ts) | `initApp()`、公開 API、Extension API、拡張初期化の起点 |
-| [src/main.ts](../src/main.ts) | 初回ロード判定、生成 pipeline、zoom・ホストイベント |
+| [src/main.ts](../src/main.ts) | 初回ロード判定、生成 pipeline の準備と段の確認、zoom・ホストイベント |
+| [src/generators/generationSteps.ts](../src/generators/generationSteps.ts) | 生成の段の一覧（`GENERATION_STEPS`）と段の実行器 |
 | [src/initViewLayers.ts](../src/initViewLayers.ts) | ホスト SVG レイヤーの作成・再取得・保存互換補完 |
 | [src/runtime/worldRuntime.ts](../src/runtime/worldRuntime.ts) | staged generation、検証、fullReplace commit |
 | [src/runtime/renderCoordinator.ts](../src/runtime/renderCoordinator.ts) | commit を描画・presentation 投影へ接続 |

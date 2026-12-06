@@ -1,7 +1,7 @@
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { getCharacters, replaceCharacters } from "../charactersContext";
-import { applyZeroCashCorrection, cancelPersonFinance } from "../financialLifecycle";
-import { resolveRaceAgeProfile } from "../raceAge";
+import { getCharacters, replaceCharacters } from "@/extensions/characters/charactersContext";
+import { applyZeroCashCorrection, cancelPersonFinance } from "@/extensions/characters/financialLifecycle";
+import { resolveRaceAgeProfile } from "@/extensions/characters/raceAge";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { buildWorldRoster } from "./build";
 import { addPatronage, establishChurch } from "./institutions";
 import {

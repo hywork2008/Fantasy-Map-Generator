@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type PlanBox, planBox, planBoxCorners } from "../../../buildings/placementContract";
+import { type PlanBox, planBox, planBoxCorners } from "@/buildings/placementContract";
 import { createPlotIndex, plotRecord } from "./plotIndex";
 import { orientedBoxesOverlap } from "./sat";
 import { type PlacementCandidate, validatePlacement } from "./validatePlacement";

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { authorSlug } from "../buildings/authors";
-import { MODEL_VARIANTS } from "../buildings/variants";
+import { authorSlug } from "@/buildings/authors";
+import { MODEL_VARIANTS } from "@/buildings/variants";
 import { adoptedVariant, CE_ADOPTION, markVariant, sceneVariants } from "./adoption";
 
 it("registers unique variant ids that spell out their family, level and author", () => {

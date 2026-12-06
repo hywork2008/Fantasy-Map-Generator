@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { GENERATION_STAGES } from "../controllers/generationStages";
-import { parseDocument } from "../services/io/documentCodec";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument, FeatureGroup } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import { GENERATION_STAGES } from "@/city-editor/controllers/generationStages";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, FeatureGroup } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { buildBlockFabric } from "./blockInfill";
 import {
   COASTAL_ARABLE_SETBACK_METERS,

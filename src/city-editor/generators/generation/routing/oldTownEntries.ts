@@ -1,6 +1,6 @@
-import type { CityDocument, Id } from "../../../types/document";
-import { townCircuits, townGates } from "../../fortifications";
-import { incidentEdges } from "../../mesh";
+import { townCircuits, townGates } from "@/city-editor/generators/fortifications";
+import { incidentEdges } from "@/city-editor/generators/mesh";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 
 /**
  * Double walls: streets may enter the old town only through its gates. A wall

@@ -1,15 +1,18 @@
-import { getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { State } from "../../hostTypes";
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getRulerId } from "../../nobility/nobilityContext";
-import { getWorldContext } from "../economyContext";
-import { peekCreditPoolBalance } from "../generators/creditPool";
-import { sumForeignDebtPrincipal } from "../generators/foreignDebt";
-import { getPrimaryMoneylenderLabel } from "../generators/moneylenders";
-import { getPublicWorksSettlements } from "../generators/publicWorks";
-import { getTreasuryAllocationSnapshots, sumDepartmentBalances } from "../generators/treasuryAllocation";
-import { setTreasuryOverviewState, type TreasuryOverviewRow } from "../store/treasuryOverviewState";
+import { getCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { peekCreditPoolBalance } from "@/extensions/economy/generators/creditPool";
+import { sumForeignDebtPrincipal } from "@/extensions/economy/generators/foreignDebt";
+import { getPrimaryMoneylenderLabel } from "@/extensions/economy/generators/moneylenders";
+import { getPublicWorksSettlements } from "@/extensions/economy/generators/publicWorks";
+import {
+  getTreasuryAllocationSnapshots,
+  sumDepartmentBalances
+} from "@/extensions/economy/generators/treasuryAllocation";
+import { setTreasuryOverviewState, type TreasuryOverviewRow } from "@/extensions/economy/store/treasuryOverviewState";
+import type { State } from "@/extensions/hostTypes";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
 
 /**
  * Debug/transparency view over every State's last treasury department allocation

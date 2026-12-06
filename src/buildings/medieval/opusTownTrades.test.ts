@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
+import { adoptedVariant } from "@/city3d/adoption";
 import { createOpusButchery } from "./opusButchery";
 import { createOpusTownTrade } from "./opusTownTrades";
 import { OPUS_BUTCHERY, OPUS_TOWN_TRADES, type OpusTownTrade } from "./opusTradeProfiles";

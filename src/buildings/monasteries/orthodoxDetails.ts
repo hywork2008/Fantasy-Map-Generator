@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { Point } from "../../city-editor/types/document";
-import { planVertex } from "../../city3d/core/planFrame";
-import { HouseDetailKit } from "../medieval/houseDetailKit";
-import { ModelKit } from "../medieval/modelKit";
+import { HouseDetailKit } from "@/buildings/medieval/houseDetailKit";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import type { Point } from "@/city-editor/types/document";
+import { planVertex } from "@/city3d/core/planFrame";
 import { addMonasteryMasonryWall, createHighFriaryBuilding } from "./friaryDetails";
 import type { MonasteryContext } from "./monasteryComponents";
 

@@ -1,5 +1,5 @@
-import { isModelShipType } from "../data/ships";
-import type { ShipType } from "../types/ships";
+import { isModelShipType } from "@/city-editor/data/ships";
+import type { ShipType } from "@/city-editor/types/ships";
 
 // Imported ship aliases are data tokens, independent of the display language.
 export function normalizeShipType(key: string | undefined): ShipType {

@@ -1,7 +1,7 @@
-import { harborCraneFoundationFootprint } from "../../buildings/medieval/harborCraneDimensions";
-import type { HarborCargoPile, HarborCrane } from "../types/contracts/harborFabric";
-import type { OpenSpace } from "../types/contracts/parcelTypes";
-import type { CityDocument, HarborPreset, Id, Point } from "../types/document";
+import { harborCraneFoundationFootprint } from "@/buildings/medieval/harborCraneDimensions";
+import type { HarborCargoPile, HarborCrane } from "@/city-editor/types/contracts/harborFabric";
+import type { OpenSpace } from "@/city-editor/types/contracts/parcelTypes";
+import type { CityDocument, HarborPreset, Id, Point } from "@/city-editor/types/document";
 import { cellRelief } from "./cellRelief";
 import { ferryLandingReserves } from "./ferryLanding";
 import {
@@ -22,7 +22,7 @@ import type { ParcelFrontage } from "./parcelTypes";
 import { riverPortShore, seaPortShore } from "./riverPortShore";
 import { flatSeaDropMeters, waterPolygons } from "./waterGeometry";
 
-export type { HarborCargoPile, HarborCrane } from "../types/contracts/harborFabric";
+export type { HarborCargoPile, HarborCrane } from "@/city-editor/types/contracts/harborFabric";
 
 /**
  * Cargo the port's warehouses cannot hold lies stacked on the loading yards (§4.4, §6.2 of

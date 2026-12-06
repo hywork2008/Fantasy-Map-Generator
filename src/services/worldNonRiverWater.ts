@@ -1,6 +1,6 @@
 import { clipPolygon } from "lineclip";
-import type { WorldContext } from "../context/worldContext";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import type { RiverPoint } from "./riverGeometry";
 import { type PhysicalWaterPolygon, validWaterPolygon } from "./riverPhysicalGeometry";

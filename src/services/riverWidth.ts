@@ -3,11 +3,11 @@
  * it: the shared river width of a burg's site (`burgSiteDescriptor`) and the economy's watermills
  * (docs/plan/watermill-stream-capacity.md) read the same width.
  */
-import { worldContext } from "../context/worldContext";
-import { Rivers } from "../generators/river-generator";
-import { optionsStore } from "../state/optionsStore";
-import type { River } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { worldContext } from "@/context/worldContext";
+import { Rivers } from "@/generators/river-generator";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { River } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { cutRiverAtCoast } from "./riverCoastCut";
 
 export interface RiverWidthPoint {
@@ -20,7 +20,7 @@ export interface RiverWidthPoint {
 
 /** Metres per map unit at the map's distance unit. */
 export function riverMetersPerMapUnit(): number {
-  return mapUnitMeters(worldContext.distanceScale, optionsStore.getState().distanceUnit);
+  return mapUnitMeters(worldContext.distanceScale, mapSetting("distanceUnit"));
 }
 
 /** The river's meandered course, cut at the drawn coast, with its water's width at each point; null without a course. */

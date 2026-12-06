@@ -10,7 +10,7 @@ import {
   type RacePersonNameSphereConfig,
   resolveRacePersonNameMapping,
   sphereLabel
-} from "../../data/racePersonNameConfig";
+} from "@/data/racePersonNameConfig";
 import {
   getAllowedCharacterRaceKeys,
   getSelectedAbilityPresetId,
@@ -18,11 +18,12 @@ import {
   listAbilityPresets,
   setAllowedCharacterRaceKeys,
   setSelectedAbilityPresetId
-} from "../../extensions/characters/charactersContext";
-import { useCharactersUiState } from "../../extensions/characters/ui/charactersUiState";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import type { RaceKey } from "../../types/models";
+} from "@/extensions/characters/charactersContext";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { useDialogState } from "@/store/dialogState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import type { RaceKey } from "@/types/models";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -42,8 +43,8 @@ function parseSphereSelectValue(raw: string): number | null {
 export const RacePersonNamesDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("racePersonNames"));
-  const stored = useOptionsState(s => s.racePersonNameSpheres);
-  const setOption = useOptionsState(s => s.setOption);
+  const stored = useGenerationRequest(s => s.racePersonNameSpheres);
+  const setOption = useGenerationRequest(s => s.setRequest);
 
   const [draft, setDraft] = useState<Record<string, RacePersonNameSphereConfig>>(() =>
     resolveRacePersonNameMapping(stored)
@@ -57,12 +58,12 @@ export const RacePersonNamesDialog: React.FC = () => {
 
   useEffect(() => {
     if (!isOpen) return;
-    setDraft(resolveRacePersonNameMapping(useOptionsState.getState().racePersonNameSpheres));
+    setDraft(resolveRacePersonNameMapping(generationRequestStore.getState().racePersonNameSpheres));
     if (hasCharactersContext()) {
       setAbilityPresetId(getSelectedAbilityPresetId());
       setAllowedRaceKeys(new Set(getAllowedCharacterRaceKeys()));
     } else {
-      setAllowedRaceKeys(new Set(useOptionsState.getState().allowedRaceKeys));
+      setAllowedRaceKeys(new Set(generationRequestStore.getState().allowedRaceKeys));
     }
   }, [isOpen]);
 

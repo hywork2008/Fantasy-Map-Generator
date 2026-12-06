@@ -1,15 +1,15 @@
 import type React from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, TableDialogLayout, useDialogState, VirtualTableBody } from "../../../hostUi";
 import {
   clearBalanceHistory,
   downloadBalanceHistoryCsv,
   downloadGoodsBalanceHistoryCsv,
   downloadGoodsFlowAttributionCsv,
   downloadSettlementReports
-} from "../../controllers/balance-history";
-import { useBalanceHistoryState } from "../../store/balanceHistoryState";
+} from "@/extensions/economy/controllers/balance-history";
+import { useBalanceHistoryState } from "@/extensions/economy/store/balanceHistoryState";
+import { closeDialog, Dialog, TableDialogLayout, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
 
 function formatNumber(value: number): string {
   return value.toLocaleString(undefined, { maximumFractionDigits: 0 });

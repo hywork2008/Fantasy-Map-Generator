@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /**
  * Codex's original medium tier, kept for comparison in BV: 24 independent lobes on short branches.

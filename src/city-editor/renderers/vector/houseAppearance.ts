@@ -1,15 +1,15 @@
-import { regionalRoofMaterial, resolveBuildingAppearance } from "../../../buildings/appearance/resolver";
-import { BUILDING_APPEARANCE_VERSION, type BuildingAppearance } from "../../../buildings/appearance/types";
-import { limitBuildingRoofColors } from "../../generators/buildingAppearanceBuckets";
-import type { BuildingLot } from "../../generators/buildingLots.types";
+import { regionalRoofMaterial, resolveBuildingAppearance } from "@/buildings/appearance/resolver";
+import { BUILDING_APPEARANCE_VERSION, type BuildingAppearance } from "@/buildings/appearance/types";
+import { limitBuildingRoofColors } from "@/city-editor/generators/buildingAppearanceBuckets";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
 import {
   chosenWallFinish,
   vectorAppearanceContext,
   vectorHousingCulture
-} from "../../generators/vector/generation/housingCulture";
-import type { BuildingMassing } from "../../types/contracts/buildingMassing";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { automaticHousingProfile } from "../standaloneHousingAppearance";
+} from "@/city-editor/generators/vector/generation/housingCulture";
+import { automaticHousingProfile } from "@/city-editor/renderers/standaloneHousingAppearance";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * Regional roofs and wall colours of meshless houses by the mesh editor's appearance rules (P3b), as its

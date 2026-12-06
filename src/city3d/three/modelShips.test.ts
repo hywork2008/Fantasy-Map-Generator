@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { MODEL_SHIP_TYPES, SHIP_DIMENSIONS } from "../../city-editor/data/ships";
-import { normalizeShipType } from "../../city-editor/generators/ships";
-import { modelShipExtent, modelShipVariant } from "../../city-editor/renderers/modelShips";
-import type { ShipSite } from "../../city-editor/renderers/shipSites";
-import { renderShipSvg } from "../../city-editor/renderers/shipSvg";
+import { MODEL_SHIP_TYPES, SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import { normalizeShipType } from "@/city-editor/generators/ships";
+import { modelShipExtent, modelShipVariant } from "@/city-editor/renderers/modelShips";
+import type { ShipSite } from "@/city-editor/renderers/shipSites";
+import { renderShipSvg } from "@/city-editor/renderers/shipSvg";
 import { createTownShips } from "./shipMeshes";
 
 it("keeps the Model Viewer ship types through save data and sizes them overall", () => {

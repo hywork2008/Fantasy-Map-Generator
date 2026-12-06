@@ -7,7 +7,7 @@
 // - 2-3 concentric ring roads with subtle organic harmonics (not machine circles)
 // - Radial connecting venelles / spokes
 
-import type { Point, Precinct } from "../types/geometry";
+import type { Point, Precinct } from "@/city-editor/types/geometry";
 import { makeRng } from "./prng";
 
 export interface RingHarmonic {

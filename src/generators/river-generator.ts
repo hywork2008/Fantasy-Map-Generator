@@ -1,20 +1,21 @@
 import Alea from "alea";
 import { curveBasis, curveCatmullRom, line, mean, min, sum } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { HeightmapConstants, HeightThreshold, RiverConstants } from "../data/constants";
-import { MIN_NAVIGABLE_FLUX } from "../data/waterNavigation";
-import { activeLabOptions, labRiverPrecipitation } from "../debug/riverPortLab/labOptions";
-import { pow } from "../simulation/deterministicMath";
-import { optionsStore } from "../state/optionsStore";
-import type { River } from "../types/models";
-import type { WorldState } from "../types/WorldState";
-import { each, rn, round, rw } from "../utils";
-import { TIME, WARN } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { HeightmapConstants, HeightThreshold, RiverConstants } from "@/data/constants";
+import { MIN_NAVIGABLE_FLUX } from "@/data/waterNavigation";
+import { activeLabOptions, labRiverPrecipitation } from "@/debug/riverPortLab/labOptions";
+import { pow } from "@/simulation/deterministicMath";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { River } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
+import { each, rn, round, rw } from "@/utils";
+import { TIME, WARN } from "@/utils/debug";
+import { mapDensityCells } from "@/utils/mapScope";
 import {
   meanderRiverPoints,
   physicalRiverWidth,
@@ -22,7 +23,7 @@ import {
   riverDrawOffset,
   riverExitPoint,
   riverPathDecimals
-} from "../utils/riverShape";
+} from "@/utils/riverShape";
 import { Lakes } from "./lakes";
 import { Names } from "./names-generator";
 import { refreshRiverHydrology } from "./riverHydrology";
@@ -84,8 +85,7 @@ class RiverModule {
 
     const drainWater = () => {
       const MIN_FLUX_TO_FORM_RIVER = RiverConstants.MIN_FLUX_TO_FORM_RIVER / (activeLabOptions()?.riverDensity ?? 1);
-      const { points } = optionsStore.getState();
-      const cellsNumberModifier = pow((points === 4 ? 10000 : points * 2500) / 10000, 0.25);
+      const cellsNumberModifier = pow(mapDensityCells(grid) / 10000, 0.25);
 
       const prec = labRiverPrecipitation(grid.cells.prec, seed);
       const land = cells.i.filter((i: number) => h[i] >= 20).sort((a: number, b: number) => h[b] - h[a]);
@@ -217,8 +217,7 @@ class RiverModule {
       cells.conf = new Uint16Array(cells.i.length);
       pack.rivers = [];
 
-      const pointsVal = optionsStore.getState().points;
-      const defaultWidthFactor = rn(1 / pow((pointsVal === 4 ? 10000 : pointsVal * 2500) / 10000, 0.25), 2);
+      const defaultWidthFactor = rn(1 / pow(mapDensityCells(grid) / 10000, 0.25), 2);
       const mainStemWidthFactor = defaultWidthFactor * 1.2;
 
       for (const key in riversData) {
@@ -340,7 +339,7 @@ class RiverModule {
   resolveDepressions(h: number[]) {
     const { pack } = this.worldContext;
     const { cells, features } = pack;
-    const maxIterations = optionsStore.getState().resolveDepressionsSteps;
+    const maxIterations = generationRequestStore.getState().resolveDepressionsSteps;
     const checkLakeMaxIteration = maxIterations * 0.85;
     const elevateLakeMaxIteration = maxIterations * 0.75;
 
@@ -675,5 +674,5 @@ class RiverModule {
   }
 }
 
-export { MIN_NAVIGABLE_FLUX } from "../data/waterNavigation";
+export { MIN_NAVIGABLE_FLUX } from "@/data/waterNavigation";
 export const Rivers = new RiverModule();

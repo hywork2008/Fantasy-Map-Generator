@@ -2,7 +2,7 @@
 // Historical period, culture sphere, and means decide the surface at draw time.
 // DOM, three.js, city-editor, and region-editor stay out of this module.
 
-import { type HistoricalPeriod, historicalPeriodIndex } from "../types/historicalPeriod";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 
 export const ROAD_SURFACE_IDS = ["track", "earth", "gravel", "corduroy", "setts", "flags", "macadam"] as const;
 export type RoadSurfaceId = (typeof ROAD_SURFACE_IDS)[number];

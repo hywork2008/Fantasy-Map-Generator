@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { createSizedDocument } from "./document";
 import { cachedStep, SCENARIOS, SEEDS } from "./generateTestScenarios";
 import { generateGateStep, generateRoadStep, generateStageOnDocument, generateWardStep } from "./generation/previews";

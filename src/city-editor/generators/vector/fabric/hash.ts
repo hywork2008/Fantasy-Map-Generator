@@ -3,7 +3,7 @@ import type {
   VectorFabricDetachedLine,
   VectorFabricDistrict,
   VectorFabricLines
-} from "../../../types/vector/fabric";
+} from "@/city-editor/types/vector/fabric";
 
 function fnv64(text: string): string {
   let a = 0x811c9dc5,

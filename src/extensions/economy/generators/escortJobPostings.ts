@@ -5,8 +5,7 @@
  * Fee = f(travel days, route danger, bandits, beasts) × market-rate variance.
  */
 
-import { findCell, rn } from "../../hostUtils";
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getEscortActiveContracts,
   getEscortHireApplications,
@@ -19,7 +18,8 @@ import {
   setEscortCooldowns,
   setEscortHireApplications,
   setEscortJobPostings
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { findCell, rn } from "@/extensions/hostUtils";
 import { CaravanMovement } from "./caravanMovement";
 import type { EscortJobPosting, EscortKind, EscortTransport } from "./escortHireTypes";
 import {

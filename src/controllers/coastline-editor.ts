@@ -1,9 +1,9 @@
 import Alea from "alea";
 import { drag, select } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 import {
   BiomesRenderer,
   BordersRenderer,
@@ -12,14 +12,16 @@ import {
   ProvincesRenderer,
   ReligionsRenderer,
   StatesRenderer
-} from "../renderers";
-import { getFeaturePath } from "../renderers/index";
-import { moveFeatureVertex, patchFeature } from "../runtime/worldRuntime";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules, setElSelected } from "../store/editorState";
-import { closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { rn, si, unique } from "../utils";
+} from "@/renderers";
+import { getFeaturePath } from "@/renderers/index";
+import { moveFeatureVertex, patchFeature } from "@/runtime/worldRuntime";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { modules, setElSelected } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { rn, si, unique } from "@/utils";
 import {
   buildCoastlinePath,
   type CoastlineSettings,
@@ -27,13 +29,11 @@ import {
   fractalize,
   makeRoughnessProfile,
   PROFILE_SIZE
-} from "../utils/coastlineFractal";
-import { debounce } from "../utils/commonUtils";
-import { getArea, getAreaUnit } from "../utils/domUtils";
-import { EditorBus } from "../utils/editorBus";
-import { getPackPolygon } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementBySelector } from "../utils/nodeUtils";
+} from "@/utils/coastlineFractal";
+import { debounce } from "@/utils/commonUtils";
+import { EditorBus } from "@/utils/editorBus";
+import { getPackPolygon } from "@/utils/graphUtils";
+import { getElementBySelector } from "@/utils/nodeUtils";
 import { interactionManager } from "./interactionManager";
 import { drawLayers, toggleCells } from "./layers";
 import { editStyle } from "./style";
@@ -209,7 +209,7 @@ function updateCoastlineFeatureData(): void {
   const { area } = feature;
   const areaUI = `${si(getArea(area))} ${getAreaUnit()}`;
 
-  import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+  import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
     getCoastlineEditorState().setFeatureData({
       group: getCoastlineGroup(feature),
       groupOptions,
@@ -313,13 +313,13 @@ function closeCoastlineEditor(): void {
 
 export const coastlineEditorActions = {
   showGroupSection: () => {
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setFeatureData({ isGroupSectionVisible: true });
     });
   },
 
   hideGroupSection: () => {
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setFeatureData({
         isGroupSectionVisible: false,
         isNewGroupInputVisible: false,
@@ -336,20 +336,20 @@ export const coastlineEditorActions = {
   },
 
   toggleNewGroupInput: () => {
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       const state = getCoastlineEditorState();
       getCoastlineEditorState().setFeatureData({ isNewGroupInputVisible: !state.isNewGroupInputVisible });
     });
   },
 
   setNewGroupName: (name: string) => {
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setFeatureData({ newGroupName: name });
     });
   },
 
   createNewGroup: () => {
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       const { newGroupName: name } = getCoastlineEditorState();
       if (!name) {
         tip("Please provide a valid group name");
@@ -394,7 +394,7 @@ export const coastlineEditorActions = {
           for (const feature of featuresInGroup) patchFeature({ featureId: feature.i, group: "sea_island" });
           updateCoastlineFeatureData();
           refreshCoastlinePresentation();
-          import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+          import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
             getCoastlineEditorState().setFeatureData({ group: "sea_island" });
           });
         }
@@ -415,7 +415,7 @@ function refreshCoastlinePresentation(): void {
 export const coastlineSettingsActions = {
   toggleEnabled: (enabled: boolean) => {
     defaultCoastSettings.enabled = enabled;
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setSettingsData({}, enabled);
     });
     FeaturesRenderer.render(worldContext, viewContext, appServices);
@@ -423,7 +423,7 @@ export const coastlineSettingsActions = {
 
   changeSetting: (key: keyof Omit<CoastlineSettings, "enabled">, value: number) => {
     (defaultCoastSettings[key] as number) = value;
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setSettingsData({ [key]: value });
     });
     FeaturesRenderer.render(worldContext, viewContext, appServices);
@@ -434,7 +434,7 @@ export const coastlineSettingsActions = {
     if (!def) return;
     const defaultVal = COAST_PRESETS.Default[key];
     (defaultCoastSettings[key] as number) = defaultVal;
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setSettingsData({ [key]: defaultVal });
     });
     FeaturesRenderer.render(worldContext, viewContext, appServices);
@@ -447,7 +447,7 @@ export const coastlineSettingsActions = {
       const val = preset[key as keyof typeof preset];
       (defaultCoastSettings[key] as number) = val;
     }
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setSettingsData(preset);
     });
     FeaturesRenderer.render(worldContext, viewContext, appServices);
@@ -687,7 +687,7 @@ class CoastlineEditorModule {
   }
 
   open(): void {
-    import("../store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+    import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       getCoastlineEditorState().setSettingsData(defaultCoastSettings, defaultCoastSettings.enabled);
     });
 

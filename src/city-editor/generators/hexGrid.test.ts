@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import { createGridDocument } from "./document";
 import { polygonArea } from "./geom";
 import { buildHexGrid, DEFAULT_HEX_SIZE_METERS } from "./hexGrid";

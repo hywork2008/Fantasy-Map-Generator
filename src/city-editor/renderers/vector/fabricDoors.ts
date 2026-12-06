@@ -1,6 +1,6 @@
-import type { BuildingFrontage, BuildingFrontageCandidate } from "../../generators/buildingFrontage";
-import type { BuildingLot } from "../../generators/buildingLots.types";
-import type { Point } from "../../types/primitives";
+import type { BuildingFrontage, BuildingFrontageCandidate } from "@/city-editor/generators/buildingFrontage";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import type { Point } from "@/city-editor/types/primitives";
 
 /**
  * The frontage of a generated house from its recorded entrance (`houses.entrances`: the door on its wall and the point

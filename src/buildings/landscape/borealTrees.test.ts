@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createTownOpenSpaces } from "../../city3d/three/openSpaceMeshes";
-import { models } from "../medieval/43-landscape-treesModels";
-import { meshProjection } from "../meshProjection";
+import { models } from "@/buildings/medieval/43-landscape-treesModels";
+import { meshProjection } from "@/buildings/meshProjection";
+import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { TREE_QUALITIES } from "./treeQuality";
 import { createLandscapeTree } from "./trees";
 

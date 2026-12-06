@@ -1,11 +1,12 @@
 /**
  * River-Port Lab generation options (docs/plan/river-port-lab.md §4). Debug-only module state, not
- * part of OptionsState: it is never saved or exported, and with `enabled: false` (the default)
+ * part of the settings (`SettingValues`): it is never saved or exported, and with `enabled: false` (the default)
  * generation is untouched, so ordinary seeds stay reproducible.
  */
+
 import Alea from "alea";
-import { simulationSettings } from "../../simulation/ports";
-import { optionsStore } from "../../state/optionsStore";
+import { simulationSettings } from "@/simulation/ports";
+import { generationRequestStore } from "@/state/generationRequestStore";
 import { LAB_SITE_KINDS } from "./classifyRiverSite";
 import type { RiverPortLabOptions } from "./labOptions.types";
 import { type LabTerrainGrid, type LabTerrainReport, shapeLabTerrain } from "./labTerrain";
@@ -60,7 +61,7 @@ function normalize(next: RiverPortLabOptions): RiverPortLabOptions {
 
 /** Lab options in force for the generation now running: Province scope only. */
 export function activeLabOptions(): RiverPortLabOptions | null {
-  return current.enabled && optionsStore.getState().mapScope === "province" ? current : null;
+  return current.enabled && generationRequestStore.getState().mapScope === "province" ? current : null;
 }
 
 /** Uniform precipitation per riverDensity step (grid prec units) used when the climate is ignored. */

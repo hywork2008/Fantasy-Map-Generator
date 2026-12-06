@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { stateHasEnemy, worldContext } from "../../hostCore";
-import type { State } from "../../hostTypes";
+import { stateHasEnemy, worldContext } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
 import { BASELINE_ALLOCATION_BY_FORM } from "./treasuryAllocation";
 import {
   applyWarFootingPoliticalCost,

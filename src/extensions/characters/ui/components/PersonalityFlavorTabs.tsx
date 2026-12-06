@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { CultureRomanceNorms } from "../../../../types/models";
-import type { Character } from "../../characterTypes";
-import { getPersonalityDescriptionKeys } from "../../personalityDescription";
-import { getRomanceDescriptionKeys } from "../../romanceDescription";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getPersonalityDescriptionKeys } from "@/extensions/characters/personalityDescription";
+import { getRomanceDescriptionKeys } from "@/extensions/characters/romanceDescription";
+import type { CultureRomanceNorms } from "@/types/models";
 
 const tabs = ["general", "romance"] as const;
 

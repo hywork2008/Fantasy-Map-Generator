@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { createDocument } from "./document";
 import {
   appendEdge,

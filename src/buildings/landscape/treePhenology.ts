@@ -1,5 +1,5 @@
-import type { PERENNIAL_CROP_PROFILES } from "../../data/perennialCrops";
-import type { DrySeasonCandidates } from "../../utils/precipitationSeasonality";
+import type { PERENNIAL_CROP_PROFILES } from "@/data/perennialCrops";
+import type { DrySeasonCandidates } from "@/utils/precipitationSeasonality";
 import type { TreeSpecies } from "./treeSpecies";
 
 /**

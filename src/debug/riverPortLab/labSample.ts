@@ -3,16 +3,18 @@
  * now loaded, built in the page so no .fmg has to be saved. The site kind is judged by the same
  * classifier that chose the lab sites, so intended and actual kinds stay comparable.
  */
-import { worldContext } from "../../context/worldContext";
-import { getConstrainedNetworkConnections } from "../../generators/constrainedLandNetwork";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import { updateBurgWaterAccess } from "../../services/burgWaterAccess";
-import { harbourDiagnostics } from "../../services/harbourDiagnostics";
-import { getWorldLandConnectionCurrent } from "../../services/worldLandConnectionRuntime";
-import { useOptionsState } from "../../store/optionsState";
-import type { Burg } from "../../types/models";
-import { BRIDGE_SKEW_MAX_DEGREES, bridgeSkewDegrees, bridgeSkewLimitForPeriod } from "../../utils/bridgeSkewPolicy";
-import { mapUnitMeters } from "../../utils/mapUnitMeters";
+
+import { worldContext } from "@/context/worldContext";
+import { getConstrainedNetworkConnections } from "@/generators/constrainedLandNetwork";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { updateBurgWaterAccess } from "@/services/burgWaterAccess";
+import { harbourDiagnostics } from "@/services/harbourDiagnostics";
+import { getWorldLandConnectionCurrent } from "@/services/worldLandConnectionRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { Burg } from "@/types/models";
+import { BRIDGE_SKEW_MAX_DEGREES, bridgeSkewDegrees, bridgeSkewLimitForPeriod } from "@/utils/bridgeSkewPolicy";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { buildRiverSiteIndex, classifyRiverSite, type LabSiteKind } from "./classifyRiverSite";
 
 export interface LabSampleFilter {
@@ -73,7 +75,7 @@ const liveBurgs = (): Burg[] =>
 
 /** Every adopted bridge with its skew measured by bridgeSkewPolicy.ts, or null without land connections. */
 function collectBridges(metersPerMapUnit: number): { bridges: LabBridge[]; byBurg: Map<number, number[]> } | null {
-  const physical = getWorldLandConnectionCurrent(worldContext, useOptionsState.getState().distanceUnit);
+  const physical = getWorldLandConnectionCurrent(worldContext, mapSetting("distanceUnit"));
   if (!physical) return null;
   const resolved = getConstrainedNetworkConnections(physical.snapshot.network, physical.current.environment);
   if (!("connections" in resolved)) return null;
@@ -116,7 +118,7 @@ function summarizeBridges(bridges: LabBridge[], source: LabBridgeSummary["source
 export function extractLabSample(filter: LabSampleFilter = { port: true }, include: readonly LabSampleInclude[] = []) {
   const { pack } = worldContext;
   const { cells } = pack;
-  const metersPerMapUnit = mapUnitMeters(worldContext.distanceScale, useOptionsState.getState().distanceUnit);
+  const metersPerMapUnit = mapUnitMeters(worldContext.distanceScale, mapSetting("distanceUnit"));
   const index = buildRiverSiteIndex({ cells, features: pack.features, rivers: pack.rivers ?? [] });
   const bridgeData = collectBridges(metersPerMapUnit);
   const bridgeById = new Map(bridgeData?.bridges.map(b => [b.facilityId, b]));
@@ -255,7 +257,7 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
       riverCount: pack.rivers?.length ?? 0,
       burgCount: liveBurgs().length,
       historicalPeriod: worldContext.options.historicalPeriod ?? null,
-      initialPopulationSaturation: useOptionsState.getState().initialPopulationSaturation,
+      initialPopulationSaturation: generationRequestStore.getState().initialPopulationSaturation,
       populationRate: worldContext.populationRate,
       urbanization: worldContext.urbanization,
       bridgeViolations: bridgeData
@@ -265,8 +267,7 @@ export function extractLabSample(filter: LabSampleFilter = { port: true }, inclu
           : null,
       ...(include.includes("harbours")
         ? {
-            harbours: harbourDiagnostics(worldContext, useOptionsState.getState().distanceUnit, { detailLimit: 0 })
-              .counts,
+            harbours: harbourDiagnostics(worldContext, mapSetting("distanceUnit"), { detailLimit: 0 }).counts,
             harbourSiting: pack.harbourSiting ?? null,
             harbourLanes: pack.harbourLanes ?? null,
             bankRoutes: pack.bankRoutes ?? null

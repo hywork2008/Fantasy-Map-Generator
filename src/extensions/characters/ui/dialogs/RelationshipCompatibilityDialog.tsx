@@ -1,10 +1,10 @@
 import "./relationshipCompatibilityDialog.css";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, openDialog, useDialogState } from "../../../hostUi";
-import { getCharacters, getWorldContext } from "../../charactersContext";
-import { useCharactersUiState } from "../charactersUiState";
-import { RelationshipCompatibilityPanel } from "../components/RelationshipCompatibilityPanel";
+import { getCharacters, getWorldContext } from "@/extensions/characters/charactersContext";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { RelationshipCompatibilityPanel } from "@/extensions/characters/ui/components/RelationshipCompatibilityPanel";
+import { closeDialog, Dialog, openDialog, useDialogState } from "@/extensions/hostUi";
 
 export function RelationshipCompatibilityDialog() {
   const isOpen = useDialogState(state => state.openDialogs.has("relationshipCompatibility"));

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import * as riverShape from "../utils/riverShape";
+import type { WorldContext } from "@/context/worldContext";
+import * as riverShape from "@/utils/riverShape";
 import { indexedPhysicalWater } from "./indexedPhysicalWater";
 import { RegionalRiverGeometry, regionalRiverGeometry } from "./regionalRiverGeometry";
 import { evaluateRiverAxis } from "./riverAxisSampling";

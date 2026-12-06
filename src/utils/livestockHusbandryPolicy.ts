@@ -6,7 +6,7 @@
  * Pure policy module (no worldContext/extension imports) shared by technologyProgress.ts and the
  * economy extension, mirroring src/utils/bridgeSkewPolicy.ts.
  */
-import type { HistoricalPeriod } from "../types/historicalPeriod";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 
 /** 0 = medieval (c.1300), 1 = early modern (c.1500-1700), 2 = agricultural revolution (c.1700-1830), 3 = modern (c.1850+). */
 export type LivestockHusbandryTier = 0 | 1 | 2 | 3;

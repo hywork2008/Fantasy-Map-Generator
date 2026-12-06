@@ -1,5 +1,5 @@
-import type { WorldRuntime } from "../runtime/worldRuntime";
-import type { DynamicExtensionAPI, ExtensionAPI, ExtensionWorldReader } from "../types/extension-api";
+import type { WorldRuntime } from "@/runtime/worldRuntime";
+import type { DynamicExtensionAPI, ExtensionAPI, ExtensionWorldReader } from "@/types/extension-api";
 
 /** Narrows the dynamic-extension seam to immutable runtime snapshots. */
 export function createDynamicExtensionAPI(api: ExtensionAPI, runtime: Pick<WorldRuntime, "read">): DynamicExtensionAPI {

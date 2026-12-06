@@ -1,19 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
 import {
   clearCharactersContext,
   getCharacters,
   initCharactersContext,
   nextCharacterId,
   replaceCharacters
-} from "../../characters/charactersContext";
-import { registerRosterCommands } from "../../characters/roster/commands";
-import { invalidateRosterIndex } from "../../characters/roster/model";
-import { createPresetPlan, executePresetBatch } from "../../characters/roster/presetRuntime";
-import { defaultPresetQuery } from "../../characters/roster/presetTypes";
-import { ensureRoster, ensureSlot, materializeSlots, putOrganization, putRole } from "../../characters/roster/runtime";
-import type { RosterRole } from "../../characters/roster/types";
-import { clearEconomyContext, getBurgMarketLedgers, initEconomyContext, withSettlementMonth } from "../economyContext";
+} from "@/extensions/characters/charactersContext";
+import { registerRosterCommands } from "@/extensions/characters/roster/commands";
+import { invalidateRosterIndex } from "@/extensions/characters/roster/model";
+import { createPresetPlan, executePresetBatch } from "@/extensions/characters/roster/presetRuntime";
+import { defaultPresetQuery } from "@/extensions/characters/roster/presetTypes";
+import {
+  ensureRoster,
+  ensureSlot,
+  materializeSlots,
+  putOrganization,
+  putRole
+} from "@/extensions/characters/roster/runtime";
+import type { RosterRole } from "@/extensions/characters/roster/types";
+import {
+  clearEconomyContext,
+  getBurgMarketLedgers,
+  initEconomyContext,
+  withSettlementMonth
+} from "@/extensions/economy/economyContext";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { settleGuildMasterEstate } from "./guildMasterAssets";
 import {
@@ -36,7 +47,7 @@ import {
 import { getStateMoneyStocks } from "./stateMoneySupply";
 
 const total = () => getHouseholdWealth(1) + personalCashTotal();
-vi.mock("../../characters/personFactory", () => ({
+vi.mock("@/extensions/characters/personFactory", () => ({
   createPerson: (i: number, culture: number, options: { ageOverride: number; homeStateId: number }) => ({
     i,
     culture,
@@ -51,8 +62,8 @@ vi.mock("../../characters/personFactory", () => ({
     family: { children: 0 }
   })
 }));
-vi.mock("../../characters/raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
-vi.mock("../../characters/fertility", () => ({
+vi.mock("@/extensions/characters/raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
+vi.mock("@/extensions/characters/fertility", () => ({
   resolveFertilityForRace: () => ({ fertilityStart: 16, fertilityEnd: 45 }),
   lifetimeExpectedBirths: () => 6
 }));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RoadRibbon } from "../../../utils/roadSurface";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { reliefStreetMetrics } from "./reliefStreetMetrics";
 import { MAX_CROSS_FALL, vectorStreetSurface } from "./reliefStreets";
 

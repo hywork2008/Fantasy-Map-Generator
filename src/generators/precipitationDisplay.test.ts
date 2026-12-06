@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { usePrecipitationDisplayState } from "../store/precipitationDisplayState";
+import { simulationContext } from "@/context/simulationContext";
+import { usePrecipitationDisplayState } from "@/store/precipitationDisplayState";
 import { getCellClimateNormals } from "./cellClimateNormals";
 import { ensureCellPrecipitationClimate } from "./cellPrecipitationClimate";
 import { seasonalPrecipitationWorld } from "./fixtures/seasonalPrecipitationWorld";

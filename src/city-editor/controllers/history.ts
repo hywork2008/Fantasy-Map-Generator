@@ -1,15 +1,15 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { createEditorControls, FloatingWindow } from "../components/editorControls";
-import { div, text } from "../components/editorControls";
-import type { DocumentsState } from "../state/editorSession";
-import type { CityDocument } from "../types/document";
-import { formatClock } from "../utils/editorUnits";
+import type { createEditorControls, FloatingWindow } from "@/city-editor/components/editorControls";
+import { div, text } from "@/city-editor/components/editorControls";
+import type { DocumentsState } from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
+import { formatClock } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 
 export interface HistoryContext {
   controls: ReturnType<typeof createEditorControls>;
   historyListEl: HTMLDivElement | null;
   historyRows: HTMLButtonElement[];
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   historyPanel: FloatingWindow;
   historyClearButton: HTMLButtonElement | null;
   rememberGenerationState: (seed?: string, stage?: number) => void;

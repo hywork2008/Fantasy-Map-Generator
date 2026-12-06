@@ -1,5 +1,5 @@
-import type { CityDocument } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { allocateBVFacilities } from "./allocateBVFacilities";
 import { buildBlockFabric } from "./blockInfill";
 import { buildPopulationFacilityRequests, economyHorseMills } from "./populationFacilityRequests";

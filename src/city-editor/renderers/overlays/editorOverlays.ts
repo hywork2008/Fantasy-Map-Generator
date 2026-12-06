@@ -1,9 +1,9 @@
-import { faceNeighbors, facePoints, faceVertices } from "../../generators/mesh";
-import type { GridEvolutionStage } from "../../types/contracts/gridEvolution";
-import type { CityDocument, FeatureGroup, Id } from "../../types/document";
-import type { RenderSelection } from "../../types/selection";
-import { selectionLabelFontSize, vertexHandleRadius, vertexLabelPoint } from "../labelLayout";
-import { centroid, edgeGroupPoints, element, isPoint, line, polygon } from "../svgPrimitives";
+import { faceNeighbors, facePoints, faceVertices } from "@/city-editor/generators/mesh";
+import { selectionLabelFontSize, vertexHandleRadius, vertexLabelPoint } from "@/city-editor/renderers/labelLayout";
+import { centroid, edgeGroupPoints, element, isPoint, line, polygon } from "@/city-editor/renderers/svgPrimitives";
+import type { GridEvolutionStage } from "@/city-editor/types/contracts/gridEvolution";
+import type { CityDocument, FeatureGroup, Id } from "@/city-editor/types/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
 
 /** Transient editor overlays: grid scrub, hover, measure, selection labels and route preview.
  * They read the document and never decide what exists in the city. */

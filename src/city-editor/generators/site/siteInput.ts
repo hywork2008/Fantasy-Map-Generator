@@ -1,8 +1,9 @@
-import { resolveBridgeCrossingLimit } from "../../../utils/bridgeCrossingPolicy";
-import { populationWindowMeters } from "../../../utils/requiredSiteBounds";
-import { planRiverCrossing, RIVER_CARGO_VESSEL } from "../../../utils/riverCrossing";
-import { dryRuns } from "../waterGeometry";
+import { dryRuns } from "@/city-editor/generators/waterGeometry";
+import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
+import { populationWindowMeters } from "@/utils/requiredSiteBounds";
+import { planRiverCrossing, RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
 import { importedRoadsForSite } from "./importedRoads";
+
 // BurgSiteDescriptor → the primitives the S0–S3 pipeline consumes. Pure parsing;
 // no world-map imports. Used for both the synth path and real FMG descriptors —
 // the pipeline never sees the descriptor directly.
@@ -12,9 +13,6 @@ import { importedRoadsForSite } from "./importedRoads";
 // the shape. ~8 control points keeps the corridor's intent (chord, mouth, big
 // bends) while leaving the fine shape to the graph.
 
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
-import type { CityGeography, CityParams, CityProgram, Point, WallPlan } from "../../types/geometry";
-import { DEFAULT_WALL_PLAN } from "../../types/geometry";
 import {
   azimuthToVec,
   nearestOnPolyline,
@@ -23,7 +21,10 @@ import {
   sideOfPolyline,
   simplifyPolyline,
   vecToAzimuth
-} from "../geom";
+} from "@/city-editor/generators/geom";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityGeography, CityParams, CityProgram, Point, WallPlan } from "@/city-editor/types/geometry";
+import { DEFAULT_WALL_PLAN } from "@/city-editor/types/geometry";
 import { resolvePortFrontages } from "./portFrontages";
 
 // A coast's shape comes from the graph walk, so a few control points suffice.

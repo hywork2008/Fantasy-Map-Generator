@@ -1,5 +1,5 @@
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { CityDocument, Point } from "../types/document";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { polygonOverlaps } from "./fortifications";
 import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "./geom";
 import type { FarmPlot } from "./localInfill";

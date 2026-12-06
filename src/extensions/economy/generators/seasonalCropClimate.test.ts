@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
-import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
-import { getMonthlyMeanTemperaturesC } from "../../../utils/earthlikeClimate";
+import { PERENNIAL_CROP_PROFILES } from "@/data/perennialCrops";
+import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
+import { getMonthlyMeanTemperaturesC } from "@/utils/earthlikeClimate";
 import { getSeasonalCropPlan } from "./seasonalCropClimate";
 
 const climate = (mean: number, amplitude: number, south = false) => ({

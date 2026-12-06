@@ -29,14 +29,14 @@ import {
   vec4
 } from "three/tsl";
 import { NodeMaterial, type WebGPURenderer } from "three/webgpu";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { Rivers } from "../generators/river-generator";
-import { optionsStore } from "../state/optionsStore";
-import type { PackedGraphFeature } from "../types/models";
-import { TIME } from "../utils/debug";
-import { meshHeightFromIndex } from "../utils/height";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { Rivers } from "@/generators/river-generator";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { PackedGraphFeature } from "@/types/models";
+import { TIME } from "@/utils/debug";
+import { meshHeightFromIndex } from "@/utils/height";
 import { getFeaturePath } from "./draw-features";
 
 export type BakeParams = {
@@ -790,21 +790,21 @@ async function runErosionPass(
   const bakeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
   const previousTarget = renderer.getRenderTarget();
-  renderer.setRenderTarget(renderTarget);
-  await renderer.renderAsync(bakeScene, bakeCamera);
+  try {
+    renderer.setRenderTarget(renderTarget);
+    await renderer.renderAsync(bakeScene, bakeCamera);
 
-  // Unlike WebGLRenderer's readRenderTargetPixels (which fills a caller-provided buffer),
-  // the unified Renderer's readRenderTargetPixelsAsync allocates and returns the pixel data.
-  const pixels = new Uint8Array(
-    (await renderer.readRenderTargetPixelsAsync(renderTarget, 0, 0, bakeW, bakeH)) as ArrayLike<number>
-  );
-  renderer.setRenderTarget(previousTarget);
-
-  renderTarget.dispose();
-  material.dispose();
-  geometry.dispose();
-
-  return pixels;
+    // Unlike WebGLRenderer's readRenderTargetPixels (which fills a caller-provided buffer),
+    // the unified Renderer's readRenderTargetPixelsAsync allocates and returns the pixel data.
+    return new Uint8Array(
+      (await renderer.readRenderTargetPixelsAsync(renderTarget, 0, 0, bakeW, bakeH)) as ArrayLike<number>
+    );
+  } finally {
+    renderer.setRenderTarget(previousTarget);
+    renderTarget.dispose();
+    material.dispose();
+    geometry.dispose();
+  }
 }
 
 // The shader carves valleys from the cell-level uRivers raster, which cannot
@@ -907,19 +907,21 @@ export async function bake(renderer: WebGPURenderer, params: BakeParams): Promis
   const key = makeKey(params);
   if (cached && cached.key === key) return cached;
 
+  const inputs: THREE.Texture[] = [];
   try {
     TIME && console.time("erosionBake");
     const [bakeW, bakeH] = getBakeSize(params.bakeResolution);
 
     const coast = buildCoastTexture(bakeW, bakeH);
+    inputs.push(coast.texture);
     const textures = {
       height: buildHeightTexture(),
       coast: coast.texture,
       rivers: buildRiverCanvas(bakeW, bakeH)
     };
+    inputs.push(textures.height, textures.rivers);
 
     const pixels = await runErosionPass(renderer, params, bakeW, bakeH, textures);
-    for (const texture of Object.values(textures)) texture.dispose();
 
     const heights = new Float32Array(bakeW * bakeH);
     for (let i = 0, j = 0; i < heights.length; i++, j += 4) {
@@ -937,6 +939,8 @@ export async function bake(renderer: WebGPURenderer, params: BakeParams): Promis
     console.error("3D erosion bake failed:", error);
     cached = null;
     return null;
+  } finally {
+    for (const texture of inputs) texture.dispose();
   }
 }
 
@@ -965,7 +969,7 @@ function sampleField(bakeData: ErosionBakeResult, field: ArrayLike<number>, x: n
 export function heightAt(x: number, y: number, scale: number): number {
   if (!cached) return 0;
   const heightIndex = sampleField(cached, cached.heights, x, y) * 100;
-  return meshHeightFromIndex(heightIndex, optionsStore.getState().heightExponent, scale);
+  return meshHeightFromIndex(heightIndex, mapSetting("heightExponent"), scale);
 }
 
 export function isCached(key?: string): boolean {

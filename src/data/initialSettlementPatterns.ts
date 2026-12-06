@@ -1,4 +1,4 @@
-import type { InitialSettlementPattern } from "../types/WorldState";
+import type { InitialSettlementPattern } from "@/types/WorldState";
 
 export interface InitialSettlementPatternPreset {
   readonly id: InitialSettlementPattern;

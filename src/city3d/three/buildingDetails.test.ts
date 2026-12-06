@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { buildingAppearancePreview } from "../../city-editor/generators/buildingAppearancePreview";
-import { facadeDetails, MAX_FACADE_TRIANGLES } from "../core/facadeDetails";
-import { buildingSurfaces } from "../core/massingGeometry";
+import { buildingAppearancePreview } from "@/city-editor/generators/buildingAppearancePreview";
+import { facadeDetails, MAX_FACADE_TRIANGLES } from "@/city3d/core/facadeDetails";
+import { buildingSurfaces } from "@/city3d/core/massingGeometry";
 import { BUILDING_DETAIL_BUDGET, createTownBuildingDetails } from "./buildingDetails";
 
 describe("near facade details", () => {

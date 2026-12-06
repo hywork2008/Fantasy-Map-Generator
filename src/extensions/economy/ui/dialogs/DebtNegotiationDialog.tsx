@@ -1,12 +1,11 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-import { openDebtNegotiation, refreshDebtNegotiation } from "../../controllers/debtNegotiation";
-import { getWorldContext } from "../../economyContext";
-import { negotiateDebtInterestRate } from "../../generators/moneylenders";
-import { useDebtNegotiationState } from "../../store/debtNegotiationState";
+import { openDebtNegotiation, refreshDebtNegotiation } from "@/extensions/economy/controllers/debtNegotiation";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { negotiateDebtInterestRate } from "@/extensions/economy/generators/moneylenders";
+import { useDebtNegotiationState } from "@/extensions/economy/store/debtNegotiationState";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 /**
  * PR-12 — interest-rate negotiation panel for the named Banker syndicate.

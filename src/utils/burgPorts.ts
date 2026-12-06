@@ -1,5 +1,5 @@
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { isTrueOceanHarborCell } from "./oceanPort";
 import { isRiverLane, isSeaLane } from "./routeVessel";
 

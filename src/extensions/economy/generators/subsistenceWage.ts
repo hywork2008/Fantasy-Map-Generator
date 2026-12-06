@@ -1,4 +1,4 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { getStapleFoodGood } from "./foodProduction";

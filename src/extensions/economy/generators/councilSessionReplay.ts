@@ -1,6 +1,6 @@
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getSimulationMonth, getSimulationYear } from "../economyContext";
+import { getSimulationMonth, getSimulationYear } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 
 /**
  * Multi-ledger PR-15 — thin council session replay snapshots for faction-vote graphs.

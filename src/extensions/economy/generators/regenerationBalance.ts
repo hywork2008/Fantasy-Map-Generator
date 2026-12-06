@@ -16,14 +16,23 @@
  * Read-only: nothing here writes the world.
  */
 
-import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { readRoster } from "../../characters/roster/runtime";
-import { getRuralHouseholdFoodStock } from "../context/agriculture";
-import { getWorldContext } from "../context/economyApi";
-import { getMintLedgers, getOverseasExpeditions } from "../context/fiscal";
-import { getMineOperations, getSaltShipments, getSaltworks, getSmelterOperations } from "../context/industry";
-import { getCullActiveContracts, getEscortActiveContracts, getPatronageDeposits } from "../context/knowledge";
-import { getSlaughterLedger } from "../context/slaughter";
+import { getSimulationCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { readRoster } from "@/extensions/characters/roster/runtime";
+import { getRuralHouseholdFoodStock } from "@/extensions/economy/context/agriculture";
+import { getWorldContext } from "@/extensions/economy/context/economyApi";
+import { getMintLedgers, getOverseasExpeditions } from "@/extensions/economy/context/fiscal";
+import {
+  getMineOperations,
+  getSaltShipments,
+  getSaltworks,
+  getSmelterOperations
+} from "@/extensions/economy/context/industry";
+import {
+  getCullActiveContracts,
+  getEscortActiveContracts,
+  getPatronageDeposits
+} from "@/extensions/economy/context/knowledge";
+import { getSlaughterLedger } from "@/extensions/economy/context/slaughter";
 import {
   getBurgMarketLedgers,
   getCaravans,
@@ -32,8 +41,8 @@ import {
   getMerchantTransportLedgers,
   getMerchantVesselOwnerships,
   getTransportAssetOrders
-} from "../context/trade";
-import { getGoods } from "../economyContext";
+} from "@/extensions/economy/context/trade";
+import { getGoods } from "@/extensions/economy/economyContext";
 import { currentStocks } from "./goodsBalanceLedger";
 import { getLivestockLotLedger } from "./livestockLots";
 import type { MarketTreasury } from "./marketTypes";

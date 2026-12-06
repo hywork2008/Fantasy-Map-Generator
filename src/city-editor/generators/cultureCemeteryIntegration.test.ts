@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "../../data/burialCultures";
-import { renderCemeteries } from "../renderers/cemeterySvg";
-import { parseDocument } from "../services/io/documentCodec";
-import { decodeShare, encodeShare, shareFromDescriptor } from "../services/io/incomingCity";
-import type { CemeteryPlan, CityDocument, Point } from "../types/document";
+import { renderCemeteries } from "@/city-editor/renderers/cemeterySvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { decodeShare, encodeShare, shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import type { CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
+import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
 import { layoutCemetery, syncDocumentCemeteries } from "./cemeteryLayout";
 import { createGridDocument } from "./document";
 import { insideRing, polygonOverlaps } from "./fortifications";

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedTree, sceneVariants } from "../adoption";
+import { adoptedTree, sceneVariants } from "@/city3d/adoption";
 import { createTownOpenSpaces } from "./openSpaceMeshes";
 
 function camera() {

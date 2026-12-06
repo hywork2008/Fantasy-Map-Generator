@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import type { HarborPlan } from "../generators/harborFabric";
-import { meshFromCells } from "../generators/mesh";
-import type { CityDocument, Point } from "../types/document";
+import type { HarborPlan } from "@/city-editor/generators/harborFabric";
+import { meshFromCells } from "@/city-editor/generators/mesh";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { fallbackHarborPiers, plannedHarborPiers } from "./harborPierFacts";
 import { collectPierSites } from "./pierSites";
 import { renderTownQuays } from "./quaySvg";

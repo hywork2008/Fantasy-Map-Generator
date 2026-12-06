@@ -1,5 +1,5 @@
-import { SpatialBoundsIndex } from "../../services/spatialBoundsIndex";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { SpatialBoundsIndex } from "@/services/spatialBoundsIndex";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import type { DistrictFabric } from "./blockInfill.types";
 import type { BuildingLot } from "./buildingLots.types";

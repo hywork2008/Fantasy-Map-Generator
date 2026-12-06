@@ -9,14 +9,6 @@
  * Design: docs/plan/harvest-weather-variability.md (replaces climate-disaster-drought.md §3.1/§3.5).
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { PackedGraphCells } from "../../../types/PackedGraph";
-import { getColdEpisodeDepth, getColdExposure, normalizeClimateVariability } from "../../../utils/climateVariability";
-import { getClimateZones } from "../../../utils/climateZones";
-import { getAnnualPrecipitationProxy } from "../../../utils/precipitationUnits";
-import { createCellClimateNormalsReader, type WorldContext } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getFoodPotential,
@@ -27,7 +19,15 @@ import {
   setHarvestWeatherByZone,
   setHarvestWeatherFactor,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { createCellClimateNormalsReader, type WorldContext } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import type { PackedGraphCells } from "@/types/PackedGraph";
+import { getColdEpisodeDepth, getColdExposure, normalizeClimateVariability } from "@/utils/climateVariability";
+import { getClimateZones } from "@/utils/climateZones";
+import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { setStateCash } from "./accounts";
 import { clamp01 } from "./chemMedCommon";
 import {

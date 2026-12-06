@@ -1,8 +1,8 @@
-import { octagon } from "../../generators/ferryLanding";
-import { defenseAccessSurface } from "../../generators/vector/defense";
-import { FERRY_JETTY, ferryJetties } from "../../generators/vector/ferry";
-import type { Point } from "../../types/primitives";
-import type { VectorFerry } from "../../types/vector/ferry";
+import { octagon } from "@/city-editor/generators/ferryLanding";
+import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
+import { FERRY_JETTY, ferryJetties } from "@/city-editor/generators/vector/ferry";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorFerry } from "@/city-editor/types/vector/ferry";
 import type { VectorRenderSurface } from "./renderData";
 
 /** A ferry as the mesh editor draws it: its two crossings and towpaths, plank jetties and landing stages. */

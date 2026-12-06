@@ -1,5 +1,5 @@
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { rn } from "./numberUtils";
 
 /** Fraction of the shore-to-centre distance that keeps a port anchor inside its haven water cell. */

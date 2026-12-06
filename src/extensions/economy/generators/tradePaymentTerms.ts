@@ -5,11 +5,11 @@
  * robbers, a poor record or scarce coin made the seller wary.
  */
 
-import { pow } from "../../../simulation/deterministicMath";
-import { worldSettings } from "../../../simulation/worldSettings";
-import type { Character } from "../../characters/characterTypes";
-import { minmax } from "../../hostUtils";
-import { getWorldContext } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { minmax } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
+import { worldSettings } from "@/simulation/worldSettings";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
 import type { Market, TradePaymentTerms } from "./marketTypes";

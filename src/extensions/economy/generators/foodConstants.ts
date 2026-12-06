@@ -1,4 +1,4 @@
-import type { GrainRation } from "../../../generators/settlementClearance.types";
+import type { GrainRation } from "@/generators/settlementClearance.types";
 
 /**
  * The earlier annual grain of one resident in lots (200 kg); also the lot's definition (a lot is

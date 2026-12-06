@@ -1,6 +1,6 @@
-import { perimeterPlansKept } from "../generators/vector/generation/perimeter";
-import { prepareVectorUrbanPlans } from "../generators/vector/generation/urban";
-import type { VectorCityDocument } from "../types/vector/document";
+import { perimeterPlansKept } from "@/city-editor/generators/vector/generation/perimeter";
+import { prepareVectorUrbanPlans } from "@/city-editor/generators/vector/generation/urban";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { createVectorDistrictPool, type VectorDistrictWorker, vectorDistrictWorkerCount } from "./vectorDistrictPool";
 
 /** Delay after the last request, so a burst of history steps prepares once. */

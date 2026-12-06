@@ -1,8 +1,5 @@
-import { automaticHousingProfile } from "../../../../buildings/appearance/automaticHousing";
-import {
-  buildingAppearanceProfile,
-  normalizeBuildingAppearanceContext
-} from "../../../../buildings/appearance/resolver";
+import { automaticHousingProfile } from "@/buildings/appearance/automaticHousing";
+import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@/buildings/appearance/resolver";
 import {
   BUILDING_APPEARANCE_CLIMATES,
   BUILDING_APPEARANCE_PROFILES,
@@ -10,12 +7,12 @@ import {
   type BuildingAppearanceClimate,
   type BuildingAppearanceProfile,
   type BuildingWallFinish
-} from "../../../../buildings/appearance/types";
-import type { OpusWorkhomeCulture } from "../../../../buildings/medieval/opusWorkhomeProfiles";
-import { STANDARD_BIOME_DEFINITIONS } from "../../../../data/biomeCatalog";
-import type { HistoricalPeriod } from "../../../../types/historicalPeriod";
-import type { BurgSiteBiome, BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { VectorCityDocument } from "../../../types/vector/document";
+} from "@/buildings/appearance/types";
+import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
+import type { BurgSiteBiome, BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 
 /** The housing culture a meshless city was given, kept with its requested settings; absent means automatic. */
 export function vectorHousingCulture(doc: Pick<VectorCityDocument, "context">): BuildingAppearanceProfile | undefined {

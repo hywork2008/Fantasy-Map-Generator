@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTownWater } from "../../city3d/three/waterMeshes";
-import { rampStructures } from "../renderers/terrainMassing";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument } from "../types/document";
+import { rampStructures } from "@/city-editor/renderers/terrainMassing";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument } from "@/city-editor/types/document";
+import { createTownWater } from "@/city3d/three/waterMeshes";
 import { deleteCastle } from "./castles";
 import { createFortressStudy } from "./fortressStudy";
 import { pointInPolygon, polygonCentroid } from "./geom";

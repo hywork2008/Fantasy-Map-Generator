@@ -1,4 +1,4 @@
-import type { CityDocument, Id } from "../document";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import type { GenerationSample } from "./generationDiagnostics";
 
 export interface GenerationDebugPreview {

@@ -1,6 +1,5 @@
 // Bind the saved plan to the finished wall chain and install a detached citadel.
-import type { BastionedTownPlan, CityDocument, CityGate, EdgeRef, Point } from "../../types/document";
-import type { Id } from "../../types/primitives";
+
 import {
   boundaryEdges,
   boundaryRings,
@@ -8,10 +7,12 @@ import {
   polylineInsideRing,
   refPoints,
   validateFortifications
-} from "../fortifications";
-import { GEN_PREFIX } from "../generation/constants";
-import { pointInPolygon, polygonArea, polygonCentroid } from "../geom";
-import { facePoints } from "../mesh";
+} from "@/city-editor/generators/fortifications";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import type { BastionedTownPlan, CityDocument, CityGate, EdgeRef, Point } from "@/city-editor/types/document";
+import type { Id } from "@/city-editor/types/primitives";
 import type { BastionedTownDraft } from "./draft";
 import { FORTRESS_WALL_BIND_METERS } from "./geometry";
 import { markReservedFaces } from "./reserve";

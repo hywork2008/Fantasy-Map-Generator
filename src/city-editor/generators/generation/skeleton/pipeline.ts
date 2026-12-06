@@ -1,7 +1,7 @@
 // Skeleton-first K1–K5: build the vector skeleton, retrying the wall until it passes K5.
 
-import type { GenerationSettings } from "../../../types/generation";
-import { makeRng } from "../../prng";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { checkSkeleton } from "./checkSkeleton";
 import { planSkeletonCore } from "./cityCore";
 import type { Skeleton, SkeletonFailure, SkeletonInputs } from "./contracts";

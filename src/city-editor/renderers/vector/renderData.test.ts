@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { createVectorExample } from "@/city-editor/generators/vector/document";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { parseVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import { serializeVectorSvg } from "@/city-editor/services/io/vector/exports";
+import { LAND_Y, WATER_Y } from "@/city3d/core/waterGeometry";
 import saved from "../../../../docs/analytics/ce-meshless-m5-synthetic-20261107.json";
-import { LAND_Y, WATER_Y } from "../../../city3d/core/waterGeometry";
-import { createVectorExample } from "../../generators/vector/document";
-import { evaluateAnchor } from "../../generators/vector/geometry/curves";
-import { containsRegion, regionArea } from "../../generators/vector/geometry/regions";
-import { parseVectorDocument } from "../../services/io/vector/documentCodec";
-import { serializeVectorSvg } from "../../services/io/vector/exports";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";
 

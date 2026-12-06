@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { collectFarmlandSnapshot } from "./farmlandObservation";
 
-vi.mock("../generators/landUse", () => ({
+vi.mock("@/generators/landUse", () => ({
   resolveStaticLandUseInputs: () => [{ id: 0, cultivableAreaHa: 80 }]
 }));
-vi.mock("../generators/settlementClearance", () => ({
+vi.mock("@/generators/settlementClearance", () => ({
   planSettlementLandUse: () => ({
     cells: { 0: { physicalLandAreaHa: 100, patches: [{ kind: "cultivation", areaHa: 20 }] } }
   })

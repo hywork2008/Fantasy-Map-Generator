@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { statesEditorActions } from "../../controllers/states-editor";
-import { useExtensionState } from "../../store/extensionState";
-import { useStatesEditorState } from "../../store/statesEditorState";
-import { rn, si } from "../../utils";
-import { getAreaUnit } from "../../utils/domUtils";
-import { FillBox } from "../components/FillBox";
-import { IconButton } from "../components/IconButton";
-import { SliderInput } from "../components/SliderInput";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { worldContext } from "@/context/worldContext";
+import { statesEditorActions } from "@/controllers/states-editor";
+import { useExtensionState } from "@/store/extensionState";
+import { useStatesEditorState } from "@/store/statesEditorState";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { getAreaUnit } from "@/ui/helpers/domUtils";
+import { rn, si } from "@/utils";
 
 export const StatesEditorContent: React.FC = () => {
   const { t } = useTranslation();

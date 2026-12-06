@@ -1,5 +1,5 @@
-import { BUILDING_PALETTES, type BuildingPaletteId } from "../appearance/palette";
-import type { BuildingAppearanceProfile } from "../appearance/types";
+import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
 
 /** Durable roof coverings for fortified towers, using the housing culture swatches. */
 export function townWallRoofPalette(profile: BuildingAppearanceProfile): number[] {

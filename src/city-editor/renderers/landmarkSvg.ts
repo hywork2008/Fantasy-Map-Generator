@@ -1,9 +1,9 @@
-import { pointInPolygon, polygonArea, polygonCentroid } from "../generators/geom";
-import { convexInfillParts, insetConvexKernel } from "../generators/lotGeometry";
-import { facePoints } from "../generators/mesh";
-import { subtractConvex } from "../generators/parcelGeometry";
-import { waterPolygons } from "../generators/waterGeometry";
-import type { CityDocument, CityElement, Face, Id, Mesh, Point } from "../types/document";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { convexInfillParts, insetConvexKernel } from "@/city-editor/generators/lotGeometry";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import { waterPolygons } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, CityElement, Face, Id, Mesh, Point } from "@/city-editor/types/document";
 import { centroid, element } from "./svgPrimitives";
 
 /** Rebuild only static geometry from the embedded plan; never adopt source DOM nodes or links. */

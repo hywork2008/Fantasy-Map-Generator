@@ -1,5 +1,5 @@
-import type { BuildingAppearanceProfile } from "../appearance/types";
-import type { Author } from "../authors";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { Author } from "@/buildings/authors";
 import type { Surface } from "./modelKit";
 
 /** Kinds, regions, sizes and looks shared by the Low and High village houses (roadside village plan §14). */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildingSurfaces, concatPositions, meshIsClosed } from "../../city3d/core/massingGeometry";
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import { buildingSurfaces, concatPositions, meshIsClosed } from "@/city3d/core/massingGeometry";
 import { assignBuildingMassing } from "./buildingMassing";
 import { frontageBuildings } from "./frontageBuildings";
 import type { Front } from "./frontageBuildings.types";

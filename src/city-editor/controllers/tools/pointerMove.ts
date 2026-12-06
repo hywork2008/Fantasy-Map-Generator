@@ -1,15 +1,20 @@
-import { previewRouteAcrossFace } from "../../generators/features";
-import { isPlotPlacement } from "../../generators/freeform/commitPlacement";
-import { moveVertex } from "../../generators/mesh";
-import { canPlaceObject } from "../../generators/objectPlacement";
-import { getShipAngleFromPoint } from "../../renderers/shipSvg";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../../state/editorSession";
-import type { Id, Point } from "../../types/document";
+import { previewRouteAcrossFace } from "@/city-editor/generators/features";
+import { isPlotPlacement } from "@/city-editor/generators/freeform/commitPlacement";
+import { moveVertex } from "@/city-editor/generators/mesh";
+import { canPlaceObject } from "@/city-editor/generators/objectPlacement";
+import { getShipAngleFromPoint } from "@/city-editor/renderers/shipSvg";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { Id, Point } from "@/city-editor/types/document";
 import { aimBuilding } from "./buildingTool";
 import { ledgerActive } from "./ledgerTool";
 import { isBrushTool } from "./toolTypes";
 export interface PointerMoveContext {
-  scope: import("../../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   map: HTMLDivElement;
   interaction: InteractionState;
   localPoint: (event: PointerEvent) => [number, number];

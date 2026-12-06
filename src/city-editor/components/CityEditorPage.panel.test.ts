@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
+import i18n from "@/i18n/index";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (typeof Element.prototype.scrollIntoView !== "function") {

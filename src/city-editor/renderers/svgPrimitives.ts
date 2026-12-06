@@ -1,5 +1,5 @@
-import { edgeEnd } from "../generators/mesh";
-import type { CityDocument, EdgeRef, Point } from "../types/document";
+import { edgeEnd } from "@/city-editor/generators/mesh";
+import type { CityDocument, EdgeRef, Point } from "@/city-editor/types/document";
 
 export const NS = "http://www.w3.org/2000/svg";
 

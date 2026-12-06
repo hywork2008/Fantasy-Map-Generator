@@ -1,5 +1,12 @@
-import type { CityDocument, Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
+import { terrainHeight } from "@/city-editor/generators/castlePlacement";
+import type { CoastResult } from "@/city-editor/generators/classifySea";
+import { commerceSeat } from "@/city-editor/generators/commerceCulture";
+import { exteriorDirection } from "@/city-editor/generators/generation/routing/frameRoadConnection";
+import type { RoutedRiver } from "@/city-editor/generators/riverPath";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { assignWards } from "@/city-editor/generators/wards";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import type {
   Cell,
   CityGeography,
@@ -8,14 +15,7 @@ import type {
   Gate,
   Precinct,
   WallSegmentKind
-} from "../../../types/geometry";
-import { terrainHeight } from "../../castlePlacement";
-import type { CoastResult } from "../../classifySea";
-import { commerceSeat } from "../../commerceCulture";
-import type { RoutedRiver } from "../../riverPath";
-import { synthSite } from "../../site/synthSite";
-import { assignWards } from "../../wards";
-import { exteriorDirection } from "../routing/frameRoadConnection";
+} from "@/city-editor/types/geometry";
 import { outerFrameRoads } from "./roadGeometry";
 import { fmgCellElevations } from "./waterTerrain";
 
@@ -45,14 +45,14 @@ export interface PlanWardsInput {
   classified: {
     kind: "ocean" | "lake" | "river";
     coast: CoastResult | null;
-    regionalShore: import("../../../types/geometry").Point[] | undefined;
+    regionalShore: import("@/city-editor/types/geometry").Point[] | undefined;
     extraShores:
-      | { line: import("../../../types/geometry").Point[]; wet: import("../../../types/geometry").Point }[]
+      | { line: import("@/city-editor/types/geometry").Point[]; wet: import("@/city-editor/types/geometry").Point }[]
       | undefined;
   }[];
   waterPolygon: Point[] | null;
-  streetResult: import("../../streets").StreetResult;
-  roads: import("../../../types/geometry").Point[][];
+  streetResult: import("@/city-editor/generators/streets").StreetResult;
+  roads: import("@/city-editor/types/geometry").Point[][];
   rivers: RoutedRiver[];
   geo: CityGeography;
   currentFaceIdOf: string[];

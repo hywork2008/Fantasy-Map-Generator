@@ -1,4 +1,4 @@
-import { HISTORICAL_PERIODS, type HistoricalPeriod } from "../types/historicalPeriod";
+import { HISTORICAL_PERIODS, type HistoricalPeriod } from "@/types/historicalPeriod";
 import type { LandmarkModel } from "./landmarks/architectureKit";
 import type { MedievalModel } from "./medieval/modelKit";
 import type { ModelFacets, ModelKind, ModelRegion } from "./modelFacets";

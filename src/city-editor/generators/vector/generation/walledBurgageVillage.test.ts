@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import champiervil from "../../../data/fixtures/champiervil-open-coast-citadel-20261205.json";
-import eshervilleaux from "../../../data/fixtures/eshervilleaux-citadel-esplanade-20261205.json";
-import moury from "../../../data/fixtures/moury-walled-burgage-village-20261205.json";
-import rorysameizi from "../../../data/fixtures/rorysameizi-gate-stub-20261205.json";
-import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
-import { pathIsClosed } from "../geometry/curves";
+import champiervil from "@/city-editor/data/fixtures/champiervil-open-coast-citadel-20261205.json";
+import eshervilleaux from "@/city-editor/data/fixtures/eshervilleaux-citadel-esplanade-20261205.json";
+import moury from "@/city-editor/data/fixtures/moury-walled-burgage-village-20261205.json";
+import rorysameizi from "@/city-editor/data/fixtures/rorysameizi-gate-stub-20261205.json";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
 import { CASTLE_FEATURE_ID, vectorCastleGlacis } from "./castle";
 import { generateVectorSkeleton } from "./pipeline";
 import { generateVectorUrban } from "./urban";

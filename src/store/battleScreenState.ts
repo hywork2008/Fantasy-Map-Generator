@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { MilitaryFormation, MilitaryUnit } from "../types/models";
+import type { MilitaryFormation, MilitaryUnit } from "@/types/models";
 
 export type BattleSide = "attackers" | "defenders";
 

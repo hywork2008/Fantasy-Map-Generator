@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../../data/fixtures/vilealand-shared-bridges-20261004.json";
-import { decodeShare, encodeShare, shareFromDescriptor } from "../../services/io/incomingCity";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
+import fixture from "@/city-editor/data/fixtures/vilealand-shared-bridges-20261004.json";
+import { decodeShare, encodeShare, shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { importedRoadsForSite } from "./importedRoads";
 import { siteToGeography } from "./siteInput";
 

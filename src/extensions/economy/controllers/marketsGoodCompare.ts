@@ -1,14 +1,14 @@
-import { downloadFile, getFileName, openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getViewApi } from "../economyContext";
-import { Goods, isGoodEnabled } from "../generators/goods-generator";
-import { Markets } from "../generators/markets-generator";
+import { getGoods, getMarkets, getViewApi } from "@/extensions/economy/economyContext";
+import { Goods, isGoodEnabled } from "@/extensions/economy/generators/goods-generator";
+import { Markets } from "@/extensions/economy/generators/markets-generator";
 import {
   getMarketsGoodCompareState,
   type MarketsGoodCompareOption,
   type MarketsGoodCompareRow,
   setMarketsGoodCompareState
-} from "../store/marketsGoodCompareState";
+} from "@/extensions/economy/store/marketsGoodCompareState";
+import { downloadFile, getFileName, openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 export function open(): void {
   const goods = getGoods().filter(isGoodEnabled);

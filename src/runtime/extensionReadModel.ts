@@ -1,5 +1,5 @@
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
 import type { PresentationData } from "./presentationData";
 
 /** Immutable values that may cross from the host runtime into a dynamic extension. */

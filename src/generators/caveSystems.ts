@@ -12,8 +12,8 @@
  * save — every downstream reader must treat "absent" as "no underground geography".
  */
 
-import type { SubterraneanDomain } from "../types/models";
-import type { BiomesData } from "../types/WorldState";
+import type { SubterraneanDomain } from "@/types/models";
+import type { BiomesData } from "@/types/WorldState";
 import { classifyGeologicalProvince, type GeologicalProvinceKind, geologyHash } from "./geologicalProvinces";
 
 /** Base cavity fraction range per province (docs §2.1), for cells that DO have a cave. */

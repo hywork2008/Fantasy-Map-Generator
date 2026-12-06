@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { nearestOnPolyline, pointInPolygon } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { pathIsClosed } from "../geometry/curves";
-import { containsRegion } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import type { Point } from "@/city-editor/types/primitives";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

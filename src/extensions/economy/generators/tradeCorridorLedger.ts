@@ -5,9 +5,6 @@
  * whether the trip went by land, river, or sea, with the same 0.7 yearly retention.
  */
 
-import type { SiteTradePartner } from "../../../services/burgSiteEconomy";
-import type { Route } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   getEscortJobPostings,
   getGoods,
@@ -16,7 +13,10 @@ import {
   getWorldContext,
   isEconomyContextReady,
   setTradeCorridors
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Route } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import type { SiteTradePartner } from "@/services/burgSiteEconomy";
 import { decayApproachTraffic, recordJourneyApproaches } from "./approachLedger";
 import type { Caravan, TradeRouteSegment } from "./marketTypes";
 import type { MarketShipment } from "./retailInventoryTypes";

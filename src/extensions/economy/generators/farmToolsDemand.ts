@@ -1,4 +1,4 @@
-import { getCultivatedArea, getMarketCellColumn, getMarkets } from "../economyContext";
+import { getCultivatedArea, getMarketCellColumn, getMarkets } from "@/extensions/economy/economyContext";
 import type { Good } from "./goodsGeneratorTypes";
 
 /** "calibration TBD" — annual Tools spend per cultivated hectare that counts as full (1.0) coverage. */

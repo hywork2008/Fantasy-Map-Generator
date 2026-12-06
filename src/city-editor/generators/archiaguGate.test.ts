@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/archiagu-20261010.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
+import input from "@/city-editor/data/fixtures/archiagu-20261010.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
 import { boundaryEdges } from "./fortifications";
 import { generateCityAttempt } from "./generation/generateCity";
 import { vertexHasCrossing } from "./passages";

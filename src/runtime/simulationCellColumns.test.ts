@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { planSettlementLandUse } from "../generators/settlementClearance";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { planSettlementLandUse } from "@/generators/settlementClearance";
 import { createPresentationData } from "./presentationData";
 import { bindSimulationCellColumns } from "./simulationCellColumns";
 import { createWorldDocument } from "./worldArchive";

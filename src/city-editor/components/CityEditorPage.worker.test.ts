@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import i18n from "../../i18n/index";
-import { generateCityOnDocument } from "../generators/generation/generateCity";
-import { captureGenerationDebugPreview } from "../generators/generationDebug";
-import * as cityEditorFile from "../services/io/cityEditorFile";
-import type { GenerationRequest } from "../types/worker";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { captureGenerationDebugPreview } from "@/city-editor/generators/generationDebug";
+import * as cityEditorFile from "@/city-editor/services/io/cityEditorFile";
+import type { GenerationRequest } from "@/city-editor/types/worker";
+import i18n from "@/i18n/index";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
@@ -266,7 +266,7 @@ it("replays early stages from the original grid after a split failure and histor
   }
   root.querySelector<HTMLInputElement>('input[aria-label="デバッグ：生成失敗の途中図を表示"]')!.click();
   button("Seedから生成").click();
-  const { faceVertices, splitFace } = await import("../generators/mesh");
+  const { faceVertices, splitFace } = await import("@/city-editor/generators/mesh");
   const input = worker.request.document;
   const face = Object.keys(input.mesh.faces).find(id => faceVertices(input.mesh, input.mesh.faces[id]).length >= 4)!;
   const vertices = faceVertices(input.mesh, input.mesh.faces[face]);

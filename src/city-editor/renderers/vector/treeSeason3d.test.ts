@@ -1,14 +1,14 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { treeSeason } from "../../../city3d/treeSeason";
-import goth from "../../data/fixtures/gothengsfeld-20261012.json";
-import { defaultGenerationSettings } from "../../generators/generation/settings";
-import { defaultPopulationSettings } from "../../generators/populationPlan";
-import { vectorInputFromEditor } from "../../generators/vector/generation/editorInput";
-import { vectorInputFromDescriptor } from "../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
-import type { BurgSiteDescriptor } from "../../types/contracts/burgSiteDescriptor";
+import goth from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { vectorInputFromDescriptor } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { treeSeason } from "@/city3d/treeSeason";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene, VectorSceneLayers } from "./scene3d";
 

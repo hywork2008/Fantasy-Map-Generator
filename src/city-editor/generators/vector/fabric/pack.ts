@@ -1,5 +1,5 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorFabricCell, VectorFabricLines } from "../../../types/vector/fabric";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorFabricCell, VectorFabricLines } from "@/city-editor/types/vector/fabric";
 
 /** Saved fabric coordinates are integer centimetres relative to a record origin. */
 export const FABRIC_QUANTUM_METERS = 0.01;

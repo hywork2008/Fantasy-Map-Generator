@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { buildNobilityRoster } from "../../nobility/holdings/rosterProvider";
-import { clearNobilityContext, initNobilityContext } from "../../nobility/nobilityContext";
-import { clearCharactersContext, getCharacters, initCharactersContext } from "../charactersContext";
+import {
+  clearCharactersContext,
+  getCharacters,
+  initCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { buildNobilityRoster } from "@/extensions/nobility/holdings/rosterProvider";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { buildWorldRoster } from "./build";
 import { registerRosterCommands } from "./commands";
 import { addPatronage, establishChurch, religiousSiteCandidates } from "./institutions";
@@ -13,8 +17,8 @@ import { defaultPresetQuery, type PresetQuery } from "./presetTypes";
 import { ensureRoster, ensureSlot, materializeSlots, putOrganization, putRole } from "./runtime";
 import type { RosterRole } from "./types";
 
-vi.mock("../../hostCore", () => ({ analyzeFrontiers: () => new Map(), getProvinceThreats: () => new Map() }));
-vi.mock("../personFactory", () => ({
+vi.mock("@/extensions/hostCore", () => ({ analyzeFrontiers: () => new Map(), getProvinceThreats: () => new Map() }));
+vi.mock("@/extensions/characters/personFactory", () => ({
   createPerson: (i: number, culture: number, options: { ageOverride: number; homeStateId: number }) => ({
     i,
     culture,
@@ -29,8 +33,8 @@ vi.mock("../personFactory", () => ({
     family: { children: 0 }
   })
 }));
-vi.mock("../raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
-vi.mock("../fertility", () => ({
+vi.mock("@/extensions/characters/raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
+vi.mock("@/extensions/characters/fertility", () => ({
   resolveFertilityForRace: () => ({ fertilityStart: 16, fertilityEnd: 45 }),
   lifetimeExpectedBirths: () => 6
 }));

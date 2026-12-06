@@ -1,9 +1,9 @@
 import Alea from "alea";
 import _simplify from "simplify-js";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { pow } from "../simulation/deterministicMath";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { pow } from "@/simulation/deterministicMath";
 import { clipPoly } from "./commonUtils";
 
 export interface CoastlineSettings {

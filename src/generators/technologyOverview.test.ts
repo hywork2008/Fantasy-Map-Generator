@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
 import { collectTechnologyOverviewRows, summarizeAtmosphericSteamPumping } from "./technologyOverview";
 import { explainTechnologyGate, resetTechnologyProgress, setTechnologyProgressForTests } from "./technologyProgress";
 import { createEmptyTechnologySimulationState } from "./technologyTypes";

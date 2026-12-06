@@ -1,5 +1,5 @@
 /**
- * Site terms of a cell's suitability score (rankCells in main.ts; docs/plan/low-habitability-site-bonus.md).
+ * Site terms of a cell's suitability score (rankCells in generators/cellRanking.ts; docs/plan/low-habitability-site-bonus.md).
  *
  * Upstream adds the river, coast, harbour, lake and lowland terms to the biome's habitability as fixed
  * points, so a biome that can hardly be worked (boreal peatland, habitability 3) gets most of its

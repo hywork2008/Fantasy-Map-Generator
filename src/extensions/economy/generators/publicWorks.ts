@@ -23,15 +23,15 @@
  * and stay a parallel track, as the audit's "intentionally loose" list records.
  */
 
-import type { Burg, Route, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getSimulationYear,
   getTradeCorridors,
   getWorldContext,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg, Route, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { setDepartmentCash } from "./accounts";
 import type { TradeRouteSegment } from "./marketTypes";
 import { nominal } from "./moneyScale";

@@ -1,4 +1,4 @@
-import type { Id, Point } from "../primitives";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import type { InfillLane } from "./localInfill";
 
 /** Rendering/generation profiles, not claims about land tenure in the economy. */

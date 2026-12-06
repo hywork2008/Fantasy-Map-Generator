@@ -1,4 +1,4 @@
-import type { LandmarkAsset } from "../document";
+import type { LandmarkAsset } from "@/city-editor/types/document";
 
 /** One landmark placed with the landmark tool (P9k-3): the asset it was placed from and its transform. The placement
  * of the same id holds its site, footprint and road accesses; its way in from each road is one of `accessPathIds`. */

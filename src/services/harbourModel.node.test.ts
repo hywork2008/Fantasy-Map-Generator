@@ -5,8 +5,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { createNodeSimulationHost } from "../simulation/adapters/node";
-import { optionsStore } from "../state/optionsStore";
+import { createNodeSimulationHost } from "@/simulation/adapters/node";
+import { testSettings } from "@/test-support/settings";
 import { burgHarbours, deriveHarbours, getHarbours } from "./harbourModel";
 
 it("derives one harbour per water a port town faces", async () => {
@@ -14,7 +14,7 @@ it("derives one harbour per water a port town faces", async () => {
   const host = createNodeSimulationHost({ extensions: [] });
   await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
   const world = host.world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = testSettings().distanceUnit;
   const harbours = deriveHarbours(world, unit);
 
   // 8 sea and 15 river flags; the 4 towns with both are one estuary harbour each.

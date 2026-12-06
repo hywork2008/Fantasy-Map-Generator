@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { Point } from "../../city-editor/types/document";
-import { planVertex } from "../core/planFrame";
+import type { Point } from "@/city-editor/types/document";
+import { planVertex } from "@/city3d/core/planFrame";
 
 /** Ground surfaces follow relief with a bounded triangle spacing instead of bridging entire lawns. */
 export function groundSurfaceGeometry(

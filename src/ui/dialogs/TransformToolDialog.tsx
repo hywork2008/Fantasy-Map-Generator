@@ -1,11 +1,11 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cellsDensityMap, getCellsDensityColor } from "../../controllers/options";
-import { applyTransformMap, getTransformPreviewDims, loadTransformPreview } from "../../controllers/transform-tool";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import { rn } from "../../utils";
+import { cellsDensityMap, getCellsDensityColor } from "@/controllers/options";
+import { applyTransformMap, getTransformPreviewDims, loadTransformPreview } from "@/controllers/transform-tool";
+import { useDialogState } from "@/store/dialogState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import { rn } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeAllDialogs, closeDialog } from "./dialogService";
 
@@ -14,7 +14,7 @@ const EXP = 1.0965;
 export const TransformToolDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("transformTool"));
-  const defaultPoints = useOptionsState(state => state.points);
+  const defaultPoints = useGenerationRequest(state => state.points);
 
   const [angleDeg, setAngleDeg] = useState(0);
   const [scaleInput, setScaleInput] = useState(0);

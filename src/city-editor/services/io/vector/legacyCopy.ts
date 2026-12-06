@@ -1,27 +1,27 @@
-import { buildBlockFabric, buildHarborPlan } from "../../../generators/blockInfill";
-import { buildForestPlan } from "../../../generators/forestPlan";
-import { hasForestState } from "../../../generators/forestSettings";
-import { convexHull, polygonCentroid } from "../../../generators/geom";
-import { transformLandmarkPolygons } from "../../../generators/landmarks";
-import { facePoints } from "../../../generators/mesh";
-import { objectFootprint } from "../../../generators/objectPlacement";
-import { residentialCapacity } from "../../../generators/residentialCapacityFormula";
-import { createVectorDocument } from "../../../generators/vector/document";
+import { buildBlockFabric, buildHarborPlan } from "@/city-editor/generators/blockInfill";
+import { buildForestPlan } from "@/city-editor/generators/forestPlan";
+import { hasForestState } from "@/city-editor/generators/forestSettings";
+import { convexHull, polygonCentroid } from "@/city-editor/generators/geom";
+import { transformLandmarkPolygons } from "@/city-editor/generators/landmarks";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { objectFootprint } from "@/city-editor/generators/objectPlacement";
+import { residentialCapacity } from "@/city-editor/generators/residentialCapacityFormula";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import {
   adoptVectorBridge,
   createVectorGate,
   rebuildRoadGraph,
   setWallCircuit
-} from "../../../generators/vector/editing/network";
-import { curveSource } from "../../../generators/vector/editing/paths";
-import { pathIsClosed } from "../../../generators/vector/geometry/curves";
-import { pathIntersections } from "../../../generators/vector/geometry/intersections";
-import { regionBoolean } from "../../../generators/vector/geometry/regions";
-import { rebuildVectorLandscape } from "../../../generators/vector/landscape";
-import { assertVectorDocument } from "../../../generators/vector/validation/document";
-import type { CityDocument, Point } from "../../../types/document";
-import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "../../../types/vector/document";
-import { parseDocument, serializeDocument } from "../documentCodec";
+} from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { rebuildVectorLandscape } from "@/city-editor/generators/vector/landscape";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "@/city-editor/types/vector/document";
 import { serializeVectorDocument } from "./documentCodec";
 import { vectorFromFreeform } from "./freeform";
 import { copyLegacyDefense } from "./legacyDefense";
@@ -686,7 +686,7 @@ export function copyLegacyCity(source: CityDocument): { document: VectorCityDocu
 }
 export function restoreLegacyCopy(
   document: VectorCityDocument,
-  provider?: import("../../../types/contracts/fixedApproachAdoption").FixedApproachProvider
+  provider?: import("@/city-editor/types/contracts/fixedApproachAdoption").FixedApproachProvider
 ) {
   return document.legacyCopy ? parseDocument(document.legacyCopy.sourceJson, provider) : null;
 }

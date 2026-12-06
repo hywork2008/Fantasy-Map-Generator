@@ -7,7 +7,7 @@
  * the host never imports them.
  */
 
-import type { MilitaryUnit } from "../types/models";
+import type { MilitaryUnit } from "@/types/models";
 import type { TechnologyStage } from "./technologyTypes";
 
 export interface TechnologyGate {

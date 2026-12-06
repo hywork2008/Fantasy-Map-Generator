@@ -1,8 +1,8 @@
 // K2 — city core and built-up area as a star polygon limited by hard water.
 
-import type { Point } from "../../../types/geometry";
-import { pointInPolygon, polygonArea } from "../../geom";
-import { MIN_SETTLEMENT_AREA_SHARE } from "../../settlementExtent";
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { MIN_SETTLEMENT_AREA_SHARE } from "@/city-editor/generators/settlementExtent";
+import type { Point } from "@/city-editor/types/geometry";
 import type { SkeletonCore, SkeletonFailure, SkeletonInputs } from "./contracts";
 import { bandRing, distanceToPolyline, rayRingHit } from "./vector";
 

@@ -3,8 +3,8 @@
  * dearest tier first, and a tier the market cannot fill passes its money down to the next cheaper
  * tier. What no tier can spend stays in the treasury.
  */
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postBurgCash } from "./accounts";
 import { LUXURY_TIER_SHARES, luxuryBudget, luxuryGoodsByTier, townStanding } from "./luxuryDemand";
 import { LUXURY_TIERS, type LuxuryTier, luxuryCoverageOf } from "./luxuryTiers";

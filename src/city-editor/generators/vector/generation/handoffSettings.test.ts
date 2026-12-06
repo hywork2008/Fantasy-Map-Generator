@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorHandoffSettings } from "./handoffSettings";
 
 const burg = (group: string, population: number, walls: boolean) =>

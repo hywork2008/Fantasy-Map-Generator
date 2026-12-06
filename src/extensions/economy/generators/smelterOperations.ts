@@ -1,4 +1,3 @@
-import { rn } from "../../hostUtils";
 import {
   getApi,
   getGoods,
@@ -8,7 +7,8 @@ import {
   getSmelterOperations,
   getWorldContext,
   setSmelterOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { harvestWood } from "./forestStock";
 import { Goods, isGoodEnabled } from "./goods-generator";
 import { getGoodUnitsPerTon } from "./goodUnits";

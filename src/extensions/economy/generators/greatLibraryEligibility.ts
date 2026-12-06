@@ -6,8 +6,8 @@
  * into these plain inputs and calls into this module.
  */
 
-import type { CharacterCommitment, CommitmentKind } from "../../characters/characterTypes";
-import { isReligiousStateForm } from "../../characters/religiousForms";
+import type { CharacterCommitment, CommitmentKind } from "@/extensions/characters/characterTypes";
+import { isReligiousStateForm } from "@/extensions/characters/religiousForms";
 import {
   GREAT_LIBRARY_BUDGET_SHARE,
   GREAT_LIBRARY_CULTURE_MIN,

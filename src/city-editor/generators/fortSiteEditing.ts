@@ -1,5 +1,5 @@
-import type { CityDocument } from "../types/document";
-import type { FortSite } from "../types/fortSite";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { FortSite } from "@/city-editor/types/fortSite";
 import { fortHeight, fortRouteNodes, validateFortSite } from "./fortSiteGeometry";
 import { clone } from "./mesh";
 

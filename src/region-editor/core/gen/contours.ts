@@ -1,4 +1,4 @@
-import type { Point, RegionContourLine, RegionHeightfield } from "../types";
+import type { Point, RegionContourLine, RegionHeightfield } from "@/region-editor/core/types";
 
 /**
  * 空間インデックス: セル重心座標を高速に近傍検索するためのグリッドバケット

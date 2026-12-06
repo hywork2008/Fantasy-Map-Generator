@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces } from "../../../data/races";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+import { createDefaultRaces } from "@/data/races";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { firstNonWildCultureId, resolveBurgCulture } from "./resolveBurgCulture";
 
 describe("resolveBurgCulture", () => {

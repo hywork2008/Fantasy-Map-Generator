@@ -1,26 +1,27 @@
 import * as d3 from "d3";
-import { worldContext } from "../context/worldContext";
-import { useCellInfoState } from "../store/cellInfoState";
-import { generationProgressStore } from "../store/generationProgressState";
-import { useToastStore } from "../store/toastStore";
-import type { WebglPickCandidatesDetail, WebglPickDetail } from "../types/webglPicking";
-import { debounce } from "../utils/commonUtils";
-import { isDialogVisible } from "../utils/domUtils";
-import { findCell, findGridCell } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
-import { convertTemperature } from "../utils/unitUtils";
+import { worldContext } from "@/context/worldContext";
+import { useCellInfoState } from "@/store/cellInfoState";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useToastStore } from "@/store/toastStore";
+import type { WebglPickCandidatesDetail, WebglPickDetail } from "@/types/webglPicking";
+import { isDialogVisible } from "@/ui/helpers/domUtils";
+import { debounce } from "@/utils/commonUtils";
+import { findGridCell } from "@/utils/graphUtils";
+import { convertTemperature } from "@/utils/unitUtils";
 import {
   getCellPoliticalSummary,
   getCombatDeathsTip,
   getDisplayedPrecipitation,
-  getFriendlyHeight,
   getPopulationTip,
   getProvinceName,
   getStateName,
   updateCellInfo
 } from "./cellInfoService";
 import { getExtensionMapPickHandler } from "./extensionMapPickHandlers";
+import { getFriendlyHeight } from "./heightFormat";
 import { showMainTip, showMapTooltip, showNotes, tip } from "./tooltipService";
+import { findCell } from "./worldCellLookup";
 
 const PICK_CHOOSER_ID = "mapPickChooser";
 const PICK_CHOOSER_CLICK_SUPPRESSION_MS = 500;

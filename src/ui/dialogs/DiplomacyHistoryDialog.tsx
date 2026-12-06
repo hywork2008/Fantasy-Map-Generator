@@ -2,18 +2,14 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { zoomTo } from "../../actions";
-import { simulationContext } from "../../context/simulationContext";
-import { worldContext } from "../../context/worldContext";
-import {
-  clearHistoryArrows,
-  drawHistoryArrows,
-  highlightHistoryArrow
-} from "../../controllers/diplomacy-history-renderer";
-import { dialogStore } from "../../store/dialogState";
-import { diplomacyHistoryDialogStore, useDiplomacyHistoryDialogState } from "../../store/diplomacyHistoryDialogState";
-import { warDetailsDialogStore } from "../../store/warDetailsDialogState";
-import type { ChronicleEvent, WarDetails } from "../../types/models";
+import { zoomTo } from "@/actions";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { clearHistoryArrows, drawHistoryArrows, highlightHistoryArrow } from "@/controllers/diplomacy-history-renderer";
+import { dialogStore } from "@/store/dialogState";
+import { diplomacyHistoryDialogStore, useDiplomacyHistoryDialogState } from "@/store/diplomacyHistoryDialogState";
+import { warDetailsDialogStore } from "@/store/warDetailsDialogState";
+import type { ChronicleEvent, WarDetails } from "@/types/models";
 import { Dialog } from "./Dialog";
 
 const DIALOG_ID = "diplomacyHistory";

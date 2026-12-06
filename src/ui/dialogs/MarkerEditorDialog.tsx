@@ -1,8 +1,8 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { closeMarkerEditor, markersEditorActions } from "../../controllers/markers-editor";
-import { showElementLockTip } from "../../services/tooltipService";
-import { useMarkersEditorState } from "../../store/markersEditorState";
+import { closeMarkerEditor, markersEditorActions } from "@/controllers/markers-editor";
+import { showElementLockTip } from "@/services/tooltipService";
+import { useMarkersEditorState } from "@/store/markersEditorState";
 import { Dialog } from "./Dialog";
 
 export const MarkerEditorDialog: React.FC = () => {

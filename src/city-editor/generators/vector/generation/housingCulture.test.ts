@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorTreesGrow } from "./forest";
 import { vectorAppearanceContext, vectorSiteBiome } from "./housingCulture";

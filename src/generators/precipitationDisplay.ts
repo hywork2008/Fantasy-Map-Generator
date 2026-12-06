@@ -1,11 +1,11 @@
-import { simulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { usePrecipitationDisplayState } from "../store/precipitationDisplayState";
+import { simulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { precipitationDisplayStore } from "@/state/precipitationDisplayStore";
 import { createCellClimateNormalsReader, ensureCellClimateNormals } from "./cellClimateNormals";
 
 /** Fixed mm-to-radius scale in every month: one symbol unit is 100 mm. */
 export function createPrecipitationDisplayReader(world: WorldContext): (cell: number) => number {
-  if (usePrecipitationDisplayState.getState().mode === "annual") return cell => world.grid.cells.prec[cell] ?? 0;
+  if (precipitationDisplayStore.getState().mode === "annual") return cell => world.grid.cells.prec[cell] ?? 0;
   const read = createCellClimateNormalsReader(world, simulationContext.currentYear);
   const month = simulationContext.currentMonth - 1;
   const values = new Float64Array(world.grid.cells.i.length).fill(NaN);
@@ -16,7 +16,7 @@ export function createPrecipitationDisplayReader(world: WorldContext): (cell: nu
 }
 
 export function precipitationDisplaySignature(world: WorldContext): string {
-  const mode = usePrecipitationDisplayState.getState().mode;
+  const mode = precipitationDisplayStore.getState().mode;
   return mode === "annual"
     ? mode
     : `${mode}:${simulationContext.currentYear}:${simulationContext.currentMonth}:${ensureCellClimateNormals(world, simulationContext.currentYear).revision}`;

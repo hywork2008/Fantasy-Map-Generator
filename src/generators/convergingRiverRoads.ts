@@ -1,9 +1,9 @@
-import { bridgePassageFootprint } from "../services/bridgePassageGeometry";
-import { indexedPhysicalWater } from "../services/indexedPhysicalWater";
-import type { RiverPoint } from "../services/riverGeometry";
-import { footprintTouchesWater } from "../services/riverPhysicalGeometry";
-import { bridgeSkewPenaltyMeters } from "../utils/bridgeSkewPolicy";
-import { measureProcessing, type ProcessingProfiler } from "../utils/processingProfiler";
+import { bridgePassageFootprint } from "@/services/bridgePassageGeometry";
+import { indexedPhysicalWater } from "@/services/indexedPhysicalWater";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { footprintTouchesWater } from "@/services/riverPhysicalGeometry";
+import { bridgeSkewPenaltyMeters } from "@/utils/bridgeSkewPolicy";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import type { CrossingCandidateInput, ProvisionalRiverCrossing } from "./riverCrossingCandidates";
 import { validateProvisionalRiverCrossing } from "./riverCrossingCandidates";
 

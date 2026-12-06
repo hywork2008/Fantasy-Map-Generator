@@ -1,7 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
-
 import {
   addCondition,
   addGroup,
@@ -24,7 +22,7 @@ import {
   setDraftTagsText,
   setDraftUnit,
   setDraftValue
-} from "../../controllers/goods-distribution-editor";
+} from "@/extensions/economy/controllers/goods-distribution-editor";
 import {
   BIOME_TAG_OPTIONS,
   type DistCondition,
@@ -33,11 +31,12 @@ import {
   HABITAT_OPTIONS,
   interpretDistribution,
   SHORE_OPTIONS
-} from "../../controllers/goodsDistributionExpression";
-import { getGoods, getWorldContext } from "../../economyContext";
-import { useGoodsDistributionEditorState } from "../../store/goodsDistributionEditorState";
+} from "@/extensions/economy/controllers/goodsDistributionExpression";
+import { getGoods, getWorldContext } from "@/extensions/economy/economyContext";
+import { useGoodsDistributionEditorState } from "@/extensions/economy/store/goodsDistributionEditorState";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 import "./goodsDistributionEditorDialog.css";
-import { toTranslate } from "../../../../utils/translate";
+import { toTranslate } from "@/utils/translate";
 
 function getSelectedValues(event: React.ChangeEvent<HTMLSelectElement>): string[] {
   return Array.from(event.target.selectedOptions).map(option => option.value);

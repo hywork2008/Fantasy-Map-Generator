@@ -1,7 +1,7 @@
-import { simEvents } from "../../../simulation/events";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import { worsenRelation } from "./diplomacyRelations";
 
 /**

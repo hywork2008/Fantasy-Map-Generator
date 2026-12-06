@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import html from "../index.html?raw";
+import html from "@/city-editor/index.html?raw";
 import { renderObjectSvg } from "./objectSvg";
 
 afterEach(() => document.body.replaceChildren());

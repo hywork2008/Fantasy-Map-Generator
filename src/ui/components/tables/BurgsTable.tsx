@@ -1,15 +1,15 @@
 import type React from "react";
 import { useRef } from "react";
-import { zoomIntoBurg } from "../../../actions";
-import { editBurg } from "../../../controllers/burg-editor";
-import { burgHighlightOff, burgHighlightOn } from "../../../controllers/burg-highlight";
-import type { BurgRowData } from "../../../controllers/burgs-overview";
-import { showElementLockTip } from "../../../services/tooltipService";
-import { useExtensionState } from "../../../store/extensionState";
-import { si } from "../../../utils";
-import { burgFeatures } from "../../../utils/burgFeatures";
-import { IconButton } from "../IconButton";
-import { VirtualTableBody } from "../VirtualTableBody";
+import { zoomIntoBurg } from "@/actions";
+import { editBurg } from "@/controllers/burg-editor";
+import { burgHighlightOff, burgHighlightOn } from "@/controllers/burg-highlight";
+import type { BurgRowData } from "@/controllers/burgs-overview";
+import { showElementLockTip } from "@/services/tooltipService";
+import { useExtensionState } from "@/store/extensionState";
+import { IconButton } from "@/ui/components/IconButton";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { si } from "@/utils";
+import { burgFeatures } from "@/utils/burgFeatures";
 import { SortableHeader } from "./SortableHeader";
 
 export interface BurgsTableProps {

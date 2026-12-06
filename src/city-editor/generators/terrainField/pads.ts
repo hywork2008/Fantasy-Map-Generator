@@ -1,11 +1,11 @@
 // Building pads: flat polygons cut back from rivers and roads. Field mode only.
 
-import type { CityDocument, Id, Point } from "../../types/document";
-import type { TerrainPlatform, TerrainRiverCorridor } from "../../types/terrain";
-import type { BuildingLot } from "../buildingLots.types";
-import { settleRiverGrades } from "../elevationPreset";
-import { polygonArea } from "../geom";
-import { facePoints, setFaceElevation } from "../mesh";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { settleRiverGrades } from "@/city-editor/generators/elevationPreset";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { facePoints, setFaceElevation } from "@/city-editor/generators/mesh";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { TerrainPlatform, TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import { terrainFieldForDocument } from "./build";
 import { clipPieces, corridorRings, roadBands, syncRiverCorridors } from "./corridor";
 import { castleFaceIds, fieldFoundation, retainingExceeds } from "./lots";

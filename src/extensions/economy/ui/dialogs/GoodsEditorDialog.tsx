@@ -1,8 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, IconButton, SortableHeader, useDialogState, VirtualTableBody } from "../../../hostUi";
-import { formatPrice, rn } from "../../../hostUtils";
-
 import {
   addGood,
   closeGoodsEditor,
@@ -24,9 +21,11 @@ import {
   toggleDisplayedGood,
   togglePercentageMode,
   toggleSortBy
-} from "../../controllers/goods-editor";
-import { useGoodsEditorTableState } from "../../store/goodsEditorTableState";
-import { GoodIcon } from "../components/GoodIcon";
+} from "@/extensions/economy/controllers/goods-editor";
+import { useGoodsEditorTableState } from "@/extensions/economy/store/goodsEditorTableState";
+import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
+import { closeDialog, Dialog, IconButton, SortableHeader, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
+import { formatPrice, rn } from "@/extensions/hostUtils";
 
 const TypeBadge: React.FC<{ type: string }> = ({ type }) => {
   const { t } = useTranslation();

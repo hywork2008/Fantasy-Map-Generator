@@ -8,8 +8,11 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-import { useVesselAssetsOverviewState, type VesselAssetsOverviewRow } from "../../store/vesselAssetsOverviewState";
+} from "@/extensions/hostUi";
+import {
+  useVesselAssetsOverviewState,
+  type VesselAssetsOverviewRow
+} from "@/extensions/shipbuilding/store/vesselAssetsOverviewState";
 
 type SortField =
   | "hullId"

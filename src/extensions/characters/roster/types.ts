@@ -1,4 +1,10 @@
-import type { CharacterRole, CharacterRoleClass, CharacterSkills, Gender, TitleHolding } from "../characterTypes";
+import type {
+  CharacterRole,
+  CharacterRoleClass,
+  CharacterSkills,
+  Gender,
+  TitleHolding
+} from "@/extensions/characters/characterTypes";
 import type { PatronageContract, PresetPlan, RolePurpose, SavedRosterPreset } from "./presetTypes";
 
 export type RosterMode = "memo" | "simulation";
@@ -81,7 +87,7 @@ export interface PersonSlot {
   cancelledBirth?: boolean;
   removedFromWorld?: boolean;
   retainedCharacterId?: number;
-  retainedAssets?: Pick<import("../characterTypes").Character, "inventory" | "loadout" | "kit">;
+  retainedAssets?: Pick<import("@/extensions/characters/characterTypes").Character, "inventory" | "loadout" | "kit">;
   plannedDeathYear: number;
   childPlan?: { birthYear: number; gender: Gender }[];
   characterId?: number;

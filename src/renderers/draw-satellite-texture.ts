@@ -25,9 +25,9 @@ import {
   vec4
 } from "three/tsl";
 import { NodeMaterial, type WebGPURenderer } from "three/webgpu";
-import { worldContext } from "../context/worldContext";
-import { Biomes } from "../generators/biomes";
-import { Rivers } from "../generators/river-generator";
+import { worldContext } from "@/context/worldContext";
+import { Biomes } from "@/generators/biomes";
+import { Rivers } from "@/generators/river-generator";
 import { type ErosionBakeResult, heightAt } from "./erosion-bake";
 
 let renderTarget: THREE.RenderTarget | null = null;

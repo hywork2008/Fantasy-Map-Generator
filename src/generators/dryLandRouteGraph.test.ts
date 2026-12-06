@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../services/riverPhysicalGeometry";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
 import type { ApproachCorridorSettings } from "./approachCorridorSearch";
 import {
   buildLandRouteGraph,

@@ -1,9 +1,15 @@
 import { curveCatmullRom, easeLinear, line, select } from "d3";
-import type { Point } from "../../hostCore";
-import { minmax } from "../../hostUtils";
-import { getCaravans, getTradeAnimLayer, getViewApi, getViewContext, getWorldContext } from "../economyContext";
-import type { Caravan } from "../generators/marketTypes";
-import { TradeAnimation } from "../generators/trade-animation";
+import {
+  getCaravans,
+  getTradeAnimLayer,
+  getViewApi,
+  getViewContext,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import type { Caravan } from "@/extensions/economy/generators/marketTypes";
+import { TradeAnimation } from "@/extensions/economy/generators/trade-animation";
+import type { Point } from "@/extensions/hostCore";
+import { minmax } from "@/extensions/hostUtils";
 
 const lineGen = line<Point>().curve(curveCatmullRom.alpha(0.1));
 

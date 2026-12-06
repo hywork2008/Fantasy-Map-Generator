@@ -7,12 +7,7 @@
  * so recording does not change the simulation.
  */
 
-import { approachIdForLeg, openApproachId, riverApproachId, seaApproachId } from "../../../services/approachId";
-import { approachPriorFromWorld, blendApproachProfiles } from "../../../services/approachPrior";
-import { type ApproachProfile, approachProfiles, cargoClassOf } from "../../../services/approachProfile";
-import type { PackedGraph } from "../../../types/PackedGraph";
-import { findCell, rn } from "../../hostUtils";
-import { registerContextFallbackReset } from "../context/economyApi";
+import { registerContextFallbackReset } from "@/extensions/economy/context/economyApi";
 import {
   getApproachLedgerDecays,
   getApproachTraffic,
@@ -25,7 +20,12 @@ import {
   isEconomyContextReady,
   setApproachLedgerDecays,
   setApproachTraffic
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { findCell, rn } from "@/extensions/hostUtils";
+import { approachIdForLeg, openApproachId, riverApproachId, seaApproachId } from "@/services/approachId";
+import { approachPriorFromWorld, blendApproachProfiles } from "@/services/approachPrior";
+import { type ApproachProfile, approachProfiles, cargoClassOf } from "@/services/approachProfile";
+import type { PackedGraph } from "@/types/PackedGraph";
 import type { ApproachJourney, ApproachMode, ApproachTraffic } from "./approachLedgerTypes";
 import type { TradeRouteSegment } from "./marketTypes";
 import type { MarketShipment } from "./retailInventoryTypes";

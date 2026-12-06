@@ -1,6 +1,6 @@
-import { residentialStoreys } from "../../utils/urbanMorphology";
-import type { BuildingHeightLimit } from "../types/contracts/buildingHeightLimits";
-import type { CityDocument } from "../types/document";
+import type { BuildingHeightLimit } from "@/city-editor/types/contracts/buildingHeightLimits";
+import type { CityDocument } from "@/city-editor/types/document";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { buildingFloorSpecs } from "./buildingFloors";
 import type { BuildingLot } from "./buildingLots.types";
 import { pointInPolygon, polygonCentroid } from "./geom";

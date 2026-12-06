@@ -1,57 +1,61 @@
-import type { BuildingAppearance, BuildingAppearanceProfile } from "../../../buildings/appearance/types";
-import type { CastleKitInput } from "../../../buildings/fortresses/castleKit";
-import { TREE_SPECIES, type TreeSpecies, treeLodProfile } from "../../../buildings/landscape/trees";
-import { packedMarketPitch } from "../../../buildings/medieval/marketPresentation";
-import type { VillageHouseProfile, VillageHouseSpec } from "../../../buildings/medieval/opusVillageHouses";
-import { planAxes } from "../../../buildings/placementContract";
-import { placementEntrances } from "../../../buildings/placementModels";
-import type { FacilityPlans } from "../../../city3d/three/facilityMeshes";
-import { growthRandom } from "../../../utils/urbanMorphology";
-import { lotMassing, massingContext } from "../../generators/buildingMassing";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
-import { treeSpeciesForClimate } from "../../generators/landscapeTreeSpecies";
-import type { RoadStairs } from "../../generators/roadGrading";
-import { type ContourLine, fieldContours } from "../../generators/terrainField/contours";
-import type { TownWaterKind } from "../../generators/townWater";
-import { curveSource } from "../../generators/vector/editing/paths";
+import type { BuildingAppearance, BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { CastleKitInput } from "@/buildings/fortresses/castleKit";
+import { TREE_SPECIES, type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
+import { packedMarketPitch } from "@/buildings/medieval/marketPresentation";
+import type { VillageHouseProfile, VillageHouseSpec } from "@/buildings/medieval/opusVillageHouses";
+import { planAxes } from "@/buildings/placementContract";
+import { placementEntrances } from "@/buildings/placementModels";
+import { lotMassing, massingContext } from "@/city-editor/generators/buildingMassing";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
+import type { RoadStairs } from "@/city-editor/generators/roadGrading";
+import { type ContourLine, fieldContours } from "@/city-editor/generators/terrainField/contours";
+import type { TownWaterKind } from "@/city-editor/generators/townWater";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import {
   cellHouseCount,
   cellHouseRing,
   fabricHouseId,
   unpackLine,
   unpackPoints
-} from "../../generators/vector/fabric/pack";
-import { CASTLE_FEATURE_ID, vectorCastleAssembly } from "../../generators/vector/generation/castle";
-import { vectorLandscapeClimate } from "../../generators/vector/generation/forest";
+} from "@/city-editor/generators/vector/fabric/pack";
+import { CASTLE_FEATURE_ID, vectorCastleAssembly } from "@/city-editor/generators/vector/generation/castle";
+import { vectorLandscapeClimate } from "@/city-editor/generators/vector/generation/forest";
 import {
   vectorAppearanceContext,
   vectorSiteBiome,
   vectorTownProfile
-} from "../../generators/vector/generation/housingCulture";
-import { vectorHouseHeightKey, vectorHousingHeights } from "../../generators/vector/generation/housingHeights";
-import { tanneryWaterWorks } from "../../generators/vector/generation/tanneryWaterWorks";
-import { evaluateAnchor } from "../../generators/vector/geometry/curves";
-import { bridgeGeometry, gateOpening, junctionSurface } from "../../generators/vector/geometry/network";
-import { regionBoolean } from "../../generators/vector/geometry/regions";
-import { sampledWidth, samplePath } from "../../generators/vector/geometry/sampling";
-import { pathSurface } from "../../generators/vector/geometry/surfaces";
-import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
-import { EXPOSURE_MAX_METERS, LANDMARK_EXPOSURE_MAX_METERS, vectorTerrain } from "../../generators/vector/terrain";
-import { assertVectorDocument } from "../../generators/vector/validation/document";
-import type { BuildingMassing } from "../../types/contracts/buildingMassing";
-import type { BurgSiteBiome } from "../../types/contracts/burgSiteDescriptor";
-import type { HarborCargoPile, HarborCrane } from "../../types/contracts/harborFabric";
-import type { CemeteryPlan } from "../../types/document";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument, VectorPath, VectorPlacement } from "../../types/vector/document";
-import type { VectorFabricCell, VectorFabricLines } from "../../types/vector/fabric";
-import type { VectorPolygon } from "../../types/vector/generation";
-import type { VectorHarborShip } from "../../types/vector/harbor";
-import type { VectorLandscapeTree } from "../../types/vector/landscape";
-import type { VectorFurlongCourse } from "../../types/vector/landUse";
-import type { Monastery } from "../../types/vector/monastery";
-import type { VectorStage } from "../../types/vector/urban";
-import { collectOpenSpacePlan, type OpenSpacePlan } from "../openSpaceSites";
+} from "@/city-editor/generators/vector/generation/housingCulture";
+import { vectorHouseHeightKey, vectorHousingHeights } from "@/city-editor/generators/vector/generation/housingHeights";
+import { tanneryWaterWorks } from "@/city-editor/generators/vector/generation/tanneryWaterWorks";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { bridgeGeometry, gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { sampledWidth, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import {
+  EXPOSURE_MAX_METERS,
+  LANDMARK_EXPOSURE_MAX_METERS,
+  vectorTerrain
+} from "@/city-editor/generators/vector/terrain";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { collectOpenSpacePlan, type OpenSpacePlan } from "@/city-editor/renderers/openSpaceSites";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { HarborCargoPile, HarborCrane } from "@/city-editor/types/contracts/harborFabric";
+import type { CemeteryPlan } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { VectorFabricCell, VectorFabricLines } from "@/city-editor/types/vector/fabric";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorHarborShip } from "@/city-editor/types/vector/harbor";
+import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
+import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
+import type { Monastery } from "@/city-editor/types/vector/monastery";
+import type { VectorStage } from "@/city-editor/types/vector/urban";
+import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
 import { vectorFerryBoat, vectorFerryPiers, vectorFerrySurfaces } from "./ferry";
@@ -185,7 +189,7 @@ export interface VectorRenderData {
     climate: ReturnType<typeof vectorLandscapeClimate>;
   };
   /** The FMG burg's site descriptor, for the trees' seasonal look (P2d-8); absent for a standalone town. */
-  seasonDescriptor?: import("../../types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
+  seasonDescriptor?: import("@/city-editor/types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
   /** Harbour piers as the mesh editor's timber piers in 3D (P2d-3). */
   piers?: { id: string; deck: Point[]; depth: number }[];
   /** Ferry boats moored at their town jetties (P9g-3), for 3D on a flat site. */

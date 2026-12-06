@@ -23,8 +23,8 @@
  * All multipliers below are placeholder constants (calibration TBD), same stance as
  * `faunaPopulation.ts`'s own module doc-comment.
  */
-import { biomeHasTag } from "../data/biomeCatalog";
-import type { BiomesData } from "../types/WorldState";
+import { biomeHasTag } from "@/data/biomeCatalog";
+import type { BiomesData } from "@/types/WorldState";
 
 /** Volcanic cell's chemosynthesis yield, relative to an equivalent human-density surface cell. */
 const GEOTHERMAL_DENSITY_FRACTION = 0.5;

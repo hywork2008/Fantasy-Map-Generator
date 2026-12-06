@@ -1,7 +1,7 @@
 import { mean } from "d3";
-import { buildRiverDownstream } from "../../../generators/riverWaterAllocation";
-import { rn } from "../../hostUtils";
-import { getWorldContext, setDamSites } from "../economyContext";
+import { getWorldContext, setDamSites } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { buildRiverDownstream } from "@/generators/riverWaterAllocation";
 import type { DamSite } from "./damTypes";
 
 /** How far downstream (in land-river-cell hops) a dam's flood protection reaches. */

@@ -1,28 +1,33 @@
 import { type D3DragEvent, drag, pointer } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getTemplateDistanceScale } from "../data/earthRegions";
-
-import { drawTemperature } from "../renderers";
-import { refreshLabeledContourLabels } from "../renderers/draw-heightmap";
-import { drawScaleBar, fitScaleBar } from "../renderers/index";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules, rulers, setRulers } from "../store/editorState";
-import { resetDistanceSession } from "../store/mapContextMenuState";
-import { DEFAULT_UNIT_OPTIONS, DEFAULT_WORLD_SCALE_OPTIONS, useOptionsState } from "../store/optionsState";
-import { getUnitsEditorState, setUnitsEditorState } from "../store/unitsEditorState";
-import { closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { findCell } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementById } from "../utils/nodeUtils";
-import { type UnitSystemId, unitSystemPresets } from "../utils/unitUtils";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getTemplateDistanceScale } from "@/data/earthRegions";
+import { currentMapExtent } from "@/generators/mapCoordinates";
+import { drawTemperature } from "@/renderers";
+import { refreshLabeledContourLabels } from "@/renderers/draw-heightmap";
+import { drawScaleBar, fitScaleBar } from "@/renderers/index";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { DEFAULT_WORLD_SCALE_OPTIONS } from "@/state/optionDefaults";
+import { removeStoredOption, unlock } from "@/state/optionLocks";
+import { DEFAULT_UNIT_OPTIONS } from "@/state/unitDefaults";
+import { modules, rulers, setRulers } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { resetDistanceSession } from "@/store/mapContextMenuState";
+import { editMapOptions } from "@/store/mapOptionsState";
+import { getUnitsEditorState, setUnitsEditorState } from "@/store/unitsEditorState";
+import { closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById } from "@/utils/nodeUtils";
+import { type UnitSystemId, unitSystemPresets } from "@/utils/unitUtils";
 import { toggleRulers } from "./layers";
 import { Opisometer, Planimeter, RouteOpisometer, Ruler, Rulers } from "./measurers";
+import { followLockedRequest, setStoredMapSetting } from "./simulationSettings";
 import { calculateFriendlyGridSize } from "./style";
 
 let worldContext: WorldContext;
@@ -62,7 +67,8 @@ export const unitsEditorActions = {
   },
 
   changeDistanceScale(value: number): void {
-    worldContext.distanceScale = value;
+    editMapOptions({ scale: { distanceScale: value } });
+    followLockedRequest("distanceScale", value);
     renderScaleBar();
     calculateFriendlyGridSize();
     rulers.draw();
@@ -80,12 +86,10 @@ export const unitsEditorActions = {
     const preset = unitSystemPresets.find(p => p.id === id);
     if (!preset) return;
 
-    useOptionsState.getState().setOptions({
-      temperatureScale: preset.temperatureScale,
-      distanceUnit: preset.distanceUnit,
-      heightUnit: preset.heightUnit,
-      weightUnit: preset.weightUnit
-    });
+    setStoredMapSetting("temperatureScale", preset.temperatureScale);
+    setStoredMapSetting("distanceUnit", preset.distanceUnit);
+    setStoredMapSetting("heightUnit", preset.heightUnit);
+    setStoredMapSetting("weightUnit", preset.weightUnit);
 
     renderScaleBar();
     calculateFriendlyGridSize();
@@ -103,41 +107,42 @@ export const unitsEditorActions = {
   },
 
   changePopulationRate(value: number): void {
-    worldContext.populationRate = value;
+    editMapOptions({ scale: { populationRate: value } });
+    followLockedRequest("populationRate", value);
   },
 
   changeUrbanizationRate(value: number): void {
-    worldContext.urbanization = value;
+    editMapOptions({ scale: { urbanization: value } });
+    followLockedRequest("urbanization", value);
   },
 
   changeUrbanDensity(value: number): void {
-    worldContext.urbanDensity = value;
+    editMapOptions({ scale: { urbanDensity: value } });
+    followLockedRequest("urbanDensity", value);
   },
 
   restoreDefaultUnits(): void {
-    const options = useOptionsState.getState();
-    const distanceScale = getTemplateDistanceScale(options.template, options.mapSize, worldContext.graphWidth);
-    worldContext.distanceScale = distanceScale;
+    // The map's values go back to the defaults; the request follows only a locked value
+    // (docs/plan/options-three-sections.md §6 2.).
+    const { template } = generationRequestStore.getState();
+    const distanceScale = getTemplateDistanceScale(template, currentMapExtent().mapSize, worldContext.graphWidth);
+    followLockedRequest("distanceScale", distanceScale);
 
-    options.setOptions({
-      ...DEFAULT_WORLD_SCALE_OPTIONS,
-      distanceScale,
-      ...DEFAULT_UNIT_OPTIONS
+    editMapOptions({
+      options: { ...DEFAULT_UNIT_OPTIONS },
+      scale: {
+        distanceScale,
+        populationRate: DEFAULT_WORLD_SCALE_OPTIONS.populationRate,
+        urbanization: DEFAULT_WORLD_SCALE_OPTIONS.urbanization,
+        urbanDensity: DEFAULT_WORLD_SCALE_OPTIONS.urbanDensity
+      }
     });
 
-    worldContext.populationRate = DEFAULT_WORLD_SCALE_OPTIONS.populationRate;
-    worldContext.urbanization = DEFAULT_WORLD_SCALE_OPTIONS.urbanization;
-    worldContext.urbanDensity = DEFAULT_WORLD_SCALE_OPTIONS.urbanDensity;
-
-    localStorage.removeItem("distanceUnit");
-    localStorage.removeItem("heightUnit");
-    localStorage.removeItem("temperatureScale");
-    localStorage.removeItem("weightUnit");
-    localStorage.removeItem("areaUnit");
-    localStorage.removeItem("heightExponent");
-    localStorage.removeItem("populationRate");
-    localStorage.removeItem("urbanization");
-    localStorage.removeItem("urbanDensity");
+    // The units' locks are shown in the editor; the scale values have none there.
+    for (const key of Object.keys(DEFAULT_UNIT_OPTIONS)) unlock(key);
+    removeStoredOption("populationRate");
+    removeStoredOption("urbanization");
+    removeStoredOption("urbanDensity");
 
     calculateFriendlyGridSize();
     rulers.draw();

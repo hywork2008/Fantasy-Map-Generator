@@ -1,8 +1,8 @@
-import type { CityDocument } from "../../types/document";
-import type { CityProgram } from "../../types/geometry";
-import { elevationSampler, settleRiverGrades } from "../elevationPreset";
-import { polygonCentroid } from "../geom";
-import { clone, facePoints } from "../mesh";
+import { elevationSampler, settleRiverGrades } from "@/city-editor/generators/elevationPreset";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { clone, facePoints } from "@/city-editor/generators/mesh";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { CityProgram } from "@/city-editor/types/geometry";
 import { assignFrameRoads, editorWard } from "./assembly/documentProperties";
 import { polylineToVertexPath } from "./assembly/riverPath";
 import { GEN_PREFIX } from "./constants";

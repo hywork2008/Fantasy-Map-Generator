@@ -1,4 +1,4 @@
-import { type HistoricalPeriod, historicalPeriodIndex } from "../types/historicalPeriod";
+import { type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 import type { CropCalendarProfile } from "./cropCalendars";
 
 /**

@@ -1,4 +1,4 @@
-import type { Point } from "../../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /**
  * Tanners' row (docs/plan/ce-meshless-tanners-row.md, method A). A tannery is a rectangle whose back stands on the

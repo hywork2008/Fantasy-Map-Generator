@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeShipType } from "../generators/ships";
+import { normalizeShipType } from "@/city-editor/generators/ships";
 import { SHIP_SPECS } from "./shipSpecifications";
 import { renderShipSvg } from "./shipSvg";
 

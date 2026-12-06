@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { getNavyWagesOwed } from "../context/navyWages";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { simulationContext } from "@/context/simulationContext";
+import { getNavyWagesOwed } from "@/extensions/economy/context/navyWages";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { beginGoodsBalanceInterval, clearGoodsBalanceLedger, closeGoodsBalanceInterval } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";

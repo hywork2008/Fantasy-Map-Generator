@@ -1,17 +1,10 @@
 import FlatQueue from "flatqueue";
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { isRiverLane } from "../../../utils/routeVessel";
-import { buildRiverNavigationGraph } from "../../hostCore";
-import type { Burg, PackedGraph } from "../../hostTypes";
-import { downloadFile, getFileName, openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
-import { Goods, isGoodEnabled } from "../generators/goods-generator";
-import { isHighValueTradeGood } from "../generators/luxuryTiers";
-import { Markets } from "../generators/markets-generator";
-import type { Market } from "../generators/marketTypes";
-import { getWoolTradeCargo, isMarketTradePermitted } from "../generators/merchantOrganizations";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { Goods, isGoodEnabled } from "@/extensions/economy/generators/goods-generator";
+import { isHighValueTradeGood } from "@/extensions/economy/generators/luxuryTiers";
+import { Markets } from "@/extensions/economy/generators/markets-generator";
+import type { Market } from "@/extensions/economy/generators/marketTypes";
+import { getWoolTradeCargo, isMarketTradePermitted } from "@/extensions/economy/generators/merchantOrganizations";
 import {
   estimateSpeculativeTrade,
   getFreightModeFactorFromLengths,
@@ -20,17 +13,24 @@ import {
   getTransportCost,
   isGoodTradePermitted,
   MIN_TRADE_PROFIT
-} from "../generators/tradeOpportunityEstimator";
-import { calculateRouteDurationFromDistances } from "../generators/tradeRouteDuration";
-import { TradeRoutePlanner } from "../generators/tradeRoutePlanner";
-import { clearHighlight, highlight } from "../renderers/draw-trade-animation";
+} from "@/extensions/economy/generators/tradeOpportunityEstimator";
+import { calculateRouteDurationFromDistances } from "@/extensions/economy/generators/tradeRouteDuration";
+import { TradeRoutePlanner } from "@/extensions/economy/generators/tradeRoutePlanner";
+import { clearHighlight, highlight } from "@/extensions/economy/renderers/draw-trade-animation";
 import {
   getMarketTradeOpportunitiesState,
   type MarketTradeOpportunityOption,
   type MarketTradeOpportunityRow,
   type MarketTradeOpportunitySort,
   setMarketTradeOpportunitiesState
-} from "../store/marketTradeOpportunitiesState";
+} from "@/extensions/economy/store/marketTradeOpportunitiesState";
+import { buildRiverNavigationGraph } from "@/extensions/hostCore";
+import type { Burg, PackedGraph } from "@/extensions/hostTypes";
+import { downloadFile, getFileName, openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { isRiverLane } from "@/utils/routeVessel";
 
 const TRADE_ROUTE_GROUPS = new Set(["roads", "trails", "searoutes"]);
 

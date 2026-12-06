@@ -1,4 +1,4 @@
-import type { MarketSite } from "../types/contracts/market";
+import type { MarketSite } from "@/city-editor/types/contracts/market";
 
 /** Optional additive contract: old maps have no markets and retain their original contents. */
 export function validMarkets(value: unknown): value is MarketSite[] | undefined {

@@ -1,10 +1,10 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { probeMapServer } from "../../io/mapServer";
-import { saveMap } from "../../io/save";
-import { probeSimServer } from "../../io/simServer";
-import { useDialogState } from "../../store/dialogState";
+import { probeMapServer } from "@/io/mapServer";
+import { saveMap } from "@/io/save";
+import { probeSimServer } from "@/io/simServer";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 
 export const SaveMapDialog: React.FC = () => {

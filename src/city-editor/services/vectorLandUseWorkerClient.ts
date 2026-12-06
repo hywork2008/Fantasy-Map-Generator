@@ -1,5 +1,5 @@
-import type { VectorCityDocument } from "../types/vector/document";
-import type { VectorLandUse } from "../types/vector/landUse";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorLandUse } from "@/city-editor/types/vector/landUse";
 
 export interface VectorLandUseRequest {
   id: number;

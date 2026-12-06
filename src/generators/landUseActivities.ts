@@ -1,5 +1,5 @@
-import { pow } from "../simulation/deterministicMath";
-import type { CellLandUseBudget, LandUsePatchBudget, LandUseSnapshot } from "../types/landUse";
+import { pow } from "@/simulation/deterministicMath";
+import type { CellLandUseBudget, LandUsePatchBudget, LandUseSnapshot } from "@/types/landUse";
 import {
   CLOSED_CANOPY_COVER,
   clipConvex,

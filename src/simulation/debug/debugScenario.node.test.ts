@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { createNodeSimulationHost, loadWorld } from "../adapters/node";
+import { createNodeSimulationHost, loadWorld } from "@/simulation/adapters/node";
 import { defineDebugCommand } from "./debugState";
 
 it("runs commands, advances and reads, and keeps the log across save and load", async () => {

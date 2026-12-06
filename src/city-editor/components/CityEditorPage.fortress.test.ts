@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createFortressStudy } from "../generators/fortressStudy";
-import type { CityDocument } from "../types/document";
+import { createFortressStudy } from "@/city-editor/generators/fortressStudy";
+import type { CityDocument } from "@/city-editor/types/document";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (typeof Element.prototype.scrollIntoView !== "function") Element.prototype.scrollIntoView = () => {};
 
 const view = vi.hoisted(() => ({ sync: vi.fn(), getDocument: null as (() => CityDocument) | null }));
-vi.mock("../renderers/cityView", () => ({
+vi.mock("@/city-editor/renderers/cityView", () => ({
   mountCity3d: (options: { getDocument: () => CityDocument }) => {
     view.getDocument = options.getDocument;
     return { sync: view.sync, dispose: vi.fn() };

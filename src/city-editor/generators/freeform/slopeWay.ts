@@ -1,7 +1,7 @@
-import type { RoadRibbon } from "../../../utils/roadSurface";
-import type { Point } from "../../types/primitives";
-import type { FreeformWay } from "../../types/terrain";
-import { gradeRoads } from "../roadGrading";
+import { gradeRoads } from "@/city-editor/generators/roadGrading";
+import type { Point } from "@/city-editor/types/primitives";
+import type { FreeformWay } from "@/city-editor/types/terrain";
+import type { RoadRibbon } from "@/utils/roadSurface";
 
 /** Loaded carts. A castle approach is gentler. */
 export const CART_GRADE = 0.1;

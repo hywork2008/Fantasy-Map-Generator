@@ -1,10 +1,10 @@
-import { editorOptionText, editorText } from "../../i18n/editorMessages";
-import { getUrbanDwellings } from "../../utils/urbanDwellings";
-import { shoreDistanceMeters } from "../generators/site/shoreDistance";
-import { renderFixedSitePreview } from "../renderers/fixedSitePreview";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { IncomingOrigin } from "../types/contracts/incomingCity";
-import { formatDistance } from "../utils/editorUnits";
+import { shoreDistanceMeters } from "@/city-editor/generators/site/shoreDistance";
+import { renderFixedSitePreview } from "@/city-editor/renderers/fixedSitePreview";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorOptionText, editorText } from "@/i18n/editorMessages";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 export function describeImportedSite(descriptor: BurgSiteDescriptor, origin: IncomingOrigin | null): Node[] {
   const water = descriptor.waterbody
     ? `${editorOptionText(descriptor.waterbody.kind)}${descriptor.waterbody.isPort ? ` · ${editorOptionText("port")}` : ""}`

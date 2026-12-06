@@ -27,7 +27,7 @@ import {
 } from "three/tsl";
 import { Line2NodeMaterial, MeshLambertNodeMaterial, WebGPURenderer } from "three/webgpu";
 import { LoopSubdivision } from "three-subdivide";
-import { layerIsOn } from "../utils/layerUtils";
+import { layerIsOn } from "@/runtime/layerVisibility";
 import {
   buildCampaignMesh,
   CAMPAIGN_LINE_LIFT,
@@ -51,18 +51,19 @@ import * as ErosionBake from "./erosion-bake";
 
 THREE.ColorManagement.enabled = false;
 
-import { cloudImage } from "../assets/cloud-image";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { getEarthRegion } from "../data/earthRegions";
-import { Rivers } from "../generators/river-generator";
-import { getMapURL } from "../io/export";
-import { tip } from "../services/tooltipService";
-import { optionsStore } from "../state/optionsStore";
-import { findCell, revokeObjectURL, rn, throttle } from "../utils";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
-import { meshHeightFromIndex, normalizeHeightExponent } from "../utils/height";
+import { cloudImage } from "@/assets/cloud-image";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { getEarthRegion } from "@/data/earthRegions";
+import { Rivers } from "@/generators/river-generator";
+import { getMapURL } from "@/io/export";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { tip } from "@/services/tooltipService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { revokeObjectURL, rn, throttle } from "@/utils";
+import { meshHeightFromIndex, normalizeHeightExponent } from "@/utils/height";
 import {
   createLocalTerrainField,
   createLocalTerrainSampler,
@@ -2041,7 +2042,7 @@ class ThreeDModule {
     }
 
     if (this.geometry) this.geometry.dispose();
-    if (this.mesh) this.scene!.remove(this.mesh);
+    this.removeTerrainMesh(previousMaterial);
     if (preserveTerrainOverlays) {
       previousMaterial?.dispose();
       if (previousTexture && previousTexture !== this.texture) previousTexture.dispose();
@@ -2125,17 +2126,35 @@ class ThreeDModule {
     }
   }
 
+  /**
+   * Takes the terrain mesh out of the scene and disposes what only the mesh holds: the subdivided
+   * copy of `this.geometry`, and a material left on screen by a superseded rebuild that kept the
+   * overlays. `this.geometry`, `this.material` and `keepMaterial` stay with their callers.
+   */
+  private removeTerrainMesh(keepMaterial?: THREE.Material): void {
+    const mesh = this.mesh;
+    if (!mesh) return;
+    this.scene?.remove(mesh);
+    if (mesh.geometry !== this.geometry) mesh.geometry.dispose();
+    const material = mesh.material as THREE.Material;
+    if (material !== this.material && material !== keepMaterial) material.dispose();
+  }
+
   private getMeshHeight(i: number): number {
     const height = worldContext.grid.cells.h[i];
     // Only the water cell itself sits on the water surface. A land cell that merely
     // touches the sea keeps its own height, so a coastal cliff stays as tall as its contours.
     const surface =
       height < SEA_LEVEL ? getWaterSurfaceHeight(worldContext, i, this.gridToPackCellMap ?? new Map()) : height;
-    return meshHeightFromIndex(surface, optionsStore.getState().heightExponent, this.options.scale);
+    return meshHeightFromIndex(surface, mapSetting("heightExponent"), this.options.scale);
   }
 
   private extendWater(width: number, height: number): void {
     this.scene!.background = new THREE.Color(this.options.skyColor);
+    // Turning the sky off only detaches the water mesh, so turning it on again replaces it here.
+    if (this.waterMesh) this.scene!.remove(this.waterMesh);
+    this.waterPlane?.dispose();
+    this.waterMaterial?.dispose();
 
     this.waterPlane = new THREE.PlaneGeometry(width * 10, height * 10, 1);
     this.waterMaterial = new THREE.MeshBasicMaterial({ color: this.options.waterColor });
@@ -2588,14 +2607,14 @@ class ThreeDModule {
     this.deleteLabels();
     this.cancelTerrainOverlayBuild();
     this.deleteFloatingRoutes();
+    this.removeTerrainMesh();
+    this.mesh = undefined;
     if (this.texture) this.texture.dispose();
     this.texture = undefined;
     if (this.material) this.material.dispose();
     this.material = undefined;
     if (this.geometry) this.geometry.dispose();
     this.geometry = undefined;
-    if (this.mesh) this.scene.remove(this.mesh);
-    this.mesh = undefined;
     if (this.waterMesh) this.waterMesh.visible = false;
 
     const source = this.campaignBuildInput(this.campaignFocus);
@@ -2707,7 +2726,7 @@ class ThreeDModule {
     const layer = this.terrainTiles;
     if (!layer || !this.camera || !(this.camera instanceof THREE.PerspectiveCamera)) return;
     const tuning = getLocalTerrainTuning();
-    const kmPerPx = kmPerMapPixel(worldContext.distanceScale, optionsStore.getState().distanceUnit || "km");
+    const kmPerPx = kmPerMapPixel(worldContext.distanceScale, mapSetting("distanceUnit") || "km");
     const exaggeration = tuning.exaggeration ?? heightScaleExaggeration(this.options.scale);
     const canvas = this.Renderer?.domElement;
     layer.update(this.camera, canvas instanceof HTMLCanvasElement ? canvas.clientHeight || canvas.height : 800, {
@@ -2996,7 +3015,7 @@ class ThreeDModule {
     const flat = { heightAt: (x: number, y: number) => this.sampleTerrainHeight(x, y), rivers };
     const valley = tuning.valley;
     if (!valley.enabled || this.erosionBakeActive || !(kmPerPx > 0)) return flat;
-    const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+    const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
     const worldPerMeter = this.options.scale / 82 ** exponent;
     if (!(worldPerMeter > 0)) return flat;
     const bounds = campaignWindow({
@@ -3110,7 +3129,7 @@ class ThreeDModule {
     if (tuning.source !== "dem" || !worldContext.options?.earthRegion) return;
     // Tiles refine with the camera; rebuilding the window for contact would only redo the lines.
     if (this.terrainTiles?.isLoaded()) return;
-    const kmPerPx = kmPerMapPixel(worldContext.distanceScale, optionsStore.getState().distanceUnit || "km");
+    const kmPerPx = kmPerMapPixel(worldContext.distanceScale, mapSetting("distanceUnit") || "km");
     const distanceKm = this.camera.position.distanceTo(this.controls.target) * kmPerPx;
     const next = this.campaignContact ? distanceKm < tuning.contact.leaveKm : distanceKm < tuning.contact.enterKm;
     if (next === this.campaignContact) return;
@@ -3156,7 +3175,7 @@ class ThreeDModule {
       worldContext.grid,
       worldContext.graphWidth,
       worldContext.graphHeight,
-      optionsStore.getState().heightExponent,
+      mapSetting("heightExponent"),
       { prefectureLevels }
     )
       .catch(error => {
@@ -3181,7 +3200,7 @@ class ThreeDModule {
   }
 
   private campaignBuildInput(focus: CampaignFocus): CampaignBuildInput {
-    const kmPerPx = kmPerMapPixel(worldContext.distanceScale, optionsStore.getState().distanceUnit || "km");
+    const kmPerPx = kmPerMapPixel(worldContext.distanceScale, mapSetting("distanceUnit") || "km");
     const graphWidth = worldContext.graphWidth;
     const graphHeight = worldContext.graphHeight;
     const gridSpacingPx = campaignGridSpacingPx(

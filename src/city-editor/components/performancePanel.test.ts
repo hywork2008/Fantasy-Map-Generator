@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createDocument } from "../generators/document";
+import { createDocument } from "@/city-editor/generators/document";
 import { meshPerformanceCity, mountPerformancePanel } from "./performancePanel";
 
 const cleanups: Array<() => void> = [];

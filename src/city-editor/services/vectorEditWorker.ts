@@ -1,4 +1,4 @@
-import { reconcileVectorEdit } from "../generators/vector/editing/dependencies";
+import { reconcileVectorEdit } from "@/city-editor/generators/vector/editing/dependencies";
 import type { VectorEditReply, VectorEditRequest } from "./vectorEditWorkerClient";
 
 self.onmessage = ({ data }: MessageEvent<VectorEditRequest>) => {

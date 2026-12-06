@@ -10,10 +10,10 @@
  *   stays owed.
  */
 
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getNavyWagesOwed, listNavyWagesOwed, setNavyWagesOwed } from "../context/navyWages";
-import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getNavyWagesOwed, listNavyWagesOwed, setNavyWagesOwed } from "@/extensions/economy/context/navyWages";
+import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash, postStateCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { recordGoodFlow } from "./goodsBalanceLedger";

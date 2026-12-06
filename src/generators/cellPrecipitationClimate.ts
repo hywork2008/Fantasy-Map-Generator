@@ -1,8 +1,9 @@
-import type { WorldContext } from "../context/worldContext";
-import { getEarthCoordinatesAtMapPoint } from "../data/earthConfig";
-import { optionsStore } from "../state/optionsStore";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
-import { getPrecipitationDailyScores, PRECIPITATION_MODEL_VERSION } from "../utils/precipitationSeasonality";
+import type { WorldContext } from "@/context/worldContext";
+import { getEarthCoordinatesAtMapPoint } from "@/data/earthConfig";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import { mapSetting } from "@/simulation/mapOptions";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
+import { getPrecipitationDailyScores, PRECIPITATION_MODEL_VERSION } from "@/utils/precipitationSeasonality";
 import { climateDeltaX, climateNeighbors, ensureClimateGeography, geographyKey } from "./cellClimateGeography";
 import { ensureCellWindClimate } from "./cellWindClimate";
 
@@ -19,13 +20,18 @@ export interface CellPrecipitationClimate {
   monthlyMoistureSupply: Float32Array;
   outsideEarthlikeTilt: boolean;
 }
-const pathsCache = new WeakMap<WorldContext, MoisturePaths>();
-const cache = new WeakMap<WorldContext, CellPrecipitationClimate>();
+let pathsCache = new WeakMap<WorldContext, MoisturePaths>();
+let cache = new WeakMap<WorldContext, CellPrecipitationClimate>();
+// Keyed on the world object, which a replace keeps: drop the previous world's climate (world-teardown.md D4).
+registerWorldTeardown("cellPrecipitationClimate", () => {
+  pathsCache = new WeakMap();
+  cache = new WeakMap();
+});
 const REACH_KM = 1500;
 
 /** Eight upwind paths, rebuilt only for geography / physical scale edits. Lakes never supply ocean moisture. */
 function ensurePaths(world: WorldContext): MoisturePaths {
-  const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+  const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const key = `${geographyKey(world)}:${world.distanceScale}:${exponent}`;
   const old = pathsCache.get(world);
   if (old?.key === key) return old;

@@ -1,8 +1,9 @@
 /** Authored dry-matter and hand-harvest assumptions, not historical measurements. */
-import { getMarketSettings, type MarketSettings } from "../../../simulation/marketSettings";
-import type { WorldContext } from "../../hostCore";
-import { getMarketCellColumn } from "../context/cellTables";
-import { isEconomyContextReady } from "../context/economyApi";
+
+import { getMarketCellColumn } from "@/extensions/economy/context/cellTables";
+import { isEconomyContextReady } from "@/extensions/economy/context/economyApi";
+import type { WorldContext } from "@/extensions/hostCore";
+import { getMarketSettings, type MarketSettings } from "@/simulation/marketSettings";
 import {
   getLivestockBodyProfile,
   getLivestockHayWorkDaysMultiplier,

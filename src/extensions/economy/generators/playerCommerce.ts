@@ -1,6 +1,4 @@
-import { simEvents } from "../../../simulation/events";
-import type { Character } from "../../characters/characterTypes";
-import { rn } from "../../hostUtils";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   getApi,
   getCharacterInventoryCostBases,
@@ -12,7 +10,9 @@ import {
   setCharacterInventoryCostBases,
   setNextPlayerMarketTransactionId,
   setPlayerMarketTransactions
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import { postCharacterCash, postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getStapleFoodGood } from "./foodProduction";
@@ -207,7 +207,7 @@ export function quotePlayerMarketTrade(args: {
 /**
  * Old saves may contain player-purchased aggregate Grain. Its source crop was
  * not recorded, so use the same Wheat fallback as the Food Ledger migration
- * and retain its purchase-cost basis.
+ * and retain its purchase-cost basis. A loaded world runs it once (loadedWorldMigrations.ts).
  */
 export function migrateLegacyPlayerGrainInventory(): boolean {
   const grain = getStapleFoodGood();

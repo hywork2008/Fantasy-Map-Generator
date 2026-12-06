@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approachProfiles } from "../../../services/approachProfile";
+import { approachProfiles } from "@/services/approachProfile";
 import { applyApproachJourney, approachesOfJourney, decayApproachRows } from "./approachLedger";
 import type { TradeRouteSegment } from "./marketTypes";
 

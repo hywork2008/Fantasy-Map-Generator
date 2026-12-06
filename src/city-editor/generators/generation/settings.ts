@@ -1,8 +1,8 @@
-import type { SiteConfig } from "../../types/contracts/siteConfig";
-import type { GenerationSettings, StreetSettings } from "../../types/generation";
-import { DEFAULT_BUILDING_HEIGHT_POLICY } from "../buildingHeightPolicy";
-import { makeRng } from "../prng";
-import { DEFAULT_SITE_CONFIG, randomSiteConfig } from "../site/siteConfig";
+import { DEFAULT_BUILDING_HEIGHT_POLICY } from "@/city-editor/generators/buildingHeightPolicy";
+import { makeRng } from "@/city-editor/generators/prng";
+import { DEFAULT_SITE_CONFIG, randomSiteConfig } from "@/city-editor/generators/site/siteConfig";
+import type { SiteConfig } from "@/city-editor/types/contracts/siteConfig";
+import type { GenerationSettings, StreetSettings } from "@/city-editor/types/generation";
 import { bastionEra } from "./skeleton/wallShapes";
 
 /** Resolve effective morphology layout:
@@ -13,7 +13,7 @@ import { bastionEra } from "./skeleton/wallShapes";
  * - "auto" -> deterministically roll Circulade, Bram, or Organic for tiny maps (<= 700m)
  */
 export function resolveEffectiveLayout(
-  layout: import("../../types/contracts/siteConfig").CityLayout | undefined,
+  layout: import("@/city-editor/types/contracts/siteConfig").CityLayout | undefined,
   extentMeters: number,
   seed: string
 ): "organic" | "circulade" | "bram" | "classic" {

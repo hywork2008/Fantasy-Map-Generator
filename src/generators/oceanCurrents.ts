@@ -1,13 +1,13 @@
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { FluidSolverConstants, OceanCurrentConstants } from "../data/constants";
-import type { WorldState } from "../types/WorldState";
-import { lerp, minmax } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { FluidSolverConstants, OceanCurrentConstants } from "@/data/constants";
+import type { WorldState } from "@/types/WorldState";
+import { lerp, minmax } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { createLattice, run } from "./fluidSolver";
 import {
   betaPlaneLattice,

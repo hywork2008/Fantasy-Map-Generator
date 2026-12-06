@@ -1,15 +1,15 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { ModelQuality } from "../../buildings/modelQuality";
-import { SHIP_VARIANTS } from "../../buildings/ships/shipVariants";
-import { isModelShipType, SHIP_DIMENSIONS } from "../../city-editor/data/ships";
-import { BRUSH_SHIP_STATE } from "../../city-editor/generators/shipDisplayState";
-import { modelShipExtent, modelShipVariant } from "../../city-editor/renderers/modelShips";
-import type { ShipSite } from "../../city-editor/renderers/shipSites";
-import type { Point } from "../../city-editor/types/primitives";
-import type { ShipType } from "../../city-editor/types/ships";
-import { adopt, markVariant } from "../adoption";
-import { planVertex } from "../core/planFrame";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import { SHIP_VARIANTS } from "@/buildings/ships/shipVariants";
+import { isModelShipType, SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import { BRUSH_SHIP_STATE } from "@/city-editor/generators/shipDisplayState";
+import { modelShipExtent, modelShipVariant } from "@/city-editor/renderers/modelShips";
+import type { ShipSite } from "@/city-editor/renderers/shipSites";
+import type { Point } from "@/city-editor/types/primitives";
+import type { ShipType } from "@/city-editor/types/ships";
+import { adopt, markVariant } from "@/city3d/adoption";
+import { planVertex } from "@/city3d/core/planFrame";
 import type { CityStructureMeshes } from "./structureMeshes";
 
 const ship = (family: string) => adopt(SHIP_VARIANTS, family, "default");

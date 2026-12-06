@@ -1,9 +1,9 @@
-import { getBurialCulturePreset } from "../../../../data/burialCultures";
-import type { CityDocument, Point } from "../../../types/document";
-import { layoutCemetery } from "../../cemeteryLayout";
-import { createDocument } from "../../document";
-import { polygonCentroid } from "../../geom";
-import { meshFromCells } from "../../mesh";
+import { layoutCemetery } from "@/city-editor/generators/cemeteryLayout";
+import { createDocument } from "@/city-editor/generators/document";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { meshFromCells } from "@/city-editor/generators/mesh";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { getBurialCulturePreset } from "@/data/burialCultures";
 
 export function legacyLandscapeFixture(): CityDocument {
   const source = createDocument("native-landscape", 256);

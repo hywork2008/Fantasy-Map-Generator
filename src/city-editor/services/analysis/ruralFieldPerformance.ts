@@ -1,8 +1,8 @@
-import type { DistrictFabric } from "../../generators/blockInfill.types";
-import { applyRuralFields } from "../../generators/ruralFields";
-import type { CityDocument } from "../../types/document";
-import { RuralFieldProfiler, withRuralRenderProfiler } from "../../utils/ruralFieldProfiler";
-import { startRuralFields } from "../ruralFieldWorkerClient";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import { applyRuralFields } from "@/city-editor/generators/ruralFields";
+import { startRuralFields } from "@/city-editor/services/ruralFieldWorkerClient";
+import type { CityDocument } from "@/city-editor/types/document";
+import { RuralFieldProfiler, withRuralRenderProfiler } from "@/city-editor/utils/ruralFieldProfiler";
 
 export function profileRuralFieldGeneration(document: CityDocument, fabric: DistrictFabric) {
   const profiler = new RuralFieldProfiler();

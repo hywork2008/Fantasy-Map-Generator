@@ -1,5 +1,4 @@
-import type { Character } from "../../characters/characterTypes";
-import type { MilitaryRegiment } from "../../hostTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   ANNUAL_GATE,
   getIndividualSkills,
@@ -9,7 +8,8 @@ import {
   isEconomyContextReady,
   setIndividualSkills,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { MilitaryRegiment } from "@/extensions/hostTypes";
 import { discardIndividualSkill, getIndividualSkill } from "./individualSkillMastery";
 import type { AptitudeTier, CharacterDomainSkill } from "./individualSkillTypes";
 

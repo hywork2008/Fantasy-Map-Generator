@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import type { CityElement } from "../../city-editor/types/document";
-import { createTownObjects } from "../../city3d/three/objectMeshes";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { modelParts } from "../modelParts";
-import { placementDefinition, placementFootprint } from "../placementModels";
+import { modelParts } from "@/buildings/modelParts";
+import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
+import type { CityElement } from "@/city-editor/types/document";
+import { createTownObjects } from "@/city3d/three/objectMeshes";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { MARKET_PALETTES } from "./marketAppearance";
 import { createMarketFoodStall, MARKET_FOOD_IDS } from "./marketFoodDetails";
 

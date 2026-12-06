@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
+import type { WorldContext } from "@/context/worldContext";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
 import { buildConstrainedLandNetwork, findConstrainedLandRoute } from "./constrainedLandNetwork";
 import { buildWorldDryLandConnections } from "./worldDryLandConnections";
 

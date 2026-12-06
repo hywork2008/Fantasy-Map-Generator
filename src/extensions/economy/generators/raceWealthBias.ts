@@ -1,8 +1,8 @@
-import type { Character } from "../../characters/characterTypes";
-import { getRaceMaturityAge } from "../../characters/raceAge";
-import { getRaceById } from "../../hostRaces";
-import { raceCatalog } from "../data/raceCatalog";
-import { getWorldContext } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getRaceMaturityAge } from "@/extensions/characters/raceAge";
+import { raceCatalog } from "@/extensions/economy/data/raceCatalog";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { getRaceById } from "@/extensions/hostRaces";
 import { nominal } from "./moneyScale";
 
 /**

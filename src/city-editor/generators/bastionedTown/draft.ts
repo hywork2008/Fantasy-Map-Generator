@@ -1,6 +1,7 @@
 // Generation-only bundle. The saved document keeps `plan` and drops the skeleton copy.
-import type { BastionedTownPlan, Point } from "../../types/document";
-import type { Skeleton } from "../generation/skeleton/contracts";
+
+import type { Skeleton } from "@/city-editor/generators/generation/skeleton/contracts";
+import type { BastionedTownPlan, Point } from "@/city-editor/types/document";
 
 export interface BastionedTownDraft {
   plan: BastionedTownPlan;

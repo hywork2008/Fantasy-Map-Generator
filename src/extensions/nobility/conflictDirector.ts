@@ -1,6 +1,11 @@
-import { historyModeForcesAutonomousConflict, isPeaceMode, type StrategicGoal, simulationContext } from "../hostCore";
-import type { ChronicleEvent, ConflictAutonomy } from "../hostTypes";
-import { normalizeConflictAutonomy } from "../hostUtils";
+import {
+  historyModeForcesAutonomousConflict,
+  isPeaceMode,
+  type StrategicGoal,
+  simulationContext
+} from "@/extensions/hostCore";
+import type { ChronicleEvent, ConflictAutonomy } from "@/extensions/hostTypes";
+import { normalizeConflictAutonomy } from "@/extensions/hostUtils";
 import {
   getConflictAuthorizations,
   getWorldContext,

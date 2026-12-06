@@ -3,8 +3,8 @@ import {
   createMonastery,
   monasteryPartFactories,
   monasteryPreviewPlan
-} from "../monasteries/friary";
-import { MONASTERY_VARIANTS } from "../siteVariants";
+} from "@/buildings/monasteries/friary";
+import { MONASTERY_VARIANTS } from "@/buildings/siteVariants";
 import type { MedievalModel } from "./modelKit";
 
 export const models: MedievalModel[] = [

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { type CanopyLobe, createCanopyLobes, fitCanopyLobe } from "./canopyLobes";
 import { buildFruitLayer, type FruitSite } from "./fruitLayer";
 import { OLIVE_DRUPES, OLIVE_SHARE } from "./mediterraneanMontaneTrees";

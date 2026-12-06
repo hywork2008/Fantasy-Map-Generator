@@ -1,4 +1,4 @@
-import type { Point } from "../core/types";
+import type { Point } from "@/region-editor/core/types";
 
 /**
  * 海岸線の曲線化（FMG の curveBasisClosed 相当）。

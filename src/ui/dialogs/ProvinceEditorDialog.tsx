@@ -1,25 +1,21 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { filterAndSortBurgs } from "../../controllers/burgs-overview";
-import { enterFocus, exitFocus } from "../../controllers/focus-view";
-import { regeneratePopulationAndBurgs } from "../../controllers/population-editor";
-import { computeProvinceRows } from "../../controllers/provinces-editor";
-import { openRegionEditor } from "../../controllers/region-editor-handshake";
-import { Burgs } from "../../generators/burgs-generator";
-import { legacyMutation, patchBurg } from "../../runtime/worldRuntime";
-import { tip } from "../../services/tooltipService";
-import { useDialogState } from "../../store/dialogState";
-import { useFocusViewState } from "../../store/focusViewState";
-import {
-  type ProvinceEditorTab,
-  setProvinceEditorState,
-  useProvinceEditorState
-} from "../../store/provinceEditorState";
-import { si } from "../../utils";
-import { getAreaUnit } from "../../utils/domUtils";
-import { BurgsTable } from "../components/tables/BurgsTable";
+import { worldContext } from "@/context/worldContext";
+import { filterAndSortBurgs } from "@/controllers/burgs-overview";
+import { enterFocus, exitFocus } from "@/controllers/focus-view";
+import { regeneratePopulationAndBurgs } from "@/controllers/population-editor";
+import { computeProvinceRows } from "@/controllers/provinces-editor";
+import { openRegionEditor } from "@/controllers/region-editor-handshake";
+import { Burgs } from "@/generators/burgs-generator";
+import { legacyMutation, patchBurg } from "@/runtime/worldRuntime";
+import { tip } from "@/services/tooltipService";
+import { useDialogState } from "@/store/dialogState";
+import { useFocusViewState } from "@/store/focusViewState";
+import { type ProvinceEditorTab, setProvinceEditorState, useProvinceEditorState } from "@/store/provinceEditorState";
+import { BurgsTable } from "@/ui/components/tables/BurgsTable";
+import { getAreaUnit } from "@/ui/helpers/domUtils";
+import { si } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 import { TableDialogLayout } from "./TableDialogLayout";

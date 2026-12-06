@@ -3,7 +3,7 @@
  * The grid includes both edges; a skirt hangs below the edge so neighbours on another level
  * do not show cracks.
  */
-import { applyHillshade } from "../campaignMesh";
+import { applyHillshade } from "@/renderers/campaignMesh";
 
 export interface TileMeshInput {
   /** (samples + 2·border)² heights, row-major from the north-west corner. */

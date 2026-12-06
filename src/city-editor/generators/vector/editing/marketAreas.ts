@@ -1,16 +1,16 @@
-import { planAxes } from "../../../../buildings/placementContract";
-import { placementFootprint } from "../../../../buildings/placementModels";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { type DesignatedMarket, MARKET_HALL_IDS, marketRectangle } from "../../designatedMarket";
-import { nearestOnPolyline, polygonCentroid } from "../../geom";
-import { buildVectorFeature } from "../featureBuild";
-import { deleteVectorFeature } from "../features";
-import { raiseVectorMarketDay } from "../generation/market";
-import { regionsOverlap } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { vectorOccupiedSites } from "../occupancy";
+import { planAxes } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { type DesignatedMarket, MARKET_HALL_IDS, marketRectangle } from "@/city-editor/generators/designatedMarket";
+import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
+import { buildVectorFeature } from "@/city-editor/generators/vector/featureBuild";
+import { deleteVectorFeature } from "@/city-editor/generators/vector/features";
+import { raiseVectorMarketDay } from "@/city-editor/generators/vector/generation/market";
+import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { commitVectorBeside } from "./objects";
 
 /** Ids of the market areas the user designates (P9k-2), as the mesh editor's market-area controls do. */

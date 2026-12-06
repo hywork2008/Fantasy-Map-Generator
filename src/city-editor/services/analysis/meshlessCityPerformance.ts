@@ -1,14 +1,22 @@
 import { createHash } from "node:crypto";
-import { createGridDocument, descriptorFrameGridOptions, seaPortShoreDistanceMeters } from "../../generators/document";
-import { defaultVectorCityChoices, vectorCityRequest } from "../../generators/vector/generation/editorCity";
-import { vectorHandoffSettings } from "../../generators/vector/generation/handoffSettings";
-import { generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { generateVectorUrban, vectorUrbanLandUse, withVectorLandUse } from "../../generators/vector/generation/urban";
-import { validateVectorDocument } from "../../generators/vector/validation/document";
-import type { GenerationSettings } from "../../types/generation";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { parseIncomingPayload } from "../io/incomingCity";
-import { cityEditorSettings } from "../io/shareRequest";
+import {
+  createGridDocument,
+  descriptorFrameGridOptions,
+  seaPortShoreDistanceMeters
+} from "@/city-editor/generators/document";
+import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
+import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import {
+  generateVectorUrban,
+  vectorUrbanLandUse,
+  withVectorLandUse
+} from "@/city-editor/generators/vector/generation/urban";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /** One timed span reported by the meshless generators' timing observers. */
 export interface MeshlessStageTiming {
@@ -178,7 +186,7 @@ export async function measureMeshlessCityPerformance(
     if (render) {
       stage = "render";
       const importStart = performance.now();
-      const { serializeVectorSvg } = await import("../io/vector/exports");
+      const { serializeVectorSvg } = await import("@/city-editor/services/io/vector/exports");
       timings.rendererImportMs = performance.now() - importStart;
       const svg = measure("svgBuildMs", () => serializeVectorSvg(doc));
       svgBytes = svg.length;

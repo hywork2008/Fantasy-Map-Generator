@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { BUILDING_PALETTES } from "../../buildings/appearance/palette";
-import { townWallRoofPalette } from "../../buildings/fortifications/townWallRoof";
-import { standaloneHousingDocument } from "../../city-editor/renderers/standaloneHousingAppearance";
-import { collectCityStructures } from "../../city-editor/renderers/structureMassing";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
-import type { CityDocument } from "../../city-editor/types/document";
+import { BUILDING_PALETTES } from "@/buildings/appearance/palette";
+import { townWallRoofPalette } from "@/buildings/fortifications/townWallRoof";
+import { standaloneHousingDocument } from "@/city-editor/renderers/standaloneHousingAppearance";
+import { collectCityStructures } from "@/city-editor/renderers/structureMassing";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument } from "@/city-editor/types/document";
 import { createBvPrototypeCache } from "./bvInstances";
 import { structureSelectionGeometry } from "./selectionGeometry";
 import { createTownWalls } from "./townWallMeshes";

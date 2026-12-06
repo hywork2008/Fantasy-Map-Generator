@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { JAPAN_REGION } from "../data/earthRegions";
-import { mapPointToLonLat } from "../generators/earthRegionRaster";
+import { JAPAN_REGION } from "@/data/earthRegions";
+import { mapPointToLonLat } from "@/generators/earthRegionRaster";
 import { earthRegionGeoref, georefConsistency, georefLonLatToMap, georefMapToLonLat } from "./localTerrainGeoref";
 
 describe("localTerrainGeoref", () => {

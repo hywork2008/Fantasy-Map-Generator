@@ -1,3 +1,4 @@
+import { checkLayers } from "./architecture/layers";
 import { checkCityEditorArchitecture } from "./city-editor/architecture";
 import { raceBoundaryViolations } from "./races/checkBoundaries";
 import fs from "fs";
@@ -7,31 +8,15 @@ import path from "path";
  * §12.4 / P3-3 architecture lint.
  *
  * Enforced continuously via `npm run lint:architecture` (wired into lint:legacy):
- * 1. Generator tree must not import Renderer modules (allowlisted residual seams).
+ * 1. Host layers: imports point down app → ui → render → model → foundation
+ *    (scripts/architecture/layers.ts; residual violations in scripts/layer-allowlist.json, shrink-only).
+ *    Flags: --update, --accept-new, --summary.
  * 2. Extension generator trees must not import host or local Renderer modules
  *    (tick / simulation systems stay pure; UI draw lives in index/controllers).
  * 3. Type-only imports (`import type` / `export type`) are always allowed.
  */
 
 const ROOT = path.join(import.meta.dirname, "..");
-
-/** Reviewed residual Generator → Renderer seams. New hits must not be added here lightly. */
-const ALLOWED_GENERATOR_RENDERER_IMPORTS = new Map<string, ReadonlySet<string>>([
-  [
-    "src/generators/burgs-generator.ts",
-    new Set([
-      // Burg remove still clears SVG icon/label immediately; burg.remove command path is partial.
-      "../renderers",
-      // COA cache registration during interactive burg create (generation pipeline side effect).
-      "../renderers/emblem-renderer"
-    ])
-  ],
-  [
-    "src/generators/resample.ts",
-    // Ocean layer SVG rebuild after resample regraph — view work still inside generator.
-    new Set(["../renderers/ocean-layers"])
-  ]
-]);
 
 const IMPORT_RE =
   /^\s*(?:export\s+)?import\s+(type\s+)?(?:[\s\S]*?\s+from\s+|)\s*["']([^"']+)["']\s*;?\s*$/;
@@ -98,6 +83,8 @@ function isRendererImport(specifier: string, fromFile: string): boolean {
     if (segments.includes("renderers")) return true;
   }
 
+  if (specifier === "@/renderers" || specifier.startsWith("@/renderers/")) return true;
+
   // Absolute-from-src style (rare): `src/renderers/...`
   if (specifier.startsWith("src/renderers/") || specifier === "src/renderers") return true;
 
@@ -114,29 +101,25 @@ function relativePosix(file: string): string {
   return path.relative(ROOT, file).split(path.sep).join("/");
 }
 
+console.log("Architecture lint (layers, extension generators, races, CE)...");
+
 const violations: string[] = [];
-let residualAllowed = 0;
 
-// ── 1. Host generators ───────────────────────────────────────────────────────
-for (const file of getSourceFiles(path.join(ROOT, "src/generators"))) {
-  const relativePath = relativePosix(file);
-  const source = fs.readFileSync(file, "utf8");
-  const allowed = ALLOWED_GENERATOR_RENDERER_IMPORTS.get(relativePath);
-
-  for (const imp of collectImportSpecifiers(source)) {
-    if (imp.typeOnly) continue;
-    if (!isRendererImport(imp.specifier, file)) continue;
-
-    if (allowed?.has(imp.specifier)) {
-      residualAllowed++;
-      continue;
-    }
-
-    violations.push(
-      `${relativePath}:${imp.line}: Generator must not import Renderer module "${imp.specifier}" (plan §12.4 / P3-3)`
-    );
+// ── 1. Host layers ───────────────────────────────────────────────────────────
+const args = process.argv.slice(2);
+const layerErrors = checkLayers({
+  update: args.includes("--update"),
+  acceptNew: args.includes("--accept-new"),
+  summary: args.includes("--summary")
+});
+if (args.includes("--summary") || args.includes("--update")) {
+  if (layerErrors.length) {
+    console.error(layerErrors.join("\n  "));
+    process.exit(1);
   }
+  process.exit(0);
 }
+violations.push(...layerErrors);
 
 // ── 2. Extension generators (simulation data owners) ─────────────────────────
 for (const file of getSourceFiles(path.join(ROOT, "src/extensions"))) {
@@ -162,21 +145,12 @@ for (const file of getSourceFiles(path.join(ROOT, "src"))) {
 violations.push(...checkCityEditorArchitecture(ROOT));
 
 // ── Report ───────────────────────────────────────────────────────────────────
-console.log("Architecture lint (Generator → Renderer boundary, P3-3)...");
-if (residualAllowed > 0) {
-  console.log(`  residual allowlisted generator→renderer imports: ${residualAllowed}`);
-  for (const [file, specs] of ALLOWED_GENERATOR_RENDERER_IMPORTS) {
-    console.log(`    ${file}: ${[...specs].join(", ")}`);
-  }
-}
-
 if (violations.length) {
   console.error(`\n${violations.length} architecture violation(s):`);
   for (const v of violations) console.error(`  ${v}`);
   process.exit(1);
 }
 
-console.log("  Generator → Renderer: clean (allowlist only).");
 console.log("  Extension generators → Renderer: clean.");
 console.log("  Race catalog ownership: clean.");
 console.log("  CE roles, imports, browser boundaries and runtime cycles: clean.");

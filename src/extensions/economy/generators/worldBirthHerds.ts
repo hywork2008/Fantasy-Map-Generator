@@ -7,9 +7,9 @@
  * size, re-plan land and occupations for those herds, and repeat until pasture stops moving.
  * Herds placed here are part of the initial world, not animals created during the simulation.
  */
-import { getOrCreateFaunaStockTable } from "../context/cellTables";
-import { getEconomySlice, getSimulationContext, getWorldContext } from "../context/economyApi";
-import { getGoods } from "../context/trade";
+import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
+import { getEconomySlice, getSimulationContext, getWorldContext } from "@/extensions/economy/context/economyApi";
+import { getGoods } from "@/extensions/economy/context/trade";
 import {
   getDomesticatedCarryingCapacity,
   getRuralEcosystemDetail,

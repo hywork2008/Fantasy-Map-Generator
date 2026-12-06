@@ -1,4 +1,4 @@
-import type { EditorMessageKey } from "../../i18n/editorMessages";
+import type { EditorMessageKey } from "@/i18n/editorMessages";
 import type { CityDocument, EdgeRef } from "./document";
 import type { Point } from "./primitives";
 

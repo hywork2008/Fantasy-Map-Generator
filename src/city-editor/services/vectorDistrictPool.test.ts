@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { syntheticVectorInput } from "../generators/vector/generation/input";
-import { planPerimeterRequest } from "../generators/vector/generation/perimeter";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../generators/vector/generation/pipeline";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { planPerimeterRequest } from "@/city-editor/generators/vector/generation/perimeter";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import {
   DEFAULT_VECTOR_URBAN,
   generateVectorUrban,
   generateVectorUrbanAsync
-} from "../generators/vector/generation/urban";
+} from "@/city-editor/generators/vector/generation/urban";
 import { serializeVectorDocument } from "./io/vector/documentCodec";
 import {
   createVectorDistrictPool,

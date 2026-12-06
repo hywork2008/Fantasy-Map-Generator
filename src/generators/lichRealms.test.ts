@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { createDefaultBiomesData } from "../data/biomeCatalog";
-import { createDefaultRaces, raceIdByKey } from "../data/races";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
+import { createDefaultRaces, raceIdByKey } from "@/data/races";
 import {
   clearCharactersContext,
   getAllowedCharacterRaceKeys,
   initCharactersContext,
   resolveAllowedCharacterRaceId
-} from "../extensions/characters/charactersContext";
-import { resolveCharacterRaceName } from "../extensions/characters/controllers/characters-overview";
-import { createPerson } from "../extensions/characters/personFactory";
-import { Characters } from "../extensions/nobility/generators/characterLifecycle";
-import { clearNobilityContext, getRulerId, initNobilityContext } from "../extensions/nobility/nobilityContext";
-import { useOptionsState } from "../store/optionsState";
-import type { ExtensionAPI } from "../types/extension-api";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph } from "../types/PackedGraph";
+} from "@/extensions/characters/charactersContext";
+import { resolveCharacterRaceName } from "@/extensions/characters/controllers/characters-overview";
+import { createPerson } from "@/extensions/characters/personFactory";
+import { Characters } from "@/extensions/nobility/generators/characterLifecycle";
+import { clearNobilityContext, getRulerId, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { ExtensionAPI } from "@/types/extension-api";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { Burgs } from "./burgs-generator";
 import { Cultures } from "./cultures-generator";
 import { Names } from "./names-generator";
@@ -85,7 +85,7 @@ describe("Lich undead realms generation", () => {
 
   it("ensures a capital is placed in Lich territory despite low suitability", () => {
     stubGraphData();
-    useOptionsState.setState({ statesNumber: 5, culturesSet: "darkFantasy" });
+    setTestSettings({ statesNumber: 5, culturesSet: "darkFantasy" });
 
     Burgs.generate(worldContext, viewContext, appServices, {
       pack: worldContext.pack,
@@ -100,7 +100,7 @@ describe("Lich undead realms generation", () => {
 
   it("creates a State and generates a Lich sovereign with Arcane 92-100", () => {
     stubGraphData();
-    useOptionsState.setState({ statesNumber: 5, culturesSet: "darkFantasy" });
+    setTestSettings({ statesNumber: 5, culturesSet: "darkFantasy" });
 
     Burgs.generate(worldContext, viewContext, appServices, {
       pack: worldContext.pack,
@@ -135,7 +135,7 @@ describe("Lich undead realms generation", () => {
 
   it("guarantees at least 1 Lich culture in Dark Fantasy across 50 generations", () => {
     stubGraphData();
-    useOptionsState.setState({ culturesSet: "darkFantasy", cultures: 12 });
+    setTestSettings({ culturesSet: "darkFantasy", cultures: 12 });
     const nameBases = Names.getNameBases();
     worldContext.nameBases = nameBases;
 
@@ -152,7 +152,7 @@ describe("Lich undead realms generation", () => {
 
   it("generates Lich culture at around 5% in High Fantasy", () => {
     stubGraphData();
-    useOptionsState.setState({ culturesSet: "highFantasy", cultures: 12 });
+    setTestSettings({ culturesSet: "highFantasy", cultures: 12 });
     const nameBases = Names.getNameBases();
     worldContext.nameBases = nameBases;
 
@@ -183,7 +183,7 @@ describe("Lich undead realms generation", () => {
 
   it("strictly limits Lich to state rulers (max 2 across the map) and records mortal originalRace for undead", () => {
     stubGraphData();
-    useOptionsState.setState({ statesNumber: 6, culturesSet: "darkFantasy" });
+    setTestSettings({ statesNumber: 6, culturesSet: "darkFantasy" });
 
     Burgs.generate(worldContext, viewContext, appServices, {
       pack: worldContext.pack,
@@ -240,7 +240,7 @@ describe("Lich undead realms generation", () => {
 
   it("scales Zombie and Skeleton ages to living equivalent when close to living realms, and older than mortals but younger than Lich when distant", () => {
     stubGraphData();
-    useOptionsState.setState({ statesNumber: 5, culturesSet: "darkFantasy" });
+    setTestSettings({ statesNumber: 5, culturesSet: "darkFantasy" });
 
     Burgs.generate(worldContext, viewContext, appServices, {
       pack: worldContext.pack,
@@ -312,7 +312,7 @@ describe("Lich undead realms generation", () => {
       worldContext.pack.cells.culture[i] = 2; // Human culture
       worldContext.pack.cells.s[i] = 80;
     }
-    useOptionsState.setState({ statesNumber: 5, culturesSet: "darkFantasy" });
+    setTestSettings({ statesNumber: 5, culturesSet: "darkFantasy" });
 
     Burgs.generate(worldContext, viewContext, appServices, {
       pack: worldContext.pack,
@@ -342,7 +342,7 @@ describe("Lich undead realms generation", () => {
     worldContext.pack.cells.culture[200] = 3;
     worldContext.pack.cells.s[200] = 80;
 
-    useOptionsState.setState({ statesNumber: 5, culturesSet: "darkFantasy" });
+    setTestSettings({ statesNumber: 5, culturesSet: "darkFantasy" });
 
     Burgs.generate(worldContext, viewContext, appServices, {
       pack: worldContext.pack,

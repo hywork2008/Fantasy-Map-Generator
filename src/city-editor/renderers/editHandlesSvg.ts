@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { Id, Point } from "../types/document";
-import type { SvgPickInfo } from "../types/selection";
+import type { Id, Point } from "@/city-editor/types/document";
+import type { SvgPickInfo } from "@/city-editor/types/selection";
+import { editorText } from "@/i18n/editorMessages";
 import { vertexHandleRadius } from "./labelLayout";
 import type { RenderContext } from "./renderContext";
 import { element, line } from "./svgPrimitives";

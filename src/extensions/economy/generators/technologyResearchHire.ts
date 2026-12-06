@@ -2,7 +2,7 @@
  * Player research hire: workshop researcher and mine laborer seats.
  * Lag + named seats + location/death purge (docs/plan/player-character-technology-bias.md PR-3).
  */
-import type { Character } from "../../characters/characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   getExperimentalWorkshops,
   getMineOperations,
@@ -12,7 +12,7 @@ import {
   getWorldContext,
   setResearchHireApplications,
   setResearchNamedSeats
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
 import { ENGINEERING_WORKSHOP_MIN } from "./technologyBiasApply";
 import type { ResearchHireApplication, ResearchNamedSeat } from "./technologyBiasTypes";

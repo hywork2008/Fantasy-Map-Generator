@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DomainPollDetail } from "../generators/domainPollDetail";
+import type { DomainPollDetail } from "@/extensions/economy/generators/domainPollDetail";
 
 interface DomainPollDetailState {
   details: DomainPollDetail[];

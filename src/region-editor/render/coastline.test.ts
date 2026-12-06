@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../core/types";
+import type { Point } from "@/region-editor/core/types";
 import { chainCoastSegments, smoothCoastlines } from "./coastline";
 
 describe("coastline smoothing", () => {

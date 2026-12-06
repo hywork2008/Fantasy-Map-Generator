@@ -7,8 +7,8 @@
  * goods leave the market stock as a household sink; the money goes to the market treasury, so none is made or lost.
  */
 
-import type { Burg } from "../../hostTypes";
-import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingLedger";

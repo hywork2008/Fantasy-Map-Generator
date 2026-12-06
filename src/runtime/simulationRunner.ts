@@ -1,4 +1,4 @@
-import { simulationContext } from "../context/simulationContext";
+import { simulationContext } from "@/context/simulationContext";
 import { type CalendarDuration, durationToCalendarDays } from "./calendarDuration";
 import { stepDaySimulation } from "./worldRuntime";
 

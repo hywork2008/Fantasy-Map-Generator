@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { buildingSurfaces } from "../../city3d/core/massingGeometry";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
+import { buildingSurfaces } from "@/city3d/core/massingGeometry";
 import { documentFabricFingerprint } from "./blockInfill";
 import { effectiveHeightLimit, inheritBuildingHeightLimits, maximumBuildingStoreys } from "./buildingHeightLimits";
 import { DEFAULT_BUILDING_HEIGHT_POLICY, fitMorphologyHeightDistribution } from "./buildingHeightPolicy";

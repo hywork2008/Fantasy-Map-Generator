@@ -1,19 +1,30 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import { facilityWorksPlan, requestedFacilityCounts } from "../../facilitySettings";
-import { bufferPolygon, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { planGuildFacilities } from "../../guildFacilities";
-import { type GuildSpot, type GuildWorksSite, placeGuildWorks } from "../../guildFacilityPlacement";
-import { featureReservations } from "../environmentState";
-import { pathIsClosed } from "../geometry/curves";
-import { regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { validateVectorGuilds } from "../guild";
-import { vectorOccupiedSites } from "../occupancy";
-import { townWallPaths } from "../townWalls";
+import { facilityWorksPlan, requestedFacilityCounts } from "@/city-editor/generators/facilitySettings";
+import {
+  bufferPolygon,
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonArea,
+  polygonCentroid
+} from "@/city-editor/generators/geom";
+import { planGuildFacilities } from "@/city-editor/generators/guildFacilities";
+import { type GuildSpot, type GuildWorksSite, placeGuildWorks } from "@/city-editor/generators/guildFacilityPlacement";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  regionArea,
+  regionBoolean,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorGuilds } from "@/city-editor/generators/vector/guild";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 
 /** Land beside the approach roads beyond the town a yard may take: square pieces this wide, out to this far. */
 const OUTSIDE_SPOT_METERS = 44;

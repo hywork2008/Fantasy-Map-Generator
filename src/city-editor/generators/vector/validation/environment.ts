@@ -1,25 +1,30 @@
-import { isMarketPalette } from "../../../../buildings/medieval/marketAppearance";
-import { historicalPeriodIndex } from "../../../../types/historicalPeriod";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { VECTOR_FEATURE_KINDS } from "../../../types/vector/environment";
-import { parseFreeformCity } from "../../freeform/freeformCity";
-import { validateVectorCommerce } from "../commerceWorks";
-import { validateVectorDefenses } from "../defense";
-import { validateVectorFerries } from "../ferry";
-import { validateVectorForest } from "../forest";
-import { evaluateAnchor } from "../geometry/curves";
-import { containsRegion, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { ringInside } from "../geometry/routing";
-import { simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { validateVectorGuilds } from "../guild";
-import { validateVectorHarbor } from "../harbor";
-import { validateVectorInns } from "../inn";
-import { validateVectorOpenLandmarks } from "../landmark";
-import { validateVectorLandUse } from "../landUse";
-import { validateVectorMonasteries } from "../monastery";
-import { validateVectorPlacedLandmarks } from "../placedLandmarks";
-import { validateVectorWatermills } from "../watermill";
+import { isMarketPalette } from "@/buildings/medieval/marketAppearance";
+import { parseFreeformCity } from "@/city-editor/generators/freeform/freeformCity";
+import { validateVectorCommerce } from "@/city-editor/generators/vector/commerceWorks";
+import { validateVectorDefenses } from "@/city-editor/generators/vector/defense";
+import { validateVectorFerries } from "@/city-editor/generators/vector/ferry";
+import { validateVectorForest } from "@/city-editor/generators/vector/forest";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  containsRegion,
+  regionBoolean,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { ringInside } from "@/city-editor/generators/vector/geometry/routing";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorGuilds } from "@/city-editor/generators/vector/guild";
+import { validateVectorHarbor } from "@/city-editor/generators/vector/harbor";
+import { validateVectorInns } from "@/city-editor/generators/vector/inn";
+import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
+import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
+import { validateVectorMonasteries } from "@/city-editor/generators/vector/monastery";
+import { validateVectorPlacedLandmarks } from "@/city-editor/generators/vector/placedLandmarks";
+import { validateVectorWatermills } from "@/city-editor/generators/vector/watermill";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { VECTOR_FEATURE_KINDS } from "@/city-editor/types/vector/environment";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { validateVectorLandscape } from "./landscape";
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SubterraneanDomain } from "../types/models";
+import type { SubterraneanDomain } from "@/types/models";
 import { seedDwarfHoldOikoumene, withDwarfMountainRegion } from "./seedDwarfHoldOikoumene";
 
 function makeWorld(overrides: { domains: SubterraneanDomain[] }) {

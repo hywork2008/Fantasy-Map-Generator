@@ -1,8 +1,8 @@
-import type { PerimeterCellResult, PerimeterStreetPlan } from "../generators/vector/generation/perimeter";
-import { generateVectorSkeleton } from "../generators/vector/generation/pipeline";
-import type { VectorUrbanDistrictRequest } from "../generators/vector/generation/urban";
-import { generateVectorUrbanAsync } from "../generators/vector/generation/urban";
-import { validatedContentKey } from "../generators/vector/validation/document";
+import type { PerimeterCellResult, PerimeterStreetPlan } from "@/city-editor/generators/vector/generation/perimeter";
+import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import type { VectorUrbanDistrictRequest } from "@/city-editor/generators/vector/generation/urban";
+import { generateVectorUrbanAsync } from "@/city-editor/generators/vector/generation/urban";
+import { validatedContentKey } from "@/city-editor/generators/vector/validation/document";
 import { createVectorDistrictPool, vectorDistrictWorkerCount } from "./vectorDistrictPool";
 import type {
   VectorGenerationPlans,

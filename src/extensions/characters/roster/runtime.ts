@@ -1,11 +1,17 @@
-import { getDayOfYear, getDaysInMonth, isLeapYear } from "../../../utils/seasonUtils";
-import { getApi, getCharacters, getWorldContext, hasCharactersContext, nextCharacterId } from "../charactersContext";
-import type { Character } from "../characterTypes";
-import { lifetimeExpectedBirths, resolveFertilityForRace } from "../fertility";
-import { prepareCharacterFinance } from "../financialLifecycle";
-import { createPerson } from "../personFactory";
-import { resolveRaceAgeProfile } from "../raceAge";
-import { readReference, referenceCharacter } from "../reference/model";
+import {
+  getApi,
+  getCharacters,
+  getWorldContext,
+  hasCharactersContext,
+  nextCharacterId
+} from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { lifetimeExpectedBirths, resolveFertilityForRace } from "@/extensions/characters/fertility";
+import { prepareCharacterFinance } from "@/extensions/characters/financialLifecycle";
+import { createPerson } from "@/extensions/characters/personFactory";
+import { resolveRaceAgeProfile } from "@/extensions/characters/raceAge";
+import { readReference, referenceCharacter } from "@/extensions/characters/reference/model";
+import { getDayOfYear, getDaysInMonth, isLeapYear } from "@/utils/seasonUtils";
 import {
   createRoster,
   currentAppointment,

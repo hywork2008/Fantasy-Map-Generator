@@ -1,16 +1,16 @@
 import type React from "react";
 import { useMemo, useState } from "react";
-import type { State } from "../../../hostTypes";
-import { formatPrice, rn } from "../../../hostUtils";
-import { getTradeSecurityLedgers, getWorldContext } from "../../economyContext";
-import { setStateCash } from "../../generators/accounts";
-import { TradeSecurity } from "../../generators/tradeSecurity";
+import { getTradeSecurityLedgers, getWorldContext } from "@/extensions/economy/economyContext";
+import { setStateCash } from "@/extensions/economy/generators/accounts";
+import { TradeSecurity } from "@/extensions/economy/generators/tradeSecurity";
 import {
   clampDepartmentBudgetMultiplier,
   DEPARTMENT_BUDGET_MULTIPLIER_MAX,
   DEPARTMENT_BUDGET_MULTIPLIER_MIN,
   type NonMarshalcyDepartmentKey
-} from "../../generators/treasuryAllocation";
+} from "@/extensions/economy/generators/treasuryAllocation";
+import type { State } from "@/extensions/hostTypes";
+import { formatPrice, rn } from "@/extensions/hostUtils";
 
 /** PR-17f — maps each adjustable department to its council budget-cut line. */
 function SortHeader({

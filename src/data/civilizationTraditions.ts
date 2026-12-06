@@ -14,7 +14,7 @@
  * missionaries in Hawaii) are not applied: a fantasy world has no Spain.
  */
 
-import { HISTORICAL_PERIODS } from "../types/historicalPeriod";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 
 /** Period order shared by FMG and CE. */
 export const TRADITION_PERIODS = HISTORICAL_PERIODS;

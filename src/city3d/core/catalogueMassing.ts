@@ -1,6 +1,6 @@
-import { coarseSolids } from "../../buildings/coarseSolids";
-import type { BuildingRecord, CoarseSolid } from "../../buildings/record";
-import type { StructureMassing, StructureRoof } from "../../city-editor/types/contracts/structureMassing";
+import { coarseSolids } from "@/buildings/coarseSolids";
+import type { BuildingRecord, CoarseSolid } from "@/buildings/record";
+import type { StructureMassing, StructureRoof } from "@/city-editor/types/contracts/structureMassing";
 
 const KIND = {
   wall: "wall",

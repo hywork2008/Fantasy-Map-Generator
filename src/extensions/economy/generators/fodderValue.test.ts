@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 
 const goods = [{ name: "Fodder", value: 1 }];
-vi.mock("../economyContext", () => ({ getGoods: () => goods }));
+vi.mock("@/extensions/economy/economyContext", () => ({ getGoods: () => goods }));
 
 const { applyFodderValue, FODDER_VALUES } = await import("./householdGoodValues");
 

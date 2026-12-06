@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { Author } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import type { Author } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { checkedHarborCraneDimensions, type HarborCraneDimensions } from "./harborCraneDimensions";
 import { ModelKit, type Position, type Surface } from "./modelKit";
 

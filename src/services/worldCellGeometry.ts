@@ -1,4 +1,4 @@
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { validWaterPolygon } from "./riverPhysicalGeometry";
 
 /** FMG saves round Voronoi coordinates: different adjacent vertex IDs can

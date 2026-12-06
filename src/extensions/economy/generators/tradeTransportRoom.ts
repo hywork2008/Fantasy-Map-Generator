@@ -22,7 +22,7 @@
  * A separate own-land count tells the booking how much of a load rides on hired carts.
  */
 
-import { getCaravans, getExportStagingLots, getGoods } from "../economyContext";
+import { getCaravans, getExportStagingLots, getGoods } from "@/extensions/economy/economyContext";
 import { DEFAULT_DRAFT_ANIMAL_ID } from "./caravanMovement";
 import type { Caravan, TradeRouteSegment } from "./marketTypes";
 import { MerchantTransportAssets } from "./merchantTransportAssets";

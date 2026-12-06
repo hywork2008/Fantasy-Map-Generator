@@ -1,7 +1,7 @@
-import { measureProcessing, type ProcessingProfiler } from "../../utils/processingProfiler";
-import { SHIP_DIMENSIONS } from "../data/ships";
-import type { CityDocument, CityElement, Id, Point } from "../types/document";
-import type { ShipType } from "../types/ships";
+import { SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import type { CityDocument, CityElement, Id, Point } from "@/city-editor/types/document";
+import type { ShipType } from "@/city-editor/types/ships";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import { buildHarborPlan } from "./blockInfill";
 import { pointInPolygon, polygonCentroid } from "./geom";
 import { type CargoQuay, cargoShipGeometry, polygonsOverlap, shipFootprint, solveCargoBerth } from "./harborCargo";

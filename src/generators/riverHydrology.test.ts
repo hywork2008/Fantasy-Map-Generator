@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { River } from "../types/models";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
+import type { WorldContext } from "@/context/worldContext";
+import { testSettings } from "@/test-support/settings";
+import type { River } from "@/types/models";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
 import { applyRiverResidualFlows, getRiverCellHydrology, refreshRiverHydrology } from "./riverHydrology";
 
 function createWorld(): Pick<WorldContext, "pack" | "grid" | "distanceScale"> {
@@ -66,7 +66,7 @@ describe("river hydrology", () => {
     const river = createRiver();
     river.sourceElevation = heightToMeters(
       world.pack.cells.h[river.mouth],
-      normalizeHeightExponent(useOptionsState.getState().heightExponent)
+      normalizeHeightExponent(testSettings().heightExponent)
     );
     river.length = 2;
     refreshRiverHydrology(river, world);

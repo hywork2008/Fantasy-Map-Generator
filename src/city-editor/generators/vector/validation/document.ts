@@ -1,23 +1,31 @@
 import RBush from "rbush";
-import { isStreetHouseExterior } from "../../../../buildings/medieval/streetHouses";
-import { isHistoricalPeriod } from "../../../../types/historicalPeriod";
-import type { Point } from "../../../types/primitives";
+import { isStreetHouseExterior } from "@/buildings/medieval/streetHouses";
+import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
+import { isSimplePolygon, pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import {
+  evaluateAnchor,
+  pathIsClosed,
+  VECTOR_CONNECTION_EPSILON
+} from "@/city-editor/generators/vector/geometry/curves";
+import {
+  bridgeGeometry,
+  junctionSurface,
+  validateGateGeometry
+} from "@/city-editor/generators/vector/geometry/network";
+import { maximumCornerRadius } from "@/city-editor/generators/vector/geometry/presets";
+import { ringInside, verifyWallGapSurface } from "@/city-editor/generators/vector/geometry/routing";
+import { type PathSurface, pathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
 import type {
   CurveAnchor,
   VectorCityDocument,
   VectorPath,
   VectorPreset,
   VectorSegment
-} from "../../../types/vector/document";
-import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
-import { isSimplePolygon, pointInPolygon, segmentsIntersect } from "../../geom";
-import { evaluateAnchor, pathIsClosed, VECTOR_CONNECTION_EPSILON } from "../geometry/curves";
-import { bridgeGeometry, junctionSurface, validateGateGeometry } from "../geometry/network";
-import { maximumCornerRadius } from "../geometry/presets";
-import { ringInside, verifyWallGapSurface } from "../geometry/routing";
-import { type PathSurface, pathSurface, surfacesOverlap } from "../geometry/surfaces";
-import { vectorWaterSurfaces } from "../geometry/water";
-import { vectorOccupiedSites } from "../occupancy";
+} from "@/city-editor/types/vector/document";
+import { isHistoricalPeriod } from "@/types/historicalPeriod";
 import { validateVectorEnvironment } from "./environment";
 import { validateVectorFabric } from "./fabric";
 import { validateVectorGeneration } from "./generation";

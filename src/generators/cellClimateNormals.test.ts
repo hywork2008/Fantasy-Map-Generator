@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { ensureCellClimateNormals, getCellClimateNormals } from "./cellClimateNormals";
 import { withFrozenClimateInputs } from "./climateInputScope";
 import { setOceanCurrentClimateRasterForTests } from "./oceanCurrentClimateCorrection";

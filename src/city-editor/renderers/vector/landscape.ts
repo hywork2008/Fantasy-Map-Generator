@@ -1,6 +1,6 @@
-import { defenseAccessSurface } from "../../generators/vector/defense";
-import { treeCrown } from "../../generators/vector/geometry/landscape";
-import type { VectorLandscape } from "../../types/vector/landscape";
+import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
+import { treeCrown } from "@/city-editor/generators/vector/geometry/landscape";
+import type { VectorLandscape } from "@/city-editor/types/vector/landscape";
 import type { VectorRenderSurface } from "./renderData";
 
 export function vectorLandscapeSurfaces(plan: VectorLandscape): VectorRenderSurface[] {

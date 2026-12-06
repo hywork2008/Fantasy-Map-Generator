@@ -1,20 +1,16 @@
-import { simulationContext } from "../../context/simulationContext";
-import { worldContext } from "../../context/worldContext";
-import {
-  getColdExposure,
-  getColdPopulationPenaltyPct,
-  normalizeClimateVariability
-} from "../../utils/climateVariability";
-import type { RNGService } from "../../utils/probabilityUtils";
-import { createCellClimateNormalsReader } from "../cellClimateNormals";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { createCellClimateNormalsReader } from "@/generators/cellClimateNormals";
 import {
   demographicTotal,
   getBurgDemographics,
   getCellDemographics,
   setBurgDemographics,
   setCellDemographics
-} from "../demographicTransfer";
-import type { DemographicsSimulationResult } from "../demography-simulator";
+} from "@/generators/demographicTransfer";
+import type { DemographicsSimulationResult } from "@/generators/demography-simulator";
+import { getColdExposure, getColdPopulationPenaltyPct, normalizeClimateVariability } from "@/utils/climateVariability";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { annualGrowthFactor, jitterFactor } from "./fastAdvanceMath";
 import type { FastAdvanceRates } from "./fastAdvancePresets";
 

@@ -1,7 +1,3 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getBurgDemographics, optionsStore } from "../../hostCore";
-import type { CultureType } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
 import {
   getConstructionNamedSeats,
   getConstructionOperations,
@@ -11,8 +7,12 @@ import {
   getQuarryOperations,
   getWorldContext,
   setConstructionOperations
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { getBurgDemographics, mapSetting } from "@/extensions/hostCore";
+import type { CultureType } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 import { pointsToPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
@@ -105,7 +105,7 @@ export function getMasonShare(hasQuarryAccess: boolean, context: MasonShareConte
   const recipe = getHousingRecipe({
     cultureType: context.cultureType,
     hasQuarryAccess,
-    highFantasy: context.highFantasy ?? optionsStore.getState().culturesSet === "highFantasy",
+    highFantasy: context.highFantasy ?? mapSetting("culturesSet") === "highFantasy",
     brickAvailable: context.brickAvailable ?? false
   });
   return getMasonMaterialShare(recipe);
@@ -366,7 +366,7 @@ export function getHousingLedgerSnapshot(
   const adults = Math.max(0, (burg.demographics?.maleAdults ?? 0) + (burg.demographics?.femaleAdults ?? 0));
   const workersNeeded = getConstructionRequiredWorkers({ ...normalized, requiredDwellings: required }, adults, {
     cultureType: resolveBurgCultureType(burg),
-    highFantasy: optionsStore.getState().culturesSet === "highFantasy",
+    highFantasy: mapSetting("culturesSet") === "highFantasy",
     brickAvailable: isBrickGoodAvailable()
   });
   const named = countNamedConstructionSeats(normalized.burgId);
@@ -415,7 +415,7 @@ export function getHousingRecipeForBurg(
   return getHousingRecipe({
     cultureType: resolveBurgCultureType(burg),
     hasQuarryAccess,
-    highFantasy: optionsStore.getState().culturesSet === "highFantasy",
+    highFantasy: mapSetting("culturesSet") === "highFantasy",
     brickAvailable: isBrickGoodAvailable()
   });
 }
@@ -505,7 +505,7 @@ export class ConstructionOperationsModule {
     const burgs = getWorldContext().pack.burgs;
     const populationRate = getPopulationRate();
     const brickAvailable = isBrickGoodAvailable();
-    const highFantasy = optionsStore.getState().culturesSet === "highFantasy";
+    const highFantasy = mapSetting("culturesSet") === "highFantasy";
 
     for (const raw of getConstructionOperations()) {
       if (!raw.active) continue;

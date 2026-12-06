@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import fixture from "../data/fixtures/river-wall-diagonal-20261002.json";
-import dryChordFixture from "../data/fixtures/river-wall-dry-chord-20261002.json";
-import type { CityDocument, Point } from "../types/document";
+import fixture from "@/city-editor/data/fixtures/river-wall-diagonal-20261002.json";
+import dryChordFixture from "@/city-editor/data/fixtures/river-wall-dry-chord-20261002.json";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { featureGroupVertices } from "./features";
 import { isSimplePolygon, polygonCentroid } from "./geom";
 import { edgeBetween, facePoints, faceVertices, incidentFaces, meshFromCells, validate } from "./mesh";
@@ -137,7 +137,7 @@ it("does not split a protected cell for a dry river detour", () => {
 });
 
 it("keeps wall and river geometry identical in English and Japanese", async () => {
-  const i18n = (await import("../../i18n/index")).default;
+  const i18n = (await import("@/i18n/index")).default;
   const originalLanguage = i18n.language;
   try {
     await i18n.changeLanguage("en");

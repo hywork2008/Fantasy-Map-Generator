@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getGuildKnowledgeStocks,
@@ -10,8 +8,11 @@ import {
   setInstructionResidues,
   setResearchNamedSeats,
   setSmelterOperations
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import { guildSaturationPoints, peopleToPoints } from "./craftScale";
 import {
   applyConquestDisruptionToGuilds,
@@ -40,7 +41,7 @@ describe("GuildKnowledgeModule", () => {
   });
 
   afterEach(() => {
-    optionsStore.setState({ technologyDevelopmentSpeed: 1 });
+    setTestSettings({ technologyDevelopmentSpeed: 1 });
     clearEconomyContext();
   });
 
@@ -95,7 +96,7 @@ describe("GuildKnowledgeModule", () => {
   });
 
   it("matures a fully-staffed chapter in one year at 100× development speed", () => {
-    optionsStore.setState({ technologyDevelopmentSpeed: 100 });
+    setTestSettings({ technologyDevelopmentSpeed: 100 });
     setSmelterOperations([smelter()]);
 
     GuildKnowledge.settleAnnual();

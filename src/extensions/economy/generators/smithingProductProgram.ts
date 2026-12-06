@@ -1,4 +1,4 @@
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
 import { findMaster } from "./guildSuccession";
 import { getIndividualSkill } from "./individualSkillMastery";
 import type { BlacksmithingTechnique, CharacterDomainSkill } from "./individualSkillTypes";

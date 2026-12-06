@@ -1,11 +1,14 @@
-import { tip } from "../../hostServices";
-import { openDialog } from "../../hostUi";
-import { formatPrice, rn } from "../../hostUtils";
-import { getBurgProductPerThousandResidents } from "../burgEconomySummary";
-import { getBurgProductionRecords, getDeals, getWorldContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { isDealRecord, isMfgRecord } from "../generators/production-generator";
-import { type ProductionOverviewRow, setProductionOverviewState } from "../store/productionOverviewState";
+import { getBurgProductPerThousandResidents } from "@/extensions/economy/burgEconomySummary";
+import { getBurgProductionRecords, getDeals, getWorldContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { isDealRecord, isMfgRecord } from "@/extensions/economy/generators/production-generator";
+import {
+  type ProductionOverviewRow,
+  setProductionOverviewState
+} from "@/extensions/economy/store/productionOverviewState";
+import { tip } from "@/extensions/hostServices";
+import { openDialog } from "@/extensions/hostUi";
+import { formatPrice, rn } from "@/extensions/hostUtils";
 
 let activeBurgId = 0;
 

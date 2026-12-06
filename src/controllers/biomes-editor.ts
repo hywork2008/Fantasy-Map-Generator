@@ -1,29 +1,30 @@
 import { drag, easeSinIn, pointer, type Selection, sum } from "d3";
-import { getWorldState } from "../actions";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { appendCustomBiome } from "../data/biomeCatalog";
+import { getWorldState } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { appendCustomBiome } from "@/data/biomeCatalog";
 import {
   ensureCoastalHabitatColumns,
   getCoastalHabitatDefinition,
   getNearshoreHabitatDefinition
-} from "../data/coastalHabitatCatalog";
-import { BiomesRenderer, CoastalHabitatsRenderer, ReliefIconsRenderer } from "../renderers";
-import { legacyMutation } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, showMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import type { BiomeRow, BiomesFooter, BiomesPaintTarget } from "../store/biomesEditorStore";
-import { useBiomesEditorStore } from "../store/biomesEditorStore";
-import { isDialogOpen, openDialog } from "../ui/dialogs/dialogService";
-import { findAll, findCell, getRandomColor, isLand, openURL, rn, si } from "../utils";
-import { getArea, getAreaUnit } from "../utils/domUtils";
-import { EditorBus } from "../utils/editorBus";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
-import { getPackPolygon } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
+} from "@/data/coastalHabitatCatalog";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { BiomesRenderer, CoastalHabitatsRenderer, ReliefIconsRenderer } from "@/renderers";
+import { legacyMutation } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, showMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findAll, findCell } from "@/services/worldCellLookup";
+import type { BiomeRow, BiomesFooter, BiomesPaintTarget } from "@/store/biomesEditorStore";
+import { useBiomesEditorStore } from "@/store/biomesEditorStore";
+import { layerIsOn } from "@/store/layerUtils";
+import { isDialogOpen, openDialog } from "@/ui/dialogs/dialogService";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { getRandomColor, isLand, openURL, rn, si } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { getPackPolygon } from "@/utils/graphUtils";
 import {
   toggleBiomes,
   toggleCoastalHabitats,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { estimateCellFoodProduction } from "./estimatedFoodProduction";
 import { estimateFoodClimateYield } from "./foodClimateEstimate";
 

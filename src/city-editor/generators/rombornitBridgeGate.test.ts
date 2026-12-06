@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/rombornit-20261031.json";
-import reportedInput from "../data/fixtures/rombornit-bank-remnant-20261031.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { Point } from "../types/document";
+import input from "@/city-editor/data/fixtures/rombornit-20261031.json";
+import reportedInput from "@/city-editor/data/fixtures/rombornit-bank-remnant-20261031.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { Point } from "@/city-editor/types/document";
 import { wallRunsOutsideGates } from "./fortifications";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { segmentSegmentHit } from "./geom";

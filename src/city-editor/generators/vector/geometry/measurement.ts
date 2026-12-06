@@ -1,5 +1,5 @@
-import type { VectorPath } from "../../../types/vector/document";
-import { polygonArea } from "../../geom";
+import { polygonArea } from "@/city-editor/generators/geom";
+import type { VectorPath } from "@/city-editor/types/vector/document";
 import { pathIsClosed } from "./curves";
 import { presetArea } from "./presets";
 import { samplePath } from "./sampling";

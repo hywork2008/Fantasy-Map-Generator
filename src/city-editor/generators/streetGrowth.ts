@@ -1,6 +1,6 @@
 // Collector and stub streets. These lines never become mesh edges: they only
 // split a working polygon so frontage packing can treat the pieces as blocks.
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { frontageBuildings } from "./frontageBuildings";
 import { nearestOnPolyline, polygonArea, polygonCentroid, segmentSegmentHit } from "./geom";
 import { intramuralBlockSpan } from "./housing";

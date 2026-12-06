@@ -11,11 +11,6 @@
  * Yards that still exceed 15% of the town disc (25% at a market center) shrink together.
  */
 
-import type { SiteStorageYard, SiteTradePartner, StorageForm } from "../../../services/burgSiteEconomy";
-import type { Burg } from "../../../types/models";
-import type { PackedGraph } from "../../../types/PackedGraph";
-import { burgLotOccupancy, occupancyRadiusMeters } from "../../../utils/cultureLotOccupancy";
-import { rn } from "../../hostUtils";
 import {
   getBurgRetailInventories,
   getBurgWholesaleInventories,
@@ -23,7 +18,12 @@ import {
   getMarkets,
   getQuarryOperations,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import type { SiteStorageYard, SiteTradePartner, StorageForm } from "@/services/burgSiteEconomy";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { BURG_TARGET_RESERVE_DAYS } from "./foodProduction";
 import type { Good } from "./goodsGeneratorTypes";

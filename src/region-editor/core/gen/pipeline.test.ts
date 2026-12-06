@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_REGION_SETTINGS, type RegionSiteDescriptor } from "../types";
+import { DEFAULT_REGION_SETTINGS, type RegionSiteDescriptor } from "@/region-editor/core/types";
 import { generateFromFmgDescriptor, generateStandaloneRegion } from "./pipeline";
 
 describe("generateStandaloneRegion", () => {

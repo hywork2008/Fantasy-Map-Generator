@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
-import { DEFAULT_SITE_CONFIG } from "../../site/siteConfig";
-import { synthSite } from "../../site/synthSite";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import type { Point } from "@/city-editor/types/primitives";
 import { curveSynthesizedRivers, smoothCourse } from "./curvedRivers";
 
 const heading = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]);

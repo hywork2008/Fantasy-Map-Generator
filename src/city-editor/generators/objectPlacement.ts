@@ -1,5 +1,5 @@
-import { objectDrawing, placeableObject } from "../../buildings/placeableObjects";
-import type { CityDocument, CityElement, Point } from "../types/document";
+import { objectDrawing, placeableObject } from "@/buildings/placeableObjects";
+import type { CityDocument, CityElement, Point } from "@/city-editor/types/document";
 import { pointInPolygon } from "./geom";
 import { classifyTownWater } from "./townWater";
 import { polygonHitsWater } from "./waterGeometry";

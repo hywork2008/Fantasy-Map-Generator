@@ -6,7 +6,7 @@
  * The region raster sampler (`base`, japan.bin) still answers the georeference check, the real
  * rivers, and any point no loaded tile covers.
  */
-import { demLevelOrder, type LocalTerrainSampler } from "../localTerrainSampler";
+import { demLevelOrder, type LocalTerrainSampler } from "@/renderers/localTerrainSampler";
 import type { TerrainTileLayer } from "./terrainTileLayer";
 
 /** Steps the local terrain field asks for (river carve 100 m, snap 250 m, outer ground). */

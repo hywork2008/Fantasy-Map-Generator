@@ -1,11 +1,11 @@
-import type { DocumentsState, GenerationState, InteractionState } from "../../state/editorSession";
-import type { CityDocument } from "../../types/document";
+import type { DocumentsState, GenerationState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
 import { cancelBuildingGesture } from "./buildingTool";
 import { cancelLedger, ledgerActive, popLedgerPoint } from "./ledgerTool";
 import { emptySelection } from "./toolTypes";
 import { cancelWay, popWayPoint } from "./wayTool";
 export interface KeyboardContext {
-  scope: import("../../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   generation: GenerationState;
   interaction: InteractionState;
   restore: (next: CityDocument | null) => void;

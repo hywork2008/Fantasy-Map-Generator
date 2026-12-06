@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getConstructionHireApplications,
@@ -9,8 +7,11 @@ import {
   initEconomyContext,
   setConstructionOperations,
   setGoods
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import {
   ANON_HIRE_LAG_DAYS,
@@ -83,7 +84,7 @@ function setupBurgWithConstruction(): void {
 describe("constructionHire Phase 2–3", () => {
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     clearConstructionHireState();
     setupBurgWithConstruction();
   });

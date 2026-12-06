@@ -1,8 +1,7 @@
-import { editorOptionText, editorText } from "../../i18n/editorMessages";
-import type { PanelEventsContext } from "../controllers/panelEvents";
-import { bindPanelEvents } from "../controllers/panelEvents";
-import { emptySelection } from "../controllers/tools/toolTypes";
-import { withBuildingAppearance } from "../generators/buildingAppearance";
+import type { PanelEventsContext } from "@/city-editor/controllers/panelEvents";
+import { bindPanelEvents } from "@/city-editor/controllers/panelEvents";
+import { emptySelection } from "@/city-editor/controllers/tools/toolTypes";
+import { withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
 import {
   CITY_SIZE_PRESETS,
   type CitySizePreset,
@@ -12,40 +11,46 @@ import {
   DEFAULT_MAX_PATCHES,
   MAX_PATCHES_CEILING,
   resolveMaxPatches
-} from "../generators/document";
-import { finishRiver, smoothFeatureGroups } from "../generators/features";
-import { placeFreeformBuildings } from "../generators/freeform/autoPlace";
+} from "@/city-editor/generators/document";
+import { finishRiver, smoothFeatureGroups } from "@/city-editor/generators/features";
+import { placeFreeformBuildings } from "@/city-editor/generators/freeform/autoPlace";
 import {
   convertDocumentToFreeform,
   createFreeformCity,
   freeformFrameMeters,
   freeformSeed,
   materializeFreeform
-} from "../generators/freeform/freeformCity";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { randomSeed } from "../generators/generation/settings";
-import { placeHarborMarket } from "../generators/harborMarket";
-import { DEFAULT_HEX_SIZE_METERS, HEX_SIZE_MAX_METERS, HEX_SIZE_MIN_METERS } from "../generators/hexGrid";
-import { DocumentHistory } from "../generators/history";
-import { scaleDocument } from "../generators/mesh";
-import { placePlazaMarket } from "../generators/plazaMarket";
-import { writeMaxPatchesPreference } from "../services/browserPreferences";
+} from "@/city-editor/generators/freeform/freeformCity";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { randomSeed } from "@/city-editor/generators/generation/settings";
+import { placeHarborMarket } from "@/city-editor/generators/harborMarket";
+import { DEFAULT_HEX_SIZE_METERS, HEX_SIZE_MAX_METERS, HEX_SIZE_MIN_METERS } from "@/city-editor/generators/hexGrid";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { scaleDocument } from "@/city-editor/generators/mesh";
+import { placePlazaMarket } from "@/city-editor/generators/plazaMarket";
+import { writeMaxPatchesPreference } from "@/city-editor/services/browserPreferences";
 import {
   exportBuildingInventoryCsv,
   exportCityMap,
   exportCitySvg,
   exportGenerationDebugSvg
-} from "../services/io/cityEditorFile";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { FixedApproachProvider } from "../types/contracts/fixedApproachAdoption";
-import type { CityDocument } from "../types/document";
-import { formatDistance } from "../utils/editorUnits";
+} from "@/city-editor/services/io/cityEditorFile";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { CityDocument } from "@/city-editor/types/document";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorOptionText, editorText } from "@/i18n/editorMessages";
 import { div, text } from "./editorControls";
 import { buildMarketAreaControls } from "./marketAreaControls";
 export interface DocumentPanelContext {
   select: (values: string[], selected: string) => HTMLSelectElement;
   panelEventContext: () => {
-    readonly scope: import("../services/editorLifetime").EditorLifetime;
+    readonly scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
     readonly landmarkSelect: HTMLSelectElement;
     readonly interaction: InteractionState;
     readonly refresh: () => void;
@@ -119,13 +124,16 @@ export interface DocumentPanelContext {
   makeIconButton: (icon: string, label: string, onClick: () => void) => HTMLButtonElement;
   generation: GenerationState;
   importedFrame: () => Pick<
-    import("../generators/document").CreateGridOptions,
+    import("@/city-editor/generators/document").CreateGridOptions,
     "extentMeters" | "meshExtentMeters" | "settlementExtentMeters" | "cityRadiusMeters"
   >;
   fixedApproachProvider: FixedApproachProvider;
   generationLog: {
     reset: () => void;
-    append: (sample: import("../types/contracts/generationDiagnostics").GenerationSample, seed: string) => void;
+    append: (
+      sample: import("@/city-editor/types/contracts/generationDiagnostics").GenerationSample,
+      seed: string
+    ) => void;
   };
   interaction: InteractionState;
   display: DisplayState;
@@ -144,7 +152,7 @@ export interface DocumentPanelContext {
   toolbar: import("./editorControls").FloatingWindow;
   divider: () => HTMLHRElement;
   paintGrid: HTMLDivElement;
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   runGridEvo: () => void;
   makeButton: (value: string, onClick: () => void) => HTMLButtonElement;
   stepGridEvo: (delta: number) => void;

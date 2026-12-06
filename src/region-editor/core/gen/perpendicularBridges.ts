@@ -1,7 +1,16 @@
-import { BRIDGE_SKEW_MAX_DEGREES } from "../../../utils/bridgeSkewPolicy";
-import { distance, dot, normal, normalize, pointAdd, pointScale, pointSub, segmentIntersection } from "../geometry";
-import type { Point, RegionBridge, RegionDocument, RegionRiver, RegionRoute } from "../types";
-import { DEFAULT_RIVER_WIDTH_SCALE } from "../types";
+import {
+  distance,
+  dot,
+  normal,
+  normalize,
+  pointAdd,
+  pointScale,
+  pointSub,
+  segmentIntersection
+} from "@/region-editor/core/geometry";
+import type { Point, RegionBridge, RegionDocument, RegionRiver, RegionRoute } from "@/region-editor/core/types";
+import { DEFAULT_RIVER_WIDTH_SCALE } from "@/region-editor/core/types";
+import { BRIDGE_SKEW_MAX_DEGREES } from "@/utils/bridgeSkewPolicy";
 
 export interface BridgeGenerationResult {
   bridges: RegionBridge[];

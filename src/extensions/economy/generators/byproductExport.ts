@@ -9,9 +9,14 @@
  * the port markets sell off the map (settleWoolBarter, docs/plan/wool-closed-market.md §6).
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getOrCreateMarketGoodProductionTotals, getWorldContext } from "../economyContext";
+import {
+  getGoods,
+  getMarkets,
+  getOrCreateMarketGoodProductionTotals,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "./accounts";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";

@@ -1,13 +1,13 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { zoomTo } from "../../actions";
-import { worldContext } from "../../context/worldContext";
-import { updateMinimap } from "../../controllers/minimap";
-import { viewLayerService as view } from "../../services/viewLayerService";
-import { useDialogState } from "../../store/dialogState";
-import { useMinimapState } from "../../store/minimapState";
-import { minmax } from "../../utils";
+import { zoomTo } from "@/actions";
+import { worldContext } from "@/context/worldContext";
+import { updateMinimap } from "@/controllers/minimap";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { useDialogState } from "@/store/dialogState";
+import { useMinimapState } from "@/store/minimapState";
+import { minmax } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

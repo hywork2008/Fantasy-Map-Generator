@@ -1,24 +1,31 @@
-import i18n from "../../../i18n";
-import { editorText } from "../../../i18n/editorMessages";
-import { rn } from "../../../utils/numberUtils";
+import { pointInPolygon } from "@/city-editor/controllers/editorGeometry";
 import {
   encloseWardComponentWithWalls,
   groupUsesEdge,
   removeEdgeFromGroup,
   toggleGate,
   vertexHasWallPassage
-} from "../../generators/features";
-import { edgeBetween, faceNeighbors, faceVertices, mergeFaces, mergeVertices, splitFace } from "../../generators/mesh";
-import type { DocumentsState, InteractionState } from "../../state/editorSession";
-import type { CityDocument, FeatureGroup, Id, Point } from "../../types/document";
-import type { ContextMenuAction } from "../../types/editor";
-import { pointInPolygon } from "../editorGeometry";
+} from "@/city-editor/generators/features";
+import {
+  edgeBetween,
+  faceNeighbors,
+  faceVertices,
+  mergeFaces,
+  mergeVertices,
+  splitFace
+} from "@/city-editor/generators/mesh";
+import type { DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, FeatureGroup, Id, Point } from "@/city-editor/types/document";
+import type { ContextMenuAction } from "@/city-editor/types/editor";
+import i18n from "@/i18n";
+import { editorText } from "@/i18n/editorMessages";
+import { rn } from "@/utils/numberUtils";
 import { cancelBuildingGesture } from "./buildingTool";
 import { cancelLedger, ledgerActive } from "./ledgerTool";
 import { targetId } from "./toolTypes";
 import { cancelWay } from "./wayTool";
 export interface MapContextContext {
-  scope: import("../../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   contextMenu: HTMLDivElement;
   map: HTMLDivElement;
   flushRedraw: () => void;

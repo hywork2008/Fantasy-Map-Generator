@@ -1,11 +1,11 @@
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { setStateCash } from "../extensions/economy/generators/accounts";
-import { type BurgApproachDryLink, burgApproachDryLink } from "../services/burgApproachDryLink";
-import { reconnectRelocatedBurgLandRoutes } from "../services/relocatedBurgRoutes";
-import { settlementGeometrySession } from "../services/settlementGeometrySession";
-import { optionsStore } from "../state/optionsStore";
-import { getWorldMoneyScale } from "../utils/moneyScale";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { setStateCash } from "@/extensions/economy/generators/accounts";
+import { type BurgApproachDryLink, burgApproachDryLink } from "@/services/burgApproachDryLink";
+import { reconnectRelocatedBurgLandRoutes } from "@/services/relocatedBurgRoutes";
+import { settlementGeometrySession } from "@/services/settlementGeometrySession";
+import { mapSetting } from "@/simulation/mapOptions";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
 import { Burgs } from "./burgs-generator";
 import { Routes } from "./routes-generator";
 
@@ -68,7 +68,7 @@ export function advancePortDevelopment(
         candidate,
         (a, b) => {
           if (!dryLink) {
-            const unit = optionsStore.getState().distanceUnit;
+            const unit = mapSetting("distanceUnit");
             const session = settlementGeometrySession(world);
             session.prepare(world, unit);
             dryLink = burgApproachDryLink(world, unit, session);

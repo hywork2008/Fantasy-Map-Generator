@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 
 /** Mitered river ring. Same degenerate cases as structureGeometry's private offsetSide. */
 export function riverRibbonRing(centerline: Point[], widthMeters: number): Point[] | null {

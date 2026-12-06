@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getOrCreateUrbanCraftCapacityTable,
   initEconomyContext,
   setGoods
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 import { plainWoolTextileGoods } from "./textileTestGoods";
 import {

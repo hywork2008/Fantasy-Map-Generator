@@ -3,9 +3,6 @@
  * Design: docs/plan/synthetic-ammonia-vertical-slice.md §3.6 — same shape as phosphateFertilizerPlants.ts.
  */
 
-import { getTechnologyProgressEntries, getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getChemistryTrials,
@@ -15,7 +12,10 @@ import {
   setChemistryTrials,
   setSyntheticAmmoniaPlants,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyProgressEntries, getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import type { ChemistryTrial } from "./chemistryTypes";
 import {
   addNamedStock,

@@ -1,53 +1,89 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { simulationContext } from "../../../../context/simulationContext";
-import { worldContext } from "../../../../context/worldContext";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { setRequestedMapSetting } from "@/controllers/simulationSettings";
 import {
   getInitialSettlementPatternPreset,
   heightmapLandmassThresholds,
   INITIAL_SETTLEMENT_PATTERN_PRESETS
-} from "../../../../data";
-import { isFantasyCulturesSet } from "../../../../data/raceCivicStance";
-import { RiverPortLabRows } from "../../../../debug/riverPortLab/RiverPortLabRows";
-import { applyClimateVariabilityToWorld } from "../../../../generators/climateVariabilityOptions";
-import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "../../../../generators/siteSuitability";
-import { generationProgressStore, useGenerationProgressState } from "../../../../store/generationProgressState";
-import { useOptionsState } from "../../../../store/optionsState";
-import type { HistoricalPeriod } from "../../../../types/historicalPeriod";
-import { isValidCanvasDimension, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "../../../../utils/canvasSize";
-import { MAX_DEPTH_C, MAX_PERIOD_YEARS, MIN_PERIOD_YEARS } from "../../../../utils/climateVariability";
-import { lock } from "../../../../utils/domUtils";
+} from "@/data";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { RiverPortLabRows } from "@/debug/riverPortLab/RiverPortLabRows";
+import { applyClimateVariabilityToWorld } from "@/generators/climateVariabilityOptions";
+import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "@/generators/siteSuitability";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { generationProgressStore, useGenerationProgressState } from "@/store/generationProgressState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import { editMapOptions, useMapSetting, useMapValue } from "@/store/mapOptionsState";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
+import { IconButton } from "@/ui/components/IconButton";
+import { LockIconButton } from "@/ui/components/LockIconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { openDialog } from "@/ui/dialogs/dialogService";
+import { lock } from "@/ui/helpers/domUtils";
+import { isValidCanvasDimension, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "@/utils/canvasSize";
+import { MAX_DEPTH_C, MAX_PERIOD_YEARS, MIN_PERIOD_YEARS } from "@/utils/climateVariability";
 import {
   ISLET_LAND_CELL_CHOICES,
   normalizeMapScope,
   PROVINCE_SCOPE_MAX_CELLS,
   PROVINCE_SCOPE_MIN_CELLS
-} from "../../../../utils/mapScope";
-import { normalizeStartMoneyScale, START_MONEY_SCALE_LIMITS } from "../../../../utils/moneyScale";
-import { openDialog } from "../../../dialogs/dialogService";
-import { IconButton } from "../../IconButton";
-import { LockIconButton } from "../../LockIconButton";
-import { SliderInput } from "../../SliderInput";
+} from "@/utils/mapScope";
+import { normalizeStartMoneyScale, START_MONEY_SCALE_LIMITS } from "@/utils/moneyScale";
 export const GenerationSettingsTab: React.FC = () => {
   const { t } = useTranslation();
-  const options = useOptionsState();
+  // The next map's request (docs/plan/options-three-sections.md §3.1, K5c).
+  const options = useGenerationRequest();
+  const oceanCurrentRenderMode = useAppPreferences(state => state.oceanCurrentRenderMode);
+  const setPreference = useAppPreferences(state => state.setPreference);
+  // A map value since docs/plan/options-three-sections.md K4: the select edits the current map.
+  const enclosureCalculationMode = useMapSetting("enclosureCalculationMode");
+  // The current map's fantasy switches (docs/plan/options-sections.md §14): changing one locks it, and the
+  // request follows the lock. The rows show while either the map or the request uses a fantasy set.
+  const mapCulturesSet = useMapSetting("culturesSet");
+  const fireSpiritsEnabled = useMapSetting("fireSpiritsEnabled");
+  const gremlinsEnabled = useMapSetting("gremlinsEnabled");
   const isMapGenerationInProgress = useGenerationProgressState(state => state.isOpen);
   // Generation is merely paused for stage review (including the initial map's review
   // flow), not actively computing a stage — safe to redirect it to a new seed instead
   // of waiting for the whole thing to finish.
   const isGenerationPaused = useGenerationProgressState(state => state.isOpen && !state.isGenerating);
-  const updateOption = options.setOption;
+  const updateOption = options.setRequest;
   const usesPolityDensity = options.initialSettlementPattern !== "standard";
   const statesNumberLabel = usesPolityDensity ? t("generation.polityDensity") : t("generation.statesNumber");
   const statesNumberTooltip = usesPolityDensity ? t("generation.polityDensityTip") : t("generation.statesNumberTip");
 
-  const updateOptionAndLock = <K extends keyof Omit<typeof options, "setOption" | "setOptions">>(
+  const updateOptionAndLock = <K extends keyof Omit<typeof options, "setRequest" | "setRequests">>(
     key: K,
     value: (typeof options)[K]
   ) => {
     updateOption(key, value);
     lock(key as string);
   };
+
+  // Map values edited live (docs/plan/options-sections.md O3): the field shows the current map's value
+  // and writes both the map and the request, which stays the default of the next map. The request is
+  // shown only before a map exists or when the map predates the value.
+  const mapNameValue = useMapValue(world => world.options?.mapName) || options.mapName;
+  const yearValue = useMapValue(world => world.options?.year) ?? options.year;
+  const eraValue = useMapValue(world => world.options?.era) ?? options.era;
+  const historicalPeriodValue = useMapValue(world => world.options?.historicalPeriod) ?? options.historicalPeriod;
+  const stateLabelsModeValue = useMapValue(world => world.options?.stateLabelsMode) ?? options.stateLabelsMode;
+  const climate = {
+    climateVariabilityStart:
+      useMapValue(world => world.options?.climateVariability?.start) ?? options.climateVariabilityStart,
+    climateVariabilityMode:
+      useMapValue(world => world.options?.climateVariability?.mode) ?? options.climateVariabilityMode,
+    climateVariabilityPeriodYears:
+      useMapValue(world => world.options?.climateVariability?.periodYears) ?? options.climateVariabilityPeriodYears,
+    climateVariabilityDepthC:
+      useMapValue(world => world.options?.climateVariability?.depthC) ?? options.climateVariabilityDepthC,
+    climateVariabilityVolcanicPerCentury:
+      useMapValue(world => world.options?.climateVariability?.volcanicPerCentury) ??
+      options.climateVariabilityVolcanicPerCentury
+  };
+
   /** Climate variability also applies live to the generated map (start year stays the anchor). */
   const updateClimateVariability = <
     K extends
@@ -62,7 +98,10 @@ export const GenerationSettingsTab: React.FC = () => {
   ) => {
     updateOptionAndLock(key, value);
     if (!worldContext.grid?.cells?.i?.length) return;
-    applyClimateVariabilityToWorld(worldContext.options, useOptionsState.getState(), simulationContext.currentYear);
+    // The map's other values stay; only the edited one changes.
+    const next = { climateVariability: worldContext.options.climateVariability };
+    applyClimateVariabilityToWorld(next, { ...climate, [key]: value }, simulationContext.currentYear);
+    editMapOptions({ options: { climateVariability: next.climateVariability } });
     document.dispatchEvent(new CustomEvent("fmg:world-recalculate", { detail: { climate: true } }));
   };
 
@@ -97,7 +136,7 @@ export const GenerationSettingsTab: React.FC = () => {
   };
 
   const handleRestoreDefaultSize = () => {
-    options.setOptions({ mapWidth: window.innerWidth, mapHeight: window.innerHeight });
+    options.setRequests({ mapWidth: window.innerWidth, mapHeight: window.innerHeight });
     setTimeout(handleMapSizeChange, 0);
   };
 
@@ -349,7 +388,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 name="biomeRegionProfile"
                 value={options.biomeRegionProfile}
                 onChange={e => {
-                  options.setOptions({
+                  options.setRequests({
                     biomeRegionProfile: e.target.value as typeof options.biomeRegionProfile
                   });
                   lock("biomeRegionProfile");
@@ -431,7 +470,7 @@ export const GenerationSettingsTab: React.FC = () => {
             <td colSpan={2}>
               <select
                 id="climateVariabilityStart"
-                value={options.climateVariabilityStart}
+                value={climate.climateVariabilityStart}
                 onChange={e =>
                   updateClimateVariability(
                     "climateVariabilityStart",
@@ -456,7 +495,7 @@ export const GenerationSettingsTab: React.FC = () => {
             <td colSpan={2}>
               <select
                 id="climateVariabilityMode"
-                value={options.climateVariabilityMode}
+                value={climate.climateVariabilityMode}
                 onChange={e =>
                   updateClimateVariability(
                     "climateVariabilityMode",
@@ -480,7 +519,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 min={MIN_PERIOD_YEARS}
                 max={MAX_PERIOD_YEARS}
                 step={10}
-                value={options.climateVariabilityPeriodYears}
+                value={climate.climateVariabilityPeriodYears}
                 onChange={v => updateClimateVariability("climateVariabilityPeriodYears", Number(v))}
               />
             </td>
@@ -496,7 +535,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 min={0}
                 max={MAX_DEPTH_C}
                 step={0.1}
-                value={options.climateVariabilityDepthC}
+                value={climate.climateVariabilityDepthC}
                 onChange={v => updateClimateVariability("climateVariabilityDepthC", Number(v))}
               />
             </td>
@@ -512,7 +551,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 min={0}
                 max={10}
                 step={0.1}
-                value={options.climateVariabilityVolcanicPerCentury}
+                value={climate.climateVariabilityVolcanicPerCentury}
                 onChange={v => updateClimateVariability("climateVariabilityVolcanicPerCentury", Number(v))}
               />
             </td>
@@ -520,7 +559,7 @@ export const GenerationSettingsTab: React.FC = () => {
 
           <tr data-tip={t("generation.enclosureCalculationTip")}>
             <td>
-              <LockIconButton id="enclosureCalculationMode" />
+              <LockIconButton id="enclosureCalculationMode" value={enclosureCalculationMode} />
             </td>
             <th>
               <label htmlFor="enclosureCalculationMode">{t("generation.enclosureCalculation")}</label>
@@ -529,12 +568,13 @@ export const GenerationSettingsTab: React.FC = () => {
               <select
                 id="enclosureCalculationMode"
                 name="enclosureCalculationMode"
-                value={options.enclosureCalculationMode}
+                value={enclosureCalculationMode}
                 onChange={e => {
-                  options.setOptions({
-                    enclosureCalculationMode: e.target.value as typeof options.enclosureCalculationMode
-                  });
-                  lock("enclosureCalculationMode");
+                  setRequestedMapSetting(
+                    "enclosureCalculationMode",
+                    e.target.value as typeof options.enclosureCalculationMode,
+                    true
+                  );
                   document.dispatchEvent(new CustomEvent("react-change-enclosure-calculation"));
                 }}
               >
@@ -554,9 +594,9 @@ export const GenerationSettingsTab: React.FC = () => {
               <select
                 id="oceanCurrentRenderMode"
                 name="oceanCurrentRenderMode"
-                value={options.oceanCurrentRenderMode}
+                value={oceanCurrentRenderMode}
                 onChange={e => {
-                  updateOption("oceanCurrentRenderMode", e.target.value as typeof options.oceanCurrentRenderMode);
+                  setPreference("oceanCurrentRenderMode", e.target.value as typeof oceanCurrentRenderMode);
                   document.dispatchEvent(new CustomEvent("react-change-ocean-current-render-mode"));
                 }}
               >
@@ -636,11 +676,11 @@ export const GenerationSettingsTab: React.FC = () => {
             <td></td>
           </tr>
 
-          {isFantasyCulturesSet(options.culturesSet) && (
+          {(isFantasyCulturesSet(options.culturesSet) || isFantasyCulturesSet(mapCulturesSet)) && (
             <>
               <tr data-tip={t("generation.fireSpiritsTip")}>
                 <td>
-                  <LockIconButton id="fireSpiritsEnabled" />
+                  <LockIconButton id="fireSpiritsEnabled" value={String(fireSpiritsEnabled)} />
                 </td>
                 <th>
                   <label htmlFor="fireSpiritsEnabled">{t("generation.fireSpirits")}</label>
@@ -649,15 +689,15 @@ export const GenerationSettingsTab: React.FC = () => {
                   <input
                     id="fireSpiritsEnabled"
                     type="checkbox"
-                    checked={options.fireSpiritsEnabled}
-                    onChange={e => updateOptionAndLock("fireSpiritsEnabled", e.target.checked)}
+                    checked={fireSpiritsEnabled}
+                    onChange={e => setRequestedMapSetting("fireSpiritsEnabled", e.target.checked, true)}
                   />
                 </td>
               </tr>
 
               <tr data-tip={t("generation.gremlinsTip")}>
                 <td>
-                  <LockIconButton id="gremlinsEnabled" />
+                  <LockIconButton id="gremlinsEnabled" value={String(gremlinsEnabled)} />
                 </td>
                 <th>
                   <label htmlFor="gremlinsEnabled">{t("generation.gremlins")}</label>
@@ -666,8 +706,8 @@ export const GenerationSettingsTab: React.FC = () => {
                   <input
                     id="gremlinsEnabled"
                     type="checkbox"
-                    checked={options.gremlinsEnabled}
-                    onChange={e => updateOptionAndLock("gremlinsEnabled", e.target.checked)}
+                    checked={gremlinsEnabled}
+                    onChange={e => setRequestedMapSetting("gremlinsEnabled", e.target.checked, true)}
                   />
                 </td>
               </tr>
@@ -730,7 +770,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 onChange={e => {
                   const initialSettlementPattern = e.target.value as typeof options.initialSettlementPattern;
                   const preset = getInitialSettlementPatternPreset(initialSettlementPattern);
-                  options.setOptions({
+                  options.setRequests({
                     initialSettlementPattern,
                     initialPopulationSaturation: preset.initialPopulationSaturation,
                     oikoumeneLandShare: preset.settledFootprint
@@ -1029,7 +1069,7 @@ export const GenerationSettingsTab: React.FC = () => {
           </tr>
           <tr data-tip={t("generation.mapNameTip")}>
             <td>
-              <LockIconButton id="mapName" />
+              <LockIconButton id="mapName" value={mapNameValue} />
             </td>
             <th>{t("generation.mapName")}</th>
             <td>
@@ -1038,8 +1078,12 @@ export const GenerationSettingsTab: React.FC = () => {
                 autoCorrect="off"
                 spellCheck="false"
                 type="text"
-                value={options.mapName}
-                onChange={e => updateOptionAndLock("mapName", e.target.value)}
+                value={mapNameValue}
+                onChange={e => {
+                  document.dispatchEvent(
+                    new CustomEvent("react-change-map-name", { detail: { mapName: e.target.value } })
+                  );
+                }}
               />
             </td>
             <td>
@@ -1057,7 +1101,7 @@ export const GenerationSettingsTab: React.FC = () => {
 
           <tr data-tip={t("generation.yearAndEraTip")}>
             <td>
-              <LockIconButton id="year" />
+              <LockIconButton id="year" value={String(yearValue)} />
             </td>
             <th>{t("generation.yearAndEra")}</th>
             <td>
@@ -1066,9 +1110,8 @@ export const GenerationSettingsTab: React.FC = () => {
                 type="number"
                 step="1"
                 className="paired"
-                value={options.year}
+                value={yearValue}
                 onChange={e => {
-                  updateOptionAndLock("year", Number(e.target.value));
                   document.dispatchEvent(
                     new CustomEvent("react-change-year", { detail: { year: Number(e.target.value) } })
                   );
@@ -1079,9 +1122,8 @@ export const GenerationSettingsTab: React.FC = () => {
                 spellCheck="false"
                 type="text"
                 className="long"
-                value={options.era}
+                value={eraValue}
                 onChange={e => {
-                  updateOptionAndLock("era", e.target.value);
                   document.dispatchEvent(new CustomEvent("react-change-era", { detail: { era: e.target.value } }));
                 }}
               />
@@ -1099,16 +1141,15 @@ export const GenerationSettingsTab: React.FC = () => {
 
           <tr data-tip={t("generation.historicalPeriodTip")}>
             <td>
-              <LockIconButton id="historicalPeriod" />
+              <LockIconButton id="historicalPeriod" value={historicalPeriodValue} />
             </td>
             <th>{t("generation.historicalPeriod")}</th>
             <td>
               <select
                 className="long"
-                value={options.historicalPeriod}
+                value={historicalPeriodValue}
                 onChange={e => {
                   const period = e.target.value as HistoricalPeriod;
-                  updateOptionAndLock("historicalPeriod", period);
                   document.dispatchEvent(new CustomEvent("react-change-historical-period", { detail: { period } }));
                 }}
               >
@@ -1168,14 +1209,13 @@ export const GenerationSettingsTab: React.FC = () => {
 
           <tr data-tip={t("generation.stateLabelsTip")}>
             <td>
-              <LockIconButton id="stateLabelsMode" />
+              <LockIconButton id="stateLabelsMode" value={stateLabelsModeValue} />
             </td>
             <th>{t("generation.stateLabels")}</th>
             <td>
               <select
-                value={options.stateLabelsMode}
+                value={stateLabelsModeValue}
                 onChange={e => {
-                  updateOptionAndLock("stateLabelsMode", e.target.value as "auto" | "short" | "full");
                   document.dispatchEvent(
                     new CustomEvent("react-change-state-labels-mode", { detail: { mode: e.target.value } })
                   );
@@ -1223,7 +1263,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 name="ruralEcosystemDetail"
                 value={options.ruralEcosystemDetail}
                 onChange={e => {
-                  options.setOptions({
+                  options.setRequests({
                     ruralEcosystemDetail: e.target.value as typeof options.ruralEcosystemDetail
                   });
                   lock("ruralEcosystemDetail");
@@ -1248,7 +1288,7 @@ export const GenerationSettingsTab: React.FC = () => {
                 name="winterLivestockSlaughter"
                 value={options.winterLivestockSlaughter}
                 onChange={e => {
-                  options.setOptions({
+                  options.setRequests({
                     winterLivestockSlaughter: e.target.value as typeof options.winterLivestockSlaughter
                   });
                   lock("winterLivestockSlaughter");

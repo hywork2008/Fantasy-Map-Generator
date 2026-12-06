@@ -1,10 +1,10 @@
-import type { Monastery, PrecinctBuilding } from "../../city-editor/generators/monasteryLayout";
-import type { Point } from "../../city-editor/types/document";
-import { DEFAULT_AUTHOR } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
-import { createHighFriaryBuilding, createHighFriaryCloister } from "../monasteries/friaryDetails";
-import { monasteryContext } from "../monasteries/monasteryComponents";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import { createHighFriaryBuilding, createHighFriaryCloister } from "@/buildings/monasteries/friaryDetails";
+import { monasteryContext } from "@/buildings/monasteries/monasteryComponents";
+import type { Monastery, PrecinctBuilding } from "@/city-editor/generators/monasteryLayout";
+import type { Point } from "@/city-editor/types/document";
 import { ModelKit } from "./modelKit";
 import { cutRoofRectangle } from "./roofCut";
 import { addCraftBench } from "./workshopDetailKit";

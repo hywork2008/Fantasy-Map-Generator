@@ -1,13 +1,14 @@
-import { worldContext } from "../context/worldContext";
-import type { ChartData } from "../renderers/elevation-profile-renderer";
-import { getHeight } from "../services/cellInfoService";
-import { buildRouteGradeProfile, type RouteGradeProfile } from "../services/routeGrade";
-import { tip } from "../services/tooltipService";
-import { useElevationProfileState } from "../store/elevationProfileState";
-import { useOptionsState } from "../store/optionsState";
-import type { PackedGraphFeature } from "../types/models";
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { normalizeHeightExponent } from "../utils/height";
+import { worldContext } from "@/context/worldContext";
+import type { ChartData } from "@/renderers/elevation-profile-renderer";
+import { getHeight } from "@/services/heightFormat";
+import { buildRouteGradeProfile, type RouteGradeProfile } from "@/services/routeGrade";
+import { tip } from "@/services/tooltipService";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { useElevationProfileState } from "@/store/elevationProfileState";
+import type { PackedGraphFeature } from "@/types/models";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { normalizeHeightExponent } from "@/utils/height";
 
 export interface ElevationChartData {
   chartData: ChartData;
@@ -110,7 +111,8 @@ export function buildGradeProfileForCells(cells: number[]): RouteGradeProfile | 
     const [x2, y2] = p[cells[i + 1]];
     segmentLengthsMapUnits.push(Math.hypot(x2 - x1, y2 - y1));
   }
-  const { heightExponent, distanceScale: optionDistanceScale } = useOptionsState.getState();
+  const { distanceScale: optionDistanceScale } = generationRequestStore.getState();
+  const heightExponent = mapSetting("heightExponent");
   return buildRouteGradeProfile(cells, segmentLengthsMapUnits, {
     distanceScale: worldContext.distanceScale || optionDistanceScale || 1,
     heightExponent: normalizeHeightExponent(heightExponent),

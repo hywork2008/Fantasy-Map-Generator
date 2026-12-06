@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it } from "vitest";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import { vectorRenderData } from "../../renderers/vector/renderData";
-import { parseVectorDocument } from "../../services/io/vector/documentCodec";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { parseVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { reconcileVectorEdit } from "./editing/dependencies";
 import { detachFabricHouse } from "./editing/fabricHouses";
 import { setVectorPlacementPolicy } from "./editing/placements";

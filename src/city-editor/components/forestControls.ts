@@ -1,17 +1,17 @@
-import { FOREST_3D_BUDGET } from "../../city3d/three/forestMeshes";
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import { withForestSettings } from "../generators/forestLandCover";
-import { facePoints } from "../generators/mesh";
-import { plotArea } from "../generators/parcelGeometry";
-import type { EditorLifetime } from "../services/editorLifetime";
+import { withForestSettings } from "@/city-editor/generators/forestLandCover";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { plotArea } from "@/city-editor/generators/parcelGeometry";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import {
   type ForestRepresentation,
   readForestViewPreferences,
   writeForestViewPreferences
-} from "../services/forestViewPreferences";
-import type { GenerationState } from "../state/editorSession";
-import type { ForestQualityPreference, ForestSettings } from "../types/contracts/forest";
-import type { CityDocument } from "../types/document";
+} from "@/city-editor/services/forestViewPreferences";
+import type { GenerationState } from "@/city-editor/state/editorSession";
+import type { ForestQualityPreference, ForestSettings } from "@/city-editor/types/contracts/forest";
+import type { CityDocument } from "@/city-editor/types/document";
+import { FOREST_3D_BUDGET } from "@/city3d/three/forestMeshes";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { div } from "./editorControls";
 
 interface Context {

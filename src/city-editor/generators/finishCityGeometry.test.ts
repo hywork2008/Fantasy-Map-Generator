@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { finishCityGeometry } from "./finishCityGeometry";
 
 /** Corner gate beside a straight river, with a 2 m stub just past the first road vertex. */

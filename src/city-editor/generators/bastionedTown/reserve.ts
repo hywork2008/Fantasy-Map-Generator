@@ -1,7 +1,8 @@
 // One reservation test for buildings, farms, landmarks and wards. The index is derived.
-import type { BastionedTownPlan, CityDocument, DefenseRegion, Point } from "../../types/document";
-import type { Plan } from "../generation/contracts";
-import { polygonCentroid, segmentSegmentHit } from "../geom";
+
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
+import type { BastionedTownPlan, CityDocument, DefenseRegion, Point } from "@/city-editor/types/document";
 import { pointInRings } from "./geometry";
 
 const CELL = 32;

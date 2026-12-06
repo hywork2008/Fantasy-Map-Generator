@@ -1,9 +1,9 @@
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { RiverSetting, SiteConfig } from "../../../types/contracts/siteConfig";
-import type { Point } from "../../../types/primitives";
-import { azimuthToVec } from "../../geom";
-import { makeRng, type Rng } from "../../prng";
-import { riverSettings } from "../../site/siteConfig";
+import { azimuthToVec } from "@/city-editor/generators/geom";
+import { makeRng, type Rng } from "@/city-editor/generators/prng";
+import { riverSettings } from "@/city-editor/generators/site/siteConfig";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { RiverSetting, SiteConfig } from "@/city-editor/types/contracts/siteConfig";
+import type { Point } from "@/city-editor/types/primitives";
 
 /**
  * Smooth meandering courses for a synthesized meshless site. The synthesized descriptor's corridor is a coarse

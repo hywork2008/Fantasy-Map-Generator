@@ -1,8 +1,8 @@
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules } from "../store/editorState";
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { fitContent } from "../utils/domUtils";
-import { layerIsOn } from "../utils/layerUtils";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { modules } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { fitContent } from "@/ui/helpers/domUtils";
 import { toggleRoutes } from "./layers";
 
 export function overviewRoutes(): void {

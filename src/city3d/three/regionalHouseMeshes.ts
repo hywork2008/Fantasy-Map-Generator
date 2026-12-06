@@ -1,28 +1,28 @@
 import * as THREE from "three";
-import { type EarthenHouseSpec, earthenHouseSpecKey } from "../../buildings/houses/earthenHouses";
+import { type EarthenHouseSpec, earthenHouseSpecKey } from "@/buildings/houses/earthenHouses";
 import {
   EARTHEN_HOUSE_VARIANTS,
   POLYGON_HOUSE_VARIANTS,
   REGIONAL_HOUSE_VARIANTS
-} from "../../buildings/houses/houseVariants";
-import { type PolygonHouseSpec, polygonHouseSpecKey } from "../../buildings/houses/polygonHouses";
+} from "@/buildings/houses/houseVariants";
+import { type PolygonHouseSpec, polygonHouseSpecKey } from "@/buildings/houses/polygonHouses";
 import {
   REGIONAL_HOUSE_QUALITIES,
   type RegionalCover,
   type RegionalHouseQuality,
   type RegionalHouseSpec,
   regionalHouseSpecKey
-} from "../../buildings/houses/regionalHouses";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
+} from "@/buildings/houses/regionalHouses";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
 import type {
   BuildingFrontage,
   BuildingFrontageCandidate,
   BuildingFrontageResolver
-} from "../../city-editor/generators/buildingFrontage";
-import type { BuildingLot } from "../../city-editor/generators/buildingLots.types";
-import type { Point } from "../../city-editor/types/primitives";
-import { growthRandom } from "../../utils/urbanMorphology";
-import { adoptedDefinition } from "../adoption";
+} from "@/city-editor/generators/buildingFrontage";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import type { Point } from "@/city-editor/types/primitives";
+import { adoptedDefinition } from "@/city3d/adoption";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { type BvDefinition, type BvPlacement, type BvPrototypeCache, createBvInstances } from "./bvInstances";
 
 // Prototypes are shared by every lot with the same spec; the cache disposes them with their last layer.

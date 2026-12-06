@@ -1,21 +1,21 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { confirmationDialog, downloadFile, getFileName, highlightElement } from "../../controllers/editors";
-import { toggleRoutes } from "../../controllers/layers";
-import { createRoute, editRoute } from "../../controllers/routes-editor";
-import { Routes } from "../../generators/routes-generator";
-import { tip } from "../../services/tooltipService";
-import { viewLayerService as view } from "../../services/viewLayerService";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import { useRoutesOverviewState } from "../../store/routesOverviewState";
-import { rn } from "../../utils";
-import { layerIsOn } from "../../utils/layerUtils";
-import { IconButton } from "../components/IconButton";
-import { LandConnectionAssessmentReport } from "../components/LandConnectionAssessmentReport";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { worldContext } from "@/context/worldContext";
+import { confirmationDialog, downloadFile, getFileName, highlightElement } from "@/controllers/editors";
+import { toggleRoutes } from "@/controllers/layers";
+import { createRoute, editRoute } from "@/controllers/routes-editor";
+import { Routes } from "@/generators/routes-generator";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { useDialogState } from "@/store/dialogState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useMapSetting } from "@/store/mapOptionsState";
+import { useRoutesOverviewState } from "@/store/routesOverviewState";
+import { IconButton } from "@/ui/components/IconButton";
+import { LandConnectionAssessmentReport } from "@/ui/components/LandConnectionAssessmentReport";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { rn } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 
@@ -23,7 +23,7 @@ export const RoutesOverviewDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("routesOverview"));
   const { search, sortBy, sortOrder, refreshCounter, setSearch, toggleSortBy, refresh } = useRoutesOverviewState();
-  const distanceUnit = useOptionsState(s => s.distanceUnit);
+  const distanceUnit = useMapSetting("distanceUnit");
 
   const { filteredRoutes, averageLength } = useMemo(() => {
     void refreshCounter;

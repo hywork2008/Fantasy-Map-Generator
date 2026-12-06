@@ -1,8 +1,8 @@
-import { corridorDelta, corridorDot, corridorUnit } from "../services/approachCorridorGeometry";
-import { checkDryLandSegment } from "../services/dryLandCorridor";
-import type { PhysicalWaterIndex } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
-import { validWaterPolygon } from "../services/riverPhysicalGeometry";
+import { corridorDelta, corridorDot, corridorUnit } from "@/services/approachCorridorGeometry";
+import { checkDryLandSegment } from "@/services/dryLandCorridor";
+import type { PhysicalWaterIndex } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { validWaterPolygon } from "@/services/riverPhysicalGeometry";
 import type { CorridorGuideNode } from "./approachCorridorSearch";
 import type { CrossingApproachGuides } from "./riverCrossingApproaches";
 

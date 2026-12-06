@@ -1,4 +1,4 @@
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import {
   assembleKilnOrBleachingParts,
   bleachingFieldPartFactories,

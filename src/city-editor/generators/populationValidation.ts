@@ -1,4 +1,4 @@
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { validPopulationPlan, validPopulationSettings } from "./populationPlan";
 
 /** Validate every persisted population field before rendering or replaying a recipe. */

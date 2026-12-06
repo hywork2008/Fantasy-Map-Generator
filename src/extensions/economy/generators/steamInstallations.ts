@@ -4,9 +4,6 @@
  * docs/plan/steam-industrial-implementation.md Phase 0.
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { isDeepMineRequirementRelaxed, rn, scaleCountRequirement } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getGoods,
@@ -19,7 +16,10 @@ import {
   setSteamInstallations,
   setSteamPumpTrials,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { isDeepMineRequirementRelaxed, rn, scaleCountRequirement } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { addNamedStock } from "./chemMedCommon";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";

@@ -1,10 +1,10 @@
-import type { VectorQuayWarehouse } from "../../../types/vector/commerce";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import { polygonArea } from "../../geom";
-import { placeQuayWarehouses, quayWarehouseSizes } from "../../quayWarehousePlacement";
-import { validateVectorCommerce } from "../commerceWorks";
-import { regionBoolean, regionsExceed } from "../geometry/regions";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { placeQuayWarehouses, quayWarehouseSizes } from "@/city-editor/generators/quayWarehousePlacement";
+import { validateVectorCommerce } from "@/city-editor/generators/vector/commerceWorks";
+import { regionBoolean, regionsExceed } from "@/city-editor/generators/vector/geometry/regions";
+import type { VectorQuayWarehouse } from "@/city-editor/types/vector/commerce";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorWorksSite } from "./guilds";
 
 /**

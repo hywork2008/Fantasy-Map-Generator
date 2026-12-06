@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_CITY_EXTERNAL_ROADS, MIN_FORT_EXTERNAL_ROADS } from "../settlementExtent";
+import { MIN_CITY_EXTERNAL_ROADS, MIN_FORT_EXTERNAL_ROADS } from "@/city-editor/generators/settlementExtent";
 import { DEFAULT_SITE_CONFIG } from "./siteConfig";
 import { synthSite } from "./synthSite";
 

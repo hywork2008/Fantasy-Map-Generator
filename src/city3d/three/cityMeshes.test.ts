@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { buildingAppearanceColors } from "../../buildings/appearance/colors";
-import { meshProjection } from "../../buildings/meshProjection";
-import { buildingAppearancePreview } from "../../city-editor/generators/buildingAppearancePreview";
+import { buildingAppearanceColors } from "@/buildings/appearance/colors";
+import { meshProjection } from "@/buildings/meshProjection";
+import { buildingAppearancePreview } from "@/city-editor/generators/buildingAppearancePreview";
 import { createCityMassing } from "./cityMeshes";
 import { ROOF_COLOR, tinted } from "./palette";
 

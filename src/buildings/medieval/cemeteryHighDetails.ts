@@ -1,7 +1,7 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import type { CemeteryPropKind } from "../landscape/cemeteryProps";
-import type { ModelPartFactory } from "../modelParts";
-import { variantId } from "../modelVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import type { CemeteryPropKind } from "@/buildings/landscape/cemeteryProps";
+import type { ModelPartFactory } from "@/buildings/modelParts";
+import { variantId } from "@/buildings/modelVariants";
 import { mausoleumPartFactories } from "./mausoleumParts";
 import { boneRackPartFactories, ossuaryPartFactories } from "./ossuaryParts";
 import { preachingCrossPartFactories } from "./preachingCrossParts";

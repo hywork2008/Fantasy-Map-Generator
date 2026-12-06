@@ -4,7 +4,7 @@
 // by the branching. This is the shared mechanic for rivers and coastlines
 // (design §4.2): the descriptor gives a rough corridor, the walk gives the shape.
 
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import type { EdgeGraph } from "./edgeGraph";
 import { graphEdgeKey, nearestNode } from "./edgeGraph";
 import { nearestOnPolyline } from "./geom";

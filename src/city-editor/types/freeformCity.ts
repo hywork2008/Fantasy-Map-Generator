@@ -24,7 +24,7 @@ export interface FreeformPlacement {
   id: Id;
   modelId: string;
   quality?: "low" | "high" | "ultra";
-  palette?: import("../../buildings/medieval/marketAppearance").MarketPalette;
+  palette?: import("@/buildings/medieval/marketAppearance").MarketPalette;
   marketActivity?: "market-day" | "closed";
   locked?: boolean;
   position: Point;

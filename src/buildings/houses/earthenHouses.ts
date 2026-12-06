@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Point } from "../../city-editor/types/primitives";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { BUILDING_PALETTES, type BuildingPaletteId } from "../appearance/palette";
+import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { RegionalHouseQuality } from "./regionalHouses";
 
 export const EARTHEN_HOUSES = {

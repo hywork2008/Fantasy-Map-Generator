@@ -1,116 +1,111 @@
-import { createFlintlockMusket, FLINTLOCK_MUSKET } from "../buildings/arms/flintlockMusket";
-import { createPavise, PAVISE } from "../buildings/arms/pavise";
-import { type Author, DEFAULT_AUTHOR } from "../buildings/authors";
-import { createPolygonHouses, POLYGON_HOUSES } from "../buildings/houses/polygonHouses";
-import { AMPHITHEATRE, createAmphitheatre } from "../buildings/roman/amphitheatre";
-import { createForumBaths, FORUM_BATHS } from "../buildings/roman/forumBaths";
-import { createInsula, INSULA } from "../buildings/roman/insula";
-import { createFordCarrier, FORD_CARRIER } from "../buildings/ships/fordCarrier";
-import type { GalleonState } from "../buildings/ships/galleonArmament";
-import { STANDARD_BIOME_DEFINITIONS } from "../data/biomeCatalog";
+import { createFlintlockMusket, FLINTLOCK_MUSKET } from "@/buildings/arms/flintlockMusket";
+import { createPavise, PAVISE } from "@/buildings/arms/pavise";
+import { type Author, DEFAULT_AUTHOR } from "@/buildings/authors";
+import { createPolygonHouses, POLYGON_HOUSES } from "@/buildings/houses/polygonHouses";
+import { AMPHITHEATRE, createAmphitheatre } from "@/buildings/roman/amphitheatre";
+import { createForumBaths, FORUM_BATHS } from "@/buildings/roman/forumBaths";
+import { createInsula, INSULA } from "@/buildings/roman/insula";
+import { createFordCarrier, FORD_CARRIER } from "@/buildings/ships/fordCarrier";
+import type { GalleonState } from "@/buildings/ships/galleonArmament";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
 import { installCatalogueFilter } from "./catalogueFilterPanel";
 import "./viewer.css";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceProfile } from "../buildings/appearance/types";
-import { createPontDuGard, PONT_DU_GARD, pontDuGardElevation } from "../buildings/aqueducts/pontDuGard";
-import { createTudorLodging, TUDOR_LODGING } from "../buildings/camps/tudorLodging";
-import { contentDigest } from "../buildings/canonicalJson";
-import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "../buildings/chapels/stGeorgesChapel";
-import { CODEX_TOWN_WALL_PERIOD, CODEX_TOWN_WALLS } from "../buildings/fortifications/codexTownWalls";
-import { GATEHOUSE } from "../buildings/fortifications/gatehouse";
-import { TOWN_WALL_AUTHOR, TOWN_WALLS, type TownWallModel } from "../buildings/fortifications/townWalls";
-import { BARBICANS, createBarbican } from "../buildings/fortresses/barbicans";
-import { BOJNICE, bojnicePlan, createBojnice } from "../buildings/fortresses/bojnice";
-import { CASTLE_KIT_AUTHOR, createCastleAssembly, createCastlePart } from "../buildings/fortresses/castleKit";
-import { CASTLE_KIT_PARTS, CASTLE_KIT_SAMPLES } from "../buildings/fortresses/castleKitSamples";
-import { CHAMBORD, createChambord } from "../buildings/fortresses/chambord";
-import { KRAK, type KrakPhase } from "../buildings/fortresses/krak";
-import { createEarthenHouses, EARTHEN_HOUSES } from "../buildings/houses/earthenHouses";
+import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { createPontDuGard, PONT_DU_GARD, pontDuGardElevation } from "@/buildings/aqueducts/pontDuGard";
+import { createTudorLodging, TUDOR_LODGING } from "@/buildings/camps/tudorLodging";
+import { contentDigest } from "@/buildings/canonicalJson";
+import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "@/buildings/chapels/stGeorgesChapel";
+import { CODEX_TOWN_WALL_PERIOD, CODEX_TOWN_WALLS } from "@/buildings/fortifications/codexTownWalls";
+import { GATEHOUSE } from "@/buildings/fortifications/gatehouse";
+import { TOWN_WALL_AUTHOR, TOWN_WALLS, type TownWallModel } from "@/buildings/fortifications/townWalls";
+import { BARBICANS, createBarbican } from "@/buildings/fortresses/barbicans";
+import { BOJNICE, bojnicePlan, createBojnice } from "@/buildings/fortresses/bojnice";
+import { CASTLE_KIT_AUTHOR, createCastleAssembly, createCastlePart } from "@/buildings/fortresses/castleKit";
+import { CASTLE_KIT_PARTS, CASTLE_KIT_SAMPLES } from "@/buildings/fortresses/castleKitSamples";
+import { CHAMBORD, createChambord } from "@/buildings/fortresses/chambord";
+import { KRAK, type KrakPhase } from "@/buildings/fortresses/krak";
+import { createEarthenHouses, EARTHEN_HOUSES } from "@/buildings/houses/earthenHouses";
 import {
   createRegionalHouses,
   REGIONAL_HOUSES,
   type RegionalHouseProfile,
   type RegionalHouseQuality,
   regionalHouseNote
-} from "../buildings/houses/regionalHouses";
-import type { LandmarkModel } from "../buildings/landmarks/architectureKit";
-import type { MedievalModel } from "../buildings/medieval/modelKit";
-import { meshProjection } from "../buildings/meshProjection";
-import { createPostMill, POST_MILL } from "../buildings/mills/postMill";
-import { createTowerMill, TOWER_MILL } from "../buildings/mills/towerMill";
-import {
-  createLowBankWaterMill,
-  createWaterMill,
-  LOW_BANK_WATER_MILLS,
-  WATER_MILL
-} from "../buildings/mills/waterMill";
-import { createModelAssembly, type ModelPartFactory } from "../buildings/modelParts";
-import { committedSvgHash, levelPlanSvg, planSvg } from "../buildings/planSvg";
+} from "@/buildings/houses/regionalHouses";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
+import type { MedievalModel } from "@/buildings/medieval/modelKit";
+import { meshProjection } from "@/buildings/meshProjection";
+import { createPostMill, POST_MILL } from "@/buildings/mills/postMill";
+import { createTowerMill, TOWER_MILL } from "@/buildings/mills/towerMill";
+import { createLowBankWaterMill, createWaterMill, LOW_BANK_WATER_MILLS, WATER_MILL } from "@/buildings/mills/waterMill";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import { committedSvgHash, levelPlanSvg, planSvg } from "@/buildings/planSvg";
 import {
   CONTAINER_KINDS,
   CONTAINER_STATES,
   createMedievalContainer,
   MEDIEVAL_CONTAINER_NOTE,
   MEDIEVAL_CONTAINERS
-} from "../buildings/props/medievalContainers";
-import { type BuildingRecord, TRIANGLE_BUDGET } from "../buildings/record";
-import { BARGE, createBarge } from "../buildings/ships/barge";
-import { CARAVEL, createCaravel } from "../buildings/ships/caravel";
-import { CARRACK, createCarrack } from "../buildings/ships/carrack";
-import { createFerryNachen, FERRY_NACHEN } from "../buildings/ships/ferryNachen";
-import { createFerrySmack, FERRY_SMACK } from "../buildings/ships/ferrySmack";
-import { createGalleon, GALLEON } from "../buildings/ships/galleon";
+} from "@/buildings/props/medievalContainers";
+import { type BuildingRecord, TRIANGLE_BUDGET } from "@/buildings/record";
+import { BARGE, createBarge } from "@/buildings/ships/barge";
+import { CARAVEL, createCaravel } from "@/buildings/ships/caravel";
+import { CARRACK, createCarrack } from "@/buildings/ships/carrack";
+import { createFerryNachen, FERRY_NACHEN } from "@/buildings/ships/ferryNachen";
+import { createFerrySmack, FERRY_SMACK } from "@/buildings/ships/ferrySmack";
+import { createGalleon, GALLEON } from "@/buildings/ships/galleon";
 import {
   createGeminiTrireme,
   GEMINI_TRIREME,
   type GeminiTriremeQuality,
   geminiTriremeParts
-} from "../buildings/ships/geminiTrireme";
-import { createGrokGalleon, GROK_GALLEON, grokGalleonParts } from "../buildings/ships/grokGalleon";
-import { createGrokGalley, GROK_GALLEY, grokGalleyParts } from "../buildings/ships/grokGalley";
+} from "@/buildings/ships/geminiTrireme";
+import { createGrokGalleon, GROK_GALLEON, grokGalleonParts } from "@/buildings/ships/grokGalleon";
+import { createGrokGalley, GROK_GALLEY, grokGalleyParts } from "@/buildings/ships/grokGalley";
 import {
   createGrokShipOfTheLine,
   GROK_SHIP_OF_THE_LINE,
   grokShipOfTheLineParts
-} from "../buildings/ships/grokShipOfTheLine";
-import { createGrokTrireme, GROK_TRIREME, grokTriremeParts } from "../buildings/ships/grokTrireme";
-import { createMerchantShipHigh, merchantShipParts } from "../buildings/ships/merchantShipHigh";
+} from "@/buildings/ships/grokShipOfTheLine";
+import { createGrokTrireme, GROK_TRIREME, grokTriremeParts } from "@/buildings/ships/grokTrireme";
+import { createMerchantShipHigh, merchantShipParts } from "@/buildings/ships/merchantShipHigh";
 import {
   createOpusGalleon,
   OPUS_GALLEON,
   type OpusGalleonQuality,
   opusGalleonParts
-} from "../buildings/ships/opusGalleon";
+} from "@/buildings/ships/opusGalleon";
 import {
   createOpusShipOfTheLine,
   OPUS_SHIP_OF_THE_LINE,
   opusShipOfTheLineParts
-} from "../buildings/ships/opusShipOfTheLine";
+} from "@/buildings/ships/opusShipOfTheLine";
 import {
   createOpusTrireme,
   OPUS_TRIREME,
   type OpusTriremeQuality,
   opusTriremeParts
-} from "../buildings/ships/opusTrireme";
-import { createReactionFerry, REACTION_FERRY } from "../buildings/ships/reactionFerry";
-import { createRopeFerry, ROPE_FERRY } from "../buildings/ships/ropeFerry";
-import { assembleSailingParts, type SailingShipState } from "../buildings/ships/sailingAssembly";
-import { createSloop, SLOOP } from "../buildings/ships/sloop";
-import { createSloopHigh, sloopHighParts } from "../buildings/ships/sloopHigh";
-import { BATTERING_RAM, createBatteringRam } from "../buildings/siege/batteringRam";
-import { BOMBARD, createBombard } from "../buildings/siege/bombard";
-import { createEarlyFieldCannon, EARLY_FIELD_CANNON } from "../buildings/siege/earlyFieldCannon";
+} from "@/buildings/ships/opusTrireme";
+import { createReactionFerry, REACTION_FERRY } from "@/buildings/ships/reactionFerry";
+import { createRopeFerry, ROPE_FERRY } from "@/buildings/ships/ropeFerry";
+import { assembleSailingParts, type SailingShipState } from "@/buildings/ships/sailingAssembly";
+import { createSloop, SLOOP } from "@/buildings/ships/sloop";
+import { createSloopHigh, sloopHighParts } from "@/buildings/ships/sloopHigh";
+import { BATTERING_RAM, createBatteringRam } from "@/buildings/siege/batteringRam";
+import { BOMBARD, createBombard } from "@/buildings/siege/bombard";
+import { createEarlyFieldCannon, EARLY_FIELD_CANNON } from "@/buildings/siege/earlyFieldCannon";
 import {
   assembleGrokTrebuchet,
   createGrokTrebuchet,
   GROK_TREBUCHET,
   grokTrebuchetParts
-} from "../buildings/siege/grokTrebuchet";
-import { createSiegeTower, SIEGE_TOWER } from "../buildings/siege/siegeTower";
-import { createTractionTrebuchet, TRACTION_TREBUCHET } from "../buildings/siege/tractionTrebuchet";
-import { createTrebuchet, TREBUCHET } from "../buildings/siege/trebuchet";
+} from "@/buildings/siege/grokTrebuchet";
+import { createSiegeTower, SIEGE_TOWER } from "@/buildings/siege/siegeTower";
+import { createTractionTrebuchet, TRACTION_TREBUCHET } from "@/buildings/siege/tractionTrebuchet";
+import { createTrebuchet, TREBUCHET } from "@/buildings/siege/trebuchet";
 import {
   createHangingSign,
   HANGING_SIGN_TEMPLATES,
@@ -118,19 +113,19 @@ import {
   SIGN_MATERIALS,
   SIGN_SHAPES,
   SIGN_SYMBOLS
-} from "../buildings/signs/hangingSign";
+} from "@/buildings/signs/hangingSign";
 import {
   BASILICA_QUALITIES,
   BASILICA_TEMPLE,
   type BasilicaQuality,
   createBasilicaTemple
-} from "../buildings/temples/basilicaTemple";
-import { validateBuildingRecord } from "../buildings/validate";
-import { familyVariants, MODEL_VARIANTS } from "../buildings/variants";
-import { B2, createB2 } from "../buildings/vehicles/b2Bomber";
-import { B29, createB29 } from "../buildings/vehicles/b29Bomber";
-import { BENZ_MOTORWAGEN, createBenzMotorwagen } from "../buildings/vehicles/benzMotorwagen";
-import { COVERED_WAGON, createCoveredWagon } from "../buildings/vehicles/coveredWagon";
+} from "@/buildings/temples/basilicaTemple";
+import { validateBuildingRecord } from "@/buildings/validate";
+import { familyVariants, MODEL_VARIANTS } from "@/buildings/variants";
+import { B2, createB2 } from "@/buildings/vehicles/b2Bomber";
+import { B29, createB29 } from "@/buildings/vehicles/b29Bomber";
+import { BENZ_MOTORWAGEN, createBenzMotorwagen } from "@/buildings/vehicles/benzMotorwagen";
+import { COVERED_WAGON, createCoveredWagon } from "@/buildings/vehicles/coveredWagon";
 import {
   AIRSHIP,
   createAirship,
@@ -138,34 +133,34 @@ import {
   createSteamLocomotive,
   HOT_AIR_BALLOON,
   STEAM_LOCOMOTIVE
-} from "../buildings/vehicles/industrialVehicles";
-import { createMedievalWagon, MEDIEVAL_WAGON } from "../buildings/vehicles/medievalWagon";
-import { createMinecart, MINECART } from "../buildings/vehicles/minecart";
-import { createNobleCarriage, NOBLE_CARRIAGE } from "../buildings/vehicles/nobleCarriage";
-import { createTigerTank, TIGER_I } from "../buildings/vehicles/tigerTank";
-import { createWarWagon, WAR_WAGON } from "../buildings/vehicles/warWagon";
-import { createWrightFlyer, WRIGHT_FLYER } from "../buildings/vehicles/wrightFlyer";
-import { createMedievalWell, MEDIEVAL_WELL } from "../buildings/wells/medievalWell";
+} from "@/buildings/vehicles/industrialVehicles";
+import { createMedievalWagon, MEDIEVAL_WAGON } from "@/buildings/vehicles/medievalWagon";
+import { createMinecart, MINECART } from "@/buildings/vehicles/minecart";
+import { createNobleCarriage, NOBLE_CARRIAGE } from "@/buildings/vehicles/nobleCarriage";
+import { createTigerTank, TIGER_I } from "@/buildings/vehicles/tigerTank";
+import { createWarWagon, WAR_WAGON } from "@/buildings/vehicles/warWagon";
+import { createWrightFlyer, WRIGHT_FLYER } from "@/buildings/vehicles/wrightFlyer";
+import { createMedievalWell, MEDIEVAL_WELL } from "@/buildings/wells/medievalWell";
 import {
   createPublicWaterBasin,
   PUBLIC_WATER_BASIN_NOTE,
   PUBLIC_WATER_BASINS,
   WATER_BASIN_KINDS
-} from "../buildings/wells/publicWaterBasin";
-import { createMedievalLumberYard, MEDIEVAL_LUMBER_YARD } from "../buildings/yards/medievalLumberYard";
-import { buildingAppearancePreview } from "../city-editor/generators/buildingAppearancePreview";
-import { buildFortressPlanOnRing } from "../city-editor/generators/castleLayoutBuilder";
-import { CASTLE_STYLE_PROFILES } from "../city-editor/generators/castlePatterns";
-import { castleAssemblyInput } from "../city-editor/generators/vector/generation/castleAssembly";
-import { fitVectorCastlePlan } from "../city-editor/generators/vector/generation/castleCourt";
-import { adoptedVariant } from "../city3d/adoption";
-import { catalogueMassing } from "../city3d/core/catalogueMassing";
-import { structureSurfaces } from "../city3d/core/structureGeometry";
-import { createTownBuildingDetails, type TownBuildingDetails } from "../city3d/three/buildingDetails";
-import { createCityMassing } from "../city3d/three/cityMeshes";
-import { type CityStructureMeshes, createStructureMassing } from "../city3d/three/structureMeshes";
-import type { TownWaterMeshes } from "../city3d/three/waterMeshes";
-import type { HistoricalPeriod } from "../types/historicalPeriod";
+} from "@/buildings/wells/publicWaterBasin";
+import { createMedievalLumberYard, MEDIEVAL_LUMBER_YARD } from "@/buildings/yards/medievalLumberYard";
+import { buildingAppearancePreview } from "@/city-editor/generators/buildingAppearancePreview";
+import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
+import { castleAssemblyInput } from "@/city-editor/generators/vector/generation/castleAssembly";
+import { fitVectorCastlePlan } from "@/city-editor/generators/vector/generation/castleCourt";
+import { adoptedVariant } from "@/city3d/adoption";
+import { catalogueMassing } from "@/city3d/core/catalogueMassing";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
+import { createTownBuildingDetails, type TownBuildingDetails } from "@/city3d/three/buildingDetails";
+import { createCityMassing } from "@/city3d/three/cityMeshes";
+import { type CityStructureMeshes, createStructureMassing } from "@/city3d/three/structureMeshes";
+import type { TownWaterMeshes } from "@/city3d/three/waterMeshes";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { createModelComparison } from "./modelComparison";
 import { modelPartsPanel } from "./modelPartsPanel";
 import { mountPerformancePanel } from "./performancePanel";
@@ -726,10 +721,10 @@ async function showFortress(phase: KrakPhase): Promise<void> {
   levelTitle.textContent = "Inner ward plan";
   const [{ createFortressStudy }, { cityTerrain }, { modularFortressStructures }, { createTownWater }] =
     await Promise.all([
-      import("../city-editor/generators/fortressStudy"),
-      import("../city-editor/generators/terrainElevation"),
-      import("../city-editor/renderers/modularFortress"),
-      import("../city3d/three/waterMeshes")
+      import("@/city-editor/generators/fortressStudy"),
+      import("@/city-editor/generators/terrainElevation"),
+      import("@/city-editor/renderers/modularFortress"),
+      import("@/city3d/three/waterMeshes")
     ]);
   if (token !== selection) return;
   const city = createFortressStudy(phase);
@@ -789,9 +784,9 @@ async function showCliffStudy(): Promise<void> {
   roofTitle.textContent = "Cliff fortress";
   levelTitle.textContent = "Summit";
   const [{ createCliffFortressStudy }, { cityTerrain }, { createTownWater }] = await Promise.all([
-    import("../city-editor/generators/terrainField/study"),
-    import("../city-editor/generators/terrainElevation"),
-    import("../city3d/three/waterMeshes")
+    import("@/city-editor/generators/terrainField/study"),
+    import("@/city-editor/generators/terrainElevation"),
+    import("@/city3d/three/waterMeshes")
   ]);
   if (token !== selection) return;
   const city = createCliffFortressStudy();
@@ -840,9 +835,9 @@ async function showTerraceStudy(): Promise<void> {
   roofTitle.textContent = "Terraced river";
   levelTitle.textContent = "Pads";
   const [{ createTerraceRiverStudy }, { cityTerrain }, { createTownWater }] = await Promise.all([
-    import("../city-editor/generators/terrainField/study"),
-    import("../city-editor/generators/terrainElevation"),
-    import("../city3d/three/waterMeshes")
+    import("@/city-editor/generators/terrainField/study"),
+    import("@/city-editor/generators/terrainElevation"),
+    import("@/city3d/three/waterMeshes")
   ]);
   if (token !== selection) return;
   const city = createTerraceRiverStudy();

@@ -3,9 +3,6 @@
  * Design: docs/plan/chemistry-medicine-knowledge-accumulation.md §4, steam-engine-knowledge-accumulation.md §4.2
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getCraftDomainEmploymentRecords,
@@ -15,7 +12,10 @@ import {
   setCraftDomainEmploymentRecords,
   setExperimentalWorkshops,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import {
   consumeNamed,
   debitTreasury,

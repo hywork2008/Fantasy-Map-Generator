@@ -1,5 +1,5 @@
-import type { HarborPlan } from "../generators/harborFabric";
-import type { CityDocument, Point } from "../types/document";
+import type { HarborPlan } from "@/city-editor/generators/harborFabric";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { fallbackHarborPiers, plannedHarborPiers } from "./harborPierFacts";
 
 export interface PierSite {

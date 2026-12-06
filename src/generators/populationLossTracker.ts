@@ -18,8 +18,8 @@ import {
   type PopulationLossDeathTotals,
   type PopulationLossState,
   simulationContext
-} from "../context/simulationContext";
-import { telemetry } from "../services/simulationTelemetry";
+} from "@/context/simulationContext";
+import { telemetry } from "@/services/simulationTelemetry";
 
 export type DeathCause = "combat" | "famine" | "natural" | "disease" | "other";
 

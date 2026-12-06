@@ -4,8 +4,8 @@
  * descriptor without profiles and the ward scorer on its previous path.
  */
 
-import type { ApproachProfile } from "../../services/approachProfile";
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
+import type { ApproachProfile } from "@/services/approachProfile";
 import { nearestOnPolyline } from "./geom";
 import { cobbledWidthMeters } from "./roadTraffic";
 import { defaultRoadWidthMeters } from "./settlementExtent";

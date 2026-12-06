@@ -1,5 +1,5 @@
-import type { ForestSettings, LandCoverOverride } from "../types/contracts/forest";
-import type { CityDocument, Id, Point } from "../types/document";
+import type { ForestSettings, LandCoverOverride } from "@/city-editor/types/contracts/forest";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import type { DistrictFabric } from "./blockInfill.types";
 import { hasForestState, validForestSettings, validLandCoverOverride } from "./forestSettings";
 import { landscapeHasTrees } from "./landscapeVegetation";

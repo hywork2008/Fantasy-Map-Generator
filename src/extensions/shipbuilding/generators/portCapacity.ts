@@ -1,14 +1,14 @@
+import { mapSetting } from "@/extensions/hostCore";
+import type { Burg, PackedGraph } from "@/extensions/hostTypes";
+import { getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
 import {
   computeLargeDepthShareMultiplier,
   evaluateHarborCoastalHabitat,
   evaluateHarborDepth,
   evaluateHarborElevation
-} from "../../../generators/harborSiteConditions";
-import { pow } from "../../../simulation/deterministicMath";
-import { normalizeHeightExponent } from "../../../utils/height";
-import { optionsStore } from "../../hostCore";
-import type { Burg, PackedGraph } from "../../hostTypes";
-import { getWorldContext } from "../shipbuildingContext";
+} from "@/generators/harborSiteConditions";
+import { pow } from "@/simulation/deterministicMath";
+import { normalizeHeightExponent } from "@/utils/height";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 
 export interface PortCapacity {
@@ -41,7 +41,7 @@ const LARGE_MIN_HARBOR_FACTOR = 0.5;
  */
 export function computePortCapacity(candidates: readonly ShipyardCandidate[]): Map<number, PortCapacity> {
   const { pack, populationRate, urbanization } = getWorldContext();
-  const heightExponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const capacityByBurg = new Map<number, PortCapacity>();
 
   for (const { burgId } of candidates) {

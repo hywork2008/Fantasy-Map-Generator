@@ -11,14 +11,14 @@ import {
   createEmptyWildernessEcologyState,
   type SimulationContext,
   type WildernessEcologyState
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { biomeHasTag, isForestBiome } from "../data/biomeCatalog";
-import type { DataTopic } from "../runtime/worldRuntime";
-import { optionsStore } from "../state/optionsStore";
-import type { Monster } from "../types/models";
-import type { BiomesData } from "../types/WorldState";
-import type { RNGService } from "../utils/probabilityUtils";
+} from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { biomeHasTag, isForestBiome } from "@/data/biomeCatalog";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Monster } from "@/types/models";
+import type { BiomesData } from "@/types/WorldState";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { getBiomePredatorBaseDanger } from "./biomePredators";
 import { biomePredatorScaleForMode, rebuildDangerField, type ThreatCalculationMode } from "./dangerField";
 import { dungeonsAsDangerSources } from "./dungeons-generator";
@@ -168,7 +168,7 @@ export function decayPestSuppression(wilderness: WildernessEcologyState): boolea
 }
 
 function resolveThreatCalculation(): ThreatCalculationMode {
-  return resolveThreatCalculationFromOptions(optionsStore.getState());
+  return resolveThreatCalculationFromOptions({ threatCalculation: mapSetting("threatCalculation") });
 }
 
 /**
@@ -181,7 +181,7 @@ export function rebuildDangerAfterCull(world: WorldContext, simulation: Simulati
   if (!cells.danger || cells.danger.length !== cells.i.length) {
     cells.danger = new Uint8Array(cells.i.length);
   }
-  const culturesSet = optionsStore.getState().culturesSet;
+  const culturesSet = mapSetting("culturesSet", world);
   const dangerSources = [...(world.pack.monsters ?? []), ...dungeonsAsDangerSources(world.pack.dungeons)];
   const wilderness = ensureWildernessState(simulation);
   rebuildDangerField(cells, dangerSources, resolveThreatCalculation(), {

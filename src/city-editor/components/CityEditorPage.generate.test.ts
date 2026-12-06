@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import i18n from "../../i18n/index";
-import { DEFAULT_SITE_CONFIG } from "../generators/site/siteConfig";
-import { synthSite } from "../generators/site/synthSite";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
+import i18n from "@/i18n/index";
 import { mountCityEditor } from "./CityEditorPage";
 
 // jsdom has no layout engine; the History panel calls this after every commit.

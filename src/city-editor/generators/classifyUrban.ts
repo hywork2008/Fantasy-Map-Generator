@@ -1,7 +1,7 @@
 // Grow a connected urban core to an actual polygon-area budget.
 // Explicit nPatches remains a count-based diagnostic override.
 
-import type { Cell, Point, UrbanStage } from "../types/geometry";
+import type { Cell, Point, UrbanStage } from "@/city-editor/types/geometry";
 import { azimuthDelta, polygonArea, vecToAzimuth } from "./geom";
 
 export interface UrbanContext {

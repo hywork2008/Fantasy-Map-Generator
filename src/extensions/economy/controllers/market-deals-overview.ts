@@ -1,13 +1,16 @@
-import { tip } from "../../hostServices";
-import type { Burg } from "../../hostTypes";
-import { downloadFile, getFileName, openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-
-import { getDeals, getViewApi, getWorldContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { Markets } from "../generators/markets-generator";
-import type { Deal } from "../generators/marketTypes";
-import { type MarketDealRow, type MarketDealsFilter, setMarketDealsState } from "../store/marketDealsState";
+import { getDeals, getViewApi, getWorldContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { Markets } from "@/extensions/economy/generators/markets-generator";
+import type { Deal } from "@/extensions/economy/generators/marketTypes";
+import {
+  type MarketDealRow,
+  type MarketDealsFilter,
+  setMarketDealsState
+} from "@/extensions/economy/store/marketDealsState";
+import { tip } from "@/extensions/hostServices";
+import type { Burg } from "@/extensions/hostTypes";
+import { downloadFile, getFileName, openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 let activeMarketId = 0;
 let activeFilter: MarketDealsFilter = "all";

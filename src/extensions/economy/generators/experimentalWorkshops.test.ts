@@ -1,8 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
   clearEconomyContext,
   getExperimentalWorkshops,
@@ -12,7 +8,12 @@ import {
   setMarkets,
   setPatronageDeposits,
   setResearchNamedSeats
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
+import { setTestSettings } from "@/test-support/settings";
 import { EXPERIMENTAL_BUDGET, FACILITY_MAINTENANCE_RATE } from "./chemMedCommon";
 import { ExperimentalWorkshops } from "./experimentalWorkshops";
 import { Goods } from "./goods-generator";
@@ -52,11 +53,11 @@ describe("ExperimentalWorkshopsModule", () => {
     ]);
     Goods.sync();
     Markets.sync();
-    optionsStore.setState({ technologyDevelopmentSpeed: 1 });
+    setTestSettings({ technologyDevelopmentSpeed: 1 });
   });
 
   afterEach(() => {
-    optionsStore.setState({ technologyDevelopmentSpeed: 1 });
+    setTestSettings({ technologyDevelopmentSpeed: 1 });
     clearEconomyContext();
     setTechnologyProgressForTests([]);
   });
@@ -106,7 +107,7 @@ describe("ExperimentalWorkshopsModule", () => {
   });
 
   it("does not square EWMA years when speed is 25 and a workshopResearcher seat is present", () => {
-    optionsStore.setState({ technologyDevelopmentSpeed: 25 });
+    setTestSettings({ technologyDevelopmentSpeed: 25 });
     seedWorkshop();
     setResearchNamedSeats([{ burgId: 1, characterId: 9, role: "workshopResearcher" }]);
 

@@ -9,19 +9,19 @@ import {
   type FuneralMaterialDemand,
   type FuneralSimulationState,
   simulationContext
-} from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
+} from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
 import {
   addFuneralMaterials,
   emptyFuneralMaterials,
   type FuneralMaterialNeed,
   hasFuneralMaterials,
   scaleFuneralMaterials
-} from "../data/funeralRites";
-import { isLichCulture, isUndeadRaceKey, raceKeyForId } from "../extensions/characters/lichPolicy";
-import { simEvents } from "../simulation/events";
-import { getCultureFuneralMechanics } from "../utils/cultureBurialProfile";
-import { getCultureFuneralRite } from "../utils/cultureFuneralRite";
+} from "@/data/funeralRites";
+import { isLichCulture, isUndeadRaceKey, raceKeyForId } from "@/extensions/characters/lichPolicy";
+import { simEvents } from "@/simulation/events";
+import { getCultureFuneralRite } from "@/utils/cultureFuneralRite";
+import { getCultureFuneralMechanics } from "./cultureBurialProfile";
 
 /** Assumed years of graves already in the ground at map generation. */
 export const HISTORICAL_FUNERAL_YEARS = 80;

@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import i18n, { LANGUAGE_STORAGE_KEY } from "../../i18n/index";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
+import i18n, { LANGUAGE_STORAGE_KEY } from "@/i18n/index";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
 const view = vi.hoisted(() => ({ getDocument: null as (() => CityDocument) | null, mounts: 0, disposals: 0 }));
-vi.mock("../renderers/cityView", () => ({
+vi.mock("@/city-editor/renderers/cityView", () => ({
   mountCity3d: (options: { getDocument: () => CityDocument }) => {
     view.getDocument = options.getDocument;
     view.mounts++;

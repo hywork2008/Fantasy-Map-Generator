@@ -1,17 +1,22 @@
-import type { Mesh, Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Cell, CityGeography, CityParams, CityProgram } from "../../../types/geometry";
-import { classifyRiver } from "../../classifyRiver";
-import type { CoastResult } from "../../classifySea";
-import { classifyUrban } from "../../classifyUrban";
-import { sizePresetForExtent } from "../../document";
-import { type EdgeGraph, graphEdgeKey, vertexKey } from "../../edgeGraph";
-import { nearestOnPolyline, pointInPolygon } from "../../geom";
-import { urbanDiskRadiusMeters } from "../../polygonalCirculadeLayout";
-import { makeRng } from "../../prng";
-import { type RoutedRiver, walkRiver } from "../../riverPath";
-import { evolutionWallInsetRings, insetWalledCore, outerWalledAreaShare, splitUrbanCore } from "../../settlementExtent";
-import { componentBorderLoops } from "../meshGeometry";
+import { classifyRiver } from "@/city-editor/generators/classifyRiver";
+import type { CoastResult } from "@/city-editor/generators/classifySea";
+import { classifyUrban } from "@/city-editor/generators/classifyUrban";
+import { sizePresetForExtent } from "@/city-editor/generators/document";
+import { type EdgeGraph, graphEdgeKey, vertexKey } from "@/city-editor/generators/edgeGraph";
+import { componentBorderLoops } from "@/city-editor/generators/generation/meshGeometry";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { urbanDiskRadiusMeters } from "@/city-editor/generators/polygonalCirculadeLayout";
+import { makeRng } from "@/city-editor/generators/prng";
+import { type RoutedRiver, walkRiver } from "@/city-editor/generators/riverPath";
+import {
+  evolutionWallInsetRings,
+  insetWalledCore,
+  outerWalledAreaShare,
+  splitUrbanCore
+} from "@/city-editor/generators/settlementExtent";
+import type { Mesh, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, CityGeography, CityParams, CityProgram } from "@/city-editor/types/geometry";
 
 export interface PlanRiversInput {
   cells: Cell[];

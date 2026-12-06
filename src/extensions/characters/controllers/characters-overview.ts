@@ -1,16 +1,16 @@
-import { FANTASY_CULTURE_SETS, isFantasyCulturesSet } from "../../hostRaces";
-import type { Culture, Race, State } from "../../hostTypes";
-import { inferRoleClass } from "../backstoryProfile";
-import type { Character, CharacterRoleClass } from "../characterTypes";
-import { isUndeadThrallRaceKey } from "../lichPolicy";
-import { getAbilityValue } from "../personFactory";
-import { useCharactersUiState } from "../ui/charactersUiState";
+import { inferRoleClass } from "@/extensions/characters/backstoryProfile";
+import type { Character, CharacterRoleClass } from "@/extensions/characters/characterTypes";
+import { isUndeadThrallRaceKey } from "@/extensions/characters/lichPolicy";
+import { getAbilityValue } from "@/extensions/characters/personFactory";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import {
   type CharacterOverviewRoleFilter,
   type GuildRoleFilter,
   getCharacterRoleLabel,
   getCharacterTitleLabel
-} from "../utils/characterLabels";
+} from "@/extensions/characters/utils/characterLabels";
+import { FANTASY_CULTURE_SETS, isFantasyCulturesSet } from "@/extensions/hostRaces";
+import type { Culture, Race, State } from "@/extensions/hostTypes";
 
 /** Culture sets where non-human races are first-class and worth a dedicated Race column. */
 export { FANTASY_CULTURE_SETS, isFantasyCulturesSet };

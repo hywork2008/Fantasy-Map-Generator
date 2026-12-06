@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { generateAnnualPrecipitation, type PrecipitationModelInput } from "./precipitationModel";
+import {
+  generateAnnualPrecipitation,
+  getPrecipitationWindDirections,
+  type PrecipitationModelInput
+} from "./precipitationModel";
 
 const CONSTANT_RANDOM_INTEGER = (minimum: number, maximum: number) => Math.floor((minimum + maximum) / 2);
 
@@ -63,5 +67,19 @@ describe("generateAnnualPrecipitation", () => {
     expect(result.windDirections.westerly).toHaveLength(cellsY);
     expect(result.windDirections.easterly).toHaveLength(0);
     expect(result.precipitation[2]).toBeGreaterThan(result.precipitation[5]);
+  });
+});
+
+describe("getPrecipitationWindDirections", () => {
+  it("matches the wind directions of the model run, so the renderer can draw them alone", () => {
+    for (const winds of [
+      [90, 90, 90, 90, 90, 90],
+      [225, 45, 225, 315, 135, 315],
+      [0, 180, 270, 45, 300, 120]
+    ]) {
+      expect(getPrecipitationWindDirections({ cellCount: 36, cellsX: 6, cellsY: 6, latN: 5, latT: 10, winds })).toEqual(
+        generate(100, winds).windDirections
+      );
+    }
   });
 });

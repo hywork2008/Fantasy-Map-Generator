@@ -1,27 +1,28 @@
 import { drag, easeSinInOut, pointer, select, sum, transition } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { lockRegimentForBattle, unlockRegimentForBattle } from "../generators/battleLock";
-import { regimentCampaignAnchor } from "../renderers/campaignFocus";
-import { campaignSidePx, kmPerMapPixel } from "../renderers/campaignWindow";
-import { drawRegiment, moveRegiment } from "../renderers/index";
-import { moveRegiment as moveRegimentCommand } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { elSelected, modules, setElSelected } from "../store/editorState";
-import { useOptionsState } from "../store/optionsState";
-import { getRegimentEditorState, setRegimentEditorState } from "../store/regimentEditorState";
-import type { MilitaryRegiment } from "../types/models";
-import type { WorldNote } from "../types/WorldState";
-import { closeDialog, closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { findCell, last, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../utils/gunpowderEra";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementBySelector } from "../utils/nodeUtils";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { lockRegimentForBattle, unlockRegimentForBattle } from "@/generators/battleLock";
+import { regimentCampaignAnchor } from "@/renderers/campaignFocus";
+import { campaignSidePx, kmPerMapPixel } from "@/renderers/campaignWindow";
+import { drawRegiment, moveRegiment } from "@/renderers/index";
+import { moveRegiment as moveRegimentCommand } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { elSelected, modules, setElSelected } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { getRegimentEditorState, setRegimentEditorState } from "@/store/regimentEditorState";
+import type { MilitaryRegiment } from "@/types/models";
+import type { WorldNote } from "@/types/WorldState";
+import { closeDialog, closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { last, rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
+import { getElementBySelector } from "@/utils/nodeUtils";
 import { Battle, type BattleRegiment } from "./battle-screen";
 import { interactionManager } from "./interactionManager";
 import { toggleMilitary } from "./layers";
@@ -530,9 +531,7 @@ export const regimentEditorActions = {
           }
         : null,
       enemies: enemyRegiments(regiment.state),
-      contactReachPx: campaignSidePx(
-        kmPerMapPixel(worldContext.distanceScale, useOptionsState.getState().distanceUnit)
-      ),
+      contactReachPx: campaignSidePx(kmPerMapPixel(worldContext.distanceScale, mapSetting("distanceUnit"))),
       cellAt: findCell
     });
     void import("./viewMode").then(({ openCampaignViewAt }) => openCampaignViewAt(anchor.x, anchor.y));

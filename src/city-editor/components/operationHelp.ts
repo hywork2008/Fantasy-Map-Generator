@@ -1,7 +1,7 @@
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import { generationStages } from "../controllers/generationStages";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { GenerationSettings } from "../types/generation";
+import { generationStages } from "@/city-editor/controllers/generationStages";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { bringPanelToFront, createEditorControls, div } from "./editorControls";
 
 export interface HelpEntry {

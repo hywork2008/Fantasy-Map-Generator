@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, Mesh, Point, WaterKind } from "../types/document";
+import type { CityDocument, Mesh, Point, WaterKind } from "@/city-editor/types/document";
 import { riverDropMeters, riverDropUpperFor, townWaterElevations } from "./riverSurface";
 
 function document(mesh: Mesh, vertices: string[]): CityDocument {

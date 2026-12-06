@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { buildWorldNonRiverWater, WorldNonRiverWaterRegistry } from "./worldNonRiverWater";
 
 const square = (x: number, y: number, w: number, h: number) =>

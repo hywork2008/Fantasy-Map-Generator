@@ -1,4 +1,4 @@
-import type { RiverPoint } from "../services/riverGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
 
 export interface RegisteredRouteSceneSettings {
   /** Presentation scope only; the entire registered network is still validated. */

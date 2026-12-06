@@ -1,4 +1,3 @@
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getAcademyKnowledgeStocks,
@@ -9,8 +8,9 @@ import {
   getWorldContext,
   setAcademyKnowledgeStocks,
   settleAnnualOnce
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
 import type { AcademyKnowledgeStock, ScholarlyKnowledgeDomain } from "./academyKnowledgeTypes";
 import { ACADEMY_ADMIN_KNOWLEDGE_CAP_PEOPLE, getAdministrationEmploymentPeople } from "./administrationEmployment";
 import { ACADEMY_SATURATION_PEOPLE } from "./craftScale";

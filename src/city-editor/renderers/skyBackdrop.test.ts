@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createDocument } from "../generators/document";
+import { createDocument } from "@/city-editor/generators/document";
 import { createSkyBackdrop } from "./skyBackdrop";
 import { DEFAULT_SUN } from "./sunLighting";
 

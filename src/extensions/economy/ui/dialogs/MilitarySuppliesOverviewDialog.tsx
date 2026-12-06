@@ -1,6 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
+import {
+  open as openMilitarySuppliesOverview,
+  refreshMilitarySuppliesOverview
+} from "@/extensions/economy/controllers/militarySuppliesOverview";
+import {
+  type MilitarySuppliesOverviewRow,
+  useMilitarySuppliesOverviewState
+} from "@/extensions/economy/store/militarySuppliesOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -8,15 +15,7 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-import {
-  open as openMilitarySuppliesOverview,
-  refreshMilitarySuppliesOverview
-} from "../../controllers/militarySuppliesOverview";
-import {
-  type MilitarySuppliesOverviewRow,
-  useMilitarySuppliesOverviewState
-} from "../../store/militarySuppliesOverviewState";
+} from "@/extensions/hostUi";
 
 type SortField = Exclude<keyof MilitarySuppliesOverviewRow, "stateId">;
 

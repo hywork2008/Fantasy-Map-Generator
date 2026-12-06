@@ -15,17 +15,17 @@
  * would misattribute rural cash split across states.
  */
 
-import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   getEconomicMonth,
   getMarketCellColumn,
   getMarkets,
   getWorldContext,
   isEconomyContextReady
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash, setRuralHouseholdCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";

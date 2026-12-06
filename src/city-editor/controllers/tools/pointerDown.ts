@@ -1,13 +1,13 @@
-import { editorText } from "../../../i18n/editorMessages";
-import { clone } from "../../generators/mesh";
-import { parsePickInfo } from "../../renderers/pickInfo";
-import type { DocumentsState, InteractionState } from "../../state/editorSession";
-import type { Id, Point } from "../../types/document";
-import type { RoutePaintKind } from "../../types/editor";
-import { pointInPolygon } from "../editorGeometry";
+import { pointInPolygon } from "@/city-editor/controllers/editorGeometry";
+import { clone } from "@/city-editor/generators/mesh";
+import { parsePickInfo } from "@/city-editor/renderers/pickInfo";
+import type { DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { Id, Point } from "@/city-editor/types/document";
+import type { RoutePaintKind } from "@/city-editor/types/editor";
+import { editorText } from "@/i18n/editorMessages";
 import { isPaintBrushTool, isRoutePaintTool, targetId } from "./toolTypes";
 export interface PointerDownContext {
-  scope: import("../../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   contextMenu: HTMLDivElement;
   map: HTMLDivElement;
   hideContextMenu: () => void;

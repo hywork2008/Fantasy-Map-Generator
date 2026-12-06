@@ -1,4 +1,4 @@
-import type { FarNodeMode } from "../types/contracts/streets";
+import type { FarNodeMode } from "@/city-editor/types/contracts/streets";
 // S5 — the street network (design §4.2 S5, TownGeneratorTS 2.4 `buildStreets`).
 //
 // Everything is routed with A* over the SAME Voronoi cell-edge graph the river
@@ -21,7 +21,15 @@ import type { FarNodeMode } from "../types/contracts/streets";
 // vertices (endpoints — gates and junctions — stay put) to give `arteries`, the
 // lines S7 sets buildings back from.
 
-import type { BorderLoop, Cell, CityGeography, Gate, Point, Precinct, StreetNetwork } from "../types/geometry";
+import type {
+  BorderLoop,
+  Cell,
+  CityGeography,
+  Gate,
+  Point,
+  Precinct,
+  StreetNetwork
+} from "@/city-editor/types/geometry";
 import {
   aStar,
   buildEdgeGraph,

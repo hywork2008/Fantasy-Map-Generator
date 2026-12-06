@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
-import { regionalHouseSite } from "../../city3d/three/regionalHouseMeshes";
-import amerford from "../data/fixtures/amerford-20261027.json";
-import { buildBlockFabric } from "../generators/blockInfill";
-import { buildingAppearancePreview } from "../generators/buildingAppearancePreview";
-import { createDocument } from "../generators/document";
-import { generateCityOnDocument } from "../generators/generation/generateCity";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
+import amerford from "@/city-editor/data/fixtures/amerford-20261027.json";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { buildingAppearancePreview } from "@/city-editor/generators/buildingAppearancePreview";
+import { createDocument } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import { regionalHouseSite } from "@/city3d/three/regionalHouseMeshes";
 import { standaloneHousingAppearance } from "./standaloneHousingAppearance";
 
 it("chooses a stable non-legacy style for standalone high-quality automatic housing", () => {

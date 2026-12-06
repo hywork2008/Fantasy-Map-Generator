@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import hekus from "../data/fixtures/hekus-ui-request-20261007.json";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { CityDocument } from "../types/document";
+import hekus from "@/city-editor/data/fixtures/hekus-ui-request-20261007.json";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
 import { generateCityOnDocument } from "./generation/generateCity";
 
 describe("castle placement beside the road corridors", () => {

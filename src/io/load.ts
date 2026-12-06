@@ -1,13 +1,13 @@
 import type * as d3 from "d3";
-import { fitScopedMapToView } from "../actions";
-import { appServices } from "../context/appServices";
-import { type SimulationContext, simulationContext } from "../context/simulationContext";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { syncLoadedStylePreset } from "../controllers/style";
-import { snapshotToBiomesData } from "../data/biomeCatalog";
-import { ensureCoastalHabitatColumns } from "../data/coastalHabitatCatalog";
-import { convertLegacyLatitudeToGeographic, EARTH_AXIAL_TILT_DEG } from "../data/earthConfig";
+import { fitScopedMapToView } from "@/actions";
+import { appServices } from "@/context/appServices";
+import { type SimulationContext, simulationContext } from "@/context/simulationContext";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { syncLoadedStylePreset } from "@/controllers/style";
+import { snapshotToBiomesData } from "@/data/biomeCatalog";
+import { ensureCoastalHabitatColumns } from "@/data/coastalHabitatCatalog";
+import { EARTH_AXIAL_TILT_DEG } from "@/data/earthConfig";
 import {
   applyCatalogRaceDefaults,
   createDefaultRaces,
@@ -15,66 +15,65 @@ import {
   HUMAN_RACE_ID,
   raceIdByKey,
   UNKNOWN_RACE_ID
-} from "../data/races";
-import { Burgs } from "../generators/burgs-generator";
-import { Features } from "../generators/features";
-import { ensureFuneralRemainsSeeded } from "../generators/funeralRites";
-import { ensureCoreMilitaryUnits, Military } from "../generators/military-generator";
-import { preloadOceanCurrentClimate } from "../generators/oceanCurrentClimateCorrection";
-import { OceanCurrents } from "../generators/oceanCurrents";
-import { refreshAllRiverHydrology } from "../generators/riverHydrology";
-import { Routes } from "../generators/routes-generator";
-import { advanceSeasonalClimate } from "../generators/seasonalClimate";
-import { initSimulationClock } from "../generators/timeEngine";
-import { GridRenderer } from "../renderers";
-import { OceanLayers } from "../renderers/ocean-layers";
-import { DeckGlRenderer } from "../renderers/webgl/deckRenderer";
-import { DUAL_PORT_PLACEMENT_TASK_ID } from "../runtime/dualPortPlacementTask";
-import { resetExtensionStateSlices } from "../runtime/extensionStateSlices";
-import { importLegacyPresentationFromSvg } from "../runtime/legacyPresentationImport";
+} from "@/data/races";
+import { Burgs } from "@/generators/burgs-generator";
+import { Features } from "@/generators/features";
+import { ensureFuneralRemainsSeeded } from "@/generators/funeralRites";
+import { calculateVoronoi } from "@/generators/grid-generator";
+import { ensureCoreMilitaryUnits, Military } from "@/generators/military-generator";
+import { preloadOceanCurrentClimate } from "@/generators/oceanCurrentClimateCorrection";
+import { OceanCurrents } from "@/generators/oceanCurrents";
+import { refreshAllRiverHydrology } from "@/generators/riverHydrology";
+import { Routes } from "@/generators/routes-generator";
+import { advanceSeasonalClimate } from "@/generators/seasonalClimate";
+import { initSimulationClock } from "@/generators/timeEngine";
+import { eraseMapLayers, GridRenderer, redrawPrecipitationWindDirections } from "@/renderers";
+import { OceanLayers } from "@/renderers/ocean-layers";
+import { DeckGlRenderer } from "@/renderers/webgl/deckRenderer";
+import { DUAL_PORT_PLACEMENT_TASK_ID } from "@/runtime/dualPortPlacementTask";
+import { migrateRegisteredExtensionSlices } from "@/runtime/extensionStateSliceRegistry";
+import { resetExtensionStateSlices } from "@/runtime/extensionStateSlices";
+import { layerIsOn } from "@/runtime/layerVisibility";
+import { importLegacyPresentationFromSvg } from "@/runtime/legacyPresentationImport";
 import {
   cancelMapReadyTasks,
   markMapReadyTasksAvailable,
   requestMapReadyTask
-} from "../runtime/mapReadyTaskCoordinator";
-import { bindSimulationBurgState, resetSimulationBurgState } from "../runtime/simulationBurgState";
-import { bindSimulationMilitaryState, resetSimulationMilitaryState } from "../runtime/simulationMilitaryState";
-import { bindSimulationStateState, resetSimulationStateState } from "../runtime/simulationStateState";
-import {
-  assertValidWorldDocument,
-  ChunkedWorldCodecAdapter,
-  decodeAndValidateWorldArchive,
-  LegacyMapCodecAdapter
-} from "../runtime/worldArchive";
-import { worldRuntime } from "../runtime/worldRuntime";
-import { updateAllBurgWaterAccess } from "../services/burgWaterAccess";
-import { declareFont, fonts } from "../services/fonts";
-import { fitMapToScreen, resizeGraphRects } from "../services/mapViewport";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { migrateUnknownCharacterRaces, normalizeLoadedWorld } from "../simulation/loadedWorld";
-import { isLoadRepairCurrent } from "../simulation/loadRepairs";
-import { applySimulationTimeline } from "../simulation/simulationTimeline";
-import { materializeWorldSettings } from "../simulation/worldSettings";
-import { rulers } from "../store/editorState";
-import { generationProgressStore } from "../store/generationProgressState";
-import { DEFAULT_LAYERS, useLayerState } from "../store/layerState";
-import { loadErrorDialogStore } from "../store/loadErrorDialogState";
-import { loadMapDialogStore } from "../store/loadMapDialogState";
-import { type OptionsState, useOptionsState } from "../store/optionsState";
-import { useUiPreferencesState } from "../store/uiPreferencesState";
-import type { Culture, NameBase, Race, River, SubterraneanDomain, SubterraneanDomainKind } from "../types/models";
-import { closeDialogs, openAlert, openConfirm } from "../ui/dialogs/dialogService";
-import { calculateVoronoi, findCell, last, link, minmax, parseError, rn } from "../utils";
-import { heightmapColorSchemes } from "../utils/colorUtils";
-import { normalizeConflictAutonomy } from "../utils/conflictAutonomy";
-import { ERROR, INFO, WARN } from "../utils/debug";
-import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
-import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
-import { layerIsOn } from "../utils/layerUtils";
-import { validateWorldLanguages } from "../utils/worldLanguages";
-import { cleanupData, compareVersions, isValidVersion, parseMapVersion, VERSION } from "../versioning";
+} from "@/runtime/mapReadyTaskCoordinator";
+import { presentationData } from "@/runtime/presentationData";
+import { bindSimulationBurgState, resetSimulationBurgState } from "@/runtime/simulationBurgState";
+import { bindSimulationMilitaryState, resetSimulationMilitaryState } from "@/runtime/simulationMilitaryState";
+import { bindSimulationStateState, resetSimulationStateState } from "@/runtime/simulationStateState";
+import { assertValidWorldDocument, ChunkedWorldCodecAdapter, LegacyMapCodecAdapter } from "@/runtime/worldArchive";
+import { worldRuntime } from "@/runtime/worldRuntime";
+import { updateAllBurgWaterAccess } from "@/services/burgWaterAccess";
+import { declareFont, fonts } from "@/services/fonts";
+import { fitMapToScreen, resizeGraphRects } from "@/services/mapViewport";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { decodeLoadedWorldArchive, prepareLoadedSettings } from "@/simulation/loadedSettings";
+import { migrateUnknownCharacterRaces, normalizeLoadedWorld } from "@/simulation/loadedWorld";
+import { isLoadRepairCurrent } from "@/simulation/loadRepairs";
+import { applySimulationTimeline } from "@/simulation/simulationTimeline";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { rulers } from "@/store/editorState";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { DEFAULT_LAYERS, useLayerState } from "@/store/layerState";
+import { loadErrorDialogStore } from "@/store/loadErrorDialogState";
+import { loadMapDialogStore } from "@/store/loadMapDialogState";
+import { useUiPreferencesState } from "@/store/uiPreferencesState";
+import type { Culture, NameBase, Race, River, SubterraneanDomain, SubterraneanDomainKind } from "@/types/models";
+import { closeDialogs, openAlert, openConfirm } from "@/ui/dialogs/dialogService";
+import { last, link, parseError, rn } from "@/utils";
+import { heightmapColorSchemes } from "@/utils/colorUtils";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
+import { ERROR, INFO, WARN } from "@/utils/debug";
+import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "@/utils/frontierStartMode";
+import { normalizeInitialPolityRealmSize } from "@/utils/initialPolityScope";
+import { normalizeInitialSettlementPattern } from "@/utils/initialSettlementPattern";
+import { validateWorldLanguages } from "@/utils/worldLanguages";
+import { cleanupData, compareVersions, isValidVersion, parseMapVersion, VERSION } from "@/versioning";
 import { resolveVersionConflicts } from "./auto-update";
 import { Cloud } from "./cloud";
 import { ldb } from "./ldb";
@@ -210,7 +209,16 @@ export function onMapUpload(listener: (file: Blob) => void): () => void {
   return () => mapUploadListeners.delete(listener);
 }
 
-export function uploadMap(file: Blob, callback?: () => void): void {
+export interface UploadMapOptions {
+  /**
+   * Keep open dialogs and the current editing mode. Only for a newer revision of the same world (the simulation
+   * channel, docs/plan/simulation-channel-server.md §6.1): any other map closes them, because they hold ids of the
+   * previous world (docs/plan/world-teardown.md §9).
+   */
+  readonly keepDialogs?: boolean;
+}
+
+export function uploadMap(file: Blob, callback?: () => void, options: UploadMapOptions = {}): void {
   for (const listener of mapUploadListeners) listener(file);
   cancelMapReadyTasks();
   (uploadMap as { timeStart?: number }).timeStart = performance.now();
@@ -220,7 +228,7 @@ export function uploadMap(file: Blob, callback?: () => void): void {
     const result = fileLoadedEvent.target!.result as ArrayBuffer;
     const header = new Uint8Array(result, 0, Math.min(4, result.byteLength));
     if (new ChunkedWorldCodecAdapter().canDecode(header)) {
-      await loadChunkedWorldArchive(file, header, callback);
+      await loadChunkedWorldArchive(file, header, callback, options);
       return;
     }
 
@@ -250,23 +258,37 @@ export function uploadMap(file: Blob, callback?: () => void): void {
 /** Starts a fresh timeline or keeps the saved one, per the user's preference (track R §13.3). */
 function applyLoadTimeline(simulation: SimulationContext, mapSeed: string): void {
   applySimulationTimeline(simulation, mapSeed, { mode: useUiPreferencesState.getState().simulationTimelineOnLoad });
-  // An archive saved before world-scoped settings adopts this browser's values once (§18).
-  materializeWorldSettings(simulation);
 }
 
-async function loadChunkedWorldArchive(file: Blob, header: Uint8Array, callback?: () => void): Promise<void> {
+async function loadChunkedWorldArchive(
+  file: Blob,
+  header: Uint8Array,
+  callback?: () => void,
+  options: UploadMapOptions = {}
+): Promise<void> {
   try {
     // Decode, migrate and validate are complete before the first live mutation.
     // A malformed archive therefore leaves the active world and SVG untouched.
-    const validated = await decodeAndValidateWorldArchive({ blob: file, header });
+    // Version sections, the settings intake and check, then the shape check (options-three-sections.md §3.3).
+    const validated = await decodeLoadedWorldArchive({ blob: file, header });
     await preloadOceanCurrentClimate(validated.document.world.options);
     applyLoadTimeline(validated.document.simulation, validated.document.world.seed);
     await waitForGenerationToSettleBeforeMapLoad();
+    // Decoded and valid, so the world is replaced: leave the editors as the `.map` path does.
+    if (!options.keepDialogs) leaveEditorsBeforeWorldReplace();
     const seaRouteGenerationMode = validated.document.world.options.seaRouteGenerationMode;
     const landRouteGenerationMode = validated.document.world.options.landRouteGenerationMode;
     const landRouteElevationAversion = validated.document.world.options.landRouteElevationAversion;
     const commit = await worldRuntime.dispatch({ type: "world.replace", payload: validated });
     if (!commit) throw new Error("World archive did not produce a replacement commit");
+
+    // The full redraw that follows the commit only draws the layers that are switched on. Empty
+    // every layer first, or a switched-off one keeps the previous map's content and shows it when
+    // switched on (docs/plan/layer-registry.md §8). The wind arrows are drawn per world, not by
+    // the layer pass, so they are drawn again here as generation does after its climate stage.
+    eraseMapLayers(viewContext);
+    DeckGlRenderer.discardWorldData();
+    if (viewContext.renderMap) redrawPrecipitationWindDirections(worldContext, viewContext);
 
     // The archive does not contain a live canvas. Rebuild the ocean path cache
     // from the replacement grid before the immediate WebGL redraw below, so a
@@ -277,9 +299,7 @@ async function loadChunkedWorldArchive(file: Blob, header: Uint8Array, callback?
       {
         seaRouteGenerationMode,
         landRouteGenerationMode,
-        landRouteElevationAversion,
-        currentYear: validated.document.simulation.currentYear,
-        era: validated.document.simulation.era
+        landRouteElevationAversion
       },
       () => {
         // The archive carries its own canvas size; resize graph-sized rects/masks and
@@ -291,6 +311,8 @@ async function loadChunkedWorldArchive(file: Blob, header: Uint8Array, callback?
     );
     callback?.();
     document.getElementById("coas")?.replaceChildren();
+    // The archive's own style preset (docs/plan/options-three-sections.md §6 7.) shows in the Style tab.
+    syncLoadedStylePreset(presentationData.stylePreset);
 
     // The full-replace commit has already reached RenderCoordinator. A renderer
     // failure is isolated from the accepted world by WorldRuntime listeners.
@@ -392,10 +414,7 @@ export async function parseLoadedData(
     // Legacy staging mutates the compatibility buffers, so it must never run
     // alongside the async generation pipeline that owns the same buffers.
     await waitForGenerationToSettleBeforeMapLoad();
-    closeDialogs?.();
-    view.setCustomization(0);
-    document.dispatchEvent(new CustomEvent("react-exit-heightmap-edit"));
-    document.dispatchEvent(new CustomEvent("react-hide-exit-customization"));
+    leaveEditorsBeforeWorldReplace();
 
     // Decode is complete (positional slots in `data`). Snapshot before any live write.
     const previous = worldRuntime.captureRollbackDocument();
@@ -405,6 +424,11 @@ export async function parseLoadedData(
       await preloadOceanCurrentClimate(worldContext.options);
 
       const staged = worldRuntime.captureRollbackDocument();
+      // A `.map` records no slice versions: bring its extension slices to the current shape
+      // from version 1, as a `.fmg` saved before slices carried a version (load-migration.md §4.3).
+      migrateRegisteredExtensionSlices(staged.simulation.extensions, undefined);
+      // The same settings intake and check as a `.fmg` (options-three-sections.md §3.3 2.–3.).
+      prepareLoadedSettings(staged);
       assertValidWorldDocument(staged);
       applyLoadTimeline(staged.simulation, staged.world.seed);
       const commit = await worldRuntime.dispatch({
@@ -475,6 +499,14 @@ function showNewerMapCompatibilityMessage(mapVersion: string, skippedItems: read
  * a paused review immediately; an auto-running generation has no resolver, so
  * wait for its rollback or completion before touching shared world buffers.
  */
+/** Closes every dialog and leaves the editing modes: they hold ids and selections of the world being replaced. */
+function leaveEditorsBeforeWorldReplace(): void {
+  closeDialogs?.();
+  view.setCustomization(0);
+  document.dispatchEvent(new CustomEvent("react-exit-heightmap-edit"));
+  document.dispatchEvent(new CustomEvent("react-hide-exit-customization"));
+}
+
 async function waitForGenerationToSettleBeforeMapLoad(): Promise<void> {
   generationProgressStore.getState().loadMap();
   await worldRuntime.waitForIdle();
@@ -490,7 +522,6 @@ async function stageLegacyMapData(data: string[], _mapVersion: string): Promise<
     const params = data[0].split("|");
     if (params[3]) {
       worldContext.seed = params[3];
-      useOptionsState.getState().setOption("seed", worldContext.seed);
       INFO && console.group(`Loaded Map ${worldContext.seed}`);
     } else INFO && console.group("Loaded Map");
     if (params[4]) worldContext.graphWidth = +params[4];
@@ -500,40 +531,25 @@ async function stageLegacyMapData(data: string[], _mapVersion: string): Promise<
 
   {
     const settings = data[1].split("|");
-    const updates: Partial<OptionsState> = {};
+    // The map's own values go to the map only; the generation fields keep the user's next request
+    // (docs/plan/options-sections.md §7 1.). The label switches (21, 23) are this browser's preferences
+    // and the style preset (22) goes to the presentation with the map's styles (options-three-sections.md
+    // §6 7., K5c): loading changes neither preference.
 
-    if (settings[0]) updates.distanceUnit = settings[0];
-    if (settings[1]) {
-      updates.distanceScale = +settings[1];
-      worldContext.distanceScale = +settings[1];
-    }
-    if (settings[2]) updates.areaUnit = settings[2];
-    if (settings[3]) updates.heightUnit = settings[3];
-    if (settings[4]) updates.heightExponent = +settings[4];
-    if (settings[5]) updates.temperatureScale = settings[5];
+    if (settings[1]) worldContext.distanceScale = +settings[1];
+    if (settings[12]) worldContext.populationRate = +settings[12];
+    if (settings[13]) worldContext.urbanization = +settings[13];
+    if (settings[24]) worldContext.urbanDensity = +settings[24];
 
-    if (settings[12]) {
-      updates.populationRate = +settings[12];
-      worldContext.populationRate = +settings[12];
-    }
-    if (settings[13]) {
-      updates.urbanization = +settings[13];
-      worldContext.urbanization = +settings[13];
-    }
-    if (settings[14]) updates.mapSize = minmax(+settings[14], 1, 100);
-    if (settings[15] !== undefined && settings[15] !== "") {
-      const isGeographicLatitude = settings[27] === "geographic-latitude-v1";
-      // Convert the old 0–100 north/south shift, reconstructing the legacy latitude span
-      // from the save's own mapSize rather than assuming a zero-size map. Newer saves
-      // declare their geographic central latitude explicitly in settings[27].
-      updates.latitude = isGeographicLatitude
-        ? minmax(+settings[15], -90, 90)
-        : convertLegacyLatitudeToGeographic(+settings[15], updates.mapSize);
-    }
-    if (settings[18]) updates.prec = +settings[18];
-
-    useOptionsState.getState().setOptions(updates);
     if (settings[19]) worldContext.options = JSON.parse(settings[19]);
+    // Map values since docs/plan/options-three-sections.md K3 and K4; the settings row carries them for
+    // every save. The checks of prepareLoadedSettings() replace a broken one.
+    if (settings[0]) worldContext.options.distanceUnit = settings[0];
+    if (settings[2]) worldContext.options.areaUnit = settings[2];
+    if (settings[3]) worldContext.options.heightUnit = settings[3];
+    if (settings[4] && Number.isFinite(+settings[4])) worldContext.options.heightExponent = +settings[4];
+    if (settings[5]) worldContext.options.temperatureScale = settings[5];
+    if (settings[18] && Number.isFinite(+settings[18])) worldContext.options.prec = +settings[18];
     worldContext.options.military = ensureCoreMilitaryUnits(
       worldContext.options.military ?? Military.getDefaultOptions()
     );
@@ -555,38 +571,7 @@ async function stageLegacyMapData(data: string[], _mapVersion: string): Promise<
     if (settings[16]) worldContext.options.temperatureEquator = +settings[16];
     if (settings[17])
       worldContext.options.temperatureNorthPole = worldContext.options.temperatureSouthPole = +settings[17];
-  }
-
-  // Sync loaded values into Zustand store so React UI reflects the loaded map
-  {
-    const settings = (data[1] || "").split("|");
-    const zustandUpdates: Partial<Omit<OptionsState, "setOption" | "setOptions">> = {};
-    if (settings[20]) zustandUpdates.mapName = settings[20];
-    if (settings[21]) zustandUpdates.hideLabels = !!+settings[21];
-    if (settings[22]) zustandUpdates.stylePreset = settings[22];
-    if (settings[23]) zustandUpdates.rescaleLabels = !!+settings[23];
-    if (settings[24]) {
-      zustandUpdates.urbanDensity = +settings[24];
-      worldContext.urbanDensity = +settings[24];
-    }
-    if (settings[25]) zustandUpdates.longitude = minmax(+(settings[25] || "50"), 0, 100);
-    if (settings[26]) zustandUpdates.growthRate = +settings[26];
-    if (worldContext.options.stateLabelsMode) zustandUpdates.stateLabelsMode = worldContext.options.stateLabelsMode;
-    if (worldContext.options.year != null) zustandUpdates.year = worldContext.options.year;
-    if (worldContext.options.era != null) zustandUpdates.era = worldContext.options.era;
-    zustandUpdates.gunpowderEraEnabled = worldContext.options.gunpowderEraEnabled !== false;
-    zustandUpdates.initialFirearmsUnstocked = worldContext.options.initialFirearmsUnstocked === true;
-    zustandUpdates.historicalPeriod = worldContext.options.historicalPeriod ?? "highMedieval";
-    zustandUpdates.forceIndustrialCultures = worldContext.options.forceIndustrialCultures === true;
-    zustandUpdates.conflictAutonomy = normalizeConflictAutonomy(worldContext.options.conflictAutonomy);
-    zustandUpdates.initialSettlementPattern = worldContext.options.initialSettlementPattern;
-    zustandUpdates.initialPolityRealmSize = normalizeInitialPolityRealmSize(
-      worldContext.options.initialPolityRealmSize ?? worldContext.options.initialPolityScope
-    );
-    zustandUpdates.frontierStartMode = normalizeFrontierStartMode(worldContext.options.frontierStartMode);
-    zustandUpdates.frontierPolitySpacing = normalizeFrontierPolitySpacing(worldContext.options.frontierPolitySpacing);
-    zustandUpdates.ironDepositsPerState = worldContext.options.ironDepositsPerState ?? 0.4;
-    useOptionsState.getState().setOptions(zustandUpdates);
+    if (settings[20]) worldContext.options.mapName = settings[20];
   }
 
   if (data[2]) worldContext.mapCoordinates = JSON.parse(data[2]);
@@ -1134,12 +1119,13 @@ function applyLegacyMapView(data: string[], mapVersion: string): void {
       .style("display", "none") as typeof view.emblems;
   }
 
-  useOptionsState
-    .getState()
-    .setOption(
-      "shapeRendering",
-      (view.viewbox.attr("shape-rendering") || "optimizeSpeed") as "crispEdges" | "optimizeSpeed" | "geometricPrecision"
-    );
+  // The saved SVG carries the saving browser's shape rendering; this browser's preference stays
+  // (docs/plan/options-three-sections.md §6 7.).
+  document.dispatchEvent(
+    new CustomEvent("react-change-shape-rendering", {
+      detail: { value: appPreferencesStore.getState().shapeRendering }
+    })
+  );
 
   {
     const isVisible = <T extends d3.BaseType, P extends d3.BaseType>(selection: d3.Selection<T, unknown, P, unknown>) =>

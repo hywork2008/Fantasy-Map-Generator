@@ -5,9 +5,9 @@
  * world, only before it is first advanced; an advanced world keeps the stock it has.
  */
 
-import { rn } from "../../hostUtils";
-import { getEconomySlice } from "../context/economyApi";
-import { getGoods, getMarkets } from "../context/trade";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import { getGoods, getMarkets } from "@/extensions/economy/context/trade";
+import { rn } from "@/extensions/hostUtils";
 import { seedStartHousing } from "./constructionEmployment";
 import { DevelopmentPotential } from "./developmentPotential";
 import { isGoodEnabled } from "./goods-generator";

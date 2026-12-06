@@ -13,7 +13,10 @@ import { poolBalance } from "./personalCashLedger";
  * (`claims.ruralGrain`) is a debt, not cash, and the credit pool is a lending limit, not cash.
  */
 
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
 import {
   getBurgMarketLedgers,
   getGuildChapters,
@@ -22,7 +25,7 @@ import {
   getMarkets,
   getWorldContext,
   isEconomyContextReady
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { getTradeCapitalMoney } from "./merchantTradeCapital";
 
 export interface StateMoneyStock {

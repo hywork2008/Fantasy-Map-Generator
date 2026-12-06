@@ -1,7 +1,7 @@
-import * as civic from "../data/raceCivicStance";
-import * as supernatural from "../data/raceSupernatural";
-import * as catalog from "../data/races";
-import type { RaceService } from "../types/race-service";
+import * as civic from "@/data/raceCivicStance";
+import * as supernatural from "@/data/raceSupernatural";
+import * as catalog from "@/data/races";
+import type { RaceService } from "@/types/race-service";
 
 /** Copy returned records so extensions cannot change the host's catalog or saved race objects. */
 const source: RaceService = { ...catalog, ...civic, ...supernatural };

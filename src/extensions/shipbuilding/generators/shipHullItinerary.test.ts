@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Burg, State } from "../../hostTypes";
+import type { Burg, State } from "@/extensions/hostTypes";
 import {
   applyCaravanHullPositions,
   clearShipyardQueues,

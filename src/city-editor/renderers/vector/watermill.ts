@@ -1,5 +1,5 @@
-import { corridor } from "../../generators/parcelGeometry";
-import type { VectorWatermill } from "../../types/vector/watermill";
+import { corridor } from "@/city-editor/generators/parcelGeometry";
+import type { VectorWatermill } from "@/city-editor/types/vector/watermill";
 import type { VectorRenderSurface } from "./renderData";
 
 /** Watermills (P9g-4) as the mesh editor draws them in plan: the millhouse, its wheel in the race and its weir. */

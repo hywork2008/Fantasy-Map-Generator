@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertLegacyLatitudeToGeographic } from "../data/earthConfig";
+import { convertLegacyLatitudeToGeographic } from "@/data/earthConfig";
 import {
   ALPS_REGION,
   ANCIENT_ROME_REGION,
@@ -15,7 +15,7 @@ import {
   JAPAN_REGION,
   LEGACY_PRECREATED_CLIMATE,
   MEDITERRANEAN_SEA_REGION
-} from "../data/earthRegions";
+} from "@/data/earthRegions";
 import { depthMetersToHeight, depthToMeters, heightToMeters, meshHeightFromIndex, metersToHeight } from "./height";
 
 describe("metersToHeight / heightToMeters", () => {

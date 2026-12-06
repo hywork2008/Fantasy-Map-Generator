@@ -1,17 +1,23 @@
 import RBush from "rbush";
-import { opusRearWorksLayout, opusRearWorksPreset } from "../../../../buildings/medieval/opusRearWorksProfiles";
-import { streetHouseKind } from "../../../../buildings/medieval/streetHouses";
-import { growthRandom } from "../../../../utils/urbanMorphology";
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorCityDocument, VectorPlacement } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { BVFacilityRequest } from "../../allocateBVFacilities";
-import { facilityUseOf } from "../../facilityUses";
-import { convexHull, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { evaluateAnchor } from "../geometry/curves";
-import { nearestRoadAnchor } from "../geometry/network";
-import { regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { simpleContour, surfacesOverlap } from "../geometry/surfaces";
+import { opusRearWorksLayout, opusRearWorksPreset } from "@/buildings/medieval/opusRearWorksProfiles";
+import { streetHouseKind } from "@/buildings/medieval/streetHouses";
+import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
+import { facilityUseOf } from "@/city-editor/generators/facilityUses";
+import {
+  convexHull,
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonArea,
+  polygonCentroid
+} from "@/city-editor/generators/geom";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { regionBoolean, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { simpleContour, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { growthRandom } from "@/utils/urbanMorphology";
 import {
   connectTanneryRow,
   type FacilityLotResult,

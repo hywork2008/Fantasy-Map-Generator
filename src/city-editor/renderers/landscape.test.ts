@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createGridDocument } from "../generators/document";
-import type { BurgSiteBiome } from "../types/contracts/burgSiteDescriptor";
+import { createGridDocument } from "@/city-editor/generators/document";
+import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import {
   getLandscapeGroundColor,
   getLandscapeSuburbFaceColor,

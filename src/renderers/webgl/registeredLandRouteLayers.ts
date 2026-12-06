@@ -1,8 +1,8 @@
 import { COORDINATE_SYSTEM } from "@deck.gl/core";
 import { PolygonLayer } from "@deck.gl/layers";
-import type { LandConnectionSnapshot } from "../../generators/landConnectionAdoption";
-import type { exportRegisteredLandRouteSections } from "../../generators/registeredLandRouteSections";
-import { buildRegisteredLandRouteScene, type RegisteredRouteSceneSettings } from "../registeredLandRouteScene";
+import type { LandConnectionSnapshot } from "@/generators/landConnectionAdoption";
+import type { exportRegisteredLandRouteSections } from "@/generators/registeredLandRouteSections";
+import { buildRegisteredLandRouteScene, type RegisteredRouteSceneSettings } from "@/renderers/registeredLandRouteScene";
 
 type Color = [number, number, number, number];
 export interface RegisteredRoutePolygon {

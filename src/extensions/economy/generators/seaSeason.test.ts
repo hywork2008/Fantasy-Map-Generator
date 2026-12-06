@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+import { simulationContext } from "@/context/simulationContext";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { expectedSeaWaitDays, isSeaBookable, isStormLayUpDate } from "./seaSeason";
 
 describe("isStormLayUpDate", () => {

@@ -1,5 +1,5 @@
-import type { BurialCultureProfile } from "../../data/burialCultures";
-import type { CemeteryPart, CemeteryPlan, CityDocument, Point } from "../types/document";
+import type { CemeteryPart, CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
+import type { BurialCultureProfile } from "@/data/burialCultures";
 import { polygonOverlaps, polylineInsideRing } from "./fortifications";
 import { nearestOnPolyline } from "./geom";
 import { landscapeHasTrees } from "./landscapeVegetation";

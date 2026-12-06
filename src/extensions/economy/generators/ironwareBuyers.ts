@@ -8,8 +8,9 @@
  * The goods leave the market stock as a sink, and each cost is taken from the budget that buys them, so no money is
  * made or lost.
  */
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { postBurgCash, postStateCash } from "./accounts";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";

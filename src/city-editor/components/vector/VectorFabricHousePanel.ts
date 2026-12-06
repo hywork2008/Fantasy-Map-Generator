@@ -1,8 +1,8 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { fabricHouseInfo } from "../../generators/vector/fabric/houses";
-import { fabricLine, isDetachedFabricLine } from "../../generators/vector/fabric/lines";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { fabricHouseInfo } from "@/city-editor/generators/vector/fabric/houses";
+import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string, values?: Record<string, string>) =>
   editorText(`cityEditor.vector.fabricHouse.${key}` as EditorMessageKey, values);

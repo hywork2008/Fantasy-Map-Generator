@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { adopt } from "@/city3d/adoption";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { adopt } from "../../city3d/adoption";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { type ModelPartRange, modelParts } from "../modelParts";
 import {
   createGrokShipOfTheLine,
   GROK_SHIP_OF_THE_LINE,

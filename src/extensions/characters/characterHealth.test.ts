@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   advanceCharacterHealth,
   DEMON_DISEASE_RESISTANCE_MULTIPLIER,

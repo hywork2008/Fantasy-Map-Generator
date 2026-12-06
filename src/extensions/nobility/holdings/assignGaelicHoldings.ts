@@ -1,7 +1,6 @@
-import type { FrontierSegment } from "../../../generators/frontierAnalysis";
-import { getProvinceThreats } from "../../hostCore";
-import type { PackedGraph, State } from "../../hostTypes";
-import { Characters } from "../generators/characterLifecycle";
+import { getProvinceThreats } from "@/extensions/hostCore";
+import type { PackedGraph, State } from "@/extensions/hostTypes";
+import { Characters } from "@/extensions/nobility/generators/characterLifecycle";
 import {
   getCurrentYear,
   getGaelicHoldingPeriod,
@@ -11,7 +10,8 @@ import {
   pruneGaelicHoldingPeriods,
   setGaelicHoldingPeriod,
   setHoldingsLedger
-} from "../nobilityContext";
+} from "@/extensions/nobility/nobilityContext";
+import type { FrontierSegment } from "@/generators/frontierAnalysis";
 import { allocateGaelicHoldings, reconcileGaelicHoldings } from "./allocateGaelic";
 import { regimeFor } from "./regime";
 import { gaelicTitles } from "./titles";

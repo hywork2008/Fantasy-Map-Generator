@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { polygonOverlaps } from "../../fortifications";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { pointInPolygon } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
+import { polygonOverlaps } from "@/city-editor/generators/fortifications";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 

@@ -1,4 +1,4 @@
-import { editorText } from "../../i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
 // S4 — inner perimeter, gates, and the two pre-street precincts.  The border is
 // extracted from the same Voronoi polygons as every other city feature: no
 // secondary wall geometry is invented here. The wall PATTERN (which area to
@@ -17,7 +17,7 @@ import type {
   Precinct,
   WallPlan,
   WallSegmentKind
-} from "../types/geometry";
+} from "@/city-editor/types/geometry";
 import type { GateSector } from "./approachCorridors";
 import { placePlazaCluster } from "./civicPlacement";
 import {

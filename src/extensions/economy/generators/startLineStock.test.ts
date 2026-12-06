@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 const slice = vi.hoisted(() => ({}) as Record<string, unknown>);
-vi.mock("../context/economyApi", () => ({ getEconomySlice: () => slice }));
+vi.mock("@/extensions/economy/context/economyApi", () => ({ getEconomySlice: () => slice }));
 
 import { markStartLineStockPending, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
 

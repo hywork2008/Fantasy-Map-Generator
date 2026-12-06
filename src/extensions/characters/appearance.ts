@@ -15,6 +15,14 @@
  * Lore: docs/world/help/races-beauty-and-pairing.md
  */
 
+import {
+  getRaceBeautyIdeal,
+  getRaceById,
+  getRaceLooksBaseline,
+  getRaceLooksRange,
+  HUMAN_RACE_ID
+} from "@/extensions/hostRaces";
+import { gauss } from "@/extensions/hostUtils";
 import type {
   AppearanceAxes,
   AppearanceAxisId,
@@ -22,10 +30,8 @@ import type {
   Race,
   RaceBeautyIdeal,
   RaceKey
-} from "../../types/models";
-import { APPEARANCE_AXIS_IDS } from "../../types/models";
-import { getRaceBeautyIdeal, getRaceById, getRaceLooksBaseline, getRaceLooksRange, HUMAN_RACE_ID } from "../hostRaces";
-import { gauss } from "../hostUtils";
+} from "@/types/models";
+import { APPEARANCE_AXIS_IDS } from "@/types/models";
 import { getWorldContext, hasCharactersContext } from "./charactersContext";
 import type { Character } from "./characterTypes";
 import raceRelations from "./data/raceRelations.generated.json";

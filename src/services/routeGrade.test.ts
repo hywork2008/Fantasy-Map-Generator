@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heightToMeters } from "../utils/height";
+import { heightToMeters } from "@/utils/height";
 import {
   AVOID_HARD_PASS_COST_MULTIPLIER,
   buildRouteGradeProfile,

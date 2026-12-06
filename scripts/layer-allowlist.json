@@ -1,0 +1,100 @@
+{
+  "src/controllers/heightmapEditor.ts": [
+    "src/main.ts"
+  ],
+  "src/controllers/submap-tool.ts": [
+    "src/main.ts"
+  ],
+  "src/controllers/transform-tool.ts": [
+    "src/main.ts"
+  ],
+  "src/io/auto-update.ts": [
+    "src/renderers/index.ts",
+    "src/services/viewLayerService.ts",
+    "src/store/editorState.ts"
+  ],
+  "src/io/cloud.ts": [
+    "src/services/tooltipService.ts"
+  ],
+  "src/io/export.ts": [
+    "src/renderers/index.ts",
+    "src/services/cellInfoService.ts",
+    "src/services/fonts.ts",
+    "src/services/svgSnapshot.ts",
+    "src/services/tooltipService.ts",
+    "src/services/viewLayerService.ts"
+  ],
+  "src/io/exportGenerationOptions.ts": [
+    "src/services/tooltipService.ts",
+    "src/store/generationProgressState.ts"
+  ],
+  "src/io/load.ts": [
+    "src/controllers/style.ts",
+    "src/renderers/index.ts",
+    "src/renderers/ocean-layers.ts",
+    "src/renderers/webgl/deckRenderer.ts",
+    "src/services/fonts.ts",
+    "src/services/mapViewport.ts",
+    "src/services/tooltipService.ts",
+    "src/services/viewLayerService.ts",
+    "src/store/editorState.ts",
+    "src/store/generationProgressState.ts",
+    "src/store/layerState.tsx",
+    "src/store/loadErrorDialogState.ts",
+    "src/store/loadMapDialogState.ts",
+    "src/store/uiPreferencesState.ts",
+    "src/ui/dialogs/dialogService.ts"
+  ],
+  "src/io/save.ts": [
+    "src/renderers/ocean-layers.ts",
+    "src/services/tooltipService.ts",
+    "src/services/viewLayerService.ts",
+    "src/store/editorState.ts",
+    "src/store/generationProgressState.ts",
+    "src/store/mapReadyTaskState.ts",
+    "src/store/timeSimulationState.ts",
+    "src/ui/dialogs/dialogService.ts"
+  ],
+  "src/io/simChannelConnection.ts": [
+    "src/services/tooltipService.ts",
+    "src/store/generationProgressState.ts"
+  ],
+  "src/renderers/combatDeathsRenderer.ts": [
+    "src/store/populationOverviewState.ts"
+  ],
+  "src/renderers/elevation-profile-renderer.ts": [
+    "src/services/tooltipService.ts"
+  ],
+  "src/renderers/three-d-renderer.ts": [
+    "src/services/tooltipService.ts"
+  ],
+  "src/renderers/webgl/buildDeckLayers.ts": [
+    "src/store/populationOverviewState.ts"
+  ],
+  "src/renderers/webgl/deckRenderer.ts": [
+    "src/store/viewModeState.ts"
+  ],
+  "src/runtime/mapReadyTaskCoordinator.ts": [
+    "src/store/mapReadyTaskState.ts"
+  ],
+  "src/runtime/renderCoordinator.ts": [
+    "src/controllers/layers.ts",
+    "src/renderers/index.ts",
+    "src/renderers/ocean-layers.ts",
+    "src/renderers/presentationProjection.ts",
+    "src/renderers/webgl/adapters/deckDataAdapters.ts",
+    "src/renderers/webgl/buildDeckLayers.ts",
+    "src/renderers/webgl/landTopologyProjectionScheduler.ts",
+    "src/renderers/webgl/landTopologyProjectionWorkerAdapter.ts",
+    "src/store/layerState.tsx"
+  ],
+  "src/services/svgSnapshot.ts": [
+    "src/initViewLayers.ts"
+  ],
+  "src/ui/components/tabs/style/StyleElementControls.tsx": [
+    "src/main.ts"
+  ],
+  "src/ui/dialogs/ExportMapDialog.tsx": [
+    "src/main.ts"
+  ]
+}

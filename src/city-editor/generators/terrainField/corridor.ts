@@ -1,11 +1,11 @@
 // River corridors: a saved bed profile and banks, independent of cell elevation.
 
-import type { CityDocument, EdgeFeatureGroup, Point } from "../../types/document";
-import type { TerrainField, TerrainRiverCorridor } from "../../types/terrain";
-import { polygonArea } from "../geom";
-import { triangularInfillParts } from "../lotGeometry";
-import { plotArea, corridor as segmentCorridor, subtractConvex } from "../parcelGeometry";
-import { riverRibbonRing } from "../riverRibbonRing";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { triangularInfillParts } from "@/city-editor/generators/lotGeometry";
+import { plotArea, corridor as segmentCorridor, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import { riverRibbonRing } from "@/city-editor/generators/riverRibbonRing";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
+import type { TerrainField, TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import { terrainFieldForDocument } from "./build";
 import { sampleField } from "./sample";
 

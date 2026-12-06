@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../src/simulation/adapters/node";
+import { applyGoldenFixtureHostOptions } from "../../src/simulation/goldenFixture";
 import { hashArchiveBytes, type WorldHashReport } from "../../src/simulation/goldenHash";
 
 const [fixturePath, dayList, dumpDir] = process.argv.slice(2);
@@ -20,6 +21,7 @@ const capture = async (name: string) => {
   return hashArchiveBytes(bytes);
 };
 const fixture = readFileSync(fixturePath);
+applyGoldenFixtureHostOptions();
 await loadWorld(host, new Uint8Array(fixture.buffer, fixture.byteOffset, fixture.byteLength));
 
 // Track R guard, as in the browser: advances bind Math.random to the simulation RNG, so any call

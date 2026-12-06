@@ -2,11 +2,11 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { Burgs } from "../generators/burgs-generator";
-import { bindSimulationBurgState } from "../runtime/simulationBurgState";
-import { decodeAndValidateWorldArchive } from "../runtime/worldArchive";
-import { useOptionsState } from "../store/optionsState";
+import { worldContext } from "@/context/worldContext";
+import { Burgs } from "@/generators/burgs-generator";
+import { bindSimulationBurgState } from "@/runtime/simulationBurgState";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { testSettings } from "@/test-support/settings";
 import { IndexedPhysicalWater } from "./indexedPhysicalWater";
 import { RegionalRiverGeometry } from "./regionalRiverGeometry";
 import * as physical from "./riverPhysicalGeometry";
@@ -201,8 +201,8 @@ describe.skipIf(!archive)("settlement placement cost profile", () => {
     const report = {
       archive: resolve(archive!),
       runtime: process.version,
-      distanceUnit: useOptionsState.getState().distanceUnit,
-      heightExponent: useOptionsState.getState().heightExponent,
+      distanceUnit: testSettings().distanceUnit,
+      heightExponent: testSettings().heightExponent,
       distanceScale: worldContext.distanceScale,
       cells: pack.cells.p.length,
       rivers: pack.rivers.length,

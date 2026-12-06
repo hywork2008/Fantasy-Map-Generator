@@ -1,10 +1,10 @@
-import { growPlanBox, type PlanBox, planBoxCorners } from "../../../buildings/placementContract";
+import { growPlanBox, type PlanBox, planBoxCorners } from "@/buildings/placementContract";
 import {
   RETAINING_MAX_METERS,
   SMALL_LOT_MAX_M2,
   STEEP_BUILDING_SLOPE,
   UNBUILDABLE_SLOPE
-} from "../terrainField/constants";
+} from "@/city-editor/generators/terrainField/constants";
 import type { PlotIndex } from "./plotIndex";
 import { orientedBoxesOverlap } from "./sat";
 

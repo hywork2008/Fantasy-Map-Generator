@@ -1,4 +1,4 @@
-import type { ChronicleEvent } from "../types/models";
+import type { ChronicleEvent } from "@/types/models";
 
 /** Event weights; actions not listed are battles, captures and other armed clashes. */
 const ACTION_WEIGHTS: Record<string, number> = {

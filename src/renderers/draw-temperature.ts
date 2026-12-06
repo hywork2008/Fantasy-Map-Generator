@@ -1,11 +1,11 @@
 import { color, curveBasisClosed, interpolateSpectral, leastIndex, line, max, min, range, scaleSequential } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { TemperatureRenderer } from "../data/constants";
-import { useOptionsState } from "../store/optionsState";
-import { connectVertices, convertTemperature, round } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { TemperatureRenderer } from "@/data/constants";
+import { mapSetting } from "@/simulation/mapOptions";
+import { connectVertices, convertTemperature, round } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { isGridCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 
@@ -105,7 +105,7 @@ export const drawTemperature = (
     temperature.append("path").attr("d", path).attr("fill", fill).attr("stroke", stroke.toString());
   }
 
-  const scale = useOptionsState.getState().temperatureScale as Parameters<typeof convertTemperature>[1];
+  const scale = mapSetting("temperatureScale") as Parameters<typeof convertTemperature>[1];
 
   const tempLabels = temperature.append("g").attr("id", "tempLabels").attr("fill-opacity", 1);
   tempLabels

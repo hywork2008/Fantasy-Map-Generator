@@ -32,9 +32,6 @@
  *   the State can afford the flat negotiation fee.
  */
 
-import { getCultureModernizationAffinity } from "../../hostCore";
-import type { Burg, PackedGraph, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getRegionalWaterSchemes,
@@ -44,7 +41,10 @@ import {
   setAnnualGateYear,
   setRegionalWaterSchemes,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getCultureModernizationAffinity } from "@/extensions/hostCore";
+import type { Burg, PackedGraph, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { setBurgCash, setStateCash } from "./accounts";
 import { getComfortableTreasuryLevel } from "./guildTreasury";
 import { payStateHouseholds } from "./householdWealth";

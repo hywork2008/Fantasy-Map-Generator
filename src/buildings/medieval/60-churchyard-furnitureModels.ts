@@ -1,4 +1,4 @@
-import { createChurchyardCross, createLychGate } from "../props/churchyardProps";
+import { createChurchyardCross, createLychGate } from "@/buildings/props/churchyardProps";
 import type { MedievalModel } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
 

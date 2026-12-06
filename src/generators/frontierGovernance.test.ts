@@ -3,9 +3,9 @@ import {
   createEmptyFrontierSimulationState,
   FRONTIER_STAGE,
   type SimulationContext
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { createRNGService } from "../utils/probabilityUtils";
+} from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createRNGService } from "@/utils/probabilityUtils";
 import {
   advanceFrontierGovernance,
   assessFrontierSupport,

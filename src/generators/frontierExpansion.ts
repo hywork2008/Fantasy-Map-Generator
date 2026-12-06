@@ -5,14 +5,14 @@ import {
   type FrontierProject,
   type FrontierSimulationState,
   type SimulationContext
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { DataTopic } from "../runtime/worldRuntime";
-import { allowsGeneratedSeaLanes, normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import { isFrontierExpansionPattern } from "../utils/initialSettlementPattern";
-import { getWorldMoneyScale } from "../utils/moneyScale";
-import { isTrueOceanHarborCell, isTrueOceanPortBurg } from "../utils/oceanPort";
-import type { RNGService } from "../utils/probabilityUtils";
+} from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import { allowsGeneratedSeaLanes, normalizeFrontierStartMode } from "@/utils/frontierStartMode";
+import { isFrontierExpansionPattern } from "@/utils/initialSettlementPattern";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
+import { isTrueOceanHarborCell, isTrueOceanPortBurg } from "@/utils/oceanPort";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { isPeaceMode } from "./activeConflict";
 import { getCellPrecipitation, getCellWaterAccess } from "./cellWaterAccess";
 import { FRONTIER_OUTPOST_MAX_DANGER } from "./dangerExpandPolicy";

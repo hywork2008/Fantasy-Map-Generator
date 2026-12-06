@@ -1,26 +1,32 @@
-import type { CastleKitInput } from "../../../../buildings/fortresses/castleKit";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorFeature } from "../../../types/vector/environment";
-import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
-import { layoutCastleOnRing } from "../../castleLayout";
-import { buildFortressPlanOnRing } from "../../castleLayoutBuilder";
-import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "../../castlePatterns";
-import { pointInPolygon, segmentsIntersect } from "../../geom";
-import { makeRng } from "../../prng";
-import { curveSource } from "../editing/paths";
-import { featureReservations } from "../environmentState";
-import { buildVectorFeature, plainDefensePieces } from "../featureBuild";
-import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { distance, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { offsetRing } from "../geometry/routing";
-import { pointSegmentDistance, samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { vectorOccupiedSites } from "../occupancy";
-import { naturalHeightFunction } from "../relief";
-import { vectorTerrain } from "../terrain";
+import type { CastleKitInput } from "@/buildings/fortresses/castleKit";
+import { layoutCastleOnRing } from "@/city-editor/generators/castleLayout";
+import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBuilder";
+import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "@/city-editor/generators/castlePatterns";
+import { pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { buildVectorFeature, plainDefensePieces } from "@/city-editor/generators/vector/featureBuild";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { distance, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pointSegmentDistance, samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { naturalHeightFunction } from "@/city-editor/generators/vector/relief";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorFeature } from "@/city-editor/types/vector/environment";
+import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { castleAssemblyInput, MOTTE_BRIDGE_METERS, MOTTE_SUMMIT_SHARE, motteBridge } from "./castleAssembly";
 import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";

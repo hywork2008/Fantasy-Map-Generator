@@ -1,6 +1,6 @@
-import type { CityDocument } from "../../../types/document";
-import type { VectorDefensePlan } from "../../../types/vector/defense";
-import type { CurveAnchor, VectorCityDocument } from "../../../types/vector/document";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { VectorDefensePlan } from "@/city-editor/types/vector/defense";
+import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /** Replace mesh references atomically, keeping the saved metre geometry and heights. */
 export function copyLegacyDefense(

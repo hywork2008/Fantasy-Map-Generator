@@ -5,9 +5,7 @@
  * other markets either winds down first (no new bookings) or is handed over (world setting).
  */
 
-import { simEvents } from "../../../simulation/events";
-import { rn } from "../../hostUtils";
-import { getSlaughterLedger } from "../context/slaughter";
+import { getSlaughterLedger } from "@/extensions/economy/context/slaughter";
 import {
   getCaravans,
   getExportStagingLots,
@@ -32,7 +30,9 @@ import {
   setMerchantTransportLedgers,
   setRailwayLinks,
   setStrategicLaborMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import {
   postLordPurseCash,
   postMarketCash,

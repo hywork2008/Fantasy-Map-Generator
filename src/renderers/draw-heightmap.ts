@@ -22,17 +22,18 @@ import {
   line,
   range
 } from "d3";
-import { createLayerCanvas } from "../canvas/map-canvas";
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields, SvgGroup, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { HeightThreshold } from "../data/constants";
-import type { Point, Vertices } from "../generators/voronoi";
-import { useOptionsState } from "../store/optionsState";
-import type { GridCells } from "../types/Grid";
-import { rn, round } from "../utils";
-import { getColor, getColorScheme } from "../utils/colorUtils";
-import { ERROR, TIME } from "../utils/debug";
+import { createLayerCanvas } from "@/canvas/map-canvas";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields, SvgGroup, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { HeightThreshold } from "@/data/constants";
+import type { Point, Vertices } from "@/generators/voronoi";
+import { mapSetting } from "@/simulation/mapOptions";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import type { GridCells } from "@/types/Grid";
+import { rn, round } from "@/utils";
+import { getColor, getColorScheme } from "@/utils/colorUtils";
+import { ERROR, TIME } from "@/utils/debug";
 import { isGridCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 
@@ -102,6 +103,17 @@ const labeledContourCache = new Map<string, CachedLabeledContourGroup>();
 const interpolatedContourGeometryCache = new Map<string, InterpolatedContourGeometry>();
 let cachedMapId: number | null = null;
 let activeLabeledContours: ActiveLabeledContours | null = null;
+
+/**
+ * Drops the contour geometry kept for later redraws. The caches check the map id and heights
+ * themselves; this only stops them holding a replaced world (docs/plan/world-teardown.md T3).
+ */
+export function discardHeightmapContourCaches(): void {
+  labeledContourCache.clear();
+  interpolatedContourGeometryCache.clear();
+  cachedMapId = null;
+  activeLabeledContours = null;
+}
 
 /** Labeled contours keep the overview density at every zoom level. */
 export function getLabeledContourDetailLevel(_scale: number): 0 {
@@ -361,7 +373,7 @@ function setCachedInterpolatedContourGeometry(key: string, value: InterpolatedCo
 }
 
 function formatElevationInMeters(elevation: number): string {
-  const { heightExponent } = useOptionsState.getState();
+  const heightExponent = mapSetting("heightExponent");
   const meters =
     elevation >= HeightThreshold.WATER_MAX_HEIGHT
       ? (elevation - 18) ** heightExponent
@@ -387,7 +399,7 @@ export const HeightmapRenderer: IRenderer = {
     ocean.selectAll("*").remove();
     land.selectAll("*").remove();
 
-    const heightmapRenderingMode = useOptionsState.getState().heightmapRenderingMode;
+    const heightmapRenderingMode = appPreferencesStore.getState().heightmapRenderingMode;
     if (heightmapRenderingMode === "contours" || heightmapRenderingMode === "labeledContours") {
       activeLabeledContours = heightmapRenderingMode === "labeledContours" ? { ocean: null, land: null } : null;
       renderContours(heightmapRenderingMode === "labeledContours", getLabeledContourDetailLevel(viewContext.scale));

@@ -1,10 +1,10 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { lakeEditorActions } from "../../controllers/lakes-editor";
-import { useDialogState } from "../../store/dialogState";
-import { useLakeEditorState } from "../../store/lakeEditorState";
-import { getAreaUnit } from "../../utils/domUtils";
-import { IconButton } from "../components/IconButton";
+import { lakeEditorActions } from "@/controllers/lakes-editor";
+import { useDialogState } from "@/store/dialogState";
+import { useLakeEditorState } from "@/store/lakeEditorState";
+import { IconButton } from "@/ui/components/IconButton";
+import { getAreaUnit } from "@/ui/helpers/domUtils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

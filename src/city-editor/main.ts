@@ -1,4 +1,4 @@
-import { setEditorPageMetadata } from "../i18n/editorMessages";
+import { setEditorPageMetadata } from "@/i18n/editorMessages";
 import { mountCityEditor } from "./components/CityEditorPage";
 import { DEFAULT_EDITOR_MODE } from "./components/modeSwitch";
 

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BURIAL_CULTURE_PRESETS } from "../../../../data/burialCultures";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { pointInPolygon, polygonCentroid } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { BURIAL_CULTURE_PRESETS } from "@/data/burialCultures";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

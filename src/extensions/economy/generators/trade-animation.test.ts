@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 
-vi.mock("../renderers/draw-trade-animation", () => ({
+vi.mock("@/extensions/economy/renderers/draw-trade-animation", () => ({
   draw: vi.fn(),
   clear: vi.fn(),
   highlight: vi.fn(),
@@ -19,8 +19,8 @@ vi.mock("./markets-generator", () => ({
   }
 }));
 
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import * as drawTrade from "../renderers/draw-trade-animation";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import * as drawTrade from "@/extensions/economy/renderers/draw-trade-animation";
 import { TradeAnimationModule } from "./trade-animation";
 
 function makePack(

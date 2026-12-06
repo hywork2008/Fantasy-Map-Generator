@@ -1,5 +1,10 @@
-import type { CityDocument, Point } from "../../types/document";
-import type { TerrainField, TerrainFieldPart, TerrainFieldRecipe, TerrainTemplateId } from "../../types/terrain";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type {
+  TerrainField,
+  TerrainFieldPart,
+  TerrainFieldRecipe,
+  TerrainTemplateId
+} from "@/city-editor/types/terrain";
 import { type CoarseHeightfield, conformWater, fieldFromParts, lowFrequencyError, type WaterRing } from "./conform";
 import { FIELD_SAMPLE_METERS } from "./constants";
 import { templateParts } from "./templates";

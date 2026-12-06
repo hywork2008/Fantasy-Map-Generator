@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { fruitGroups } from "./fruitLayer";
 import type { TreeAppearance } from "./treePhenology";
 import type { TreeQuality } from "./treeQuality";

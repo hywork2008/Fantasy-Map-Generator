@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { ADVENTURING_KIT, adventuringKitValue } from "./adventuringKitContracts";
 import { GOODS_DATA } from "./goods-generator";
 import { buyOutfitterPiece, getOutfitterSnapshot } from "./outfitterShop";

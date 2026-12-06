@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { meshProjection } from "../meshProjection";
+import type { Author } from "@/buildings/authors";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Northrop B-2 Spirit stealth bomber, parked on its tricycle gear, in meters; the nose faces positive X. */
 export const B2 = {

@@ -1,4 +1,4 @@
-import type { Point } from "../../../city-editor/types/document";
+import type { Point } from "@/city-editor/types/document";
 
 /** World X/Z coordinates shared by chapel shells and the fitted ambulatory's exclusions. */
 export function notreDameChapelPlan() {

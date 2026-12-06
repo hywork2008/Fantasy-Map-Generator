@@ -6,21 +6,21 @@
  * Effects are exposed via pure query helpers consumed by Economy / Shipbuilding.
  */
 
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { pow } from "../simulation/deterministicMath";
-import { getErroneousAbandonmentRate, isErroneousKnowledgeEnabled } from "../simulation/erroneousKnowledgeSettings";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { pow } from "@/simulation/deterministicMath";
+import { getErroneousAbandonmentRate, isErroneousKnowledgeEnabled } from "@/simulation/erroneousKnowledgeSettings";
 import {
   BRIDGE_SKEW_TECHNOLOGY_GATES,
   type BridgeSkewTier,
   type BridgeStructure,
   bridgeSkewLimitForTier,
   bridgeSkewTierForPeriod
-} from "../utils/bridgeSkewPolicy";
-import { getCultureKnowledgeValue } from "../utils/cultureKnowledgeValue";
-import { getCultureTradition } from "../utils/cultureTradition";
-import { isGunpowderEraEnabled } from "../utils/gunpowderEra";
-import { continuousLivestockTechStageEffect } from "../utils/livestockHusbandryPolicy";
+} from "@/utils/bridgeSkewPolicy";
+import { getCultureKnowledgeValue } from "@/utils/cultureKnowledgeValue";
+import { getCultureTradition } from "@/utils/cultureTradition";
+import { isGunpowderEraEnabled } from "@/utils/gunpowderEra";
+import { continuousLivestockTechStageEffect } from "@/utils/livestockHusbandryPolicy";
 import {
   abandonmentInertia,
   contactMobility,
@@ -29,17 +29,17 @@ import {
   nextAbandonment,
   practiceShare,
   venerealDiseasePressure
-} from "../utils/medicalDoctrinePolicy";
-import { getWorldMoneyScale } from "../utils/moneyScale";
-import { getTechnologyDevelopmentSpeed } from "../utils/technologyDevelopmentSpeed";
+} from "@/utils/medicalDoctrinePolicy";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
+import { isPeaceMode } from "./activeConflict";
+import { evaluateStateGremlinStatus } from "./gremlins";
+import { getActiveTechnologyDefinitions, getTechnologyDefinition } from "./technologyDefinitions";
+import { getTechnologyDevelopmentSpeed } from "./technologyDevelopmentSpeed";
 import {
   getTechnologyRequirementEase,
   meetsTechnologyRequirement,
   type TechnologyRequirementKind
-} from "../utils/technologyRequirementEase";
-import { isPeaceMode } from "./activeConflict";
-import { evaluateStateGremlinStatus } from "./gremlins";
-import { getActiveTechnologyDefinitions, getTechnologyDefinition } from "./technologyDefinitions";
+} from "./technologyRequirementEase";
 import {
   createEmptyTechnologySimulationState,
   isTechnologyStageAtLeast,

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { nearestOnPolyline } from "./geom";
 import { NearbyPolylineIndex } from "./nearbyPolylineIndex";
 

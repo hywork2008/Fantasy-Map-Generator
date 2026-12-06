@@ -1,7 +1,12 @@
-import type { Burg, ShipbuildingMaterialId, ShipbuildingStrategicProcurementDemand, State } from "../../hostTypes";
-import { SHIPBUILDING_MATERIAL_IDS } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type {
+  Burg,
+  ShipbuildingMaterialId,
+  ShipbuildingStrategicProcurementDemand,
+  State
+} from "@/extensions/hostTypes";
+import { SHIPBUILDING_MATERIAL_IDS } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
 import type { Market } from "./marketTypes";
 import { markRetailInventoryDirty } from "./retailInventory";
 import { replaceStockRow } from "./stockMoves";

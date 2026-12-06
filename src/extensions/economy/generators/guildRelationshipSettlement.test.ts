@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getSolidarity, setSolidarity } from "../../characters/backstoryProfile";
-import type { Character, CharacterTaste } from "../../characters/characterTypes";
+import { getSolidarity, setSolidarity } from "@/extensions/characters/backstoryProfile";
+import type { Character, CharacterTaste } from "@/extensions/characters/characterTypes";
 import {
   seedMasterApprenticeTasteRelationship,
   settleMasterApprenticeTasteRelationships

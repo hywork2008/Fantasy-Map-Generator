@@ -1,8 +1,8 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type React from "react";
 import { useMemo, useRef, useState } from "react";
-import { SortableHeader } from "../../../hostUi";
-import { getWorldContext } from "../../nobilityContext";
+import { SortableHeader } from "@/extensions/hostUi";
+import { getWorldContext } from "@/extensions/nobility/nobilityContext";
 
 function SortHeader({
   field,

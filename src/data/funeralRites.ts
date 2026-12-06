@@ -10,10 +10,10 @@
  * distinct rites. Labels are English identifiers; UI translates them.
  */
 
-import { FUNERAL_RITES, type FuneralRite } from "../types/funeralRites";
-import type { CultureType } from "../types/models";
+import { FUNERAL_RITES, type FuneralRite } from "@/types/funeralRites";
+import type { CultureType } from "@/types/models";
 
-export { FUNERAL_RITES, type FuneralRite } from "../types/funeralRites";
+export { FUNERAL_RITES, type FuneralRite } from "@/types/funeralRites";
 
 export const DEFAULT_FUNERAL_RITE: FuneralRite = "inhumation";
 

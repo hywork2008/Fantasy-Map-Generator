@@ -1,13 +1,17 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import { occupancyRadiusMeters } from "../../utils/cultureLotOccupancy";
-import { populationWindowMeters } from "../../utils/requiredSiteBounds";
-import { serializeCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings, loadArchiveWorld } from "../services/analysis/housingReport";
-import { parseDocument } from "../services/io/documentCodec";
-import { shareFromDescriptor } from "../services/io/incomingCity";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import {
+  cityEditorDocument,
+  cityEditorSettings,
+  loadArchiveWorld
+} from "@/city-editor/services/analysis/housingReport";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
+import { populationWindowMeters } from "@/utils/requiredSiteBounds";
 import { buildBlockFabric } from "./blockInfill";
 import { gapToLines } from "./defenseClearance";
 import { generateCityOnDocument } from "./generation/generateCity";

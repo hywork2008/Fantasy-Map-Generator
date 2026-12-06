@@ -1,8 +1,8 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { diplomacyEditorActions, type RelationKey, relations } from "../../controllers/diplomacy-editor";
-import { useDialogState } from "../../store/dialogState";
-import { useDiplomacyEditorState } from "../../store/diplomacyEditorState";
+import { diplomacyEditorActions, type RelationKey, relations } from "@/controllers/diplomacy-editor";
+import { useDialogState } from "@/store/dialogState";
+import { useDiplomacyEditorState } from "@/store/diplomacyEditorState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

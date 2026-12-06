@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
   setConstructionNamedSeats,
   setConstructionOperations,
   setGoods
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings } from "@/test-support/settings";
 import { getConstructionRequiredWorkers } from "./constructionEmployment";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import {
@@ -82,7 +83,7 @@ describe("computeConstructionOpenSeats", () => {
 describe("getConstructionJobPosting", () => {
   beforeEach(() => {
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     worldContext.populationRate = 1000;
     worldContext.pack = {
       burgs: [
@@ -116,7 +117,7 @@ describe("getConstructionJobPosting", () => {
 
   afterEach(() => {
     clearEconomyContext();
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
   });
 
   it("returns null without a construction operation", () => {

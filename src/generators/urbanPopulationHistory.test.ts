@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { createUrbanMorphology } from "../utils/urbanMorphology";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createUrbanMorphology } from "@/utils/urbanMorphology";
 import { recordUrbanPopulationHistory } from "./urbanPopulationHistory";
 
 describe("urban population calendar snapshots", () => {

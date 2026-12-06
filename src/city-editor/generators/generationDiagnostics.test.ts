@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import i18n from "../../i18n/index";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import i18n from "@/i18n/index";
 import { createGridDocument, createSizedDocument } from "./document";
 import { generateCityAttempt, generateCityOnDocument } from "./generation/generateCity";
 import { defaultGenerationSettings } from "./generation/settings";

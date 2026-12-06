@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Illustrative medieval belfry, in meters, with the assault bridge facing positive X. */
 export const SIEGE_TOWER = {

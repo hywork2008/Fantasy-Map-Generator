@@ -6,9 +6,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { createNodeSimulationHost } from "../simulation/adapters/node";
-import { optionsStore } from "../state/optionsStore";
-import { isSeaLane } from "../utils/routeVessel";
+import { createNodeSimulationHost } from "@/simulation/adapters/node";
+import { testSettings } from "@/test-support/settings";
+import { isSeaLane } from "@/utils/routeVessel";
 import { harbourDiagnostics } from "./harbourDiagnostics";
 import { prepareHarbourLanes, seaLaneEdgeOpen, seaLaneGeometry } from "./harbourLanes";
 import { deriveHarbours } from "./harbourModel";
@@ -24,7 +24,7 @@ it("lays sea lanes from quay to quay on clear drawn water", async () => {
   const host = await loadFixture();
   const world = host.world;
   const { pack } = world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = testSettings().distanceUnit;
   // As saved (before H4): lanes end at cell-edge anchors and are drawn as curves on to the towns.
   const before = harbourDiagnostics(world, unit, { detailLimit: 0 }).counts;
   world.options.harbourModel = true;

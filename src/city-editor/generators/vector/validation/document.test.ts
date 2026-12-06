@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import { serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import type { Point } from "../../../types/primitives";
-import { createVectorDocument, createVectorExample } from "../document";
-import { junctionSurface } from "../geometry/network";
-import { type PathSurface, surfacesOverlap } from "../geometry/surfaces";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import { junctionSurface } from "@/city-editor/generators/vector/geometry/network";
+import { type PathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { Point } from "@/city-editor/types/primitives";
 import { assertVectorDocument, validateVectorDocument } from "./document";
 
 const square = (x: number, y: number, size: number): Point[] => [

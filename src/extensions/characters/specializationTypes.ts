@@ -1,4 +1,4 @@
-import type { CharacterLanguageSkill } from "../../types/worldLanguages";
+import type { CharacterLanguageSkill } from "@/types/worldLanguages";
 
 export type SpecializationAxis = "knowledge" | "practice" | "appraisal";
 export type FamiliarityKind =

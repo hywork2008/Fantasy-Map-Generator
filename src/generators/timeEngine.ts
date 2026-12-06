@@ -1,21 +1,21 @@
-import { appServices, restoreRngFromSimulation } from "../context/appServices";
+import { appServices, restoreRngFromSimulation } from "@/context/appServices";
 import {
   createEmptyFrontierSimulationState,
   createEmptyWildernessEcologyState,
   recordFrontierResourceClaim,
   type SimulationContext,
   simulationContext
-} from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { durationToCalendarDays, MEAN_DAYS_PER_YEAR } from "../runtime/calendarDuration";
+} from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { durationToCalendarDays, MEAN_DAYS_PER_YEAR } from "@/runtime/calendarDuration";
 import {
   runWithSystemRng,
   type SimulationRngState,
   simulationRngStatesEqual,
   syncSimulationRngToContext
-} from "../runtime/simulationRng";
-import { registerDayBatchController, registerDayStepObserver } from "../runtime/simulationRunner";
-import { beginWatchedAdvance, simulationNeedsDailySteps, simulationWatchPaused } from "../runtime/simulationWatches";
+} from "@/runtime/simulationRng";
+import { registerDayBatchController, registerDayStepObserver } from "@/runtime/simulationRunner";
+import { beginWatchedAdvance, simulationNeedsDailySteps, simulationWatchPaused } from "@/runtime/simulationWatches";
 import {
   type DataTopic,
   FULL_REPLACE_TOPICS,
@@ -24,19 +24,20 @@ import {
   registerSimulationStepDayHandler,
   type SimulationStepResult,
   stepDaySimulation
-} from "../runtime/worldRuntime";
-import { telemetry } from "../services/simulationTelemetry";
-import { resetDebugState } from "../simulation/debug/debugState";
-import { simEvents } from "../simulation/events";
-import { isSimulationExtensionEnabled } from "../simulation/extensionEnablement";
-import { withSimulationAmbientRandom } from "../simulation/simulationRandom";
-import { resetWorldSettingsFromHost } from "../simulation/worldSettings";
-import { getFastAdvanceState, resolveFastAdvanceRates, resolveHistoryModeProfile } from "../state/fastAdvanceStore";
-import { optionsStore } from "../state/optionsStore";
-import { timeSimulationStore } from "../state/timeSimulationStore";
-import { normalizeConflictAutonomy } from "../utils/conflictAutonomy";
-import { getWorldMoneyScale } from "../utils/moneyScale";
-import { getDaysInMonth, getSeason } from "../utils/seasonUtils";
+} from "@/runtime/worldRuntime";
+import { telemetry } from "@/services/simulationTelemetry";
+import { resetDebugState } from "@/simulation/debug/debugState";
+import { simEvents } from "@/simulation/events";
+import { isSimulationExtensionEnabled } from "@/simulation/extensionEnablement";
+import { mapSetting } from "@/simulation/mapOptions";
+import { withSimulationAmbientRandom } from "@/simulation/simulationRandom";
+import { resetWorldSettingsFromHost } from "@/simulation/worldSettings";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { getFastAdvanceState, resolveFastAdvanceRates, resolveHistoryModeProfile } from "@/state/fastAdvanceStore";
+import { timeSimulationStore } from "@/state/timeSimulationStore";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
+import { getDaysInMonth, getSeason } from "@/utils/seasonUtils";
 import { isStateInActiveConflict } from "./activeConflict";
 import { type DemographicsSimulationResult, simulateDemographics } from "./demography-simulator";
 import { advanceDungeonEcology } from "./dungeonEcology";
@@ -267,8 +268,7 @@ registerSimulationSystem({
   cadence: { every: 1 },
   profileLabel: "core:manpower",
   run: (context, writer) => {
-    const sim = optionsStore.getState();
-    if (!sim.simManpower || !worldContext.pack?.states) {
+    if (!mapSetting("simManpower") || !worldContext.pack?.states) {
       // Drop any partial accumulation so re-enabling later doesn't apply a surprise multi-day
       // lump built up while the ledger was off.
       simulationContext.manpowerDaysAccumulated = 0;
@@ -570,6 +570,15 @@ export function syncSimulationClockFromOptions(): void {
 }
 
 /**
+ * Renames the live era from the map's options without moving the clock: a new era name for a map
+ * whose time has advanced keeps its current date (docs/plan/options-sections.md).
+ */
+export function syncSimulationEraFromOptions(): void {
+  simulationContext.era = worldContext.options.era ?? "";
+  dispatchSimulationUpdated();
+}
+
+/**
  * Resets the simulation clock from the current map's generation year/era.
  * Called once from main.ts after core map generation completes, and from
  * legacy `.map` load after options are staged. `.fmg` load restores the clock
@@ -741,7 +750,7 @@ function takeDaySnapshot(): DaySnapshot {
  * day half-applied instead of reverting it.
  */
 function takeRollbackSnapshot(): DaySnapshot | null {
-  return optionsStore.getState().simDayRollback ? takeDaySnapshot() : null;
+  return appPreferencesStore.getState().simDayRollback ? takeDaySnapshot() : null;
 }
 
 function restoreDaySnapshot(snapshot: DaySnapshot): void {
@@ -828,7 +837,7 @@ function flushFastAdvancePopulationRemainder(): void {
   if (!(fastAdvancePopulationDaysAccumulated > 0)) return;
   const years = fastAdvancePopulationDaysAccumulated / DAYS_PER_YEAR;
   fastAdvancePopulationDaysAccumulated = 0;
-  if (!optionsStore.getState().simDemographics) return;
+  if (!mapSetting("simDemographics")) return;
   const rates = getActiveFastAdvanceRun()?.rates ?? resolveFastAdvanceRates();
   applyFastForwardPopulation(years, rates, appServices.rng);
 }
@@ -1043,8 +1052,6 @@ function advanceTimeMutationInSimulationRng(deltaYears: number, deltaMonths: num
   const effectiveDeltaDays = deltaYears * DAYS_PER_YEAR + deltaMonths * DAYS_PER_MONTH + deltaDays;
   const effectiveDeltaYears = effectiveDeltaDays / DAYS_PER_YEAR;
 
-  const sim = optionsStore.getState();
-
   // Rolling death tallies (Population Overview) — advance clock before deaths are recorded this tick
   advancePopulationLossClock(effectiveDeltaDays);
 
@@ -1055,7 +1062,7 @@ function advanceTimeMutationInSimulationRng(deltaYears: number, deltaMonths: num
     routesAdded: false,
     promotedSettlements: []
   };
-  if (sim.simDemographics) {
+  if (mapSetting("simDemographics")) {
     topics.push("simulation.cells", "simulation.states", "simulation.burgs");
     // Fast-Forward (docs/plan/advance-time-fast-forward.md §4.3(a)): during a multi-day batch with
     // Fast-Forward enabled, replace the real cohort-aging/births/migration model with a flat
@@ -1127,7 +1134,7 @@ function advanceTimeMutationInSimulationRng(deltaYears: number, deltaMonths: num
   const isNobilityEnabled = isSimulationExtensionEnabled("nobility");
   if (!isNobilityEnabled) {
     measureTickStep("core:militaryFallback", () => {
-      if (sim.simMilitaryRecovery) {
+      if (mapSetting("simMilitaryRecovery")) {
         Military.updateDynamic(worldContext, effectiveDeltaYears);
       }
       // Loop-reduction Phase 1b (docs/plan/advance-time-loop-reduction.md): during a multi-day

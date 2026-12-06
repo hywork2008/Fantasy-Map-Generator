@@ -5,8 +5,8 @@
  * records (Characters: `character`).
  */
 
-import { worldContext } from "../../context/worldContext";
-import type { Burg, State } from "../../types/models";
+import { worldContext } from "@/context/worldContext";
+import type { Burg, State } from "@/types/models";
 
 export interface DebugFindRequest {
   kind: string;

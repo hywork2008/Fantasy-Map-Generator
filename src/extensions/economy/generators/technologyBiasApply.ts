@@ -1,19 +1,22 @@
-import { specializationScore } from "../../characters/specializations";
+import { specializationScore } from "@/extensions/characters/specializations";
 /**
  * Rebuilds the non-persistent extraWorkers scratchpad from seats and residues.
  * Not saved (docs/plan/player-character-technology-bias.md §5.4 / K18).
  */
 
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { rn } from "../../hostUtils";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
 import {
   getInstructionResidues,
   getPatronageDeposits,
   getResearchNamedSeats,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { rn } from "@/extensions/hostUtils";
 import { SCHOLARLY_KNOWLEDGE_DOMAINS, type ScholarlyKnowledgeDomain } from "./academyKnowledgeTypes";
 import { ACADEMY_SATURATION_PEOPLE, guildSaturationPoints, peopleToPoints } from "./craftScale";
 import { CRAFT_KNOWLEDGE_DOMAINS, type CraftKnowledgeDomain } from "./guildKnowledgeTypes";

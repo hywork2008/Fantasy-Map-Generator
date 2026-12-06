@@ -1,4 +1,5 @@
-import type { MilitaryRegiment } from "../types/models";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import type { MilitaryRegiment } from "@/types/models";
 
 /**
  * Regiments currently captured by a pending UI-driven attack (regiment-editor.ts's
@@ -11,6 +12,8 @@ import type { MilitaryRegiment } from "../types/models";
  * the lock, so the captured references stay valid for the pending Battle.
  */
 const lockedRegiments = new Set<MilitaryRegiment>();
+// The locked regiments belong to the world being replaced.
+registerWorldTeardown("battleLock", () => lockedRegiments.clear());
 
 export function lockRegimentForBattle(regiment: MilitaryRegiment): void {
   lockedRegiments.add(regiment);

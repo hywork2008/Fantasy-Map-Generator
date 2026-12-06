@@ -27,6 +27,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { type Browser, chromium, type Page } from "playwright";
 import { decodeAndValidateWorldArchive } from "../src/runtime/worldArchive";
+import { GOLDEN_FIXTURE_CULTURES_SET } from "../src/simulation/goldenFixture";
 import { diffWorldHashes, hashWorldDocument, type WorldHashReport } from "../src/simulation/goldenHash";
 import { startDevServer } from "./lib/viteDevServer.mjs";
 
@@ -95,12 +96,18 @@ function parseArgs(argv: string[]) {
 function storageEntries(): Record<string, string> {
   return {
     debug: JSON.stringify({ generationProfile: true }),
-    culturesSet: "european",
-    mapScope: "province",
-    mapScopeCells: "1500",
-    initialSettlementPattern: "standard",
-    // Keep the fixture's saved simulation RNG so every run replays the same timeline.
-    "fmg-ui-preferences": JSON.stringify({ state: { simulationTimelineOnLoad: "continue" }, version: 0 }),
+    // Locks and preferences as the settings storage keeps them (docs/plan/options-three-sections.md K6).
+    "fmg-locks": JSON.stringify({
+      culturesSet: GOLDEN_FIXTURE_CULTURES_SET,
+      mapScope: "province",
+      mapScopeCells: "1500",
+      initialSettlementPattern: "standard"
+    }),
+    "fmg-app": JSON.stringify({
+      preferences: {},
+      // Keep the fixture's saved simulation RNG so every run replays the same timeline.
+      stores: { uiPreferences: { state: { simulationTimelineOnLoad: "continue" }, version: 0 } }
+    }),
     "fmg-extensions": JSON.stringify({
       state: { enabledExtensions: Object.fromEntries(EXTENSIONS.map(id => [id, true])) },
       version: 0

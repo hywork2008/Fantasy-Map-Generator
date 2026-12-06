@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { GuildPresenceStatus } from "../generators/guildChapterTypes";
-import type { CraftKnowledgeDomain } from "../generators/guildKnowledgeTypes";
+import type { GuildPresenceStatus } from "@/extensions/economy/generators/guildChapterTypes";
+import type { CraftKnowledgeDomain } from "@/extensions/economy/generators/guildKnowledgeTypes";
 
 export interface GuildOverviewRow {
   id: string; // `${burgId}:${domain}`

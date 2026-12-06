@@ -4,27 +4,27 @@ vi.mock("./svgPaintRegistry", () => ({
   paintSvgMapLayers: vi.fn()
 }));
 
-vi.mock("../initViewLayers", () => ({
+vi.mock("@/initViewLayers", () => ({
   bindViewLayersFromSvg: vi.fn()
 }));
 
-vi.mock("../renderers/presentationProjection", () => ({
+vi.mock("@/renderers/presentationProjection", () => ({
   projectPresentationToSvg: vi.fn()
 }));
 
-vi.mock("../renderers/webgl/hybridLayerPolicy", () => ({
+vi.mock("@/renderers/webgl/hybridLayerPolicy", () => ({
   applyHybridLayerPolicy: vi.fn()
 }));
 
-vi.mock("../runtime/presentationData", () => ({
+vi.mock("@/runtime/presentationData", () => ({
   presentationData: { styles: {}, activeLayers: {}, layerOrder: [], overlays: {}, labels: {} }
 }));
 
-import { viewContext } from "../context/viewContext";
-import { bindViewLayersFromSvg } from "../initViewLayers";
-import { projectPresentationToSvg } from "../renderers/presentationProjection";
-import { applyHybridLayerPolicy } from "../renderers/webgl/hybridLayerPolicy";
-import { useViewModeState } from "../store/viewModeState";
+import { viewContext } from "@/context/viewContext";
+import { bindViewLayersFromSvg } from "@/initViewLayers";
+import { projectPresentationToSvg } from "@/renderers/presentationProjection";
+import { applyHybridLayerPolicy } from "@/renderers/webgl/hybridLayerPolicy";
+import { useViewModeState } from "@/store/viewModeState";
 import { paintSvgMapLayers } from "./svgPaintRegistry";
 import { withOffscreenSvgExport } from "./svgSnapshot";
 

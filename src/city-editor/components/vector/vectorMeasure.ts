@@ -1,8 +1,8 @@
-import { editorText } from "../../../i18n/editorMessages";
-import { renderMeasureOverlay } from "../../renderers/overlays/editorOverlays";
-import { element } from "../../renderers/svgPrimitives";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { formatDistance } from "../../utils/editorUnits";
+import { renderMeasureOverlay } from "@/city-editor/renderers/overlays/editorOverlays";
+import { element } from "@/city-editor/renderers/svgPrimitives";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 
 type Point = [number, number];
 

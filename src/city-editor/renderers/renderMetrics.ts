@@ -1,6 +1,6 @@
 import type * as THREE from "three";
-import type { Forest3dStats } from "../../city3d/three/forestMeshes";
-import type { RegionalHouseLodStats } from "../../city3d/three/regionalHouseLod";
+import type { Forest3dStats } from "@/city3d/three/forestMeshes";
+import type { RegionalHouseLodStats } from "@/city3d/three/regionalHouseLod";
 import type { ForestAutoQuality } from "./forestAutoQuality";
 
 /** Counts attached SVG complexity, including definitions and hidden layers. */

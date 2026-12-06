@@ -1,15 +1,15 @@
-import { zoomTo } from "../actions";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { MarkersRenderer } from "../renderers";
-import { invertMarkerFlags, patchMarker, removeMarker, removeUnlockedMarkers } from "../runtime/worldRuntime";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { getLatitude, getLongitude } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
-import { layerIsOn } from "../utils/layerUtils";
+import { zoomTo } from "@/actions";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { MarkersRenderer } from "@/renderers";
+import { invertMarkerFlags, patchMarker, removeMarker, removeUnlockedMarkers } from "@/runtime/worldRuntime";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { layerIsOn } from "@/store/layerUtils";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { getLatitude, getLongitude } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
 import { toggleMarkers } from "./layers";
 
 export function overviewMarkers(): void {

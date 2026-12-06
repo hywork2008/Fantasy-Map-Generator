@@ -1,4 +1,4 @@
-import { REGION_SITE_KEY, type RegionSiteDescriptor } from "../core/types";
+import { REGION_SITE_KEY, type RegionSiteDescriptor } from "@/region-editor/core/types";
 
 const DB_NAME = "fmg-region-site";
 const STORE = "site";

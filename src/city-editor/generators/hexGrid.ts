@@ -4,7 +4,7 @@
 // horizontal edges (top and bottom). Cells that straddle the square window
 // are clipped to it, matching how the Voronoi grids fill the frame.
 
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import { clipPolygonToRect, polygonArea, polygonCentroid, polygonTouchesRectEdge, type Rect } from "./geom";
 
 /** Side length (= circumradius) of a regular hexagon, metres. */

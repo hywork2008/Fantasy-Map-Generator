@@ -7,14 +7,14 @@ import {
   getHusbandryWorkers,
   setHusbandryMonthlyWorkDays,
   setHusbandryWorkers
-} from "../extensions/economy/context/agriculture";
-import { getOrCreateFaunaStockTable } from "../extensions/economy/context/cellTables";
-import { getWinterSlaughterState } from "../extensions/economy/context/winterSlaughter";
-import { getGoods, getMarketCellColumn, getMarkets } from "../extensions/economy/economyContext";
-import { withLivestockFeedPeriod } from "../extensions/economy/generators/livestockFeedState";
-import { readAgriculturalClimate } from "../extensions/economy/generators/seasonalCropClimate";
-import { isWinterPreparationSeason } from "../extensions/economy/generators/winterSlaughter";
-import { settleWinterSlaughter } from "../extensions/economy/generators/winterSlaughterSettlement";
+} from "@/extensions/economy/context/agriculture";
+import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
+import { getWinterSlaughterState } from "@/extensions/economy/context/winterSlaughter";
+import { getGoods, getMarketCellColumn, getMarkets } from "@/extensions/economy/economyContext";
+import { withLivestockFeedPeriod } from "@/extensions/economy/generators/livestockFeedState";
+import { readAgriculturalClimate } from "@/extensions/economy/generators/seasonalCropClimate";
+import { isWinterPreparationSeason } from "@/extensions/economy/generators/winterSlaughter";
+import { settleWinterSlaughter } from "@/extensions/economy/generators/winterSlaughterSettlement";
 import { createNodeSimulationHost, loadWorld } from "./adapters/node";
 import { getMarketSettings, setMarketSettings } from "./marketSettings";
 

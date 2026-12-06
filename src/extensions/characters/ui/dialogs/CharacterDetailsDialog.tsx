@@ -1,48 +1,64 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { warDetailsDialogStore } from "../../../../store/warDetailsDialogState";
-import { getRaceById, isFantasyCulturesSet } from "../../../hostRaces";
-import { closeDialog, Dialog, openDialog, useDialogState, useOptionsState } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-import { dnd5ePreset, getDnd5eAbilityModifier } from "../../abilityPresets";
-import { attractiveness, resolveAttractivenessObserver } from "../../appearance";
+import { dnd5ePreset, getDnd5eAbilityModifier } from "@/extensions/characters/abilityPresets";
+import { attractiveness, resolveAttractivenessObserver } from "@/extensions/characters/appearance";
 import {
   ARCANE_CALAMITY_MIN,
   arcaneBand,
   arcaneRangeMeters,
   lifetimeCalamityBudget,
   resolveRaceSupernatural
-} from "../../arcane";
-import { backstoryDetailRows, formatCharacterTaste } from "../../backstoryDetails";
-import { getFavorBand, getSolidarityBand, inferRoleClass } from "../../backstoryProfile";
-import { formatCharacterAge } from "../../characterAge";
-import { getCharacterHealth, HEALTH_FULL } from "../../characterHealth";
+} from "@/extensions/characters/arcane";
+import { backstoryDetailRows, formatCharacterTaste } from "@/extensions/characters/backstoryDetails";
+import { getFavorBand, getSolidarityBand, inferRoleClass } from "@/extensions/characters/backstoryProfile";
+import { formatCharacterAge } from "@/extensions/characters/characterAge";
+import { getCharacterHealth, HEALTH_FULL } from "@/extensions/characters/characterHealth";
 import {
   getApi,
   getCharacters,
   getCurrentYear,
+  getMapCulturesSet,
   getSelectedAbilityPreset,
   getViewApi,
   getWorldContext
-} from "../../charactersContext";
-import type { Character, CharacterRole, EquippedItem, LoadoutSlotId, TitleHolding } from "../../characterTypes";
-import { resolveCharacterRaceName } from "../../controllers/characters-overview";
-import { setPlayerCharacter } from "../../controllers/playerCharacter";
-import { effectiveDemonSecretSkill, effectiveOvertDemonSkill } from "../../demonExperience";
-import { isGoodEligibleForSlot, LOADOUT_SLOT_GOOD_NAMES, LOADOUT_SLOT_IDS } from "../../loadoutEquip";
-import { serviceStartYearForDisplay } from "../../militaryWarRecord";
-import { getAbilityValue } from "../../personFactory";
-import { militaryStanding, officeSphereVisibility, type ReputationLabel, reputationAmong } from "../../prestige";
-import { specializationCsvRows } from "../../specializationExport";
-import { readEconomyPractice } from "../../specializationRuntime";
-import { usePlayerCharacterState } from "../../store/playerCharacterState";
-import { getCharacterEpithetSuffix, getCharacterRoleLabel, getCharacterTitleLabel } from "../../utils/characterLabels";
-import { formatFlavorHook } from "../../utils/flavorHookLabels";
-import { useCharactersUiState } from "../charactersUiState";
-import { RadarChart } from "../components/charts/RadarChart";
-import { PersonalityFlavorTabs } from "../components/PersonalityFlavorTabs";
-import { SpecializationPanel } from "../components/SpecializationPanel";
+} from "@/extensions/characters/charactersContext";
+import type {
+  Character,
+  CharacterRole,
+  EquippedItem,
+  LoadoutSlotId,
+  TitleHolding
+} from "@/extensions/characters/characterTypes";
+import { resolveCharacterRaceName } from "@/extensions/characters/controllers/characters-overview";
+import { setPlayerCharacter } from "@/extensions/characters/controllers/playerCharacter";
+import { effectiveDemonSecretSkill, effectiveOvertDemonSkill } from "@/extensions/characters/demonExperience";
+import { isGoodEligibleForSlot, LOADOUT_SLOT_GOOD_NAMES, LOADOUT_SLOT_IDS } from "@/extensions/characters/loadoutEquip";
+import { serviceStartYearForDisplay } from "@/extensions/characters/militaryWarRecord";
+import { getAbilityValue } from "@/extensions/characters/personFactory";
+import {
+  militaryStanding,
+  officeSphereVisibility,
+  type ReputationLabel,
+  reputationAmong
+} from "@/extensions/characters/prestige";
+import { specializationCsvRows } from "@/extensions/characters/specializationExport";
+import { readEconomyPractice } from "@/extensions/characters/specializationRuntime";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { RadarChart } from "@/extensions/characters/ui/components/charts/RadarChart";
+import { PersonalityFlavorTabs } from "@/extensions/characters/ui/components/PersonalityFlavorTabs";
+import { SpecializationPanel } from "@/extensions/characters/ui/components/SpecializationPanel";
+import {
+  getCharacterEpithetSuffix,
+  getCharacterRoleLabel,
+  getCharacterTitleLabel
+} from "@/extensions/characters/utils/characterLabels";
+import { formatFlavorHook } from "@/extensions/characters/utils/flavorHookLabels";
+import { getRaceById, isFantasyCulturesSet } from "@/extensions/hostRaces";
+import { closeDialog, Dialog, openDialog, useDialogState } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
+import { warDetailsDialogStore } from "@/store/warDetailsDialogState";
 
 function reputationLabelI18nKey(label: ReputationLabel): string {
   switch (label) {
@@ -351,7 +367,7 @@ export const CharacterDetailsDialog: React.FC = () => {
   const consumePendingDetailsTab = useCharactersUiState(state => state.consumePendingDetailsTab);
   useCharactersUiState(state => state.refreshToken);
   const playerCharacterId = usePlayerCharacterState(state => state.playerCharacterId);
-  const culturesSet = useOptionsState(state => state.culturesSet);
+  const culturesSet = getMapCulturesSet();
   const [activeTab, setActiveTab] = useState<CharacterDetailsTab>("skills");
   const [, setInventoryRevision] = useState(0);
   const [, setLoadoutRevision] = useState(0);

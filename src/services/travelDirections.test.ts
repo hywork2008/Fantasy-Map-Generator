@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { computeDirections, pickDefaultMode, resolveBurg, splitTravelDuration } from "./travelDirections";
 
 // Fixture geometry (all distanceScale = 1, so map units == km):
@@ -171,7 +171,7 @@ function makePack(): PackedGraph {
 beforeEach(() => {
   worldContext.pack = makePack();
   worldContext.distanceScale = 1;
-  useOptionsState.setState({ heightExponent: 1.8 });
+  setTestSettings({ heightExponent: 1.8 });
 });
 
 describe("computeDirections", () => {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { residentialStoreys } from "../../../../utils/urbanMorphology";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { cellHouseCount } from "../fabric/pack";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { cellHouseCount } from "@/city-editor/generators/vector/fabric/pack";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

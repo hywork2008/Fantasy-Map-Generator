@@ -1,6 +1,6 @@
 import { Worker } from "node:worker_threads";
-import { installMasterReferenceRunner } from "../masterReference";
-import type { MasterReferenceMessage } from "../masterReferenceProtocol";
+import { installMasterReferenceRunner } from "@/simulation/masterReference";
+import type { MasterReferenceMessage } from "@/simulation/masterReferenceProtocol";
 
 export function installNodeMasterReference(): void {
   installMasterReferenceRunner(

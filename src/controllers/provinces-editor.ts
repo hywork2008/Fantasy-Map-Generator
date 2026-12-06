@@ -1,12 +1,13 @@
 import * as d3 from "d3";
 import { color, interpolate, pointer } from "d3";
-import { getWorldState, zoomTo } from "../actions";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import { getWorldState, zoomTo } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
 import {
   BordersRenderer,
   drawBurgIcon,
@@ -16,20 +17,22 @@ import {
   PopulationRenderer,
   ProvincesRenderer,
   StatesRenderer
-} from "../renderers";
-import type { Emblem as RendererEmblem } from "../renderers/emblem-renderer";
-import { COArenderer } from "../renderers/emblem-renderer";
-import { assignCells, legacyMutation, removeEntity } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, showMainTip, tip } from "../services/tooltipService";
-import { modules } from "../store/editorState";
+} from "@/renderers";
+import type { Emblem as RendererEmblem } from "@/renderers/emblem-renderer";
+import { COArenderer } from "@/renderers/emblem-renderer";
+import { assignCells, legacyMutation, removeEntity } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, showMainTip, tip } from "@/services/tooltipService";
+import { findAll, findCell } from "@/services/worldCellLookup";
+import { modules } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
 import {
   getProvincesEditorState,
   type ProvinceRowData,
   type StateOption,
   setProvincesEditorState
-} from "../store/provincesEditorState";
-import type { Burg, Culture, Province, State } from "../types/models";
+} from "@/store/provincesEditorState";
+import type { Burg, Culture, Province, State } from "@/types/models";
 import {
   closeDialog,
   closeDialogs,
@@ -37,18 +40,17 @@ import {
   openAlert,
   openConfirm,
   openDialog
-} from "../ui/dialogs/dialogService";
-import { findAll, findCell, getRandomColor, isLand, P, parseTransform, rand, rn, unique } from "../utils";
-import { fitContent, getArea, getAreaUnit } from "../utils/domUtils";
-import { EditorBus } from "../utils/editorBus";
-import { confirmationDialog, downloadFile, getFileName } from "../utils/editorHelpers";
-import { getPackPolygon } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
-import { confirmMergeDialog } from "../utils/mergeHelpers";
-import { generateShortCultureName, regenerateFullName } from "../utils/nameEditorHelpers";
-import { generateRandomName } from "../utils/nameGenerator";
-import { getElementsBySelector } from "../utils/nodeUtils";
-import { openPopulationChangeDialog } from "../utils/populationHelpers";
+} from "@/ui/dialogs/dialogService";
+import { fitContent, getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { confirmMergeDialog } from "@/ui/helpers/mergeHelpers";
+import { generateShortCultureName, regenerateFullName } from "@/ui/helpers/nameEditorHelpers";
+import { generateRandomName } from "@/ui/helpers/nameGenerator";
+import { openPopulationChangeDialog } from "@/ui/helpers/populationHelpers";
+import { getRandomColor, isLand, P, parseTransform, rand, rn, unique } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { getPackPolygon } from "@/utils/graphUtils";
+import { getElementsBySelector } from "@/utils/nodeUtils";
 import { overviewBurgs } from "./burgs-overview";
 import { editEmblem } from "./emblems-editor";
 import { interactionManager } from "./interactionManager";
@@ -981,7 +983,7 @@ export const provincesEditorActions = {
   openProvinceMergeDialog,
   recolorProvinces,
 
-  nameEditorUpdate(updates: Partial<import("../store/provincesEditorState").ProvinceNameEditorData>): void {
+  nameEditorUpdate(updates: Partial<import("@/store/provincesEditorState").ProvinceNameEditorData>): void {
     const ne = getProvincesEditorState().nameEditor;
     if (!ne) return;
     setProvincesEditorState({ nameEditor: { ...ne, ...updates } });

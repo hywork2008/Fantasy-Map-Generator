@@ -1,10 +1,10 @@
-import type { WorldContext } from "../context/worldContext";
-import { MIN_NAVIGABLE_FLUX, Rivers } from "../generators/river-generator";
-import { optionsStore } from "../state/optionsStore";
-import type { Route } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
-import { isSeaLane } from "../utils/routeVessel";
+import type { WorldContext } from "@/context/worldContext";
+import { MIN_NAVIGABLE_FLUX, Rivers } from "@/generators/river-generator";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Route } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
+import { isSeaLane } from "@/utils/routeVessel";
 import { crossingVessel } from "./bankRouteGraph";
 import type { PreparedWorldRiverRoads } from "./convergingWorldRiverRoads";
 import { harbourModelEnabled } from "./harbourSiting";
@@ -38,7 +38,7 @@ export function resolveRiverRouteCrossings(
   const landRoutes = (pack.routes ?? []).filter(r => r.group !== "searoutes" && !r.lock);
   resolveRiverCrossingsForRoutes(world, landRoutes);
   if (!landRoutes.length) return;
-  const scale = mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
+  const scale = mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
   for (const facility of converged.facilities) {
     const c = facility.crossing;
     const river = pack.rivers.find(r => r.i === c.riverId)!;
@@ -173,7 +173,7 @@ export function resolveRiverCrossingsForRoutes(world: WorldContext, landRoutes: 
                 : banks.widths[i + 1];
             const offset = (banks.widths[i] + t * (far - banks.widths[i])) / 2;
             const widthMeters =
-              Rivers.getWidth(offset) * mapUnitMeters(world.distanceScale, optionsStore.getState().distanceUnit);
+              Rivers.getWidth(offset) * mapUnitMeters(world.distanceScale, mapSetting("distanceUnit"));
             // A dry source tip (zero physical width) has no water to cross.
             if (!(widthMeters > 0)) continue;
             // Harbour-model maps (H5): sea ships never sail a river, so a sea lane at an estuary

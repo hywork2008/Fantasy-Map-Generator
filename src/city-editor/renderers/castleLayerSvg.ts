@@ -1,4 +1,4 @@
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { renderCastle } from "./castleSvg";
 import { element } from "./svgPrimitives";
 export function renderCastles(document: CityDocument, inspectedId?: string | number | null): SVGGElement {

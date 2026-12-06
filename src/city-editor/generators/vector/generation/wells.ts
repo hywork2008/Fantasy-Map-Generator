@@ -1,17 +1,22 @@
 import RBush from "rbush";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { VectorWaterPoint } from "../../../types/vector/urban";
-import { type DomesticWaterSite, layoutDomesticWater } from "../../domesticWater";
-import { pointInPolygon, polygonCentroid } from "../../geom";
-import { featureReservations } from "../environmentState";
-import { fabricLinesNear } from "../fabric/lines";
-import { cellHouseCount, cellHouseRing, unpackPoints } from "../fabric/pack";
-import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { allVectorWater } from "../geometry/water";
-import { vectorOccupiedSites } from "../occupancy";
+import { type DomesticWaterSite, layoutDomesticWater } from "@/city-editor/generators/domesticWater";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { fabricLinesNear } from "@/city-editor/generators/vector/fabric/lines";
+import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorWaterPoint } from "@/city-editor/types/vector/urban";
 import { CIVIC_PLAZA_ID } from "./market";
 import { streetBlockOf } from "./wards";
 

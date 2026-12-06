@@ -1,22 +1,23 @@
 import { type D3DragEvent, drag, type Selection, select } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getPin } from "../renderers/index";
-import { moveMarker } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { setElSelected } from "../store/editorState";
-import { getMarkersEditorState, setMarkersEditorState } from "../store/markersEditorState";
-import { useMarkersOverviewState } from "../store/markersOverviewState";
-import { useNotesEditorState } from "../store/notesEditorState";
-import type { Marker } from "../types/models";
-import { closeDialog, closeDialogs } from "../ui/dialogs/dialogService";
-import { findCell, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { confirmationDialog } from "../utils/editorHelpers";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getPin } from "@/renderers/index";
+import { moveMarker } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { setElSelected } from "@/store/editorState";
+import { getMarkersEditorState, setMarkersEditorState } from "@/store/markersEditorState";
+import { useMarkersOverviewState } from "@/store/markersOverviewState";
+import { useNotesEditorState } from "@/store/notesEditorState";
+import type { Marker } from "@/types/models";
+import { closeDialog, closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
 import { editNotes } from "./notes-editor";
 
 let worldContext: WorldContext;
@@ -63,6 +64,8 @@ export function editMarker(markerI?: number): void {
     isLocked: !!marker.lock,
     isAdding: false
   });
+  // Registered with the dialog store so closing all dialogs (generation, loading a map) closes this editor too.
+  openDialog("markerEditor", { onClose: closeMarkerEditor });
 }
 
 function getElement(idx: number): SVGElement | null {
@@ -299,6 +302,7 @@ function deleteMarker(): void {
 }
 
 export function closeMarkerEditor(): void {
+  if (!getMarkersEditorState().isOpen) return;
   setMarkersEditorState({ isOpen: false });
   EditorBus.unselect();
   EditorBus.restoreDefaultEvents();

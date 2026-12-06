@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, polygonArea, polygonCentroid } from "./geom";
 import { makeRng } from "./prng";
 import { blockSpan, infillCore, infillOutskirts, outskirtsBlockSpan } from "./streetGrowth";

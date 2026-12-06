@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { type ModelPartRange, modelParts } from "../modelParts";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { models } from "./10-bakeriesModels";
 
 it.each(models)("$id preserves oven access and support groups in all quality and composition choices", definition => {

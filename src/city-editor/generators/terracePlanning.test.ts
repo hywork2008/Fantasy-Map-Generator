@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { stairStructures } from "../renderers/terrainMassing";
-import type { CityDocument } from "../types/document";
+import { stairStructures } from "@/city-editor/renderers/terrainMassing";
+import type { CityDocument } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { createGridDocument } from "./document";
 import { generateCityOnDocument } from "./generation/generateCity";

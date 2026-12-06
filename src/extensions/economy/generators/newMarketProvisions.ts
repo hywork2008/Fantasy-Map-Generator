@@ -5,8 +5,8 @@
  * new market's towns opened on an empty granary and went unfed for their first month.
  */
 
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { emptyFoodLedger } from "./foodProduction";
 import type { FoodLedger, Market } from "./marketTypes";
 import { transferStapleCropShare } from "./stapleCropInventory";

@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { footprintBounds } from "./physicalWaterIndex";
 import { RIVER_GEOMETRY_TOLERANCE, type RiverPoint } from "./riverGeometry";
 import { footprintTouchesWater, validWaterPolygon } from "./riverPhysicalGeometry";

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Character, CharacterPersonality, CharacterSkills } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setIndividualSkills } from "../economyContext";
+import type { Character, CharacterPersonality, CharacterSkills } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext, setIndividualSkills } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { buildCharacterReadiness } from "./characterReadiness";
 
 const BASE_SKILLS: CharacterSkills = {

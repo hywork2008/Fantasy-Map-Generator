@@ -1,6 +1,6 @@
 // Small 2D polygon helpers. No external deps.
 
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 
 export interface Rect {
   minX: number;

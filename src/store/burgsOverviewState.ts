@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { BurgFeature } from "../utils/burgFeatures";
+import type { BurgFeature } from "@/utils/burgFeatures";
 import { dialogStore } from "./dialogState";
 
 export interface BurgsOverviewState {

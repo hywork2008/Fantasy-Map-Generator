@@ -1,19 +1,29 @@
-import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { featureReservations } from "../environmentState";
-import { deriveVectorBlocks, generationFingerprint, reachablePaths } from "../generation/pipeline";
-import { generateVectorUrban, type VectorUrbanRun } from "../generation/urban";
-import { waterDistance } from "../generation/urbanPacking";
-import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
-import { evaluateAnchor } from "../geometry/curves";
-import { bridgeGeometry, dryLandingExtent, gateOpening, junctionSurface, unit } from "../geometry/network";
-import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { sampledClosedRing } from "../geometry/routing";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
-import { vectorTerrain } from "../terrain";
-import { townCircuits } from "../townWalls";
-import { assertVectorDocument } from "../validation/document";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import {
+  deriveVectorBlocks,
+  generationFingerprint,
+  reachablePaths
+} from "@/city-editor/generators/vector/generation/pipeline";
+import { generateVectorUrban, type VectorUrbanRun } from "@/city-editor/generators/vector/generation/urban";
+import { waterDistance } from "@/city-editor/generators/vector/generation/urbanPacking";
+import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  bridgeGeometry,
+  dryLandingExtent,
+  gateOpening,
+  junctionSurface,
+  unit
+} from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { townCircuits } from "@/city-editor/generators/vector/townWalls";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { rebuildRoadGraph } from "./network";
 import { replaceVectorPath } from "./paths";
 

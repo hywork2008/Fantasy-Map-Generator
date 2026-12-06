@@ -1,4 +1,4 @@
-import type { Point } from "../geometry";
+import type { Point } from "@/city-editor/types/geometry";
 
 /**
  * How a street block is cut into plots (docs/plan/ce-burgage-plot-fabric.md §4). `compact` is the existing

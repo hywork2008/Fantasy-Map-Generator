@@ -1,10 +1,10 @@
 import { type ChangeEvent, type FC, useState } from "react";
-import { useBurgEditorState } from "../../../hostUi";
-import { getLodgingStyle, setLodgingStyle } from "../../economyContext";
-import { getInnFacilitiesForBurg, getInnFacilityTotals } from "../../generators/innFacilities";
-import { LODGING_STYLES, type LodgingStyle } from "../../generators/innFacilityTypes";
-import { getInnPresentation, getLodgingStylePresentation } from "../../generators/innPresentation";
-import { getAvailableTemporaryInnBeds, getTemporaryLodgerPeopleByBurg } from "../../generators/innStays";
+import { getLodgingStyle, setLodgingStyle } from "@/extensions/economy/economyContext";
+import { getInnFacilitiesForBurg, getInnFacilityTotals } from "@/extensions/economy/generators/innFacilities";
+import { LODGING_STYLES, type LodgingStyle } from "@/extensions/economy/generators/innFacilityTypes";
+import { getInnPresentation, getLodgingStylePresentation } from "@/extensions/economy/generators/innPresentation";
+import { getAvailableTemporaryInnBeds, getTemporaryLodgerPeopleByBurg } from "@/extensions/economy/generators/innStays";
+import { useBurgEditorState } from "@/extensions/hostUi";
 
 /**
  * Read-only lodging ledger for the burg currently open in Edit Burg.

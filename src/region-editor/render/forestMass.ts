@@ -1,5 +1,5 @@
 import { contours } from "d3";
-import { DEFAULT_FOREST_DENSITY_THRESHOLD, type Point, type RegionBiomeArea } from "../core/types";
+import { DEFAULT_FOREST_DENSITY_THRESHOLD, type Point, type RegionBiomeArea } from "@/region-editor/core/types";
 
 /**
  * 森林塊（フォレストマス）。

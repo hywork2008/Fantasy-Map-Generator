@@ -21,14 +21,14 @@ import {
   biomesSetPaintTarget,
   biomesToggleDisplayMode,
   biomesToggleLegend
-} from "../../controllers/biomes-editor";
-import { COASTAL_HABITAT_DEFINITIONS, NEARSHORE_HABITAT_DEFINITIONS } from "../../data/coastalHabitatCatalog";
-import { useBiomesEditorStore } from "../../store/biomesEditorStore";
-import { rn, si } from "../../utils";
-import { FillBox } from "../components/FillBox";
-import { IconButton } from "../components/IconButton";
-import { SliderInput } from "../components/SliderInput";
-import { SortableHeader } from "../components/tables/SortableHeader";
+} from "@/controllers/biomes-editor";
+import { COASTAL_HABITAT_DEFINITIONS, NEARSHORE_HABITAT_DEFINITIONS } from "@/data/coastalHabitatCatalog";
+import { useBiomesEditorStore } from "@/store/biomesEditorStore";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { rn, si } from "@/utils";
 
 type SortKey = "name" | "habitability" | "cells" | "area" | "population";
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { BurgCivilization } from "../../data/civilizationTraditions";
-import type { UrbanMorphologyProfile } from "../../types/urbanMorphology";
-import type { RoadRibbon } from "../../utils/roadSurface";
-import type { CityDocument, EdgeFeatureGroup, Mesh, Point } from "../types/document";
-import type { GenerationSettings } from "../types/generationSettings";
+import type { CityDocument, EdgeFeatureGroup, Mesh, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generationSettings";
+import type { BurgCivilization } from "@/data/civilizationTraditions";
+import type { UrbanMorphologyProfile } from "@/types/urbanMorphology";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { collectTownRoads, townRoadStamp } from "./townRoads";
 
 function document(partial: Partial<CityDocument> = {}): CityDocument {

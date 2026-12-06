@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Face, Point } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import type { Face, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { buildBlockFabric } from "./blockInfill";
 import { buildCirculadeBlocks, buildCirculadeTownFabric } from "./circuladeFabric";
 import { createGridDocument } from "./document";

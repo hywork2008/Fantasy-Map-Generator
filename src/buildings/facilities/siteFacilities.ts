@@ -1,7 +1,7 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { createEarthenHouse } from "../houses/earthenHouses";
-import type { RegionalHouseQuality } from "../houses/regionalHouses";
-import { ModelKit } from "../medieval/modelKit";
+import { createEarthenHouse } from "@/buildings/houses/earthenHouses";
+import type { RegionalHouseQuality } from "@/buildings/houses/regionalHouses";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export type GarrisonBuildingKind = "barracks" | "command" | "service" | "magazine";
 export interface GarrisonBuildingSpec {

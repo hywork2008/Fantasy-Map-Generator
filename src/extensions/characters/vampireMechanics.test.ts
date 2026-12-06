@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { raceCivicStance } from "../../data/raceCivicStance";
-import { createDefaultRaces, RACE_DEFINITIONS, raceIdByKey } from "../../data/races";
+import { raceCivicStance } from "@/data/raceCivicStance";
+import { createDefaultRaces, RACE_DEFINITIONS, raceIdByKey } from "@/data/races";
 import raceRelations from "./data/raceRelations.generated.json";
 import { resolveChildRaceId, resolveChildRaceKey } from "./hybridChild";
 import {

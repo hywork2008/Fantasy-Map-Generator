@@ -4,15 +4,15 @@
  * neighbour shows the wall it hid. Never saved.
  */
 
-import type { StreetHouseSides } from "../../../buildings/medieval/opusWorkhomeProfiles";
+import type { StreetHouseSides } from "@/buildings/medieval/opusWorkhomeProfiles";
 import {
   type StreetHouseExterior,
   streetHouseEnvelope,
   streetHouseStoreyTops
-} from "../../../buildings/medieval/streetHouses";
-import { pointInPolygon } from "../../generators/geom";
-import type { Point } from "../../types/primitives";
-import type { VectorPlacement } from "../../types/vector/document";
+} from "@/buildings/medieval/streetHouses";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPlacement } from "@/city-editor/types/vector/document";
 import type { VectorRenderSurface } from "./renderData";
 
 /** A building beside a street house: its plan ring and the height of its eaves above the datum. */

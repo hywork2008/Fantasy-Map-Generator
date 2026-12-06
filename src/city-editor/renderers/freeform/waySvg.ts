@@ -1,6 +1,6 @@
-import { offsetStrip, slicePolyline } from "../../generators/freeform/wayGeometry";
-import type { Point } from "../../types/primitives";
-import type { FreeformWay } from "../../types/terrain";
+import { offsetStrip, slicePolyline } from "@/city-editor/generators/freeform/wayGeometry";
+import type { Point } from "@/city-editor/types/primitives";
+import type { FreeformWay } from "@/city-editor/types/terrain";
 
 const NS = "http://www.w3.org/2000/svg";
 

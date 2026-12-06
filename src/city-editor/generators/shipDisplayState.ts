@@ -1,5 +1,5 @@
-import type { CityElement } from "../types/document";
-import type { ShipDisplayState } from "../types/ships";
+import type { CityElement } from "@/city-editor/types/document";
+import type { ShipDisplayState } from "@/city-editor/types/ships";
 
 export const MOORED_SHIP_STATE = { sails: "furled", gunports: "closed" } as const;
 export const BRUSH_SHIP_STATE = { sails: "set", gunports: "closed" } as const;

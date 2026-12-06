@@ -1,14 +1,14 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { burgEditorActions } from "../../controllers/burg-editor";
-import { showElementLockTip } from "../../services/tooltipService";
-import { useBurgEditorState } from "../../store/burgEditorState";
-import { useDialogState } from "../../store/dialogState";
-import { type ExtensionEditorTab, getEnabledEditorTabs, useExtensionState } from "../../store/extensionState";
-import { BurgCityPreview } from "../components/BurgCityPreview";
-import { IconButton } from "../components/IconButton";
-import { PopulationPyramid } from "../components/PopulationPyramid";
+import { burgEditorActions } from "@/controllers/burg-editor";
+import { showElementLockTip } from "@/services/tooltipService";
+import { useBurgEditorState } from "@/store/burgEditorState";
+import { useDialogState } from "@/store/dialogState";
+import { type ExtensionEditorTab, getEnabledEditorTabs, useExtensionState } from "@/store/extensionState";
+import { BurgCityPreview } from "@/ui/components/BurgCityPreview";
+import { IconButton } from "@/ui/components/IconButton";
+import { PopulationPyramid } from "@/ui/components/PopulationPyramid";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

@@ -1,11 +1,11 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type React from "react";
 import { useRef } from "react";
-import { SortableHeader } from "../../../../hostUi";
-import type { AbilityPreset, AbilityStatDef } from "../../../characterTypes";
-import type { CharacterRowData } from "../../../controllers/characters-overview";
-import { getAbilityValue } from "../../../personFactory";
-import { getCharacterRowStyle } from "../../../utils/personalityUtils";
+import type { AbilityPreset, AbilityStatDef } from "@/extensions/characters/characterTypes";
+import type { CharacterRowData } from "@/extensions/characters/controllers/characters-overview";
+import { getAbilityValue } from "@/extensions/characters/personFactory";
+import { getCharacterRowStyle } from "@/extensions/characters/utils/personalityUtils";
+import { SortableHeader } from "@/extensions/hostUi";
 
 function SortHeader({
   field,

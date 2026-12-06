@@ -1,9 +1,9 @@
-import { featureGroupVertices } from "../generators/features";
-import { boundaryEdges, gateTownCircuit } from "../generators/fortifications";
-import { nearestOnPolyline } from "../generators/geom";
-import { facePoints } from "../generators/mesh";
-import { gateCrossingFrame } from "../generators/passages";
-import type { CityDocument, CityGate, EdgeRef, Id, Point } from "../types/document";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { boundaryEdges, gateTownCircuit } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { gateCrossingFrame } from "@/city-editor/generators/passages";
+import type { CityDocument, CityGate, EdgeRef, Id, Point } from "@/city-editor/types/document";
 import { edgeGroupPoints, element, isPoint, line, polygon } from "./svgPrimitives";
 export function gateHasMoat(document: CityDocument, gate: CityGate): boolean {
   return (document.defenseCircuits ?? []).some(

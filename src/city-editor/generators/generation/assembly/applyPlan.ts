@@ -1,11 +1,15 @@
-import type { RoadRoutingTrace } from "../../../types/contracts/generationDiagnostics";
-import type { CityDocument, Id } from "../../../types/document";
-import type { Cell, CityProgram } from "../../../types/geometry";
-import { removeBastionedTown } from "../../bastionedTown/edit";
-import { type GenerationObserver, generationTimer, reportGenerationFailure } from "../../generationDiagnostics";
-import { clone } from "../../mesh";
-import type { Plan } from "../contracts";
-import { applyRoads } from "../routing/assembleRoads";
+import { removeBastionedTown } from "@/city-editor/generators/bastionedTown/edit";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { applyRoads } from "@/city-editor/generators/generation/routing/assembleRoads";
+import {
+  type GenerationObserver,
+  generationTimer,
+  reportGenerationFailure
+} from "@/city-editor/generators/generationDiagnostics";
+import { clone } from "@/city-editor/generators/mesh";
+import type { RoadRoutingTrace } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import type { Cell, CityProgram } from "@/city-editor/types/geometry";
 import { applyCircuits } from "./circuits";
 import type { AssemblyCheckpoint } from "./contracts";
 import { finalizeAssembly } from "./finalize";
@@ -28,7 +32,7 @@ export function applyPlan(
   attempt = 1,
   onRejected?: (
     document: CityDocument,
-    sample: import("../../../types/contracts/generationDiagnostics").GenerationSample
+    sample: import("@/city-editor/types/contracts/generationDiagnostics").GenerationSample
   ) => void,
   wallCheckpoint?: AssemblyCheckpoint
 ): CityDocument | null {

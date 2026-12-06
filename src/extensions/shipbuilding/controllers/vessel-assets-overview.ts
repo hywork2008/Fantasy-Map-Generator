@@ -1,15 +1,15 @@
-import { closeDialog, openDialog } from "../../hostUi";
-import { getShipClass } from "../generators/shipClasses";
-import { getHulls } from "../generators/shipyardQueue";
-import type { ShipHull } from "../generators/shipyardQueueTypes";
-import { getWorldContext } from "../shipbuildingContext";
+import { closeDialog, openDialog } from "@/extensions/hostUi";
+import { getShipClass } from "@/extensions/shipbuilding/generators/shipClasses";
+import { getHulls } from "@/extensions/shipbuilding/generators/shipyardQueue";
+import type { ShipHull } from "@/extensions/shipbuilding/generators/shipyardQueueTypes";
+import { getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
 import {
   emptySummary,
   setVesselAssetsOverviewState,
   useVesselAssetsOverviewState,
   type VesselAssetsOverviewRow,
   type VesselAssetsSummary
-} from "../store/vesselAssetsOverviewState";
+} from "@/extensions/shipbuilding/store/vesselAssetsOverviewState";
 
 interface MerchantOperatorSnapshot {
   ownerLabel: string;

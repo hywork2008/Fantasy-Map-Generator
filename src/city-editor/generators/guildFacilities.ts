@@ -1,6 +1,6 @@
-import { HISTORICAL_PERIODS } from "../../types/historicalPeriod";
-import type { BurgSiteEconomy, GuildDomain, SiteGuild } from "../types/contracts/burgSiteEconomy";
-import type { CityDocument, HistoricalPeriod } from "../types/document";
+import type { BurgSiteEconomy, GuildDomain, SiteGuild } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { CityDocument, HistoricalPeriod } from "@/city-editor/types/document";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 
 /**
  * Guild halls and yards from a BurgSiteEconomy profile.

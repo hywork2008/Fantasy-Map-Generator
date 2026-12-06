@@ -1,8 +1,3 @@
-import { tip } from "../../hostServices";
-import type { Burg } from "../../hostTypes";
-import { downloadFile, getFileName, openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-
 import {
   getAppServices,
   getExportStagingLots,
@@ -12,19 +7,19 @@ import {
   getSaltworks,
   getStateSaltLedgers,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import {
   getBurgMarketLedger,
   getDominantMerchant,
   getMerchantName,
   syncBurgMarketLedgers
-} from "../generators/burgMarketLedgers";
-import { getFoodLedgerSummary } from "../generators/foodLedgerSummary";
-import { Goods } from "../generators/goods-generator";
-import { Markets } from "../generators/markets-generator";
-import type { TransportAssetOrder } from "../generators/marketTypes";
-import { getUncommittedTradeCapital, MerchantTradeCapital } from "../generators/merchantTradeCapital";
-import { MerchantTransportAssets } from "../generators/merchantTransportAssets";
+} from "@/extensions/economy/generators/burgMarketLedgers";
+import { getFoodLedgerSummary } from "@/extensions/economy/generators/foodLedgerSummary";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { Markets } from "@/extensions/economy/generators/markets-generator";
+import type { TransportAssetOrder } from "@/extensions/economy/generators/marketTypes";
+import { getUncommittedTradeCapital, MerchantTradeCapital } from "@/extensions/economy/generators/merchantTradeCapital";
+import { MerchantTransportAssets } from "@/extensions/economy/generators/merchantTransportAssets";
 import {
   getMineOwner,
   getMineOwnerOptions,
@@ -35,26 +30,30 @@ import {
   getTownRightOwner,
   setMineOwner,
   setTownRightOwner
-} from "../generators/rightsOwnership";
-import type { RightOwner } from "../generators/rightsOwnershipTypes";
-import type { SaltworksOwner } from "../generators/saltLogisticsTypes";
+} from "@/extensions/economy/generators/rightsOwnership";
+import type { RightOwner } from "@/extensions/economy/generators/rightsOwnershipTypes";
+import type { SaltworksOwner } from "@/extensions/economy/generators/saltLogisticsTypes";
 import {
   getSaltOwnerAccount,
   getSaltworksOperator,
   getSaltworksOwner,
   getSaltworksOwnerOptions,
   setSaltworksOwner
-} from "../generators/saltOwnership";
-import { configureSaltPolicy, setSaltPolicyAutomatic } from "../generators/saltPolicy";
-import { TradeLogisticsSettings } from "../generators/tradeLogisticsSettings";
-import { TransportAssetOrders } from "../generators/transportAssetOrders";
+} from "@/extensions/economy/generators/saltOwnership";
+import { configureSaltPolicy, setSaltPolicyAutomatic } from "@/extensions/economy/generators/saltPolicy";
+import { TradeLogisticsSettings } from "@/extensions/economy/generators/tradeLogisticsSettings";
+import { TransportAssetOrders } from "@/extensions/economy/generators/transportAssetOrders";
 import {
   type MarketOverviewBurgMerchantRow,
   type MarketOverviewRow,
   type MarketOverviewTransportAssetRow,
   type MarketOverviewTransportOrderRow,
   setMarketOverviewState
-} from "../store/marketOverviewState";
+} from "@/extensions/economy/store/marketOverviewState";
+import { tip } from "@/extensions/hostServices";
+import type { Burg } from "@/extensions/hostTypes";
+import { downloadFile, getFileName, openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 import { open as openMarketDealsOverview } from "./market-deals-overview";
 import { open as openMarketTradeOpportunities } from "./marketTradeOpportunities";
 

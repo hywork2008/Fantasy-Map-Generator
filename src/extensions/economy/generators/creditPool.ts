@@ -1,7 +1,10 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getMarkets, getWorldContext } from "../economyContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postBurgCash, postCharacterCash, postMarketCash, setMarketCash } from "./accounts";
 import type { Market } from "./marketTypes";
 import { nominal } from "./moneyScale";

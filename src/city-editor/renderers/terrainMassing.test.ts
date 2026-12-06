@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { concatPositions, meshIsClosed } from "../../city3d/core/massingGeometry";
-import { structureSurfaces } from "../../city3d/core/structureGeometry";
-import { createStructureMassing } from "../../city3d/three/structureMeshes";
-import type { CityTerrain } from "../generators/terrainElevation";
-import { cityTerrain } from "../generators/terrainElevation";
-import { BRIDGE_WATER_CLEARANCE_METERS } from "../generators/terrainField/constants";
-import { createTerraceRiverStudy } from "../generators/terrainField/study";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { Point } from "../types/document";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { BRIDGE_WATER_CLEARANCE_METERS } from "@/city-editor/generators/terrainField/constants";
+import { createTerraceRiverStudy } from "@/city-editor/generators/terrainField/study";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/document";
+import { concatPositions, meshIsClosed } from "@/city3d/core/massingGeometry";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
+import { createStructureMassing } from "@/city3d/three/structureMeshes";
 import { groundStructures } from "./terrainMassing";
 
 describe("groundStructures walls", () => {

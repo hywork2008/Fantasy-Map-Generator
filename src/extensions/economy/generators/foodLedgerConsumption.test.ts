@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getWorldContext: vi.fn(),
   getMarkets: vi.fn(),
   getMarketCellColumn: vi.fn(),
@@ -32,8 +32,6 @@ vi.mock("./innStays", () => ({
   getTemporaryLodgerPopulationPointsByBurg: vi.fn(() => new Map())
 }));
 
-import { getGrainRation } from "../../../generators/grainRation";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
 import {
   getBurgMarketLedgers,
   getEconomicMonth,
@@ -44,7 +42,9 @@ import {
   getSimulationMonth,
   getWorldContext,
   setBurgMarketLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getGrainRation } from "@/generators/grainRation";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import type { BurgMarketLedger } from "./burgMarketLedgersTypes";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";

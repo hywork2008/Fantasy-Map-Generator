@@ -1,4 +1,4 @@
-import { editorText } from "../../i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
 import type { SceneryStyle } from "./sceneryTexture";
 
 export interface ScenerySettings {

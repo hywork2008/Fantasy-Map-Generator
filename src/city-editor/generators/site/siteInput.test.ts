@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearestOnPolyline, pointInPolygon } from "../geom";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { DEFAULT_SITE_CONFIG } from "./siteConfig";
 import { resolveWallPlan, siteToGeography, siteToProgram } from "./siteInput";
 import { synthSite } from "./synthSite";

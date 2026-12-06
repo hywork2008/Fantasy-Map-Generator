@@ -1,15 +1,15 @@
-import { editorText } from "../../../i18n/editorMessages";
+import { pointToSegmentDistance } from "@/city-editor/controllers/editorGeometry";
 import {
   appendEdge,
   appendRiverVertex,
   createGroup,
   featureGroupVertices,
   groupUsesEdge
-} from "../../generators/features";
-import type { DisplayState, DocumentsState, InteractionState } from "../../state/editorSession";
-import type { CityDocument, FeatureGroup, Id, Point } from "../../types/document";
-import type { RoutePaintKind, RouteStroke } from "../../types/editor";
-import { pointToSegmentDistance } from "../editorGeometry";
+} from "@/city-editor/generators/features";
+import type { DisplayState, DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, FeatureGroup, Id, Point } from "@/city-editor/types/document";
+import type { RoutePaintKind, RouteStroke } from "@/city-editor/types/editor";
+import { editorText } from "@/i18n/editorMessages";
 import { targetId } from "./toolTypes";
 
 export interface RoutesContext {

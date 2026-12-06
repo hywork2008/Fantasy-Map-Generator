@@ -1,5 +1,5 @@
-import type { Point } from "../../types/primitives";
-import type { TerrainGrid } from "../../types/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainGrid } from "@/city-editor/types/terrain";
 import { CHUNK_VERTEX_COUNT, defaultRenderSpacing, type RenderSpacing, ROCK_SLOPE } from "./constants";
 import { fieldGrid, fieldIndex, fieldPoint, sampleGrid } from "./sample";
 

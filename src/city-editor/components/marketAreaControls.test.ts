@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import { createFreeformCity, materializeFreeform } from "../generators/freeform/freeformCity";
+import { createFreeformCity, materializeFreeform } from "@/city-editor/generators/freeform/freeformCity";
+import { editorText } from "@/i18n/editorMessages";
 import { buildMarketAreaControls } from "./marketAreaControls";
 
 it("populates a surveyed area and synchronizes imported or undone markets before an activity change", () => {

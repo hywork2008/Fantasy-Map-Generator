@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
 import {
   clearEconomyContext,
   getCaravans,
@@ -9,7 +7,9 @@ import {
   setBurgMarketLedgers,
   setCaravans,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { Caravans } from "./caravans";
 import type { Caravan } from "./marketTypes";
 import { TradeSecurity } from "./tradeSecurity";

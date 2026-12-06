@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, EdgeFeatureGroup, EdgeRef } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, EdgeRef } from "@/city-editor/types/document";
 import { normalizeGeneratedRoadOwnership } from "./generatedRoadOwnership";
 import { countExternalApproachRoads } from "./generation/routing/roadCounts";
 import { validate } from "./mesh";

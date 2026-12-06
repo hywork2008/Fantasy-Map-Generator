@@ -11,8 +11,8 @@
  * Deliberately kept in the host rather than the Characters extension: Advance Time's dialog is
  * core UI, and this only needs the pack's race table plus a read-only look at the roster.
  */
-import { DEFAULT_RACE_LIFESPAN, getRaceLifespan } from "../../data/races";
-import type { PackedGraph } from "../../types/PackedGraph";
+import { DEFAULT_RACE_LIFESPAN, getRaceLifespan } from "@/data/races";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 /** Fallback when a map has no living landed rulers to measure (a fresh non-CK3 map, say). */
 export const DEFAULT_YEARS_PER_GENERATION = 30;

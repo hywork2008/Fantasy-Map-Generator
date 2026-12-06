@@ -1,15 +1,15 @@
-import { automaticHousingProfile } from "../../buildings/appearance/automaticHousing";
+import { automaticHousingProfile } from "@/buildings/appearance/automaticHousing";
 
 export { automaticHousingProfile };
 
-import type { ModelQuality } from "../../buildings/modelQuality";
-import type { DistrictFabric } from "../generators/blockInfill.types";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
 import {
   assignBuildingAppearances,
   buildingAppearanceKey,
   withBuildingAppearance
-} from "../generators/buildingAppearance";
-import type { CityDocument } from "../types/document";
+} from "@/city-editor/generators/buildingAppearance";
+import type { CityDocument } from "@/city-editor/types/document";
 
 const previews = new WeakMap<CityDocument, { source: DistrictFabric; key: string; result: DistrictFabric }>();
 

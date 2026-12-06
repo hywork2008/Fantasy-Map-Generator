@@ -1,4 +1,4 @@
-import type { Id, Point } from "../document";
+import type { Id, Point } from "@/city-editor/types/document";
 
 /** A watermill on a river bank (P9g-4), as the mesh editor's watermill planner lays it (`buildWatermillPlan`). */
 export interface VectorWatermill {

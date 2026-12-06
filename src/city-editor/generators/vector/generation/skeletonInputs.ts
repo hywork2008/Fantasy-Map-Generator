@@ -1,12 +1,16 @@
-import { resolveBridgeSkewLimit } from "../../../../utils/bridgeSkewPolicy";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { SkeletonInputs, SkeletonRiver, SkeletonRoad } from "../../generation/skeleton/contracts";
-import { dryRuns } from "../../generation/skeleton/inputs";
-import { bastionEra } from "../../generation/skeleton/wallShapes";
-import { minGateSpacingMeters } from "../../passages";
-import { pathIsClosed } from "../geometry/curves";
-import { distance, widthAt } from "../geometry/network";
-import { samplePath } from "../geometry/sampling";
+import type {
+  SkeletonInputs,
+  SkeletonRiver,
+  SkeletonRoad
+} from "@/city-editor/generators/generation/skeleton/contracts";
+import { dryRuns } from "@/city-editor/generators/generation/skeleton/inputs";
+import { bastionEra } from "@/city-editor/generators/generation/skeleton/wallShapes";
+import { minGateSpacingMeters } from "@/city-editor/generators/passages";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { distance, widthAt } from "@/city-editor/generators/vector/geometry/network";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 
 /** The mesh editor's street cell; its cell-free planners size spacing and clearances from it. */
 export const SKELETON_CELL_METERS = 50;

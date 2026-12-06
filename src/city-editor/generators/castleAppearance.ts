@@ -1,5 +1,5 @@
-import type { CastleSettings } from "../types/castle";
-import type { CityDocument } from "../types/document";
+import type { CastleSettings } from "@/city-editor/types/castle";
+import type { CityDocument } from "@/city-editor/types/document";
 
 /** A map-wide appearance change preserves castle sites, geometry and structural locks. */
 export function withCastleStyle(document: CityDocument, style: NonNullable<CastleSettings["style"]>): CityDocument {

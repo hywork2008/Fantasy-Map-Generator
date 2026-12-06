@@ -1,16 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { closeDialog, Dialog, useDialogState, VirtualTableBody } from "../../../hostUi";
 import {
   open as openMetallurgWorkOverview,
   refreshMetallurgWorkOverview
-} from "../../controllers/metallurgWorkOverview";
+} from "@/extensions/economy/controllers/metallurgWorkOverview";
 import {
   type MetallurgMaterialForecastRow,
   type MetallurgWorkOrderRow,
   useMetallurgWorkOverviewState
-} from "../../store/metallurgWorkOverviewState";
+} from "@/extensions/economy/store/metallurgWorkOverviewState";
+import { closeDialog, Dialog, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
 
 const KIND_LABEL_KEY: Record<MetallurgWorkOrderRow["kind"], string> = {
   newBuild: "extensions.metallurgWork.kindNew",

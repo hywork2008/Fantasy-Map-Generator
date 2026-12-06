@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5199, strictPort: true }
 });

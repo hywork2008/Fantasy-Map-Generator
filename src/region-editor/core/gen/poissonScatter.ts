@@ -1,5 +1,5 @@
-import { distance, pointInPolygon } from "../geometry";
-import type { Point } from "../types";
+import { distance, pointInPolygon } from "@/region-editor/core/geometry";
+import type { Point } from "@/region-editor/core/types";
 
 /**
  * 2D Bridson's Poisson Disc Sampling

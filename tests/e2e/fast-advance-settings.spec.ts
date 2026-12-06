@@ -56,7 +56,7 @@ test("Fast-Forward settings dialog: preset radios, custom-only sliders, reset", 
   await popNumber.fill("2.5");
   await popNumber.blur();
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("fmg-fast-advance") ?? "{}")?.state?.customRates?.populationGrowthPctPerYear))
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("fmg-app") ?? "{}")?.stores?.fastAdvance?.state?.customRates?.populationGrowthPctPerYear))
     .toBe(2.5);
 
   // Reset rewinds the custom vector to the steady default (+0.5), leaving preset === custom.
@@ -116,7 +116,7 @@ test("History mode section: profiles, stride, stub funding, switched-off systems
   await expect
     .poll(() =>
       page.evaluate(
-        () => JSON.parse(localStorage.getItem("fmg-fast-advance") ?? "{}")?.state?.customHistoryProfile?.stride
+        () => JSON.parse(localStorage.getItem("fmg-app") ?? "{}")?.stores?.fastAdvance?.state?.customHistoryProfile?.stride
       )
     )
     .toBe("day");

@@ -1,7 +1,7 @@
-import { renderVectorDocument } from "../../../renderers/vector/documentSvg";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorStage } from "../../../types/vector/urban";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorStage } from "@/city-editor/types/vector/urban";
 export function serializeVectorSvg(doc: VectorCityDocument, stage?: VectorStage): string {
   const svg = renderVectorDocument(doc, undefined, undefined, stage);
   svg.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "http://www.w3.org/2000/svg");
@@ -45,7 +45,7 @@ export async function vectorPng(doc: VectorCityDocument, stage?: VectorStage): P
 export async function vectorGlb(doc: VectorCityDocument, stage?: VectorStage): Promise<Blob> {
   const [{ GLTFExporter }, { createVectorScene }] = await Promise.all([
     import("three/examples/jsm/exporters/GLTFExporter.js"),
-    import("../../../renderers/vector/scene3d")
+    import("@/city-editor/renderers/vector/scene3d")
   ]);
   const scene = createVectorScene(vectorRenderData(doc, stage));
   const THREE = await import("three"),

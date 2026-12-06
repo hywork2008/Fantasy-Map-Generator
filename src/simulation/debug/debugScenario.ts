@@ -4,7 +4,7 @@
  * replaced by it. The same runner serves the browser (`window.fmg.debug.run`) and `npm run sim`.
  */
 
-import type { ExtensionCommandRequest, WorldCommit } from "../../runtime/worldRuntime";
+import type { ExtensionCommandRequest, WorldCommit } from "@/runtime/worldRuntime";
 import { debugFind } from "./debugFind";
 import { debugRead } from "./debugRead";
 import { DEBUG_EXTENSION_ID } from "./debugState";

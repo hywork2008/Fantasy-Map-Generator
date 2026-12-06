@@ -1,5 +1,5 @@
-import { pointInPolygon } from "../core/geometry";
-import { DEFAULT_FOREST_DENSITY_THRESHOLD, type Point, type RegionDocument } from "../core/types";
+import { pointInPolygon } from "@/region-editor/core/geometry";
+import { DEFAULT_FOREST_DENSITY_THRESHOLD, type Point, type RegionDocument } from "@/region-editor/core/types";
 import type { ForestMass } from "./forestMass";
 
 export interface CellInfo {

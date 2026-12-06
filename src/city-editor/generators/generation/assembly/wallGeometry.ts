@@ -1,6 +1,6 @@
-import type { EdgeRef, Id, Mesh, Point } from "../../../types/document";
-import type { MeshBorderLoop } from "../../../types/generation";
-import { splitDryWallRuns } from "../../plausibility";
+import { splitDryWallRuns } from "@/city-editor/generators/plausibility";
+import type { EdgeRef, Id, Mesh, Point } from "@/city-editor/types/document";
+import type { MeshBorderLoop } from "@/city-editor/types/generation";
 
 /** A plaza-outline vertex, so gate→plaza streets meet the square instead of cutting through it. */
 

@@ -1,4 +1,4 @@
-import type { RuralFieldSnapshot } from "../types/contracts/ruralFields";
+import type { RuralFieldSnapshot } from "@/city-editor/types/contracts/ruralFields";
 
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);

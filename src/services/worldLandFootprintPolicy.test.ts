@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import type { RiverPoint } from "./riverGeometry";
 import { buildWorldLandFootprintPolicy } from "./worldLandFootprintPolicy";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import { clipPolygonHalfPlane, inwardNormal, simplifyPolyline, splitPolygonHalfPlane } from "./geom";
 
 describe("splitPolygonHalfPlane", () => {

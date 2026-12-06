@@ -1,4 +1,4 @@
-import { useToastStore } from "../../store/toastStore";
+import { useToastStore } from "@/store/toastStore";
 import { IconButton } from "./IconButton";
 
 const tipBackgroundMap: Record<string, string> = {

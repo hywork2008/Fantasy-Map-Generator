@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { CityStructureMeshes } from "../../../city3d/three/structureMeshes";
-import type { Position, Surface } from "../../medieval/modelKit";
-import { ArchitectureKit } from "../architectureKit";
+import { ArchitectureKit } from "@/buildings/landmarks/architectureKit";
+import type { Position, Surface } from "@/buildings/medieval/modelKit";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Local facade coordinates: U is horizontal, V is height, D points outwards. */
 export class NotreDameKit extends ArchitectureKit {

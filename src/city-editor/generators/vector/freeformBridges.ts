@@ -1,4 +1,4 @@
-import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { pathIntersections } from "./geometry/intersections";
 import { bridgeGeometry } from "./geometry/network";
 import { regionsOverlap } from "./geometry/regions";

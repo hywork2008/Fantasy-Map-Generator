@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { sealRecord } from "../../buildings/canonicalJson";
-import { coarseSolids } from "../../buildings/coarseSolids";
-import type { BuildingRecord, Point } from "../../buildings/record";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
+import { sealRecord } from "@/buildings/canonicalJson";
+import { coarseSolids } from "@/buildings/coarseSolids";
+import type { BuildingRecord, Point } from "@/buildings/record";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
 import { concatPositions, meshIsClosed } from "./massingGeometry";
 import { structureSurfaces } from "./structureGeometry";
 

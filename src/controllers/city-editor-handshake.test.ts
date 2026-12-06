@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import descriptor from "../city-editor/data/fixtures/atheiate-20261003.json";
-import { CITY_SITE_KEY, readIncomingCity } from "../city-editor/services/io/incomingCity";
+import descriptor from "@/city-editor/data/fixtures/atheiate-20261003.json";
+import { CITY_SITE_KEY, readIncomingCity } from "@/city-editor/services/io/incomingCity";
 import { openCityEditorForBurg } from "./city-editor-handshake";
 
 const mocks = vi.hoisted(() => ({ descriptor: null as unknown, describe: vi.fn(), open: vi.fn(), tip: vi.fn() }));
-vi.mock("../services/burgSiteDescriptor", () => ({
+vi.mock("@/services/burgSiteDescriptor", () => ({
   getBurgSiteDescriptor: (id: number) => {
     mocks.describe(id);
     return mocks.descriptor;
   }
 }));
-vi.mock("../services/tooltipService", () => ({ tip: mocks.tip }));
-vi.mock("../utils", () => ({ openURL: mocks.open }));
+vi.mock("@/services/tooltipService", () => ({ tip: mocks.tip }));
+vi.mock("@/utils", () => ({ openURL: mocks.open }));
 beforeEach(() => {
   mocks.descriptor = descriptor;
   sessionStorage.clear();

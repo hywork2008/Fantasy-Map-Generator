@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { PackedGraph } from "../types/PackedGraph";
-import { RIVER_CARGO_VESSEL } from "../utils/riverCrossing";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
 import {
   buildRiverNavigationGraph,
   DEFAULT_SHELTERED_WATER_MINIMUM_ENCLOSURE,

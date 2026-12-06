@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { CouncilLogEntry } from "../generators/councilSession";
+import type { CouncilLogEntry } from "@/extensions/economy/generators/councilSession";
 
 export interface CouncilFactionVoteRow {
   faction: string;

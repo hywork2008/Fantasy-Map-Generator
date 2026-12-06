@@ -1,5 +1,5 @@
 import type React from "react";
-import { useDialogState } from "../../store/dialogState";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

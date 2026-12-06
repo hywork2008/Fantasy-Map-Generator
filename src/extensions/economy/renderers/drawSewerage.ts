@@ -1,9 +1,9 @@
-import type { Burg } from "../../hostTypes";
-import { getSewerageLayer, getUrbanWaterSystems, getWorldContext } from "../economyContext";
-import { raceKeyForBurgState } from "../generators/resolveBurgCulture";
-import { buildInheritedSewerRoutes, type InheritedSewerRoute } from "../generators/urbanSewerage";
-import { getSeasonalColdBurgIds } from "../generators/urbanWaterClimate";
-import type { UrbanWaterSystem, WaterSanitationTier } from "../generators/urbanWaterTypes";
+import { getSewerageLayer, getUrbanWaterSystems, getWorldContext } from "@/extensions/economy/economyContext";
+import { raceKeyForBurgState } from "@/extensions/economy/generators/resolveBurgCulture";
+import { buildInheritedSewerRoutes, type InheritedSewerRoute } from "@/extensions/economy/generators/urbanSewerage";
+import { getSeasonalColdBurgIds } from "@/extensions/economy/generators/urbanWaterClimate";
+import type { UrbanWaterSystem, WaterSanitationTier } from "@/extensions/economy/generators/urbanWaterTypes";
+import type { Burg } from "@/extensions/hostTypes";
 
 const OUTER_STROKE = "#d7c8ba";
 const SEWER_STROKE = "#59475f";

@@ -1,8 +1,8 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useColorPickerDialogState } from "../../store/colorPickerDialogState";
-import { useDialogState } from "../../store/dialogState";
+import { useColorPickerDialogState } from "@/store/colorPickerDialogState";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

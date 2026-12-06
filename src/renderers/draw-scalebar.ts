@@ -1,10 +1,10 @@
 import { range } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getEarthDistanceBetweenMapPoints } from "../data/earthConfig";
-import { useOptionsState } from "../store/optionsState";
-import { rn } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getEarthDistanceBetweenMapPoints } from "@/data/earthConfig";
+import { mapSetting } from "@/simulation/mapOptions";
+import { rn } from "@/utils";
 
 type ScaleBarSelection = d3.Selection<SVGGElement, unknown, null, undefined>;
 
@@ -18,7 +18,7 @@ export const drawScaleBar = (
   if (!scaleBar.size() || scaleBar.style("display") === "none") return;
   const distanceScale = getScaleBarDistanceScale(worldContext, scaleBar);
 
-  const unit = useOptionsState.getState().distanceUnit;
+  const unit = mapSetting("distanceUnit");
   const size = +scaleBar.attr("data-bar-size");
 
   const length = getLength(distanceScale, scaleBar, scaleLevel);

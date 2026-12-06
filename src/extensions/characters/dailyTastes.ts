@@ -1,4 +1,4 @@
-import { rand } from "../hostUtils";
+import { rand } from "@/extensions/hostUtils";
 import type { CharacterTaste } from "./characterTypes";
 
 /** Small everyday categories: independent of occupation, skill, gender, and moral character. */

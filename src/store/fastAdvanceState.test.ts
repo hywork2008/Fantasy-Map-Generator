@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAST_ADVANCE_PRESETS } from "../generators/fastAdvance/fastAdvancePresets";
+import { FAST_ADVANCE_PRESETS } from "@/generators/fastAdvance/fastAdvancePresets";
 import {
   beginFastAdvanceRun,
   endFastAdvanceRun,
   resetFastAdvanceRunForTests
-} from "../generators/fastAdvance/fastAdvanceRun";
+} from "@/generators/fastAdvance/fastAdvanceRun";
 import { isFastAdvanceActive, resolveFastAdvanceRates, useFastAdvanceState } from "./fastAdvanceState";
 
 describe("fastAdvanceState", () => {

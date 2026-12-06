@@ -1,9 +1,9 @@
 import type React from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { exportToPngTiles } from "../../io/export";
-import { useDialogState } from "../../store/dialogState";
+import { worldContext } from "@/context/worldContext";
+import { exportToPngTiles } from "@/io/export";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 export const ExportToPngTilesDialog: React.FC = () => {

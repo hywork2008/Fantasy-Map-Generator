@@ -1,5 +1,5 @@
-import type { ProcessingProfiler } from "../../utils/processingProfiler";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { ProcessingProfiler } from "@/utils/processingProfiler";
 import { buildBlockFabric, documentFabricFingerprint } from "./blockInfill";
 import { hasForestState } from "./forestSettings";
 import type { FabricCache } from "./localInfill";

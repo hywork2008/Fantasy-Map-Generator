@@ -1,20 +1,20 @@
 import React, { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   addRegimentOnMap,
   clearAddRegimentClickHandler,
   downloadRegimentsData,
   regimentHighlightOff,
   regimentHighlightOn
-} from "../../controllers/regiments-overview";
-import { useDialogState } from "../../store/dialogState";
-import { useRegimentsOverviewState } from "../../store/regimentsOverviewState";
-import { capitalize, si } from "../../utils";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../../utils/gunpowderEra";
-import { integerizeToTotal } from "../../utils/numberUtils";
-import { FillBox } from "../components/FillBox";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+} from "@/controllers/regiments-overview";
+import { useDialogState } from "@/store/dialogState";
+import { useRegimentsOverviewState } from "@/store/regimentsOverviewState";
+import { FillBox } from "@/ui/components/FillBox";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { capitalize, si } from "@/utils";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
+import { integerizeToTotal } from "@/utils/numberUtils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -274,9 +274,7 @@ export const RegimentsOverviewDialog: React.FC = () => {
                     onMouseEnter={() => regimentHighlightOn(stateId, r.i)}
                     onMouseLeave={() => regimentHighlightOff(stateId, r.i)}
                     onClick={() =>
-                      import("../../controllers/regiment-editor").then(m =>
-                        m.editRegiment(`#regiment${stateId}-${r.i}`)
-                      )
+                      import("@/controllers/regiment-editor").then(m => m.editRegiment(`#regiment${stateId}-${r.i}`))
                     }
                   >
                     <td>

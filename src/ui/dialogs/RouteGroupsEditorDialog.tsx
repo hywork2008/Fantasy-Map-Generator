@@ -1,10 +1,10 @@
 import type React from "react";
 import { useEffect } from "react";
-import { refreshRouteGroups, routeGroupsAddGroup, routeGroupsRemoveGroup } from "../../controllers/route-group-editor";
-import { editStyle } from "../../controllers/style";
-import { useDialogState } from "../../store/dialogState";
-import { useRouteGroupsEditorStore } from "../../store/routeGroupsEditorStore";
-import { IconButton } from "../components/IconButton";
+import { refreshRouteGroups, routeGroupsAddGroup, routeGroupsRemoveGroup } from "@/controllers/route-group-editor";
+import { editStyle } from "@/controllers/style";
+import { useDialogState } from "@/store/dialogState";
+import { useRouteGroupsEditorStore } from "@/store/routeGroupsEditorStore";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

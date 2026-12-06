@@ -1,12 +1,12 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { createRoster } from "../../roster/model";
-import { defaultPresetQuery } from "../../roster/presetTypes";
-import { useCharactersUiState } from "../charactersUiState";
+import { createRoster } from "@/extensions/characters/roster/model";
+import { defaultPresetQuery } from "@/extensions/characters/roster/presetTypes";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import { RosterPresetPanel } from "./RosterPresetPanel";
 
-vi.mock("../../charactersContext", () => ({ getWorldContext: () => ({ pack: {} }) }));
+vi.mock("@/extensions/characters/charactersContext", () => ({ getWorldContext: () => ({ pack: {} }) }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(() => {
   useCharactersUiState.setState({ presetOpen: false, presetQuery: defaultPresetQuery() });

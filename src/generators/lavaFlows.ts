@@ -1,14 +1,14 @@
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { HeightThreshold, VolcanoConstants } from "../data/constants";
-import type { LavaFlow } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { HeightThreshold, VolcanoConstants } from "@/data/constants";
+import type { LavaFlow } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
+import { TIME } from "@/utils/debug";
 import { Rivers } from "./river-generator";
 
 /**

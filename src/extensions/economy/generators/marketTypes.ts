@@ -399,7 +399,7 @@ export type ReturnableContainerLedger = {
 /**
  * A market's claims (docs/plan/economy/advance-time-economy-pipeline.md §4.4), one record per market. A field is
  * absent until the market first holds that claim; `ruralGrain` reads as 0 when absent. Saves from before this record
- * held the same claims as separate MarketTreasury fields (`ruralGrainPayable`, `saltPayables`, …); payables.ts moves
+ * held the same claims as separate MarketTreasury fields (`ruralGrainPayable`, `saltPayables`, …); economy/archiveMigrations.ts moves
  * them in on load.
  */
 export interface MarketClaims {

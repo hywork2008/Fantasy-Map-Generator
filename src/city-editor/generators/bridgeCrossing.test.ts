@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { createGridDocument } from "./document";
 import { featureGroupVertices } from "./features";
 import { generateCityOnDocument } from "./generation/generateCity";

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { medievalDefinition } from "../../city3d/adoption";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import { medievalDefinition } from "@/city3d/adoption";
 import { models as kilns } from "./30-lime-kilnsModels";
 import { models as fields } from "./31-bleaching-fieldsModels";
 import { createBleachingFieldPart } from "./bleachingFieldDetails";

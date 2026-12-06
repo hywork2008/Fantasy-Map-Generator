@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { ModelKit } from "../medieval/modelKit";
-import { meshProjection } from "../meshProjection";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { addSailBundle, type SailingShipState } from "./sailingAssembly";
 
 /** An illustrative small gaff-rigged sloop, not a reconstruction of a named vessel. */

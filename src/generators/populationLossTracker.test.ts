@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { setSimulationTelemetry } from "../services/simulationTelemetry";
+import { simulationContext } from "@/context/simulationContext";
+import { setSimulationTelemetry } from "@/services/simulationTelemetry";
 import {
   advancePopulationLossClock,
   getCombatDeathsAtCell,

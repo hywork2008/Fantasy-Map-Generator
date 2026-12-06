@@ -1,4 +1,4 @@
-import type { CityDocument, EdgeRef, Id, Mesh, Point } from "../types/document";
+import type { CityDocument, EdgeRef, Id, Mesh, Point } from "@/city-editor/types/document";
 import { registerTownCircuit } from "./castles";
 import { boundaryEdges, boundaryRings, outerTownCircuit, reservedCastleFaces, townGates } from "./fortifications";
 import { pointInPolygon, polygonArea, polygonCentroid, segmentSegmentHit } from "./geom";
@@ -45,7 +45,7 @@ export interface InnerWallOptions {
   arteries?: Point[][];
   /** Explicit style when no outer curtain exists yet (inner-first generation). */
   wallStyle?: { widthMeters: number; color: string };
-  wallMaterial?: import("../types/document").WallMaterial;
+  wallMaterial?: import("@/city-editor/types/document").WallMaterial;
   /** Diagnostic override; generated inner curtains require closure by default. */
   requireClosure?: boolean;
   /** Keep the trial curtain continuous so river repair can reroute it instead of inheriting gaps. */

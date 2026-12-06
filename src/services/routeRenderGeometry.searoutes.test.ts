@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { routeRenderPoints } from "./routeRenderGeometry";
 
 it("extends a sea lane from its haven anchor to a waterfront-settled port", () => {

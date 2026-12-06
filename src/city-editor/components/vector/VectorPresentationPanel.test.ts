@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createVectorExample } from "../../generators/vector/document";
-import { syntheticVectorInput } from "../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION } from "../../generators/vector/generation/pipeline";
-import { EditorLifetime } from "../../services/editorLifetime";
+import { createVectorExample } from "@/city-editor/generators/vector/document";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION } from "@/city-editor/generators/vector/generation/pipeline";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { createVectorPresentationPanel } from "./VectorPresentationPanel";
 
 const mounted = vi.hoisted(() => ({
@@ -13,7 +13,7 @@ const mounted = vi.hoisted(() => ({
   view: vi.fn(),
   relight: vi.fn()
 }));
-vi.mock("../../renderers/vector/view3d", () => ({
+vi.mock("@/city-editor/renderers/vector/view3d", () => ({
   mountVector3d: (host: HTMLElement, data: unknown, _select: unknown, quality: unknown, view: unknown) => {
     host.replaceChildren(document.createElement("canvas"));
     mounted.calls(data);

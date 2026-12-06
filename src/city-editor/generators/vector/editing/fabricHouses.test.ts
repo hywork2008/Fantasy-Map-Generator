@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import { fabricHouseInfo } from "../fabric/houses";
-import { syntheticVectorInput } from "../generation/input";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../generation/urban";
-import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
+import { fabricHouseInfo } from "@/city-editor/generators/vector/fabric/houses";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { reconcileVectorEdit } from "./dependencies";
 import { clearFabricHouse, detachFabricHouse } from "./fabricHouses";
 import { setVectorPlacementPolicy, transformVectorPlacement } from "./placements";

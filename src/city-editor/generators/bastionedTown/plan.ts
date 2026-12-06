@@ -1,17 +1,30 @@
 // Plan a bastioned town as a skeleton the existing mesh can cut, without placeRing.
-import type { CityDocument, DefenseRegion, DefenseWorkPlan, Point } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { GEN_PREFIX } from "../generation/constants";
-import type { Plan } from "../generation/contracts";
-import { planSkeletonCore } from "../generation/skeleton/cityCore";
-import type { SkeletonGate, SkeletonInputs, SkeletonRoute } from "../generation/skeleton/contracts";
-import { planSkeletonCity, prepareSkeletonRun } from "../generation/skeleton/toPlan";
-import { add, dist, exitSquare, polylineCrossings, signedArea, sub, unit } from "../generation/skeleton/vector";
-import { unitWallShape } from "../generation/skeleton/wallShapes";
-import type { GenerationObserver } from "../generationDiagnostics";
-import { reportGenerationFailure } from "../generationDiagnostics";
-import { nearestOnPolyline, pointInPolygon } from "../geom";
-import { makeRng } from "../prng";
+
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { planSkeletonCore } from "@/city-editor/generators/generation/skeleton/cityCore";
+import type {
+  SkeletonGate,
+  SkeletonInputs,
+  SkeletonRoute
+} from "@/city-editor/generators/generation/skeleton/contracts";
+import { planSkeletonCity, prepareSkeletonRun } from "@/city-editor/generators/generation/skeleton/toPlan";
+import {
+  add,
+  dist,
+  exitSquare,
+  polylineCrossings,
+  signedArea,
+  sub,
+  unit
+} from "@/city-editor/generators/generation/skeleton/vector";
+import { unitWallShape } from "@/city-editor/generators/generation/skeleton/wallShapes";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import { reportGenerationFailure } from "@/city-editor/generators/generationDiagnostics";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { CityDocument, DefenseRegion, DefenseWorkPlan, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import {
   type ArtilleryDimensions,
   bastionDepth,

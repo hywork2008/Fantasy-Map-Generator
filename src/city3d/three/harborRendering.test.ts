@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { bounds } from "../../city-editor/generators/parcelGeometry";
+import { bounds } from "@/city-editor/generators/parcelGeometry";
 import { createBvPrototypeCache } from "./bvInstances";
 import { createTownCranes, createTownHarborCargo } from "./craneMeshes";
 import { clipWaterChunk } from "./terrainFieldMesh";
@@ -91,7 +91,7 @@ describe("harbor 3D rendering", () => {
 });
 
 it("rebuilds two crane dimensions with exact SVG pulley radii, without cargo props or shared prototypes", async () => {
-  const { renderTownQuays } = await import("../../city-editor/renderers/quaySvg");
+  const { renderTownQuays } = await import("@/city-editor/renderers/quaySvg");
   const cranes = [9, 7].map((reach, i) => ({
     id: `c${i}`,
     kind: "treadwheel" as const,
@@ -128,7 +128,7 @@ it("rebuilds two crane dimensions with exact SVG pulley radii, without cargo pro
 });
 
 it("adopts actual crane High geometry, keeps Low separate, and releases quality-specific prototypes", async () => {
-  const { sceneVariants } = await import("../adoption");
+  const { sceneVariants } = await import("@/city3d/adoption");
   const cranes = (["treadwheel", "derrick"] as const).map((kind, i) => ({
     id: `quality-crane-${i}`,
     kind,

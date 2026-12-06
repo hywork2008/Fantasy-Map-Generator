@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { TECHNOLOGY_DEFINITIONS } from "../../../generators/technologyDefinitions";
-import { TECHNOLOGY_DOMAINS } from "../../../generators/technologyTypes";
+import { TECHNOLOGY_DEFINITIONS } from "@/generators/technologyDefinitions";
+import { TECHNOLOGY_DOMAINS } from "@/generators/technologyTypes";
 import { buildTechnologyGraph } from "./technologyGraph";
 import { buildTechTree3dLayout, createDomainForce } from "./tree3dLayout";
 

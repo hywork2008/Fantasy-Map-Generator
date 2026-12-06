@@ -1,9 +1,9 @@
 import { forceCollide, forceSimulation, timeout } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, RootLayers, SettlementLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { minmax, rn } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, RootLayers, SettlementLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { minmax, rn } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { isCellInScope } from "./core/focusScope";
 
 interface EmblemNode {
@@ -16,7 +16,7 @@ interface EmblemNode {
   group?: string;
 }
 
-import type { Burg, Province, State } from "../types/models";
+import type { Burg, Province, State } from "@/types/models";
 import type { IRenderer } from "./core/IRenderer";
 
 export const EmblemsRenderer = {

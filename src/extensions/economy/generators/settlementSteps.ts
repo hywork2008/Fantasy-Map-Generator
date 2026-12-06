@@ -9,8 +9,9 @@
  * A step's `tick` is its `measureTickStep` label (profiling and the money-flow audits attribute by it); a group's
  * `tick` wraps all its steps, as the nested measureTickStep calls did.
  */
-import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
-import { measureTickStep, measureTickStepAsync } from "../../hostUtils";
+
+import { measureTickStep, measureTickStepAsync } from "@/extensions/hostUtils";
+import { withFrozenClimateInputs } from "@/generators/climateInputScope";
 import type { AccountKind } from "./accounts";
 import type { StockStore } from "./stockMoves";
 

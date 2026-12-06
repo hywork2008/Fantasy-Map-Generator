@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { historicLandmarkPrototypes } from "../../../assets/catalog";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import { restoreVectorFreeform, vectorFromFreeform } from "../../../services/io/vector/freeform";
-import type { FreeformCity } from "../../../types/freeformCity";
-import { vectorTerrain } from "../terrain";
+import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import { restoreVectorFreeform, vectorFromFreeform } from "@/city-editor/services/io/vector/freeform";
+import type { FreeformCity } from "@/city-editor/types/freeformCity";
 import { moveVectorLandmark, placeVectorLandmark, removeVectorLandmark } from "./landmarks";
 import {
   addVectorLedgerRiver,

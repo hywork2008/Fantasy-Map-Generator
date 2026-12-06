@@ -1,10 +1,21 @@
-import type { BurgageCellPlan, BurgagePlot, BurgageProfileId, BurgageSetting } from "../../types/contracts/burgage";
-import type { Point } from "../../types/geometry";
-import { isSimplePolygon, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../geom";
-import { insetConvexKernel } from "../lotGeometry";
-import { makeRng } from "../prng";
-import type { BlockBoundary } from "../streetBlockGeometry";
-import { regionBoolean } from "../vector/geometry/regions";
+import {
+  isSimplePolygon,
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonArea,
+  polygonCentroid
+} from "@/city-editor/generators/geom";
+import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { BlockBoundary } from "@/city-editor/generators/streetBlockGeometry";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import type {
+  BurgageCellPlan,
+  BurgagePlot,
+  BurgageProfileId,
+  BurgageSetting
+} from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/geometry";
 import { planBinaireCell } from "./binaireCell";
 import { clipToBox } from "./frame";
 import { BURGAGE_PROFILES } from "./profiles";

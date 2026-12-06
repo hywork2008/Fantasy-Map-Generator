@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
-import { meshProjection } from "../meshProjection";
-import { modelParts } from "../modelParts";
+import { meshProjection } from "@/buildings/meshProjection";
+import { modelParts } from "@/buildings/modelParts";
+import { adoptedVariant } from "@/city3d/adoption";
 import { createGrokTrebuchet, GROK_TREBUCHET, grokTrebuchetParts } from "./grokTrebuchet";
 import { createTrebuchet } from "./trebuchet";
 

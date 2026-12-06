@@ -1,4 +1,4 @@
-import type { Point } from "../primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import type { RoofMaterial } from "./buildingMassing";
 
 export type StructureKind = "wall" | "tower" | "gate" | "bridge" | "landmark";

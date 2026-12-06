@@ -1,7 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { loadErrorDialogStore, useLoadErrorDialogState } from "../../store/loadErrorDialogState";
-import { VERSION } from "../../versioning";
+import { loadErrorDialogStore, useLoadErrorDialogState } from "@/store/loadErrorDialogState";
+import { VERSION } from "@/versioning";
 import { Dialog } from "./Dialog";
 
 export const LoadErrorDialog: React.FC = () => {

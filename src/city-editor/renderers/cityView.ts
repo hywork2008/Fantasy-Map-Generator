@@ -1,62 +1,66 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { WebGPURenderer } from "three/webgpu";
-import type { ModelQuality } from "../../buildings/modelQuality";
-import { sceneVariants } from "../../city3d/adoption";
-import { buildingSurfaces } from "../../city3d/core/massingGeometry";
-import { structureSurfaces } from "../../city3d/core/structureGeometry";
-import { WATER_Y } from "../../city3d/core/waterGeometry";
-import { createTownBridges, type TownBridges } from "../../city3d/three/bridgeMeshes";
-import { createTownBuildingDetails, type TownBuildingDetails } from "../../city3d/three/buildingDetails";
-import { bvInstanceGeometry, createBvPrototypeCache } from "../../city3d/three/bvInstances";
-import type { CityMassingMeshes } from "../../city3d/three/cityMeshes";
-import { createTownCranes, createTownHarborCargo } from "../../city3d/three/craneMeshes";
-import { createTownFacilities, type TownFacilities } from "../../city3d/three/facilityMeshes";
-import { createTownFarms, type TownFarmMeshes } from "../../city3d/three/farmMeshes";
-import { createTownForest, type TownForest } from "../../city3d/three/forestMeshes";
-import { createTownMonasteries } from "../../city3d/three/friaryMeshes";
-import { createTownObjects } from "../../city3d/three/objectMeshes";
-import { createTownOpenSpaces } from "../../city3d/three/openSpaceMeshes";
-import { createTownPiers } from "../../city3d/three/pierMeshes";
-import { createTownRegionalHouseLod, type TownRegionalHouseLod } from "../../city3d/three/regionalHouseLod";
-import { createTownRoads, roadStampChanged, type TownRoadMeshes } from "../../city3d/three/roadMeshes";
-import { structureSelectionGeometry } from "../../city3d/three/selectionGeometry";
-import { createTownShips } from "../../city3d/three/shipMeshes";
-import { createTownSpecialBuildings, type TownSpecialBuildings } from "../../city3d/three/specialBuildingMeshes";
-import { type CityStructureMeshes, createStructureMassing } from "../../city3d/three/structureMeshes";
-import { createTownWalls, type TownWalls } from "../../city3d/three/townWallMeshes";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import { buildBlockFabric, type DistrictFabric } from "@/city-editor/generators/blockInfill";
+import { riverRibbons } from "@/city-editor/generators/bridgeDeck";
+import { createBuildingFrontageResolver } from "@/city-editor/generators/buildingFrontage";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { cachedForestPlan } from "@/city-editor/generators/forestPlan";
+import { hasForestState } from "@/city-editor/generators/forestSettings";
+import { terrainRayPoint } from "@/city-editor/generators/freeform/groundPick";
+import { bvLandmarkElements } from "@/city-editor/generators/landmarkIntegration";
+import { buildParkLawns } from "@/city-editor/generators/parkFabric";
+import { RIVER_DROP_MIN, riverDropMeters } from "@/city-editor/generators/riverSurface";
+import { type CityTerrain, cityTerrain, cityTerrainStamp } from "@/city-editor/generators/terrainElevation";
+import { collectTownRoads, townRoadStamp } from "@/city-editor/generators/townRoads";
+import { townWaterStamp } from "@/city-editor/generators/townWater";
+import { waterPolygons } from "@/city-editor/generators/waterGeometry";
+import type { FloorUse, RoofForm, RoofMaterial, WallMaterial } from "@/city-editor/types/contracts/buildingMassing";
+import type { ForestPlan, ForestQualityPreference } from "@/city-editor/types/contracts/forest";
+import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
+import type {
+  StructureKind,
+  StructureMassing,
+  StructureMaterial
+} from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import { sceneVariants } from "@/city3d/adoption";
+import { buildingSurfaces } from "@/city3d/core/massingGeometry";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
+import { WATER_Y } from "@/city3d/core/waterGeometry";
+import { createTownBridges, type TownBridges } from "@/city3d/three/bridgeMeshes";
+import { createTownBuildingDetails, type TownBuildingDetails } from "@/city3d/three/buildingDetails";
+import { bvInstanceGeometry, createBvPrototypeCache } from "@/city3d/three/bvInstances";
+import type { CityMassingMeshes } from "@/city3d/three/cityMeshes";
+import { createTownCranes, createTownHarborCargo } from "@/city3d/three/craneMeshes";
+import { createTownFacilities, type TownFacilities } from "@/city3d/three/facilityMeshes";
+import { createTownFarms, type TownFarmMeshes } from "@/city3d/three/farmMeshes";
+import { createTownForest, type TownForest } from "@/city3d/three/forestMeshes";
+import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
+import { createTownObjects } from "@/city3d/three/objectMeshes";
+import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
+import { createTownPiers } from "@/city3d/three/pierMeshes";
+import { createTownRegionalHouseLod, type TownRegionalHouseLod } from "@/city3d/three/regionalHouseLod";
+import { createTownRoads, roadStampChanged, type TownRoadMeshes } from "@/city3d/three/roadMeshes";
+import { structureSelectionGeometry } from "@/city3d/three/selectionGeometry";
+import { createTownShips } from "@/city3d/three/shipMeshes";
+import { createTownSpecialBuildings, type TownSpecialBuildings } from "@/city3d/three/specialBuildingMeshes";
+import { type CityStructureMeshes, createStructureMassing } from "@/city3d/three/structureMeshes";
+import { createTownWalls, type TownWalls } from "@/city3d/three/townWallMeshes";
 import {
   createTownWater,
   planCity3dRefresh,
   type TownWaterMeshes,
   townWaterHeightAt,
   waterStampChanged
-} from "../../city3d/three/waterMeshes";
-import { createTownWells, type TownWells } from "../../city3d/three/wellMeshes";
-import { treeSeason } from "../../city3d/treeSeason";
-import type { EditorMessageKey } from "../../i18n/editorMessages";
-import { editorText } from "../../i18n/editorMessages";
-import type { RoadRibbon } from "../../utils/roadSurface";
-import { buildBlockFabric, type DistrictFabric } from "../generators/blockInfill";
-import { riverRibbons } from "../generators/bridgeDeck";
-import { createBuildingFrontageResolver } from "../generators/buildingFrontage";
-import type { BuildingLot } from "../generators/buildingLots.types";
-import { cachedForestPlan } from "../generators/forestPlan";
-import { hasForestState } from "../generators/forestSettings";
-import { terrainRayPoint } from "../generators/freeform/groundPick";
-import { bvLandmarkElements } from "../generators/landmarkIntegration";
-import { buildParkLawns } from "../generators/parkFabric";
-import { RIVER_DROP_MIN, riverDropMeters } from "../generators/riverSurface";
-import { type CityTerrain, cityTerrain, cityTerrainStamp } from "../generators/terrainElevation";
-import { collectTownRoads, townRoadStamp } from "../generators/townRoads";
-import { townWaterStamp } from "../generators/townWater";
-import { waterPolygons } from "../generators/waterGeometry";
-import type { FloorUse, RoofForm, RoofMaterial, WallMaterial } from "../types/contracts/buildingMassing";
-import type { ForestPlan, ForestQualityPreference } from "../types/contracts/forest";
-import type { SimplificationPreferences } from "../types/contracts/simplification";
-import type { StructureKind, StructureMassing, StructureMaterial } from "../types/contracts/structureMassing";
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+} from "@/city3d/three/waterMeshes";
+import { createTownWells, type TownWells } from "@/city3d/three/wellMeshes";
+import { treeSeason } from "@/city3d/treeSeason";
+import type { EditorMessageKey } from "@/i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { createFogControls, readFogSettings } from "./fogControls";
 import { ForestAutoQuality } from "./forestAutoQuality";
 import { createPlacementGhost, type PlacementGhost } from "./freeform/placementGhost";

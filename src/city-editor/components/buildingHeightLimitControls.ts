@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { BuildingHeightLimit } from "../types/contracts/buildingHeightLimits";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { BuildingHeightLimit } from "@/city-editor/types/contracts/buildingHeightLimits";
+import { editorText } from "@/i18n/editorMessages";
 
 export function buildingHeightLimitControls(
   scope: EditorLifetime,

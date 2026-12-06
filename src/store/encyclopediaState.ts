@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import { DEFAULT_ENCYCLOPEDIA_ENTRY_ID } from "../encyclopedia/registry";
+import { DEFAULT_ENCYCLOPEDIA_ENTRY_ID } from "@/encyclopedia/registry";
 
 type EncyclopediaState = {
   selectedId: string;

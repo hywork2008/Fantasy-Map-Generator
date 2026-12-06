@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { dialogStore, useDialogState } from "../../store/dialogState";
+import { dialogStore, useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 
 export const PromptDialog: React.FC = () => {

@@ -1,6 +1,5 @@
-import { placementCatalog } from "../../../buildings/placementModels";
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { MARKET_HALL_IDS } from "../../generators/designatedMarket";
+import { placementCatalog } from "@/buildings/placementModels";
+import { MARKET_HALL_IDS } from "@/city-editor/generators/designatedMarket";
 import {
   addVectorMarketArea,
   isVectorMarketArea,
@@ -9,9 +8,10 @@ import {
   type VectorMarketAreaDraft,
   vectorHallFrontCenter,
   vectorMarketRectangle
-} from "../../generators/vector/editing/marketAreas";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { VectorCityDocument } from "../../types/vector/document";
+} from "@/city-editor/generators/vector/editing/marketAreas";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.markets.${key}` as EditorMessageKey);
 const meshText = (key: string) => editorText(`cityEditor.messages.${key}` as EditorMessageKey);

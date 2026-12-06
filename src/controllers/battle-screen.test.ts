@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { createDefaultBiomesData } from "../data/biomeCatalog";
-import { Military } from "../generators/military-generator";
-import type { MilitaryRegiment } from "../types/models";
+import { worldContext } from "@/context/worldContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
+import { Military } from "@/generators/military-generator";
+import type { MilitaryRegiment } from "@/types/models";
 import { Battle } from "./battle-screen";
 
 /**

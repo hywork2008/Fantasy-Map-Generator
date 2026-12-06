@@ -1,5 +1,5 @@
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { getMoneyTradeCapacityFactorForMarket } from "./currencySufficiency";
 import type { Market } from "./marketTypes";
 

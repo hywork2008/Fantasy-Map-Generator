@@ -1,15 +1,15 @@
 import * as d3 from "d3";
 import RgbQuant from "rgbquant";
-import { resetZoom } from "../actions";
-import { worldContext } from "../context/worldContext";
-import { getHeightmapEditingHeights, replaceHeightmapEditingHeights } from "../runtime/heightmapEditSession";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { setHeightmapEditorState, useHeightmapEditorState } from "../store/heightmapEditorState";
-import { openPrompt } from "../ui/dialogs/dialogService";
-import { getGridPolygon } from "../utils";
-import { getColorScheme } from "../utils/colorUtils";
-import { getElementById } from "../utils/nodeUtils";
+import { resetZoom } from "@/actions";
+import { worldContext } from "@/context/worldContext";
+import { getHeightmapEditingHeights, replaceHeightmapEditingHeights } from "@/runtime/heightmapEditSession";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { openPrompt } from "@/ui/dialogs/dialogService";
+import { getGridPolygon } from "@/utils";
+import { getColorScheme } from "@/utils/colorUtils";
+import { getElementById } from "@/utils/nodeUtils";
 
 export interface HeightmapImageCallbacks {
   updateHeightmap: () => void;

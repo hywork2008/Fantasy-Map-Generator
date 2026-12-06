@@ -1,5 +1,5 @@
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 
 /**
  * PR-17h (docs/plan/department-budget-spending-effects.md §3.3/non-goals) — Ecclesiastica's

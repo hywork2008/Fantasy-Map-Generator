@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { WorldContext } from "@/context/worldContext";
+import type { Route } from "@/types/models";
 import { readFmgArchive } from "../../scripts/lib/fmgArchiveReader";
-import type { WorldContext } from "../context/worldContext";
-import type { Route } from "../types/models";
 import { routeRenderPoints } from "./routeRenderGeometry";
 
 const road = (points: Route["points"], extra: Partial<Route> = {}) =>

@@ -1,7 +1,7 @@
 import type React from "react";
-import { coastlineEditorActions } from "../../controllers/coastline-editor";
-import { useCoastlineEditorState } from "../../store/coastlineEditorState";
-import { IconButton } from "../components/IconButton";
+import { coastlineEditorActions } from "@/controllers/coastline-editor";
+import { useCoastlineEditorState } from "@/store/coastlineEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 
 export const CoastlineEditorContent: React.FC = () => {
   const { isGroupSectionVisible, isNewGroupInputVisible, group, groupOptions, newGroupName, areaUI } =

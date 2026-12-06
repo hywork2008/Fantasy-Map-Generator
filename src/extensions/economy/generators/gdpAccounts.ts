@@ -1,4 +1,4 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
+import { getMarketSettings } from "@/simulation/marketSettings";
 
 /** One step's money moved into (+) or out of (−) the purses, as the money flow recorder reports it. */
 export interface PurseFlowRow {

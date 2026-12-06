@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { models as carts } from "./09-hand-cartsModels";
 import { assembleCivicHallParts } from "./civicHallParts";
 import { type MedievalModel, ModelKit } from "./modelKit";

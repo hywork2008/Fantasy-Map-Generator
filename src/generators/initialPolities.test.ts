@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SettlementFoundationPlan, SettlementNode } from "../types/settlementFoundation";
+import type { SettlementFoundationPlan, SettlementNode } from "@/types/settlementFoundation";
 import {
   assignInitialPolities,
   ensureMandatoryCapitals,

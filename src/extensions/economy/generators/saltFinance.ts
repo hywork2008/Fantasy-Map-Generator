@@ -1,5 +1,5 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getMarketCellColumn, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, postStateCash, setStateCash } from "./accounts";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";

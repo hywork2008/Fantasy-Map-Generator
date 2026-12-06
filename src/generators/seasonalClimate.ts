@@ -9,10 +9,11 @@
  * calls, not calendar months).
  */
 
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { DataTopic } from "../runtime/worldTopics";
-import { minmax } from "../utils/numberUtils";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import type { DataTopic } from "@/runtime/worldTopics";
+import { minmax } from "@/utils/numberUtils";
 import { ensureCellClimateNormals } from "./cellClimateNormals";
 
 export interface SeasonalClimateInput {
@@ -24,7 +25,11 @@ export interface SeasonalClimateResult {
   readonly topics: readonly DataTopic[];
 }
 
-const displayRevisions = new WeakMap<WorldContext, { bucket: number; revision: number; output: Int8Array }>();
+let displayRevisions = new WeakMap<WorldContext, { bucket: number; revision: number; output: Int8Array }>();
+// Keyed on the world object, which a replace keeps: drop the previous world's climate (world-teardown.md D4).
+registerWorldTeardown("seasonalClimate", () => {
+  displayRevisions = new WeakMap();
+});
 
 const NO_CHANGE: SeasonalClimateResult = { topics: [] };
 

@@ -7,7 +7,7 @@
  * it kept the household indoors in winter, the carting season.
  */
 
-import { getMarketCellColumn, getSimulationYear, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getSimulationYear, getWorldContext } from "@/extensions/economy/economyContext";
 import { isLongDistanceTradeEnabled } from "./merchantTradeCapital";
 import { getCellHarvestWeights } from "./production-utils";
 
@@ -17,6 +17,13 @@ export const HARVEST_HIRE_FACTOR = 0.5;
 let cachedYear: number | null = null;
 let cachedPack: unknown = null;
 let profiles = new Map<number, number[] | null>();
+
+/** Drops the profiles: the cache checks only the year and `pack`, which a world replace keeps. */
+export function clearHarvestCarrierProfiles(): void {
+  cachedYear = null;
+  cachedPack = null;
+  profiles = new Map();
+}
 
 /** Harvest month weights of the market's countryside, weighted by its rural people. */
 function marketHarvest(marketId: number): number[] | null {

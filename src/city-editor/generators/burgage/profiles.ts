@@ -1,5 +1,5 @@
-import type { BuildingAppearanceProfile } from "../../../buildings/appearance/types";
-import type { BurgageProfileId, BurgageSetting, PlotFabric } from "../../types/contracts/burgage";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { BurgageProfileId, BurgageSetting, PlotFabric } from "@/city-editor/types/contracts/burgage";
 
 type Range = readonly [number, number];
 

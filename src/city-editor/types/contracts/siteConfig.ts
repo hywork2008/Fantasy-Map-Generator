@@ -1,4 +1,4 @@
-import type { CityProgram } from "../cityProgram";
+import type { CityProgram } from "@/city-editor/types/cityProgram";
 
 /** Urban morphological layout pattern:
  * - `auto`: resolved from size/seed (tiny maps roll Circulade, Bram or Organic)

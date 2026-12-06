@@ -1,4 +1,4 @@
-import type { Burg, State } from "../../hostTypes";
+import type { Burg, State } from "@/extensions/hostTypes";
 import type { Market } from "./marketTypes";
 
 export type ForeignProcurementMode = "domesticOnly" | "alliesAndNeutral" | "unrestricted";

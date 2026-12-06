@@ -17,7 +17,7 @@
  * (setStockLedger; startStockMoveTotals adds the `measureTickStep` label) and the goods balance interval
  * (addStockLedger), which posts its `accountingGap` from it.
  */
-import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
+import { rn, setTickStepObserver, type TickStepObserver } from "@/extensions/hostUtils";
 
 /** A market's row of one Good (`market.goods[goodId]`), or a row about to be put there. */
 export type StockRow = { stock: number };

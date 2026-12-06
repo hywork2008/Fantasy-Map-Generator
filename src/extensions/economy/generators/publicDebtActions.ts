@@ -1,5 +1,5 @@
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postStateCash, setStateCash } from "./accounts";
 import { isCouncilLineApproved } from "./councilBudget";
 import { getCreditPoolBalance, lendFromCreditPool, payCreditorsWithSyndicate } from "./creditPool";

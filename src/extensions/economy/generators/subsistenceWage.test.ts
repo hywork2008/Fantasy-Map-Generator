@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./foodProduction", () => ({ getStapleFoodGood: () => ({ i: 7, value: 1 }) }));
 
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { getReferenceSubsistenceWage, getSubsistenceWage, WAGE_SUBSISTENCE_MULTIPLE } from "./subsistenceWage";
 
 describe("getSubsistenceWage", () => {

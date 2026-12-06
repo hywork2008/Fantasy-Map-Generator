@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { State } from "../../hostTypes";
+import type { State } from "@/extensions/hostTypes";
 import { canIssueDebtWhileNotInDefault, DEBT_DEFAULT_STREAK_THRESHOLD, updateDebtDefaultStatus } from "./debtDefault";
 
 describe("debtDefault (PR-11)", () => {

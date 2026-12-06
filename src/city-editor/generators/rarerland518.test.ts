@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../data/fixtures/rarerland518-20261004.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { shareFromDescriptor } from "../services/io/incomingCity";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import fixture from "@/city-editor/data/fixtures/rarerland518-20261004.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { externalGateRoads } from "./approachBeyond";
 import { buildBlockFabric } from "./blockInfill";
 import { HOUSING_FIT_TOLERANCE } from "./fitImportedHousing";

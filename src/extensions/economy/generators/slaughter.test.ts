@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getGrainRation } from "../../../generators/grainRation";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { getOrCreateFaunaStockTable, setMarketCellColumn } from "../context/cellTables";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { getOrCreateFaunaStockTable, setMarketCellColumn } from "@/extensions/economy/context/cellTables";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getGrainRation } from "@/generators/grainRation";
 import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getTownNeedLots } from "./foodConstants";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";

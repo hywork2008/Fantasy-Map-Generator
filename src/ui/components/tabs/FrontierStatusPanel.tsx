@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { FRONTIER_STAGE, simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../../context/worldContext";
+import { FRONTIER_STAGE, simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
 import {
   getFrontierCandidateBlockerSummaries,
   getFrontierCandidateSummaries,
   getFrontierProjectSlots
-} from "../../../generators/frontierExpansion";
-import { formatDisaster } from "../../../generators/frontierGovernance";
-import { getThreatCullProjectSummaries } from "../../../generators/wildernessEcology";
-import { isFrontierExpansionPattern } from "../../../utils/initialSettlementPattern";
+} from "@/generators/frontierExpansion";
+import { formatDisaster } from "@/generators/frontierGovernance";
+import { getThreatCullProjectSummaries } from "@/generators/wildernessEcology";
+import { isFrontierExpansionPattern } from "@/utils/initialSettlementPattern";
 
 const STAGE_LABELS: Record<number, string> = {
   [FRONTIER_STAGE.wilderness]: "Wilderness",

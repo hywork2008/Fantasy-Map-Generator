@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { getWorldLandProposalReport, subscribeWorldLandProposalReports } from "../../services/worldLandProposalReport";
+import { worldContext } from "@/context/worldContext";
+import { getWorldLandProposalReport, subscribeWorldLandProposalReports } from "@/services/worldLandProposalReport";
 
 /** Read-only last assessment; road/bridge shapes continue to come exclusively
  * from validated registered sections. No construction button or inferred bridge. */

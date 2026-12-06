@@ -1,19 +1,29 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/document";
-import { nearestOnPolyline, polygonCentroid } from "../../geom";
-import { fabricCellHash } from "../fabric/hash";
-import { FABRIC_ENTRANCE_TOLERANCE_METERS, fabricHouseInfo, parseFabricHouseId } from "../fabric/houses";
-import { fabricLine, fabricLinesNear, nearestFabricLine } from "../fabric/lines";
-import { PERIMETER_HOUSE_MODEL } from "../generation/perimeter";
-import { allocateVectorResidents, vectorPlacementDwellings } from "../generation/urbanCapacity";
-import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../generation/urbanState";
-import { evaluateAnchor } from "../geometry/curves";
-import { nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionsOverlap } from "../geometry/regions";
-import { sampledClosedRing } from "../geometry/routing";
-import { samplePath } from "../geometry/sampling";
-import { townCircuits } from "../townWalls";
-import { assertVectorDocument } from "../validation/document";
+import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
+import { fabricCellHash } from "@/city-editor/generators/vector/fabric/hash";
+import {
+  FABRIC_ENTRANCE_TOLERANCE_METERS,
+  fabricHouseInfo,
+  parseFabricHouseId
+} from "@/city-editor/generators/vector/fabric/houses";
+import { fabricLine, fabricLinesNear, nearestFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { PERIMETER_HOUSE_MODEL } from "@/city-editor/generators/vector/generation/perimeter";
+import {
+  allocateVectorResidents,
+  vectorPlacementDwellings
+} from "@/city-editor/generators/vector/generation/urbanCapacity";
+import {
+  matchesVectorUrbanFingerprint,
+  vectorUrbanFingerprint
+} from "@/city-editor/generators/vector/generation/urbanState";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionArea, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { townCircuits } from "@/city-editor/generators/vector/townWalls";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
 import { fabricLineSurface } from "./fabricLineSurface";
 
 /** Placement id of a house detached from street block `cellId`. */

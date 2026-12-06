@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { modelParts } from "../buildings/modelParts";
+import { modelParts } from "@/buildings/modelParts";
 
 /** Expose construction-time semantic parts without changing the rendered assembly. */
 export function modelPartsPanel(root: THREE.Object3D): HTMLDetailsElement | null {

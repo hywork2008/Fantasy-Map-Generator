@@ -1,18 +1,23 @@
-import { editorText } from "../../i18n/editorMessages";
-import { bastionedEditRejection } from "../generators/bastionedTown/edit";
-import { refreshCastleLayouts } from "../generators/castleLayout";
-import { sizePresetForExtent } from "../generators/document";
-import { validateFortifications } from "../generators/fortifications";
-import { captureFreeform } from "../generators/freeform/freeformCity";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { clone } from "../generators/mesh";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { CityDocument } from "../types/document";
+import { bastionedEditRejection } from "@/city-editor/generators/bastionedTown/edit";
+import { refreshCastleLayouts } from "@/city-editor/generators/castleLayout";
+import { sizePresetForExtent } from "@/city-editor/generators/document";
+import { validateFortifications } from "@/city-editor/generators/fortifications";
+import { captureFreeform } from "@/city-editor/generators/freeform/freeformCity";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { clone } from "@/city-editor/generators/mesh";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { generationStages } from "./generationStages";
 import { emptySelection } from "./tools/toolTypes";
 export interface EditingContext {
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   documents: DocumentsState;
   refresh: () => void;
   generation: GenerationState;

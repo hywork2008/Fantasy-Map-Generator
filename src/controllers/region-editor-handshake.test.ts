@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { generateFromFmgDescriptor } from "../region-editor/core/gen/pipeline";
-import type { Province } from "../types/models";
+import { worldContext } from "@/context/worldContext";
+import { generateFromFmgDescriptor } from "@/region-editor/core/gen/pipeline";
+import type { Province } from "@/types/models";
 import { buildRegionSiteDescriptor } from "./region-editor-handshake";
 
 describe("buildRegionSiteDescriptor", () => {

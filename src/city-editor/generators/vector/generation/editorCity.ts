@@ -1,8 +1,8 @@
-import type { PlotFabric } from "../../../types/contracts/burgage";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorGenerationSettings } from "../../../types/vector/generation";
-import type { TanneryBends, VectorUrbanSettings } from "../../../types/vector/urban";
-import { compactBlockScale, usesCompactBlockScale } from "../../compactBlocks";
+import { compactBlockScale, usesCompactBlockScale } from "@/city-editor/generators/compactBlocks";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { TanneryBends, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { fortHousehold } from "./castleChoice";
 import { type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION } from "./pipeline";

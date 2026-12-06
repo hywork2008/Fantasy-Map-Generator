@@ -1,19 +1,19 @@
 import { createHash } from "node:crypto";
-import { worldContext } from "../../../context/worldContext";
-import { getBurgSiteDescriptor } from "../../../services/burgSiteDescriptor";
-import { ProcessingProfiler } from "../../../utils/processingProfiler";
-import { buildBlockFabric, setFabricBuildRecorder } from "../../generators/blockInfill";
-import { documentBridgeSkewLimit, overSkewedBridgeDecks } from "../../generators/bridgeDeck";
-import { citySpatialMetrics } from "../../generators/citySpatialMetrics";
-import { generateCityOnDocument } from "../../generators/generation/generateCity";
-import { nearestOnPolyline, polygonArea } from "../../generators/geom";
-import { explainGeneratedCrossingFailures } from "../../generators/passages";
-import { measureHousingCapacity } from "../../generators/residentialCapacity";
-import type { HousingFitStats } from "../../types/contracts/fitImportedHousing";
-import type { GenerationSample } from "../../types/contracts/generationDiagnostics";
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { parseIncomingPayload } from "../io/incomingCity";
+import { buildBlockFabric, setFabricBuildRecorder } from "@/city-editor/generators/blockInfill";
+import { documentBridgeSkewLimit, overSkewedBridgeDecks } from "@/city-editor/generators/bridgeDeck";
+import { citySpatialMetrics } from "@/city-editor/generators/citySpatialMetrics";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
+import { explainGeneratedCrossingFailures } from "@/city-editor/generators/passages";
+import { measureHousingCapacity } from "@/city-editor/generators/residentialCapacity";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { HousingFitStats } from "@/city-editor/types/contracts/fitImportedHousing";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { worldContext } from "@/context/worldContext";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { ProcessingProfiler } from "@/utils/processingProfiler";
 import { burgIdsForTokens, cityEditorDocument, cityEditorSettings, loadArchiveWorld } from "./housingReport";
 
 /** Export a reproducible input list and time the FMG side independently of CE. */
@@ -170,7 +170,7 @@ export async function measureCityPerformance(
     if (city && render) {
       // Load the renderer outside the SVG construction timer; module startup is reported separately.
       const importStart = performance.now();
-      const { renderEditorSvg } = await import("../../renderers/editorSvg");
+      const { renderEditorSvg } = await import("@/city-editor/renderers/editorSvg");
       timings.rendererImportMs = performance.now() - importStart;
       const extent = city.frame.extentMeters;
       const svg = measure("svgBuildMs", () =>

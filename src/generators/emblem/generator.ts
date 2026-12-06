@@ -1,7 +1,7 @@
-import { worldContext } from "../../context/worldContext";
-import { optionsStore } from "../../state/optionsStore";
-import { P, rw } from "../../utils";
-import { ERROR } from "../../utils/debug";
+import { worldContext } from "@/context/worldContext";
+import { mapSetting } from "@/simulation/mapOptions";
+import { P, rw } from "@/utils";
+import { ERROR } from "@/utils/debug";
 import { charges } from "./charges";
 import { divisions } from "./divisions";
 import { lineWeights } from "./lineWeights";
@@ -13,9 +13,9 @@ import { typeMapping } from "./typeMapping";
 
 // Emblem types are defined in src/types/emblem.ts to avoid circular dependencies.
 // Re-exported here for backwards-compat with consumers that import from this module.
-export type { Emblem, EmblemCharge, EmblemDivision, EmblemOrdinary } from "../../types/emblem";
+export type { Emblem, EmblemCharge, EmblemDivision, EmblemOrdinary } from "@/types/emblem";
 
-import type { Emblem, EmblemCharge, EmblemOrdinary } from "../../types/emblem";
+import type { Emblem, EmblemCharge, EmblemOrdinary } from "@/types/emblem";
 
 class EmblemGeneratorModule {
   generate(parent: Emblem | null, kinship: number | null, dominion: number | null, type?: string): Emblem {
@@ -394,7 +394,7 @@ class EmblemGeneratorModule {
   }
 
   getShield(culture: number, state?: number): string {
-    const emblemShapeValue = optionsStore.getState().emblemShape;
+    const emblemShapeValue = mapSetting("emblemShape");
     // "Diversiform" optgroup values delegate to context; all other optgroups are fixed shape names
     const DIVERSIFORM_VALUES = ["culture", "random", "state"];
     if (!DIVERSIFORM_VALUES.includes(emblemShapeValue)) return emblemShapeValue;

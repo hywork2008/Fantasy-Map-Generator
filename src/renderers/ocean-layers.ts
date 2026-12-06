@@ -1,16 +1,17 @@
+import Alea from "alea";
 import type { Selection } from "d3";
 import { curveBasisClosed, line } from "d3";
-import { createLayerCanvas } from "../canvas/map-canvas";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import type { Vertices } from "../generators/voronoi";
-import type { GridCells } from "../types/Grid";
-import { clipPoly, P, rn, round } from "../utils";
-import { ERROR, TIME } from "../utils/debug";
+import { createLayerCanvas } from "@/canvas/map-canvas";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import type { Vertices } from "@/generators/voronoi";
+import type { GridCells } from "@/types/Grid";
+import { clipPoly, rn, round } from "@/utils";
+import { ERROR, TIME } from "@/utils/debug";
 
 let cachedOceanPaths: { pathStr: string; opacity: number }[] = [];
 
@@ -36,6 +37,11 @@ export function renderOceanDepthToOffscreenCanvas(graphWidth: number, graphHeigh
   return canvas;
 }
 
+/** Drops the depth paths of a replaced world; the next `OceanLayers()` draws them again. */
+export function clearOceanLayerCache(): void {
+  cachedOceanPaths = [];
+}
+
 /** The number of path entries in the current ocean-layers cache (used as an invalidation token). */
 export function getOceanPathsCacheSize(): number {
   return cachedOceanPaths.length;
@@ -56,11 +62,17 @@ class OceanModule {
     this.oceanLayers = viewContext.oceanLayers;
   }
 
+  /**
+   * The "random" outline style. It draws from its own generator seeded by the map seed, not from
+   * `Math.random`: drawing must not consume the seeded generation sequence, or a stage review
+   * preview (or this layer's place among the generation steps) would change the generated map.
+   */
   randomizeOutline() {
+    const random = Alea(`${this.worldContext.seed}:oceanLayers`);
     const limits = [];
     let odd = 0.2;
     for (let l = -9; l < 0; l++) {
-      if (P(odd)) {
+      if (odd >= 1 || random() < odd) {
         odd = 0.2;
         limits.push(l);
       } else {

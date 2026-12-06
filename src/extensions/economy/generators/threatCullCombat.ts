@@ -1,13 +1,14 @@
-import { specializationScore } from "../../characters/specializations";
+import { specializationScore } from "@/extensions/characters/specializations";
+
 /**
  * Pure combat resolution for threat cull / pest contracts.
  * Spec: docs/plan/player-threat-cull-jobs.md §5; equipment + domain bonuses:
  * docs/plan/character-loadout-and-readiness.md EQ-3.
  */
 
-import type { CullTargetRef } from "../../../generators/threatCullEffects";
-import type { RNGService } from "../../../utils/probabilityUtils";
-import type { Character, CharacterLoadout, EquipmentQuality } from "../../characters/characterTypes";
+import type { Character, CharacterLoadout, EquipmentQuality } from "@/extensions/characters/characterTypes";
+import type { CullTargetRef } from "@/generators/threatCullEffects";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { getIndividualSkill } from "./individualSkillMastery";
 import type { CullEcologyOutcome } from "./threatCullHireTypes";
 

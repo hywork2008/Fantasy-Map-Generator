@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/thin-road-cells-1hw6oxu.json";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
+import input from "@/city-editor/data/fixtures/thin-road-cells-1hw6oxu.json";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { validate } from "./mesh";
 import { roadPathVertices } from "./roadNetwork";

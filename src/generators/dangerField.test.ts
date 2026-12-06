@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultBiomesData } from "../data/biomeCatalog";
-import type { Monster } from "../types/models";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
+import type { Monster } from "@/types/models";
 import { dangerSuitabilityMultiplier } from "./dangerExpandPolicy";
 import {
   biomePredatorScaleForMode,

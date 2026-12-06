@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { model as cologne } from "../cologne";
-import { model as notreDame } from "../notreDame";
+import { model as cologne } from "@/buildings/landmarks/cologne";
+import { model as notreDame } from "@/buildings/landmarks/notreDame";
 import { NotreDameKit } from "./details";
 
 it.each([

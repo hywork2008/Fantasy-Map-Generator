@@ -1,7 +1,7 @@
 /** Point-on-drawn-land test shared by the harbour diagnostics and sea-lane generation (H4). */
 import { quadtree } from "d3";
-import type { WorldContext } from "../context/worldContext";
-import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "../utils/coastlineFractal";
+import type { WorldContext } from "@/context/worldContext";
+import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "@/utils/coastlineFractal";
 
 type Point = [number, number];
 type World = Readonly<WorldContext>;

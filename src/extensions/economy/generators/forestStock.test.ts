@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setCultivatedArea } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setCultivatedArea } from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getForestStockMultiplier, harvestWood, tickForestRegrowth } from "./forestStock";
 
 function installForestCell(stock = 1): void {

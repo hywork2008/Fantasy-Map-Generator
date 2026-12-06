@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Burg, MilitaryRegiment, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg, MilitaryRegiment, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { collectLivingStatsByState } from "./populationOverviewStats";
 
 function makePack(): PackedGraph {

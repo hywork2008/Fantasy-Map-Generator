@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getCoastalHabitatCode } from "../../../data/coastalHabitatCatalog";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearShipbuildingContext, initShipbuildingContext } from "../shipbuildingContext";
+import { getCoastalHabitatCode } from "@/data/coastalHabitatCatalog";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearShipbuildingContext, initShipbuildingContext } from "@/extensions/shipbuilding/shipbuildingContext";
 import { computePortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 

@@ -6,10 +6,8 @@
  * countryside eats its staple (grainDietForms.ts), and the millers they keep, who work off the farm cells' fields
  * (getVillageMillersByCell, §19).
  */
-import { RiverConstants } from "../../../data/constants";
-import { HISTORICAL_RURAL_GRAIN_NEED_KG, HISTORICAL_RURAL_STAPLE_SHARE } from "../../../generators/grainRation";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getEconomySlice, getSimulationYear } from "../context/economyApi";
+import { RiverConstants } from "@/data/constants";
+import { getEconomySlice, getSimulationYear } from "@/extensions/economy/context/economyApi";
 import {
   getGoods,
   getMarketById,
@@ -17,7 +15,9 @@ import {
   getMarkets,
   getRuralFoodCapacity,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { HISTORICAL_RURAL_GRAIN_NEED_KG, HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import type { Good } from "./goods-generator";
 import { breadShareOfCrop, homeQuernShare, lordWouldForbidQuerns } from "./grainDietForms";

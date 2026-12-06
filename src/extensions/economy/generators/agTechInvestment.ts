@@ -1,4 +1,3 @@
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getCultivatedArea,
@@ -16,7 +15,8 @@ import {
   setIrrigationDevelopment,
   setStateAgriculturalProductivity,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash, postStateCash } from "./accounts";
 import {
   AGTECH_ADOPTION_RATE,

@@ -1,26 +1,26 @@
-import { getWorldState } from "../actions";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { Biomes } from "../generators/biomes";
-import { Features } from "../generators/features";
-import { Lakes } from "../generators/lakes";
-import { Rivers } from "../generators/river-generator";
+import { getWorldState } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { Biomes } from "@/generators/biomes";
+import { Features } from "@/generators/features";
+import { Lakes } from "@/generators/lakes";
+import { Rivers } from "@/generators/river-generator";
 import {
   BiomesRenderer,
   CoordinatesRenderer,
   drawTemperature,
   PrecipitationRenderer,
   RiversRenderer
-} from "../renderers";
-import { ThreeDRenderer } from "../renderers/three-d-renderer";
-import { legacyMutation } from "../runtime/worldRuntime";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { openDialog } from "../ui/dialogs/dialogService";
-import { layerIsOn } from "../utils/layerUtils";
+} from "@/renderers";
+import { ThreeDRenderer } from "@/renderers/three-d-renderer";
+import { legacyMutation } from "@/runtime/worldRuntime";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { layerIsOn } from "@/store/layerUtils";
+import { openDialog } from "@/ui/dialogs/dialogService";
 
 export function editWorld(): void {
   if (view.customization) return;

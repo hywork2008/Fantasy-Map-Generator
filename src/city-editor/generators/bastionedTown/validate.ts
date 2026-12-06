@@ -1,8 +1,9 @@
 // Fortress setting checks. Geometry failures are reported by the planner.
-import { editorText } from "../../../i18n/editorMessages";
-import type { CityDocument } from "../../types/document";
-import type { BastionedTownSettings, GenerationSettings } from "../../types/generation";
-import { bastionEra } from "../generation/settings";
+
+import { bastionEra } from "@/city-editor/generators/generation/settings";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { BastionedTownSettings, GenerationSettings } from "@/city-editor/types/generation";
+import { editorText } from "@/i18n/editorMessages";
 import { resolveArtilleryDimensions } from "./dimensions";
 
 export type FortressFailureReason =

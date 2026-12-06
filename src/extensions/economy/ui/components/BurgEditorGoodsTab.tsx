@@ -1,9 +1,9 @@
 import { type FC, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useBurgEditorState } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-import { getBurgMarketSnapshot } from "../../controllers/characterMarket";
-import { formatRetailQuantity } from "../../generators/goodsTradeLots";
+import { getBurgMarketSnapshot } from "@/extensions/economy/controllers/characterMarket";
+import { formatRetailQuantity } from "@/extensions/economy/generators/goodsTradeLots";
+import { useBurgEditorState } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 import { GoodIcon } from "./GoodIcon";
 
 /** Read-only retail stock available in the burg currently open in Edit Burg. */

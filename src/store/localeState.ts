@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import i18n, { changeLanguage, type SupportedLanguage } from "../i18n";
+import i18n, { changeLanguage, type SupportedLanguage } from "@/i18n";
 
 interface LocaleState {
   language: SupportedLanguage;

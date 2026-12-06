@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { meshProjection } from "../meshProjection";
+import type { Author } from "@/buildings/authors";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /**
  * Gerald R. Ford-class nuclear aircraft carrier (lead ship CVN-78), in meters. The waterline is y = 0, the bow

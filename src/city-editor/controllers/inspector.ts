@@ -1,15 +1,14 @@
-import type { KrakPhase } from "../../buildings/fortresses/krak";
-import type { MarketPalette } from "../../buildings/medieval/marketAppearance";
-import { placeableObject } from "../../buildings/placeableObjects";
-import { facingFromRotation, frontAxisOf, type PlacementQuality } from "../../buildings/placementContract";
-import { placementFootprint } from "../../buildings/placementModels";
-import { editorHtml, editorText } from "../../i18n/editorMessages";
-import { buildingHeightLimitControls } from "../components/buildingHeightLimitControls";
-import type { createEditorControls, FloatingWindow } from "../components/editorControls";
-import { div, text } from "../components/editorControls";
-import { populateFortSiteInspector } from "../components/fortSiteInspector";
-import { syncPlacementPaletteControl } from "../components/placementPaletteControl";
-import { syncPlacementQualityControl } from "../components/placementQualityControl";
+import type { KrakPhase } from "@/buildings/fortresses/krak";
+import type { MarketPalette } from "@/buildings/medieval/marketAppearance";
+import { placeableObject } from "@/buildings/placeableObjects";
+import { facingFromRotation, frontAxisOf, type PlacementQuality } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { buildingHeightLimitControls } from "@/city-editor/components/buildingHeightLimitControls";
+import type { createEditorControls, FloatingWindow } from "@/city-editor/components/editorControls";
+import { div, text } from "@/city-editor/components/editorControls";
+import { populateFortSiteInspector } from "@/city-editor/components/fortSiteInspector";
+import { syncPlacementPaletteControl } from "@/city-editor/components/placementPaletteControl";
+import { syncPlacementQualityControl } from "@/city-editor/components/placementQualityControl";
 import {
   evaluateApproachBeyond,
   normalizeApproachBeyond,
@@ -19,16 +18,20 @@ import {
   SETTLEMENT_ROLES,
   SETTLEMENT_SCALE_LABELS,
   SETTLEMENT_SCALES
-} from "../generators/approachBeyond";
+} from "@/city-editor/generators/approachBeyond";
 import {
   createCastleBuildingOnFace,
   deleteCastle,
   regenerateCastleInterior,
   setCastleLocked,
   setCastlePartLocked
-} from "../generators/castles";
-import { syncDocumentCemeteries } from "../generators/cemeteryLayout";
-import { defaultDistrictParameters, resolveDistricts, setDistrictParameters } from "../generators/fabricDistricts";
+} from "@/city-editor/generators/castles";
+import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
+import {
+  defaultDistrictParameters,
+  resolveDistricts,
+  setDistrictParameters
+} from "@/city-editor/generators/fabricDistricts";
 import {
   gateOpeningCandidates,
   placeGateOpening,
@@ -36,12 +39,12 @@ import {
   toggleGate,
   vertexHasWall,
   vertexHasWallPassage
-} from "../generators/features";
-import { reservedCastleFaces } from "../generators/fortifications";
-import { fortressPlacement, setCastleFortress } from "../generators/fortressPlacement";
-import { commitPlacement, isPlotPlacement, removePlacement } from "../generators/freeform/commitPlacement";
-import { connectEntrance } from "../generators/freeform/entrance";
-import { transformPlacedLandmark } from "../generators/landmarks";
+} from "@/city-editor/generators/features";
+import { reservedCastleFaces } from "@/city-editor/generators/fortifications";
+import { fortressPlacement, setCastleFortress } from "@/city-editor/generators/fortressPlacement";
+import { commitPlacement, isPlotPlacement, removePlacement } from "@/city-editor/generators/freeform/commitPlacement";
+import { connectEntrance } from "@/city-editor/generators/freeform/entrance";
+import { transformPlacedLandmark } from "@/city-editor/generators/landmarks";
 import {
   clone,
   faceNeighbors,
@@ -50,17 +53,22 @@ import {
   setFaceDepth,
   setFaceWater,
   splitFace
-} from "../generators/mesh";
-import { canPlaceObject, objectScale } from "../generators/objectPlacement";
-import { openGatePassage } from "../generators/passages";
-import { castlePlatform, castleRamp, castleSiteFaceIds, setCastlePlatform } from "../generators/terrainEditing";
-import { editableFaceElevation, editFaceElevation } from "../generators/terrainField/pads";
-import { withBuildingHeightPolicy } from "../generators/updateBuildingHeights";
-import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "../renderers/castlePatterns";
-import { SHIP_SPECS } from "../renderers/shipSpecifications";
-import type { DocumentsState, InteractionState } from "../state/editorSession";
-import type { CastleStyle } from "../types/contracts/castlePatterns";
-import type { InfillLane } from "../types/contracts/localInfill";
+} from "@/city-editor/generators/mesh";
+import { canPlaceObject, objectScale } from "@/city-editor/generators/objectPlacement";
+import { openGatePassage } from "@/city-editor/generators/passages";
+import {
+  castlePlatform,
+  castleRamp,
+  castleSiteFaceIds,
+  setCastlePlatform
+} from "@/city-editor/generators/terrainEditing";
+import { editableFaceElevation, editFaceElevation } from "@/city-editor/generators/terrainField/pads";
+import { withBuildingHeightPolicy } from "@/city-editor/generators/updateBuildingHeights";
+import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "@/city-editor/renderers/castlePatterns";
+import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
+import type { DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
 import type {
   ApproachBeyond,
   ApproachBeyondData,
@@ -74,15 +82,16 @@ import type {
   SettlementScale,
   WardKind,
   WaterKind
-} from "../types/document";
-import type { ContextMenuAction } from "../types/editor";
-import type { RenderSelection } from "../types/selection";
+} from "@/city-editor/types/document";
+import type { ContextMenuAction } from "@/city-editor/types/editor";
+import type { RenderSelection } from "@/city-editor/types/selection";
+import { editorHtml, editorText } from "@/i18n/editorMessages";
 import { buildingModelName, placementFailureText } from "./tools/buildingTool";
 import { entranceErrorText } from "./tools/wayTool";
 
 export interface InspectorContext {
   controls: ReturnType<typeof createEditorControls>;
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   commit: (next: CityDocument, label?: string) => void;
   runContextAction: (operation: () => CityDocument | null, label?: string) => void;
   showNotice: (value: string, redraw?: boolean) => void;

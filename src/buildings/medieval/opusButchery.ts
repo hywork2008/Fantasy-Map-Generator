@@ -1,4 +1,4 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { TradeKit, type TradeQuality, townHouse } from "./opusTradeKit";
 import { OPUS_BUTCHERY } from "./opusTradeProfiles";
 

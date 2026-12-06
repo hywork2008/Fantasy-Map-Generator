@@ -1,9 +1,9 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorFabricCell, VectorFabricDistrict, VectorFabricLines } from "../../../types/vector/fabric";
-import { isSimplePolygon, nearestOnPolyline, pointInPolygon } from "../../geom";
-import { fabricCellHash, fabricDistrictHash } from "../fabric/hash";
-import { FABRIC_QUANTUM_METERS, unpackLine, unpackPoints } from "../fabric/pack";
+import { isSimplePolygon, nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vector/fabric/hash";
+import { FABRIC_QUANTUM_METERS, unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFabricCell, VectorFabricDistrict, VectorFabricLines } from "@/city-editor/types/vector/fabric";
 
 export const VECTOR_FABRIC_LIMITS = {
   districts: 20000,

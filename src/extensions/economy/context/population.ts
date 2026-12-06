@@ -1,5 +1,9 @@
-import type { BanditCohort, MobileAdultCohort, UrbanLaborIntake } from "../generators/urbanLaborIntakeTypes";
-import type { UrbanPregnancyRecord } from "../generators/urbanPregnancyTypes";
+import type {
+  BanditCohort,
+  MobileAdultCohort,
+  UrbanLaborIntake
+} from "@/extensions/economy/generators/urbanLaborIntakeTypes";
+import type { UrbanPregnancyRecord } from "@/extensions/economy/generators/urbanPregnancyTypes";
 import { getSliceArray, setSliceArray } from "./economyApi";
 
 /** Yearly burg-level intake ledgers; these model only new worker acceptance, not incumbent occupations. */

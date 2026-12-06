@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import { renderLandscapeLayer } from "../renderers/landscape";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { parseDocument } from "../services/io/documentCodec";
-import type { Point } from "../types/document";
-import type { Cell } from "../types/geometry";
-import type { RenderSelection } from "../types/selection";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import { renderLandscapeLayer } from "@/city-editor/renderers/landscape";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { Point } from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
+import type { RenderSelection } from "@/city-editor/types/selection";
 import { createDocument } from "./document";
 import { pointInPolygon, polygonCentroid } from "./geom";
 import { meshFromCells } from "./mesh";

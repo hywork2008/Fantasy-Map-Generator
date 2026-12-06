@@ -1,22 +1,22 @@
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { ThreeDRenderer } from "../renderers/three-d-renderer";
-import { DeckGlRenderer } from "../renderers/webgl/deckRenderer";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { use3DOptionsStore } from "../store/options3dStore";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { ThreeDRenderer } from "@/renderers/three-d-renderer";
+import { DeckGlRenderer } from "@/renderers/webgl/deckRenderer";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { use3DOptionsStore } from "@/store/options3dStore";
 import {
   is3DViewActive,
   lockMapForFullscreen3d,
   unlockMapFromFullscreen3d,
   useViewModeState
-} from "../store/viewModeState";
-import { closeDialog, isDialogOpen, openDialog } from "../ui/dialogs/dialogService";
-import { fitContent } from "../utils/domUtils";
-import { EditorBus } from "../utils/editorBus";
-import { findCell } from "../utils/graphUtils";
-import { getElementById } from "../utils/nodeUtils";
+} from "@/store/viewModeState";
+import { closeDialog, isDialogOpen, openDialog } from "@/ui/dialogs/dialogService";
+import { fitContent } from "@/ui/helpers/domUtils";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById } from "@/utils/nodeUtils";
 import { editBurg } from "./burg-editor";
 
 /** Invalidates in-flight enter3dView work when the user switches modes mid-init. */
@@ -45,6 +45,12 @@ document.addEventListener("fmg:3d-burg-select", event => {
   if (typeof burgId !== "number" || !Number.isInteger(burgId) || burgId <= 0 || canvas?.dataset.type !== "viewMesh")
     return;
   editBurg(burgId);
+});
+
+// A load keeps the 3D view open, as regeneration does. Rebuild it from the loaded world, or the
+// previous world's terrain stays on screen under the new map's texture.
+document.addEventListener("fmg:world-loaded", () => {
+  if (ThreeDRenderer.options.isOn) ThreeDRenderer.redraw();
 });
 
 document.addEventListener("fmg:viewmesh-satellite-terrain-mode-changed", event => {

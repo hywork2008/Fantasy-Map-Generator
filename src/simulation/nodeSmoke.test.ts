@@ -36,7 +36,7 @@ async function runStages(): Promise<{ stage: Stage; error?: string }> {
   }
 
   try {
-    const { decodeAndValidateWorldArchive } = await import("../runtime/worldArchive");
+    const { decodeAndValidateWorldArchive } = await import("@/runtime/worldArchive");
     const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
     const validated = await decodeAndValidateWorldArchive({
       blob: new Blob([bytes]),
@@ -76,8 +76,8 @@ async function runHostStages(): Promise<{ stage: Stage; error?: string }> {
     const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
     await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
     // Shipyards are derived, never saved: a loaded world must rebuild them from its own ports.
-    const { getShipyardCandidates } = await import("../extensions/shipbuilding/simulation");
-    const { computeShipyardCandidates } = await import("../extensions/shipbuilding/generators/shipyardCandidates");
+    const { getShipyardCandidates } = await import("@/extensions/shipbuilding/simulation");
+    const { computeShipyardCandidates } = await import("@/extensions/shipbuilding/generators/shipyardCandidates");
     const expectedYards = computeShipyardCandidates().length;
     if (!expectedYards) throw new Error("the fixture has no shipyard ports");
     if (getShipyardCandidates().length !== expectedYards) {

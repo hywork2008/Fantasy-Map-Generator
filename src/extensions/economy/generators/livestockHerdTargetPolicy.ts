@@ -9,8 +9,8 @@
  * 1300-1850", Tables 2-3; Broadberry et al. (2010), Warwick WP 35.2010, Tables 1 and 4. They describe
  * one wool-exporting kingdom and are applied as model policy elsewhere.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { HISTORICAL_PERIODS, type HistoricalPeriod, historicalPeriodIndex } from "../../../types/historicalPeriod";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { HISTORICAL_PERIODS, type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 
 /**
  * Working beasts per hectare of maintained cropland, fallow included: England 1300 had 1.36 million

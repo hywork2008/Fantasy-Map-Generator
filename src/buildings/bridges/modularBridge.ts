@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { BridgeStructure } from "../../utils/bridgeSkewPolicy";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
+import type { BridgeStructure } from "@/utils/bridgeSkewPolicy";
 
 export interface ModularBridgeSpec {
   material: BridgeStructure;

@@ -1,8 +1,8 @@
-import { getGuildChapters, getGuildKnowledgeStocks, getWorldContext } from "../economyContext";
-import type { BurgGuildListRow } from "../generators/guildChapterTypes";
-import { collectGuildPractitioners, getGuildBonus } from "../generators/guildKnowledge";
-import { findMaster } from "../generators/guildSuccession";
-import { getIndividualSkill } from "../generators/individualSkillMastery";
+import { getGuildChapters, getGuildKnowledgeStocks, getWorldContext } from "@/extensions/economy/economyContext";
+import type { BurgGuildListRow } from "@/extensions/economy/generators/guildChapterTypes";
+import { collectGuildPractitioners, getGuildBonus } from "@/extensions/economy/generators/guildKnowledge";
+import { findMaster } from "@/extensions/economy/generators/guildSuccession";
+import { getIndividualSkill } from "@/extensions/economy/generators/individualSkillMastery";
 
 /** Returns formal halls and informal practitioner stocks for one Burg's editor tab. */
 export function listGuildsForBurg(burgId: number): BurgGuildListRow[] {

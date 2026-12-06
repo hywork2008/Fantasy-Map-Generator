@@ -5,10 +5,10 @@
  * prerequisites up to `adopted`, lowering below `adopted` locks every node built on it.
  */
 
-import { simulationContext } from "../../context/simulationContext";
-import { worldContext } from "../../context/worldContext";
-import { getActiveTechnologyDefinitions } from "../../generators/technologyDefinitions";
-import { currentTechnologyWorldGates, getTechnologyState } from "../../generators/technologyProgress";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { getActiveTechnologyDefinitions } from "@/generators/technologyDefinitions";
+import { currentTechnologyWorldGates, getTechnologyState } from "@/generators/technologyProgress";
 import {
   isTechnologyStageAtLeast,
   progressKey,
@@ -17,7 +17,7 @@ import {
   type TechnologyProgress,
   type TechnologyStage,
   technologyStageRank
-} from "../../generators/technologyTypes";
+} from "@/generators/technologyTypes";
 
 export interface TechnologyStageChange {
   stateId: number;

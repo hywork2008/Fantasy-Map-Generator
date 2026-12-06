@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { generationStages } from "../controllers/generationStages";
-import { parseDocument } from "../services/io/documentCodec";
+import { generationStages } from "@/city-editor/controllers/generationStages";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
 import { createGridDocument } from "./document";
 import { townCircuits, townGates } from "./fortifications";
 import { generateCityOnDocument } from "./generation/generateCity";

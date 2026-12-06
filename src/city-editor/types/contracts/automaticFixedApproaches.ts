@@ -1,4 +1,4 @@
-import type { CityDocument } from "../document";
+import type { CityDocument } from "@/city-editor/types/document";
 
 export interface AutomaticFixedApproachResult {
   document: CityDocument;

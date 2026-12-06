@@ -1,8 +1,8 @@
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, PoliticalLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import type { Zone } from "../types/models";
-import { getVertexPath } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, PoliticalLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { Zone } from "@/types/models";
+import { getVertexPath } from "@/utils";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

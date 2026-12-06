@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getCharacters, getWorldContext } from "../../charactersContext";
-import type { Character } from "../../characterTypes";
-import { SPECIALIZATIONS } from "../../specializationCatalog";
-import { learningAvailable } from "../../specializationLearning";
-import type { SpecializationLearningPlan } from "../../specializationTypes";
+import { getCharacters, getWorldContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { SPECIALIZATIONS } from "@/extensions/characters/specializationCatalog";
+import { learningAvailable } from "@/extensions/characters/specializationLearning";
+import type { SpecializationLearningPlan } from "@/extensions/characters/specializationTypes";
 
 export function SpecializationLearningPanel({
   character,

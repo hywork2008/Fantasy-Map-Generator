@@ -1,5 +1,5 @@
-import type { DocumentHistoryState, HistoryEntry } from "../../types/history";
-import type { VectorCityDocument } from "../../types/vector/document";
+import type { DocumentHistoryState, HistoryEntry } from "@/city-editor/types/history";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { assertVectorDocument } from "./validation/document";
 
 interface Snapshot {

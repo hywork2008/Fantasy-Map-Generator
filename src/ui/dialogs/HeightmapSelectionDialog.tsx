@@ -1,23 +1,23 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { worldContext } from "../../context/worldContext";
-import { confirmationDialog } from "../../controllers/editors";
+import { worldContext } from "@/context/worldContext";
+import { confirmationDialog } from "@/controllers/editors";
 import {
   buildPrecreatedPreview,
   buildTemplatePreview,
   computeGraph,
   getOrComputeGraph,
   INITIAL_COLOR_SCHEME
-} from "../../controllers/heightmap-selection";
-import { editHeightmap } from "../../controllers/heightmapEditor";
-import { regeneratePrompt } from "../../controllers/options";
-import { heightmapTemplates, precreatedHeightmaps } from "../../data";
-import { generationProgressStore, useGenerationProgressState } from "../../store/generationProgressState";
-import { useOptionsState } from "../../store/optionsState";
-import { generateSeed } from "../../utils";
-import { heightmapColorSchemes } from "../../utils/colorUtils";
-import { lock } from "../../utils/domUtils";
-import { IconButton } from "../components/IconButton";
+} from "@/controllers/heightmap-selection";
+import { editHeightmap } from "@/controllers/heightmapEditor";
+import { regeneratePrompt } from "@/controllers/options";
+import { heightmapTemplates, precreatedHeightmaps } from "@/data";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { generationProgressStore, useGenerationProgressState } from "@/store/generationProgressState";
+import { IconButton } from "@/ui/components/IconButton";
+import { lock } from "@/ui/helpers/domUtils";
+import { generateSeed } from "@/utils";
+import { heightmapColorSchemes } from "@/utils/colorUtils";
 import { closeDialog } from "./dialogService";
 
 interface HeightmapItem {
@@ -157,10 +157,9 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
   // excluded: initial render uses their values at open time; subsequent changes go
   // through handleRedrawAll which has direct access to the latest values.
   useEffect(() => {
-    const initialTemplate =
-      (useOptionsState.getState() as { options?: { template?: string } }).options?.template ??
-      Object.keys(heightmapTemplates)[0] ??
-      "";
+    // The old read of the Options store here never found a value (it looked for `options.template`),
+    // so the first template has always been the initial choice; that is kept.
+    const initialTemplate = Object.keys(heightmapTemplates)[0] ?? "";
 
     setSelectedId(initialTemplate);
 
@@ -223,7 +222,7 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
   }
 
   function handleSelect(): void {
-    useOptionsState.getState().setOption("template", selectedId);
+    generationRequestStore.getState().setRequest("template", selectedId);
     // Selecting a template explicitly is an intentional pin — lock it so the
     // "Heightmap" row keeps this choice on subsequent randomized regenerations.
     lock("template");
@@ -240,7 +239,7 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
 
   function handleNewMap(): void {
     const item = items.find(i => i.id === selectedId);
-    useOptionsState.getState().setOption("template", selectedId);
+    generationRequestStore.getState().setRequest("template", selectedId);
     closeDialog("heightmapSelection");
     regeneratePrompt({ seed: item?.seed });
   }

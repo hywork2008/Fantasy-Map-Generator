@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { BELLOWS_LEATHER_WEIGHTS, FULLING_WOOL_GOODS, getByproductAuxNeeds } from "./byproductAuxUses";
 import { GOODS_DATA } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 
 let mockGoods: Good[] = [];
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getGoods: () => mockGoods
 }));
 

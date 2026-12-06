@@ -1,10 +1,10 @@
 import { quadtree } from "d3";
-import type { WorldContext } from "../context/worldContext";
-import { bridgePassageFootprint } from "../services/bridgePassageGeometry";
-import type { RiverPoint } from "../services/riverGeometry";
-import { publishWorldLandProposalReport, recordWorldLandProposalAdoption } from "../services/worldLandProposalReport";
-import type { WorldRiverGeometryRegistry } from "../services/worldRiverGeometry";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { bridgePassageFootprint } from "@/services/bridgePassageGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { publishWorldLandProposalReport, recordWorldLandProposalAdoption } from "@/services/worldLandProposalReport";
+import type { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import {
   buildConstrainedLandNetwork,
   findConstrainedLandRoute,

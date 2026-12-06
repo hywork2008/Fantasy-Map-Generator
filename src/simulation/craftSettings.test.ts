@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
+import { simulationContext } from "@/context/simulationContext";
 import {
   CRAFT_EMPLOYMENT_SHARE_KEY,
   getCraftEmploymentScale,

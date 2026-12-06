@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { getSolidarity } from "../../characters/backstoryProfile";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import "../../characters/types";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { getSolidarity } from "@/extensions/characters/backstoryProfile";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import "@/extensions/characters/types";
 import {
   clearEconomyContext,
   getGuildKnowledgeStocks,
   initEconomyContext,
   setGuildKnowledgeStocks,
   setIndividualSkills
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getGuildBonus } from "./guildKnowledge";
 import { GUILD_MASTER_SUCCESSOR_ESTATE_SHARE } from "./guildMasterAssets";
 import { GuildSuccession } from "./guildSuccession";

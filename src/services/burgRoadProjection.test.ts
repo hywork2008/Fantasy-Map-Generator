@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Burg, Route } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg, Route } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import {
   type BurgRoadContext,
   captureBurgRoadReadSnapshot,

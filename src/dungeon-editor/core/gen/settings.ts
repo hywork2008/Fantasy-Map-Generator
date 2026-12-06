@@ -1,5 +1,5 @@
-import { snap } from "../geometry";
-import type { Diagnostic, GenerationSettings } from "../types";
+import { snap } from "@/dungeon-editor/core/geometry";
+import type { Diagnostic, GenerationSettings } from "@/dungeon-editor/core/types";
 
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

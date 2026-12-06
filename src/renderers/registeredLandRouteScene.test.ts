@@ -1,53 +1,53 @@
 import { describe, expect, it, vi } from "vitest";
-import { mountCityEditor } from "../city-editor/components/CityEditorPage";
+import { mountCityEditor } from "@/city-editor/components/CityEditorPage";
 import {
   cityFixedApproachProvider,
   connectAutomaticFixedApproaches
-} from "../city-editor/generators/automaticFixedApproaches";
-import { buildBlockFabric } from "../city-editor/generators/blockInfill";
-import { buildCityBuildings } from "../city-editor/generators/buildingLots";
-import { createGridDocument } from "../city-editor/generators/document";
+} from "@/city-editor/generators/automaticFixedApproaches";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { buildCityBuildings } from "@/city-editor/generators/buildingLots";
+import { createGridDocument } from "@/city-editor/generators/document";
 import {
   adoptFixedCrossingApproaches,
   restoreFixedCrossingApproaches
-} from "../city-editor/generators/fixedApproachAdoption";
-import { findFixedCrossingApproach } from "../city-editor/generators/fixedCrossingApproach";
-import { FixedRoadReservation } from "../city-editor/generators/fixedRoadReservation";
-import { generateStageOnDocument } from "../city-editor/generators/generation/previews";
-import { defaultGenerationSettings } from "../city-editor/generators/generation/settings";
-import { DocumentHistory } from "../city-editor/generators/history";
-import { applyImportedFixedCrossings } from "../city-editor/generators/importedFixedCrossings";
-import { meshFromCells } from "../city-editor/generators/mesh";
-import { DEFAULT_SITE_CONFIG } from "../city-editor/generators/site/siteConfig";
-import { synthSite } from "../city-editor/generators/site/synthSite";
-import { lineHitsDocumentWater, polygonHitsDocumentWater } from "../city-editor/generators/waterGeometry";
-import { drawFixedBurgCrossings } from "../city-editor/renderers/fixedBurgCrossings";
-import { fixedRoadIsDry } from "../city-editor/renderers/fixedDocumentGeometry";
-import { renderFixedSitePreview } from "../city-editor/renderers/fixedSitePreview";
-import { renderStandaloneCitySvg } from "../city-editor/renderers/standaloneSvg";
-import * as cityEditorFiles from "../city-editor/services/io/cityEditorFile";
-import { readCityMap } from "../city-editor/services/io/cityEditorFile";
-import { parseDocument } from "../city-editor/services/io/documentCodec";
+} from "@/city-editor/generators/fixedApproachAdoption";
+import { findFixedCrossingApproach } from "@/city-editor/generators/fixedCrossingApproach";
+import { FixedRoadReservation } from "@/city-editor/generators/fixedRoadReservation";
+import { generateStageOnDocument } from "@/city-editor/generators/generation/previews";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { applyImportedFixedCrossings } from "@/city-editor/generators/importedFixedCrossings";
+import { meshFromCells } from "@/city-editor/generators/mesh";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { lineHitsDocumentWater, polygonHitsDocumentWater } from "@/city-editor/generators/waterGeometry";
+import { drawFixedBurgCrossings } from "@/city-editor/renderers/fixedBurgCrossings";
+import { fixedRoadIsDry } from "@/city-editor/renderers/fixedDocumentGeometry";
+import { renderFixedSitePreview } from "@/city-editor/renderers/fixedSitePreview";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import * as cityEditorFiles from "@/city-editor/services/io/cityEditorFile";
+import { readCityMap } from "@/city-editor/services/io/cityEditorFile";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
 import {
   decodeShare,
   encodeShare,
   parseDescriptor,
   parseIncomingPayload,
   shareFromDescriptor
-} from "../city-editor/services/io/incomingCity";
-import { type ApproachCorridorInput, findApproachCorridor } from "../generators/approachCorridorSearch";
+} from "@/city-editor/services/io/incomingCity";
+import { type ApproachCorridorInput, findApproachCorridor } from "@/generators/approachCorridorSearch";
 import {
   buildConstrainedLandNetwork,
   type NetworkConnection,
   type NetworkCorridor,
   type NetworkNode
-} from "../generators/constrainedLandNetwork";
-import { createLandConnectionRegistry } from "../generators/landConnectionAdoption";
-import { type CrossingCandidateInput, createProvisionalRiverCrossing } from "../generators/riverCrossingCandidates";
-import { exportFixedBurgCrossings } from "../services/fixedBurgCrossings";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import { buildPolylineRiverAxis, type RiverPoint } from "../services/riverGeometry";
-import { validFixedBurgCrossings } from "../utils/fixedBurgCrossings";
+} from "@/generators/constrainedLandNetwork";
+import { createLandConnectionRegistry } from "@/generators/landConnectionAdoption";
+import { type CrossingCandidateInput, createProvisionalRiverCrossing } from "@/generators/riverCrossingCandidates";
+import { validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
+import { exportFixedBurgCrossings } from "@/services/fixedBurgCrossings";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import { buildPolylineRiverAxis, type RiverPoint } from "@/services/riverGeometry";
 import { drawRegisteredLandRoutes } from "./draw-registered-land-routes";
 import { buildRegisteredLandRouteScene, type RegisteredRouteSceneSettings } from "./registeredLandRouteScene";
 import { buildRegisteredLandRouteLayers, type RegisteredRoutePolygon } from "./webgl/registeredLandRouteLayers";

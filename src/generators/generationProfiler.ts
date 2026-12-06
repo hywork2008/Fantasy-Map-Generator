@@ -1,5 +1,5 @@
-import { DEBUG, TIME } from "../utils/debug";
-import { ProcessingProfiler, type ProcessingTiming } from "../utils/processingProfiler";
+import { DEBUG, TIME } from "@/utils/debug";
+import { ProcessingProfiler, type ProcessingTiming } from "@/utils/processingProfiler";
 
 /**
  * Nested map-generation timings for `npm run fmg:perf` (docs/tools/fmg-performance.md).

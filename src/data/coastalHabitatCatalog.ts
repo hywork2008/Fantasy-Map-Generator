@@ -10,8 +10,8 @@ import type {
   NearshoreHabitatCode,
   NearshoreHabitatDefinition,
   NearshoreHabitatKey
-} from "../types/coastalHabitat";
-import { COASTAL_HABITAT_KEYS, NEARSHORE_HABITAT_KEYS } from "../types/coastalHabitat";
+} from "@/types/coastalHabitat";
+import { COASTAL_HABITAT_KEYS, NEARSHORE_HABITAT_KEYS } from "@/types/coastalHabitat";
 
 export const COASTAL_HABITAT_DEFINITIONS: readonly CoastalHabitatDefinition[] = [
   {

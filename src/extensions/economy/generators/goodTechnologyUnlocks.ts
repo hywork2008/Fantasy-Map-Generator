@@ -3,8 +3,8 @@
  * tree's unlock list (docs/plan/technology-tree-and-erroneous-knowledge.md §4).
  */
 
-import type { TechnologyStage } from "../../../generators/technologyTypes";
-import type { TechnologyGate, TechnologyUnlock } from "../../../generators/technologyUnlocks";
+import type { TechnologyStage } from "@/generators/technologyTypes";
+import type { TechnologyGate, TechnologyUnlock } from "@/generators/technologyUnlocks";
 import type { Good } from "./goodsGeneratorTypes";
 
 /**

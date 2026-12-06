@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { ChartData } from "../renderers/elevation-profile-renderer";
-import type { RouteGradeProfile } from "../services/routeGrade";
+import type { ChartData } from "@/renderers/elevation-profile-renderer";
+import type { RouteGradeProfile } from "@/services/routeGrade";
 
 interface ElevationProfileState {
   chartData: ChartData | null;

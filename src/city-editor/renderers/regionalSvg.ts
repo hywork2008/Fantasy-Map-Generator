@@ -1,5 +1,5 @@
-import { pointInPolygon } from "../generators/geom";
-import type { CityDocument } from "../types/document";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { CityDocument } from "@/city-editor/types/document";
 
 /** Reference-only geographic symbols, never editable mesh cells or dwelling data. */
 export function renderRegionalSettlements(city: CityDocument): SVGGElement {

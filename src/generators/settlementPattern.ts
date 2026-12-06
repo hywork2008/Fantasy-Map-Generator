@@ -1,7 +1,7 @@
-import { getInitialSettlementPatternPreset } from "../data/initialSettlementPatterns";
-import type { SettlementFoundationPlan } from "../types/settlementFoundation";
-import type { FrontierPolitySpacing, FrontierStartMode, InitialSettlementPattern } from "../types/WorldState";
-import { frontierFoundationRegionFloor, normalizeFrontierPolitySpacing } from "../utils/frontierStartMode";
+import { getInitialSettlementPatternPreset } from "@/data/initialSettlementPatterns";
+import type { SettlementFoundationPlan } from "@/types/settlementFoundation";
+import type { FrontierPolitySpacing, FrontierStartMode, InitialSettlementPattern } from "@/types/WorldState";
+import { frontierFoundationRegionFloor, normalizeFrontierPolitySpacing } from "@/utils/frontierStartMode";
 import { createInitialPopulationCohorts, startingPopulationScaleOfK } from "./initialPopulationCohorts";
 import {
   createSettlementFoundation,

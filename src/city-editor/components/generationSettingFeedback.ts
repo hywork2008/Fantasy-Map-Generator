@@ -1,4 +1,4 @@
-import type { GenerationSettingIssue } from "../generators/generationSettingIssues";
+import type { GenerationSettingIssue } from "@/city-editor/generators/generationSettingIssues";
 
 /** Render field feedback without changing native validity or existing help text. */
 export function renderGenerationSettingFeedback(

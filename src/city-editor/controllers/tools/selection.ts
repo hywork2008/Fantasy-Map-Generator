@@ -1,8 +1,8 @@
-import { facePoints } from "../../generators/mesh";
-import type { DisplayState, DocumentsState, InteractionState } from "../../state/editorSession";
-import type { Id, Point } from "../../types/document";
-import type { RenderSelection } from "../../types/selection";
-import { pointInPolygon } from "../editorGeometry";
+import { pointInPolygon } from "@/city-editor/controllers/editorGeometry";
+import { facePoints } from "@/city-editor/generators/mesh";
+import type { DisplayState, DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { Id, Point } from "@/city-editor/types/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
 import { isRoutePaintTool } from "./toolTypes";
 
 export interface SelectionContext {

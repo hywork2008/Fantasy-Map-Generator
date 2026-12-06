@@ -1,6 +1,6 @@
 /** Browser adapter for the shared, read-only Directions calculator. */
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
+import { worldContext } from "@/context/worldContext";
+import { mapSetting } from "@/simulation/mapOptions";
 import { computeDirectionsForWorld, type DirectionsOptions, resolveBurgInPack } from "./travelDirectionsCore";
 
 export * from "./travelDirectionsCore";
@@ -18,7 +18,7 @@ export function computeDirections(
     {
       pack: worldContext.pack,
       distanceScale: worldContext.distanceScale,
-      heightExponent: useOptionsState.getState().heightExponent
+      heightExponent: mapSetting("heightExponent")
     },
     fromBurgId,
     toBurgId,

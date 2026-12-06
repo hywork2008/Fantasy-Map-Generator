@@ -1,8 +1,8 @@
-import { getCoastalHabitatKey } from "../../../data/coastalHabitatCatalog";
-import { BASE_NET_YIELD_KG_PER_SOWN_HECTARE, planSettlementLandUse } from "../../../generators/settlementClearance";
-import type { CellLandUseBudget } from "../../../types/landUse";
-import { pointInPolygon, polygonOverlapsFrame } from "../geometry";
-import type { Point, RegionDocument, RegionLandUsePatch, RegionSiteDescriptor } from "../types";
+import { getCoastalHabitatKey } from "@/data/coastalHabitatCatalog";
+import { BASE_NET_YIELD_KG_PER_SOWN_HECTARE, planSettlementLandUse } from "@/generators/settlementClearance";
+import { pointInPolygon, polygonOverlapsFrame } from "@/region-editor/core/geometry";
+import type { Point, RegionDocument, RegionLandUsePatch, RegionSiteDescriptor } from "@/region-editor/core/types";
+import type { CellLandUseBudget } from "@/types/landUse";
 import {
   approximateSlope,
   clipConvex,

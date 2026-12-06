@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import berbafudovar from "../data/fixtures/berbafudovar-20261009.json";
-import biarom from "../data/fixtures/biarom-20261009.json";
-import courvilliers from "../data/fixtures/courvilliers-20261009.json";
-import dossiepoy from "../data/fixtures/dossiepoy-20261009.json";
-import gondre from "../data/fixtures/gondre-20261009.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import berbafudovar from "@/city-editor/data/fixtures/berbafudovar-20261009.json";
+import biarom from "@/city-editor/data/fixtures/biarom-20261009.json";
+import courvilliers from "@/city-editor/data/fixtures/courvilliers-20261009.json";
+import dossiepoy from "@/city-editor/data/fixtures/dossiepoy-20261009.json";
+import gondre from "@/city-editor/data/fixtures/gondre-20261009.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { pointInPolygon } from "./geom";
 import { siteToGeography } from "./site/siteInput";

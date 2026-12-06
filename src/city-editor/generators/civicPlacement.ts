@@ -1,5 +1,5 @@
-import type { HistoricalPeriod, TempleType } from "../types/document";
-import type { Cell, Point } from "../types/geometry";
+import type { HistoricalPeriod, TempleType } from "@/city-editor/types/document";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import {
   nearestOnPolyline,
   pointInPolygon,

@@ -1,5 +1,5 @@
-import type { CityDocument } from "../../types/document";
-import type { FreeformWay } from "../../types/terrain";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { FreeformWay } from "@/city-editor/types/terrain";
 import { previewWay, type WayDraft, type WayPreview } from "./validateWay";
 
 export function commitWay(document: CityDocument, draft: WayDraft): { document: CityDocument; preview: WayPreview } {

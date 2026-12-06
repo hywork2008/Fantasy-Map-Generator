@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Character } from "../../characters/characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import { buildPlayerCharacterSummary, pickRandomPoliticalCharacterId, resolveOrganization } from "./playerCharacter";
 
 function makeCharacter(overrides: Partial<Character> & Pick<Character, "i" | "name" | "titles">): Character {

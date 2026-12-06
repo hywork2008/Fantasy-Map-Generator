@@ -1,4 +1,4 @@
-import { type ModelVariant, variantId } from "../modelVariants";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { createBarge } from "./barge";
 import { createCaravel } from "./caravel";
 import { createCarrack } from "./carrack";

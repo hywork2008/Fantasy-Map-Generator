@@ -1,11 +1,11 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
 import {
   getFaunaStockTable,
   getLivestockDispatchTable,
   getOrCreateLivestockDispatchTable,
   getOrCreateLivestockFeedTable
-} from "../context/cellTables";
-import { getEconomySlice, getSimulationYear } from "../context/economyApi";
+} from "@/extensions/economy/context/cellTables";
+import { getEconomySlice, getSimulationYear } from "@/extensions/economy/context/economyApi";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { livestockDispatchPeriod, recordPreRenewalHerds, settlementsToHerdRenewal } from "./livestockFeedState";
 /**
  * Fauna Population Stock Model — docs/plan/biome-goods-producer-ecosystem.md §4 (Phase 2).
@@ -46,10 +46,7 @@ import { livestockDispatchPeriod, recordPreRenewalHerds, settlementsToHerdRenewa
  * single sexless 3-cohort count. Revisit per-species if a specific one's flavor needs it later.
  */
 
-import { resolveBiomeOutputRate } from "../../../data/biomeEconomy";
-import type { BiomeTag } from "../../../types/biome";
-import type { BiomesData } from "../../../types/WorldState";
-import { DEFAULT_CULTURE_TYPE } from "../../hostTypes";
+import { resolveBiomeOutputRate } from "@/data/biomeEconomy";
 import {
   ANNUAL_GATE,
   getCultivatedArea,
@@ -64,7 +61,10 @@ import {
   getOrCreateNonFoodFaunaProductionSnapshot,
   getWorldContext,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { DEFAULT_CULTURE_TYPE } from "@/extensions/hostTypes";
+import type { BiomeTag } from "@/types/biome";
+import type { BiomesData } from "@/types/WorldState";
 import { calculateBurgBuiltAreaHectares, calculatePhysicalAreaHectares } from "./agriculturalLandUse";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { type Good, isGoodEnabled } from "./goods-generator";

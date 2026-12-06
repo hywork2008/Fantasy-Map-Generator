@@ -1,17 +1,17 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getRulerId } from "../../nobility/nobilityContext";
-import { getWorldContext } from "../economyContext";
-import { getCouncilFactionShares } from "../generators/councilVotes";
-import { peekCreditPoolBalance } from "../generators/creditPool";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { getCouncilFactionShares } from "@/extensions/economy/generators/councilVotes";
+import { peekCreditPoolBalance } from "@/extensions/economy/generators/creditPool";
 import {
   getPrimaryMoneylenderLabel,
   getStateDebtInterestRate,
   resolveMoneylenderSyndicate,
   resolveStateBanker,
   updateMoneylenderSnapshot
-} from "../generators/moneylenders";
-import { type DebtNegotiationView, setDebtNegotiationState } from "../store/debtNegotiationState";
+} from "@/extensions/economy/generators/moneylenders";
+import { type DebtNegotiationView, setDebtNegotiationState } from "@/extensions/economy/store/debtNegotiationState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
 
 /**
  * PR-12 debt negotiation dialog — named Banker + syndicate terms for one state.

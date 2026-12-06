@@ -1,7 +1,7 @@
-import { circuitRing } from "../generators/fortifications";
-import { polygonCentroid } from "../generators/geom";
-import { townCenter } from "../generators/passages";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../types/document";
+import { circuitRing } from "@/city-editor/generators/fortifications";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { townCenter } from "@/city-editor/generators/passages";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
 
 export interface WallGeometryParams {
   material: "stone" | "wood";

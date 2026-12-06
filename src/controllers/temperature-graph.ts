@@ -1,8 +1,8 @@
 import { scaleLinear } from "d3";
-import { worldContext } from "../context/worldContext";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { openDialog } from "../ui/dialogs/dialogService";
-import type { TemperatureGraphConfig } from "../ui/dialogs/TemperatureGraphDialog";
+import { worldContext } from "@/context/worldContext";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { openDialog } from "@/ui/dialogs/dialogService";
+import type { TemperatureGraphConfig } from "@/ui/dialogs/TemperatureGraphDialog";
 
 export function showBurgTemperatureGraph(id: number): void {
   const b = worldContext.pack.burgs[id];

@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { PierSite } from "../../city-editor/renderers/pierSites";
-import type { Point } from "../../city-editor/types/primitives";
-import { planVertex } from "../core/planFrame";
-import { LAND_Y } from "../core/waterGeometry";
+import type { PierSite } from "@/city-editor/renderers/pierSites";
+import type { Point } from "@/city-editor/types/primitives";
+import { planVertex } from "@/city3d/core/planFrame";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 import type { CityStructureMeshes } from "./structureMeshes";
 
 const DECK_THICKNESS = 0.24;

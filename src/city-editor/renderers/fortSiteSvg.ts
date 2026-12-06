@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import { fortCircle, fortDefenseRuns, fortWaterPolygons } from "../generators/fortSiteGeometry";
-import type { CityDocument, Point } from "../types/document";
+import { fortCircle, fortDefenseRuns, fortWaterPolygons } from "@/city-editor/generators/fortSiteGeometry";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { element, line, polygon } from "./svgPrimitives";
 
 const pick = (id: string, kind: string, label: string) =>
@@ -157,7 +157,7 @@ export function renderFortSiteObjects(document: CityDocument): SVGElement {
           part.id,
           "fort-building",
           editorText(
-            `cityEditor.messages.fortUse${spec?.use ?? "keep"}` as import("../../i18n/editorMessages").EditorMessageKey
+            `cityEditor.messages.fortUse${spec?.use ?? "keep"}` as import("@/i18n/editorMessages").EditorMessageKey
           )
         )
       });

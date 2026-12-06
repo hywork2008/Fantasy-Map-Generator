@@ -1,6 +1,6 @@
-import { viewContext } from "../context/viewContext";
-import { DeckGlRenderer } from "../renderers/webgl/deckRenderer";
-import { useLayerState } from "../store/layerState";
+import { viewContext } from "@/context/viewContext";
+import { DeckGlRenderer } from "@/renderers/webgl/deckRenderer";
+import { useLayerState } from "@/store/layerState";
 import { scheduleWebglUpdate } from "./layers";
 
 /**

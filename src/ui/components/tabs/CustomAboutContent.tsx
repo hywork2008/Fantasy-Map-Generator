@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { openEncyclopedia } from "../../../controllers/encyclopedia";
+import { openEncyclopedia } from "@/controllers/encyclopedia";
 
 export const CustomAboutContent: React.FC = () => {
   const { t } = useTranslation();

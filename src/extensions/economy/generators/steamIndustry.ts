@@ -3,10 +3,6 @@
  * docs/plan/steam-industrial-implementation.md Phases 0 / 3A / 3B.
  */
 
-import { Routes } from "../../../generators/routes-generator";
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getAnnualGateYear,
@@ -18,7 +14,11 @@ import {
   getWorldContext,
   setRailwayLinks,
   setUrbanWaterSystems
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { Routes } from "@/generators/routes-generator";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { SteamInstallations } from "./steamInstallations";

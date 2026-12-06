@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { clearNobilityContext, initNobilityContext, setRulerId } from "../../nobility/nobilityContext";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 import {
   allocateTreasury,
   CENTRAL_OFFICE_STIPEND_CAP,

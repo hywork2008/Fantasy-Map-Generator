@@ -1,5 +1,5 @@
 /** Provenance overlay for recorded market movements; never changes physical stock or cash. */
-import { getEconomySlice } from "../context/economyApi";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import type { GoodFlowRecord } from "./goodFlowTypes";
 import { animalsPerMarketHead } from "./liveAnimalScale";

@@ -1,6 +1,6 @@
-import type { BuildingMassing, RoofForm } from "../../city-editor/types/contracts/buildingMassing";
-import type { StructureMassing, StructureRoof } from "../../city-editor/types/contracts/structureMassing";
-import type { Point } from "../../city-editor/types/primitives";
+import type { BuildingMassing, RoofForm } from "@/city-editor/types/contracts/buildingMassing";
+import type { StructureMassing, StructureRoof } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/primitives";
 import { type BuildingSurfaces, buildingSurfaces, earClip, meshIsClosed, type TriangleSoup } from "./massingGeometry";
 import { planVertex } from "./planFrame";
 

@@ -6,7 +6,7 @@
  * for lye and manure.
  */
 
-import { rn } from "../../hostUtils";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { Good } from "./goods-generator";

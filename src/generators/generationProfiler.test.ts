@@ -4,8 +4,8 @@ import { measureGenerationStep } from "./generationProfiler";
 // TIME is off by default (see utils/debug.ts) so timing overhead doesn't dominate a long SVG
 // advance in normal play — force it on here so measureGenerationStep's console.time/timeEnd
 // calls actually run under test.
-vi.mock("../utils/debug", async importOriginal => {
-  const actual = await importOriginal<typeof import("../utils/debug")>();
+vi.mock("@/utils/debug", async importOriginal => {
+  const actual = await importOriginal<typeof import("@/utils/debug")>();
   return { ...actual, TIME: true };
 });
 

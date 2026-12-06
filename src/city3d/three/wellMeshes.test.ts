@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createMedievalWellModel } from "../../buildings/wells/medievalWell";
-import { createPublicWaterBasinModel } from "../../buildings/wells/publicWaterBasin";
+import { createMedievalWellModel } from "@/buildings/wells/medievalWell";
+import { createPublicWaterBasinModel } from "@/buildings/wells/publicWaterBasin";
 import { createTownWells } from "./wellMeshes";
 
 it.each(["well", "publicBasin"] as const)(

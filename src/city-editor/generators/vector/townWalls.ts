@@ -1,4 +1,4 @@
-import type { VectorCityDocument, VectorPath } from "../../types/vector/document";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 
 /** Wall paths a feature owns, such as a castle's curtain: its own works, not the town's wall. */
 export function featureWallIds(doc: VectorCityDocument): Set<string> {

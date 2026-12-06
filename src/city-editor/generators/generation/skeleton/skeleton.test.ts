@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/geometry";
-import { pointInPolygon } from "../../geom";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/geometry";
 import { checkSkeleton } from "./checkSkeleton";
 import { dryCore, planSkeletonCore } from "./cityCore";
 import type { SkeletonCore, SkeletonInputs, SkeletonRoute, SkeletonWall } from "./contracts";

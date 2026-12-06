@@ -1,53 +1,53 @@
 import * as d3 from "d3";
 import { mean, pointer } from "d3";
-import { getWorldState, resetZoom } from "../actions";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import {
-  addLakesInDeepDepressions,
-  calculateTemperatures,
-  generatePrecipitation,
-  openNearSeaLakes,
-  rankCells,
-  reGraph,
-  undraw
-} from "../main";
-import { FeaturesRenderer, removeBurgCOA } from "../renderers";
-import { OceanLayers } from "../renderers/ocean-layers";
-import { ThreeDRenderer } from "../renderers/three-d-renderer";
+import { getWorldState, resetZoom } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { rankCells } from "@/generators/cellRanking";
+import { addLakesInDeepDepressions, DEPRESSION_LAKES_OFF_LIMIT, openNearSeaLakes } from "@/generators/depressionLakes";
+import { reGraph } from "@/generators/pack-generator";
+import { generatePrecipitation } from "@/generators/precipitation-generator";
+import { calculateTemperatures } from "@/generators/temperature-generator";
+import { getFileName } from "@/io/fileTransfer";
+import { undraw } from "@/main";
+import { FeaturesRenderer, redrawPrecipitationWindDirections, removeBurgCOA } from "@/renderers";
+import { OceanLayers } from "@/renderers/ocean-layers";
+import { ThreeDRenderer } from "@/renderers/three-d-renderer";
 import {
   applyHeightmapEditSession,
   beginHeightmapEditSession,
   discardHeightmapEditSession,
   getHeightmapEditingHeights,
   replaceHeightmapEditingHeights
-} from "../runtime/heightmapEditSession";
+} from "@/runtime/heightmapEditSession";
 import {
   finalizeHeightmap as finalizeHeightmapCommand,
   registerHeightmapFinalizeHandler
-} from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { SettlementGeometrySession } from "../services/settlementGeometrySession";
-import { clearMainTip, showMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules } from "../store/editorState";
-import { heightmapEditModeStore, imageConverterCloseStore } from "../store/heightmapDialogState";
-import { setHeightmapEditorState, useHeightmapEditorState } from "../store/heightmapEditorState";
-import { useLayerState } from "../store/layerState";
-import { useOptionsState } from "../store/optionsState";
-import type { Burg, Culture, Province, Zone } from "../types/models";
-import { closeDialogs, isDialogOpen, openDialog } from "../ui/dialogs/dialogService";
-import { findCell, findGridCell, getGridPolygon, rn, unique } from "../utils";
-import { getColorScheme } from "../utils/colorUtils";
-import { INFO, TIME } from "../utils/debug";
-import { EditorBus } from "../utils/editorBus";
-import { getFileName } from "../utils/editorHelpers";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementById } from "../utils/nodeUtils";
+} from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { SettlementGeometrySession } from "@/services/settlementGeometrySession";
+import { clearMainTip, showMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { modules } from "@/store/editorState";
+import { heightmapEditModeStore, imageConverterCloseStore } from "@/store/heightmapDialogState";
+import { setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { useLayerState } from "@/store/layerState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { Burg, Culture, Province, Zone } from "@/types/models";
+import { closeDialogs, isDialogOpen, openDialog } from "@/ui/dialogs/dialogService";
+import { showGenerationReports } from "@/ui/helpers/generationReports";
+import { findGridCell, getGridPolygon, rn, unique } from "@/utils";
+import { getColorScheme } from "@/utils/colorUtils";
+import { INFO, TIME } from "@/utils/debug";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById } from "@/utils/nodeUtils";
 import { HeightmapEditorHistoryClass as HeightmapEditorHistory } from "./HeightmapEditorHistory";
 import {
   disruptAllHeights,
@@ -280,7 +280,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
 
     if (!exitButtonAnimationShown) {
       exitButtonAnimationShown = true;
-      const width = 12 * useOptionsState.getState().uiSize * 11;
+      const width = 12 * appPreferencesStore.getState().uiSize * 11;
       document.dispatchEvent(
         new CustomEvent("react-show-exit-customization", {
           detail: {
@@ -350,13 +350,13 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
   }
 
   function getHeight(h: number): string {
-    const unit = useOptionsState.getState().heightUnit;
+    const unit = mapSetting("heightUnit");
     let unitRatio = 3.281;
     if (unit === "m") unitRatio = 1;
     else if (unit === "f") unitRatio = 0.5468;
 
     let height = -990;
-    if (h >= 20) height = (h - 18) ** useOptionsState.getState().heightExponent;
+    if (h >= 20) height = (h - 18) ** mapSetting("heightExponent");
     else if (h < 20 && h > 0) height = ((h - 20) / h) * 50;
 
     return `${rn(height * unitRatio)} ${unit}`;
@@ -402,7 +402,10 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     const removedBurgCoaIds = commit?.result ?? [];
 
     if (mode === "keep") view.viewbox.selectAll("#landmass, #lakes").style("display", null);
-    if (mode === "erase" || mode === "risk") OceanLayers();
+    if (mode === "erase" || mode === "risk") {
+      OceanLayers();
+      redrawPrecipitationWindDirections(worldContext, viewContext);
+    }
     if (mode === "risk") view.ice.selectAll("*").remove();
     removedBurgCoaIds.forEach(burgId => {
       removeBurgCOA(viewContext, burgId);
@@ -422,6 +425,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     if (!layerIsOn("toggleRivers")) view.rivers.selectAll("*").remove();
 
     getCurrentPreset();
+    if (mode === "erase") showGenerationReports();
   }
 
   function regenerateErasedData(): void {
@@ -436,7 +440,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     const erosionAllowed = useHeightmapEditorState.getState().allowErosion;
     GenerationPipeline.Features.markupGrid();
     if (erosionAllowed) {
-      addLakesInDeepDepressions();
+      addLakesInDeepDepressions(DEPRESSION_LAKES_OFF_LIMIT);
       openNearSeaLakes();
     }
     // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
@@ -555,7 +559,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     }
 
     GenerationPipeline.Features.markupGrid();
-    if (erosionAllowed) addLakesInDeepDepressions();
+    if (erosionAllowed) addLakesInDeepDepressions(DEPRESSION_LAKES_OFF_LIMIT);
     // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
     // them (docs/plan/ocean-current-gyre-climate.md §5.1). Live tier: see ITERATIONS_LIVE_RECOMPUTE.
     GenerationPipeline.OceanCurrents.solveFlow(worldContext, viewContext, appServices, getWorldState(), "live");

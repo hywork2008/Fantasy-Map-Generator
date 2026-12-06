@@ -1,4 +1,3 @@
-import { editorText } from "../../../i18n/editorMessages";
 import {
   commitRiver,
   commitZone,
@@ -6,10 +5,11 @@ import {
   previewZone,
   type RiverReject,
   type ZoneReject
-} from "../../generators/freeform/commitLedger";
-import type { InteractionState } from "../../state/editorSession";
-import type { CityDocument, Point } from "../../types/document";
-import type { LandZone } from "../../types/freeformCity";
+} from "@/city-editor/generators/freeform/commitLedger";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { LandZone } from "@/city-editor/types/freeformCity";
+import { editorText } from "@/i18n/editorMessages";
 import { WAY_CLOSE_METERS } from "./wayTool";
 
 const HOVER_GAP_METERS = 0.4;

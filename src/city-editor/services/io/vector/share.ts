@@ -1,15 +1,18 @@
 import { Gunzip, gzipSync, strFromU8, strToU8 } from "fflate";
-import { validCompactBlockScale } from "../../../generators/compactBlocks";
-import { isDetachedFabricHouse } from "../../../generators/vector/editing/fabricHouses";
-import { isDetachedFabricLinePath } from "../../../generators/vector/editing/fabricLines";
-import { removeVectorPath } from "../../../generators/vector/editing/paths";
-import { generationFingerprint } from "../../../generators/vector/generation/pipeline";
-import { matchesVectorUrbanFingerprint, vectorUrbanAlgorithm } from "../../../generators/vector/generation/urbanState";
-import { vectorWallSettings } from "../../../generators/vector/generation/wallShape";
-import { vectorUrbanStages } from "../../../generators/vector/validation/urban";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorGenerationSettings } from "../../../types/vector/generation";
-import type { VectorStage, VectorUrbanSettings } from "../../../types/vector/urban";
+import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
+import { isDetachedFabricHouse } from "@/city-editor/generators/vector/editing/fabricHouses";
+import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
+import { removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { generationFingerprint } from "@/city-editor/generators/vector/generation/pipeline";
+import {
+  matchesVectorUrbanFingerprint,
+  vectorUrbanAlgorithm
+} from "@/city-editor/generators/vector/generation/urbanState";
+import { vectorWallSettings } from "@/city-editor/generators/vector/generation/wallShape";
+import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorStage, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { parseVectorDocument, serializeVectorDocument } from "./documentCodec";
 export interface VectorRecipe {
   input: VectorCityDocument;

@@ -1,5 +1,5 @@
-import { generateFromFmgDescriptor } from "../core/gen/pipeline";
-import { REGION_SITE_VERSION, type RegionDocument } from "../core/types";
+import { generateFromFmgDescriptor } from "@/region-editor/core/gen/pipeline";
+import { REGION_SITE_VERSION, type RegionDocument } from "@/region-editor/core/types";
 import { loadRegionSite } from "./siteStore";
 
 export async function loadIncomingRegionFromStorage(): Promise<RegionDocument | null> {

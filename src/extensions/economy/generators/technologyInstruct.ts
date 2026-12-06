@@ -3,12 +3,10 @@
  * Design: docs/plan/player-character-technology-bias.md K11–K20, §4, §7.
  */
 
-import { getTechnologyDefinition } from "../../../generators/technologyDefinitions";
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { isRiverLane } from "../../../utils/routeVessel";
-import { getPersonalTechnologyKnowledge, setPersonalTechnologyKnowledge } from "../../characters/charactersContext";
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
+import {
+  getPersonalTechnologyKnowledge,
+  setPersonalTechnologyKnowledge
+} from "@/extensions/characters/charactersContext";
 import {
   getApi,
   getInstructionResidues,
@@ -19,7 +17,12 @@ import {
   setInstructionResidues,
   setResearchInstructMissions,
   setTechnologyHints
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
+import { getTechnologyDefinition } from "@/generators/technologyDefinitions";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { isRiverLane } from "@/utils/routeVessel";
 import { consumeNamed } from "./chemMedCommon";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
 import type { InstructionResidue, TechnologyHint, TechnologyInstructMission } from "./technologyBiasTypes";

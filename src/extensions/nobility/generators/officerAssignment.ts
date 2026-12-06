@@ -1,9 +1,9 @@
-import { isOnDemandRosterEnabled } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { isLichState } from "../../characters/lichPolicy";
-import type { MilitaryRegiment } from "../../hostTypes";
-import { P } from "../../hostUtils";
-import { getWorldContext } from "../nobilityContext";
+import { isOnDemandRosterEnabled } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { isLichState } from "@/extensions/characters/lichPolicy";
+import type { MilitaryRegiment } from "@/extensions/hostTypes";
+import { P } from "@/extensions/hostUtils";
+import { getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { Characters } from "./characterLifecycle";
 
 /** Titles that mark a character as an active field/fleet commander, as opposed to a central government office. */

@@ -1,7 +1,7 @@
-import type { Id, Mesh, Point } from "../../../types/document";
-import { shortestPath } from "../../features";
-import { edgeBetween } from "../../mesh";
-import type { NearestVertex } from "../planning/meshLookup";
+import { shortestPath } from "@/city-editor/generators/features";
+import type { NearestVertex } from "@/city-editor/generators/generation/planning/meshLookup";
+import { edgeBetween } from "@/city-editor/generators/mesh";
+import type { Id, Mesh, Point } from "@/city-editor/types/document";
 
 // --- mesh ⇆ Cell[] & polyline snapping --------------------------------------
 

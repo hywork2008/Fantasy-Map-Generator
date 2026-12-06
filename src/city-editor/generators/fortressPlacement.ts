@@ -1,5 +1,5 @@
-import { KRAK, type KrakPhase } from "../../buildings/fortresses/krak";
-import type { CastlePlan, CityDocument, Point } from "../types/document";
+import { KRAK, type KrakPhase } from "@/buildings/fortresses/krak";
+import type { CastlePlan, CityDocument, Point } from "@/city-editor/types/document";
 import { circuitRing } from "./fortifications";
 import { pointInPolygon, polygonCentroid } from "./geom";
 import { insetConvexKernel } from "./lotGeometry";

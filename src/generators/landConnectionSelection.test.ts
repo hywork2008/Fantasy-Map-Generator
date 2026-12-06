@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import type { ConstrainedLandNetwork } from "./constrainedLandNetwork";
 import type { LandConnectionCalibration } from "./landConnectionCalibration";
 import { selectNearbyWorldConnectionPairs, selectSharedFacilityGroups } from "./landConnectionSelection";

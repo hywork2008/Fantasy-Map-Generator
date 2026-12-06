@@ -1,22 +1,27 @@
-import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { VectorWatermill } from "../../../types/vector/watermill";
-import { polygonArea } from "../../geom";
-import { makeRng } from "../../prng";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsExceed
+} from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorWatermills } from "@/city-editor/generators/vector/watermill";
 import {
   calculateWatermillCount,
   layoutWatermills,
   surveyedWaterOf,
   watermillStreamCapacity
-} from "../../watermillFabric";
-import { featureReservations } from "../environmentState";
-import { bridgeGeometry } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsExceed } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
-import { validateVectorWatermills } from "../watermill";
+} from "@/city-editor/generators/watermillFabric";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorWatermill } from "@/city-editor/types/vector/watermill";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { onReachableLand, vectorReachableLand } from "./reachability";
 
 /**

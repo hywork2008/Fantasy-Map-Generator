@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { CraftKnowledgeDomain } from "../generators/guildKnowledgeTypes";
-import type { OccupationalPool } from "../generators/occupationalCalibration";
+import type { CraftKnowledgeDomain } from "@/extensions/economy/generators/guildKnowledgeTypes";
+import type { OccupationalPool } from "@/extensions/economy/generators/occupationalCalibration";
 
 export interface CalibrationGoodBreakdown {
   goodName: string;

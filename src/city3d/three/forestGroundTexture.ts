@@ -16,9 +16,9 @@ import {
   uniform,
   vec2
 } from "three/tsl";
-import { ROCK_SLOPE } from "../../city-editor/generators/terrainField/constants";
-import type { ForestPlan } from "../../city-editor/types/contracts/forest";
-import type { CityDocument, Point } from "../../city-editor/types/document";
+import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 
 /** A bounded, plan-space ground-cover mask shared by every terrain chunk. No extra surface geometry. */
 export function createForestGroundTexture(document: CityDocument, plan: ForestPlan): THREE.DataTexture {

@@ -1,5 +1,5 @@
-import type { StorageForm } from "../contracts/burgSiteEconomy";
-import type { Id, Point } from "../document";
+import type { StorageForm } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { Id, Point } from "@/city-editor/types/document";
 
 /** A cargo gate work of a town with approach commerce (approach-commerce-quarters.md §6.3, P9f-2): a livestock
  * market outside its gate, a grain market and granary inside it, or the retail court by the plaza. */

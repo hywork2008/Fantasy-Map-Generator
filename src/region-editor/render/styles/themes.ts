@@ -1,5 +1,5 @@
-import { editorText } from "../../../i18n/editorMessages";
-import type { BiomeKind, IllustratedPalette, RegionDecoration, RegionTheme } from "../../core/types";
+import { editorText } from "@/i18n/editorMessages";
+import type { BiomeKind, IllustratedPalette, RegionDecoration, RegionTheme } from "@/region-editor/core/types";
 
 export interface ForestCanopyColors {
   deciduous: string;

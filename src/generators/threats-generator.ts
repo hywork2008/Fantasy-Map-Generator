@@ -1,10 +1,11 @@
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { Monster } from "../types/models";
-import type { WorldState } from "../types/WorldState";
-import { rand } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { Monster } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
+import { rand } from "@/utils";
 import { biomePredatorScaleForMode, rebuildDangerField } from "./dangerField";
 import {
   buildThreatBandsFromOptions,
@@ -22,14 +23,14 @@ export const Threats = {
     cells.danger = new Uint8Array(cells.i.length);
     pack.monsters = [];
 
-    const options = useOptionsState.getState();
+    const options = generationRequestStore.getState();
     const culturesSet = options.culturesSet;
     const profile = getThreatSpawnProfile(culturesSet);
     // Options-driven bands (Danger tab). Null when culture set is non-fantasy.
     const bands = buildThreatBandsFromOptions(options, culturesSet);
     // Danger master switch off: leave cells.danger at all-zero (no spawns, no
     // field). dangerExpandPolicy's expand cost/ban then never triggers.
-    if (!options.dangerEnabled || !profile || !bands) return;
+    if (!mapSetting("dangerEnabled", worldContext) || !profile || !bands) return;
 
     const monsters: Monster[] = [];
     const validCells = Array.from(cells.i).filter(i => cells.h[i] >= 20); // land only
@@ -83,7 +84,9 @@ export const Threats = {
     }
 
     pack.monsters = monsters;
-    const threatCalculation = resolveThreatCalculation(options);
+    const threatCalculation = resolveThreatCalculation({
+      threatCalculation: mapSetting("threatCalculation", worldContext)
+    });
     // Monsters + Phase 5 forest/mountain predators (no markers for the latter).
     rebuildDangerField(cells, monsters, threatCalculation, {
       biomesData: worldContext.biomesData,
@@ -111,8 +114,10 @@ export const Threats = {
     const { cells } = pack;
     pack.monsters = [...(pack.monsters ?? []), ...newMonsters];
 
-    const options = useOptionsState.getState();
-    const threatCalculation = resolveThreatCalculation(options);
+    const options = generationRequestStore.getState();
+    const threatCalculation = resolveThreatCalculation({
+      threatCalculation: mapSetting("threatCalculation", worldContext)
+    });
     rebuildDangerField(cells, pack.monsters, threatCalculation, {
       biomesData: worldContext.biomesData,
       biomePredatorScale: biomePredatorScaleForMode(resolveThreatCultureMode(options.culturesSet)),

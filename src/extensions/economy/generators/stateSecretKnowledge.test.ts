@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAST_ADVANCE_PRESETS } from "../../../generators/fastAdvance/fastAdvancePresets";
-import { beginFastAdvanceRun, resetFastAdvanceRunForTests } from "../../../generators/fastAdvance/fastAdvanceRun";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
 import {
   clearEconomyContext,
   getStateSecretStocks,
   initEconomyContext,
   setMilitaryResourceLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { FAST_ADVANCE_PRESETS } from "@/generators/fastAdvance/fastAdvancePresets";
+import { beginFastAdvanceRun, resetFastAdvanceRunForTests } from "@/generators/fastAdvance/fastAdvanceRun";
 import {
   getStateSecretMaterialMultiplier,
   STATE_SECRET_TARGET_ANNUAL_SPEND,

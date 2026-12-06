@@ -1,5 +1,5 @@
-import { getCropResidueState } from "../context/cropResidues";
-import { getOrCreateLivestockFeedTable, getWorldContext } from "../economyContext";
+import { getCropResidueState } from "@/extensions/economy/context/cropResidues";
+import { getOrCreateLivestockFeedTable, getWorldContext } from "@/extensions/economy/economyContext";
 import { prepareCropResidues } from "./cropResidues";
 import { calculateHusbandryDemand } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";

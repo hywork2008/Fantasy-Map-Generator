@@ -8,8 +8,8 @@
  * @see docs/plan/route-grade-movement.md
  */
 
-import { heightToMeters } from "../utils/height";
-import { lerp } from "../utils/numberUtils";
+import { heightToMeters } from "@/utils/height";
+import { lerp } from "@/utils/numberUtils";
 
 // ---------------------------------------------------------------------------
 // Types

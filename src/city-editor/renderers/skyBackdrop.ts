@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import type { ScenerySettings } from "./sceneryControls";
 import { createSceneryTexture, type SceneryStyle } from "./sceneryTexture";
 import {

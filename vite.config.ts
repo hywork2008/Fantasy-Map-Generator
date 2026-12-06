@@ -7,6 +7,7 @@ import path from 'path';
 export default defineConfig({
     root: './src',
     envDir: '../',
+    resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
     base: process.env.NETLIFY ? '/' : '/Fantasy-Map-Generator/',
     build: {
         outDir: '../dist',

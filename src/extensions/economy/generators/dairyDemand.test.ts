@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../context/cellTables", () => ({ getOrCreateFaunaStockTable: () => ({ "0:Cattle": { breeding: 8 } }) }));
-vi.mock("../economyContext", () => ({ getMarketCellColumn: () => [7] }));
+vi.mock("@/extensions/economy/context/cellTables", () => ({
+  getOrCreateFaunaStockTable: () => ({ "0:Cattle": { breeding: 8 } })
+}));
+vi.mock("@/extensions/economy/economyContext", () => ({ getMarketCellColumn: () => [7] }));
 
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { getDairyDemandPerHead, updateDairyTradition } from "./dairyDemand";
 import type { Market } from "./marketTypes";
 

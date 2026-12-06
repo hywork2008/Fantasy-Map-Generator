@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createCemeteryProp } from "../../buildings/landscape/cemeteryProps";
-import type { OpenSpacePlan } from "../../city-editor/renderers/openSpaceSites";
+import { createCemeteryProp } from "@/buildings/landscape/cemeteryProps";
+import type { OpenSpacePlan } from "@/city-editor/renderers/openSpaceSites";
 import { createTownOpenSpaces } from "./openSpaceMeshes";
 
 it("instances repeated trees at plan coordinates and terrain heights and releases every resource once", () => {

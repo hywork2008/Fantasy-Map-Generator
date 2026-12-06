@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces } from "../../data/races";
-import { optionsStore, worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { createDefaultRaces } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTestSettings, testSettings } from "@/test-support/settings";
 import { clearCharactersContext, initCharactersContext } from "./charactersContext";
 import {
   APPEARANCE_MEAN,
@@ -293,13 +294,13 @@ describe("createPerson bound servitors (fallen_angel and human under demon)", ()
 
   afterEach(() => {
     clearCharactersContext();
-    optionsStore.setState({ culturesSet: prevSet });
+    setTestSettings({ culturesSet: prevSet });
   });
 
   beforeEach(() => {
     initCharactersContext({ worldContext } as unknown as ExtensionAPI);
-    prevSet = optionsStore.getState().culturesSet;
-    optionsStore.setState({ culturesSet: "darkFantasy" });
+    prevSet = testSettings().culturesSet;
+    setTestSettings({ culturesSet: "darkFantasy" });
     const races = createDefaultRaces();
     const demon = races.find(r => r.key === "demon")!.i;
     worldContext.pack = {
@@ -441,8 +442,8 @@ describe("createPerson fantasy race appearance", () => {
   });
 
   it("does not generate an exposed Demon on High Fantasy maps", () => {
-    const previousSet = optionsStore.getState().culturesSet;
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    const previousSet = testSettings().culturesSet;
+    setTestSettings({ culturesSet: "highFantasy" });
 
     try {
       const person = createPerson(0, 1, { homeStateId: 1 });
@@ -451,7 +452,7 @@ describe("createPerson fantasy race appearance", () => {
       expect(person.raceAppearance).toBeUndefined();
       expect(person.demonInfiltration).toBeUndefined();
     } finally {
-      optionsStore.setState({ culturesSet: previousSet });
+      setTestSettings({ culturesSet: previousSet });
     }
   });
 
@@ -476,10 +477,10 @@ describe("createPerson fantasy race appearance", () => {
 });
 
 describe("createPerson Arcane on fantasy maps", () => {
-  const previous = optionsStore.getState().culturesSet;
+  const previous = testSettings().culturesSet;
 
   afterEach(() => {
-    optionsStore.setState({ culturesSet: previous });
+    setTestSettings({ culturesSet: previous });
     clearCharactersContext();
   });
 
@@ -498,13 +499,13 @@ describe("createPerson Arcane on fantasy maps", () => {
   });
 
   it("omits Arcane on historical culture sets", () => {
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     const person = createPerson(0, 1, { homeStateId: 1 });
     expect(person.arcane).toBeUndefined();
   });
 
   it("rolls Arcane at or below the elf cap on High Fantasy", () => {
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     const person = createPerson(0, 1, { homeStateId: 1, raceOverride: 2 });
     expect(person.arcane).toBeDefined();
     expect(person.arcane).toBeGreaterThanOrEqual(0);
@@ -512,7 +513,7 @@ describe("createPerson Arcane on fantasy maps", () => {
   });
 
   it("rolls Lich Arcane strictly between 92 and 100 on High Fantasy when roleClass is ruler, and restricts non-rulers", () => {
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     const lichRace = createDefaultRaces().find(r => r.key === "lich")!;
     for (let i = 0; i < 20; i++) {
       const ruler = createPerson(i, 1, { homeStateId: 1, raceOverride: lichRace.i, roleClass: "ruler" });

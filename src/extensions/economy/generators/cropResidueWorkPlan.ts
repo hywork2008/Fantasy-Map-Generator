@@ -1,5 +1,5 @@
 /** A labor request against the crop calendar, never a credit of future feed. */
-import type { WorldContext } from "../../hostCore";
+
 import {
   getCultivableArea,
   getCultivatedArea,
@@ -7,7 +7,8 @@ import {
   getGoods,
   getIrrigatedArea,
   getIrrigationDeliveredWater
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { WorldContext } from "@/extensions/hostCore";
 import { getCropOutputMix } from "./agriculturalLandUse";
 import { CROP_RESIDUE_POLICY as p } from "./cropResidues";
 import { WAIN_KG } from "./goodMeasureCatalog";

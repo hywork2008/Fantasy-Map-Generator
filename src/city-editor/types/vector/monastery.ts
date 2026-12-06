@@ -1,5 +1,5 @@
-import type { ReligiousHouse } from "../../../data/civilizationTraditions";
-import type { Id, Point } from "../document";
+import type { Id, Point } from "@/city-editor/types/document";
+import type { ReligiousHouse } from "@/data/civilizationTraditions";
 
 export type MonasteryKind = ReligiousHouse;
 

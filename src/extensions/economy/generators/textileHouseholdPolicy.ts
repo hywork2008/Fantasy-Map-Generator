@@ -1,6 +1,7 @@
 /** Explicit household targets and handcraft labor assumptions; see the wool-products plan. */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { WorldContext } from "../../hostCore";
+
+import type { WorldContext } from "@/extensions/hostCore";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { getRuralTextileChains } from "./ruralTextileChains";

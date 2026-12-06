@@ -1,4 +1,4 @@
-import type { WorldLanguages } from "../../types/worldLanguages";
+import type { WorldLanguages } from "@/types/worldLanguages";
 import type { Character } from "./characterTypes";
 import { SPECIALIZATION_DEFINITIONS } from "./specializationCatalog";
 import { readSpecializationAxis } from "./specializations";

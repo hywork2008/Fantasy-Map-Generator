@@ -1,4 +1,4 @@
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const STORAGE_KEY = "fmg-city-editor:distance-fog";
 const DEFAULT_STRENGTH = 80;

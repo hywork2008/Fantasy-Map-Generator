@@ -1,4 +1,4 @@
-import { getBiomeKey } from "../../../data/biomeCatalog";
+import { getBiomeKey } from "@/data/biomeCatalog";
 import {
   getGoods,
   getMarketCellColumn,
@@ -7,7 +7,7 @@ import {
   getVolcanicOperations,
   getWorldContext,
   setVolcanicOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";

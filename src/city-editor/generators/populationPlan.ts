@@ -1,6 +1,6 @@
-import { getUrbanDwellings } from "../../utils/urbanDwellings";
-import { residentialStoreys, supportsUrbanMorphology } from "../../utils/urbanMorphology";
-import type { PopulationGenerationSettings, PopulationPlan } from "../types/contracts/population";
+import type { PopulationGenerationSettings, PopulationPlan } from "@/city-editor/types/contracts/population";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
+import { residentialStoreys, supportsUrbanMorphology } from "@/utils/urbanMorphology";
 import { residentialHeightWeights, supportsBuildingHeightVariation } from "./buildingHeightPolicy";
 import { dwellingCapacity } from "./residentialCapacity";
 

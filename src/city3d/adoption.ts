@@ -1,11 +1,11 @@
 import type * as THREE from "three";
-import type { TreeSpecies } from "../buildings/landscape/trees";
-import { TREE_VARIANTS, treeFamily, treeLevel } from "../buildings/landscape/treeVariants";
-import { MEDIEVAL_VARIANTS, medievalFamily } from "../buildings/medieval/medievalVariants";
-import type { MedievalModel } from "../buildings/medieval/modelKit";
-import { WORKHOME_TRADE_COMBINATIONS } from "../buildings/medieval/workhomeTradeProfiles";
-import type { ModelVariant, ModelVariantInfo } from "../buildings/modelVariants";
-import { familyVariants } from "../buildings/variants";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { TREE_VARIANTS, treeFamily, treeLevel } from "@/buildings/landscape/treeVariants";
+import { MEDIEVAL_VARIANTS, medievalFamily } from "@/buildings/medieval/medievalVariants";
+import type { MedievalModel } from "@/buildings/medieval/modelKit";
+import { WORKHOME_TRADE_COMBINATIONS } from "@/buildings/medieval/workhomeTradeProfiles";
+import type { ModelVariant, ModelVariantInfo } from "@/buildings/modelVariants";
+import { familyVariants } from "@/buildings/variants";
 import type { BvDefinition } from "./three/bvInstances";
 
 export interface Adoption {

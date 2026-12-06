@@ -1,7 +1,7 @@
-import { cachedForestPlan } from "../../../generators/forestPlan";
-import { drawableBridgeDecks, prepareTownFacts } from "../../../renderers/townFacts";
-import type { CityDocument } from "../../../types/document";
-import type { VectorCityDocument } from "../../../types/vector/document";
+import { cachedForestPlan } from "@/city-editor/generators/forestPlan";
+import { drawableBridgeDecks, prepareTownFacts } from "@/city-editor/renderers/townFacts";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * Element kinds that both editors are expected to generate from the same settings (feature parity, P0).

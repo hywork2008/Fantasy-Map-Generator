@@ -1,5 +1,5 @@
-import type { Point } from "../types/primitives";
-import type { VectorBlock, VectorPolygon } from "../types/vector/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import type { Front } from "./frontageBuildings.types";
 import { isSimplePolygon, nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "./geom";
 import { clipHalfPlane, insetConvexKernel } from "./lotGeometry";

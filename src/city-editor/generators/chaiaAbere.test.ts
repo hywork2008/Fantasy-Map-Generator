@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import abere from "../data/fixtures/chaia-abere-20261008.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { Point } from "../types/document";
+import abere from "@/city-editor/data/fixtures/chaia-abere-20261008.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { Point } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { featureGroupVertices } from "./features";
 import { polygonOverlaps, townGates } from "./fortifications";

@@ -1,6 +1,6 @@
-import { measureProcessing, type ProcessingProfiler } from "../../utils/processingProfiler";
-import type { CityDocument } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import { buildAerialLandmarkPlan, prevailingWindKey } from "./aerialLandmarks";
 import { polygonReserved } from "./bastionedTown/reserve";

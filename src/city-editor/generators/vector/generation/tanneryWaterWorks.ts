@@ -1,10 +1,10 @@
-import { DEDICATED_TANNERY } from "../../../../buildings/medieval/dedicatedTanneryProfile";
-import { placementFootprint } from "../../../../buildings/placementModels";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { allVectorWater } from "../geometry/water";
+import { DEDICATED_TANNERY } from "@/buildings/medieval/dedicatedTanneryProfile";
+import { placementFootprint } from "@/buildings/placementModels";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 const WET_TANNERY_MODEL = "trade-workshop.dedicated-wet-tannery";
 /** Farthest a yard's back may stand from the water for its channels to reach it (revetment plus slack). */

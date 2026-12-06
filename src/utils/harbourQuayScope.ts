@@ -1,4 +1,4 @@
-import type { HarbourQuayScope, WorldOptions } from "../types/WorldState";
+import type { HarbourQuayScope, WorldOptions } from "@/types/WorldState";
 
 /** docs/plan/fmg-harbour-model.md H2: the quay may lie on the drawn shore of an adjacent water cell. */
 export const DEFAULT_HARBOUR_QUAY_SCOPE: HarbourQuayScope = "cellAndAdjacentWater";

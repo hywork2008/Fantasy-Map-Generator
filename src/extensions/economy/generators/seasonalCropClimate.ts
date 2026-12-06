@@ -7,9 +7,9 @@ import {
   type MonthlyFlags,
   type MonthlyWeights,
   type PlantingCohort
-} from "../../../data/cropCalendars";
-import { getDaysInMonth } from "../../../utils/seasonUtils";
-import { createCellClimateNormalsReader, simulationContext, type WorldContext } from "../../hostCore";
+} from "@/data/cropCalendars";
+import { createCellClimateNormalsReader, simulationContext, type WorldContext } from "@/extensions/hostCore";
+import { getDaysInMonth } from "@/utils/seasonUtils";
 
 export interface AgriculturalClimate {
   readonly year: number;
@@ -18,7 +18,7 @@ export interface AgriculturalClimate {
   readonly climateAnomalyC?: ArrayLike<number>;
 }
 export type AgriculturalClimateReader = (cellId: number) => AgriculturalClimate;
-const readers = new WeakMap<
+let readers = new WeakMap<
   WorldContext,
   { year: number; grid: WorldContext["grid"]; pack: WorldContext["pack"]; read: AgriculturalClimateReader }
 >();
@@ -28,7 +28,7 @@ const readers = new WeakMap<
  * is fixed by its revision, cell and year, and the snapshots are immutable, so the crop plans cached against them
  * (getSeasonalCropPlan) carry over too: the world-birth rounds re-plan the land several times in one go.
  */
-const sharedSnapshots = new WeakMap<
+let sharedSnapshots = new WeakMap<
   WorldContext,
   {
     revision: number;
@@ -38,6 +38,17 @@ const sharedSnapshots = new WeakMap<
     cells: Map<number, AgriculturalClimate>;
   }
 >();
+
+/**
+ * Drops the readers and snapshots, keyed on the world object, which a world replace keeps, and the crop plans.
+ * The plans are keyed by value and so stay correct, but they hold up to 4096 plans per crop profile (about 30 MB
+ * after a second load) that the next world rarely reuses.
+ */
+export function clearAgriculturalClimateReaders(): void {
+  readers = new WeakMap();
+  sharedSnapshots = new WeakMap();
+  caches = new WeakMap();
+}
 
 /** One host validation per agricultural pass, rather than one full-world hash per crop. */
 export function createAgriculturalClimateReader(
@@ -159,7 +170,7 @@ export interface SeasonalCropPlan {
   readonly growingMeanTemperatureC: number;
   readonly growingDegreeDays: number;
 }
-const caches = new WeakMap<CropCalendarProfile, Map<string, SeasonalCropPlan>>();
+let caches = new WeakMap<CropCalendarProfile, Map<string, SeasonalCropPlan>>();
 const profileCache = new WeakMap<AgriculturalClimate, Map<CropCalendarProfile, Map<string, SeasonalCropPlan>>>();
 function weights(values: number[]): MonthlyWeights {
   const sum = values.reduce((s, v) => s + v, 0);

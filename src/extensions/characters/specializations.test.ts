@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CharacterLanguageSkill, WorldLanguages } from "../../types/worldLanguages";
-import { conversationScore, literacyScore, validateWorldLanguages } from "../../utils/worldLanguages";
+import type { CharacterLanguageSkill, WorldLanguages } from "@/types/worldLanguages";
+import { conversationScore, literacyScore, validateWorldLanguages } from "@/utils/worldLanguages";
 import type { Character, CharacterOrigin, EstateStatus, RaisedIn, SocialStratum } from "./characterTypes";
 import { SPECIALIZATION_DEFINITIONS, SPECIALIZATION_SKILLS } from "./specializationCatalog";
 import { advanceSpecializationLearning } from "./specializationLearning";

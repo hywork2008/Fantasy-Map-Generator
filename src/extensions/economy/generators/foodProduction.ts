@@ -1,7 +1,4 @@
-import { getGrainRation } from "../../../generators/grainRation";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getSeasonalAmplitude, minmax, rn } from "../../hostUtils";
-import { getSimulationMonth, getSimulationYear } from "../context/economyApi";
+import { getSimulationMonth, getSimulationYear } from "@/extensions/economy/context/economyApi";
 import {
   getCropLaborCoverage,
   getCultivableArea,
@@ -15,7 +12,10 @@ import {
   getRuralHouseholdFoodStock,
   getWorldContext,
   setRuralHouseholdFoodStock
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getSeasonalAmplitude, minmax, rn } from "@/extensions/hostUtils";
+import { getGrainRation } from "@/generators/grainRation";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, reportMarketTreasuryGone, setBurgCash, setMarketCash, setTradeCapital } from "./accounts";
 import { BREWING_GRAINS } from "./cropAcreageShares";
 import { recordCropResidueHarvest } from "./cropResidueHarvest";
@@ -47,7 +47,6 @@ import {
   applyStapleCropStorageCap,
   creditStapleCropHarvest,
   getStapleCropInventory,
-  migrateLegacyGrainInventory,
   type QuarterlyStorageLoss,
   refreshLegacyFoodLedgerTotals
 } from "./stapleCropInventory";
@@ -409,10 +408,7 @@ export class FoodProductionModule {
     this.seedRuralHouseholdFoodStock(markets.every(market => !market.foodLedger));
 
     for (const market of markets) {
-      if (market.foodLedger) {
-        if (wheatGood) migrateLegacyGrainInventory(market.foodLedger, wheatGood.i);
-        continue;
-      }
+      if (market.foodLedger) continue;
 
       const marketBurgs = pack.burgs.filter(b => b.i && !b.removed && b.market === market.i);
       const urbanPopulation = marketBurgs.reduce(

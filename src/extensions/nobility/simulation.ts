@@ -1,9 +1,9 @@
-import { isReferenceEvaluation } from "../characters/reference/evaluation";
-import { registerReferenceTitleNames } from "../characters/reference/roster";
-import { buildWorldRoster, registerRosterProvider } from "../characters/roster/build";
-import { readRoster } from "../characters/roster/runtime";
-import { registerSettlementRebuildHandler } from "../characters/roster/settlementRebuild";
-import { seedMissingCharacterWealth } from "../economy/generators/characterStipends";
+import { isReferenceEvaluation } from "@/extensions/characters/reference/evaluation";
+import { registerReferenceTitleNames } from "@/extensions/characters/reference/roster";
+import { buildWorldRoster, registerRosterProvider } from "@/extensions/characters/roster/build";
+import { readRoster } from "@/extensions/characters/roster/runtime";
+import { registerSettlementRebuildHandler } from "@/extensions/characters/roster/settlementRebuild";
+import { seedMissingCharacterWealth } from "@/extensions/economy/generators/characterStipends";
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
@@ -11,14 +11,19 @@ import { buildNobilityRoster } from "./holdings/rosterProvider";
 import { gaelicTitles } from "./holdings/titles";
 import "./types"; // activate module augmentation for PackedGraph/State
 
-import { simEvents } from "../../simulation/events";
-import { simulationView } from "../../simulation/viewPort";
-import type { SimulationExtension, SimulationExtensionAPI } from "../../types/extension-api";
-import { advanceCharacterAging } from "../characters/advanceAge";
-import { advanceCharacterHealth } from "../characters/characterHealth";
-import { getSelectedAbilityPresetId } from "../characters/charactersContext";
-import { advanceAllRegimentMovement, advanceFrontierGovernance, Military, raiseUndeadOnCellEntered } from "../hostCore";
-import { measureGenerationStep } from "../hostUtils";
+import { advanceCharacterAging } from "@/extensions/characters/advanceAge";
+import { advanceCharacterHealth } from "@/extensions/characters/characterHealth";
+import { getSelectedAbilityPresetId } from "@/extensions/characters/charactersContext";
+import {
+  advanceAllRegimentMovement,
+  advanceFrontierGovernance,
+  Military,
+  raiseUndeadOnCellEntered
+} from "@/extensions/hostCore";
+import { measureGenerationStep } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
+import { simulationView } from "@/simulation/viewPort";
+import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
 import {
   applyConflictAutonomy,
   endPlayerConflict,

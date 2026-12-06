@@ -1,5 +1,5 @@
-import type { ForestSvgOptions } from "../renderers/forestSvg";
-import type { ForestQualityPreference } from "../types/contracts/forest";
+import type { ForestSvgOptions } from "@/city-editor/renderers/forestSvg";
+import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
 
 export type ForestRepresentation = NonNullable<ForestSvgOptions["representation"]>;
 export interface ForestViewPreferences {

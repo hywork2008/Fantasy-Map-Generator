@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import { DEFAULT_SITE_CONFIG } from "../../site/siteConfig";
-import { synthSite } from "../../site/synthSite";
-import { ferryJetties, validateVectorFerries } from "../ferry";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { ferryJetties, validateVectorFerries } from "@/city-editor/generators/vector/ferry";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

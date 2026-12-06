@@ -1,6 +1,6 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { variantId as makeVariantId } from "../modelVariants";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { variantId as makeVariantId } from "@/buildings/modelVariants";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { createGrokHarborCrane, GROK_HARBOR_CRANE, grokHarborCranePartFactories } from "./grokHarborCrane";
 import {
   checkedHarborCraneDimensions,

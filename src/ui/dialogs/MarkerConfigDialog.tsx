@@ -1,12 +1,12 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { regenerateMarkers } from "../../controllers/tools";
-import { Markers } from "../../generators/markers-generator";
-import { useDialogState } from "../../store/dialogState";
-import type { MarkerConfig } from "../../types/MarkerConfig";
-import { EditorBus } from "../../utils/editorBus";
+import { worldContext } from "@/context/worldContext";
+import { regenerateMarkers } from "@/controllers/tools";
+import { Markers } from "@/generators/markers-generator";
+import { useDialogState } from "@/store/dialogState";
+import type { MarkerConfig } from "@/types/MarkerConfig";
+import { EditorBus } from "@/utils/editorBus";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

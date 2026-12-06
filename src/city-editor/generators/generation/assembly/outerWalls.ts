@@ -1,11 +1,11 @@
-import type { CityDocument, Id } from "../../../types/document";
-import type { CityProgram } from "../../../types/geometry";
-import { splitDryWallRuns } from "../../plausibility";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../settlementExtent";
-import { clipSurveyedRiverWalls } from "../../surveyedRiverWalls";
-import { lineHitsDocumentWater, lineHitsWater, waterPolygons } from "../../waterGeometry";
-import { GEN_PREFIX } from "../constants";
-import type { Plan } from "../contracts";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { splitDryWallRuns } from "@/city-editor/generators/plausibility";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { clipSurveyedRiverWalls } from "@/city-editor/generators/surveyedRiverWalls";
+import { lineHitsDocumentWater, lineHitsWater, waterPolygons } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import type { CityProgram } from "@/city-editor/types/geometry";
 import type { AssemblyCheckpoint } from "./contracts";
 import { appendGeneratedGroup } from "./generatedFeatures";
 import { seaOpeningEdgeIds, unbannedRuns } from "./wallGeometry";
@@ -24,7 +24,7 @@ export interface ApplyOuterWallsInput {
     | "legacyCastles"
     | "openWaterfront"
   >;
-  mesh: import("../../../types/document").Mesh;
+  mesh: import("@/city-editor/types/document").Mesh;
   next: CityDocument;
   source: CityDocument;
   wallCheckpoint: AssemblyCheckpoint | undefined;

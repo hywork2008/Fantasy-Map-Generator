@@ -1,5 +1,5 @@
 /** Persisted carcass transactions; authoritative live lots remain in livestockLots. */
-import type { CarcassPortion, SlaughterReceipt } from "../generators/slaughterTransactions";
+import type { CarcassPortion, SlaughterReceipt } from "@/extensions/economy/generators/slaughterTransactions";
 import { peekEconomySlice } from "./economyApi";
 
 export interface OwnedSlaughterReceipt extends SlaughterReceipt {

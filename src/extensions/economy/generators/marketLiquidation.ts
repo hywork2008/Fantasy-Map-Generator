@@ -18,16 +18,16 @@
  * households' purse goes to its state's custody account, and what its workshops owed the market is written off
  * (releaseMarketlessTowns).
  */
-import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Burg } from "../../hostTypes";
-import { getBurgMarketLedgers } from "../context/trade";
+import { getSimulationCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { getBurgMarketLedgers } from "@/extensions/economy/context/trade";
 import {
   getMarketCellColumn,
   getMarkets,
   getSaltworks,
   getTransportAssetOrders,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import {
   postBurgCash,
   postCharacterCash,

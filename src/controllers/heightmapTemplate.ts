@@ -1,11 +1,10 @@
 import Alea from "alea";
-import { worldContext } from "../context/worldContext";
-import { getHeightmapEditingGrid, replaceHeightmapEditingHeights } from "../runtime/heightmapEditSession";
-
-import { setHeightmapEditorState, type TemplateStep, useHeightmapEditorState } from "../store/heightmapEditorState";
-import { createTypedArray, generateSeed } from "../utils";
-import { ERROR } from "../utils/debug";
-import { downloadFile, uploadFile } from "../utils/editorHelpers";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, uploadFile } from "@/io/fileTransfer";
+import { getHeightmapEditingGrid, replaceHeightmapEditingHeights } from "@/runtime/heightmapEditSession";
+import { setHeightmapEditorState, type TemplateStep, useHeightmapEditorState } from "@/store/heightmapEditorState";
+import { createTypedArray, generateSeed } from "@/utils";
+import { ERROR } from "@/utils/debug";
 
 export interface HeightmapTemplateCallbacks {
   restartHistory: () => void;
@@ -134,9 +133,9 @@ export function uploadTemplate(input: HTMLInputElement): void {
   });
 }
 
-import { heightmapTemplates } from "../data";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { tip } from "../services/tooltipService";
+import { heightmapTemplates } from "@/data";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { tip } from "@/services/tooltipService";
 
 export function changeTemplate(template: string): void {
   const templateString = heightmapTemplates[template]?.template as string | undefined;

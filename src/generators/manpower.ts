@@ -11,12 +11,12 @@
  * between civilian pools and regiments therefore use headcount, never a generic
  * "troops / populationRate" conversion.
  */
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { optionsStore } from "../state/optionsStore";
-import type { MilitaryRegiment, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { isUndeadMilitaryUnit, livingTroops, undeadTroops } from "../utils/regimentPopulation";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { MilitaryRegiment, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { isUndeadMilitaryUnit, livingTroops, undeadTroops } from "@/utils/regimentPopulation";
 import { isPeaceMode, isStateInActiveConflict } from "./activeConflict";
 import { recordDeaths } from "./populationLossTracker";
 
@@ -351,7 +351,7 @@ export function getDraftEfficiency(state: State): number {
 
 /** Regiment combat multiplier from recruit quality (1 if feature off / unset). */
 export function regimentQualityMultiplier(regiment: MilitaryRegiment): number {
-  if (!optionsStore.getState().recruitQualityEnabled) return 1;
+  if (!mapSetting("recruitQualityEnabled")) return 1;
   const q = regiment.quality;
   if (q === undefined || q === null || !Number.isFinite(q)) return 1;
   return Math.max(0.2, Math.min(1.2, q));
@@ -525,7 +525,7 @@ export function fillRegimentFromManpower(
   );
 
   // Optional female levy when male pool is short (Phase 5)
-  if (gotPeople + 1e-9 < needPeople && optionsStore.getState().femaleLevyEnabled && isManpowerSimEnabled()) {
+  if (gotPeople + 1e-9 < needPeople && mapSetting("femaleLevyEnabled") && isManpowerSimEnabled()) {
     const shortfall = needPeople - gotPeople;
     gotPeople += removeCivilianFemalePeople(
       pack,
@@ -540,7 +540,7 @@ export function fillRegimentFromManpower(
   if (got <= 0) return;
 
   // Blend quality: veterans keep strength, green recruits pull it down
-  if (optionsStore.getState().recruitQualityEnabled) {
+  if (mapSetting("recruitQualityEnabled")) {
     const oldQ = r.quality ?? 1;
     const oldA = living;
     r.quality = (oldQ * oldA + GREEN_RECRUIT_QUALITY * got) / (oldA + got);
@@ -665,7 +665,7 @@ export function markStatesNeedManpowerReconcile(pack: PackedGraph, populationRat
 }
 
 export function isManpowerSimEnabled(): boolean {
-  return optionsStore.getState().simManpower;
+  return mapSetting("simManpower");
 }
 
 /**

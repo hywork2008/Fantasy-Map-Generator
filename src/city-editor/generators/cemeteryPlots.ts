@@ -1,4 +1,4 @@
-import type { CemeteryPart, CemeteryPlan, Point } from "../types/document";
+import type { CemeteryPart, CemeteryPlan, Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "./geom";
 import { bounds } from "./parcelGeometry";
 

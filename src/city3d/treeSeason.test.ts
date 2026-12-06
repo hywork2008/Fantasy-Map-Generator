@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import type { BurgSiteDescriptor } from "../city-editor/types/contracts/burgSiteDescriptor";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { forestCanopyTint } from "./three/forestMeshes";
 import { createForestTreeDetails, type ForestTreeSite } from "./three/forestTreeDetails";
 import { treeSeason } from "./treeSeason";

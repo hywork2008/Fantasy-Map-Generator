@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { useOptionsState } from "../store/optionsState";
-import { lock, unlock } from "../utils/domUtils";
+import { readStoredOption, writeStoredOption } from "@/state/optionLocks";
+import { setTestSettings, testSettings } from "@/test-support/settings";
+import { lock, unlock } from "@/ui/helpers/domUtils";
 import { applyStoredOptions, changeCultureSet } from "./options";
 
 describe("changeCultureSet options controller", () => {
   beforeEach(() => {
     localStorage.clear();
-    useOptionsState.setState({
+    setTestSettings({
       culturesSet: "world",
       maxWarDisparityRatio: 8,
       maxWarDisparityRatioEnabled: true
@@ -18,7 +19,7 @@ describe("changeCultureSet options controller", () => {
     unlock("maxWarDisparityRatio");
     unlock("maxWarDisparityRatioEnabled");
     unlock("dangerEnabled");
-    useOptionsState.setState({
+    setTestSettings({
       culturesSet: "world",
       maxWarDisparityRatio: 8,
       maxWarDisparityRatioEnabled: true,
@@ -27,83 +28,83 @@ describe("changeCultureSet options controller", () => {
   });
 
   it("disables maxWarDisparityRatioEnabled when switching to highFantasy while keeping ratio at 8", () => {
-    useOptionsState.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     changeCultureSet();
-    expect(useOptionsState.getState().maxWarDisparityRatioEnabled).toBe(false);
-    expect(useOptionsState.getState().maxWarDisparityRatio).toBe(8);
+    expect(testSettings().maxWarDisparityRatioEnabled).toBe(false);
+    expect(testSettings().maxWarDisparityRatio).toBe(8);
   });
 
   it("disables maxWarDisparityRatioEnabled when switching to darkFantasy while keeping ratio at 8", () => {
-    useOptionsState.setState({ culturesSet: "darkFantasy" });
+    setTestSettings({ culturesSet: "darkFantasy" });
     changeCultureSet();
-    expect(useOptionsState.getState().maxWarDisparityRatioEnabled).toBe(false);
-    expect(useOptionsState.getState().maxWarDisparityRatio).toBe(8);
+    expect(testSettings().maxWarDisparityRatioEnabled).toBe(false);
+    expect(testSettings().maxWarDisparityRatio).toBe(8);
   });
 
   it("re-enables maxWarDisparityRatioEnabled when switching back to world from fantasy if unlocked", () => {
-    useOptionsState.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     changeCultureSet();
-    expect(useOptionsState.getState().maxWarDisparityRatioEnabled).toBe(false);
+    expect(testSettings().maxWarDisparityRatioEnabled).toBe(false);
 
-    useOptionsState.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     changeCultureSet();
-    expect(useOptionsState.getState().maxWarDisparityRatioEnabled).toBe(true);
-    expect(useOptionsState.getState().maxWarDisparityRatio).toBe(8);
+    expect(testSettings().maxWarDisparityRatioEnabled).toBe(true);
+    expect(testSettings().maxWarDisparityRatio).toBe(8);
   });
 
   it("does not overwrite maxWarDisparityRatioEnabled if locked by user", () => {
-    useOptionsState.setState({ maxWarDisparityRatioEnabled: true });
+    setTestSettings({ maxWarDisparityRatioEnabled: true });
     lock("maxWarDisparityRatioEnabled");
 
-    useOptionsState.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     changeCultureSet();
-    expect(useOptionsState.getState().maxWarDisparityRatioEnabled).toBe(true);
+    expect(testSettings().maxWarDisparityRatioEnabled).toBe(true);
 
-    useOptionsState.setState({ maxWarDisparityRatioEnabled: false });
+    setTestSettings({ maxWarDisparityRatioEnabled: false });
     lock("maxWarDisparityRatioEnabled");
-    useOptionsState.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     changeCultureSet();
-    expect(useOptionsState.getState().maxWarDisparityRatioEnabled).toBe(false);
+    expect(testSettings().maxWarDisparityRatioEnabled).toBe(false);
   });
 
   it("turns danger on for highFantasy when the checkbox is unlocked", () => {
-    useOptionsState.setState({ dangerEnabled: false, culturesSet: "highFantasy" });
+    setTestSettings({ dangerEnabled: false, culturesSet: "highFantasy" });
     changeCultureSet();
-    expect(useOptionsState.getState().dangerEnabled).toBe(true);
-    expect(localStorage.getItem("dangerEnabled")).toBeNull();
+    expect(testSettings().dangerEnabled).toBe(true);
+    expect(readStoredOption("dangerEnabled")).toBeNull();
   });
 
   it("keeps a locked dangerEnabled choice when switching to highFantasy", () => {
-    useOptionsState.setState({ dangerEnabled: false, culturesSet: "highFantasy" });
+    setTestSettings({ dangerEnabled: false, culturesSet: "highFantasy" });
     lock("dangerEnabled");
     changeCultureSet();
-    expect(useOptionsState.getState().dangerEnabled).toBe(false);
-    expect(localStorage.getItem("dangerEnabled")).toBe("false");
+    expect(testSettings().dangerEnabled).toBe(false);
+    expect(readStoredOption("dangerEnabled")).toBe("false");
   });
 });
 
 describe("applyStoredOptions dangerEnabled", () => {
   beforeEach(() => {
     localStorage.clear();
-    useOptionsState.setState({ dangerEnabled: false });
+    setTestSettings({ dangerEnabled: false });
   });
 
   afterEach(() => {
     localStorage.clear();
     unlock("dangerEnabled");
-    useOptionsState.setState({ dangerEnabled: false });
+    setTestSettings({ dangerEnabled: false });
   });
 
   it("restores a locked checkbox after reload", () => {
-    localStorage.setItem("dangerEnabled", "true");
+    writeStoredOption("dangerEnabled", "true");
     applyStoredOptions();
-    expect(useOptionsState.getState().dangerEnabled).toBe(true);
+    expect(testSettings().dangerEnabled).toBe(true);
   });
 
   it("restores a locked-off checkbox as false", () => {
-    localStorage.setItem("dangerEnabled", "false");
-    useOptionsState.setState({ dangerEnabled: true });
+    writeStoredOption("dangerEnabled", "false");
+    setTestSettings({ dangerEnabled: true });
     applyStoredOptions();
-    expect(useOptionsState.getState().dangerEnabled).toBe(false);
+    expect(testSettings().dangerEnabled).toBe(false);
   });
 });

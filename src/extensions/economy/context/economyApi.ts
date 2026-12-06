@@ -1,5 +1,6 @@
-import { operationalWorld } from "../../characters/reference/operational";
-import { bindRaceService } from "../../hostRaces";
+import { operationalWorld } from "@/extensions/characters/reference/operational";
+import { bindRaceService } from "@/extensions/hostRaces";
+
 /**
  * Extension API handle, simulation clock, and the shared economy-slice plumbing every other
 context module is built on. This module owns `_api`, so it must stay a single module: the blob-URL
@@ -19,9 +20,9 @@ load path would otherwise hand sub-modules their own copy of it.
  * module instances when the extension is loaded via a blob URL.
  */
 
-import type { ExtensionAPI, SimulationExtensionAPI } from "../../../types/extension-api";
-import { addFrontierApplicants as addFrontierApplicantsToPool } from "../../hostCore";
-import type { ProductionRecord } from "../generators/productionRecordTypes";
+import type { ProductionRecord } from "@/extensions/economy/generators/productionRecordTypes";
+import { addFrontierApplicants as addFrontierApplicantsToPool } from "@/extensions/hostCore";
+import type { ExtensionAPI, SimulationExtensionAPI } from "@/types/extension-api";
 
 /**
  * Teardown hooks for the module-scope fallbacks the domain context modules hold. They exist only
@@ -51,6 +52,11 @@ export function initEconomyContext(api: SimulationExtensionAPI): void {
 export function clearEconomyContext(): void {
   _viewApi = null;
   _api = null;
+  resetContextFallbacks();
+}
+
+/** Runs every registered fallback reset (also on world teardown, world-teardown.md D3). */
+export function resetContextFallbacks(): void {
   for (const reset of _fallbackResets) reset();
 }
 

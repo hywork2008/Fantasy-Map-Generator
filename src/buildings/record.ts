@@ -1,4 +1,4 @@
-import type { HistoricalPeriod } from "../types/historicalPeriod";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 
 export const BUILDING_RECORD_FORMAT = "fmg-building-record" as const;
 export const BUILDING_RECORD_VERSION = 1 as const;

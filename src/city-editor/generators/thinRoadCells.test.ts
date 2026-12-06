@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
 import { finishCityGeometry } from "./finishCityGeometry";
 import { polygonArea, polygonCentroid } from "./geom";
 import { facePoints, indexMeshEdges, meshFromCells, validate } from "./mesh";

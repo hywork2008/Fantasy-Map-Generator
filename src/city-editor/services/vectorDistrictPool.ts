@@ -4,7 +4,7 @@ import {
   type PerimeterStreetPlan,
   perimeterJobArea,
   planPerimeterRequest
-} from "../generators/vector/generation/perimeter";
+} from "@/city-editor/generators/vector/generation/perimeter";
 
 export type VectorDistrictRequest = PerimeterRequest & { id: number };
 type Results = PerimeterStreetPlan[] | PerimeterCellResult[];

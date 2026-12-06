@@ -1,13 +1,17 @@
-import type { Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Cell, CityGeography, CityParams, Gate, Precinct, WallSegmentKind } from "../../../types/geometry";
-import type { CoastResult } from "../../classifySea";
-import { placeGates } from "../../interior";
-import { clipPolylinesToLand, majorityLandGatesUnserved, remakeUnreachableLandGates } from "../../plausibility";
-import type { RoutedRiver } from "../../riverPath";
-import { siteToGeography } from "../../site/siteInput";
-import { synthSite } from "../../site/synthSite";
-import { buildStreets, farNodeFor } from "../../streets";
+import type { CoastResult } from "@/city-editor/generators/classifySea";
+import { placeGates } from "@/city-editor/generators/interior";
+import {
+  clipPolylinesToLand,
+  majorityLandGatesUnserved,
+  remakeUnreachableLandGates
+} from "@/city-editor/generators/plausibility";
+import type { RoutedRiver } from "@/city-editor/generators/riverPath";
+import { siteToGeography } from "@/city-editor/generators/site/siteInput";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { buildStreets, farNodeFor } from "@/city-editor/generators/streets";
+import type { Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, CityGeography, CityParams, Gate, Precinct, WallSegmentKind } from "@/city-editor/types/geometry";
 import { keepCitySide, plazaApproachPoint, requiredExternalRoads } from "./roadGeometry";
 
 const NOMINAL_PRESET = "largeTown" as const;
@@ -26,15 +30,15 @@ export interface PlanRoadsInput {
   cellSize: number;
   half: number;
   rivers: RoutedRiver[];
-  streetOpts: import("../../../types/generation").StreetSettings;
+  streetOpts: import("@/city-editor/types/generation").StreetSettings;
   canPlaceTownGate: (p: Point) => boolean;
   settings: Pick<GenerationSettings, "descriptor" | "config">;
   params: CityParams;
   seed: string;
   coasts: CoastResult[];
   appliedChannels: {
-    polygon: import("../../../types/geometry").Point[];
-    shoreline: import("../../../types/geometry").Point[];
+    polygon: import("@/city-editor/types/geometry").Point[];
+    shoreline: import("@/city-editor/types/geometry").Point[];
     waterAzimuthDeg: number;
   }[];
   streetHub: () => Point;

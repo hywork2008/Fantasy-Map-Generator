@@ -1,4 +1,4 @@
-import type { Character } from "../../characters/characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   getMarketMerchantPortfolios,
   getMarkets,
@@ -6,7 +6,7 @@ import {
   getWorldContext,
   setMarketMerchantPortfolios,
   setMerchantGoodSalesLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import type { Good } from "./goodsGeneratorTypes";
 import { type GoodsTradeAffinity, inferGoodsTradeAffinity } from "./marketFlowBudget";
 import type { Market } from "./marketTypes";

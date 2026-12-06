@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { createMapDisplayController, type MapDisplayContext } from "../controllers/mapDisplay";
-import { createRoutesController, type RoutesContext } from "../controllers/tools/routes";
-import type { InteractionState } from "../state/editorSession";
-import type { CityDocument } from "../types/document";
+import { createMapDisplayController, type MapDisplayContext } from "@/city-editor/controllers/mapDisplay";
+import { createRoutesController, type RoutesContext } from "@/city-editor/controllers/tools/routes";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
 import { renderFeatureLayer } from "./featureLayerSvg";
 import { parsePickInfo } from "./pickInfo";
 import type { RenderContext } from "./renderContext";

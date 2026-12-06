@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parsePickInfo } from "../renderers/pickInfo";
+import { parsePickInfo } from "@/city-editor/renderers/pickInfo";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (typeof Element.prototype.scrollIntoView !== "function") {

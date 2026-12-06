@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel } from "../compactModel";
-import { HouseDetailKit } from "../medieval/houseDetailKit";
-import { addParishBell, addParishMasonryWall } from "../medieval/parishChurchDetails";
-import type { ModelEntrance } from "../placementContract";
+import { compactModel } from "@/buildings/compactModel";
+import { HouseDetailKit } from "@/buildings/medieval/houseDetailKit";
+import { addParishBell, addParishMasonryWall } from "@/buildings/medieval/parishChurchDetails";
+import type { ModelEntrance } from "@/buildings/placementContract";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /**
  * A west-towered parish church built from bays. The long axis runs along X with the tower at -X (the west

@@ -1,13 +1,13 @@
 import { easeSinIn, transition } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields, ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { createPrecipitationDisplayReader } from "../generators/precipitationDisplay";
-import type { PrecipitationWindDirections } from "../generators/precipitationModel";
-import { useOptionsState } from "../store/optionsState";
-import { usePrecipitationDisplayState } from "../store/precipitationDisplayState";
-import { rn } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields, ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createPrecipitationDisplayReader } from "@/generators/precipitationDisplay";
+import { getPrecipitationWindDirections, type PrecipitationWindDirections } from "@/generators/precipitationModel";
+import { precipitationDisplayStore } from "@/state/precipitationDisplayStore";
+import { rn } from "@/utils";
+import { TIME } from "@/utils/debug";
+import { mapDensityCells } from "@/utils/mapScope";
 import { isGridCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 
@@ -26,13 +26,12 @@ export const PrecipitationRenderer: IRenderer = {
     prec.selectAll("circle").remove();
     const { cells, points } = grid;
     const readPrecipitation = createPrecipitationDisplayReader(worldContext);
-    prec.select("#wind").style("display", usePrecipitationDisplayState.getState().mode === "month" ? "none" : "");
+    prec.select("#wind").style("display", precipitationDisplayStore.getState().mode === "month" ? "none" : "");
 
     const show = transition().duration(800).ease(easeSinIn);
     prec.selectAll("text").attr("opacity", 0).transition(show).attr("opacity", 1);
 
-    const { points: pointsOpt } = useOptionsState.getState();
-    const cellsNumberModifier = ((pointsOpt === 4 ? 10000 : pointsOpt * 2500) / 10000) ** 0.25;
+    const cellsNumberModifier = (mapDensityCells(grid) / 10000) ** 0.25;
     const data = Array.from(cells.i).filter(
       i => (cells.h[i] as number) >= 20 && readPrecipitation(i) && isGridCellInScope(focusScope, i)
     );
@@ -56,6 +55,27 @@ export const PrecipitationRenderer: IRenderer = {
   }
 };
 
+/**
+ * Replaces the precipitation layer's content with the wind arrows of the current grid. Call it
+ * after `generatePrecipitation()`; the generator itself draws nothing.
+ */
+export function redrawPrecipitationWindDirections(
+  worldContext: Readonly<WorldContext>,
+  viewContext: Readonly<EnvironmentLayers>
+): void {
+  viewContext.prec.selectAll("*").remove();
+  const { grid, mapCoordinates, options } = worldContext;
+  const windDirections = getPrecipitationWindDirections({
+    cellCount: grid.cells.h.length,
+    cellsX: grid.cellsX,
+    cellsY: grid.cellsY,
+    latN: mapCoordinates.latN ?? 0,
+    latT: mapCoordinates.latT ?? 0,
+    winds: options.winds
+  });
+  drawPrecipitationWindDirections(worldContext, viewContext, windDirections);
+}
+
 /** Draws the wind annotations produced by the pure precipitation model. */
 export function drawPrecipitationWindDirections(
   worldContext: Readonly<WorldContext>,
@@ -65,7 +85,7 @@ export function drawPrecipitationWindDirections(
   const wind = viewContext.prec
     .append("g")
     .attr("id", "wind")
-    .style("display", usePrecipitationDisplayState.getState().mode === "month" ? "none" : "");
+    .style("display", precipitationDisplayStore.getState().mode === "month" ? "none" : "");
 
   for (let tier = 0; tier < 6; tier++) {
     const west = windDirections.westerly.filter(source => source.windTier === tier);

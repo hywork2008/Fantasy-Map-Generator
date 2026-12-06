@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
-import type { VectorPolygon } from "../../../types/vector/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { riverBankWall, riverBankWallScale } from "./riverBankWall";
 
 const circle = (r: number, n = 96): Point[] =>

@@ -1,6 +1,6 @@
-import type { MilitaryRegiment, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { rand, rn } from "../utils";
+import type { MilitaryRegiment, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { rand, rn } from "@/utils";
 
 /** Grain-equivalent tribute rate range, mirroring the salesTax/pollTax convention (src/io/auto-update.ts). */
 const TRIBUTE_RATE_MIN = 5;

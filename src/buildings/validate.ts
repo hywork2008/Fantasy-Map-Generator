@@ -1,4 +1,4 @@
-import { isHistoricalPeriod } from "../types/historicalPeriod";
+import { isHistoricalPeriod } from "@/types/historicalPeriod";
 import { contentDigest } from "./canonicalJson";
 import { boundsOf, holeInside, holesOverlap, ringArea, ringIsSimple, ringPerimeter } from "./geometry";
 import {

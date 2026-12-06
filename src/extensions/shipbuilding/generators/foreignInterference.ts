@@ -1,5 +1,5 @@
-import { pow } from "../../../simulation/deterministicMath";
-import type { Burg } from "../../hostTypes";
+import type { Burg } from "@/extensions/hostTypes";
+import { pow } from "@/simulation/deterministicMath";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 
 /** Baseline per-year chance that a given shipyard draws unwanted foreign attention. */

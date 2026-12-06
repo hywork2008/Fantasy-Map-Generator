@@ -1,5 +1,5 @@
 import { curveCatmullRom, path } from "d3";
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { RIVER_GEOMETRY_TOLERANCE, type RiverPoint } from "./riverGeometry";
 
 export type RiverCubic = readonly [RiverPoint, RiverPoint, RiverPoint, RiverPoint];

@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDocument } from "../../../generators/document";
-import { createVectorExample } from "../../../generators/vector/document";
-import { exportCityMap, readCityMap } from "../cityEditorFile";
-import { serializeDocument } from "../documentCodec";
+import { createDocument } from "@/city-editor/generators/document";
+import { createVectorExample } from "@/city-editor/generators/vector/document";
+import { exportCityMap, readCityMap } from "@/city-editor/services/io/cityEditorFile";
+import { serializeDocument } from "@/city-editor/services/io/documentCodec";
 import { parseVectorDocument, serializeVectorDocument } from "./documentCodec";
 
 describe("vector file dispatch", () => {

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import type { NobleHolding } from "../../nobility/holdings/types";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import type { NobleHolding } from "@/extensions/nobility/holdings/types";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { Goods } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
@@ -11,8 +11,8 @@ import type { Market } from "./marketTypes";
 import { getLordPurses } from "./rightsOwnership";
 
 const ledger: NobleHolding[] = [];
-vi.mock("../../nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
-vi.mock("../../nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
+vi.mock("@/extensions/nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
+vi.mock("@/extensions/nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
 // The hay price from stock against the season's feed demand; its inputs (farm purses, herds) are not set here.
 vi.mock("./livestockFeed", () => ({ getFodderClearingPrice: () => 0.03 }));
 

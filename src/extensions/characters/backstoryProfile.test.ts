@@ -1,7 +1,7 @@
 import Alea from "alea";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   applyCharacterBackstory,
   canHaveDirectSolidarity,

@@ -1,6 +1,6 @@
-import { boundaryInsets } from "../connectivity";
-import { boundaryPoints, distance, onSegment, samePoint } from "../geometry";
-import type { GenerationSettings, Level, Point } from "../types";
+import { boundaryInsets } from "@/dungeon-editor/core/connectivity";
+import { boundaryPoints, distance, onSegment, samePoint } from "@/dungeon-editor/core/geometry";
+import type { GenerationSettings, Level, Point } from "@/dungeon-editor/core/types";
 import type { LayoutPlan } from "./types";
 
 /** Split every side at all T-junctions, then give coincident sides a single ID.

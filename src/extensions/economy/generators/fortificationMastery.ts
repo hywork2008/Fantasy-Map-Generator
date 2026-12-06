@@ -3,8 +3,7 @@
  * frontier forts. Economy owns the practical skill; burgs/forts store the resulting
  * construction quality for combat to read without importing this module.
  */
-import type { Character } from "../../characters/characterTypes";
-import type { Burg, FrontierFort } from "../../hostTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   ANNUAL_GATE,
   getGuildKnowledgeStocks,
@@ -14,7 +13,8 @@ import {
   isEconomyContextReady,
   setIndividualSkills,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg, FrontierFort } from "@/extensions/hostTypes";
 import { aptitudeFromEngineering, discardIndividualSkill, getIndividualSkill } from "./individualSkillMastery";
 import type { AptitudeTier, CharacterDomainSkill } from "./individualSkillTypes";
 

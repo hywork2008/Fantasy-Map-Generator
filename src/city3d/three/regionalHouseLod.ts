@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { ModelQuality } from "../../buildings/modelQuality";
-import type { BuildingFrontageResolver } from "../../city-editor/generators/buildingFrontage";
-import type { BuildingLot } from "../../city-editor/generators/buildingLots.types";
-import type { Point } from "../../city-editor/types/primitives";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import type { BuildingFrontageResolver } from "@/city-editor/generators/buildingFrontage";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import type { Point } from "@/city-editor/types/primitives";
 import { type BvPrototypeCache, createBvInstances } from "./bvInstances";
 import { createCityMassing } from "./cityMeshes";
 import { type RegionalHouseSite, regionalHouseSite } from "./regionalHouseMeshes";

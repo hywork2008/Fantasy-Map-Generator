@@ -1,5 +1,5 @@
-import { buildingAppearanceColors } from "../../buildings/appearance/colors";
-import type { BuildingAppearance } from "../../buildings/appearance/types";
+import { buildingAppearanceColors } from "@/buildings/appearance/colors";
+import type { BuildingAppearance } from "@/buildings/appearance/types";
 import type { BuildingLot } from "./buildingLots.types";
 
 const MAX_BLOCK_COLORS = 8;

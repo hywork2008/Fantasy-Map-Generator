@@ -1,8 +1,8 @@
-import { objectDrawing, placeableObject } from "../../buildings/placeableObjects";
-import { facingFromRotation, frontAxisOf, planBox, planBoxCorners } from "../../buildings/placementContract";
-import { placementFootprint } from "../../buildings/placementModels";
-import { objectScale } from "../generators/objectPlacement";
-import type { CityElement } from "../types/document";
+import { objectDrawing, placeableObject } from "@/buildings/placeableObjects";
+import { facingFromRotation, frontAxisOf, planBox, planBoxCorners } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { objectScale } from "@/city-editor/generators/objectPlacement";
+import type { CityElement } from "@/city-editor/types/document";
 import { element, polygon } from "./svgPrimitives";
 
 export function renderObjectSvg(item: CityElement, selected = false): SVGElement {

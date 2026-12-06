@@ -1,3 +1,4 @@
+// Relative on purpose: vite.config.ts loads this file (scripts/lib/raceCatalog.ts), and the config bundler has no @/ alias.
 import type { BeastfolkAnimal, RaceSupernatural } from "../../../types/models.ts";
 export const RACE_SKILL_AXES = [
   "artistry",

@@ -1,4 +1,4 @@
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import { MERGE_QUANTUM } from "./edgeGraph";
 
 /** Keep the first boundary contact beside the interior, discarding frame-following tails. */

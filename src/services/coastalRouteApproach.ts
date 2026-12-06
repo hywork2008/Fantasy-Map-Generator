@@ -1,7 +1,7 @@
-import type { WorldContext } from "../context/worldContext";
-import { defaultCoastSettings, drawnFeatureShape, sampleCoastlineShape } from "../utils/coastlineFractal";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { measureProcessing, type ProcessingProfiler } from "../utils/processingProfiler";
+import type { WorldContext } from "@/context/worldContext";
+import { defaultCoastSettings, drawnFeatureShape, sampleCoastlineShape } from "@/utils/coastlineFractal";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 
 /**
  * A coastal burg can sit on the vertex where several coast cells meet (Chateia

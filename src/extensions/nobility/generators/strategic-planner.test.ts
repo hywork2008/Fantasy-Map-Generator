@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { startPlayerConflict } from "../conflictDirector";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { startPlayerConflict } from "@/extensions/nobility/conflictDirector";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import "@/extensions/nobility/types";
 import { StrategicPlannerGenerator } from "./strategic-planner";
 
 /**

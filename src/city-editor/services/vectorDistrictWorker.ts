@@ -1,4 +1,4 @@
-import { planPerimeterRequest } from "../generators/vector/generation/perimeter";
+import { planPerimeterRequest } from "@/city-editor/generators/vector/generation/perimeter";
 import type { VectorDistrictReply, VectorDistrictRequest } from "./vectorDistrictPool";
 
 self.onmessage = ({ data }: MessageEvent<VectorDistrictRequest>) => {

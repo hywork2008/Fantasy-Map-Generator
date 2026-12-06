@@ -1,4 +1,4 @@
-import type { State } from "../../hostTypes";
+import type { State } from "@/extensions/hostTypes";
 
 /**
  * Shared bilateral diplomacy-ladder primitives, extracted from foreignDebtDiplomacy.ts (multi-ledger

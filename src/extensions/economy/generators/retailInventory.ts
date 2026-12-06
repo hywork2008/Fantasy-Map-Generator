@@ -1,4 +1,3 @@
-import type { Burg } from "../../hostTypes";
 import {
   getApi,
   getBurgRetailInventories,
@@ -11,7 +10,8 @@ import {
   setBurgWholesaleInventories,
   setMarketShipments,
   setNextMarketShipmentId
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import { recordShipmentApproaches } from "./approachLedger";
 import { Goods } from "./goods-generator";
 import { getRetailLotSize } from "./goodsTradeLots";
@@ -133,6 +133,13 @@ let cachedWholesaleArray: BurgWholesaleInventory[] | null = null;
 
 function inventoryKey(marketId: number, burgId: number): string {
   return `${marketId}:${burgId}`;
+}
+
+/** Back to a fresh page's state (world teardown): every market dirty, no row index. Leaves the slice alone. */
+export function resetRetailInventoryCaches(): void {
+  invalidateInventoryRecordIndexes();
+  retailInventoryDirty = true;
+  dirtyMarketIds = null;
 }
 
 function invalidateInventoryRecordIndexes(): void {

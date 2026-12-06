@@ -1,11 +1,11 @@
-import { editorText } from "../../i18n/editorMessages";
+import { frameRoadLegs } from "@/city-editor/generators/frameRoads";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { editorText } from "@/i18n/editorMessages";
 import {
   FIXED_SITE_CROSSING_BUDGETS,
   fixedCrossingsMatchFrame,
   validFixedBurgCrossings
-} from "../../utils/fixedBurgCrossings";
-import { frameRoadLegs } from "../generators/frameRoads";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+} from "@/services/fixedBurgCrossingContract";
 import { drawFixedBurgCrossings } from "./fixedBurgCrossings";
 
 /** Read-only imported geometry preview, separate from the generated street mesh. */

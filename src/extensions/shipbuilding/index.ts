@@ -1,5 +1,5 @@
-import type { ExtensionAPI } from "../hostTypes";
-import type { LayerConfig } from "../hostUi";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import type { LayerConfig } from "@/extensions/hostUi";
 import {
   closeShipyardsOverview,
   openShipyardsOverview,

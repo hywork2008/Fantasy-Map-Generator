@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  resetTechnologyProgress,
-  seedTechnologyStartProfile,
-  setTechnologyProgressForTests
-} from "../../../generators/technologyProgress";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import {
   clearEconomyContext,
   getDistantRealms,
   getMarketById,
@@ -15,7 +8,14 @@ import {
   initEconomyContext,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import {
+  resetTechnologyProgress,
+  seedTechnologyStartProfile,
+  setTechnologyProgressForTests
+} from "@/generators/technologyProgress";
 import type { Good } from "./goodsGeneratorTypes";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
 import { OverseasRelations } from "./overseasRelations";

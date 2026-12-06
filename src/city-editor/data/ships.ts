@@ -1,4 +1,4 @@
-import type { ModelShipType, ShipPhysicalDimensions, ShipType } from "../types/ships";
+import type { ModelShipType, ShipPhysicalDimensions, ShipType } from "@/city-editor/types/ships";
 
 export const SHIP_DIMENSIONS: Record<ShipType, ShipPhysicalDimensions> = {
   small: {

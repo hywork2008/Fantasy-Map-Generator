@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/erente-20261009.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/erente-20261009.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { buildBlockFabric, type DistrictFabric } from "./blockInfill";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { harborWaterField, SEA_BERTH_TURNING_RADIUS, SEA_CHANNEL_HALF_WIDTH } from "./harborNavigation";

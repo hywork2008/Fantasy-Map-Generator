@@ -20,7 +20,7 @@ if (process.env.CE_TREE_PREVIEW_DIR) {
   };
   assert.ok(childOf(realpathSync(tmpdir()), preview) && !childOf(realpathSync(process.cwd()), preview));
 }
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5220, strictPort: true } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5220, strictPort: true } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await server.listen();

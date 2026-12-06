@@ -1,6 +1,6 @@
-import type { OpenSpace } from "../types/contracts/parcelTypes";
-import type { CityDocument, DistrictParameters } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { OpenSpace } from "@/city-editor/types/contracts/parcelTypes";
+import type { CityDocument, DistrictParameters } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import type { DistrictFabric } from "./blockInfill.types";
 import type { BuildingLot } from "./buildingLots.types";
 import { buildingHitsCivicLandmark } from "./civicClearance";

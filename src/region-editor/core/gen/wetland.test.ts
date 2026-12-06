@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { STANDARD_BIOME_DEFINITIONS } from "../../../data/biomeCatalog";
-import { getCoastalHabitatCode } from "../../../data/coastalHabitatCatalog";
-import { renderRegionSvg } from "../../render/svg";
-import { createEmptyRegionDocument } from "../document";
-import type { RegionSiteCell } from "../types";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { getCoastalHabitatCode } from "@/data/coastalHabitatCatalog";
+import { createEmptyRegionDocument } from "@/region-editor/core/document";
+import type { RegionSiteCell } from "@/region-editor/core/types";
+import { renderRegionSvg } from "@/region-editor/render/svg";
 import { buildLandscapeFromCells } from "./landscapeBiomes";
 import { polygonArea } from "./landUseGeometry";
 import { buildWetlandPatches } from "./wetland";

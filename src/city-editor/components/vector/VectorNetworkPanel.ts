@@ -1,6 +1,4 @@
-import { type EditorMessageKey, editorOptionText, editorText } from "../../../i18n/editorMessages";
-import { HISTORICAL_PERIODS } from "../../../types/historicalPeriod";
-import { prepareVectorEdit } from "../../generators/vector/editing/dependencies";
+import { prepareVectorEdit } from "@/city-editor/generators/vector/editing/dependencies";
 import {
   adoptVectorBridge,
   connectVectorAnchors,
@@ -13,15 +11,17 @@ import {
   removeVectorBridge,
   removeVectorGate,
   setWallCircuit
-} from "../../generators/vector/editing/network";
-import { evaluateAnchor, pathSegmentIds } from "../../generators/vector/geometry/curves";
-import { unit } from "../../generators/vector/geometry/network";
-import { assertVectorDocument } from "../../generators/vector/validation/document";
-import { line } from "../../renderers/svgPrimitives";
-import { vectorPathSvg } from "../../renderers/vector/documentSvg";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { Point } from "../../types/primitives";
-import type { CurveAnchor, VectorCityDocument } from "../../types/vector/document";
+} from "@/city-editor/generators/vector/editing/network";
+import { evaluateAnchor, pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
+import { unit } from "@/city-editor/generators/vector/geometry/network";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { line } from "@/city-editor/renderers/svgPrimitives";
+import { vectorPathSvg } from "@/city-editor/renderers/vector/documentSvg";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorOptionText, editorText } from "@/i18n/editorMessages";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 
 const text = (key: string) => editorText(`cityEditor.vector.network.${key}` as EditorMessageKey);
 export function createVectorNetworkPanel(

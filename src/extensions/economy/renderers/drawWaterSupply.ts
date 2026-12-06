@@ -1,14 +1,23 @@
-import type { Burg } from "../../hostTypes";
-import { getRegionalWaterSchemes, getUrbanWaterSystems, getWaterSupplyLayer, getWorldContext } from "../economyContext";
-import { raceKeyForBurgState } from "../generators/resolveBurgCulture";
-import { getSeasonalColdBurgIds } from "../generators/urbanWaterClimate";
-import { SOURCE_PROTECTION_MIN_FOR_FILTRATION } from "../generators/urbanWaterModernTreatment";
+import {
+  getRegionalWaterSchemes,
+  getUrbanWaterSystems,
+  getWaterSupplyLayer,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { raceKeyForBurgState } from "@/extensions/economy/generators/resolveBurgCulture";
+import { getSeasonalColdBurgIds } from "@/extensions/economy/generators/urbanWaterClimate";
+import { SOURCE_PROTECTION_MIN_FOR_FILTRATION } from "@/extensions/economy/generators/urbanWaterModernTreatment";
 import {
   buildAqueductTree,
   buildInheritedWaterSupplyRoutes,
   type InheritedWaterSupplyRoute
-} from "../generators/urbanWaterSupply";
-import type { RegionalWaterScheme, UrbanWaterSystem, WaterSanitationTier } from "../generators/urbanWaterTypes";
+} from "@/extensions/economy/generators/urbanWaterSupply";
+import type {
+  RegionalWaterScheme,
+  UrbanWaterSystem,
+  WaterSanitationTier
+} from "@/extensions/economy/generators/urbanWaterTypes";
+import type { Burg } from "@/extensions/hostTypes";
 
 const OUTER_STROKE = "#f5e6b3";
 const WATER_STROKE = "#1677a8";

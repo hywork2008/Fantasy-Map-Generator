@@ -1,4 +1,4 @@
-import { P } from "../../utils";
+import { P } from "@/utils";
 
 export const createTinctures = () => ({
   field: { metals: 3, colours: 4, stains: +P(0.03), patterns: 1 },

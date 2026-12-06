@@ -1,4 +1,4 @@
-import type { WorldContext } from "../../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 
 /** Synthetic continent surrounded by mapped ocean; coordinates are not a real station's terrain. */
 export function seasonalPrecipitationWorld(width = 48, height = 24): WorldContext {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import { assignWards, type WardInputs } from "./wards";
 
 function makeCell(id: number, centroid: Point, neighbors: number[]): Cell {

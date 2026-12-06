@@ -27,7 +27,7 @@ const summary = (a: number[]) => ({
   max: a.length ? Math.max(...a) : null
 });
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5217, strictPort: true }
 });

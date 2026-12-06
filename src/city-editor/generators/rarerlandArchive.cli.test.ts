@@ -1,13 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import { bindSimulationBurgState } from "../../runtime/simulationBurgState";
-import { decodeAndValidateWorldArchive } from "../../runtime/worldArchive";
-import { getBurgSiteDescriptor } from "../../services/burgSiteDescriptor";
-import { serializeCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { shareFromDescriptor } from "../services/io/incomingCity";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import { worldContext } from "@/context/worldContext";
+import { bindSimulationBurgState } from "@/runtime/simulationBurgState";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { buildBlockFabric } from "./blockInfill";
 import { generateCityOnDocument } from "./generation/generateCity";
 

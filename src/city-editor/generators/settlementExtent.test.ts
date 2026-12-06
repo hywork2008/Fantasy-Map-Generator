@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "../services/io/documentCodec";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { CityDocument } from "../types/document";
-import type { Cell } from "../types/geometry";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
 import { buildBlockFabric } from "./blockInfill";
 import { outerWallRing } from "./concealStreets";
 import { createGridDocument } from "./document";

@@ -1,7 +1,7 @@
-import type { FootprintBox } from "../../../buildings/placementContract";
-import { placementFootprint } from "../../../buildings/placementModels";
-import type { CityDocument, Point } from "../../types/document";
-import { domeTemplateSize } from "../terrainField/templates";
+import type { FootprintBox } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { domeTemplateSize } from "@/city-editor/generators/terrainField/templates";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { commitPlacement, DEFAULT_PLOT_MARGIN_METERS, type PlacementDraft } from "./commitPlacement";
 import { RETAINING_WALL_THICKNESS_METERS } from "./validatePlacement";
 

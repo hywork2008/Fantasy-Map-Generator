@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDocument } from "../generators/document";
-import type { RenderSelection } from "../types/selection";
+import { createDocument } from "@/city-editor/generators/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
 import { renderEditorSvg } from "./editorSvg";
 import { fixedDocumentGeometry } from "./fixedDocumentGeometry";
 import { renderStandaloneCitySvg } from "./standaloneSvg";

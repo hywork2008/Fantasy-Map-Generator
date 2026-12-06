@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import brapino from "../../../data/fixtures/brapino-growth-regions-on-one-road-20261205.json";
-import subea from "../../../data/fixtures/subea-growth-rows-left-open-20261205.json";
-import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
+import brapino from "@/city-editor/data/fixtures/brapino-growth-regions-on-one-road-20261205.json";
+import subea from "@/city-editor/data/fixtures/subea-growth-rows-left-open-20261205.json";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromEditor } from "./editorInput";
 import { FAIR_FEATURE_ID, vectorGrowthBudget } from "./growthPlan";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

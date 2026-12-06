@@ -1,6 +1,6 @@
-import type { SimulationExtensionAPI } from "../../types/extension-api";
-import type { WorldLanguages } from "../../types/worldLanguages";
-import { assertObject, validateWorldLanguages } from "../../utils/worldLanguages";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
+import type { WorldLanguages } from "@/types/worldLanguages";
+import { assertObject, validateWorldLanguages } from "@/utils/worldLanguages";
 import { getApi, getSimulationCharacters as getCharacters, getCurrentYear, getWorldContext } from "./charactersContext";
 import type { Character } from "./characterTypes";
 import { advanceSpecializationLearning } from "./specializationLearning";

@@ -1,11 +1,12 @@
 // K6: mirrored Voronoi sites, then exact local subdivision at corners/junctions.
 // Subdivision preserves the partition and never moves a skeleton or mesh vertex.
-import type { Mesh } from "../../../types/document";
-import type { Point } from "../../../types/geometry";
-import { polygonArea, segmentsIntersect } from "../../geom";
-import { guardRing, scatterSites } from "../../grid";
-import { makeRng } from "../../prng";
-import { computeVoronoiCells } from "../../voronoi";
+
+import { polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import { guardRing, scatterSites } from "@/city-editor/generators/grid";
+import { makeRng } from "@/city-editor/generators/prng";
+import { computeVoronoiCells } from "@/city-editor/generators/voronoi";
+import type { Mesh } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/geometry";
 import type { Skeleton, SkeletonInputs, SkeletonMeshChain, SkeletonMeshLine } from "./contracts";
 import {
   clipMeshSegment,

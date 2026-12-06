@@ -1,6 +1,6 @@
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import { SHIP_DIMENSIONS } from "../data/ships";
-import type { ShipPhysicalDimensions, ShipType } from "../types/ships";
+import { SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import type { ShipPhysicalDimensions, ShipType } from "@/city-editor/types/ships";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 export interface ShipDimensions extends ShipPhysicalDimensions {
   label: string;

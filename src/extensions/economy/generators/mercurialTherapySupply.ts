@@ -9,15 +9,6 @@
  * Nothing runs, and nothing is written, while erroneous knowledge is off.
  */
 
-import { getStateMercurialPractice } from "../../../generators/technologyProgress";
-import { isErroneousKnowledgeEnabled } from "../../../simulation/erroneousKnowledgeSettings";
-import {
-  CINNABAR_KG_PER_PATIENT_YEAR,
-  MERCURY_KG_PER_PATIENT_YEAR,
-  mercurialPatients,
-  venerealDiseasePressure
-} from "../../../utils/medicalDoctrinePolicy";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getMercurialTherapySupply,
@@ -25,7 +16,16 @@ import {
   getWorldContext,
   setMercurialTherapySupply,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getStateMercurialPractice } from "@/generators/technologyProgress";
+import { isErroneousKnowledgeEnabled } from "@/simulation/erroneousKnowledgeSettings";
+import {
+  CINNABAR_KG_PER_PATIENT_YEAR,
+  MERCURY_KG_PER_PATIENT_YEAR,
+  mercurialPatients,
+  venerealDiseasePressure
+} from "@/utils/medicalDoctrinePolicy";
 import type { MercurialTherapySupplyRow } from "./chemistryTypes";
 import { consumeNamed, findGood } from "./chemMedCommon";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";

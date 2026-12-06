@@ -1,4 +1,4 @@
-import { CARGO_SLOT_KG, CARGO_SLOT_LITERS } from "../../../types/cargoSlot";
+import { CARGO_SLOT_KG, CARGO_SLOT_LITERS } from "@/types/cargoSlot";
 import { GOOD_MEASURES, packedMeasure } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 

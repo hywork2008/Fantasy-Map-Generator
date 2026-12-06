@@ -1,10 +1,10 @@
-import type { SimulationContext } from "../context/simulationContext";
-import { type WorldContext, worldContext } from "../context/worldContext";
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { optionsStore } from "../state/optionsStore";
-import type { Culture, Race } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { isGunpowderEraMilitaryUnit } from "../utils/gunpowderEra";
+import type { SimulationContext } from "@/context/simulationContext";
+import { type WorldContext, worldContext } from "@/context/worldContext";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Culture, Race } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
 
 /**
  * Interface for fire spirits cell status.
@@ -171,9 +171,8 @@ export function evaluateCellFireSpiritStatus(
   cachedLavaCells?: Set<number>,
   cachedEstuaryCells?: Set<number>
 ): CellFireSpiritStatus {
-  const globalOptions = optionsStore.getState();
-  const culturesSet = options?.culturesSet ?? globalOptions.culturesSet;
-  const fireSpiritsEnabled = options?.fireSpiritsEnabled ?? globalOptions.fireSpiritsEnabled;
+  const culturesSet = options?.culturesSet ?? mapSetting("culturesSet");
+  const fireSpiritsEnabled = options?.fireSpiritsEnabled ?? mapSetting("fireSpiritsEnabled");
 
   if (!isFantasyCulturesSet(culturesSet) || fireSpiritsEnabled === false) {
     return { present: false, reason: "none", controlledByElves: false, hazardActive: false };
@@ -229,10 +228,9 @@ export function advanceFireSpirits(
   simulation: SimulationContext,
   rng: () => number = Math.random
 ): { incidents: FireSpiritExplosionIncident[]; changed: boolean } {
-  const { pack, options } = world;
-  const globalOptions = optionsStore.getState();
-  const culturesSet = options?.culturesSet ?? globalOptions.culturesSet;
-  const fireSpiritsEnabled = options?.fireSpiritsEnabled ?? globalOptions.fireSpiritsEnabled;
+  const { pack } = world;
+  const culturesSet = mapSetting("culturesSet", world);
+  const fireSpiritsEnabled = mapSetting("fireSpiritsEnabled", world);
 
   if (!isFantasyCulturesSet(culturesSet) || fireSpiritsEnabled === false) {
     return { incidents: [], changed: false };
@@ -257,7 +255,7 @@ export function advanceFireSpirits(
       const cellId = regiment.cell;
       if (cellId == null || cellId < 0) continue;
 
-      const status = evaluateCellFireSpiritStatus(pack, cellId, options, lava, estuary);
+      const status = evaluateCellFireSpiritStatus(pack, cellId, { culturesSet, fireSpiritsEnabled }, lava, estuary);
       if (!status.hazardActive) continue;
 
       // Check if regiment has firearms / gunpowder units

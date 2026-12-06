@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import i18n, { isSupportedLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "../../i18n/index";
-import type { EditorLifetime } from "../services/editorLifetime";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { editorText } from "@/i18n/editorMessages";
+import i18n, { isSupportedLanguage, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/i18n/index";
 
 export function mountLanguagePanel(options: {
   host: HTMLElement;

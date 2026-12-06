@@ -6,7 +6,7 @@
 // because the shape comes from the graph walk, not authored anchors.
 // See docs/city-generator/design.md §4.2.
 
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import type { EdgeGraph } from "./edgeGraph";
 import { azimuthToVec, nearestOnPolyline, pointInPolygon } from "./geom";
 import { clampToWindow, walkGraph } from "./graphWalk";

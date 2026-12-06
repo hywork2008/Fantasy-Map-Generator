@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { downloadFile, getFileName } from "../../controllers/editors";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/controllers/editors";
 import {
   militaryRecalculate,
   militaryStateHighlightOff,
   militaryStateHighlightOn,
   updateStateWarAlert
-} from "../../controllers/military-overview";
-import { overviewRegiments } from "../../controllers/regiments-overview";
-import { dialogStore, useDialogState } from "../../store/dialogState";
-import { useMilitaryOverviewState } from "../../store/militaryOverviewState";
-import { capitalize, rn, si, wiki } from "../../utils";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../../utils/gunpowderEra";
-import { FillBox } from "../components/FillBox";
-import { IconButton } from "../components/IconButton";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+} from "@/controllers/military-overview";
+import { overviewRegiments } from "@/controllers/regiments-overview";
+import { dialogStore, useDialogState } from "@/store/dialogState";
+import { useMilitaryOverviewState } from "@/store/militaryOverviewState";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { capitalize, rn, si, wiki } from "@/utils";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

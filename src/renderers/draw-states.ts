@@ -1,10 +1,10 @@
 import { color } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, PoliticalLayers, RootLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import { getGappedFillPaths, getIsolines } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, PoliticalLayers, RootLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { getGappedFillPaths, getIsolines } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { getScopedGraph, scopedGetType } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 
@@ -38,7 +38,7 @@ export const StatesRenderer = {
     const clipPaths = new Array(maxLength);
     const haloPaths = new Array(maxLength);
 
-    const renderHalo = useOptionsState.getState().shapeRendering === "geometricPrecision";
+    const renderHalo = appPreferencesStore.getState().shapeRendering === "geometricPrecision";
     const isolines: Record<string, { fill?: string; waterGap?: string; halo?: string }> = getIsolines(
       getScopedGraph(pack, focusScope),
       scopedGetType(focusScope, cellId => (cells.h[cellId] >= 20 ? cells.state[cellId] : 0)),

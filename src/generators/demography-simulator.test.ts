@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyFrontierSimulationState, type SimulationContext } from "../context/simulationContext";
-import { type WorldContext, worldContext } from "../context/worldContext";
+import { createEmptyFrontierSimulationState, type SimulationContext } from "@/context/simulationContext";
+import { type WorldContext, worldContext } from "@/context/worldContext";
 import { getSettlementPromotionCandidates, simulateDemographics } from "./demography-simulator";
 
 function createWorld(withNearbyBurg = false): WorldContext {

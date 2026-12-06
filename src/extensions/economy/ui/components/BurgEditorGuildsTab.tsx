@@ -1,12 +1,12 @@
 import type { FC } from "react";
-import { useBurgEditorState } from "../../../hostUi";
-import { listGuildsForBurg } from "../../controllers/burgGuilds";
-import { useEconomyCalibrationState } from "../../store/economyCalibrationState";
+import { listGuildsForBurg } from "@/extensions/economy/controllers/burgGuilds";
+import { getEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { useBurgEditorState } from "@/extensions/hostUi";
 
 /** Read-only guild presence ledger for the Burg currently open in Edit Burg. */
 export const BurgEditorGuildsTab: FC = () => {
   const burgId = useBurgEditorState(state => state.burgData?.id);
-  const applyCalibration = useEconomyCalibrationState(state => state.applyCalibration);
+  const applyCalibration = getEconomyCalibrationState().applyCalibration;
   const rows = burgId === undefined ? [] : listGuildsForBurg(burgId);
   const workersTip = applyCalibration
     ? "Live practitioner headcount driving this domain's technique (coverage = workers / a real-people saturation threshold, 12 people at the default population rate). Metallurgy includes smelter workers, capped at the site's share of that threshold."

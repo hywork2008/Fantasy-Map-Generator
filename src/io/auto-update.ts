@@ -1,22 +1,22 @@
 import * as d3 from "d3";
-import { getWorldState } from "../actions";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { setStateCash } from "../extensions/economy/generators/accounts";
-import { Burgs } from "../generators/burgs-generator";
-import { Cultures } from "../generators/cultures-generator";
-import type { Emblem } from "../generators/emblem/generator";
-import { Features } from "../generators/features";
-import { Lakes } from "../generators/lakes";
-import { Markers } from "../generators/markers-generator";
-import { Military } from "../generators/military-generator";
-import { Names } from "../generators/names-generator";
-import { Provinces } from "../generators/provinces-generator";
-import { Religions } from "../generators/religions-generator";
-import { Rivers } from "../generators/river-generator";
-import { States } from "../generators/states-generator";
-import { Zones } from "../generators/zones-generator";
+import { getWorldState } from "@/actions";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { setStateCash } from "@/extensions/economy/generators/accounts";
+import { Burgs } from "@/generators/burgs-generator";
+import { Cultures } from "@/generators/cultures-generator";
+import type { Emblem } from "@/generators/emblem/generator";
+import { Features } from "@/generators/features";
+import { Lakes } from "@/generators/lakes";
+import { Markers } from "@/generators/markers-generator";
+import { Military } from "@/generators/military-generator";
+import { Names } from "@/generators/names-generator";
+import { Provinces } from "@/generators/provinces-generator";
+import { Religions } from "@/generators/religions-generator";
+import { Rivers } from "@/generators/river-generator";
+import { States } from "@/generators/states-generator";
+import { Zones } from "@/generators/zones-generator";
 import {
   BurgIconsRenderer,
   BurgLabelsRenderer,
@@ -28,11 +28,13 @@ import {
   RoutesRenderer,
   TextureRenderer,
   ZonesRenderer
-} from "../renderers";
-import { drawScaleBar, fitScaleBar } from "../renderers/index";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { rulers, setRulers } from "../store/editorState";
-import { useOptionsState } from "../store/optionsState";
+} from "@/renderers";
+import { drawScaleBar, fitScaleBar } from "@/renderers/index";
+import { layerIsOn } from "@/runtime/layerVisibility";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { rulers, setRulers } from "@/store/editorState";
 import type {
   Burg,
   Culture,
@@ -45,11 +47,11 @@ import type {
   River,
   Route,
   State
-} from "../types/models";
-import { findCell, P, rand, rn, unique } from "../utils";
-import { ERROR } from "../utils/debug";
-import { layerIsOn } from "../utils/layerUtils";
-import { compareVersions } from "../versioning";
+} from "@/types/models";
+import { P, rand, rn, unique } from "@/utils";
+import { ERROR } from "@/utils/debug";
+import { mapDensityCells } from "@/utils/mapScope";
+import { compareVersions } from "@/versioning";
 
 const ANCHOR_SYMBOL_PATH =
   "m 1.003,-9.873 c 0,-0.547 -0.453,-1 -1,-1 -0.547,0 -1,0.453 -1,1 0,0.547 0.453,1 1,1 0.547,0 1,-0.453 1,-1 z m 13,14.5 v 5.5 c 0,0.203 -0.125,0.391 -0.313,0.469 -0.063,0.016 -0.125,0.031 -0.187,0.031 -0.125,0 -0.25,-0.047 -0.359,-0.141 L 11.691,9.033 c -2.453,2.953 -6.859,4.844 -11.688,4.844 -4.829,0 -9.234,-1.891 -11.688,-4.844 l -1.453,1.453 c -0.094,0.094 -0.234,0.141 -0.359,0.141 -0.063,0 -0.125,-0.016 -0.187,-0.031 -0.187,-0.078 -0.313,-0.266 -0.313,-0.469 v -5.5 c 0,-0.281 0.219,-0.5 0.5,-0.5 h 5.5 c 0.203,0 0.391,0.125 0.469,0.313 0.078,0.188 0.031,0.391 -0.109,0.547 L -9.2,6.55 c 1.406,1.891 4.109,3.266 7.203,3.687 V 0.128 h -3 c -0.547,0 -1,-0.453 -1,-1 v -2 c 0,-0.547 0.453,-1 1,-1 h 3 v -2.547 c -1.188,-0.688 -2,-1.969 -2,-3.453 0,-2.203 1.797,-4 4,-4 2.203,0 4,1.797 4,4 0,1.484 -0.812,2.766 -2,3.453 v 2.547 h 3 c 0.547,0 1,0.453 1,1 v 2 c 0,0.547 -0.453,1 -1,1 h -3 V 10.237 C 5.097,9.815 7.8,8.44 9.206,6.55 L 7.643,4.987 C 7.502,4.831 7.456,4.628 7.534,4.44 7.612,4.252 7.8,4.127 8.003,4.127 h 5.5 c 0.281,0 0.5,0.219 0.5,0.5 z";
@@ -475,7 +477,7 @@ export function resolveVersionConflicts(mapVersion: string): void {
               .filter((h: number) => h >= 20)
           )) ??
         f.height;
-      const height = (f.height - 18) ** useOptionsState.getState().heightExponent;
+      const height = (f.height - 18) ** mapSetting("heightExponent");
       const evaporation = ((700 * (f.temp + 0.006 * height)) / 50 + 75) / (80 - f.temp);
       f.evaporation = rn(evaporation * f.cells);
       if (!f.shoreline) {
@@ -573,7 +575,10 @@ export function resolveVersionConflicts(mapVersion: string): void {
   if (isOlderThan("1.65.0")) {
     view.rivers.attr("style", null);
     const { cells, rivers: packRivers } = worldContext.pack;
-    const defaultWidthFactor = rn(1 / ((useOptionsState.getState().points ?? 10000) / 10000) ** 0.25, 2);
+    // Maps this old have no `cellsDesired` yet (the 1.84.0 step below fills it); derive it here so the
+    // width follows the map's own density rather than the 10000-cell fallback.
+    fillLegacyCellsDesired();
+    const defaultWidthFactor = rn(1 / (mapDensityCells(worldContext.grid) / 10000) ** 0.25, 2);
 
     for (const river of packRivers) {
       const node = view.rivers.select<SVGPathElement>(`#river${river.i}`).node();
@@ -651,13 +656,7 @@ export function resolveVersionConflicts(mapVersion: string): void {
     });
   }
 
-  if (isOlderThan("1.84.0")) {
-    if (!worldContext.grid.cellsDesired)
-      worldContext.grid.cellsDesired = rn(
-        (worldContext.graphWidth * worldContext.graphHeight) / worldContext.grid.spacing ** 2,
-        -3
-      );
-  }
+  if (isOlderThan("1.84.0")) fillLegacyCellsDesired();
 
   if (isOlderThan("1.85.0")) {
     view.svg.select("#initial").remove();
@@ -1057,6 +1056,13 @@ export function resolveVersionConflicts(mapVersion: string): void {
       emitEconomyAutoUpdate("v1.125.0");
     }
   }
+}
+
+/** Cell density of a map saved before `grid.cellsDesired` was stored, from its point spacing. */
+function fillLegacyCellsDesired(): void {
+  const { grid, graphWidth, graphHeight } = worldContext;
+  if (grid.cellsDesired || !(grid.spacing > 0)) return;
+  grid.cellsDesired = rn((graphWidth * graphHeight) / grid.spacing ** 2, -3);
 }
 
 function emitEvent<TDetail = undefined>(eventName: string, detail?: TDetail): void {

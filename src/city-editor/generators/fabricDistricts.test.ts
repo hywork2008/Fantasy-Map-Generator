@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Point } from "../types/document";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { createGridDocument } from "./document";
 import { createFabricPlan, districtDocument, resolveDistricts, setDistrictParameters } from "./fabricDistricts";

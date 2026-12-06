@@ -5,9 +5,10 @@
  * capture (a lord stocking his own stud) is out of scope here. Every value is a model placeholder
  * ("provisional") until checked against sources.
  */
-import type { BiomeTag } from "../../../types/biome";
-import { historicalPeriodIndex } from "../../../types/historicalPeriod";
-import { getWorldContext } from "../context/economyApi";
+
+import { getWorldContext } from "@/extensions/economy/context/economyApi";
+import type { BiomeTag } from "@/types/biome";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 
 export type WildCaptureRight =
   | "noState"

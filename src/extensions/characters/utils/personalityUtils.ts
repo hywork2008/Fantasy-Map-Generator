@@ -1,5 +1,5 @@
 import type React from "react";
-import type { CharacterPersonality } from "../characterTypes";
+import type { CharacterPersonality } from "@/extensions/characters/characterTypes";
 
 /** Coarse conduct display, not a moral verdict on sociability, faith, or indirect methods. */
 export function calculateCharacterTraits(p: CharacterPersonality) {

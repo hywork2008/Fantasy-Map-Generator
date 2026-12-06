@@ -1,13 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces } from "../../../data/races";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import "../../characters/types";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, Province, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { clearNobilityContext, initNobilityContext, setRulerId } from "../../nobility/nobilityContext";
+import { createDefaultRaces } from "@/data/races";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import "@/extensions/characters/types";
 import {
   clearEconomyContext,
   getGuildKnowledgeStocks,
@@ -15,7 +11,11 @@ import {
   initEconomyContext,
   setGuildKnowledgeStocks,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, Province, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 import {
   apprenticePocketBaseByAge,
   computeApprenticePocketMoney,

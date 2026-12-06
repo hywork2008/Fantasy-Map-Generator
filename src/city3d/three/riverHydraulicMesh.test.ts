@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { createDocument } from "../../city-editor/generators/document";
-import { hydraulicWaterAt, solveRiverHydraulics } from "../../city-editor/generators/riverHydraulics";
-import { cityTerrain } from "../../city-editor/generators/terrainElevation";
-import { LAND_Y } from "../core/waterGeometry";
+import { createDocument } from "@/city-editor/generators/document";
+import { hydraulicWaterAt, solveRiverHydraulics } from "@/city-editor/generators/riverHydraulics";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { createRiverHydraulicMesh } from "./riverHydraulicMesh";
 import { createTownWater, townWaterHeightAt } from "./waterMeshes";
 

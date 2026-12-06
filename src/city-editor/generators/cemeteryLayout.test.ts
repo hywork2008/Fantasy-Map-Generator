@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CemeteryPlan, CityDocument, Point } from "../types/document";
+import type { CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
 import {
   computeCemeteryBoundary,
   layoutCemetery,

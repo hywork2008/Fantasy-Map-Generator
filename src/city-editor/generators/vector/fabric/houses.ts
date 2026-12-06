@@ -1,6 +1,6 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorFabric, VectorFabricCell } from "../../../types/vector/fabric";
-import { pointInPolygon, polygonArea } from "../../geom";
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorFabric, VectorFabricCell } from "@/city-editor/types/vector/fabric";
 import { cellHouseCount, cellHouseRing, fabricHouseId, unpackPoints } from "./pack";
 
 /** A detached house's entrance connector must end this close to its fabric street or lane. */

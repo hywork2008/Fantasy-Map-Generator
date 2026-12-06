@@ -3,8 +3,16 @@
 // without the world map. Deterministic in (preset, config, seed). M3 replaces
 // this path with a real FMG descriptor; the pipeline downstream is identical.
 
-import { getUrbanDwellings } from "../../../utils/urbanDwellings";
-import { DESCRIPTOR_VERSION } from "../../data/siteDescriptor";
+import { DESCRIPTOR_VERSION } from "@/city-editor/data/siteDescriptor";
+import {
+  azimuthToVec,
+  nearestOnPolyline,
+  segmentsIntersect,
+  sideOfPolyline,
+  vecToAzimuth
+} from "@/city-editor/generators/geom";
+import { makeRng, type Rng } from "@/city-editor/generators/prng";
+import { minExternalRoadsForExtent } from "@/city-editor/generators/settlementExtent";
 import type {
   BurgSiteArchetype,
   BurgSiteDescriptor,
@@ -12,17 +20,15 @@ import type {
   BurgSiteRoadEntry,
   BurgSiteTerrain,
   BurgSiteWaterbody
-} from "../../types/contracts/burgSiteDescriptor";
+} from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type {
   CoastShape,
   RiverForm,
   RiverPlacement as RiverPlacementKind,
   SiteConfig
-} from "../../types/contracts/siteConfig";
-import type { Point } from "../../types/geometry";
-import { azimuthToVec, nearestOnPolyline, segmentsIntersect, sideOfPolyline, vecToAzimuth } from "../geom";
-import { makeRng, type Rng } from "../prng";
-import { minExternalRoadsForExtent } from "../settlementExtent";
+} from "@/city-editor/types/contracts/siteConfig";
+import type { Point } from "@/city-editor/types/geometry";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { type PresetId, presetPopulation } from "./presets";
 import { riverSettings, siteConfigKey } from "./siteConfig";
 

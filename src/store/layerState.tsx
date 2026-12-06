@@ -1,6 +1,7 @@
 import type React from "react";
 import { create } from "zustand";
-import { patchPresentation } from "../runtime/worldRuntime";
+import { MAP_LAYER_TOGGLES } from "@/renderers/layers";
+import { patchPresentation } from "@/runtime/worldRuntime";
 
 /**
  * Describes an SVG <g> element that an extension wants to create and manage.
@@ -36,351 +37,33 @@ export interface LayerConfig {
   sortKey?: string;
 }
 
-export const DEFAULT_LAYERS: LayerConfig[] = [
-  {
-    id: "toggleBiomes",
-    name: (
-      <>
-        <u>B</u>iomes
-      </>
-    ),
-    shortcut: "B",
-    tooltip: "Biomes: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleCoastalHabitats",
-    name: <>Coastal Habitats</>,
-    shortcut: null,
-    tooltip:
-      "Coastal and nearshore habitats (beach, rock, reef): click to toggle. Paint from Biomes Editor → habitat brush",
-    sortKey: "Coastal Habitats"
-  },
-  {
-    id: "toggleCombatDeaths",
-    name: <>Combat Deaths</>,
-    shortcut: null,
-    tooltip:
-      "Recent combat deaths by battlefield (uses Population Overview death window): click to toggle, drag to raise or lower the layer"
-  },
-  {
-    id: "toggleBorders",
-    name: (
-      <>
-        Bor<u>d</u>ers
-      </>
-    ),
-    shortcut: "D",
-    tooltip: "State borders: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleCells",
-    name: (
-      <>
-        C<u>e</u>lls
-      </>
-    ),
-    shortcut: "E",
-    tooltip: "Cells structure: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleCoordinates",
-    name: (
-      <>
-        C<u>o</u>ordinates
-      </>
-    ),
-    shortcut: "O",
-    tooltip: "Coordinate grid: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleCultures",
-    name: (
-      <>
-        <u>C</u>ultures
-      </>
-    ),
-    shortcut: "C",
-    tooltip: "Cultures: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleDiplomacy",
-    name: <>Diplomacy</>,
-    shortcut: null,
-    tooltip:
-      "Diplomacy: badge on each shared border, split along it; each half shows how the state on that side regards its neighbour. Click to toggle"
-  },
-  {
-    id: "toggleDanger",
-    name: <>Danger</>,
-    shortcut: null,
-    tooltip: "Danger: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleUnderground",
-    name: <>Underground</>,
-    shortcut: null,
-    tooltip:
-      "Underground realm: cave systems and Dwarf holds (Fantasy culture sets only; empty otherwise). Click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleEnclosure",
-    name: <>Enclosure</>,
-    shortcut: null,
-    tooltip:
-      "Enclosure: heatmap of how enclosed/landlocked each water cell is (pack.cells.enclosure), red = open sea, green = enclosed inland sea. Click to toggle."
-  },
-  {
-    id: "toggleEmblems",
-    name: <>Emblems</>,
-    shortcut: "Y",
-    tooltip: "Emblems: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleGrid",
-    name: (
-      <>
-        <u>G</u>rid
-      </>
-    ),
-    shortcut: "G",
-    tooltip: "Grid: click to toggle, drag to raise or lower. Ctrl + click to edit layer style and select type"
-  },
-  {
-    id: "toggleHeight",
-    name: (
-      <>
-        <u>H</u>eightmap
-      </>
-    ),
-    shortcut: "H",
-    tooltip: "Heightmap: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleIce",
-    name: <>Ice</>,
-    shortcut: "J",
-    tooltip:
-      "Icebergs and glaciers: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleBurgIcons",
-    name: (
-      <>
-        <u>I</u>cons
-      </>
-    ),
-    shortcut: "I",
-    tooltip: "Burg icons: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style",
-    sortKey: "Icons"
-  },
-  {
-    id: "toggleLabels",
-    name: (
-      <>
-        <u>L</u>abels
-      </>
-    ),
-    shortcut: "L",
-    tooltip: "Labels: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleLakes",
-    name: <>Lakes</>,
-    shortcut: "Q",
-    tooltip: "Lakes: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleMarkers",
-    name: (
-      <>
-        Mar<u>k</u>ers
-      </>
-    ),
-    shortcut: "K",
-    tooltip: "Markers: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleFrontierForts",
-    name: <>Frontier Forts</>,
-    shortcut: null,
-    tooltip: "Frontier forts: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleMilitary",
-    name: (
-      <>
-        <u>M</u>ilitary
-      </>
-    ),
-    shortcut: "M",
-    tooltip: "Military forces: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleOceanCurrents",
-    name: <>Ocean Currents</>,
-    shortcut: null,
-    tooltip:
-      "Ocean currents: simulated direction, speed and water temperature per sea cell (WebGL only). Click to toggle.",
-    sortKey: "Ocean Currents"
-  },
-  {
-    id: "toggleWinds",
-    name: <>Winds</>,
-    shortcut: null,
-    tooltip:
-      "Winds: monthly mean surface wind for the current simulation month; arrow length is speed, colour is Beaufort force (WebGL only). Click to toggle.",
-    sortKey: "Winds"
-  },
-  {
-    id: "togglePopulation",
-    name: (
-      <>
-        Populatio<u>n</u>
-      </>
-    ),
-    shortcut: "N",
-    tooltip: "Population map: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "togglePrecipitation",
-    name: (
-      <>
-        Precipit<u>a</u>tion
-      </>
-    ),
-    shortcut: "A",
-    tooltip: "Precipitation map: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleProvinces",
-    name: (
-      <>
-        <u>P</u>rovinces
-      </>
-    ),
-    shortcut: "P",
-    tooltip: "Provinces: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleRelief",
-    name: (
-      <>
-        Relie<u>f</u>
-      </>
-    ),
-    shortcut: "F",
-    tooltip:
-      "Relief and biome icons: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleReligions",
-    name: (
-      <>
-        <u>R</u>eligions
-      </>
-    ),
-    shortcut: "R",
-    tooltip: "Religions: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleRivers",
-    name: (
-      <>
-        Ri<u>v</u>ers
-      </>
-    ),
-    shortcut: "V",
-    tooltip: "Rivers: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleRoutes",
-    name: (
-      <>
-        Ro<u>u</u>tes
-      </>
-    ),
-    shortcut: "U",
-    tooltip: "Trade routes: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleRulers",
-    name: <>Rulers</>,
-    shortcut: "=",
-    tooltip:
-      "Rulers: click to toggle, drag to move, click a midpoint to remove it, click the label to delete. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleScaleBar",
-    name: <>Scale Bar</>,
-    shortcut: "/",
-    tooltip: "Scale Bar: click to toggle. Ctrl + click to edit style",
-    isSolid: true
-  },
-  {
-    id: "toggleSeaCurrents",
-    name: <>Sea Currents</>,
-    shortcut: null,
-    tooltip: "Sea currents: flowing highlight along sea routes showing travel direction (WebGL only). Click to toggle."
-  },
-  {
-    id: "toggleStates",
-    name: (
-      <>
-        <u>S</u>tates
-      </>
-    ),
-    shortcut: "S",
-    tooltip: "States: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleTemperature",
-    name: (
-      <>
-        <u>T</u>emperature
-      </>
-    ),
-    shortcut: "T",
-    tooltip: "Temperature map: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleTexture",
-    name: (
-      <>
-        Te<u>x</u>ture
-      </>
-    ),
-    shortcut: "X",
-    tooltip: "Texture overlay: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  },
-  {
-    id: "toggleVignette",
-    name: <>Vignette</>,
-    shortcut: "[",
-    tooltip: "Vignette (border fading): click to toggle. Ctrl + click to edit style",
-    isSolid: true
-  },
-  {
-    id: "toggleCompass",
-    name: (
-      <>
-        <u>W</u>ind Rose
-      </>
-    ),
-    shortcut: "W",
-    tooltip: "Wind (Compass) Rose: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style",
-    sortKey: "Wind Rose"
-  },
-  {
-    id: "toggleZones",
-    name: (
-      <>
-        <u>Z</u>ones
-      </>
-    ),
-    shortcut: "Z",
-    tooltip: "Zones: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style"
-  }
-];
+/**
+ * Panel label: underlines the first case-insensitive occurrence of a letter shortcut in the label.
+ * Labels without that letter (Emblems/Y, Ice/J, Lakes/Q) and symbol shortcuts are not underlined.
+ */
+export function layerButtonName(label: string, shortcut: string | null): React.ReactNode {
+  const at = shortcut && /^[a-z]$/i.test(shortcut) ? label.toLowerCase().indexOf(shortcut.toLowerCase()) : -1;
+  if (at < 0) return <>{label}</>;
+  const before = label.slice(0, at);
+  const after = label.slice(at + 1);
+  return (
+    <>
+      {before || null}
+      <u>{label[at]}</u>
+      {after || null}
+    </>
+  );
+}
+
+/** The host Layers panel buttons, built from the map layer list (docs/plan/layer-registry.md). */
+export const DEFAULT_LAYERS: LayerConfig[] = MAP_LAYER_TOGGLES.map(({ toggle }) => ({
+  id: toggle.id,
+  name: layerButtonName(toggle.label, toggle.shortcut),
+  shortcut: toggle.shortcut,
+  tooltip: toggle.tooltip,
+  ...(toggle.sortKey !== undefined && { sortKey: toggle.sortKey }),
+  ...(toggle.isSolid !== undefined && { isSolid: toggle.isSolid })
+}));
 
 interface LayerState {
   // Ordered array of layer configurations
@@ -401,7 +84,6 @@ interface LayerState {
   setLayers: (layers: LayerConfig[]) => void;
   addLayers: (newLayers: LayerConfig[]) => void;
   removeLayers: (layerIds: string[]) => void;
-  reorderLayers: (startIndex: number, endIndex: number) => void;
   toggleLayer: (id: string, forceState?: boolean) => void;
   setPresets: (presets: Record<string, string[]>) => void;
   addPresetLabel: (id: string, label: string) => void;
@@ -456,20 +138,6 @@ export const useLayerState = create<LayerState>((set, get) => ({
       const idSet = new Set(layerIds);
       return { layers: state.layers.filter(l => !idSet.has(l.id)) };
     });
-  },
-
-  reorderLayers: (startIndex, endIndex) => {
-    const layers = [...get().layers];
-    const [removed] = layers.splice(startIndex, 1);
-    layers.splice(endIndex, 0, removed);
-    set({ layers });
-    // Canonical paint order lives in PresentationData; the panel is a projection.
-    patchPresentation({ layerOrder: layers.map(layer => layer.id) });
-
-    // Defer to the next tick to ensure state is updated before calling legacy d3 drawing
-    setTimeout(() => {
-      document.dispatchEvent(new CustomEvent("fmg:sync-layers-order", { detail: layers }));
-    }, 0);
   },
 
   toggleLayer: (id, forceState) => {

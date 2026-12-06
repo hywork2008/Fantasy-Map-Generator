@@ -1,20 +1,20 @@
 import { type D3DragEvent, drag, pointer, select } from "d3";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 
-import { redrawGlacier, redrawIceberg } from "../renderers/index";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { elSelected, setElSelected } from "../store/editorState";
-import { getIceEditorState, setIceEditorState } from "../store/iceEditorState";
-import type { IceIceberg } from "../types/models";
-import { closeDialog, openConfirm } from "../ui/dialogs/dialogService";
-import { findGridCell, parseTransform } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { layerIsOn } from "../utils/layerUtils";
+import { redrawGlacier, redrawIceberg } from "@/renderers/index";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { elSelected, setElSelected } from "@/store/editorState";
+import { getIceEditorState, setIceEditorState } from "@/store/iceEditorState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { IceIceberg } from "@/types/models";
+import { closeDialog, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { findGridCell, parseTransform } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
 import { interactionManager } from "./interactionManager";
 import { drawLayers, toggleIce } from "./layers";
 import { editStyle } from "./style";
@@ -39,6 +39,7 @@ export function editIceById(id: number, isGlacier: boolean): void {
     size: isGlacier ? 1 : ((iceElement as IceIceberg).size ?? 1),
     isAdding: false
   });
+  registerIceEditorDialog();
 }
 
 export function editIce(element: SVGElement): void {
@@ -85,6 +86,12 @@ export function editIce(element: SVGElement): void {
     size,
     isAdding: false
   });
+  registerIceEditorDialog();
+}
+
+/** Registers the editor with the dialog store so closing all dialogs (generation, loading a map) closes it too. */
+function registerIceEditorDialog(): void {
+  openDialog("iceEditor", { onClose: closeIceEditor });
 }
 
 /** Whether this glacier or iceberg is the one currently open in the Ice Editor. */
@@ -183,6 +190,7 @@ function refreshWebglIceLayer(): void {
 }
 
 export function closeIceEditor(): void {
+  if (!getIceEditorState().isOpen) return;
   setIceEditorState({ isOpen: false, isAdding: false });
   view.ice
     .selectAll<SVGElement, unknown>("*")

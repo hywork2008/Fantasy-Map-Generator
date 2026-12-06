@@ -1,4 +1,4 @@
-import type { Point, TempleType } from "../types/document";
+import type { Point, TempleType } from "@/city-editor/types/document";
 
 export type { TempleType };
 

@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ViewContext } from "../../../context/viewContext";
-import type { WorldContext } from "../../../context/worldContext";
-import * as precipitationDisplay from "../../../generators/precipitationDisplay";
-import { Rivers } from "../../../generators/river-generator";
-import { useLayerState } from "../../../store/layerState";
-import { usePrecipitationDisplayState } from "../../../store/precipitationDisplayState";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import * as precipitationDisplay from "@/generators/precipitationDisplay";
+import { Rivers } from "@/generators/river-generator";
 import {
   buildDeckLayers,
   clearDeckLayerDataCache,
   getDeckLayerDataCacheSize,
   getLandTopologySignature,
   primeLandTopologyCache
-} from "../buildDeckLayers";
-import { buildFlatLandTopology, materializeLandPolygon } from "../flatLandTopology";
-import { InProcessLandTopologyProjectionJobAdapter } from "../landTopologyProjectionWorkerAdapter";
+} from "@/renderers/webgl/buildDeckLayers";
+import { buildFlatLandTopology, materializeLandPolygon } from "@/renderers/webgl/flatLandTopology";
+import { InProcessLandTopologyProjectionJobAdapter } from "@/renderers/webgl/landTopologyProjectionWorkerAdapter";
+import { useLayerState } from "@/store/layerState";
+import { usePrecipitationDisplayState } from "@/store/precipitationDisplayState";
 import * as deckDataAdapters from "./deckDataAdapters";
 import {
   buildBiomesPolygons,
@@ -40,8 +40,8 @@ import {
   buildTemperaturePolygons
 } from "./deckDataAdapters";
 
-vi.mock("../emojiIconCache", async importOriginal => {
-  const original = await importOriginal<typeof import("../emojiIconCache")>();
+vi.mock("@/renderers/webgl/emojiIconCache", async importOriginal => {
+  const original = await importOriginal<typeof import("@/renderers/webgl/emojiIconCache")>();
   return {
     ...original,
     getCachedEmojiIconUrl: vi.fn(
@@ -202,7 +202,7 @@ describe("deck.gl data adapters", () => {
     worldContext.grid.cells.prec[0] = 4;
     worldContext.grid.cells.prec[1] = 100;
 
-    const precipitation = buildPrecipitationSymbols(worldContext, null, [0, 61, 255, 255], 4);
+    const precipitation = buildPrecipitationSymbols(worldContext, null, [0, 61, 255, 255]);
 
     expect(precipitation).toEqual([
       expect.objectContaining({

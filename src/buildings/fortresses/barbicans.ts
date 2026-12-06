@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { ModelKit } from "../medieval/modelKit";
+import type { Author } from "@/buildings/authors";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export type BarbicanPoint = readonly [number, number];
 export interface BarbicanDefinition {

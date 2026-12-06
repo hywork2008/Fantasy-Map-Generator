@@ -1,5 +1,5 @@
-import type { CityDocument, Id, Point } from "../types/document";
-import type { GuildHall, GuildYard, GuildYardKind } from "../types/vector/guild";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { GuildHall, GuildYard, GuildYardKind } from "@/city-editor/types/vector/guild";
 import { MAX_BARBICAN_REACH_METERS } from "./defenseClearance";
 import { nearestOnPolyline, pointInPolygon, polygonArea } from "./geom";
 import type { PlannedGuildFacility } from "./guildFacilities";

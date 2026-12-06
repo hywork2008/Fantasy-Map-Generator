@@ -1,5 +1,5 @@
 import type React from "react";
-import type { PopulationAgeBands } from "../../services/populationAgeBands";
+import type { PopulationAgeBands } from "@/services/populationAgeBands";
 
 function Row({ label, male, female, scale }: { label: string; male: number; female: number; scale: number }) {
   return (

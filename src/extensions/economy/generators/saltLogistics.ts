@@ -1,5 +1,3 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getMarketCellColumn,
@@ -14,7 +12,9 @@ import {
   setSaltShipments,
   setSaltworks,
   setStateSaltLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
@@ -34,7 +34,7 @@ import {
   saltPayable
 } from "./saltFinance";
 import type { SaltShipment, Saltworks, StateSaltLedger } from "./saltLogisticsTypes";
-import { getSaltworksOperator, migrateSaltworksOwnership } from "./saltOwnership";
+import { getSaltworksOperator } from "./saltOwnership";
 import { settleSaltResistance, updateSaltPolicies } from "./saltPolicy";
 import { createSaltProductionBudget } from "./saltProduction";
 import { postStock, setStock } from "./stockMoves";
@@ -488,7 +488,6 @@ export class SaltLogisticsModule {
     const salt = getSaltGood();
     if (!salt) return new Map();
     updateSaltPolicies();
-    migrateSaltworksOwnership();
     const production = createSaltProductionBudget();
 
     for (const market of getMarkets()) {

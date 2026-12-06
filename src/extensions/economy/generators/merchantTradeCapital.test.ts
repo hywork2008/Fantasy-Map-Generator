@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { getMarketSettings, setMarketSettings } from "../../../simulation/marketSettings";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, getMarkets, initEconomyContext, setMarkets, setMintLedgers } from "../economyContext";
+import { simulationContext } from "@/context/simulationContext";
+import {
+  clearEconomyContext,
+  getMarkets,
+  initEconomyContext,
+  setMarkets,
+  setMintLedgers
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { getHouseholdWealth } from "./burgMarketLedgers";
 import { MONEY_TRADE_CAPACITY_FLOOR } from "./currencySufficiency";
 import type { Market } from "./marketTypes";

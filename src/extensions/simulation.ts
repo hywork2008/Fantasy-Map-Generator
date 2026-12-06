@@ -1,4 +1,4 @@
-import type { SimulationExtension } from "../types/extension-api";
+import type { SimulationExtension } from "@/types/extension-api";
 import { charactersSimulation } from "./characters/simulation";
 import { economySimulation } from "./economy/simulation";
 import { nobilitySimulation } from "./nobility/simulation";

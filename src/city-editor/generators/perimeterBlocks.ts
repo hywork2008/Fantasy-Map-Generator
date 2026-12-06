@@ -1,5 +1,5 @@
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { DistrictParameters, Face, Point } from "../types/document";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { DistrictParameters, Face, Point } from "@/city-editor/types/document";
 import { frontageBuildings, occupancyDrawOf } from "./frontageBuildings";
 import { pointInPolygon, polygonArea } from "./geom";
 import { dwellingLotArea, intramuralBlockSpan } from "./housing";

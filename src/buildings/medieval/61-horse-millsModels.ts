@@ -1,4 +1,4 @@
-import { variantId } from "../modelVariants";
+import { variantId } from "@/buildings/modelVariants";
 import { HORSE_MILL_AUTHOR as AUTHOR, assembleHorseMill, horseMillParts } from "./horseMill";
 import type { MedievalModel } from "./modelKit";
 

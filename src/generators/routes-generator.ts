@@ -1,12 +1,12 @@
 import { curveCatmullRom, line } from "d3";
 import Delaunator from "delaunator";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { getRaceById } from "../data/races";
-import { BankRouteGraph } from "../services/bankRouteGraph";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { getRaceById } from "@/data/races";
+import { BankRouteGraph } from "@/services/bankRouteGraph";
 import {
   type HarbourLanes,
   prepareHarbourLanes,
@@ -16,22 +16,23 @@ import {
   seaLaneEdgeOpen,
   seaLaneGeometry,
   seaLaneQuay
-} from "../services/harbourLanes";
-import { riverQuay } from "../services/harbourModel";
-import { harbourModelEnabled } from "../services/harbourSiting";
-import { riverCenterline, riverMouthAtCoast } from "../services/riverCoastCut";
-import { catmullRomRiverCubics } from "../services/riverCurveGeometry";
+} from "@/services/harbourLanes";
+import { riverQuay } from "@/services/harbourModel";
+import { harbourModelEnabled } from "@/services/harbourSiting";
+import { riverCenterline, riverMouthAtCoast } from "@/services/riverCoastCut";
+import { catmullRomRiverCubics } from "@/services/riverCurveGeometry";
 import {
   NO_RIVER_ROAD_CONVERGENCE,
   resolveRiverCrossingsForRoutes,
   resolveRiverRouteCrossings
-} from "../services/riverRouteCrossings";
-import { DEFAULT_ROUTE_GRADE_THRESHOLDS, sampleEdgeGrade } from "../services/routeGrade";
-import { densifyLandRoutePoints, routeRenderPoints } from "../services/routeRenderGeometry";
-import { generateWorldLandConnections } from "../services/worldLandConnectionRuntime";
-import { pow } from "../simulation/deterministicMath";
-import { markLoadRepairCurrent } from "../simulation/loadRepairs";
-import { optionsStore } from "../state/optionsStore";
+} from "@/services/riverRouteCrossings";
+import { DEFAULT_ROUTE_GRADE_THRESHOLDS, sampleEdgeGrade } from "@/services/routeGrade";
+import { densifyLandRoutePoints, routeRenderPoints } from "@/services/routeRenderGeometry";
+import { findClosestCell } from "@/services/worldCellLookup";
+import { generateWorldLandConnections } from "@/services/worldLandConnectionRuntime";
+import { pow } from "@/simulation/deterministicMath";
+import { markLoadRepairCurrent } from "@/simulation/loadRepairs";
+import { mapSetting } from "@/simulation/mapOptions";
 import type {
   Burg,
   InternationalRoutePolicy,
@@ -40,29 +41,19 @@ import type {
   Route,
   SeaRouteGenerationMode,
   State
-} from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
-import {
-  distanceSquared,
-  findClosestCell,
-  findPath,
-  getAdjective,
-  getPortAnchorPosition,
-  ra,
-  rn,
-  round,
-  rw
-} from "../utils";
-import { TIME } from "../utils/debug";
-import type { RelationKey } from "../utils/diplomacyRelations";
-import { allowsGeneratedSeaLanes } from "../utils/frontierStartMode";
-import { isLand } from "../utils/graphUtils";
-import { normalizeHeightExponent } from "../utils/height";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { isTrueOceanPortBurg } from "../utils/oceanPort";
-import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
-import { isRiverLane, isSeaLane } from "../utils/routeVessel";
+} from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
+import { distanceSquared, findPath, getAdjective, getPortAnchorPosition, ra, rn, round, rw } from "@/utils";
+import { TIME } from "@/utils/debug";
+import type { RelationKey } from "@/utils/diplomacyRelations";
+import { allowsGeneratedSeaLanes } from "@/utils/frontierStartMode";
+import { isLand } from "@/utils/graphUtils";
+import { normalizeHeightExponent } from "@/utils/height";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { isTrueOceanPortBurg } from "@/utils/oceanPort";
+import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
+import { isRiverLane, isSeaLane } from "@/utils/routeVessel";
 import { measureGenerationStep } from "./generationProfiler";
 import { MIN_NAVIGABLE_FLUX, Rivers } from "./river-generator";
 import { buildRiverNavigationGraph, findDownstreamRiverPath } from "./riverNavigationGraph";
@@ -857,7 +848,7 @@ class RoutesModule {
     // Shared with travel time (route-grade-movement.md): grade is rise/run in real terrain, not
     // the raw pack height index, so a generated road's steepness and its later-computed travel
     // difficulty agree on what "steep" means.
-    const heightExponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+    const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
     const isNavigableRiverLeg = (current: number, next: number): boolean => {
       const riverIds = pack.cells.r as Uint16Array | number[] | undefined;
       const flux = pack.cells.fl as Uint16Array | number[] | undefined;
@@ -1731,7 +1722,7 @@ class RoutesModule {
   /** Where a river lane ends at a town: its river quay on harbour-model maps, else the town. */
   private riverLaneEnd(burg: Burg): { x: number; y: number } | null {
     if (!harbourModelEnabled(this.worldContext)) return { x: burg.x, y: burg.y };
-    const metres = mapUnitMeters(this.worldContext.distanceScale, optionsStore.getState().distanceUnit);
+    const metres = mapUnitMeters(this.worldContext.distanceScale, mapSetting("distanceUnit"));
     const bank = riverQuay(burg, metres);
     return bank ? { x: bank.quay[0], y: bank.quay[1] } : null;
   }
@@ -1739,7 +1730,7 @@ class RoutesModule {
   /** Sea quays for harbour-model maps (H4), or null where lanes keep their cell-edge anchors. */
   private prepareHarbourLanes(): HarbourLanes | null {
     if (!harbourModelEnabled(this.worldContext) || !this.allowsGeneratedSeaLanes()) return null;
-    return prepareHarbourLanes(this.worldContext, optionsStore.getState().distanceUnit);
+    return prepareHarbourLanes(this.worldContext, mapSetting("distanceUnit"));
   }
 
   /** A port that may open sea lanes: a true ocean port and, on harbour-model maps, one with a sea quay. */
@@ -1881,10 +1872,7 @@ class RoutesModule {
 
     // Harbour-model maps (H5): land roads search a graph that keeps the river banks apart.
     this.bankGraph = harbourModelEnabled(this.worldContext)
-      ? measureGenerationStep(
-          "bankRouteGraph",
-          () => new BankRouteGraph(this.worldContext, optionsStore.getState().distanceUnit)
-        )
+      ? measureGenerationStep("bankRouteGraph", () => new BankRouteGraph(this.worldContext, mapSetting("distanceUnit")))
       : null;
     // Settlement-plan nodes and frontier outposts are population sites, not
     // route endpoints. Every generated network is based on actual burgs.
@@ -2096,7 +2084,7 @@ class RoutesModule {
       measureGenerationStep("repair-pruned-route-gaps", () => this.repairPrunedRouteGaps(prunedRoutes));
     if (worldContext.options.landConnectionGeneration) {
       const physical = measureGenerationStep("generateWorldLandConnections", () =>
-        generateWorldLandConnections(worldContext, optionsStore.getState().distanceUnit)
+        generateWorldLandConnections(worldContext, mapSetting("distanceUnit"))
       );
       if ("routes" in physical) {
         pack.routes = [...pack.routes.filter(route => route.group === "searoutes" || route.lock), ...physical.routes];
@@ -2651,7 +2639,7 @@ class RoutesModule {
     pack?: PackedGraph
   ): number[][] {
     const world = pack && pack !== this.worldContext.pack ? { ...this.worldContext, pack } : this.worldContext;
-    return routeRenderPoints(world, route, optionsStore.getState().distanceUnit);
+    return routeRenderPoints(world, route, mapSetting("distanceUnit"));
   }
 
   getPath(

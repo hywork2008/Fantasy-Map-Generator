@@ -1,4 +1,4 @@
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { rn } from "./numberUtils";
 
 /**

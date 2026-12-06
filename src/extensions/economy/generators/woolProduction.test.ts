@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   getOrCreateFaunaStockTable,
   initEconomyContext,
   setHusbandryRequiredWorkers,
   setHusbandryWorkers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { getAnnualWoolPotentialKg, getWoolOutput } from "./woolProduction";
 
 describe("woolProduction (Wool -> Cloth, 2026-08-08 docs/plan/fauna-biome-realism.md Wool/Sheep investigation)", () => {

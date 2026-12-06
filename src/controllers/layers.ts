@@ -1,8 +1,8 @@
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { measureGenerationStep } from "../generators/generationProfiler";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { measureGenerationStep } from "@/generators/generationProfiler";
 import {
   animatePopulationTurnOff,
   animatePopulationTurnOn,
@@ -41,11 +41,11 @@ import {
   TextureRenderer,
   UndergroundRenderer,
   ZonesRenderer
-} from "../renderers";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { rulers } from "../store/editorState";
-import { openPrompt } from "../ui/dialogs/dialogService";
-import { isCtrlClick } from "../utils";
+} from "@/renderers";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { rulers } from "@/store/editorState";
+import { openPrompt } from "@/ui/dialogs/dialogService";
+import { isCtrlClick } from "@/utils";
 import { clearDiplomacyBadges, renderDiplomacyBadges } from "./diplomacy-badges";
 
 let worldContext: WorldContext;
@@ -54,15 +54,16 @@ let appServices: AppServices;
 // Layer presets: map preset name → list of toggle button IDs that should be ON
 let presets: Record<string, string[]> = {};
 
-import { ThreeDRenderer } from "../renderers/three-d-renderer";
-import { WEBGL_LAYER_TOGGLES } from "../renderers/webgl/buildDeckLayers";
-import { DeckGlRenderer } from "../renderers/webgl/deckRenderer";
-import { registerSvgPaintFunction } from "../services/svgPaintRegistry";
-import { tip } from "../services/tooltipService";
-import { generationProgressStore } from "../store/generationProgressState";
-import { DEFAULT_LAYERS, useLayerState } from "../store/layerState";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementById } from "../utils/nodeUtils";
+import { getMapLayerByToggleId, MAP_LAYER_DRAW_STEPS, MAP_LAYER_TOGGLES } from "@/renderers/layers";
+import { ThreeDRenderer } from "@/renderers/three-d-renderer";
+import { WEBGL_LAYER_TOGGLES } from "@/renderers/webgl/buildDeckLayers";
+import { DeckGlRenderer } from "@/renderers/webgl/deckRenderer";
+import { registerSvgPaintFunction } from "@/services/svgPaintRegistry";
+import { tip } from "@/services/tooltipService";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { DEFAULT_LAYERS, useLayerState } from "@/store/layerState";
+import { layerIsOn } from "@/store/layerUtils";
+import { getElementById } from "@/utils/nodeUtils";
 
 const editStyle = (element: string, group?: string) =>
   document.dispatchEvent(new CustomEvent("fmg:edit-style", { detail: { element, group } }));
@@ -373,6 +374,69 @@ export function getCurrentPreset(): void {
 
 // ─── Layer orchestration ──────────────────────────────────────────────────────
 
+type LayerRenderer = {
+  render(world: WorldContext, view: ViewContext, services: AppServices): void;
+  clear?(view: ViewContext): void;
+};
+
+/** Profiler step name, paint and clear functions of a host layer. */
+interface SvgLayerPainter {
+  readonly step: string | null;
+  readonly paint: () => void;
+  readonly clear?: () => void;
+}
+
+const rendererPainter = (step: string, renderer: LayerRenderer): SvgLayerPainter => ({
+  step,
+  paint: () => renderer.render(worldContext, viewContext, appServices),
+  clear: () => renderer.clear?.(viewContext)
+});
+
+function drawCompass(): void {
+  if (!view.compass.select("use").size()) view.compass.append("use").attr("xlink:href", "#defs-compass-rose");
+  setLayerVisibility("toggleCompass", true);
+}
+
+/**
+ * Painters of the layers with a `drawOrder` in MAP_LAYERS (docs/plan/layer-registry.md), also
+ * used by the listed button clicks. The order comes from the list; a null step is not timed by
+ * the generation profiler.
+ */
+export const SVG_LAYER_PAINTERS: Readonly<Record<string, SvgLayerPainter>> = {
+  toggleTexture: rendererPainter("TextureRenderer", TextureRenderer),
+  toggleHeight: rendererPainter("HeightmapRenderer", HeightmapRenderer),
+  toggleBiomes: rendererPainter("BiomesRenderer", BiomesRenderer),
+  toggleCoastalHabitats: rendererPainter("CoastalHabitatsRenderer", CoastalHabitatsRenderer),
+  toggleCells: rendererPainter("CellsRenderer", CellsRenderer),
+  toggleGrid: rendererPainter("GridRenderer", GridRenderer),
+  toggleCoordinates: rendererPainter("CoordinatesRenderer", CoordinatesRenderer),
+  toggleCompass: { step: null, paint: drawCompass },
+  toggleRivers: rendererPainter("RiversRenderer", RiversRenderer),
+  toggleRelief: rendererPainter("ReliefIconsRenderer", ReliefIconsRenderer),
+  toggleReligions: rendererPainter("ReligionsRenderer", ReligionsRenderer),
+  toggleCultures: rendererPainter("CulturesRenderer", CulturesRenderer),
+  toggleStates: rendererPainter("StatesRenderer", StatesRenderer),
+  toggleProvinces: rendererPainter("ProvincesRenderer", ProvincesRenderer),
+  toggleZones: rendererPainter("ZonesRenderer", ZonesRenderer),
+  toggleBorders: rendererPainter("BordersRenderer", BordersRenderer),
+  toggleRoutes: rendererPainter("RoutesRenderer", RoutesRenderer),
+  toggleTemperature: rendererPainter("TemperatureLayerRenderer", TemperatureLayerRenderer),
+  togglePopulation: rendererPainter("PopulationRenderer", PopulationRenderer),
+  toggleIce: rendererPainter("IceRenderer", IceRenderer),
+  togglePrecipitation: rendererPainter("PrecipitationRenderer", PrecipitationRenderer),
+  toggleDanger: rendererPainter("DangerRenderer", DangerRenderer),
+  toggleUnderground: rendererPainter("UndergroundRenderer", UndergroundRenderer),
+  toggleCombatDeaths: rendererPainter("CombatDeathsRenderer", CombatDeathsRenderer),
+  toggleEnclosure: rendererPainter("EnclosureRenderer", EnclosureRenderer),
+  toggleLabels: { step: "drawLabels", paint: drawLabels },
+  toggleBurgIcons: rendererPainter("BurgIconsRenderer", BurgIconsRenderer),
+  toggleMilitary: rendererPainter("MilitaryRenderer", MilitaryRenderer),
+  toggleDiplomacy: { step: "renderDiplomacyBadges", paint: renderDiplomacyBadges },
+  toggleMarkers: rendererPainter("MarkersRenderer", MarkersRenderer),
+  toggleFrontierForts: rendererPainter("FrontierFortsRenderer", FrontierFortsRenderer),
+  toggleRulers: { step: null, paint: () => rulers.draw() }
+};
+
 /**
  * Paint the full SVG map into the currently bound `viewContext` layers.
  * Does not touch deck.gl — used by the SVG render path and offscreen export (P2-13).
@@ -383,90 +447,19 @@ export function paintSvgMapLayers(): void {
   // FeaturesRenderer always renders lake paths (needed for masks), so explicitly
   // sync the #lakes display state with the toggle after rendering.
   if (!layerIsOn("toggleLakes")) setLayerVisibility("toggleLakes", false);
-  if (layerIsOn("toggleTexture"))
-    measureGenerationStep("TextureRenderer", () => TextureRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleHeight"))
-    measureGenerationStep("HeightmapRenderer", () => HeightmapRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleBiomes"))
-    measureGenerationStep("BiomesRenderer", () => BiomesRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleCoastalHabitats"))
-    measureGenerationStep("CoastalHabitatsRenderer", () =>
-      CoastalHabitatsRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleCells"))
-    measureGenerationStep("CellsRenderer", () => CellsRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleGrid"))
-    measureGenerationStep("GridRenderer", () => GridRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleCoordinates"))
-    measureGenerationStep("CoordinatesRenderer", () =>
-      CoordinatesRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleCompass")) {
-    if (!view.compass.select("use").size()) view.compass.append("use").attr("xlink:href", "#defs-compass-rose");
-    setLayerVisibility("toggleCompass", true);
+  for (const drawStep of MAP_LAYER_DRAW_STEPS) {
+    if ("extensions" in drawStep) {
+      measureGenerationStep("extension-draw-hooks", () => {
+        for (const hook of _drawLayerHooks) hook();
+      });
+      continue;
+    }
+    if (!layerIsOn(drawStep.toggleId)) continue;
+    const painter = SVG_LAYER_PAINTERS[drawStep.toggleId];
+    if (!painter) throw new Error(`[layers] no SVG painter for ${drawStep.toggleId}`);
+    if (painter.step) measureGenerationStep(painter.step, painter.paint);
+    else painter.paint();
   }
-  if (layerIsOn("toggleRivers"))
-    measureGenerationStep("RiversRenderer", () => RiversRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleRelief"))
-    measureGenerationStep("ReliefIconsRenderer", () =>
-      ReliefIconsRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleReligions"))
-    measureGenerationStep("ReligionsRenderer", () => ReligionsRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleCultures"))
-    measureGenerationStep("CulturesRenderer", () => CulturesRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleStates"))
-    measureGenerationStep("StatesRenderer", () => StatesRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleProvinces"))
-    measureGenerationStep("ProvincesRenderer", () => ProvincesRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleZones"))
-    measureGenerationStep("ZonesRenderer", () => ZonesRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleBorders"))
-    measureGenerationStep("BordersRenderer", () => BordersRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleRoutes"))
-    measureGenerationStep("RoutesRenderer", () => RoutesRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleTemperature"))
-    measureGenerationStep("TemperatureLayerRenderer", () =>
-      TemperatureLayerRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("togglePopulation"))
-    measureGenerationStep("PopulationRenderer", () =>
-      PopulationRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleIce"))
-    measureGenerationStep("IceRenderer", () => IceRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("togglePrecipitation"))
-    measureGenerationStep("PrecipitationRenderer", () =>
-      PrecipitationRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleDanger"))
-    measureGenerationStep("DangerRenderer", () => DangerRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleUnderground"))
-    measureGenerationStep("UndergroundRenderer", () =>
-      UndergroundRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleCombatDeaths"))
-    measureGenerationStep("CombatDeathsRenderer", () =>
-      CombatDeathsRenderer.render(worldContext, viewContext, appServices)
-    );
-  if (layerIsOn("toggleEnclosure"))
-    measureGenerationStep("EnclosureRenderer", () => EnclosureRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleLabels")) measureGenerationStep("drawLabels", drawLabels);
-  if (layerIsOn("toggleBurgIcons"))
-    measureGenerationStep("BurgIconsRenderer", () => BurgIconsRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleMilitary"))
-    measureGenerationStep("MilitaryRenderer", () => MilitaryRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleDiplomacy")) measureGenerationStep("renderDiplomacyBadges", renderDiplomacyBadges);
-  if (layerIsOn("toggleMarkers"))
-    measureGenerationStep("MarkersRenderer", () => MarkersRenderer.render(worldContext, viewContext, appServices));
-  if (layerIsOn("toggleFrontierForts"))
-    measureGenerationStep("FrontierFortsRenderer", () =>
-      FrontierFortsRenderer.render(worldContext, viewContext, appServices)
-    );
-  measureGenerationStep("extension-draw-hooks", () => {
-    for (const hook of _drawLayerHooks) hook();
-  });
-  if (layerIsOn("toggleRulers")) rulers.draw();
   syncPresetBurgIconEmphasis();
   syncWebglManagedSvgLayerVisibility();
 }
@@ -517,10 +510,7 @@ function drawHybridSvgOverlays(): void {
     setLayerVisibility("toggleRelief", false);
   }
   if (layerIsOn("toggleCoordinates")) CoordinatesRenderer.render(worldContext, viewContext, appServices);
-  if (layerIsOn("toggleCompass")) {
-    if (!view.compass.select("use").size()) view.compass.append("use").attr("xlink:href", "#defs-compass-rose");
-    setLayerVisibility("toggleCompass", true);
-  }
+  if (layerIsOn("toggleCompass")) drawCompass();
   for (const hook of _drawLayerHooks) hook();
   if (layerIsOn("toggleRulers")) rulers.draw();
 }
@@ -569,11 +559,11 @@ export function turnButtonOn(el: string): void {
 
 // ─── Toggle functions ─────────────────────────────────────────────────────────
 
-function toggleWebglManagedLayer(id: string, styleElement: string, event?: MouseEvent): boolean {
+function toggleWebglManagedLayer(id: string, styleElement: string | undefined, event?: MouseEvent): boolean {
   if (viewContext.renderMode !== "webglHybrid" || !WEBGL_LAYER_TOGGLES.has(id)) return false;
 
   const active = layerIsOn(id);
-  if (event && isCtrlClick(event) && active) {
+  if (event && isCtrlClick(event) && active && styleElement) {
     editStyle(styleElement);
     return true;
   }
@@ -582,10 +572,106 @@ function toggleWebglManagedLayer(id: string, styleElement: string, event?: Mouse
     turnButtonOff(id);
   } else {
     turnButtonOn(id);
-    if (event && isCtrlClick(event)) editStyle(styleElement);
+    if (event && isCtrlClick(event) && styleElement) editStyle(styleElement);
   }
 
   return true;
+}
+
+/**
+ * The common click of a listed button (MapLayerToggleAction, docs/plan/layer-registry.md §4.4).
+ * WebGL-managed layers in webglHybrid mode only switch state and leave drawing to deck.gl.
+ */
+function toggleListedLayer(id: string, event?: MouseEvent): void {
+  const toggle = getMapLayerByToggleId(id)?.toggle;
+  if (!toggle || toggle.action === "custom") throw new Error(`[layers] ${id} has no listed toggle action`);
+  const { action, styleElement } = toggle;
+  if (toggleWebglManagedLayer(id, styleElement, event)) return;
+
+  const ctrlClick = event !== undefined && isCtrlClick(event);
+  const painter = SVG_LAYER_PAINTERS[id];
+  if (layerIsOn(id)) {
+    if (ctrlClick && styleElement) {
+      editStyle(styleElement);
+      return;
+    }
+    if (action.offMode !== "clear") setLayerVisibility(id, false);
+    turnButtonOff(id);
+    if (action.offMode !== "hide") painter?.clear?.();
+    return;
+  }
+
+  turnButtonOn(id);
+  if (action.redraw === "always" || (action.redraw === "ifEmpty" && !layerHasContent(id, action.emptySelector))) {
+    painter?.paint();
+  }
+  if (ctrlClick && styleElement) editStyle(styleElement);
+}
+
+function layerHasContent(id: string, selector = "*"): boolean {
+  return Boolean(view.getLayerNodeByToggleId(id)?.querySelector(selector));
+}
+
+// Listed buttons that other modules call directly (toggleLayerById() adds the generation guards).
+export function toggleBiomes(event?: MouseEvent): void {
+  toggleListedLayer("toggleBiomes", event);
+}
+export function toggleBorders(event?: MouseEvent): void {
+  toggleListedLayer("toggleBorders", event);
+}
+export function toggleCells(event?: MouseEvent): void {
+  toggleListedLayer("toggleCells", event);
+}
+export function toggleCoastalHabitats(event?: MouseEvent): void {
+  toggleListedLayer("toggleCoastalHabitats", event);
+}
+export function toggleCompass(event?: MouseEvent): void {
+  toggleListedLayer("toggleCompass", event);
+}
+export function toggleCoordinates(event?: MouseEvent): void {
+  toggleListedLayer("toggleCoordinates", event);
+}
+export function toggleIce(event?: MouseEvent): void {
+  toggleListedLayer("toggleIce", event);
+}
+export function toggleLakes(event?: MouseEvent): void {
+  toggleListedLayer("toggleLakes", event);
+}
+export function toggleMarkers(event?: MouseEvent): void {
+  toggleListedLayer("toggleMarkers", event);
+}
+export function toggleMilitary(event?: MouseEvent): void {
+  toggleListedLayer("toggleMilitary", event);
+}
+export function toggleProvinces(event?: MouseEvent): void {
+  toggleListedLayer("toggleProvinces", event);
+}
+export function toggleRelief(event?: MouseEvent): void {
+  toggleListedLayer("toggleRelief", event);
+}
+export function toggleRivers(event?: MouseEvent): void {
+  toggleListedLayer("toggleRivers", event);
+}
+export function toggleRoutes(event?: MouseEvent): void {
+  toggleListedLayer("toggleRoutes", event);
+}
+export function toggleScaleBar(event?: MouseEvent): void {
+  toggleListedLayer("toggleScaleBar", event);
+}
+export function toggleStates(event?: MouseEvent): void {
+  toggleListedLayer("toggleStates", event);
+}
+export function toggleTemperature(event?: MouseEvent): void {
+  toggleListedLayer("toggleTemperature", event);
+}
+export function toggleTexture(event?: MouseEvent): void {
+  toggleListedLayer("toggleTexture", event);
+}
+export function toggleVignette(event?: MouseEvent): void {
+  toggleListedLayer("toggleVignette", event);
+}
+export function toggleZones(event?: MouseEvent): void {
+  toggleListedLayer("toggleZones", event);
 }
 
 export function toggleHeight(event?: MouseEvent): void {
@@ -608,109 +694,6 @@ export function toggleHeight(event?: MouseEvent): void {
     }
     turnButtonOff("toggleHeight");
     HeightmapRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleTemperature(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleTemperature", "temperature", event)) return;
-
-  if (!layerIsOn("toggleTemperature")) {
-    turnButtonOn("toggleTemperature");
-    if (!view.temperature.selectAll("*").size())
-      TemperatureLayerRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("temperature");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("temperature");
-      return;
-    }
-    turnButtonOff("toggleTemperature");
-    TemperatureLayerRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleBiomes(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleBiomes", "biomes", event)) return;
-
-  if (!layerIsOn("toggleBiomes")) {
-    turnButtonOn("toggleBiomes");
-    if (!view.biomes.selectAll("path").size()) BiomesRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("biomes");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("biomes");
-      return;
-    }
-    BiomesRenderer.clear?.(viewContext);
-    turnButtonOff("toggleBiomes");
-  }
-}
-
-export function toggleCoastalHabitats(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleCoastalHabitats", "coastalHabitats", event)) return;
-
-  if (!layerIsOn("toggleCoastalHabitats")) {
-    turnButtonOn("toggleCoastalHabitats");
-    setLayerVisibility("toggleCoastalHabitats", true);
-    CoastalHabitatsRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("coastalHabitats");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("coastalHabitats");
-      return;
-    }
-    setLayerVisibility("toggleCoastalHabitats", false);
-    turnButtonOff("toggleCoastalHabitats");
-    CoastalHabitatsRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleDanger(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleDanger", "danger", event)) return;
-
-  if (!layerIsOn("toggleDanger")) {
-    turnButtonOn("toggleDanger");
-    setLayerVisibility("toggleDanger", true);
-    DangerRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("danger");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("danger");
-      return;
-    }
-    setLayerVisibility("toggleDanger", false);
-    turnButtonOff("toggleDanger");
-    DangerRenderer.clear?.(viewContext);
-  }
-}
-
-/** Combat death heatmap — WebGL-managed in hybrid (under military); SVG otherwise. */
-export function toggleCombatDeaths(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleCombatDeaths", "combatDeaths", event)) return;
-
-  if (!layerIsOn("toggleCombatDeaths")) {
-    turnButtonOn("toggleCombatDeaths");
-    setLayerVisibility("toggleCombatDeaths", true);
-    CombatDeathsRenderer.render(worldContext, viewContext, appServices);
-  } else {
-    setLayerVisibility("toggleCombatDeaths", false);
-    turnButtonOff("toggleCombatDeaths");
-    CombatDeathsRenderer.clear?.(viewContext);
-  }
-}
-
-/** Inland-sea/enclosure heatmap (pack.cells.enclosure) — WebGL-managed in hybrid; SVG otherwise. */
-export function toggleEnclosure(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleEnclosure", "enclosure", event)) return;
-
-  if (!layerIsOn("toggleEnclosure")) {
-    turnButtonOn("toggleEnclosure");
-    setLayerVisibility("toggleEnclosure", true);
-    EnclosureRenderer.render(worldContext, viewContext, appServices);
-  } else {
-    setLayerVisibility("toggleEnclosure", false);
-    turnButtonOff("toggleEnclosure");
-    EnclosureRenderer.clear?.(viewContext);
   }
 }
 
@@ -744,41 +727,6 @@ export function togglePopulation(event?: MouseEvent): void {
   processPopulationTransition();
 
   if (event && isCtrlClick(event) && !layerIsActive) editStyle("population");
-}
-
-export function toggleCells(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleCells", "cells", event)) return;
-
-  if (!layerIsOn("toggleCells")) {
-    turnButtonOn("toggleCells");
-    if (!view.cells.selectAll("path").size()) CellsRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("cells");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("cells");
-      return;
-    }
-    CellsRenderer.clear?.(viewContext);
-    turnButtonOff("toggleCells");
-  }
-}
-
-export function toggleIce(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleIce", "ice", event)) return;
-
-  if (!layerIsOn("toggleIce")) {
-    turnButtonOn("toggleIce");
-    setLayerVisibility("toggleIce", true);
-    if (!view.ice.selectAll("*").size()) IceRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("ice");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("ice");
-      return;
-    }
-    setLayerVisibility("toggleIce", false);
-    turnButtonOff("toggleIce");
-  }
 }
 
 export function toggleCultures(event?: MouseEvent): void {
@@ -817,57 +765,6 @@ export function toggleReligions(event?: MouseEvent): void {
   }
 }
 
-export function toggleStates(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleStates", "regions", event)) return;
-
-  if (!layerIsOn("toggleStates")) {
-    turnButtonOn("toggleStates");
-    StatesRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("regions");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("regions");
-      return;
-    }
-    StatesRenderer.clear?.(viewContext);
-    turnButtonOff("toggleStates");
-  }
-}
-
-export function toggleBorders(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleBorders", "borders", event)) return;
-
-  if (!layerIsOn("toggleBorders")) {
-    turnButtonOn("toggleBorders");
-    BordersRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("borders");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("borders");
-      return;
-    }
-    turnButtonOff("toggleBorders");
-    BordersRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleProvinces(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleProvinces", "provs", event)) return;
-
-  if (!layerIsOn("toggleProvinces")) {
-    turnButtonOn("toggleProvinces");
-    ProvincesRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("provs");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("provs");
-      return;
-    }
-    ProvincesRenderer.clear?.(viewContext);
-    turnButtonOff("toggleProvinces");
-  }
-}
-
 export function toggleGrid(event?: MouseEvent): void {
   if (toggleWebglManagedLayer("toggleGrid", "gridOverlay", event)) return;
 
@@ -883,119 +780,6 @@ export function toggleGrid(event?: MouseEvent): void {
     }
     turnButtonOff("toggleGrid");
     GridRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleCoordinates(event?: MouseEvent): void {
-  if (!layerIsOn("toggleCoordinates")) {
-    turnButtonOn("toggleCoordinates");
-    if (!view.coordinates.selectAll("*").size()) CoordinatesRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("coordinates");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("coordinates");
-      return;
-    }
-    turnButtonOff("toggleCoordinates");
-    CoordinatesRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleCompass(event?: MouseEvent): void {
-  if (!layerIsOn("toggleCompass")) {
-    turnButtonOn("toggleCompass");
-    if (!view.compass.select("use").size()) view.compass.append("use").attr("xlink:href", "#defs-compass-rose");
-    setLayerVisibility("toggleCompass", true);
-    if (event && isCtrlClick(event)) editStyle("compass");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("compass");
-      return;
-    }
-    setLayerVisibility("toggleCompass", false);
-    turnButtonOff("toggleCompass");
-  }
-}
-
-export function toggleRelief(event?: MouseEvent): void {
-  if (!layerIsOn("toggleRelief")) {
-    turnButtonOn("toggleRelief");
-    if (!view.terrain.selectAll("*").size()) ReliefIconsRenderer.render(worldContext, viewContext, appServices);
-    setLayerVisibility("toggleRelief", true);
-    if (event && isCtrlClick(event)) editStyle("terrain");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("terrain");
-      return;
-    }
-    setLayerVisibility("toggleRelief", false);
-    turnButtonOff("toggleRelief");
-  }
-}
-
-export function toggleLakes(event?: MouseEvent): void {
-  if (!layerIsOn("toggleLakes")) {
-    turnButtonOn("toggleLakes");
-    setLayerVisibility("toggleLakes", true);
-    if (event && isCtrlClick(event)) editStyle("lakes");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("lakes");
-      return;
-    }
-    setLayerVisibility("toggleLakes", false);
-    turnButtonOff("toggleLakes");
-  }
-}
-
-export function toggleTexture(event?: MouseEvent): void {
-  if (!layerIsOn("toggleTexture")) {
-    turnButtonOn("toggleTexture");
-    TextureRenderer.render(worldContext, viewContext, appServices);
-    setLayerVisibility("toggleTexture", true);
-    if (event && isCtrlClick(event)) editStyle("texture");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("texture");
-      return;
-    }
-    turnButtonOff("toggleTexture");
-    setLayerVisibility("toggleTexture", false);
-    TextureRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleRivers(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleRivers", "rivers", event)) return;
-
-  if (!layerIsOn("toggleRivers")) {
-    turnButtonOn("toggleRivers");
-    RiversRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("rivers");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("rivers");
-      return;
-    }
-    RiversRenderer.clear?.(viewContext);
-    turnButtonOff("toggleRivers");
-  }
-}
-
-export function toggleRoutes(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleRoutes", "routes", event)) return;
-
-  if (!layerIsOn("toggleRoutes")) {
-    turnButtonOn("toggleRoutes");
-    RoutesRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("routes");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("routes");
-      return;
-    }
-    RoutesRenderer.clear?.(viewContext);
-    turnButtonOff("toggleRoutes");
   }
 }
 
@@ -1039,54 +823,6 @@ export function toggleDiplomacy(): void {
   } else {
     clearDiplomacyBadges();
     turnButtonOff("toggleDiplomacy");
-  }
-}
-
-export function toggleMilitary(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleMilitary", "armies", event)) return;
-  if (!layerIsOn("toggleMilitary")) {
-    turnButtonOn("toggleMilitary");
-    MilitaryRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("armies");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("armies");
-      return;
-    }
-    MilitaryRenderer.clear?.(viewContext);
-    turnButtonOff("toggleMilitary");
-  }
-}
-
-export function toggleMarkers(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleMarkers", "markers", event)) return;
-  if (!layerIsOn("toggleMarkers")) {
-    turnButtonOn("toggleMarkers");
-    MarkersRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("markers");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("markers");
-      return;
-    }
-    MarkersRenderer.clear?.(viewContext);
-    turnButtonOff("toggleMarkers");
-  }
-}
-
-export function toggleFrontierForts(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleFrontierForts", "frontierForts", event)) return;
-  if (!layerIsOn("toggleFrontierForts")) {
-    turnButtonOn("toggleFrontierForts");
-    FrontierFortsRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("frontierForts");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("frontierForts");
-      return;
-    }
-    FrontierFortsRenderer.clear?.(viewContext);
-    turnButtonOff("toggleFrontierForts");
   }
 }
 
@@ -1150,58 +886,6 @@ export function toggleRulers(event?: MouseEvent): void {
   }
 }
 
-export function toggleScaleBar(event?: MouseEvent): void {
-  if (!layerIsOn("toggleScaleBar")) {
-    turnButtonOn("toggleScaleBar");
-    setLayerVisibility("toggleScaleBar", true);
-    if (event && isCtrlClick(event)) editStyle("scaleBar");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("scaleBar");
-      return;
-    }
-    setLayerVisibility("toggleScaleBar", false);
-    turnButtonOff("toggleScaleBar");
-  }
-}
-
-/**
- * Underground realm overlay (docs/plan/underground-realm-and-supernatural-areas.md §5.2).
- * Not WebGL-managed — every domain is empty on non-Fantasy maps, so this stays a plain SVG
- * toggle rather than earning a spot in the deck.gl hybrid pipeline.
- */
-export function toggleUnderground(event?: MouseEvent): void {
-  if (!layerIsOn("toggleUnderground")) {
-    turnButtonOn("toggleUnderground");
-    UndergroundRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("underground");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("underground");
-      return;
-    }
-    turnButtonOff("toggleUnderground");
-    UndergroundRenderer.clear?.(viewContext);
-  }
-}
-
-export function toggleZones(event?: MouseEvent): void {
-  if (toggleWebglManagedLayer("toggleZones", "zones", event)) return;
-
-  if (!layerIsOn("toggleZones")) {
-    turnButtonOn("toggleZones");
-    ZonesRenderer.render(worldContext, viewContext, appServices);
-    if (event && isCtrlClick(event)) editStyle("zones");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("zones");
-      return;
-    }
-    turnButtonOff("toggleZones");
-    ZonesRenderer.clear?.(viewContext);
-  }
-}
-
 export function toggleEmblems(event?: MouseEvent): void {
   if (toggleWebglManagedLayer("toggleEmblems", "emblems", event)) return;
 
@@ -1221,21 +905,6 @@ export function toggleEmblems(event?: MouseEvent): void {
   }
 }
 
-export function toggleVignette(event?: MouseEvent): void {
-  if (!layerIsOn("toggleVignette")) {
-    turnButtonOn("toggleVignette");
-    setLayerVisibility("toggleVignette", true);
-    if (event && isCtrlClick(event)) editStyle("vignette");
-  } else {
-    if (event && isCtrlClick(event)) {
-      editStyle("vignette");
-      return;
-    }
-    setLayerVisibility("toggleVignette", false);
-    turnButtonOff("toggleVignette");
-  }
-}
-
 // ─── Layer reordering (jQuery UI sortable) ────────────────────────────────────
 
 export function syncSVGLayersOrder(layers: { id: string }[]): void {
@@ -1252,47 +921,37 @@ function getLayer(id: string): SVGGElement | HTMLElement | null {
   return view.getLayerNodeByToggleId(id) ?? _layerElementGetters.get(id)?.() ?? null;
 }
 
-const TOGGLE_REGISTRY: Record<string, (event?: MouseEvent) => void> = {
+/** Buttons whose click does not fit a MapLayerToggleAction (`action: "custom"` in MAP_LAYERS). */
+export const CUSTOM_LAYER_TOGGLES: Readonly<Record<string, (event?: MouseEvent) => void>> = {
   toggleHeight,
-  toggleTemperature,
-  toggleDanger,
-  toggleUnderground,
-  toggleCombatDeaths,
-  toggleEnclosure,
-  toggleBiomes,
-  toggleCoastalHabitats,
   togglePrecipitation,
   togglePopulation,
-  toggleCells,
-  toggleIce,
   toggleCultures,
   toggleReligions,
-  toggleStates,
-  toggleBorders,
-  toggleProvinces,
   toggleGrid,
-  toggleCoordinates,
-  toggleCompass,
-  toggleRelief,
-  toggleLakes,
-  toggleTexture,
-  toggleRivers,
-  toggleRoutes,
-  toggleSeaCurrents,
-  toggleOceanCurrents,
-  toggleWinds,
-  toggleDiplomacy,
-  toggleMilitary,
-  toggleMarkers,
-  toggleFrontierForts,
   toggleLabels,
   toggleBurgIcons,
-  toggleRulers,
-  toggleScaleBar,
-  toggleZones,
   toggleEmblems,
-  toggleVignette
+  toggleRulers,
+  toggleDiplomacy,
+  toggleSeaCurrents,
+  toggleOceanCurrents,
+  toggleWinds
 };
+
+/** Click handlers by toggle id: the host buttons from MAP_LAYERS, then extension buttons. */
+const TOGGLE_REGISTRY: Record<string, (event?: MouseEvent) => void> = Object.fromEntries(
+  MAP_LAYER_TOGGLES.map(({ toggle }) => {
+    if (toggle.action !== "custom") {
+      const needsPainter = toggle.action.redraw !== "never" || toggle.action.offMode !== "hide";
+      if (needsPainter && !SVG_LAYER_PAINTERS[toggle.id]) throw new Error(`[layers] no SVG painter for ${toggle.id}`);
+      return [toggle.id, (event?: MouseEvent) => toggleListedLayer(toggle.id, event)];
+    }
+    const handler = CUSTOM_LAYER_TOGGLES[toggle.id];
+    if (!handler) throw new Error(`[layers] no custom toggle for ${toggle.id}`);
+    return [toggle.id, handler];
+  })
+);
 
 let pending3dUpdate = false;
 let pending3dSceneObjectsRebuild = false;

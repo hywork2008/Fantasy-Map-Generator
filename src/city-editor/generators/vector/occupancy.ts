@@ -1,6 +1,6 @@
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorFabricCell } from "../../types/vector/fabric";
-import type { VectorPolygon } from "../../types/vector/generation";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFabricCell } from "@/city-editor/types/vector/fabric";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { cellHouseCount, cellHouseRing, FABRIC_QUANTUM_METERS } from "./fabric/pack";
 import { type PathSurface, surfacesOverlap } from "./geometry/surfaces";
 

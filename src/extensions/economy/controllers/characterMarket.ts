@@ -1,14 +1,16 @@
-import { tip } from "../../hostServices";
-import { openDialog } from "../../hostUi";
-import { getMarkets, getWorldContext } from "../economyContext";
-import { Goods, isGoodEnabled } from "../generators/goods-generator";
-import { floorToRetailLot, getRetailLotSize } from "../generators/goodsTradeLots";
-import { Markets } from "../generators/markets-generator";
-import { getMerchantPortfolio, syncMarketMerchantPortfolios } from "../generators/merchantPortfolios";
-import { migrateLegacyPlayerGrainInventory } from "../generators/playerCommerce";
-import { getBurgTradeableGoodStock, reconcileRetailInventory } from "../generators/retailInventory";
-import { getTradeableStapleCropUnits } from "../generators/stapleCropInventory";
-import { setCharacterMarketCharacterId, useCharacterMarketState } from "../store/characterMarketState";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { Goods, isGoodEnabled } from "@/extensions/economy/generators/goods-generator";
+import { floorToRetailLot, getRetailLotSize } from "@/extensions/economy/generators/goodsTradeLots";
+import { Markets } from "@/extensions/economy/generators/markets-generator";
+import { getMerchantPortfolio, syncMarketMerchantPortfolios } from "@/extensions/economy/generators/merchantPortfolios";
+import { getBurgTradeableGoodStock, reconcileRetailInventory } from "@/extensions/economy/generators/retailInventory";
+import { getTradeableStapleCropUnits } from "@/extensions/economy/generators/stapleCropInventory";
+import {
+  setCharacterMarketCharacterId,
+  useCharacterMarketState
+} from "@/extensions/economy/store/characterMarketState";
+import { tip } from "@/extensions/hostServices";
+import { openDialog } from "@/extensions/hostUi";
 
 export interface CharacterMarketRow {
   goodId: number;
@@ -77,7 +79,6 @@ export function filterCharacterMarketRows(
 }
 
 export function openCharacterMarket(characterId: number): boolean {
-  migrateLegacyPlayerGrainInventory();
   const character = getWorldContext().pack.characters?.find(
     candidate => candidate.i === characterId && !candidate.dead
   );

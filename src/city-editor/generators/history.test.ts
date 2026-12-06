@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, WardKind } from "../types/document";
+import type { CityDocument, WardKind } from "@/city-editor/types/document";
 import { syncDocumentCemeteries } from "./cemeteryLayout";
 import { createDocument } from "./document";
 import { DocumentHistory } from "./history";

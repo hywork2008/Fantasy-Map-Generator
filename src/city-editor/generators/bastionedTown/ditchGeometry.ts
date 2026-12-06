@@ -1,7 +1,8 @@
 // Shared excavation footprints for ground clipping and the saved ditch surfaces.
-import type { BastionedTownPlan, DefenseRegion, Point } from "../../types/document";
-import { triangularInfillParts } from "../lotGeometry";
-import { bounds, PlotIndex, subtractConvex } from "../parcelGeometry";
+
+import { triangularInfillParts } from "@/city-editor/generators/lotGeometry";
+import { bounds, PlotIndex, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import type { BastionedTownPlan, DefenseRegion, Point } from "@/city-editor/types/document";
 
 const piecesByPolygon = new WeakMap<DefenseRegion[number], Point[][]>();
 

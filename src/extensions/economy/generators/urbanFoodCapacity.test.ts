@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getGrainRation, getTownRationRatio } from "../../../generators/grainRation";
-import type { PackedGraph } from "../../hostTypes";
+import type { PackedGraph } from "@/extensions/hostTypes";
+import { getGrainRation, getTownRationRatio } from "@/generators/grainRation";
 
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getWorldContext: vi.fn(),
   getMarkets: vi.fn(),
   getMarketCellColumn: vi.fn(),
@@ -21,7 +21,7 @@ import {
   getMarkets,
   getRuralFoodCapacity,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import type { Market } from "./marketTypes";
 import {
   hinterlandSurplusUrbanPoints,

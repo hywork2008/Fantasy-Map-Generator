@@ -4,8 +4,8 @@
  * a command that changes nothing produces no commit and its result would be lost.
  */
 
-import { simulationContext } from "../../context/simulationContext";
-import { worldContext } from "../../context/worldContext";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
 
 export interface DebugReadRequest {
   /** Dotted path from `pack`, `world` or `simulation`, e.g. `pack.states.3.medicalDoctrine`. */

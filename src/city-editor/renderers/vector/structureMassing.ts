@@ -1,26 +1,26 @@
-import type { TownWallGate } from "../../../city3d/three/townWallMeshes";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
-import { GATE_TOWER_SCALE } from "../../generators/passages";
-import { CASTLE_FEATURE_ID, castleCurtainInset } from "../../generators/vector/generation/castle";
-import { evaluateAnchor, pathIsClosed } from "../../generators/vector/geometry/curves";
-import { bridgeGeometry } from "../../generators/vector/geometry/network";
-import { containsRegion, regionProbe } from "../../generators/vector/geometry/regions";
-import { offsetRing } from "../../generators/vector/geometry/routing";
-import { samplePath } from "../../generators/vector/geometry/sampling";
-import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
-import { vectorTerrain } from "../../generators/vector/terrain";
-import type { StructureMassing, StructureMaterial } from "../../types/contracts/structureMassing";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { BridgeSite } from "../bridgeSites";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
+import { CASTLE_FEATURE_ID, castleCurtainInset } from "@/city-editor/generators/vector/generation/castle";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
+import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import type { BridgeSite } from "@/city-editor/renderers/bridgeSites";
 import {
   curtainTowersAlong,
   gateMassesAt,
   landmarkAssetStructures,
   wallBodyHeight,
   wallRunsWithOpenings
-} from "../structureMassing";
-import { resolveWallGeometry } from "../wallSvg";
+} from "@/city-editor/renderers/structureMassing";
+import { resolveWallGeometry } from "@/city-editor/renderers/wallSvg";
+import type { StructureMassing, StructureMaterial } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { TownWallGate } from "@/city3d/three/townWallMeshes";
 import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
 
 /** The mesh editor's curtain tower spacing at its default 50 m street cell. */

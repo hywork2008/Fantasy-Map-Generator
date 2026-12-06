@@ -1,5 +1,5 @@
-import { rn } from "../../hostUtils";
-import { getMarkets, getWorldContext } from "../economyContext";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { setMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { getEconomyStartProfile } from "./economyStartMode";

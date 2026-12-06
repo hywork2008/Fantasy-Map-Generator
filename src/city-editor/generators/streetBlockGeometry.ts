@@ -1,4 +1,4 @@
-import type { Point } from "../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import { pointInPolygon, polygonArea } from "./geom";
 import type { CityFabric } from "./localInfill.types";
 

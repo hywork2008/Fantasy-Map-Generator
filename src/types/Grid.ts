@@ -1,4 +1,4 @@
-import type { GridMapScope } from "../utils/mapScope";
+import type { GridMapScope } from "@/utils/mapScope";
 import type { GridFeature } from "./models";
 import type { TypedArray } from "./PackedGraph";
 import type { Cells, Point, Vertices } from "./voronoi";

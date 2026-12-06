@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { clipHalfPlane } from "../../../city-editor/generators/lotGeometry";
-import { subtractConvex } from "../../../city-editor/generators/parcelGeometry";
-import type { Point } from "../../../city-editor/types/document";
-import type { Surface } from "../../medieval/modelKit";
+import type { Surface } from "@/buildings/medieval/modelKit";
+import { clipHalfPlane } from "@/city-editor/generators/lotGeometry";
+import { subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import type { Point } from "@/city-editor/types/document";
 import { notreDameChapelPlan } from "./chevetPlan";
 import type { NotreDameKit } from "./details";
 

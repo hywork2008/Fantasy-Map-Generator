@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { compactModel } from "../compactModel";
-import { ModelKit, type Position, type Surface } from "../medieval/modelKit";
-import { createTimberLadder } from "../medieval/timberLadder";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
+import type { Author } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { ModelKit, type Position, type Surface } from "@/buildings/medieval/modelKit";
+import { createTimberLadder } from "@/buildings/medieval/timberLadder";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /**
  * Hinged-counterweight trebuchet in the cocked loading pose, in meters.

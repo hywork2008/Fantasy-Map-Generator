@@ -1,21 +1,34 @@
-import { worldContext } from "../context/worldContext";
-import { getAllowedCharacterRaceKeys, getSelectedAbilityPresetId } from "../extensions/characters/charactersContext";
-import { isReferenceEvaluation } from "../extensions/characters/reference/evaluation";
-import { readReference, validateReference } from "../extensions/characters/reference/model";
-import type { MapReadyTaskContext } from "../runtime/mapReadyTaskCoordinator";
-import { worldRuntime } from "../runtime/worldRuntime";
-import { optionsStore } from "../state/optionsStore";
-import { uiPreferencesStore } from "../state/uiPreferencesStore";
-import type { SimulationExtensionAPI } from "../types/extension-api";
+import { worldContext } from "@/context/worldContext";
+import { getAllowedCharacterRaceKeys, getSelectedAbilityPresetId } from "@/extensions/characters/charactersContext";
+import { isReferenceEvaluation } from "@/extensions/characters/reference/evaluation";
+import { readReference, validateReference } from "@/extensions/characters/reference/model";
+import type { MapReadyTaskContext } from "@/runtime/mapReadyTaskCoordinator";
+import { worldRuntime } from "@/runtime/worldRuntime";
+import { readStoredOption } from "@/state/optionLocks";
+import { requestAndPreferenceValues } from "@/state/settingWrites";
+import { uiPreferencesStore } from "@/state/uiPreferencesStore";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
+import { STORED_MAP_OPTION_KEYS } from "./mapOptions";
 import type { MasterReferenceMessage, MasterReferenceRequest } from "./masterReferenceProtocol";
 import { simulationSettings } from "./ports";
 import { WORLD_SETTING_KEYS } from "./worldSettings";
+
+/** Request values the map holds since K3 and K4 (options-three-sections.md §4); the Worker reads the map's. */
+const MOVED_MAP_OPTION_KEYS: readonly string[] = [
+  "warFrequency",
+  "threatCalculation",
+  "dangerEnabled",
+  "enclosureCalculationMode",
+  "emblemShape",
+  "prec",
+  ...STORED_MAP_OPTION_KEYS
+];
 
 export type MasterReferenceRunner = (
   request: MasterReferenceRequest,
   progress: (message: MasterReferenceMessage) => void,
   current: () => boolean
-) => Promise<import("../runtime/worldArchive").WorldDocument>;
+) => Promise<import("@/runtime/worldArchive").WorldDocument>;
 let installedRunner: MasterReferenceRunner | undefined;
 export function installMasterReferenceRunner(runner: MasterReferenceRunner): void {
   installedRunner = runner;
@@ -52,17 +65,25 @@ export async function prepareMasterReference(
   // A roster can have been opened before generation finished; it is not a master input.
   if (document.simulation.extensions.characters) delete document.simulation.extensions.characters.roster;
   const settings: Record<string, string> = {};
-  for (const key of [...WORLD_SETTING_KEYS, "allowedRaceKeys"]) {
+  for (const key of WORLD_SETTING_KEYS) {
     const value = simulationSettings.getItem(key);
     if (value !== null) settings[key] = value;
   }
-  const plain = (value: unknown): Record<string, unknown> => JSON.parse(JSON.stringify(value));
+  // Sent under its own name as before K6; the worker's settings adopt it into `fmg-locks`.
+  const allowedRaceKeys = readStoredOption("allowedRaceKeys");
+  if (allowedRaceKeys !== null) settings.allowedRaceKeys = allowedRaceKeys;
+  const plain = (value: unknown, without: readonly string[]): Record<string, unknown> => {
+    const copy = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
+    for (const key of without) delete copy[key];
+    return copy;
+  };
+  // The values the map holds since docs/plan/options-three-sections.md K3 travel with the document.
   const request: MasterReferenceRequest = {
     document,
     extensions: ["economy", "characters", "nobility", "shipbuilding"].filter(id => api.isExtensionEnabled(id)),
     settings,
-    options: plain(optionsStore.getState()),
-    preferences: plain(uiPreferencesStore.getState())
+    options: plain(requestAndPreferenceValues(), MOVED_MAP_OPTION_KEYS),
+    preferences: plain(uiPreferencesStore.getState(), ["nobilityCharacterGenerationBias"])
   };
   if (!installedRunner) throw Error("The host has no master reference worker installed");
   const result = await installedRunner(

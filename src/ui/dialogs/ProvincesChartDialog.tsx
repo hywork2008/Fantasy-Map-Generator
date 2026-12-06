@@ -2,13 +2,13 @@ import * as d3 from "d3";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { provincesEditorActions } from "../../controllers/provinces-editor";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import type { Province, State } from "../../types/models";
-import { rn, si } from "../../utils";
-import { getArea, getAreaUnit } from "../../utils/domUtils";
+import { worldContext } from "@/context/worldContext";
+import { provincesEditorActions } from "@/controllers/provinces-editor";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { useDialogState } from "@/store/dialogState";
+import type { Province, State } from "@/types/models";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { rn, si } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -38,7 +38,7 @@ export const ProvincesChartDialog: React.FC = () => {
   useEffect(() => {
     if (!isOpen || !containerRef.current) return;
 
-    const uiSize = useOptionsState.getState().uiSize;
+    const uiSize = appPreferencesStore.getState().uiSize;
     const width = 300 + 300 * uiSize;
     const height = 90 + 90 * uiSize;
     const margin = { top: 10, right: 10, bottom: 0, left: 10 };

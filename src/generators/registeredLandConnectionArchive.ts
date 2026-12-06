@@ -1,4 +1,4 @@
-import type { RiverPoint } from "../services/riverGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
 import type { ApproachCorridor, ApproachCorridorSettings, CorridorGuideNode } from "./approachCorridorSearch";
 import {
   buildConstrainedLandNetwork,

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import input from "../data/fixtures/hiros-20261010.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/hiros-20261010.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { buildBlockFabric } from "./blockInfill";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { polygonHitsDocumentWater } from "./waterGeometry";

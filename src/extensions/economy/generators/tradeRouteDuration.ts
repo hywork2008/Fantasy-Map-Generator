@@ -1,7 +1,7 @@
-import { calculateLandTravelDays } from "../../../services/routeGrade";
-import { normalizeHeightExponent } from "../../../utils/height";
-import { getCellWind, optionsStore, type WorldContext } from "../../hostCore";
-import { getMarkets, getRailwayLinks, getSimulationMonth, getWorldContext } from "../economyContext";
+import { getMarkets, getRailwayLinks, getSimulationMonth, getWorldContext } from "@/extensions/economy/economyContext";
+import { getCellWind, mapSetting, type WorldContext } from "@/extensions/hostCore";
+import { calculateLandTravelDays } from "@/services/routeGrade";
+import { normalizeHeightExponent } from "@/utils/height";
 import {
   CaravanMovement,
   type CaravanMovementSettings,
@@ -190,7 +190,7 @@ function resolveHeights(options?: RouteDurationOptions): ArrayLike<number> | nul
 
 function resolveHeightExponent(options?: RouteDurationOptions): number {
   if (options?.heightExponent !== undefined) return normalizeHeightExponent(options.heightExponent);
-  return normalizeHeightExponent(optionsStore.getState().heightExponent);
+  return normalizeHeightExponent(mapSetting("heightExponent"));
 }
 
 function applyRailway(points: readonly TradeRoutePoint[]): number {

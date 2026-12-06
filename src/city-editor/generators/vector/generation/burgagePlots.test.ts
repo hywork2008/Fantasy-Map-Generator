@@ -1,16 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import type { PlotFabric } from "../../../types/contracts/burgage";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid, segmentSegmentHit } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { prepareVectorEdit, reconcileVectorEdit } from "../editing/dependencies";
-import { replaceVectorPath } from "../editing/paths";
-import { cellHouseCount, cellHouseRing, unpackPoints } from "../fabric/pack";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import {
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonArea,
+  polygonCentroid,
+  segmentSegmentHit
+} from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { prepareVectorEdit, reconcileVectorEdit } from "@/city-editor/generators/vector/editing/dependencies";
+import { replaceVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { cellHouseCount, cellHouseRing, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

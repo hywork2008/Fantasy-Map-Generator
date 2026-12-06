@@ -1,8 +1,8 @@
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, PoliticalLayers, RootLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getGappedFillPaths, getIsolines } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, PoliticalLayers, RootLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getGappedFillPaths, getIsolines } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { getScopedGraph, isCellInScope, scopedGetType } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

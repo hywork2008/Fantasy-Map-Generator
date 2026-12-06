@@ -3,8 +3,8 @@
  * never hard-coded code ranges.
  */
 
-import type { BiomeTag } from "../types/biome";
-import type { BiomesData } from "../types/WorldState";
+import type { BiomeTag } from "@/types/biome";
+import type { BiomesData } from "@/types/WorldState";
 import { biomeHasAnyTag, biomeHasTag } from "./biomeCatalog";
 
 /** Production rate for a good on a cell biome code, from numeric map and/or tag map. */

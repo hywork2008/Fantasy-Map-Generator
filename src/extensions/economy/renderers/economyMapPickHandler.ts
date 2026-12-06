@@ -1,6 +1,12 @@
-import type { ExtensionMapPickHandler } from "../../../types/extension-api";
-import { getCaravans, getGoodCellColumn, getMarketById, getViewApi, getWorldContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
+import {
+  getCaravans,
+  getGoodCellColumn,
+  getMarketById,
+  getViewApi,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import type { ExtensionMapPickHandler } from "@/types/extension-api";
 
 const GOODS_CELL_ID = /^economy-goods-cell-(\d+)-(\d+)$/;
 const GOODS_SOURCE_ID = /^economy-goods-source-(\d+)$/;

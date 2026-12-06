@@ -1,6 +1,6 @@
 // MIT, independently implemented from the reference city's output geometry.
-import type { CityDocument, Face } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { CityDocument, Face } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import { buildBlockFabric } from "./blockInfill";
 import type { BuildingLot } from "./buildingLots.types";
 import { CastleDefenseClearance } from "./castleDefenseClearance";

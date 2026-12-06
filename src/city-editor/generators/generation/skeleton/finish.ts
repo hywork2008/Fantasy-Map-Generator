@@ -1,5 +1,5 @@
-import type { CityDocument } from "../../../types/document";
-import type { GenerationObserver } from "../../generationDiagnostics";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
 import type { SkeletonPlanData } from "./toPlan";
 
 /** Temporary pins, never persisted. Audit repairs before accepting their result;

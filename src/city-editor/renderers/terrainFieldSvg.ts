@@ -1,9 +1,9 @@
-import { terrainFieldForDocument } from "../generators/terrainField/build";
-import { fieldContours, fieldHachures } from "../generators/terrainField/contours";
-import { offsetPolyline } from "../generators/terrainField/corridor";
-import { sampleField } from "../generators/terrainField/sample";
-import type { CityDocument } from "../types/document";
-import type { TerrainField } from "../types/terrain";
+import { terrainFieldForDocument } from "@/city-editor/generators/terrainField/build";
+import { fieldContours, fieldHachures } from "@/city-editor/generators/terrainField/contours";
+import { offsetPolyline } from "@/city-editor/generators/terrainField/corridor";
+import { sampleField } from "@/city-editor/generators/terrainField/sample";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { TerrainField } from "@/city-editor/types/terrain";
 import { element, line } from "./svgPrimitives";
 
 /** Hillshade, contours, and cliff hachures for a saved height-field recipe. */

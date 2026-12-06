@@ -1,4 +1,4 @@
-import type { DataTopic, WorldReadView } from "../../runtime/worldRuntime";
+import type { DataTopic, WorldReadView } from "@/runtime/worldRuntime";
 
 /**
  * The revision projection consumed by WebGL cache keys. It is intentionally a

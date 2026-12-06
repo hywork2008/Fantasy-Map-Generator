@@ -1,4 +1,4 @@
-import type { GUILD_DOMAINS, PORT_WAREHOUSE_LAYOUTS, STORAGE_FORMS } from "../../data/siteEconomy";
+import type { GUILD_DOMAINS, PORT_WAREHOUSE_LAYOUTS, STORAGE_FORMS } from "@/city-editor/data/siteEconomy";
 
 export interface BurgSiteEconomy {
   version: 1;

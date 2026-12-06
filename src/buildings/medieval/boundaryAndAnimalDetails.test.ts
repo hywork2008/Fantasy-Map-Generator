@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import { adoptedVariant } from "@/city3d/adoption";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { models as boundaries } from "./02-boundariesModels";
 import { models as animals } from "./04-animal-housingModels";
 

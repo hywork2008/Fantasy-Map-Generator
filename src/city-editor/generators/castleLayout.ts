@@ -1,4 +1,4 @@
-import type { CastlePart, CastlePlan, CityDocument, Point } from "../types/document";
+import type { CastlePart, CastlePlan, CityDocument, Point } from "@/city-editor/types/document";
 import { circuitRing, insideRing, polygonOverlaps, polylineInsideRing } from "./fortifications";
 import { polygonArea, polygonCentroid, segmentInteriorInPolygon } from "./geom";
 import { insetConvexKernel } from "./lotGeometry";

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
 import { tryProvokeWar } from "./marshalMischief";
 
 describe("tryProvokeWar", () => {

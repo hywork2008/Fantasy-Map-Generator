@@ -1,5 +1,5 @@
-import type { CultureType } from "../../hostTypes";
-import { DEFAULT_CULTURE_TYPE } from "../../hostTypes";
+import type { CultureType } from "@/extensions/hostTypes";
+import { DEFAULT_CULTURE_TYPE } from "@/extensions/hostTypes";
 
 /**
  * Culture + terrain housing material mix (docs/plan/urban-housing-system.md K17/K20).

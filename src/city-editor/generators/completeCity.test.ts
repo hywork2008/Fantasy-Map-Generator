@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Point } from "../types/document";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { bridgeDecks, documentBridgeSkewLimit } from "./bridgeDeck";
 import { bridgeSkewDegrees } from "./bridgeSkewTestSupport";

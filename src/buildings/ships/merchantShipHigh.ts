@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { ModelKit, type Position, type Surface } from "../medieval/modelKit";
-import type { ModelPartFactory } from "../modelParts";
+import { ModelKit, type Position, type Surface } from "@/buildings/medieval/modelKit";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { CARAVEL_STATIONS } from "./caravel";
 import { CARRACK_STATIONS } from "./carrack";
 import { GALLEON_STATIONS } from "./galleon";

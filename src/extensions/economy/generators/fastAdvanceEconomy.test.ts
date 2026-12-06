@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAST_ADVANCE_PRESETS } from "../../../generators/fastAdvance/fastAdvancePresets";
-import { createRNGService } from "../../../utils/probabilityUtils";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getMarkets, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import {
+  clearEconomyContext,
+  getMarkets,
+  initEconomyContext,
+  setGoods,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { FAST_ADVANCE_PRESETS } from "@/generators/fastAdvance/fastAdvancePresets";
+import { createRNGService } from "@/utils/probabilityUtils";
 import { applyFastForwardEconomySettlement } from "./fastAdvanceEconomy";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";

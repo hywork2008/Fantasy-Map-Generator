@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { models } from "../../buildings/medieval/43-landscape-treesModels";
-import { STANDARD_BIOME_DEFINITIONS } from "../../data/biomeCatalog";
-import { STANDARD_BIOME_KEYS } from "../../types/biome";
-import { landscapeTreeSpecies } from "../renderers/landscapeTreeSpecies";
+import { models } from "@/buildings/medieval/43-landscape-treesModels";
+import { landscapeTreeSpecies } from "@/city-editor/renderers/landscapeTreeSpecies";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { STANDARD_BIOME_KEYS } from "@/types/biome";
 import { createDocument } from "./document";
 import { landscapeHasTrees, TREE_BIOME_POLICY } from "./landscapeVegetation";
 

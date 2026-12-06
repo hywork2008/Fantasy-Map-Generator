@@ -6,7 +6,7 @@
  * (CC0 mythic/ancient pool). Users can override the default mapping in
  * Options → Generation → Race person names (dialog).
  */
-import type { RaceKey } from "../types/models";
+import type { RaceKey } from "@/types/models";
 import { raceCatalog } from "./raceCatalog";
 import { RACE_DEFINITIONS } from "./races";
 

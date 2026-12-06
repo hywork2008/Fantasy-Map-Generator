@@ -3,7 +3,6 @@
  * Design: docs/plan/player-character-technology-bias.md K21–K22, §4–§5.
  */
 
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getAnnualGateYear,
@@ -16,7 +15,8 @@ import {
   getWorldContext,
   setExperimentalWorkshops,
   setPatronageDeposits
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { postCharacterCash, postStateCash } from "./accounts";
 import { findGood } from "./chemMedCommon";
 import { nominal } from "./moneyScale";

@@ -1,8 +1,8 @@
 // K5 — reject a skeleton before any mesh exists (§4.5).
 // Each check maps to a mesh-first rejection reason it is meant to pre-empt.
 
-import type { Point } from "../../../types/geometry";
-import { isSimplePolygon, nearestOnPolyline, pointInPolygon, polygonArea } from "../../geom";
+import { isSimplePolygon, nearestOnPolyline, pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/geometry";
 import type {
   SkeletonBridge,
   SkeletonCore,

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { harborCraneFoundationFootprint } from "../../buildings/medieval/harborCraneDimensions";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { CityDocument, Point } from "../types/document";
+import { harborCraneFoundationFootprint } from "@/buildings/medieval/harborCraneDimensions";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric, buildHarborPlan } from "./blockInfill";
 import { createDocument, createSizedDocument } from "./document";
 import { generateCityOnDocument } from "./generation/generateCity";

@@ -7,8 +7,8 @@ import {
   requestRemoveStylePreset,
   requestStylePresetChange,
   selectStyleElement
-} from "../../../controllers/style";
-import { useStyleState } from "../../../store/styleState";
+} from "@/controllers/style";
+import { useStyleState } from "@/store/styleState";
 
 import { EnvironmentStylePanel } from "./style/EnvironmentStylePanel";
 import { OverlaysStylePanel } from "./style/OverlaysStylePanel";

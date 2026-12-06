@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createBvPrototypeCache } from "../../city3d/three/bvInstances";
+import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import { createEarthenHouse, createEarthenHouseGeometry, defaultEarthenHouseSpec } from "./earthenHouses";
 
 it.each([false, true])(

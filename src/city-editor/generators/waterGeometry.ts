@@ -1,11 +1,11 @@
-import { footprintTouchesWater } from "../../services/riverPhysicalGeometry";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import {
   FIXED_SITE_CROSSING_BUDGETS,
   type FixedBurgCrossings,
   validFixedBurgCrossings
-} from "../../utils/fixedBurgCrossings";
-import { requiredSiteExtent } from "../../utils/requiredSiteBounds";
-import type { CityDocument, Point } from "../types/document";
+} from "@/services/fixedBurgCrossingContract";
+import { footprintTouchesWater } from "@/services/riverPhysicalGeometry";
+import { requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { nearestOnPolyline, pointInPolygon, segmentSegmentHit } from "./geom";
 import { convexInfillParts, triangularInfillParts } from "./lotGeometry";
 import { bounds, boundsOverlap, intersectConvex, plotArea, subtractConvex } from "./parcelGeometry";

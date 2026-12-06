@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument, EdgeFeatureGroup } from "../types/document";
-import type { RenderSelection } from "../types/selection";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, EdgeFeatureGroup } from "@/city-editor/types/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
 import { createDocument, createSizedDocument } from "./document";
 import { createGroup, resolveWallMaterial } from "./features";
 import { generateCityOnDocument } from "./generation/generateCity";

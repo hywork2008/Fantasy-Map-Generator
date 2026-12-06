@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { DistrictFabric } from "../generators/blockInfill";
-import type { CityDocument } from "../types/document";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill";
+import type { CityDocument } from "@/city-editor/types/document";
 import { collectWellSites } from "./wellSites";
 
 it("uses SVG well sites, excludes other water points and avoids duplicate plaza wells", () => {

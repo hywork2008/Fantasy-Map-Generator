@@ -1,4 +1,4 @@
-import { minmax } from "../../hostUtils";
+import { minmax } from "@/extensions/hostUtils";
 
 /**
  * Staple-food storage life (docs/plan/grain-storage-life.md). Grain is kept from one harvest to the

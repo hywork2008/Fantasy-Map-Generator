@@ -1,19 +1,13 @@
-import {
-  classifyRoadSurface,
-  type RoadPlace,
-  type RoadRibbon,
-  roadMeans,
-  roadSphere
-} from "../../../utils/roadSurface";
-import { clipPolylineToExterior, clipPolylineToInterior } from "../../generators/concealStreets";
-import { unpackLine } from "../../generators/vector/fabric/pack";
-import { pathIsClosed } from "../../generators/vector/geometry/curves";
-import { samplePath } from "../../generators/vector/geometry/sampling";
-import { allVectorWater } from "../../generators/vector/geometry/water";
-import { townCircuits } from "../../generators/vector/townWalls";
-import { dryRuns } from "../../generators/waterGeometry";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { clipPolylineToExterior, clipPolylineToInterior } from "@/city-editor/generators/concealStreets";
+import { unpackLine } from "@/city-editor/generators/vector/fabric/pack";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { townCircuits } from "@/city-editor/generators/vector/townWalls";
+import { dryRuns } from "@/city-editor/generators/waterGeometry";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { classifyRoadSurface, type RoadPlace, type RoadRibbon, roadMeans, roadSphere } from "@/utils/roadSurface";
 
 /** District streets narrower than this are lanes, not cart streets. */
 const LANE_MAX_WIDTH_METERS = 3;

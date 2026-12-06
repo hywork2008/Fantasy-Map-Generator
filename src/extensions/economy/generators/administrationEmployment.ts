@@ -1,4 +1,4 @@
-import type { State } from "../../hostTypes";
+import type { State } from "@/extensions/hostTypes";
 import { peopleToPoints, pointsToPeople } from "./craftScale";
 
 /** Administrative employment at one state's capital Burg (docs/plan/urban-employment-demand.md §3.4). */

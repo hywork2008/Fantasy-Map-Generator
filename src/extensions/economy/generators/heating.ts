@@ -9,10 +9,6 @@
  * from a map's latitude at generation time.
  */
 
-import { WOOD_M3_PER_UNIT } from "../../../generators/forestStock";
-import { createCellClimateNormalsReader, getCellClimateNormals } from "../../hostCore";
-import type { Burg } from "../../hostTypes";
-import { getLatitude, getMonthlyMeanTemperaturesC, rn } from "../../hostUtils";
 import {
   getEconomicMonth,
   getGoods,
@@ -22,7 +18,11 @@ import {
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { createCellClimateNormalsReader, getCellClimateNormals } from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
+import { getLatitude, getMonthlyMeanTemperaturesC, rn } from "@/extensions/hostUtils";
+import { WOOD_M3_PER_UNIT } from "@/generators/forestStock";
 import { postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";

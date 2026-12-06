@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HousingFitStats } from "../types/contracts/fitImportedHousing";
+import type { HousingFitStats } from "@/city-editor/types/contracts/fitImportedHousing";
 import { createGridDocument } from "./document";
 import {
   boundaryEdges,
@@ -49,7 +49,7 @@ describe("double town walls (P1)", () => {
     const before = JSON.stringify(input);
     for (const stageOnly of [true, false]) {
       const samples: unknown[] = [];
-      const observe = (sample: import("../types/contracts/generationDiagnostics").GenerationSample) => {
+      const observe = (sample: import("@/city-editor/types/contracts/generationDiagnostics").GenerationSample) => {
         if (sample.phase === "inner-wall" || sample.failure) samples.push(sample);
       };
       const city = stageOnly

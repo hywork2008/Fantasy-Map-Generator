@@ -1,5 +1,5 @@
-import type { Burg, BurgEconomySummary } from "../hostTypes";
-import { formatPrice, rn } from "../hostUtils";
+import type { Burg, BurgEconomySummary } from "@/extensions/hostTypes";
+import { formatPrice, rn } from "@/extensions/hostUtils";
 import { getBasicEmploymentSummary, getConstructionOperations, getMarkets, getWorldContext } from "./economyContext";
 import {
   formatEmploymentCompositionSummary,

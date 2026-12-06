@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StrategicGoal } from "../../../context/simulationContext";
-import * as demography from "../../../generators/demography-simulator";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import type { StrategicGoal } from "@/context/simulationContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import * as demography from "@/generators/demography-simulator";
+import "@/extensions/nobility/types";
 import { BattleResolutionGenerator } from "./battle-resolution";
 
 function makeGoal(overrides: Partial<StrategicGoal> = {}): StrategicGoal {

@@ -1,13 +1,13 @@
 /** Read-only CE road projection. No preparation, store access, regeneration or commits. */
 
-import type { BurgSiteRoadEntry, BurgSiteRoadNextBurg } from "../types/burgSiteDescriptor";
-import type { Burg, Route } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { burgLotOccupancy, occupancyRadiusMeters } from "../utils/cultureLotOccupancy";
-import type { RelationKey } from "../utils/diplomacyRelations";
-import { rn } from "../utils/numberUtils";
-import { measureProcessing, type ProcessingProfiler } from "../utils/processingProfiler";
-import { residentialStoreys, supportsUrbanMorphology } from "../utils/urbanMorphology";
+import type { BurgSiteRoadEntry, BurgSiteRoadNextBurg } from "@/types/burgSiteDescriptor";
+import type { Burg, Route } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
+import type { RelationKey } from "@/utils/diplomacyRelations";
+import { rn } from "@/utils/numberUtils";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
+import { residentialStoreys, supportsUrbanMorphology } from "@/utils/urbanMorphology";
 import { approachIdForLeg } from "./approachId";
 import { burgDestinationTraits } from "./burgDestinationTraits";
 import { clipPolylineToBox } from "./sitePolylineGeometry";

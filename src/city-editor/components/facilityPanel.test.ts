@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createGridDocument } from "../generators/document";
-import { DocumentHistory } from "../generators/history";
-import { EditorLifetime } from "../services/editorLifetime";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
 import { buildFacilityPanel } from "./facilityPanel";
 
 let scope: EditorLifetime;

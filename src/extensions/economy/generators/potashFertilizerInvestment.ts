@@ -1,4 +1,3 @@
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getCultivatedArea,
@@ -7,7 +6,8 @@ import {
   getMarkets,
   getWorldContext,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";

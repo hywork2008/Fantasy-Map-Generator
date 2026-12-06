@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import i18n from "../../i18n/index";
-import { createGridDocument } from "../generators/document";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { captureGenerationDebugPreview } from "../generators/generationDebug";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { captureGenerationDebugPreview } from "@/city-editor/generators/generationDebug";
+import i18n from "@/i18n/index";
 import { startCityGeneration } from "./generationWorkerClient";
 
 function fixture() {

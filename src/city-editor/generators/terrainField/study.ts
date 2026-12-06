@@ -1,9 +1,9 @@
-import type { CityDocument, Point } from "../../types/document";
-import type { TerrainPlatform } from "../../types/terrain";
-import { createCastleBuildingOnFace } from "../castles";
-import { polygonCentroid } from "../geom";
-import { edgeBetween, facePoints, meshFromCells } from "../mesh";
-import { setCastlePlatform } from "../terrainEditing";
+import { createCastleBuildingOnFace } from "@/city-editor/generators/castles";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { edgeBetween, facePoints, meshFromCells } from "@/city-editor/generators/mesh";
+import { setCastlePlatform } from "@/city-editor/generators/terrainEditing";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { TerrainPlatform } from "@/city-editor/types/terrain";
 import { buildTerrainFieldRecipe } from "./build";
 import { fieldFromParts } from "./conform";
 import { buildRiverCorridors } from "./corridor";

@@ -1,10 +1,15 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { diplomacyEditorActions, relations } from "../../controllers/diplomacy-editor";
-import { setDiplomacyEditorState, useDiplomacyEditorState } from "../../store/diplomacyEditorState";
-import { FillBox } from "../components/FillBox";
+import { diplomacyEditorActions, relations } from "@/controllers/diplomacy-editor";
+import {
+  getDiplomacyEditorState,
+  setDiplomacyEditorState,
+  useDiplomacyEditorState
+} from "@/store/diplomacyEditorState";
+import { FillBox } from "@/ui/components/FillBox";
 import { Dialog } from "./Dialog";
+import { useDialogStoreEntry } from "./useDialogStoreEntry";
 
 export const DiplomacyRelationDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -22,10 +27,10 @@ export const DiplomacyRelationDialog: React.FC = () => {
   }, [isOpen, currentRelation, objectId]);
 
   const closeRelationDialog = () => {
-    setDiplomacyEditorState({
-      relationDialog: { ...relationDialog, isOpen: false }
-    });
+    const { relationDialog: current } = getDiplomacyEditorState();
+    setDiplomacyEditorState({ relationDialog: { ...current, isOpen: false } });
   };
+  useDialogStoreEntry("diplomacyRelation", isOpen, closeRelationDialog);
 
   const handleApply = () => {
     Array.from(selectedObjects).forEach(oid => {

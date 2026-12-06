@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel } from "../compactModel";
-import { ModelKit, type Position } from "../medieval/modelKit";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
+import { compactModel } from "@/buildings/compactModel";
+import { ModelKit, type Position } from "@/buildings/medieval/modelKit";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export interface ShipHullFrame {
   minX: number;

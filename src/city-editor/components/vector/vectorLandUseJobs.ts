@@ -1,9 +1,9 @@
-import { withVectorLandUse } from "../../generators/vector/generation/urban";
-import type { VectorDocumentHistory } from "../../generators/vector/history";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { readLandUseViewPreferences } from "../../services/landUseViewPreferences";
-import { startVectorLandUse } from "../../services/vectorLandUseWorkerClient";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { withVectorLandUse } from "@/city-editor/generators/vector/generation/urban";
+import type { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { readLandUseViewPreferences } from "@/city-editor/services/landUseViewPreferences";
+import { startVectorLandUse } from "@/city-editor/services/vectorLandUseWorkerClient";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 export type VectorLandUseState = "idle" | "running" | "failed";
 

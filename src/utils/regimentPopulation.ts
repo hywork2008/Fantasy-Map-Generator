@@ -1,4 +1,4 @@
-import type { MilitaryRegiment } from "../types/models";
+import type { MilitaryRegiment } from "@/types/models";
 
 export function isUndeadMilitaryUnit(name: string): boolean {
   return name === "skeletons" || name === "zombies";

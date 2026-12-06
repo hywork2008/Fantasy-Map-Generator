@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Monster, SubterraneanDomain } from "../types/models";
+import type { Monster, SubterraneanDomain } from "@/types/models";
 import { DEEP_WORM_TYPE, growVoidFromWormActivity, spawnDeepWorms, wormMeatYieldFromCull } from "./deepWormEcology";
 
 describe("spawnDeepWorms", () => {

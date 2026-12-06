@@ -1,12 +1,12 @@
-import { rn, TIME } from "../../hostUtils";
 import {
   getGoods,
   getMineOperations,
   getMineralDeposits,
   getMineralDepositsLayer,
   getWorldContext
-} from "../economyContext";
-import { getMinedGoodName } from "../generators/mineralResources";
+} from "@/extensions/economy/economyContext";
+import { getMinedGoodName } from "@/extensions/economy/generators/mineralResources";
+import { rn, TIME } from "@/extensions/hostUtils";
 
 const SIZE = 7;
 const HALF = SIZE / 2;

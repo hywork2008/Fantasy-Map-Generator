@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { FACTION_BASE_BY_FORM, getCouncilFactionShares, simulateCouncilVote } from "./councilVotes";
 
 describe("councilVotes (PR-12)", () => {

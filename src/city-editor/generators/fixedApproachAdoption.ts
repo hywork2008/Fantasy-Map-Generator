@@ -1,10 +1,10 @@
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../utils/fixedBurgCrossings";
 import type {
   FixedApproachProvider,
   FixedApproachRequest,
   SavedFixedApproach
-} from "../types/contracts/fixedApproachAdoption";
-import type { CityDocument } from "../types/document";
+} from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { CityDocument } from "@/city-editor/types/document";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 import { findFixedCrossingApproach } from "./fixedCrossingApproach";
 
 const providers = new WeakMap<CityDocument, FixedApproachProvider>();

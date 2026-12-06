@@ -1,8 +1,8 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { applyStoredOptions } from "../../controllers/options";
-import { useDialogState } from "../../store/dialogState";
-import { type ExtensionDialog, useExtensionState } from "../../store/extensionState";
+import { applyStoredOptions } from "@/controllers/options";
+import { useDialogState } from "@/store/dialogState";
+import { type ExtensionDialog, useExtensionState } from "@/store/extensionState";
 import { AdvanceTimeDialog } from "./AdvanceTimeDialog";
 import { AiGeneratorDialog } from "./AiGeneratorDialog";
 import { AlertDialog } from "./AlertDialog";

@@ -1,6 +1,6 @@
+import type { EncyclopediaEntry } from "@/encyclopedia/encyclopediaTypes";
 import multiRaceGeopolitics from "../../../docs/world/help/multi-race-geopolitics.md?raw";
 import racesBeautyAndPairing from "../../../docs/world/help/races-beauty-and-pairing.md?raw";
-import type { EncyclopediaEntry } from "../encyclopediaTypes";
 import { createStaticProvider } from "./staticProvider";
 
 /**

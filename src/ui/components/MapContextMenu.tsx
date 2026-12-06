@@ -8,8 +8,8 @@ import {
   triggerOpenCityEditor,
   triggerOpenProvincesEditor,
   triggerOpenRegionEditor
-} from "../../controllers/mapContextMenu";
-import { closeMapContextMenu, useMapContextMenuState } from "../../store/mapContextMenuState";
+} from "@/controllers/mapContextMenu";
+import { closeMapContextMenu, useMapContextMenuState } from "@/store/mapContextMenuState";
 import "./mapContextMenu.css";
 
 const MENU_MARGIN = 8;

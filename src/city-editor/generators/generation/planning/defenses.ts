@@ -1,30 +1,38 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { CityDocument, Id, Mesh, Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Cell, CityGeography, CityParams, CityProgram, Gate } from "../../../types/geometry";
 import {
   buildApproachCorridors,
   type CastleSitingConstraints,
   emptySitingReport,
   planGateSectors
-} from "../../approachCorridors";
-import { type CastleSite, placeCastleRegion } from "../../castlePlacement";
-import { planCirculadeLayout } from "../../circuladeLayout";
-import type { CoastResult } from "../../classifySea";
-import { maxWallGatesForExtent } from "../../document";
-import { resolveWallMaterial } from "../../features";
-import { nearestOnPolyline, pointInPolygon } from "../../geom";
-import { type InnerTownPlanDiagnostics, innerTownCapacity, planInnerTown } from "../../innerTownWall";
-import { markSeaSurroundedGates, markWaterGate, placeGates, placePrecincts } from "../../interior";
-import { facePoints, faceVertices } from "../../mesh";
-import { bramCoreRadiusMeters, planPolygonalCirculadeLayout } from "../../polygonalCirculadeLayout";
-import type { RoutedRiver } from "../../riverPath";
-import { defaultRoadWidthMeters, innerWalledAreaShare, townExtentMeters } from "../../settlementExtent";
-import { synthSite } from "../../site/synthSite";
-import { sitingTerrainFromField } from "../../terrainField/attach";
-import { dryRuns, lineHitsDocumentWater, lineHitsWater } from "../../waterGeometry";
-import type { Plan } from "../contracts";
-import { cellsFromMesh, componentBorderLoops } from "../meshGeometry";
+} from "@/city-editor/generators/approachCorridors";
+import { type CastleSite, placeCastleRegion } from "@/city-editor/generators/castlePlacement";
+import { planCirculadeLayout } from "@/city-editor/generators/circuladeLayout";
+import type { CoastResult } from "@/city-editor/generators/classifySea";
+import { maxWallGatesForExtent } from "@/city-editor/generators/document";
+import { resolveWallMaterial } from "@/city-editor/generators/features";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { cellsFromMesh, componentBorderLoops } from "@/city-editor/generators/generation/meshGeometry";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import {
+  type InnerTownPlanDiagnostics,
+  innerTownCapacity,
+  planInnerTown
+} from "@/city-editor/generators/innerTownWall";
+import { markSeaSurroundedGates, markWaterGate, placeGates, placePrecincts } from "@/city-editor/generators/interior";
+import { facePoints, faceVertices } from "@/city-editor/generators/mesh";
+import { bramCoreRadiusMeters, planPolygonalCirculadeLayout } from "@/city-editor/generators/polygonalCirculadeLayout";
+import type { RoutedRiver } from "@/city-editor/generators/riverPath";
+import {
+  defaultRoadWidthMeters,
+  innerWalledAreaShare,
+  townExtentMeters
+} from "@/city-editor/generators/settlementExtent";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { sitingTerrainFromField } from "@/city-editor/generators/terrainField/attach";
+import { dryRuns, lineHitsDocumentWater, lineHitsWater } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, Id, Mesh, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, CityGeography, CityParams, CityProgram, Gate } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import { nearestVertexLookup, toGeneratorBorder } from "./meshLookup";
 
 const NOMINAL_PRESET = "largeTown" as const;
@@ -70,7 +78,7 @@ export interface PlanDefensesInput {
   coastalWater: Set<number>;
   meshModified: boolean;
   coast: CoastResult | null;
-  streetOpts: import("../../../types/generation").StreetSettings;
+  streetOpts: import("@/city-editor/types/generation").StreetSettings;
   waterPolygon: Point[] | null;
 }
 
@@ -123,8 +131,10 @@ export function planDefenses(input: PlanDefensesInput) {
     ? (componentBorderLoops(currentMesh, currentFaceIdOf, new Set(citadel.cellIds))[0]?.points ?? null)
     : null;
 
-  let circuladePlan: import("../../circuladeLayout").CirculadeLayoutPlan | null = null;
-  let polygonalCirculadePlan: import("../../polygonalCirculadeLayout").PolygonalCirculadePlan | null = null;
+  let circuladePlan: import("@/city-editor/generators/circuladeLayout").CirculadeLayoutPlan | null = null;
+  let polygonalCirculadePlan:
+    | import("@/city-editor/generators/polygonalCirculadeLayout").PolygonalCirculadePlan
+    | null = null;
   if (effectiveLayout === "circulade") {
     const urbanCells = currentCells.filter(c => currentUrban.has(c.id));
     const hub: Point = urbanCells.length

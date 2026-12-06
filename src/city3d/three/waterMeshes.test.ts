@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { CityDocument, Mesh, Point, WaterKind } from "../../city-editor/types/document";
-import { LAND_Y } from "../core/waterGeometry";
+import type { CityDocument, Mesh, Point, WaterKind } from "@/city-editor/types/document";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { createTownFarms } from "./farmMeshes";
 import { roadStampChanged } from "./roadMeshes";
 import { createTownWater, planCity3dRefresh, townWaterHeightAt, waterStampChanged } from "./waterMeshes";

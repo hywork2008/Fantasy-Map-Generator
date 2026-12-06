@@ -1,4 +1,5 @@
-import { type SimulationContext, simulationContext } from "../context/simulationContext";
+import { type SimulationContext, simulationContext } from "@/context/simulationContext";
+import { appStoreStorage } from "@/state/optionLocks";
 import { simulationSettings } from "./ports";
 
 /**
@@ -51,28 +52,97 @@ export const WORLD_SETTING_KEYS = [
   /** "on": erroneous medical knowledge joins the technology graph (docs/plan/technology-tree-and-erroneous-knowledge.md §8.4). */
   "fmg-technology-erroneous-knowledge",
   /** Yearly share of practitioners giving up superseded knowledge (technology-tree-and-erroneous-knowledge.md §5.3). */
-  "fmg-technology-erroneous-abandonment-rate"
+  "fmg-technology-erroneous-abandonment-rate",
+  /** "off": Economy's craft/guild/academy labor without the calibration (docs/plan/craft-demand-calibration.md §4.2). */
+  "fmg-economy-apply-calibration",
+  /** Skew of every character Nobility creates: "none", "youngMaleHeavy" or "youngFemaleHeavy". */
+  "fmg-nobility-character-bias"
 ] as const;
 
 export type WorldSettingKey = (typeof WORLD_SETTING_KEYS)[number];
+
+/** A value a browser store kept inside its own JSON (`persist`'s text) before it became a world setting. */
+function readPersistedValue(text: string | null, field: string): unknown {
+  if (text === null) return undefined;
+  try {
+    return (JSON.parse(text) as { state?: Record<string, unknown> }).state?.[field];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * World settings that browser stores held before docs/plan/options-three-sections.md K3 (§6 3.). A
+ * browser without the new key takes its old store's value once. Before K3 every map ran with the
+ * browser's value, so a map whose `worldSettings` lacks one of these keys takes the host's value once
+ * (`materializeWorldSettings`). Every map written since then carries both keys, the default included, so
+ * an absent key always marks a map saved before K3.
+ */
+const SETTINGS_FROM_BROWSER_STORES: Readonly<
+  Partial<Record<WorldSettingKey, { readonly default: string; readonly stored: () => string | null }>>
+> = {
+  "fmg-economy-apply-calibration": {
+    default: "on",
+    stored: () => {
+      const value = readPersistedValue(simulationSettings.getItem("fmg-economy-calibration"), "applyCalibration");
+      return typeof value === "boolean" ? (value ? "on" : "off") : null;
+    }
+  },
+  "fmg-nobility-character-bias": {
+    default: "none",
+    stored: () => {
+      const value = readPersistedValue(
+        // Kept in `fmg-app` since K6, with the rest of the UI preferences' state.
+        appStoreStorage("uiPreferences").getItem("fmg-ui-preferences"),
+        "nobilityCharacterGenerationBias"
+      );
+      return typeof value === "string" ? value : null;
+    }
+  }
+};
+
+/** The host's value of a world setting, taking a browser store's old value over once. */
+function hostWorldSetting(key: WorldSettingKey): string | null {
+  try {
+    const value = simulationSettings.getItem(key);
+    if (value !== null) return value;
+    const moved = SETTINGS_FROM_BROWSER_STORES[key]?.stored() ?? null;
+    if (moved !== null) simulationSettings.setItem(key, moved);
+    return moved;
+  } catch {
+    // Blocked storage: the code defaults apply.
+    return null;
+  }
+}
 
 /** Snapshot of the host's current values (the defaults a new world starts from). */
 export function captureHostWorldSettings(): Record<string, string> {
   const values: Record<string, string> = {};
   for (const key of WORLD_SETTING_KEYS) {
-    try {
-      const value = simulationSettings.getItem(key);
-      if (value !== null) values[key] = value;
-    } catch {
-      // Blocked storage: the code defaults apply.
-    }
+    const value = hostWorldSetting(key) ?? SETTINGS_FROM_BROWSER_STORES[key]?.default ?? null;
+    if (value !== null) values[key] = value;
   }
   return values;
 }
 
-/** Gives a world without saved settings (new map, older archive) the host's current values. */
-export function materializeWorldSettings(simulation: SimulationContext = simulationContext): void {
-  if (simulation.worldSettings === undefined) simulation.worldSettings = captureHostWorldSettings();
+/**
+ * Gives a world without saved settings (new map, older archive) the host's current values, and a world
+ * saved before the browser-store settings moved their host values (§6 3. (ii)).
+ */
+export function materializeWorldSettings(
+  simulation: Pick<SimulationContext, "worldSettings"> = simulationContext
+): void {
+  if (simulation.worldSettings === undefined) {
+    simulation.worldSettings = captureHostWorldSettings();
+    return;
+  }
+  for (const [key, moved] of Object.entries(SETTINGS_FROM_BROWSER_STORES) as [
+    WorldSettingKey,
+    { readonly default: string }
+  ][]) {
+    if (!Object.hasOwn(simulation.worldSettings, key))
+      simulation.worldSettings[key] = hostWorldSetting(key) ?? moved.default;
+  }
 }
 
 /**

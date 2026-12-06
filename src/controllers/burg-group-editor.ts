@@ -1,4 +1,4 @@
-import { openDialog } from "../ui/dialogs/dialogService";
+import { openDialog } from "@/ui/dialogs/dialogService";
 
 export function editBurgGroups(): void {
   openDialog("burgGroupsEditor");

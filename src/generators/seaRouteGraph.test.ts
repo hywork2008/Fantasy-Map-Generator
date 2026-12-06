@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { buildSeaRouteGraph, findReachableCells, findSeaRouteDistance, findSeaRoutePath } from "./seaRouteGraph";
 
 // Ports A(0) -- B(10) -- C(30) along a single sea route, plus an unrelated land route that

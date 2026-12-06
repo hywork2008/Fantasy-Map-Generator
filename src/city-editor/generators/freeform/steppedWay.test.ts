@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { polylineLength } from "../geom";
+import { polylineLength } from "@/city-editor/generators/geom";
 import { planSteppedWay, WAY_RISER_METERS, WAY_TREAD_METERS } from "./steppedWay";
 
 describe("planSteppedWay", () => {

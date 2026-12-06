@@ -1,8 +1,8 @@
 import type React from "react";
 import { useMemo } from "react";
-import { hideDataTip, showDataTip } from "../services/tooltipService";
-import { useViewState } from "../store";
-import { debounce } from "../utils";
+import { hideDataTip, showDataTip } from "@/services/tooltipService";
+import { useViewState } from "@/store";
+import { debounce } from "@/utils";
 import { ExitCustomization } from "./components/ExitCustomization";
 import { FocusBanner } from "./components/FocusBanner";
 import { MapContextMenu } from "./components/MapContextMenu";

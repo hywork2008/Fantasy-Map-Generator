@@ -1,4 +1,4 @@
-import { rn } from "../../hostUtils";
+import { rn } from "@/extensions/hostUtils";
 import { trackGranary } from "./granaryMoves";
 import type { FoodLedger } from "./marketTypes";
 import type { StapleCropInventory } from "./stapleCropInventoryTypes";
@@ -232,15 +232,16 @@ function returnTradeableStapleCropNow(ledger: FoodLedger, goodId: number, units:
 }
 
 /**
- * Migrates a legacy aggregate Grain ledger into Wheat exactly once. Existing
- * crop lots always win, so loading a modern save never rewrites its identity.
+ * Migrates a legacy aggregate Grain ledger into Wheat. A loaded world runs it once
+ * (loadedWorldMigrations.ts). Existing crop lots always win, so a modern ledger is left as it is.
+ * Returns whether it rewrote the ledger.
  */
-export function migrateLegacyGrainInventory(ledger: FoodLedger, wheatGoodId: number): void {
-  trackGranary(ledger, "granary.migration", () => migrateLegacyGrainInventoryNow(ledger, wheatGoodId));
+export function migrateLegacyGrainInventory(ledger: FoodLedger, wheatGoodId: number): boolean {
+  return trackGranary(ledger, "granary.migration", () => migrateLegacyGrainInventoryNow(ledger, wheatGoodId));
 }
 
-function migrateLegacyGrainInventoryNow(ledger: FoodLedger, wheatGoodId: number): void {
-  if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) return;
+function migrateLegacyGrainInventoryNow(ledger: FoodLedger, wheatGoodId: number): boolean {
+  if (ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length) return false;
   const wheat = getStapleCropInventory(ledger, wheatGoodId);
   wheat.age0 = Math.max(0, ledger.foodStockAge0);
   wheat.age1 = Math.max(0, ledger.foodStockAge1);
@@ -252,6 +253,7 @@ function migrateLegacyGrainInventoryNow(ledger: FoodLedger, wheatGoodId: number)
   wheat.age3UnitCost = Math.max(0, ledger.foodStockAge3UnitCost ?? 0);
   wheat.overflow = Math.max(0, ledger.storageOverflow);
   refreshLegacyFoodLedgerTotals(ledger);
+  return true;
 }
 
 /** Keeps legacy aggregate fields read-only mirrors of crop-specific lots. */

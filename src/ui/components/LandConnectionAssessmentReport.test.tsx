@@ -3,15 +3,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import { createLandCalibrationWorldFixture } from "../../generators/fixtures/landConnectionCalibrationWorld";
-import type { WorldLandProposalResult } from "../../generators/worldLandConnectionProposals";
-import ja from "../../i18n/locales/ja.json";
+import { worldContext } from "@/context/worldContext";
+import { createLandCalibrationWorldFixture } from "@/generators/fixtures/landConnectionCalibrationWorld";
+import type { WorldLandProposalResult } from "@/generators/worldLandConnectionProposals";
+import ja from "@/i18n/locales/ja.json";
 import {
   getWorldLandProposalReport,
   publishWorldLandProposalReport,
   recordWorldLandProposalAdoption
-} from "../../services/worldLandProposalReport";
+} from "@/services/worldLandProposalReport";
 import { LandConnectionAssessmentReport } from "./LandConnectionAssessmentReport";
 
 const original = { ...worldContext };

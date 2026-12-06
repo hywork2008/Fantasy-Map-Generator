@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import type React from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useOptionsState } from "../../../../hostUi";
+import { useAppPreferences } from "@/extensions/hostUi";
 
 export interface RadarData {
   axis: string;
@@ -27,7 +27,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({
 }) => {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
-  const radarChartColor = useOptionsState(state => state.radarChartColor);
+  const radarChartColor = useAppPreferences(state => state.radarChartColor);
 
   useEffect(() => {
     if (!svgRef.current || data.length === 0) return;

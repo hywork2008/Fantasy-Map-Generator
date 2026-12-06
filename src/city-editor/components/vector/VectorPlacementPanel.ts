@@ -1,16 +1,16 @@
-import type { MarketPalette } from "../../../buildings/medieval/marketAppearance";
-import type { PlacementQuality } from "../../../buildings/placementContract";
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
+import type { MarketPalette } from "@/buildings/medieval/marketAppearance";
+import type { PlacementQuality } from "@/buildings/placementContract";
+import { syncPlacementPaletteControl } from "@/city-editor/components/placementPaletteControl";
+import { syncPlacementQualityControl } from "@/city-editor/components/placementQualityControl";
 import {
   setVectorPlacementAppearance,
   setVectorPlacementLevel,
   setVectorPlacementPolicy,
   transformVectorPlacement
-} from "../../generators/vector/editing/placements";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { VectorCityDocument, VectorPlacement } from "../../types/vector/document";
-import { syncPlacementPaletteControl } from "../placementPaletteControl";
-import { syncPlacementQualityControl } from "../placementQualityControl";
+} from "@/city-editor/generators/vector/editing/placements";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.dependencies.${key}` as EditorMessageKey);
 const generatedHouse = (p: VectorPlacement) =>

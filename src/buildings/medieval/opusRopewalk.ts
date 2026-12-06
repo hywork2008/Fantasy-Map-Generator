@@ -1,5 +1,5 @@
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Position } from "./modelKit";
 import { TradeKit, type TradeQuality } from "./opusTradeKit";
 

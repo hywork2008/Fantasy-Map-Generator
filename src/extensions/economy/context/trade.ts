@@ -16,11 +16,10 @@ organizations, and strategic procurement.
  * module instances when the extension is loaded via a blob URL.
  */
 
-import type { Burg } from "../../../types/models";
-import type { ApproachTraffic } from "../generators/approachLedgerTypes";
-import type { BurgMarketLedger } from "../generators/burgMarketLedgersTypes";
-import type { Good } from "../generators/goodsGeneratorTypes";
-import type { FlowCycleSnapshot } from "../generators/marketFlowTypes";
+import type { ApproachTraffic } from "@/extensions/economy/generators/approachLedgerTypes";
+import type { BurgMarketLedger } from "@/extensions/economy/generators/burgMarketLedgersTypes";
+import type { Good } from "@/extensions/economy/generators/goodsGeneratorTypes";
+import type { FlowCycleSnapshot } from "@/extensions/economy/generators/marketFlowTypes";
 import type {
   Caravan,
   Deal,
@@ -30,9 +29,9 @@ import type {
   PortWarehouseState,
   TransportAssetOrder,
   TransportReservation
-} from "../generators/marketTypes";
-import type { MerchantOrganization } from "../generators/merchantOrganizationsTypes";
-import type { ProductionRecord } from "../generators/productionRecordTypes";
+} from "@/extensions/economy/generators/marketTypes";
+import type { MerchantOrganization } from "@/extensions/economy/generators/merchantOrganizationsTypes";
+import type { ProductionRecord } from "@/extensions/economy/generators/productionRecordTypes";
 import type {
   BurgRetailInventory,
   BurgWholesaleInventory,
@@ -41,14 +40,15 @@ import type {
   MarketShipment,
   MerchantGoodSalesLedger,
   PlayerMarketTransaction
-} from "../generators/retailInventoryTypes";
-import type { LaborMarket } from "../generators/strategicLaborMarketsTypes";
-import type { StrategicGoodsPolicy } from "../generators/strategicProcurementPolicy";
-import type { ProcurementOrder } from "../generators/strategicProcurementTypes";
-import type { TextileCommissionLedger } from "../generators/textileCommissionTypes";
-import type { TradeCorridor } from "../generators/tradeCorridorLedgerTypes";
-import type { UrbanCraftCapacity } from "../generators/urbanCraftCapacityTypes";
-import type { MerchantVesselOwnership } from "../generators/vesselOwnershipTypes";
+} from "@/extensions/economy/generators/retailInventoryTypes";
+import type { LaborMarket } from "@/extensions/economy/generators/strategicLaborMarketsTypes";
+import type { StrategicGoodsPolicy } from "@/extensions/economy/generators/strategicProcurementPolicy";
+import type { ProcurementOrder } from "@/extensions/economy/generators/strategicProcurementTypes";
+import type { TextileCommissionLedger } from "@/extensions/economy/generators/textileCommissionTypes";
+import type { TradeCorridor } from "@/extensions/economy/generators/tradeCorridorLedgerTypes";
+import type { UrbanCraftCapacity } from "@/extensions/economy/generators/urbanCraftCapacityTypes";
+import type { MerchantVesselOwnership } from "@/extensions/economy/generators/vesselOwnershipTypes";
+import type { Burg } from "@/types/models";
 import {
   getEconomySlice,
   getProductionTable,

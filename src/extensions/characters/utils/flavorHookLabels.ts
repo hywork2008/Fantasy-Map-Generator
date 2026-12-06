@@ -3,7 +3,7 @@
  * simulation core does not import i18n; docs/plan/simulation-core-separation.md S1).
  */
 import type { TFunction } from "i18next";
-import type { Character, CharacterFlavorHook, CharacterRoleClass } from "../characterTypes";
+import type { Character, CharacterFlavorHook, CharacterRoleClass } from "@/extensions/characters/characterTypes";
 import { formatEpithetLabel } from "./characterLabels";
 
 function formatTasteList(idsCsv: string | undefined, t: TFunction): string {

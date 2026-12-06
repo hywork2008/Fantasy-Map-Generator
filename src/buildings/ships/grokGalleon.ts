@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import type { ModelKit, Position, Surface } from "../medieval/modelKit";
-import type { ModelPartFactory } from "../modelParts";
+import type { Author } from "@/buildings/authors";
+import type { ModelKit, Position, Surface } from "@/buildings/medieval/modelKit";
+import type { ModelPartFactory } from "@/buildings/modelParts";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { GalleonState } from "./galleonArmament";
 import { addSailBundle, assembleSailingParts, SailingKit } from "./sailingAssembly";
 

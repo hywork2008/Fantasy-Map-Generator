@@ -1,4 +1,4 @@
-import { link } from "../../utils/commonUtils";
+import { link } from "@/utils/commonUtils";
 import { openAlert } from "./dialogService";
 
 export function showInfo(): void {

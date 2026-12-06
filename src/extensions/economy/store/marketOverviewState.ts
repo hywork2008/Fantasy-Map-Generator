@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { RightOwner } from "../generators/rightsOwnershipTypes";
-import type { SaltworksOwner } from "../generators/saltLogisticsTypes";
+import type { RightOwner } from "@/extensions/economy/generators/rightsOwnershipTypes";
+import type { SaltworksOwner } from "@/extensions/economy/generators/saltLogisticsTypes";
 
 /** A mine of the market and its right (docs/plan/lords-domain.md §4.3). */
 /** A town's mill or market right (docs/plan/lords-domain.md §4.4). */

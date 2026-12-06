@@ -1,11 +1,17 @@
 import { Delaunay } from "d3";
-import type { Point } from "../../../types/primitives";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { VectorFurlong, VectorFurlongCourse } from "../../../types/vector/landUse";
-import { pointInPolygon, polygonArea } from "../../geom";
-import { makeRng } from "../../prng";
-import { containsRegion, convexIntersection, regionArea, regionBoolean, regionSurelyWithin } from "../geometry/regions";
-import { simpleContour } from "../geometry/surfaces";
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import {
+  containsRegion,
+  convexIntersection,
+  regionArea,
+  regionBoolean,
+  regionSurelyWithin
+} from "@/city-editor/generators/vector/geometry/regions";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorFurlong, VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
 import { contourAngle, type GroundSlope } from "./steepLand";
 
 /**

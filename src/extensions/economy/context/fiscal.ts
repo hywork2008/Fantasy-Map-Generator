@@ -1,7 +1,11 @@
-import type { MilitaryResourceLedger } from "../generators/militaryResourcesTypes";
-import type { MintLedger } from "../generators/mintingTypes";
-import type { DistantRealm, OverseasExpedition, OverseasRelationLedger } from "../generators/overseasRelationsTypes";
-import type { TradeSecurityLedger } from "../generators/tradeSecurityTypes";
+import type { MilitaryResourceLedger } from "@/extensions/economy/generators/militaryResourcesTypes";
+import type { MintLedger } from "@/extensions/economy/generators/mintingTypes";
+import type {
+  DistantRealm,
+  OverseasExpedition,
+  OverseasRelationLedger
+} from "@/extensions/economy/generators/overseasRelationsTypes";
+import type { TradeSecurityLedger } from "@/extensions/economy/generators/tradeSecurityTypes";
 import { getSliceArray, getSliceNumber, setSliceArray, setSliceNumber } from "./economyApi";
 
 export function getMintLedgers(): MintLedger[] {

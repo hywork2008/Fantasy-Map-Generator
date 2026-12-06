@@ -16,10 +16,11 @@
  * settlePayables(market, phase) holds the order and the shares in which the market repays its creditors in each
  * step of the month that repays them.
  */
-import { getMarketSettings, isGrainRepaymentMonth } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getEconomicMonth } from "../economyContext";
+
+import { getEconomicMonth } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings, isGrainRepaymentMonth } from "@/simulation/marketSettings";
 import { postMarketCash } from "./accounts";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "./householdWealth";
 import { creditTitheGrainSale } from "./lordsDues";
@@ -124,41 +125,6 @@ export function mergeCraftClaims(from: MarketTreasury, target: MarketTreasury): 
       into[+inner] = [held[0] + row[0], rn(held[1] + row[1], 2)];
     }
   }
-}
-
-/** Where saves from before MarketClaims held each claim on the MarketTreasury. */
-const LEGACY_FIELDS = {
-  ruralGrainPayable: "ruralGrain",
-  titheGrainPayable: "titheGrain",
-  ruralHayPayable: "ruralHay",
-  ruralGoodsPayable: "ruralGoods",
-  craftPayables: "craft",
-  saltPayables: "salt",
-  tradePayables: "trade",
-  grainTradePayables: "grainTrade",
-  ruralSaltReceivable: "ruralSaltReceivable"
-} as const satisfies Record<string, keyof MarketClaims>;
-
-/**
- * Load repair: moves a save's claims from the separate MarketTreasury fields into `claims`. Idempotent (a treasury
- * without the old fields is left as it is), so it runs on every load and needs no version mark. An unpaid farmgate
- * grain credit of 0 is not kept: it reads as 0 when absent.
- */
-export function migrateLegacyClaims(treasury: MarketTreasury): void {
-  const legacy = treasury as unknown as Record<string, unknown>;
-  for (const [field, kind] of Object.entries(LEGACY_FIELDS)) {
-    if (!(field in legacy)) continue;
-    const value = legacy[field];
-    delete legacy[field];
-    if (value === undefined || (kind === "ruralGrain" && value === 0) || treasury.claims?.[kind] !== undefined)
-      continue;
-    (open(treasury) as Record<string, unknown>)[kind] = value;
-  }
-}
-
-/** The load repair for every market (economy `fmg:world-loaded`). */
-export function migrateAllLegacyClaims(markets: readonly Market[]): void {
-  for (const market of markets) if (market.marketTreasury) migrateLegacyClaims(market.marketTreasury);
 }
 
 /** Owed per kind, each creditor counted at no less than 0. */

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { burgsRenamingDialogStore, useBurgsRenamingDialogState } from "../../store/burgsRenamingDialogState";
+import { burgsRenamingDialogStore, useBurgsRenamingDialogState } from "@/store/burgsRenamingDialogState";
 import { Dialog } from "./Dialog";
 
 export const BurgsRenamingDialog: React.FC = () => {

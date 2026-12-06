@@ -1,4 +1,4 @@
-import type { CityDocument, Id } from "../types/document";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import { reservedCastleFaces } from "./fortifications";
 import { incidentFaces, insertEdgeVertex } from "./mesh";
 import { addBridge, addWideRiverBridge, kindEdgeIds, openBarrierPassage } from "./passages";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { structureSurfaces } from "../../city3d/core/structureGeometry";
-import { createTownWater } from "../../city3d/three/waterMeshes";
-import { collectCityStructures } from "../renderers/structureMassing";
-import { groundStructures } from "../renderers/terrainMassing";
-import { parseDocument } from "../services/io/documentCodec";
+import { collectCityStructures } from "@/city-editor/renderers/structureMassing";
+import { groundStructures } from "@/city-editor/renderers/terrainMassing";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
+import { createTownWater } from "@/city3d/three/waterMeshes";
 import { createGridDocument } from "./document";
 import { generateFortOnDocument } from "./fortGeneration";
 import { editFortSite, removeFortComponent } from "./fortSiteEditing";

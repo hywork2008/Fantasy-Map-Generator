@@ -1,6 +1,6 @@
-import type { DistrictFabric } from "../generators/blockInfill.types";
-import type { RuralFieldOverlay } from "../generators/ruralFieldOverlay";
-import type { CityDocument } from "../types/document";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import type { RuralFieldOverlay } from "@/city-editor/generators/ruralFieldOverlay";
+import type { CityDocument } from "@/city-editor/types/document";
 
 export const RURAL_FIELD_TIMEOUT_MS = 5000;
 

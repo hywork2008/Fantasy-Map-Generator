@@ -1,11 +1,11 @@
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { estimatePolityAgeForRace, generationLengthYears } from "../data/polityAgeEstimate";
-import { getRaceFertility, getRaceLifespan } from "../data/races";
-import type { Burg } from "../types/models";
-import type { UrbanMorphologyProfile } from "../types/urbanMorphology";
-import { getCultureBurialProfile } from "../utils/cultureBurialProfile";
-import { clampGrowth, createUrbanMorphology, relationDefense } from "../utils/urbanMorphology";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { estimatePolityAgeForRace, generationLengthYears } from "@/data/polityAgeEstimate";
+import { getRaceFertility, getRaceLifespan } from "@/data/races";
+import { getCultureBurialProfile } from "@/generators/cultureBurialProfile";
+import type { Burg } from "@/types/models";
+import type { UrbanMorphologyProfile } from "@/types/urbanMorphology";
+import { clampGrowth, createUrbanMorphology, relationDefense } from "@/utils/urbanMorphology";
 
 /** Read-only projection. The runtime owns the separate first-initialization commit. */
 export function burgUrbanMorphology(

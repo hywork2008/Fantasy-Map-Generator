@@ -1,12 +1,3 @@
-import type {
-  ExtensionWebglColor,
-  ExtensionWebglIconDatum,
-  ExtensionWebglLayer,
-  ExtensionWebglLayerSpec,
-  ExtensionWebglPathDatum,
-  ExtensionWebglPolygonDatum,
-  ExtensionWebglScatterDatum
-} from "../../../types/extension-api";
 import {
   getCaravans,
   getGoodCellColumn,
@@ -17,12 +8,21 @@ import {
   getMineOperations,
   getMineralDeposits,
   getWorldContext
-} from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { getMinedGoodName } from "../generators/mineralResources";
-import { getCellProduction } from "../generators/production-utils";
-import { TradeAnimation } from "../generators/trade-animation";
-import { getDisplayedGoodIds } from "../store/goodsDisplaySelection";
+} from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { getMinedGoodName } from "@/extensions/economy/generators/mineralResources";
+import { getCellProduction } from "@/extensions/economy/generators/production-utils";
+import { TradeAnimation } from "@/extensions/economy/generators/trade-animation";
+import { getDisplayedGoodIds } from "@/extensions/economy/store/goodsDisplaySelection";
+import type {
+  ExtensionWebglColor,
+  ExtensionWebglIconDatum,
+  ExtensionWebglLayer,
+  ExtensionWebglLayerSpec,
+  ExtensionWebglPathDatum,
+  ExtensionWebglPolygonDatum,
+  ExtensionWebglScatterDatum
+} from "@/types/extension-api";
 import { getCaravanInstanceKey, getCaravanPosition, getHighlightedPoints } from "./draw-trade-animation";
 
 const MIN_GOODS_ALPHA = 26;

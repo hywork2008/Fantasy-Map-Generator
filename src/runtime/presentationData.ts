@@ -42,6 +42,11 @@ export interface PresentationData {
   labels: Record<string, Record<string, PresentationStyleValue>>;
   /** Named overlay layouts (scaleBar, compass, legend, …). */
   overlays: Record<string, Record<string, PresentationStyleValue>>;
+  /**
+   * The style preset the map's styles came from (docs/plan/options-three-sections.md §6 7., K5c). A
+   * map saved before it was kept takes the host's current preset once when loaded.
+   */
+  stylePreset: string;
 }
 
 export interface PresentationPatch {
@@ -50,10 +55,11 @@ export interface PresentationPatch {
   readonly layerOrder?: readonly string[];
   readonly labels?: Readonly<Record<string, LabelLayout>>;
   readonly overlays?: Readonly<Record<string, OverlayLayout>>;
+  readonly stylePreset?: string;
 }
 
 export function createPresentationData(): PresentationData {
-  return { styles: {}, activeLayers: {}, layerOrder: [], labels: {}, overlays: {} };
+  return { styles: {}, activeLayers: {}, layerOrder: [], labels: {}, overlays: {}, stylePreset: "default" };
 }
 
 /** The presentation backing store for the in-memory world runtime. */
@@ -141,6 +147,11 @@ export function applyPresentationPatch(presentation: PresentationData, patch: Pr
     if (mergeStyleRecord(presentation.overlays, id, attributes)) changed = true;
     const selector = OVERLAY_SELECTOR_BY_ID[id];
     if (selector && mergeStyleRecord(presentation.styles, selector, attributes)) changed = true;
+  }
+
+  if (patch.stylePreset !== undefined && presentation.stylePreset !== patch.stylePreset) {
+    presentation.stylePreset = patch.stylePreset;
+    changed = true;
   }
 
   return changed;

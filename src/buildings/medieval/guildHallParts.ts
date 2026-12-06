@@ -1,6 +1,6 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { compactModel } from "../compactModel";
-import type { ModelPartFactory } from "../modelParts";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { createHighCivicHallBody } from "./civicHallDetails";
 import { assembleCivicHallParts, civicHallPartFactories } from "./civicHallParts";
 import { GUILD_HALL_PROFILE } from "./civicHallProfile";

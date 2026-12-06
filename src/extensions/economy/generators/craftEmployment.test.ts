@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
 import { smoothCraftWorkers } from "./craftEmployment";
 import { peopleToPoints } from "./craftScale";
 

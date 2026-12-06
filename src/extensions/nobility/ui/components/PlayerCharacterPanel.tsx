@@ -1,26 +1,26 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PREP_TEMPLATES, type PrepTemplateId } from "../../../characters/adventurerTemplates";
-import { usePlayerCharacterState } from "../../../characters/store/playerCharacterState";
-import { useCharactersUiState } from "../../../characters/ui/charactersUiState";
-import { openCharacterMarket } from "../../../economy/controllers/characterMarket";
-import { getCullCooldowns, getEscortCooldowns, getSteamPumpTrials } from "../../../economy/economyContext";
-import { buildCharacterReadiness } from "../../../economy/generators/characterReadiness";
+import { PREP_TEMPLATES, type PrepTemplateId } from "@/extensions/characters/adventurerTemplates";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { openCharacterMarket } from "@/extensions/economy/controllers/characterMarket";
+import { getCullCooldowns, getEscortCooldowns, getSteamPumpTrials } from "@/extensions/economy/economyContext";
+import { buildCharacterReadiness } from "@/extensions/economy/generators/characterReadiness";
 import {
   getCharacterConstructionEmployment,
   getCharacterPendingConstructionApplication
-} from "../../../economy/generators/constructionHire";
-import { getConstructionJobPosting } from "../../../economy/generators/constructionJobPostings";
+} from "@/extensions/economy/generators/constructionHire";
+import { getConstructionJobPosting } from "@/extensions/economy/generators/constructionJobPostings";
 import {
   getCharacterEscortContract,
   getCharacterPendingEscortApplication
-} from "../../../economy/generators/escortHire";
+} from "@/extensions/economy/generators/escortHire";
 import {
   ESCORT_PLAYER_HIRE_LAG_DAYS,
   getEscortJobPostingsForBurg,
   getLiveEscortOpenSeats
-} from "../../../economy/generators/escortJobPostings";
+} from "@/extensions/economy/generators/escortJobPostings";
 import {
   adjustDomainLevyForLord,
   cycleDomainPolicyForLord,
@@ -40,9 +40,9 @@ import {
   seizePublicTreasuryToPersonal,
   spendDomainTreasury,
   toggleWarFootingForRuler
-} from "../../../economy/generators/fiscalAuthority";
-import { applyPrepTemplateSkills } from "../../../economy/generators/prepTemplateSkills";
-import { getCharacterInstructMission } from "../../../economy/generators/technologyInstruct";
+} from "@/extensions/economy/generators/fiscalAuthority";
+import { applyPrepTemplateSkills } from "@/extensions/economy/generators/prepTemplateSkills";
+import { getCharacterInstructMission } from "@/extensions/economy/generators/technologyInstruct";
 import {
   burgHasActiveExperimentalWorkshop,
   burgHasActiveMine,
@@ -51,25 +51,28 @@ import {
   getCharacterResearchEmployment,
   RESEARCH_PLAYER_HIRE_LAG_DAYS,
   type ResearchPlayerHireRole
-} from "../../../economy/generators/technologyResearchHire";
-import { targetDifficulty } from "../../../economy/generators/threatCullCombat";
+} from "@/extensions/economy/generators/technologyResearchHire";
+import { targetDifficulty } from "@/extensions/economy/generators/threatCullCombat";
 import {
   getCharacterCullContract,
   getCharacterPendingCullApplication
-} from "../../../economy/generators/threatCullHire";
+} from "@/extensions/economy/generators/threatCullHire";
 import {
   CULL_PLAYER_HIRE_LAG_DAYS,
   getCullJobPostingsForBurg,
   getLiveOpenSeats,
   getSimulationOrdinalDay
-} from "../../../economy/generators/threatCullJobPostings";
-import { openOutfitter } from "../../../economy/ui/outfitterActions";
-import { tip } from "../../../hostServices";
-import { Dialog, isDialogOpen, openDialog } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-import { buildPlayerCharacterSummary, selectRandomPlayerCharacter } from "../../controllers/playerCharacter";
-import { isSvgRenderMode, togglePlayerMoveMode } from "../../controllers/playerCharacterTravel";
-import { getApi, getViewApi, getWorldContext } from "../../nobilityContext";
+} from "@/extensions/economy/generators/threatCullJobPostings";
+import { openOutfitter } from "@/extensions/economy/ui/outfitterActions";
+import { tip } from "@/extensions/hostServices";
+import { Dialog, isDialogOpen, openDialog } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
+import {
+  buildPlayerCharacterSummary,
+  selectRandomPlayerCharacter
+} from "@/extensions/nobility/controllers/playerCharacter";
+import { isSvgRenderMode, togglePlayerMoveMode } from "@/extensions/nobility/controllers/playerCharacterTravel";
+import { getApi, getViewApi, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import "./playerCharacterPanel.css";
 
 const ECONOMY_EXTENSION_ID = "economy";

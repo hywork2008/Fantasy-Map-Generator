@@ -1,5 +1,5 @@
-import type { RoadRibbon } from "../../../utils/roadSurface";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RoadRibbon } from "@/utils/roadSurface";
 
 /**
  * Numeric checks of the streets on natural relief (docs/plan/ce-meshless-natural-relief.md §10): where a street's

@@ -1,5 +1,5 @@
-import type { CharacterPersonality } from "../../characters/characterTypes";
-import { getRulerId, getWorldContext } from "../nobilityContext";
+import type { CharacterPersonality } from "@/extensions/characters/characterTypes";
+import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
 
 /** Below this boldness score, a ruler is considered cowardly. */
 const BOLDNESS_THRESHOLD = 30;

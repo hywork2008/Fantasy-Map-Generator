@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createLandscapeTree, type TreeSpecies } from "../../buildings/landscape/trees";
-import { CE_ADOPTION, sceneVariants } from "../adoption";
+import { createLandscapeTree, type TreeSpecies } from "@/buildings/landscape/trees";
+import { CE_ADOPTION, sceneVariants } from "@/city3d/adoption";
 import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
 
 it("limits simultaneously selected species, evicts inactive prototypes and admits species from later views", () => {

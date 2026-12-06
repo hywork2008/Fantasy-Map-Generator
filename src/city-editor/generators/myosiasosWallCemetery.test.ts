@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/myosiasos-20261007.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/myosiasos-20261007.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { buildBlockFabric } from "./blockInfill";
 import { featureGroupVertices } from "./features";
 import { polygonOverlaps } from "./fortifications";

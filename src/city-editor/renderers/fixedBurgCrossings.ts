@@ -1,4 +1,4 @@
-import { type FixedCrossingBudgets, validFixedBurgCrossings } from "../../utils/fixedBurgCrossings";
+import { type FixedCrossingBudgets, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 
 const namespace = "http://www.w3.org/2000/svg";
 /** Dedicated opt-in local-metre preview. The parent must map CE north-up coordinates

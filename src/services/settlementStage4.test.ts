@@ -1,15 +1,15 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { createGridDocument, descriptorFrameGridOptions } from "../city-editor/generators/document";
-import { generateCityOnDocument } from "../city-editor/generators/generation/generateCity";
-import { defaultGenerationSettings } from "../city-editor/generators/generation/settings";
-import { renderStandaloneCitySvg } from "../city-editor/renderers/standaloneSvg";
-import { parseDocument } from "../city-editor/services/io/documentCodec";
-import { shareFromDescriptor } from "../city-editor/services/io/incomingCity";
-import { worldContext } from "../context/worldContext";
-import { decodeAndValidateWorldArchive } from "../runtime/worldArchive";
-import { requiredSiteExtent } from "../utils/requiredSiteBounds";
+import { createGridDocument, descriptorFrameGridOptions } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import { worldContext } from "@/context/worldContext";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
+import { requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getBurgSiteDescriptor } from "./burgSiteDescriptor";
 
 const archive = resolve(process.cwd(), "temp/000.savdata/Buyteland 2026-10-04-06-38.fmg");
@@ -21,9 +21,9 @@ describe.skipIf(!existsSync(archive))("stage 4 real-world final frame", () => {
       header: new Uint8Array(buffer.buffer, buffer.byteOffset, 4)
     });
     Object.assign(worldContext, result.document.world);
-    const { bindSimulationBurgState } = await import("../runtime/simulationBurgState");
+    const { bindSimulationBurgState } = await import("@/runtime/simulationBurgState");
     bindSimulationBurgState(worldContext, result.document.simulation);
-    const { Burgs } = await import("../generators/burgs-generator");
+    const { Burgs } = await import("@/generators/burgs-generator");
     const start = performance.now();
     await Burgs.shiftAsync();
     if (process.env.STAGE4_PROFILE)
@@ -39,7 +39,7 @@ describe.skipIf(!existsSync(archive))("stage 4 real-world final frame", () => {
       header: new Uint8Array(buffer.buffer, buffer.byteOffset, 4)
     });
     Object.assign(worldContext, result.document.world);
-    const { bindSimulationBurgState } = await import("../runtime/simulationBurgState");
+    const { bindSimulationBurgState } = await import("@/runtime/simulationBurgState");
     bindSimulationBurgState(worldContext, result.document.simulation);
     const burg = worldContext.pack.burgs[17];
     const position = [burg.x, burg.y];

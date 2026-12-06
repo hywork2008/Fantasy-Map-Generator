@@ -1,6 +1,9 @@
 import { create } from "zustand";
 
-import type { OverseasRealmStatusRow, SendExpeditionFailureReason } from "../generators/overseasRelations";
+import type {
+  OverseasRealmStatusRow,
+  SendExpeditionFailureReason
+} from "@/extensions/economy/generators/overseasRelations";
 
 export interface OverseasRelationsStateOption {
   stateId: number;

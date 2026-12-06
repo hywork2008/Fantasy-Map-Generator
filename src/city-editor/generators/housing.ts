@@ -1,6 +1,6 @@
-import { BASILICA_NAVE_METERS, BASILICA_RESERVATION_METERS } from "../../buildings/temples/basilicaDimensions";
-import { URBAN_DWELLING_SIZE } from "../../utils/urbanDwellings";
-import type { TempleType } from "../types/document";
+import { BASILICA_NAVE_METERS, BASILICA_RESERVATION_METERS } from "@/buildings/temples/basilicaDimensions";
+import type { TempleType } from "@/city-editor/types/document";
+import { URBAN_DWELLING_SIZE } from "@/utils/urbanDwellings";
 
 export { URBAN_DWELLING_SIZE };
 

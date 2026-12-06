@@ -1,9 +1,9 @@
-import { type BvFrontAxis, type FootprintBox, frontAxisOf, planAxes } from "../../../buildings/placementContract";
-import { placementFootprint } from "../../../buildings/placementModels";
-import type { CityDocument, CityElement, Point } from "../../types/document";
-import type { FreeformWay } from "../../types/terrain";
-import { nearestOnPolyline, polylineLength } from "../geom";
-import { cityTerrain } from "../terrainElevation";
+import { type BvFrontAxis, type FootprintBox, frontAxisOf, planAxes } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { nearestOnPolyline, polylineLength } from "@/city-editor/generators/geom";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import type { CityDocument, CityElement, Point } from "@/city-editor/types/document";
+import type { FreeformWay } from "@/city-editor/types/terrain";
 import { commitWay } from "./commitWay";
 import { WAY_RISER_METERS, WAY_TREAD_METERS } from "./steppedWay";
 import { previewWay, type WayPreview, type WayReject } from "./validateWay";

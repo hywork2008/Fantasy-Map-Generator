@@ -1,11 +1,11 @@
-import { restoreRngFromSimulation } from "../context/appServices";
-import { type SimulationContext, simulationContext } from "../context/simulationContext";
-import { type WorldContext, worldContext } from "../context/worldContext";
-import { withFrozenClimateInputs } from "../generators/climateInputScope";
-import { refreshRiverHydrology } from "../generators/riverHydrology";
-import { advanceSeasonalClimate } from "../generators/seasonalClimate";
-import { updateAllBurgWaterAccess, updateBurgWaterAccess } from "../services/burgWaterAccess";
-import type { Grid } from "../types/Grid";
+import { restoreRngFromSimulation } from "@/context/appServices";
+import { type SimulationContext, simulationContext } from "@/context/simulationContext";
+import { type WorldContext, worldContext } from "@/context/worldContext";
+import { withFrozenClimateInputs } from "@/generators/climateInputScope";
+import { refreshRiverHydrology } from "@/generators/riverHydrology";
+import { advanceSeasonalClimate } from "@/generators/seasonalClimate";
+import { updateAllBurgWaterAccess, updateBurgWaterAccess } from "@/services/burgWaterAccess";
+import type { Grid } from "@/types/Grid";
 import {
   CULTURE_TYPES,
   type CultureType,
@@ -16,11 +16,11 @@ import {
   type Route,
   type State,
   type Zone
-} from "../types/models";
-import type { UrbanMorphologyProfile } from "../types/urbanMorphology";
-import type { WorldNote } from "../types/WorldState";
-import { isRiverLane } from "../utils/routeVessel";
-import { validUrbanMorphology } from "../utils/urbanMorphology";
+} from "@/types/models";
+import type { UrbanMorphologyProfile } from "@/types/urbanMorphology";
+import type { WorldNote, WorldOptions } from "@/types/WorldState";
+import { isRiverLane } from "@/utils/routeVessel";
+import { validUrbanMorphology } from "@/utils/urbanMorphology";
 import type { OpaqueExtensionChunk } from "./extensionArchiveTypes";
 import { createExtensionWorldReadView, type ExtensionWorldReadView } from "./extensionReadModel";
 import {
@@ -55,6 +55,7 @@ import {
   WORLD_ARCHIVE_SCHEMA_VERSION,
   type WorldDocument
 } from "./worldArchive";
+import { runWorldTeardown } from "./worldTeardown";
 import type { DataTopic } from "./worldTopics";
 
 export type { ExtensionStateSliceSpec } from "./extensionStateSliceRegistry";
@@ -605,6 +606,23 @@ export interface MoveFeatureVertexCommand {
   readonly payload: MoveFeatureVertexRequest;
 }
 
+/** World scale numbers the Units Editor changes on a live map; saved with the world, not in `options`. */
+export type MapScaleKey = "distanceScale" | "populationRate" | "urbanization" | "urbanDensity";
+
+/**
+ * A live edit of map values (docs/plan/options-sections.md O3): fields that show the map's value
+ * write it here, so the commit tells the UI, renderers and extension read views that it changed.
+ */
+export interface MapOptionsPatch {
+  readonly options?: Partial<WorldOptions>;
+  readonly scale?: Partial<Record<MapScaleKey, number>>;
+}
+
+export interface PatchMapOptionsCommand {
+  readonly type: "map.options.patch";
+  readonly payload: MapOptionsPatch;
+}
+
 export interface PresentationPatchCommand {
   readonly type: "presentation.patch";
   readonly payload: PresentationPatch;
@@ -701,6 +719,7 @@ export type WorldCommand<T> =
   | ClearRiversCommand
   | PatchFeatureCommand
   | MoveFeatureVertexCommand
+  | PatchMapOptionsCommand
   | PresentationPatchCommand
   | ReplaceWorldCommand
   | GenerateWorldCommand;
@@ -947,6 +966,8 @@ class LegacyWorldRuntime implements WorldRuntime {
       // Snapshot must live inside try so a pre-generate shell failure still
       // clears `generating` in finally (otherwise later dispatches are stuck).
       previous = this.captureRollbackDocument();
+      // The previous world's caches and per-map state must not reach the new one (world-teardown.md).
+      runWorldTeardown("generate");
       await this.worldGenerateHandler(payload);
 
       // Handler wrote a complete world into live buffers. Validate before the
@@ -1102,6 +1123,23 @@ class LegacyWorldRuntime implements WorldRuntime {
       return this.heightmapFinalizeHandler(command.payload) as LegacyMutationOutcome<T>;
     }
 
+    if (command.type === "map.options.patch") {
+      const { options = {}, scale = {} } = command.payload;
+      let changed = false;
+      const target = this.world.options as unknown as Record<string, unknown>;
+      for (const [key, value] of Object.entries(options)) {
+        if (Object.is(target[key], value)) continue;
+        target[key] = value;
+        changed = true;
+      }
+      for (const [key, value] of Object.entries(scale) as [MapScaleKey, number | undefined][]) {
+        if (value === undefined || Object.is(this.world[key], value)) continue;
+        this.world[key] = value;
+        changed = true;
+      }
+      return { result: undefined as T, topics: changed ? ["map.identity"] : [] };
+    }
+
     if (command.type === "presentation.patch") {
       const stylesChanged =
         Object.entries(command.payload.styles ?? {}).some(([selector, attributes]) =>
@@ -1123,6 +1161,8 @@ class LegacyWorldRuntime implements WorldRuntime {
         (command.payload.layerOrder !== undefined &&
           (this.presentation.layerOrder.length !== command.payload.layerOrder.length ||
             this.presentation.layerOrder.some((id, index) => id !== command.payload.layerOrder?.[index])));
+      const presetChanged =
+        command.payload.stylePreset !== undefined && this.presentation.stylePreset !== command.payload.stylePreset;
       const labelsChanged = Object.entries(command.payload.labels ?? {}).some(([id, attributes]) =>
         Object.entries(attributes).some(([attribute, value]) => this.presentation.labels[id]?.[attribute] !== value)
       );
@@ -1142,7 +1182,7 @@ class LegacyWorldRuntime implements WorldRuntime {
         result: undefined as T,
         topics: changed
           ? [
-              ...(stylesChanged ? (["presentation.styles"] as const) : []),
+              ...(stylesChanged || presetChanged ? (["presentation.styles"] as const) : []),
               ...(layersChanged ? (["presentation.layers"] as const) : []),
               ...(labelsChanged ? (["presentation.labels"] as const) : []),
               ...(overlaysChanged ? (["presentation.overlays"] as const) : [])
@@ -2393,6 +2433,8 @@ class LegacyWorldRuntime implements WorldRuntime {
       opaqueExtensionChunks: this.opaqueExtensionChunks
     };
 
+    // Validated, so the replace goes ahead: drop the previous world's caches (world-teardown.md).
+    runWorldTeardown("replace");
     try {
       this.applyDocument(document);
       // Saved seasonal fields are derived values; rebuild them under the current model.
@@ -2444,12 +2486,9 @@ class LegacyWorldRuntime implements WorldRuntime {
     replaceRecordInPlace(this.presentation.styles, document.presentation.styles);
     replaceRecordInPlace(this.presentation.activeLayers, document.presentation.activeLayers);
     replaceRecordInPlace(this.presentation.labels, document.presentation.labels);
-    replaceRecordInPlace(this.presentation.overlays, document.presentation.overlays ?? {});
-    this.presentation.layerOrder.splice(
-      0,
-      this.presentation.layerOrder.length,
-      ...(document.presentation.layerOrder ?? [])
-    );
+    replaceRecordInPlace(this.presentation.overlays, document.presentation.overlays);
+    this.presentation.layerOrder.splice(0, this.presentation.layerOrder.length, ...document.presentation.layerOrder);
+    this.presentation.stylePreset = document.presentation.stylePreset ?? this.presentation.stylePreset;
     this.opaqueExtensionChunks = document.opaqueExtensionChunks;
   }
 }
@@ -2687,6 +2726,11 @@ export function patchFeature(request: FeaturePatchRequest): WorldCommit<void> | 
 /** Phase 5 command for lake / coastline vertex geometry edits. */
 export function moveFeatureVertex(request: MoveFeatureVertexRequest): WorldCommit<void> | null {
   return (worldRuntime as LegacyWorldRuntime).execute({ type: "feature.vertexMove", payload: request });
+}
+
+/** Live edit of map options and world scale (docs/plan/options-sections.md O3). */
+export function patchMapOptions(patch: MapOptionsPatch): WorldCommit<void> | null {
+  return (worldRuntime as LegacyWorldRuntime).execute({ type: "map.options.patch", payload: patch });
 }
 
 /** Phase 3 command for persisted style and layer-visibility changes. */

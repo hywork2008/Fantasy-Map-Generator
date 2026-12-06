@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
 import { resetPopulationLossTracker } from "./populationLossTracker";
 
@@ -58,7 +58,7 @@ function makeWorld(coldExposure: number | undefined): PackedGraph {
 
 describe("simulateDemographics cold mortality", () => {
   beforeEach(() => {
-    useOptionsState.setState({
+    setTestSettings({
       demographicBirthRate: 0,
       demographicChildMortalityRate: 0
     });
@@ -67,7 +67,7 @@ describe("simulateDemographics cold mortality", () => {
   });
 
   afterEach(() => {
-    useOptionsState.setState({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+    setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
   });
 
   it("does not reduce population when coldExposure is unset or 0", () => {

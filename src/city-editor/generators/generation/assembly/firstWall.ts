@@ -1,16 +1,16 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { CityDocument, Id, Point } from "../../../types/document";
-import type { CityProgram } from "../../../types/geometry";
-import { installCastle } from "../../castles";
-import { boundaryEdges, boundaryRings, refPoints, townGates } from "../../fortifications";
-import type { GenerationObserver } from "../../generationDiagnostics";
-import { addFirstTownWall, INNER_WALL_FAILURES } from "../../innerTownWall";
-import { facePoints } from "../../mesh";
-import { openBarrierPassage } from "../../passages";
-import { DEFAULT_INNER_WALLED_AREA_SHARE } from "../../settlementExtent";
-import { GEN_PREFIX, INNER_WALL_MIN_GAP_CELLS } from "../constants";
-import type { Plan } from "../contracts";
-import { nearestVertexLookup } from "../planning/meshLookup";
+import { installCastle } from "@/city-editor/generators/castles";
+import { boundaryEdges, boundaryRings, refPoints, townGates } from "@/city-editor/generators/fortifications";
+import { GEN_PREFIX, INNER_WALL_MIN_GAP_CELLS } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { nearestVertexLookup } from "@/city-editor/generators/generation/planning/meshLookup";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import { addFirstTownWall, INNER_WALL_FAILURES } from "@/city-editor/generators/innerTownWall";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { openBarrierPassage } from "@/city-editor/generators/passages";
+import { DEFAULT_INNER_WALLED_AREA_SHARE } from "@/city-editor/generators/settlementExtent";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { CityProgram } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import type { AssemblyCheckpoint, AssemblyMark, AssemblyReject } from "./contracts";
 import { faceFor } from "./documentProperties";
 
@@ -18,7 +18,7 @@ export interface ApplyFirstWallInput {
   plan: Plan;
   stageStep: number;
   program: CityProgram;
-  mesh: import("../../../types/document").Mesh;
+  mesh: import("@/city-editor/types/document").Mesh;
   faceIdOf: string[];
   next: CityDocument;
   source: CityDocument;
@@ -26,7 +26,7 @@ export interface ApplyFirstWallInput {
   mark: AssemblyMark;
   observer: GenerationObserver | undefined;
   attempt: number;
-  nearest: import("../planning/meshLookup").NearestVertex;
+  nearest: import("@/city-editor/generators/generation/planning/meshLookup").NearestVertex;
   urbanRegions: Point[][];
   wallCheckpoint: AssemblyCheckpoint | undefined;
 }

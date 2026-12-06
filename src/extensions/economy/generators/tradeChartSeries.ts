@@ -11,7 +11,12 @@
  * goods; the unlisted tail is "Other" (headings) or the known goods' average weight per slot.
  */
 
-import { getGoods, getTradeCorridors, getWorldContext, isEconomyContextReady } from "../economyContext";
+import {
+  getGoods,
+  getTradeCorridors,
+  getWorldContext,
+  isEconomyContextReady
+} from "@/extensions/economy/economyContext";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { getGoodCargoSlotsPerUnit } from "./tradeCargo";
 import { TRADE_HEADING_LABELS, tradeHeadingOf } from "./tradeHeadings";

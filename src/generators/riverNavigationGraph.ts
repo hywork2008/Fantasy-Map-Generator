@@ -1,5 +1,5 @@
-import type { PackedGraph } from "../types/PackedGraph";
-import { type NavigationVessel, RIVER_CARGO_VESSEL, vesselFitsRiver } from "../utils/riverCrossing";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { type NavigationVessel, RIVER_CARGO_VESSEL, vesselFitsRiver } from "@/utils/riverCrossing";
 import { MIN_NAVIGABLE_FLUX } from "./river-generator";
 
 export const DEFAULT_SHELTERED_WATER_MINIMUM_ENCLOSURE = 60;
@@ -75,7 +75,7 @@ export function buildRiverNavigationGraph(
     else outgoing.set(edge.fromCellId, [edge]);
   };
 
-  const crossingsByCell = new Map<string, import("../utils/riverCrossing").RiverCrossingPlan[]>();
+  const crossingsByCell = new Map<string, import("@/utils/riverCrossing").RiverCrossingPlan[]>();
   if (options.respectCrossings !== false) {
     for (const route of pack.routes ?? [])
       for (const crossing of route.riverCrossings ?? []) {

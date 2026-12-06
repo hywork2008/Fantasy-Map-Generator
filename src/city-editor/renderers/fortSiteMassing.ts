@@ -1,7 +1,7 @@
-import { fortDefenseRuns, fortHeight } from "../generators/fortSiteGeometry";
-import { corridor } from "../generators/parcelGeometry";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { CityDocument, Point } from "../types/document";
+import { fortDefenseRuns, fortHeight } from "@/city-editor/generators/fortSiteGeometry";
+import { corridor } from "@/city-editor/generators/parcelGeometry";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 
 /** Absolute assembly levels are converted to the common local terrain datum exactly once. */
 export function fortSiteStructures(document: CityDocument): StructureMassing[] {

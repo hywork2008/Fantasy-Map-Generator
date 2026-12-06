@@ -1,6 +1,6 @@
 import { select } from "d3";
 import { describe, expect, it } from "vitest";
-import type { SvgGroup } from "../context/viewContext";
+import type { SvgGroup } from "@/context/viewContext";
 import { renderFeatureGroups } from "./draw-features";
 
 describe("renderFeatureGroups", () => {

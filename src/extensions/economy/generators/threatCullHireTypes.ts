@@ -2,7 +2,7 @@
  * Threat cull / pest-control hire-board types.
  * Spec: docs/plan/player-threat-cull-jobs.md PR-2.
  */
-import type { CullTargetRef } from "../../../generators/threatCullEffects";
+import type { CullTargetRef } from "@/generators/threatCullEffects";
 
 export type { CullTargetRef };
 

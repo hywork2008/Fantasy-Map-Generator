@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { buildingAppearancePreview } from "../../city-editor/generators/buildingAppearancePreview";
+import { buildingAppearancePreview } from "@/city-editor/generators/buildingAppearancePreview";
 import { createBvPrototypeCache } from "./bvInstances";
 import { REGIONAL_HOUSE_LOD_BUDGET as BUDGET, createTownRegionalHouseLod } from "./regionalHouseLod";
 

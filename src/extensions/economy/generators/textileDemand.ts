@@ -1,8 +1,8 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { laborPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";

@@ -1,4 +1,4 @@
-import { editorText } from "../../../i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
 // Standalone size presets — the four buttons from the reference UI. Each maps to
 // a population, which site/synthSite.ts turns into a full BurgSiteDescriptor.
 

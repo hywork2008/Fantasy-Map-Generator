@@ -1,8 +1,8 @@
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { LavaFlows } from "../generators/lavaFlows";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { LavaFlows } from "@/generators/lavaFlows";
+import { TIME } from "@/utils/debug";
 import type { IRenderer } from "./core/IRenderer";
 import { renderFeatureGroups } from "./draw-features";
 

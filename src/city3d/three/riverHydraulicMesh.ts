@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { convexInfillParts } from "../../city-editor/generators/lotGeometry";
-import { bounds, intersectConvex, PlotIndex } from "../../city-editor/generators/parcelGeometry";
-import type { RiverHydraulicProfile } from "../../city-editor/types/contracts/riverHydraulics";
-import type { Point } from "../../city-editor/types/document";
-import { LAND_Y } from "../core/waterGeometry";
+import { convexInfillParts } from "@/city-editor/generators/lotGeometry";
+import { bounds, intersectConvex, PlotIndex } from "@/city-editor/generators/parcelGeometry";
+import type { RiverHydraulicProfile } from "@/city-editor/types/contracts/riverHydraulics";
+import type { Point } from "@/city-editor/types/document";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 
 /** Paired-bank sections keep the complete river width level, even at bends and on cross-slopes. */
 export function createRiverHydraulicMesh(

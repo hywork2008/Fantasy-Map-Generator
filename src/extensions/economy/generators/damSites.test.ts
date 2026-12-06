@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getDamSites, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, getDamSites, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { DamSites } from "./damSites";
 
 // A 4-cell river, decreasing in height (head potential between each consecutive pair) and with

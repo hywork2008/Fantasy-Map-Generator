@@ -1,6 +1,6 @@
-import { approachBeyondLabel } from "../generators/approachBeyond";
-import type { FeatureGroup } from "../types/document";
-import type { SvgPickInfo } from "../types/selection";
+import { approachBeyondLabel } from "@/city-editor/generators/approachBeyond";
+import type { FeatureGroup } from "@/city-editor/types/document";
+import type { SvgPickInfo } from "@/city-editor/types/selection";
 
 /** Retarget logical route metadata without changing the physical interval's style. */
 export function featureGroupPickInfo(group: FeatureGroup, physicalInfo: SvgPickInfo): SvgPickInfo {

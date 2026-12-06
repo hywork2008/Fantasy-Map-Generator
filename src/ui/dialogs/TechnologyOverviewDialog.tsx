@@ -1,20 +1,20 @@
 import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { zoomTo } from "../../actions";
-import { openTechnologyTree } from "../../controllers/technologyTree";
+import { zoomTo } from "@/actions";
+import { openTechnologyTree } from "@/controllers/technologyTree";
 import {
   collectTechnologyOverviewRows,
   summarizeAtmosphericSteamPumping,
   type TechnologyOverviewRow
-} from "../../generators/technologyOverview";
-import { explainTechnologyGate } from "../../generators/technologyProgress";
-import { TECHNOLOGY_STAGES, type TechnologyEraBand, type TechnologyStage } from "../../generators/technologyTypes";
-import { useDialogState } from "../../store/dialogState";
-import { useTechnologyOverviewState } from "../../store/technologyOverviewState";
-import { IconButton } from "../components/IconButton";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+} from "@/generators/technologyOverview";
+import { explainTechnologyGate } from "@/generators/technologyProgress";
+import { TECHNOLOGY_STAGES, type TechnologyEraBand, type TechnologyStage } from "@/generators/technologyTypes";
+import { useDialogState } from "@/store/dialogState";
+import { useTechnologyOverviewState } from "@/store/technologyOverviewState";
+import { IconButton } from "@/ui/components/IconButton";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 import { TableDialogLayout } from "./TableDialogLayout";

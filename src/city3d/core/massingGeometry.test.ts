@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { BuildingLot } from "../../city-editor/generators/buildingLots.types";
-import { assignBuildingMassing } from "../../city-editor/generators/buildingMassing";
-import type { CityDocument } from "../../city-editor/types/document";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { assignBuildingMassing } from "@/city-editor/generators/buildingMassing";
+import type { CityDocument } from "@/city-editor/types/document";
 import { buildingSurfaces, concatPositions, meshIsClosed } from "./massingGeometry";
 
 function lot(partial: Partial<BuildingLot> & Pick<BuildingLot, "polygon">): BuildingLot {

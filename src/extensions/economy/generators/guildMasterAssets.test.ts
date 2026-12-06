@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Character } from "../../characters/characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import {
   GUILD_MASTER_STARTING_ASSET_MAX,

@@ -1,6 +1,10 @@
-import { createModularBridge, MODULAR_BRIDGE } from "../bridges/modularBridge";
-import { createSuspensionBridge, SUSPENSION_BRIDGE, type SuspensionBridgeSpec } from "../bridges/suspensionBridge";
-import { SUSPENSION_BRIDGE_VARIANTS } from "../siteVariants";
+import { createModularBridge, MODULAR_BRIDGE } from "@/buildings/bridges/modularBridge";
+import {
+  createSuspensionBridge,
+  SUSPENSION_BRIDGE,
+  type SuspensionBridgeSpec
+} from "@/buildings/bridges/suspensionBridge";
+import { SUSPENSION_BRIDGE_VARIANTS } from "@/buildings/siteVariants";
 import type { MedievalModel } from "./modelKit";
 
 export const models: MedievalModel[] = [

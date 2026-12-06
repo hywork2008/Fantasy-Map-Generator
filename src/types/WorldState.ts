@@ -1,7 +1,7 @@
-import type { OceanCurrentClimateOptions } from "../generators/oceanCurrentClimateCorrection";
-import type { OceanCurrentDynamics } from "../generators/oceanCurrentDynamics";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { ClimateVariabilityOptions } from "../utils/climateVariability";
+import type { OceanCurrentClimateOptions } from "@/generators/oceanCurrentClimateCorrection";
+import type { OceanCurrentDynamics } from "@/generators/oceanCurrentDynamics";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { ClimateVariabilityOptions } from "@/utils/climateVariability";
 import type { BiomeCode, BiomeDefinition, BiomeKey, BiomeTag } from "./biome";
 import type { BiomeRegionProfile } from "./biomeRegion";
 import type { Grid } from "./Grid";
@@ -99,7 +99,6 @@ export interface EarthRegionGeoref {
 }
 
 export interface WorldOptions {
-  pinNotes: boolean;
   winds: [number, number, number, number, number, number];
   temperatureEquator: number;
   temperatureNorthPole: number;
@@ -127,7 +126,6 @@ export interface WorldOptions {
   stateLabelsMode: "auto" | "short" | "full";
   /** Copy of the Options → Map name, stored for `.fmg` archives. */
   mapName?: string;
-  showBurgPreview: boolean;
   burgs: { groups: BurgGroup[] };
   /** Set by military generator on first use; undefined before first map generation */
   military?: MilitaryUnit[];
@@ -176,7 +174,7 @@ export interface WorldOptions {
    */
   forceIndustrialCultures?: boolean;
   /** Optional local engineering override; era defaults fill absent capabilities. */
-  riverBridgeTechnology?: Partial<import("../utils/riverCrossing.types").RiverBridgeTechnology>;
+  riverBridgeTechnology?: Partial<import("@/utils/riverCrossing.types").RiverBridgeTechnology>;
   historicalPeriod?: import("./historicalPeriod").HistoricalPeriod;
   /**
    * Persisted generation distribution policy. Archives created before frontier
@@ -327,6 +325,41 @@ export interface WorldOptions {
   fireSpiritsEnabled?: boolean;
   /** Whether gremlins are enabled on fantasy maps. */
   gremlinsEnabled?: boolean;
+  /**
+   * Map values the time progression reads that only the browser held before
+   * docs/plan/options-three-sections.md K3. Generation writes them; an older map takes the host's
+   * values once when it loads (simulation/mapOptions.ts). Same meanings as in `SettingValues`.
+   */
+  warFrequency?: number;
+  threatCalculation?: "additive" | "max" | "nonlinear";
+  dangerEnabled?: boolean;
+  heightExponent?: number;
+  distanceUnit?: string;
+  simDemographics?: boolean;
+  simManpower?: boolean;
+  simMilitaryRecovery?: boolean;
+  demographicBirthRate?: number;
+  demographicChildMortalityRate?: number;
+  ruralUrbanMigration?: "independent" | "megacity";
+  femaleLevyEnabled?: boolean;
+  recruitQualityEnabled?: boolean;
+  militaryHierarchy?: "simple" | "dynamic";
+  technologyDevelopmentSpeed?: number;
+  technologyRequirementEase?: number;
+  /**
+   * The rest of the map values only the browser held, since docs/plan/options-three-sections.md K4:
+   * the display units, the coin exchange rates, and the requested enclosure mode, emblem shape and
+   * precipitation. Same meanings as in `SettingValues`.
+   */
+  heightUnit?: string;
+  areaUnit?: string;
+  weightUnit?: string;
+  temperatureScale?: string;
+  goldToSilverRate?: number;
+  silverToCopperRate?: number;
+  enclosureCalculationMode?: "oceanCurrents" | "oceanCurrentsAmbient" | "radius";
+  emblemShape?: string;
+  prec?: number;
 }
 
 /** Top-level world state. All generators and renderers operate on this object. */

@@ -10,10 +10,10 @@
  * @see docs/plan/megacity-food-import-economy.md (FoodShipment co-load notes)
  */
 
-import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets } from "../economyContext";
+import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { isFreshFoodGood } from "./goods-generator";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { trackGranary } from "./granaryMoves";

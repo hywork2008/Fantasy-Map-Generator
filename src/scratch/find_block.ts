@@ -1,8 +1,8 @@
-import { createGridDocument } from "../city-editor/generators/document";
-import { generateCityOnDocument } from "../city-editor/generators/generation/generateCity";
-import { defaultGenerationSettings } from "../city-editor/generators/generation/settings";
-import { facePoints } from "../city-editor/generators/mesh";
-import { buildPerimeterBlocks } from "../city-editor/generators/perimeterBlocks";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { buildPerimeterBlocks } from "@/city-editor/generators/perimeterBlocks";
 
 const seed = "reference-town";
 const base = createGridDocument({ size: "small", grid: "evolution", seed });

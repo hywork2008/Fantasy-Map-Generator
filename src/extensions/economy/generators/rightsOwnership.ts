@@ -17,13 +17,16 @@
  * The owner is set once, from the populations of the time it is first read, and can be changed per mine.
  */
 
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Burg, State } from "../../hostTypes";
-import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
-import type { NobleHolding } from "../../nobility/holdings/types";
-import { getHoldingsLedger } from "../../nobility/nobilityContext";
-import { getEconomySlice } from "../context/economyApi";
-import { getMineOperations, getMineralDeposits, getWorldContext } from "../economyContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import { getMineOperations, getMineralDeposits, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { ensureHoldingsLedger } from "@/extensions/nobility/holdings/ledgerRefresh";
+import type { NobleHolding } from "@/extensions/nobility/holdings/types";
+import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import { postBurgCash, postCharacterCash, postDepartmentCash, postLordPurseCash, postStateCash } from "./accounts";
 import { Markets } from "./markets-generator";
 import type { MineOperation } from "./mineralResources";

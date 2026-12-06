@@ -1,6 +1,6 @@
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import {
   clampDomainLevyRate,
   type DomainFiscalPolicy,

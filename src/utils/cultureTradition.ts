@@ -5,7 +5,7 @@
  * Everything here is derived from saved fields (culture.base, religion type/form
  * and origin culture) plus the Historical period, so legacy maps need no migration.
  */
-import { type BurialCultureProfile, getBurialCulturePreset, isBurialCulturePresetId } from "../data/burialCultures";
+import { type BurialCultureProfile, getBurialCulturePreset, isBurialCulturePresetId } from "@/data/burialCultures";
 import {
   burialPresetsFor,
   type CivilizationTradition,
@@ -15,8 +15,8 @@ import {
   SYNTHESIS_FAITHS,
   traditionEra,
   traditionForNameBase
-} from "../data/civilizationTraditions";
-import type { Culture, Religion } from "../types/models";
+} from "@/data/civilizationTraditions";
+import type { Culture, Religion } from "@/types/models";
 
 type CultureLike = (Pick<Culture, "i" | "base"> & Partial<Pick<Culture, "traditionOverride">>) | undefined | null;
 type ReligionLike = Pick<Religion, "i" | "type" | "form" | "culture"> | undefined | null;

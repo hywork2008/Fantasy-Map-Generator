@@ -4,9 +4,9 @@
  * See docs/plan/japan-local-war-terrain.md (R0).
  */
 
-import type { EarthBBox } from "../data/earthConfig";
-import { type EarthLocalTerrainSite, getEarthRegion, JAPAN_REGION } from "../data/earthRegions";
-import type { EarthRegionGeoref } from "../types/WorldState";
+import type { EarthBBox } from "@/data/earthConfig";
+import { type EarthLocalTerrainSite, getEarthRegion, JAPAN_REGION } from "@/data/earthRegions";
+import type { EarthRegionGeoref } from "@/types/WorldState";
 
 /** Share of sampled land cells whose re-encoded DEM height may differ before the DEM is refused. */
 export const GEOREF_MISMATCH_LIMIT = 0.1;

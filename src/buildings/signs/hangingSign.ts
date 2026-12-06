@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { meshProjection } from "../meshProjection";
+import type { Author } from "@/buildings/authors";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export const SIGN_SHAPES = ["rectangle", "round", "oval", "shield", "arch"] as const;
 export const SIGN_MATERIALS = ["oak", "iron", "copper"] as const;

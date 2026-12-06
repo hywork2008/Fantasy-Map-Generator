@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placementFootprint } from "../placementModels";
+import { placementFootprint } from "@/buildings/placementModels";
 
 describe("horse mill", () => {
   it("keeps Low's envelope at High, so a generated mill draws at the viewer's quality", () => {

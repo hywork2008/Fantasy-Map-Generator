@@ -1,5 +1,3 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
 import {
   getAdministrationEmployment,
   getBasicEmploymentSummary,
@@ -10,12 +8,20 @@ import {
   getSmelterOperations,
   getVolcanicOperations,
   getWorldContext
-} from "../economyContext";
-import { getStrategicIndustryWorkersByBurg, getTradeWorkersByBurg } from "../generators/basicEmployment";
-import { getBurgEmploymentComposition } from "../generators/burgEmploymentComposition";
-import { getHousingLedgerSnapshot } from "../generators/constructionEmployment";
-import { getConstructionJobPosting } from "../generators/constructionJobPostings";
-import { type EmploymentOverviewRow, setEmploymentOverviewState } from "../store/employmentOverviewState";
+} from "@/extensions/economy/economyContext";
+import {
+  getStrategicIndustryWorkersByBurg,
+  getTradeWorkersByBurg
+} from "@/extensions/economy/generators/basicEmployment";
+import { getBurgEmploymentComposition } from "@/extensions/economy/generators/burgEmploymentComposition";
+import { getHousingLedgerSnapshot } from "@/extensions/economy/generators/constructionEmployment";
+import { getConstructionJobPosting } from "@/extensions/economy/generators/constructionJobPostings";
+import {
+  type EmploymentOverviewRow,
+  setEmploymentOverviewState
+} from "@/extensions/economy/store/employmentOverviewState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 /**
  * Debug/transparency view over employment demand and the adult labor ledger

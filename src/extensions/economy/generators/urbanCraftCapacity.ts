@@ -5,7 +5,7 @@ import {
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { getGoodDemandCalibration } from "./craftDemandCalibration";
 import { pointsToPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";

@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { SimulationContext } from "../context/simulationContext";
-import type { Burg, Province, State } from "../types/models";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { Burg, Province, State } from "@/types/models";
 
 // Define the shape of our filtered snapshot data
 export interface SnapshotData {

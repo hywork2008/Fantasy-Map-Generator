@@ -1,5 +1,5 @@
-import { clearBlockFabricCache } from "../generators/blockInfill";
-import type { CityDocument } from "../types/document";
+import { clearBlockFabricCache } from "@/city-editor/generators/blockInfill";
+import type { CityDocument } from "@/city-editor/types/document";
 
 /**
  * Derived data the town view recomputes from a document is never saved and never

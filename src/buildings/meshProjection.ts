@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** Orthographic drawings from the actual mesh faces keep both views aligned with the model. */
 export function meshProjection(model: CityStructureMeshes, view: "side" | "top"): string {

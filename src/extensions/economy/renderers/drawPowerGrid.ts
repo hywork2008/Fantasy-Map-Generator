@@ -1,10 +1,16 @@
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getDams, getGasPowerStations, getPowerGridLayer, getPowerStations, getWorldContext } from "../economyContext";
-import type { Dam } from "../generators/damTypes";
-import type { GasPowerStation, PowerStation } from "../generators/electricalTypes";
+import {
+  getDams,
+  getGasPowerStations,
+  getPowerGridLayer,
+  getPowerStations,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import type { Dam } from "@/extensions/economy/generators/damTypes";
+import type { GasPowerStation, PowerStation } from "@/extensions/economy/generators/electricalTypes";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 
 const STATION_FILL = "#fff3cc";
 const STATION_STROKE = "#8a5a00";

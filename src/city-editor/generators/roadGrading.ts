@@ -1,8 +1,8 @@
 // Longitudinal road profiles over relief, and the corridor they grade into the ground.
 // Roads no longer drape over cell-averaged terrain: the terrain is cut and filled to the road.
 
-import type { RoadGradeClass, RoadRibbon } from "../../utils/roadSurface";
-import type { Point } from "../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RoadGradeClass, RoadRibbon } from "@/utils/roadSurface";
 
 /** Steepest grade a profile may take. Loaded wagons preferred 5-8 %; wheel ruts survive on ~10 % Alpine stretches. */
 export const MAX_ROAD_GRADE: Record<RoadGradeClass, number> = { cart: 0.1, lane: 0.15, path: 0.25 };

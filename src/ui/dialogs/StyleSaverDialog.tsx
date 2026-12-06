@@ -1,8 +1,8 @@
 import type React from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { checkStyleName, downloadStylePreset, handleStyleFileLoad, saveStylePreset } from "../../controllers/style";
-import { useDialogState } from "../../store/dialogState";
+import { checkStyleName, downloadStylePreset, handleStyleFileLoad, saveStylePreset } from "@/controllers/style";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { nearestOnPolyline, pointInPolygon } from "../../city-editor/generators/geom";
-import type { Point } from "../../city-editor/types/primitives";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Place BV geometry at its metre scale; a reservation cannot resize human-scale details. */
 export function fitBvBuilding(bounds: THREE.Box3, footprint: Point[], angle: number, elevation: number) {

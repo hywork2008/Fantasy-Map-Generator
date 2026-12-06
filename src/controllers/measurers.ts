@@ -1,16 +1,17 @@
 import * as d3 from "d3";
 import polylabel from "polylabel";
-import { worldContext } from "../context/worldContext";
-import { getEarthPathDistance } from "../data/earthConfig";
-import { Routes } from "../generators/routes-generator";
-import { type DragEv, type MeasurerSel, MeasurersRenderer } from "../renderers/measurers-renderer";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { rulers, setRulers } from "../store/editorState";
-import { resetDistanceSession } from "../store/mapContextMenuState";
-import { useOptionsState } from "../store/optionsState";
-import { findCell, getSegmentId, last, parseTransform, rn, round, si } from "../utils";
-import { getArea, getAreaUnit } from "../utils/domUtils";
-import { layerIsOn } from "../utils/layerUtils";
+import { worldContext } from "@/context/worldContext";
+import { getEarthPathDistance } from "@/data/earthConfig";
+import { Routes } from "@/generators/routes-generator";
+import { type DragEv, type MeasurerSel, MeasurersRenderer } from "@/renderers/measurers-renderer";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { rulers, setRulers } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { resetDistanceSession } from "@/store/mapContextMenuState";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { getSegmentId, last, parseTransform, rn, round, si } from "@/utils";
 import { toggleRulers } from "./layers";
 
 const lineGen = d3.line<[number, number]>();
@@ -145,7 +146,7 @@ abstract class Measurer {
   abstract draw(): this;
   abstract updateCurve(): void;
   abstract updateLabel(): void;
-  abstract getCallbacks(): import("../renderers/measurers-renderer").MeasurerCallbacks;
+  abstract getCallbacks(): import("@/renderers/measurers-renderer").MeasurerCallbacks;
 }
 
 // ─── Ruler (straight polyline measurer) ──────────────────────────────────────
@@ -195,7 +196,7 @@ class Ruler extends Measurer {
   }
 
   updateLabel(): void {
-    const distUnit = useOptionsState.getState().distanceUnit;
+    const distUnit = mapSetting("distanceUnit");
     const distance = getEarthPathDistance(worldContext, this.points) ?? this.getLength() * worldContext.distanceScale;
     const text = `${rn(distance)} ${distUnit}`;
     const [x, y] = last(this.points);
@@ -296,7 +297,7 @@ class Opisometer extends Measurer {
   }
 
   updateLabel(): void {
-    const distUnit = useOptionsState.getState().distanceUnit;
+    const distUnit = mapSetting("distanceUnit");
     const fallbackLength = this.el.select<SVGPathElement>("path").node()!.getTotalLength() * worldContext.distanceScale;
     const distance = getEarthPathDistance(worldContext, this.points) ?? fallbackLength;
     const text = `${rn(distance)} ${distUnit}`;
@@ -416,7 +417,7 @@ class RouteOpisometer extends Measurer {
   }
 
   updateLabel(): void {
-    const distUnit = useOptionsState.getState().distanceUnit;
+    const distUnit = mapSetting("distanceUnit");
     const fallbackLength = this.el.select<SVGPathElement>("path").node()!.getTotalLength() * worldContext.distanceScale;
     const distance = getEarthPathDistance(worldContext, this.points) ?? fallbackLength;
     const text = `${rn(distance)} ${distUnit}`;

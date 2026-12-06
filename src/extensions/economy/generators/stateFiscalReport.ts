@@ -1,5 +1,5 @@
-import { getSimulationDay, getSimulationMonth, getSimulationYear } from "../economyContext";
-import { getStateFiscalReportState, type StateFiscalReport } from "../state/stateFiscalReportStore";
+import { getSimulationDay, getSimulationMonth, getSimulationYear } from "@/extensions/economy/economyContext";
+import { getStateFiscalReportState, type StateFiscalReport } from "@/extensions/economy/state/stateFiscalReportStore";
 
 export type StateFiscalAmounts = Readonly<Record<string, number>>;
 

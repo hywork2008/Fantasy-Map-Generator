@@ -5,7 +5,7 @@ import {
   getQuarryOperations,
   getVolcanicOperations,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 
 /**
  * Quarries, volcanic works and builders trade on the market that serves their burg now. Catchments are redrawn when a

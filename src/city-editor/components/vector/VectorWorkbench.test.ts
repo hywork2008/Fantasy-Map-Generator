@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVectorDocument } from "../../generators/vector/document";
-import { VectorDocumentHistory } from "../../generators/vector/history";
-import { EditorLifetime } from "../../services/editorLifetime";
-import { parseVectorDocument, serializeVectorDocument } from "../../services/io/vector/documentCodec";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { createVectorWorkbench } from "./VectorWorkbench";
 
 let root: HTMLElement,

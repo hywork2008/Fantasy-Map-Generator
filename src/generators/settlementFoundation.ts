@@ -1,12 +1,12 @@
-import { getInitialSettlementPatternPreset } from "../data/initialSettlementPatterns";
+import { getInitialSettlementPatternPreset } from "@/data/initialSettlementPatterns";
 import type {
   SettlementFoundationPlan,
   SettlementLink,
   SettlementNode,
   SettlementRegion
-} from "../types/settlementFoundation";
-import type { FrontierPolitySpacing, FrontierStartMode, InitialSettlementPattern } from "../types/WorldState";
-import { frontierRegionCenterDistanceWeight, normalizeFrontierPolitySpacing } from "../utils/frontierStartMode";
+} from "@/types/settlementFoundation";
+import type { FrontierPolitySpacing, FrontierStartMode, InitialSettlementPattern } from "@/types/WorldState";
+import { frontierRegionCenterDistanceWeight, normalizeFrontierPolitySpacing } from "@/utils/frontierStartMode";
 import { dangerSuitabilityMultiplier } from "./dangerExpandPolicy";
 import { createInitialPopulationCohorts, startingPopulationScaleOfK } from "./initialPopulationCohorts";
 import {
@@ -538,7 +538,9 @@ function createLinks(nodes: readonly SettlementNode[], sites: SettledSite[]): Se
 function squaredDistance(left: SettlementNode, right: SettlementNode, sites: ReadonlyMap<number, SettledSite>): number {
   const from = sites.get(left.cell)!;
   const to = sites.get(right.cell)!;
-  return (from.x - to.x) ** 2 + (from.y - to.y) ** 2;
+  const dx = from.x - to.x;
+  const dy = from.y - to.y;
+  return dx * dx + dy * dy;
 }
 
 function getLinkKind(from: SettledSite, to: SettledSite): SettlementLink["kind"] {

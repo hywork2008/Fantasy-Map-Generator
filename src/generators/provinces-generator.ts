@@ -1,18 +1,18 @@
 import Alea from "alea";
 import { max } from "d3";
 import FlatQueue from "flatqueue";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { pow } from "../simulation/deterministicMath";
-import { optionsStore } from "../state/optionsStore";
-import type { Province } from "../types/models";
-import type { WorldState } from "../types/WorldState";
-import { gauss, generateSeed, getMixedColor, getPolesOfInaccessibility, P, rand, rw } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { pow } from "@/simulation/deterministicMath";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { Province } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
+import { gauss, generateSeed, getMixedColor, getPolesOfInaccessibility, P, rand, rw } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { Burgs } from "./burgs-generator";
 import { COA } from "./emblem/generator";
 import { Names } from "./names-generator";
@@ -99,7 +99,7 @@ class ProvinceModule {
       });
     }
 
-    const provincesRatio = optionsStore.getState().provincesRatio;
+    const provincesRatio = generationRequestStore.getState().provincesRatio;
     const maxGrowth = provincesRatio === 100 ? 1000 : gauss(20, 5, 5, 100) * pow(provincesRatio, 0.5); // max growth
 
     // generate provinces for selected burgs

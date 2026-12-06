@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TerrainRiverCorridor } from "../../types/contracts/riverHydraulics";
+import type { TerrainRiverCorridor } from "@/city-editor/types/contracts/riverHydraulics";
 import { corridorGround, corridorWaterAt } from "./corridor";
 
 // A river 10 m wide along the x axis, its bed at 0 and its water 1 m deep.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TECHNOLOGY_DEFINITIONS } from "../../../generators/technologyDefinitions";
+import { TECHNOLOGY_DEFINITIONS } from "@/generators/technologyDefinitions";
 import { assignTechnologyRanks } from "./ranks";
 import { buildTechnologyGraph, extractFocusSubgraph } from "./technologyGraph";
 

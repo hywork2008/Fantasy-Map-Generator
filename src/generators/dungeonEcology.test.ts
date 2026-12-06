@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
 import { advanceDungeonEcology, resetDungeonEcologyGate } from "./dungeonEcology";
 
 function createWorld(): WorldContext {
@@ -52,7 +52,7 @@ const alwaysSpawnRng = {
 
 describe("advanceDungeonEcology", () => {
   beforeEach(() => {
-    useOptionsState.setState({ culturesSet: "highFantasy", dangerEnabled: true, year: 100, threatCalculation: "max" });
+    setTestSettings({ culturesSet: "highFantasy", dangerEnabled: true, year: 100, threatCalculation: "max" });
     resetDungeonEcologyGate();
   });
 

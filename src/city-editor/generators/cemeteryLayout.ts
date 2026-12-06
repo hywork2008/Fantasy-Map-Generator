@@ -1,4 +1,4 @@
-import type { CemeteryPart, CemeteryPlan, CityDocument, Face, Id, Point } from "../types/document";
+import type { CemeteryPart, CemeteryPlan, CityDocument, Face, Id, Point } from "@/city-editor/types/document";
 import { layoutCultureCemetery } from "./cultureCemeteryLayout";
 import { insideRing, polygonOverlaps, polylineInsideRing } from "./fortifications";
 import { nearestOnPolyline, polygonArea, polygonCentroid, segmentInteriorInPolygon } from "./geom";

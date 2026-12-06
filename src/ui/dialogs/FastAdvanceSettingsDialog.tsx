@@ -5,18 +5,18 @@ import {
   FAST_ADVANCE_PRESETS,
   type FastAdvancePresetId,
   type FastAdvanceRates
-} from "../../generators/fastAdvance/fastAdvancePresets";
+} from "@/generators/fastAdvance/fastAdvancePresets";
 import {
   HISTORY_MODE_PROFILE_IDS,
   HISTORY_MODE_PROFILES,
   type HistoryModeProfile,
   type HistoryModeProfileId,
   type StubFundingConfig
-} from "../../generators/fastAdvance/historyModeProfiles";
-import { listRegisteredSimulationSystemIds } from "../../generators/timeEngine";
-import { useDialogState } from "../../store/dialogState";
-import { useFastAdvanceState } from "../../store/fastAdvanceState";
-import { SliderInput } from "../components/SliderInput";
+} from "@/generators/fastAdvance/historyModeProfiles";
+import { listRegisteredSimulationSystemIds } from "@/generators/timeEngine";
+import { useDialogState } from "@/store/dialogState";
+import { useFastAdvanceState } from "@/store/fastAdvanceState";
+import { SliderInput } from "@/ui/components/SliderInput";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { StructureMassing } from "../../types/contracts/structureMassing";
-import type { Point } from "../../types/primitives";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/primitives";
 import { foundationUnder, steppedWallRun, WALK_MAX_GRADE } from "./wallRelief";
 
 const curtain: StructureMassing = {

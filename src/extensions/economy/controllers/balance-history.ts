@@ -17,18 +17,22 @@
  * give Characters and offices their money.
  */
 
-import { downloadFile, getFileName } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
-import { type BalanceSnapshot, captureBalanceSnapshot } from "../generators/balanceSnapshot";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { type BalanceSnapshot, captureBalanceSnapshot } from "@/extensions/economy/generators/balanceSnapshot";
 import {
   beginGoodsBalanceInterval,
   clearGoodsBalanceLedger,
   closeGoodsBalanceInterval,
   type GoodBalanceInterval
-} from "../generators/goodsBalanceLedger";
-import { restartSettlementPeriod, startSettlementReports, stopSettlementReports } from "../generators/settlementReport";
-import { useBalanceHistoryState } from "../store/balanceHistoryState";
+} from "@/extensions/economy/generators/goodsBalanceLedger";
+import {
+  restartSettlementPeriod,
+  startSettlementReports,
+  stopSettlementReports
+} from "@/extensions/economy/generators/settlementReport";
+import { useBalanceHistoryState } from "@/extensions/economy/store/balanceHistoryState";
+import { downloadFile, getFileName } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 import { csvDocument } from "./economyCsv";
 
 /** Clears any prior map's history and records the first row for the map that just became ready. */

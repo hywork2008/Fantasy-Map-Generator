@@ -1,4 +1,4 @@
-import type { CityStructureMeshes } from "../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Author } from "./authors";
 
 export interface ModelPartDefinition {

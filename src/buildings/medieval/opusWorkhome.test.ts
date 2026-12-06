@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { placementFootprint } from "../placementModels";
+import { placementFootprint } from "@/buildings/placementModels";
+import { adoptedVariant } from "@/city3d/adoption";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { models as taskModels } from "./51-trade-workhomesModels";
 import {
   createOpusWorkhome,

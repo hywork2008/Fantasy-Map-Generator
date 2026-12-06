@@ -1,2 +1,2 @@
 // Shared castle geometry and style are owned by the generation layer.
-export * from "../generators/castlePatterns";
+export * from "@/city-editor/generators/castlePatterns";

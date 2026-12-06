@@ -1,8 +1,8 @@
-import { editorText } from "../../i18n/editorMessages";
-import { WAY_SLOPE_WIDTH_METERS, WAY_STEPPED_WIDTH_METERS } from "../controllers/tools/wayTool";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { InteractionState } from "../state/editorSession";
-import type { FreeformWay } from "../types/terrain";
+import { WAY_SLOPE_WIDTH_METERS, WAY_STEPPED_WIDTH_METERS } from "@/city-editor/controllers/tools/wayTool";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { FreeformWay } from "@/city-editor/types/terrain";
+import { editorText } from "@/i18n/editorMessages";
 import { div } from "./editorControls";
 
 export function buildWayControls(

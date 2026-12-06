@@ -1,5 +1,5 @@
-import { rn } from "../../hostUtils";
-import { getLeveeSites, getLevees, getLeveesLayer, getWorldContext } from "../economyContext";
+import { getLeveeSites, getLevees, getLeveesLayer, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 
 const STROKE_WIDTH = 3;
 const INACTIVE_OPACITY = 0.45;

@@ -1,13 +1,13 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { segmentsIntersect } from "../../geom";
-import { rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { containsRegion } from "../geometry/regions";
-import { samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { vectorGroundNow } from "../terrain";
+import { segmentsIntersect } from "@/city-editor/generators/geom";
+import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorGroundNow } from "@/city-editor/generators/vector/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * Approach roads on natural relief (docs/plan/ce-meshless-natural-relief.md §6.3): a road climbing more steeply than a

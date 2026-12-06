@@ -1,11 +1,11 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Character } from "../../characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import { RelationshipCompatibilityPanel } from "./RelationshipCompatibilityPanel";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../backstoryProfile", () => ({ canHaveDirectSolidarity: () => false }));
+vi.mock("@/extensions/characters/backstoryProfile", () => ({ canHaveDirectSolidarity: () => false }));
 const character = (i: number, overrides: Partial<Character> = {}): Character => ({
   i,
   name: `Person ${i}`,

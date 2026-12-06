@@ -1,7 +1,7 @@
-import type { WorldContext } from "../context/worldContext";
-import { resolveStaticLandUseInputs } from "../generators/landUse";
-import { planSettlementLandUse } from "../generators/settlementClearance";
-import { precipitationProxyToMillimeters } from "../utils/precipitationUnits";
+import type { WorldContext } from "@/context/worldContext";
+import { resolveStaticLandUseInputs } from "@/generators/landUse";
+import { planSettlementLandUse } from "@/generators/settlementClearance";
+import { precipitationProxyToMillimeters } from "@/utils/precipitationUnits";
 
 export interface FarmlandFeatures {
   cellId: number;

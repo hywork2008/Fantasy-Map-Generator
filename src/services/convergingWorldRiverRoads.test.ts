@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { Routes } from "../generators/routes-generator";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../utils/fixedBurgCrossings";
+import type { WorldContext } from "@/context/worldContext";
+import { Routes } from "@/generators/routes-generator";
 import { convergedBurgCrossings, ensureConvergingWorldRiverRoads } from "./convergingWorldRiverRoads";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "./fixedBurgCrossingContract";
 import { buildPolylineRiverAxis } from "./riverGeometry";
 import { resolveRiverRouteCrossings } from "./riverRouteCrossings";
 import { SettlementGeometrySession } from "./settlementGeometrySession";

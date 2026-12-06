@@ -4,7 +4,7 @@
  * Spec: docs/plan/characters/military-war-record.md
  */
 
-import type { Campaign, State } from "../../types/models";
+import type { Campaign, State } from "@/types/models";
 import { isMilitaryCareerCharacter } from "./advanceAge";
 import type {
   Character,

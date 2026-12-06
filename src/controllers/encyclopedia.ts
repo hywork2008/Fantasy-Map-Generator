@@ -1,5 +1,5 @@
-import { encyclopediaStore } from "../store/encyclopediaState";
-import { isDialogOpen, openDialog } from "../ui/dialogs/dialogService";
+import { encyclopediaStore } from "@/store/encyclopediaState";
+import { isDialogOpen, openDialog } from "@/ui/dialogs/dialogService";
 
 /** Opens the Encyclopedia, optionally at a specific entry (e.g. "feature:cost-of-living"). */
 export function openEncyclopedia(entryId?: string): void {

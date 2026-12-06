@@ -10,8 +10,8 @@
  *   a hull's ports go to the nearest port town, its owner to the State that holds its old one's place.
  */
 
-import { mapSettlementId, type SettlementIdMap } from "../../../simulation/settlementRebuild";
-import { getShipbuildingRuntimeState } from "../shipbuildingContext";
+import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
+import { mapSettlementId, type SettlementIdMap } from "@/simulation/settlementRebuild";
 
 interface PortBurg {
   i?: number;

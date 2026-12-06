@@ -1,8 +1,8 @@
-import { DEBUG } from "../utils/debug";
+import { DEBUG } from "@/utils/debug";
 // Cloud provider implementations (Dropbox only)
 
 import { DropboxAuth, Dropbox as DropboxClient } from "dropbox";
-import { tip } from "../services/tooltipService";
+import { tip } from "@/services/tooltipService";
 
 interface DropboxResponse<T> {
   result: T;

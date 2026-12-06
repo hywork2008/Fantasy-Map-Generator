@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { exportToJson } from "../../controllers/export-json";
+import { exportToJson } from "@/controllers/export-json";
 import {
   exportToJpeg,
   exportToPng,
@@ -12,19 +12,19 @@ import {
   saveGeoJsonRivers,
   saveGeoJsonRoutes,
   saveGeoJsonZones
-} from "../../io/export";
-import { exportGenerationOptions } from "../../io/exportGenerationOptions";
-import { invokeActiveZooming } from "../../main";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
+} from "@/io/export";
+import { exportGenerationOptions } from "@/io/exportGenerationOptions";
+import { invokeActiveZooming } from "@/main";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 
 export const ExportMapDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("exportMapData"));
   const closeDialog = useDialogState(state => state.closeDialog);
-  const hideLabels = useOptionsState(state => state.hideLabels);
-  const setOption = useOptionsState(state => state.setOption);
+  const hideLabels = useAppPreferences(state => state.hideLabels);
+  const setPreference = useAppPreferences(state => state.setPreference);
   const [pngResolution, setPngResolution] = useState(1);
 
   return (
@@ -70,7 +70,7 @@ export const ExportMapDialog: React.FC = () => {
               type="checkbox"
               checked={!hideLabels}
               onChange={e => {
-                setOption("hideLabels", !e.target.checked);
+                setPreference("hideLabels", !e.target.checked);
                 invokeActiveZooming();
               }}
             />

@@ -1,8 +1,8 @@
-import type { Character } from "../../characters/characterTypes";
-import { isOccupiedHomeBurg } from "../../hostCore";
-import type { Burg, ChronicleEvent, MilitaryRegiment, PackedGraph, State } from "../../hostTypes";
-import { mayAdvanceConflict } from "../conflictDirector";
-import { getWorldContext } from "../nobilityContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { isOccupiedHomeBurg } from "@/extensions/hostCore";
+import type { Burg, ChronicleEvent, MilitaryRegiment, PackedGraph, State } from "@/extensions/hostTypes";
+import { mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
+import { getWorldContext } from "@/extensions/nobility/nobilityContext";
 import {
   calculateEffectiveSiegePower,
   captureBurg,

@@ -15,11 +15,16 @@
  * clock stops meanwhile. Only with `fmg-long-distance-trade` on.
  */
 
-import { isTechnologyAtLeast } from "../../../generators/technologyProgress";
-import { historicalPeriodIndex } from "../../../types/historicalPeriod";
-import { getDaysInMonth } from "../../../utils/seasonUtils";
-import { getLatitude } from "../../hostUtils";
-import { getSimulationDay, getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
+import {
+  getSimulationDay,
+  getSimulationMonth,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { getLatitude } from "@/extensions/hostUtils";
+import { isTechnologyAtLeast } from "@/generators/technologyProgress";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
+import { getDaysInMonth } from "@/utils/seasonUtils";
 import { isLongDistanceTradeEnabled } from "./merchantTradeCapital";
 import { readAgriculturalClimate } from "./seasonalCropClimate";
 
@@ -47,6 +52,15 @@ let cachePack: unknown = null;
 let seasons = new Map<number, PortSeason | null>();
 let openingDays = new Map<number, number>();
 let waitDaysCache = new Map<string, number>();
+
+/** Drops the port seasons: the cache checks only the date and `pack`, which a world replace keeps. */
+export function clearSeaSeasonCache(): void {
+  cacheKey = "";
+  cachePack = null;
+  seasons = new Map();
+  openingDays = new Map();
+  waitDaysCache = new Map();
+}
 
 function isAntiquity(): boolean {
   const period = historicalPeriodIndex(getWorldContext().options?.historicalPeriod);

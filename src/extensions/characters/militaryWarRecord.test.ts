@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HUMAN_RACE_ID } from "../../data/races";
-import type { Campaign } from "../../types/models";
+import { HUMAN_RACE_ID } from "@/data/races";
+import type { Campaign } from "@/types/models";
 import type { Character } from "./characterTypes";
 import {
   applyMilitaryWarRecord,

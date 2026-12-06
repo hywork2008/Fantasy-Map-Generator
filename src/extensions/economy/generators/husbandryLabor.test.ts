@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
 import {
   clearEconomyContext,
   getHusbandryMonthlyWorkDays,
   initEconomyContext,
   setHusbandryMonthlyWorkDays,
   setHusbandryWorkers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { WORKABLE_DAYS_PER_ADULT } from "./agriculturalLandUse";
 import type { HusbandryDemand } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";

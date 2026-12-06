@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createDocument } from "../generators/document";
-import { SCENARIOS } from "../generators/generateTestScenarios";
-import { generateCityOnDocument } from "../generators/generation/generateCity";
+import { createDocument } from "@/city-editor/generators/document";
+import { SCENARIOS } from "@/city-editor/generators/generateTestScenarios";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
 import { clearRenderDerivedCaches } from "./derivedCaches";
 import { renderEditorSvg } from "./editorSvg";
 import { serializeCitySvg } from "./standaloneSvg";

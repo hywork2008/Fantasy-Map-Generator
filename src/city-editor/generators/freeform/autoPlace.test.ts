@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placementFootprint } from "../../../buildings/placementModels";
+import { placementFootprint } from "@/buildings/placementModels";
 import { placeFreeformBuildings } from "./autoPlace";
 import { commitRiver } from "./commitLedger";
 import { commitPlacement } from "./commitPlacement";

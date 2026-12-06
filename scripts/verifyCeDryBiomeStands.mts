@@ -16,7 +16,7 @@ if (preview) {
   mkdirSync(preview,{ recursive:true });
 }
 const keys=["hotDesert","coldDesert","savanna","grassland","tropicalSeasonalForest","mediterraneanWoodlandScrub","xericShrubland","coldSteppe","tropicalDryForest"];
-const server=await createServer({ configFile:false,root:process.cwd(),server:{ host:"127.0.0.1",port:5221,strictPort:true } });
+const server=await createServer({ configFile:false, resolve: { tsconfigPaths: true },root:process.cwd(),server:{ host:"127.0.0.1",port:5221,strictPort:true } });
 let browser:Awaited<ReturnType<typeof chromium.launch>>|undefined;
 try {
   await server.listen();browser=await chromium.launch({ headless:true,args:["--use-angle=metal"] });

@@ -1,11 +1,8 @@
 import RBush from "rbush";
-import { residentialStoreys } from "../../../../utils/urbanMorphology";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorStage } from "../../../types/vector/urban";
-import { validCompactBlockScale } from "../../compactBlocks";
-import { nearestOnPolyline, polygonArea } from "../../geom";
-import { FABRIC_ENTRANCE_TOLERANCE_METERS } from "../fabric/houses";
-import { fabricLine, isDetachedFabricLine } from "../fabric/lines";
+import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
+import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
+import { FABRIC_ENTRANCE_TOLERANCE_METERS } from "@/city-editor/generators/vector/fabric/houses";
+import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
 import {
   allocateVectorResidents,
   perimeterHouseDwellings,
@@ -15,12 +12,20 @@ import {
   vectorFabricDwellings,
   vectorHouseDwellings,
   vectorPlacementDwellings
-} from "../generation/urbanCapacity";
-import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
-import { evaluateAnchor } from "../geometry/curves";
-import { containsRegion, regionArea, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { simpleContour } from "../geometry/surfaces";
-import { vectorOccupiedSites } from "../occupancy";
+} from "@/city-editor/generators/vector/generation/urbanCapacity";
+import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  containsRegion,
+  regionArea,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { validateVectorGeneration } from "./generation";
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

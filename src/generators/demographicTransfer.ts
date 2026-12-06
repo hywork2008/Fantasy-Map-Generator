@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import type { Burg } from "../types/models";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
 
 /** The four age/sex population buckets tracked on both rural cells and Burgs. */
 export interface DemographicBuckets {

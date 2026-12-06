@@ -1,4 +1,4 @@
-import type { WorldLanguages } from "../../types/worldLanguages";
+import type { WorldLanguages } from "@/types/worldLanguages";
 import type { Character } from "./characterTypes";
 import { SPECIALIZATIONS } from "./specializationCatalog";
 import {

@@ -1,6 +1,6 @@
-import { corridorDelta, corridorUnit } from "../services/approachCorridorGeometry";
-import type { PhysicalWaterIndex } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
+import { corridorDelta, corridorUnit } from "@/services/approachCorridorGeometry";
+import type { PhysicalWaterIndex } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
 import {
   type ApproachCorridor,
   type ApproachCorridorResult,

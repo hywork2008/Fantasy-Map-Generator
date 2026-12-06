@@ -1,7 +1,4 @@
 import { pointer } from "d3";
-import { clearMainTip, tip } from "../../hostServices";
-import { confirmationDialog, downloadFile, getFileName, layerIsOn } from "../../hostUi";
-import { findCell, rn, unique } from "../../hostUtils";
 import {
   getApi,
   getGoodCellColumn,
@@ -12,24 +9,39 @@ import {
   getViewContext,
   getWorldContext,
   resetCumulativeMarketIntake
-} from "../economyContext";
-import { getAllStockData, getProduction, getTotalPopulation, getTotalStock } from "../generators/economyTotals";
-import { Goods, getDefaultGoodTradeProfile, isGoodEnabled } from "../generators/goods-generator";
-import { getDefaultGoodsUnitFlavor } from "../generators/goodsUnitFlavor";
-import { Production } from "../generators/production-generator";
-import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "../generators/productionRegeneration";
-import { restartSettlementPeriod } from "../generators/settlementReport";
-import { drawGoods } from "../renderers/draw-goods";
+} from "@/extensions/economy/economyContext";
+import {
+  getAllStockData,
+  getProduction,
+  getTotalPopulation,
+  getTotalStock
+} from "@/extensions/economy/generators/economyTotals";
+import { Goods, getDefaultGoodTradeProfile, isGoodEnabled } from "@/extensions/economy/generators/goods-generator";
+import { getDefaultGoodsUnitFlavor } from "@/extensions/economy/generators/goodsUnitFlavor";
+import { Production } from "@/extensions/economy/generators/production-generator";
+import {
+  canRegenerateProduction,
+  PRODUCTION_REGENERATION_AFTER_START
+} from "@/extensions/economy/generators/productionRegeneration";
+import { restartSettlementPeriod } from "@/extensions/economy/generators/settlementReport";
+import { drawGoods } from "@/extensions/economy/renderers/draw-goods";
 import {
   getDisplayedGoodIds,
   initializeDisplayedGoodIds,
   setAllGoodsDisplayed,
   setGoodDisplayed
-} from "../store/goodsDisplaySelection";
-import { type GoodTableRow, getGoodsEditorTableState, setGoodsEditorTableState } from "../store/goodsEditorTableState";
-import { setGoodsProducersDialogState } from "../store/goodsProducersDialogState";
-import { setGoodsStockDialogState } from "../store/goodsStockDialogState";
-import { setGoodsTagsDialogState } from "../store/goodsTagsDialogState";
+} from "@/extensions/economy/store/goodsDisplaySelection";
+import {
+  type GoodTableRow,
+  getGoodsEditorTableState,
+  setGoodsEditorTableState
+} from "@/extensions/economy/store/goodsEditorTableState";
+import { setGoodsProducersDialogState } from "@/extensions/economy/store/goodsProducersDialogState";
+import { setGoodsStockDialogState } from "@/extensions/economy/store/goodsStockDialogState";
+import { setGoodsTagsDialogState } from "@/extensions/economy/store/goodsTagsDialogState";
+import { clearMainTip, tip } from "@/extensions/hostServices";
+import { confirmationDialog, downloadFile, getFileName, layerIsOn } from "@/extensions/hostUi";
+import { findCell, rn, unique } from "@/extensions/hostUtils";
 import { csvDocument } from "./economyCsv";
 import { DistributionEditor } from "./goods-distribution-editor";
 

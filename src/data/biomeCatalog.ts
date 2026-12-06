@@ -13,9 +13,9 @@ import type {
   BiomeKey,
   BiomeTag,
   StandardBiomeKey
-} from "../types/biome";
-import { BIOME_CATALOG_VERSION, STANDARD_BIOME_KEYS } from "../types/biome";
-import type { BiomesData } from "../types/WorldState";
+} from "@/types/biome";
+import { BIOME_CATALOG_VERSION, STANDARD_BIOME_KEYS } from "@/types/biome";
+import type { BiomesData } from "@/types/WorldState";
 
 // ─── Standard definitions ────────────────────────────────────────────────────
 

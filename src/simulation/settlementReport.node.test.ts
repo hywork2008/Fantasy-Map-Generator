@@ -7,22 +7,22 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getExportWarehouseSeeded, setExportWarehouseSeeded } from "../extensions/economy/context/trade";
-import { getCaravans, getMarkets, getWorldContext } from "../extensions/economy/economyContext";
-import { postBurgCash, postMarketCash, startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
+import { getExportWarehouseSeeded, setExportWarehouseSeeded } from "@/extensions/economy/context/trade";
+import { getCaravans, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { postBurgCash, postMarketCash, startMoneyFlowTotals } from "@/extensions/economy/generators/accounts";
 import {
   beginGoodsBalanceInterval,
   clearGoodsBalanceLedger,
   closeGoodsBalanceInterval,
   type GoodBalanceInterval
-} from "../extensions/economy/generators/goodsBalanceLedger";
-import { LONG_DISTANCE_TRADE_SETTING } from "../extensions/economy/generators/longDistanceTradeSettings";
+} from "@/extensions/economy/generators/goodsBalanceLedger";
+import { LONG_DISTANCE_TRADE_SETTING } from "@/extensions/economy/generators/longDistanceTradeSettings";
 import {
   type MonthlySettlementReport,
   restartSettlementPeriod,
   startSettlementReports
-} from "../extensions/economy/generators/settlementReport";
-import { runSettlementSteps } from "../extensions/economy/generators/settlementSteps";
+} from "@/extensions/economy/generators/settlementReport";
+import { runSettlementSteps } from "@/extensions/economy/generators/settlementSteps";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 import { worldSettings } from "./worldSettings";
 

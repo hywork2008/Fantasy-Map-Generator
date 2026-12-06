@@ -1,5 +1,5 @@
-import type { BuildingAppearanceProfile } from "../appearance/types";
-import { type ModelVariant, variantId } from "../modelVariants";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { CODEX_TOWN_WALLS, createCodexTownWallPart } from "./codexTownWalls";
 import { TOWN_WALL_AUTHOR, TOWN_WALLS, type TownWallModel } from "./townWalls";
 

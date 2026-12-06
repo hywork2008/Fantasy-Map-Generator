@@ -2,13 +2,13 @@ import * as d3 from "d3";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { zoomTo } from "../../actions";
-import { worldContext } from "../../context/worldContext";
-import { burgHighlightOff, burgHighlightOn } from "../../controllers/burg-highlight";
-import { tip } from "../../services/tooltipService";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import { si } from "../../utils";
+import { zoomTo } from "@/actions";
+import { worldContext } from "@/context/worldContext";
+import { burgHighlightOff, burgHighlightOn } from "@/controllers/burg-highlight";
+import { tip } from "@/services/tooltipService";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { useDialogState } from "@/store/dialogState";
+import { si } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -52,8 +52,8 @@ export const BurgsBubbleChartDialog: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
 
-  const width = 150 + 200 * useOptionsState.getState().uiSize;
-  const height = 150 + 200 * useOptionsState.getState().uiSize;
+  const width = 150 + 200 * appPreferencesStore.getState().uiSize;
+  const height = 150 + 200 * appPreferencesStore.getState().uiSize;
   const w = width - -50 - -50;
   const h = height - -10;
 

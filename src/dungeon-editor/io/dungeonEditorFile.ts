@@ -1,6 +1,6 @@
-import { MAX_FILE_BYTES, parseDocument } from "../core/document";
-import type { DungeonDocument } from "../core/types";
-import { type RenderOptions, renderDungeonSvg } from "../render/svg";
+import { MAX_FILE_BYTES, parseDocument } from "@/dungeon-editor/core/document";
+import type { DungeonDocument } from "@/dungeon-editor/core/types";
+import { type RenderOptions, renderDungeonSvg } from "@/dungeon-editor/render/svg";
 
 export const DUNGEON_FILE_EXTENSION = ".fmg-dungeon-editor.json";
 export function serializeDocument(document: DungeonDocument): string {

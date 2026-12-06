@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MilitaryUnit } from "../types/models";
+import type { MilitaryUnit } from "@/types/models";
 import { Military } from "./military-generator";
 import { TECHNOLOGY_DEFINITION_BY_ID } from "./technologyDefinitions";
 import {

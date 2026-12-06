@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { modelParts } from "../modelParts";
+import { modelParts } from "@/buildings/modelParts";
 import { models } from "./52-dedicated-bakehousesModels";
 import { assembleDetachedBakehouse, detachedBakehouseParts } from "./detachedBakehouse";
 import { bakehouseFloorHeight, DETACHED_BAKEHOUSE as p } from "./detachedBakehouseProfile";

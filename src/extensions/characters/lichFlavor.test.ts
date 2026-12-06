@@ -1,8 +1,8 @@
 import i18next from "i18next";
 import { beforeAll, describe, expect, it } from "vitest";
-import enTranslations from "../../i18n/locales/en.json";
-import jaTranslations from "../../i18n/locales/ja.json";
-import type { Race } from "../../types/models";
+import enTranslations from "@/i18n/locales/en.json";
+import jaTranslations from "@/i18n/locales/ja.json";
+import type { Race } from "@/types/models";
 import type { Character } from "./characterTypes";
 import { generateCharacterHooks } from "./flavorHooks";
 import { getMatchingLichTypes, isLichCharacter, LICH_TYPE_DEFINITIONS, selectLichFlavorHook } from "./lichFlavor";

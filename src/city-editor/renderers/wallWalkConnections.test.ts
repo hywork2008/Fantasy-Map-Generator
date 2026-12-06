@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { concatPositions, meshIsClosed } from "../../city3d/core/massingGeometry";
-import { structureSurfaces } from "../../city3d/core/structureGeometry";
-import { createBastionPolygon } from "../generators/castleLayoutBuilder";
-import { pointInPolygon } from "../generators/geom";
-import { STAIR_RISER_METERS } from "../generators/roadGrading";
-import type { CityTerrain } from "../generators/terrainElevation";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { Point } from "../types/document";
+import { createBastionPolygon } from "@/city-editor/generators/castleLayoutBuilder";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { STAIR_RISER_METERS } from "@/city-editor/generators/roadGrading";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/document";
+import { concatPositions, meshIsClosed } from "@/city3d/core/massingGeometry";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
 import { groundStructures } from "./terrainMassing";
 import { connectWallWalks } from "./wallWalkConnections";
 

@@ -1,8 +1,8 @@
-import type { TechnologySimulationState } from "../generators/technologyTypes";
-import { createEmptyTechnologySimulationState } from "../generators/technologyTypes";
-import type { SimulationRngState } from "../runtime/simulationRngTypes";
-import type { BurgDemographics, MilitaryRegiment } from "../types/models";
-import type { Season } from "../utils/seasonUtils";
+import type { TechnologySimulationState } from "@/generators/technologyTypes";
+import { createEmptyTechnologySimulationState } from "@/generators/technologyTypes";
+import type { SimulationRngState } from "@/runtime/simulationRngTypes";
+import type { BurgDemographics, MilitaryRegiment } from "@/types/models";
+import type { Season } from "@/utils/seasonUtils";
 
 /**
  * Cell-indexed values whose current value is advanced or depleted by simulation.
@@ -25,8 +25,8 @@ export interface SimulationCellColumns {
 
 /** Values that evolve for a settlement after its map definition is generated. */
 export interface BurgSimulationState {
-  urbanMorphology?: import("../types/urbanMorphology").UrbanMorphologyProfile;
-  urbanPopulationHistory?: import("../types/urbanMorphology").PopulationKnot[];
+  urbanMorphology?: import("@/types/urbanMorphology").UrbanMorphologyProfile;
+  urbanPopulationHistory?: import("@/types/urbanMorphology").PopulationKnot[];
   population?: number;
   product?: number;
   treasury?: number;
@@ -219,7 +219,7 @@ export interface WildernessEcologyState {
    * Decays on the annual wilderness tick (−0.15/year, floor 0).
    * Spec: docs/plan/player-threat-cull-jobs.md PR-1.
    */
-  pestSuppressionByCell?: Record<number, number>;
+  pestSuppressionByCell: Record<number, number>;
 }
 
 export function createEmptyWildernessEcologyState(): WildernessEcologyState {
@@ -366,7 +366,7 @@ export interface SimulationContext {
   /** Dynamic cell columns. `SimulationData.cells` owns these values. */
   cells: SimulationCellColumns;
   /** One persistent host-owned land-use ledger, independent of timber. */
-  landUse?: import("../types/landUse").LandUseSnapshot;
+  landUse?: import("@/types/landUse").LandUseSnapshot;
   /** Dynamic settlement values, keyed by stable burg id. */
   burgs: BurgSimulationStates;
   /** Dynamic political-state values, keyed by stable state id. */
@@ -422,7 +422,7 @@ export interface SimulationContext {
    * Log of the debug commands that changed this world (docs/plan/simulation-debug-commands.md §8).
    * Absent until the first one runs; a new map clears it.
    */
-  debug?: import("../simulation/debug/debugState").DebugSimulationState;
+  debug?: import("@/simulation/debug/debugState").DebugSimulationState;
 }
 
 /**

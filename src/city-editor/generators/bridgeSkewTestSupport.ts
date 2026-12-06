@@ -1,5 +1,5 @@
 /** Shared by the completeCity*.test.ts files. */
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 
 /** Degrees by which a bridge arm leans away from a right angle with the river. Null when the channel has no direction. */
 export function bridgeSkewDegrees(document: CityDocument, aId: string, midId: string, bId: string): number | null {

@@ -1,7 +1,7 @@
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { SettlementGeometrySession } from "../services/settlementGeometrySession";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { SettlementGeometrySession } from "@/services/settlementGeometrySession";
 import "./voronoi";
 import { Biomes } from "./biomes";
 import { Burgs } from "./burgs-generator";
@@ -17,19 +17,14 @@ import { Routes } from "./routes-generator";
 import { States } from "./states-generator";
 import { Zones } from "./zones-generator";
 import "./emblem";
-import { initFonts } from "../services/fonts";
 import { Ice } from "./ice";
 import { Markers } from "./markers-generator";
 import "./resample";
 
-export type { BakeParams, ErosionBakeResult } from "../renderers/erosion-bake";
+export type { BakeParams, ErosionBakeResult } from "@/renderers/erosion-bake";
 
-import type { WorldStateAt } from "../types/pipeline";
-import type { WorldState } from "../types/WorldState";
-
-export function initModules(): void {
-  initFonts();
-}
+import type { WorldStateAt } from "@/types/pipeline";
+import type { WorldState } from "@/types/WorldState";
 
 // ─── Stage runner functions ────────────────────────────────────────────────────
 // Each function wraps one pipeline stage. The phantom type WorldStateAt<Stage>

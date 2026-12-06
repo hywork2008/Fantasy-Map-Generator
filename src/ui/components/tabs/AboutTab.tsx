@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { UITour } from "../../../services/ui-tour";
+import { UITour } from "@/services/ui-tour";
 import { CustomAboutContent } from "./CustomAboutContent";
 import { UpstreamAboutContent } from "./UpstreamAboutContent";
 

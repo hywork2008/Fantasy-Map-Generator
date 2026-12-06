@@ -1,8 +1,8 @@
-import i18n, { isSupportedLanguage } from "../../i18n/index";
-import { ProcessingProfiler } from "../../utils/processingProfiler";
-import { generateCityOnDocument } from "../generators/generation/generateCity";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { GenerationReply, GenerationRequest } from "../types/worker";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationReply, GenerationRequest } from "@/city-editor/types/worker";
+import i18n, { isSupportedLanguage } from "@/i18n/index";
+import { ProcessingProfiler } from "@/utils/processingProfiler";
 
 const scope = globalThis as unknown as {
   onmessage: (event: MessageEvent<GenerationRequest>) => void;

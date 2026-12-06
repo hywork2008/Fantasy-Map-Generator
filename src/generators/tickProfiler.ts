@@ -1,5 +1,5 @@
-import { rn } from "../utils";
-import { DEBUG, TIME } from "../utils/debug";
+import { rn } from "@/utils";
+import { DEBUG, TIME } from "@/utils/debug";
 
 /**
  * Aggregates per-step wall-clock cost across advanceTime() calls so the incremental cost of

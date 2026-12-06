@@ -1,5 +1,8 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { getSaltworks, getWorldContext } from "../economyContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { getSaltworks, getWorldContext } from "@/extensions/economy/economyContext";
 import { postBurgCash, postCharacterCash, postDepartmentCash, postStateCash } from "./accounts";
 import { getRightOwnerAccount, getRightOwnerOptions } from "./rightsOwnership";
 import type { Saltworks, SaltworksOwner } from "./saltLogisticsTypes";
@@ -12,14 +15,6 @@ function privateOwners() {
 /** Ownership and territorial state are distinct. Missing legacy rights remain state-owned. */
 export function getSaltworksOwner(operation: Saltworks): SaltworksOwner {
   return operation.owner === undefined ? { kind: "state", id: operation.stateId } : operation.owner;
-}
-
-export function migrateSaltworksOwnership(): void {
-  for (const operation of getSaltworks()) {
-    if (operation.owner === undefined) operation.owner = { kind: "state", id: operation.stateId };
-    if (!operation.settlementOwner && operation.monthlyOutputBags > 0)
-      operation.settlementOwner = { ...getSaltworksOwner(operation) };
-  }
 }
 
 /** A temporary state operating right never overwrites the underlying title. */

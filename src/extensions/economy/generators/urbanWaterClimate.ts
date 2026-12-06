@@ -1,6 +1,6 @@
-import type { WorldContext } from "../../../context/worldContext";
-import { getSeasonalTemperatureOffset } from "../../../utils/seasonUtils";
-import type { Burg } from "../../hostTypes";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { getSeasonalTemperatureOffset } from "@/utils/seasonUtils";
 import { getClosedRiverIds } from "./urbanRiverBasin";
 
 /** A winter freeze with a short warm season; exposed treatment must be stored or seasonal. */

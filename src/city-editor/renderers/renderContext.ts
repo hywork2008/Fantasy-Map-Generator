@@ -1,6 +1,6 @@
-import type { FixedBurgCrossings } from "../../utils/fixedBurgCrossings";
-import type { CityDocument, Id, Tool } from "../types/document";
-import type { RenderSelection } from "../types/selection";
+import type { CityDocument, Id, Tool } from "@/city-editor/types/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
+import type { FixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 
 import type { HousingViewOptions } from "./standaloneHousingAppearance";
 

@@ -1,5 +1,5 @@
-import type { Point } from "../../types/primitives";
-import type { FreeformWayFlight, FreeformWayLanding } from "../../types/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { FreeformWayFlight, FreeformWayLanding } from "@/city-editor/types/terrain";
 import { stationsAlong } from "./wayGeometry";
 
 /** One riser. A flight rises by a whole number of these. */

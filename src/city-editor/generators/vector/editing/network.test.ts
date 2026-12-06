@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { bridgeGeometry, distance } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorBridge, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import { bridgeSkewDegrees } from "@/utils/bridgeSkewPolicy";
 import fixtures from "../../../../../docs/plan/data/ce-meshless-m0-cases.json";
-import { bridgeSkewDegrees } from "../../../../utils/bridgeSkewPolicy";
-import { renderVectorDocument } from "../../../renderers/vector/documentSvg";
-import { vectorRenderData } from "../../../renderers/vector/renderData";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import type { Point } from "../../../types/primitives";
-import type { VectorBridge, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import { createVectorDocument, createVectorExample } from "../document";
-import { evaluateAnchor } from "../geometry/curves";
-import { bridgeGeometry, distance } from "../geometry/network";
-import { containsRegion } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { VectorDocumentHistory } from "../history";
-import { validateVectorDocument } from "../validation/document";
 import {
   adoptVectorBridge,
   connectVectorAnchors,

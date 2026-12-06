@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { meshIsClosed } from "../../city3d/core/massingGeometry";
+import { meshIsClosed } from "@/city3d/core/massingGeometry";
 import { model } from "./floatingIsland";
 import { checkLandmark } from "./landmarkTestSupport";
 import { generateIslandTerrain } from "./terrain/floatingIslandTerrain";

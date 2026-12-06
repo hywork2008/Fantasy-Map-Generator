@@ -1,6 +1,6 @@
-import type { RiverPoint } from "../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../services/riverPhysicalGeometry";
-import type { WorldRiverGeometryResult, WorldRiverGeometrySettings } from "../services/worldRiverGeometry.types";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
+import type { WorldRiverGeometryResult, WorldRiverGeometrySettings } from "@/services/worldRiverGeometry.types";
 import type {
   CrossingCandidateDimensions,
   CrossingCandidateInput,

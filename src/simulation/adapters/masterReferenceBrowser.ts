@@ -1,5 +1,5 @@
-import { installMasterReferenceRunner, type MasterReferenceRunner } from "../masterReference";
-import type { MasterReferenceMessage } from "../masterReferenceProtocol";
+import { installMasterReferenceRunner, type MasterReferenceRunner } from "@/simulation/masterReference";
+import type { MasterReferenceMessage } from "@/simulation/masterReferenceProtocol";
 
 const browserRunner: MasterReferenceRunner = (request, progress, current) =>
   new Promise((resolve, reject) => {

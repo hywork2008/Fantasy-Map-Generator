@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 
 // The town and farm purses, and what each paid (docs/plan/market-goods-settlement.md §2.1).
 const purses = vi.hoisted(() => ({ town: 100, rural: 100, paidByTown: 0, paidByRural: 0 }));
@@ -33,7 +33,7 @@ import {
   setGoods,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { Goods } from "./goods-generator";
 import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";

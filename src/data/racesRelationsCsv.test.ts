@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { CROSS_RACE_AESTHETIC_READABILITY } from "@/extensions/characters/appearance";
+import generated from "@/extensions/characters/data/raceRelations.generated.json";
 import source from "../../docs/plan/data/races-relations.csv?raw";
 import { exportRaceRelationsCsv, parseRaceRelationsCsv } from "../../scripts/races/racesRelationsCsv";
-import { CROSS_RACE_AESTHETIC_READABILITY } from "../extensions/characters/appearance";
-import generated from "../extensions/characters/data/raceRelations.generated.json";
 import { RACE_DEFINITIONS } from "./races";
 
 describe("race relationship CSV", () => {

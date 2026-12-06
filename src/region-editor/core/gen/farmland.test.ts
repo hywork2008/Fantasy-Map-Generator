@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { requiredFieldAreaHectares } from "../../../generators/settlementClearance";
-import { renderRegionSvg } from "../../render/svg";
-import { createEmptyRegionDocument, validateRegionDocument } from "../document";
-import type { Point, RegionSiteDescriptor } from "../types";
+import { requiredFieldAreaHectares } from "@/generators/settlementClearance";
+import { createEmptyRegionDocument, validateRegionDocument } from "@/region-editor/core/document";
+import type { Point, RegionSiteDescriptor } from "@/region-editor/core/types";
+import { renderRegionSvg } from "@/region-editor/render/svg";
 import { generateFarmland } from "./farmland";
 
 function fixture(rain: number, population = 100) {

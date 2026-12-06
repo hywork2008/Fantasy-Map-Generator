@@ -3,7 +3,7 @@ import {
   getMerchantTransportLedgers,
   getOrCreateFaunaStockTable,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { getLandTransportDefinition } from "./tradeCargo";
 
 const CIVILIAN_MOUNT_RESERVE_FRACTION = 0.45;

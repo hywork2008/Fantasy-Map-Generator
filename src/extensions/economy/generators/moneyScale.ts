@@ -1,5 +1,5 @@
-import { getWorldMoneyScale } from "../../../utils/moneyScale";
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
 
 /** Live map's money scale (docs/plan/money-scale-calibration.md); 1 without a world context. */
 export function getMoneyScale(): number {

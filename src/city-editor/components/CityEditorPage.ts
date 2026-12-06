@@ -1,41 +1,39 @@
-import { type EditorMessageKey, editorOptionText, editorText, setEditorPageMetadata } from "../../i18n/editorMessages";
-import { changeLanguage } from "../../i18n/index";
-import { createContextMenuController } from "../controllers/contextMenu";
-import { createDocumentIOController } from "../controllers/documentIO";
-import { createEditingController } from "../controllers/editing";
-import { createGenerationController } from "../controllers/generation";
-import { generationLogPanel } from "../controllers/generationLogPanel";
-import { createGenerationPlaybackController } from "../controllers/generationPlayback";
-import { createGridPreviewController } from "../controllers/gridPreview";
-import { createHistoryController } from "../controllers/history";
-import { createInspectorController } from "../controllers/inspector";
-import { createLayersController } from "../controllers/layers";
-import { createMapDisplayController } from "../controllers/mapDisplay";
-import { bindPanelEvents } from "../controllers/panelEvents";
-import { createSpatialIndexController } from "../controllers/spatialIndex";
-import { createBrushesController } from "../controllers/tools/brushes";
+import { createContextMenuController } from "@/city-editor/controllers/contextMenu";
+import { createDocumentIOController } from "@/city-editor/controllers/documentIO";
+import { createEditingController } from "@/city-editor/controllers/editing";
+import { createGenerationController } from "@/city-editor/controllers/generation";
+import { generationLogPanel } from "@/city-editor/controllers/generationLogPanel";
+import { createGenerationPlaybackController } from "@/city-editor/controllers/generationPlayback";
+import { createGridPreviewController } from "@/city-editor/controllers/gridPreview";
+import { createHistoryController } from "@/city-editor/controllers/history";
+import { createInspectorController } from "@/city-editor/controllers/inspector";
+import { createLayersController } from "@/city-editor/controllers/layers";
+import { createMapDisplayController } from "@/city-editor/controllers/mapDisplay";
+import { bindPanelEvents } from "@/city-editor/controllers/panelEvents";
+import { createSpatialIndexController } from "@/city-editor/controllers/spatialIndex";
+import { createBrushesController } from "@/city-editor/controllers/tools/brushes";
 import {
   aimBuilding,
   applyBuildingPlace,
   buildingModelName,
   cancelBuildingGesture,
   previewBuilding
-} from "../controllers/tools/buildingTool";
-import { createDragCompletionController } from "../controllers/tools/dragCompletion";
-import { bindKeyboard } from "../controllers/tools/keyboard";
-import { cancelLedger, commitDrawnLedger, ledgerRejectText } from "../controllers/tools/ledgerTool";
-import { bindMapAuxiliary } from "../controllers/tools/mapAuxiliary";
-import { bindMapClick } from "../controllers/tools/mapClick";
-import { bindMapContext } from "../controllers/tools/mapContext";
-import { bindPointerDown } from "../controllers/tools/pointerDown";
-import { bindPointerMove } from "../controllers/tools/pointerMove";
-import { createRoutesController } from "../controllers/tools/routes";
-import { createSelectionController } from "../controllers/tools/selection";
-import { cancelWay, commitDrawnWay, wayRejectText } from "../controllers/tools/wayTool";
-import { cityFixedApproachProvider } from "../generators/automaticFixedApproaches";
-import { withCastleStyle } from "../generators/castleAppearance";
-import { DEFAULT_CASTLE_SETTINGS } from "../generators/castlePlacement";
-import { createGridDocument, DEFAULT_CITY_SIZE, DEFAULT_GRID_KIND } from "../generators/document";
+} from "@/city-editor/controllers/tools/buildingTool";
+import { createDragCompletionController } from "@/city-editor/controllers/tools/dragCompletion";
+import { bindKeyboard } from "@/city-editor/controllers/tools/keyboard";
+import { cancelLedger, commitDrawnLedger, ledgerRejectText } from "@/city-editor/controllers/tools/ledgerTool";
+import { bindMapAuxiliary } from "@/city-editor/controllers/tools/mapAuxiliary";
+import { bindMapClick } from "@/city-editor/controllers/tools/mapClick";
+import { bindMapContext } from "@/city-editor/controllers/tools/mapContext";
+import { bindPointerDown } from "@/city-editor/controllers/tools/pointerDown";
+import { bindPointerMove } from "@/city-editor/controllers/tools/pointerMove";
+import { createRoutesController } from "@/city-editor/controllers/tools/routes";
+import { createSelectionController } from "@/city-editor/controllers/tools/selection";
+import { cancelWay, commitDrawnWay, wayRejectText } from "@/city-editor/controllers/tools/wayTool";
+import { cityFixedApproachProvider } from "@/city-editor/generators/automaticFixedApproaches";
+import { withCastleStyle } from "@/city-editor/generators/castleAppearance";
+import { DEFAULT_CASTLE_SETTINGS } from "@/city-editor/generators/castlePlacement";
+import { createGridDocument, DEFAULT_CITY_SIZE, DEFAULT_GRID_KIND } from "@/city-editor/generators/document";
 import {
   applyElevationRelief,
   ELEVATION_PRESETS,
@@ -46,15 +44,15 @@ import {
   elevationRotationDegrees,
   isElevationPreset,
   presetAmplitude
-} from "../generators/elevationPreset";
-import { restoreFixedCrossingApproaches } from "../generators/fixedApproachAdoption";
-import { removeRiver, removeZone } from "../generators/freeform/commitLedger";
-import { removeWay } from "../generators/freeform/commitWay";
-import { snapFacing } from "../generators/freeform/facing";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { defaultGenerationSettings, randomGeography, randomSeed } from "../generators/generation/settings";
-import { DEFAULT_HEX_SIZE_METERS } from "../generators/hexGrid";
-import { DocumentHistory } from "../generators/history";
+} from "@/city-editor/generators/elevationPreset";
+import { restoreFixedCrossingApproaches } from "@/city-editor/generators/fixedApproachAdoption";
+import { removeRiver, removeZone } from "@/city-editor/generators/freeform/commitLedger";
+import { removeWay } from "@/city-editor/generators/freeform/commitWay";
+import { snapFacing } from "@/city-editor/generators/freeform/facing";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { defaultGenerationSettings, randomGeography, randomSeed } from "@/city-editor/generators/generation/settings";
+import { DEFAULT_HEX_SIZE_METERS } from "@/city-editor/generators/hexGrid";
+import { DocumentHistory } from "@/city-editor/generators/history";
 import {
   type CivicElementKind,
   createCastlePlanFromCells,
@@ -62,40 +60,45 @@ import {
   placeCivicElement,
   registerTownFromWalls,
   settleManualCity
-} from "../generators/manualCompletion";
-import { clone } from "../generators/mesh";
-import { DEFAULT_PATCH_PARAMS } from "../generators/patches";
-import { RIVER_DROP_MIN, riverDropMeters, riverDropUpperFor } from "../generators/riverSurface";
-import { regenerateRuralLand } from "../generators/roadsideFarms";
-import { DEFAULT_TERRACE_STEP_METERS } from "../generators/terracePlanning";
-import { DEFAULT_CASTLE_RISE_METERS } from "../generators/terrainEditing";
-import { convertCellsToField } from "../generators/terrainField/cellsToField";
-import { installNaturalTerrainField } from "../generators/terrainGeneration";
-import { createVectorDocument } from "../generators/vector/document";
-import { vectorHandoffSettings } from "../generators/vector/generation/handoffSettings";
-import { VectorDocumentHistory } from "../generators/vector/history";
-import { CASTLE_STYLE_PROFILES } from "../renderers/castlePatterns";
-import { type City3dMountOptions, mountCity3d } from "../renderers/cityView";
-import { clearRenderDerivedCaches } from "../renderers/derivedCaches";
-import type { GridOverlay } from "../renderers/overlays/editorOverlays";
-import { SHIP_SPECS } from "../renderers/shipSpecifications";
+} from "@/city-editor/generators/manualCompletion";
+import { clone } from "@/city-editor/generators/mesh";
+import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
+import { RIVER_DROP_MIN, riverDropMeters, riverDropUpperFor } from "@/city-editor/generators/riverSurface";
+import { regenerateRuralLand } from "@/city-editor/generators/roadsideFarms";
+import { DEFAULT_TERRACE_STEP_METERS } from "@/city-editor/generators/terracePlanning";
+import { DEFAULT_CASTLE_RISE_METERS } from "@/city-editor/generators/terrainEditing";
+import { convertCellsToField } from "@/city-editor/generators/terrainField/cellsToField";
+import { installNaturalTerrainField } from "@/city-editor/generators/terrainGeneration";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/renderers/castlePatterns";
+import { type City3dMountOptions, mountCity3d } from "@/city-editor/renderers/cityView";
+import { clearRenderDerivedCaches } from "@/city-editor/renderers/derivedCaches";
+import type { GridOverlay } from "@/city-editor/renderers/overlays/editorOverlays";
+import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
 import {
   readMaxPatchesPreference,
   readModelQualityPreference,
   readSimplificationPreferences,
   readTerrainSpacingPreference
-} from "../services/browserPreferences";
-import { beginEditorMount } from "../services/editorLifetime";
-import { readForestViewPreferences } from "../services/forestViewPreferences";
-import { type ImportedCityMap, pickCityMap } from "../services/io/cityEditorFile";
-import { type CityEditorShare, readIncomingCity } from "../services/io/incomingCity";
-import { decodeVectorShare } from "../services/io/vector/share";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import { createDocumentsState } from "../state/editorSession";
-import type { FixedApproachProvider } from "../types/contracts/fixedApproachAdoption";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { IncomingOrigin } from "../types/contracts/incomingCity";
-import type { InfillLane } from "../types/contracts/localInfill";
+} from "@/city-editor/services/browserPreferences";
+import { beginEditorMount } from "@/city-editor/services/editorLifetime";
+import { readForestViewPreferences } from "@/city-editor/services/forestViewPreferences";
+import { type ImportedCityMap, pickCityMap } from "@/city-editor/services/io/cityEditorFile";
+import { type CityEditorShare, readIncomingCity } from "@/city-editor/services/io/incomingCity";
+import { decodeVectorShare } from "@/city-editor/services/io/vector/share";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import { createDocumentsState } from "@/city-editor/state/editorSession";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
 import type {
   CastleSettings,
   CityDocument,
@@ -105,13 +108,15 @@ import type {
   Point,
   Tool,
   WardKind
-} from "../types/document";
-import type { ContextMenuAction, RoutePaintKind, RouteStroke } from "../types/editor";
-import type { EditorDocument } from "../types/editorDocument";
-import type { GenerationSettings, GenerationStage } from "../types/generation";
-import type { RenderSelection } from "../types/selection";
-import type { TerrainTemplateId } from "../types/terrain";
-import type { VectorCityDocument } from "../types/vector/document";
+} from "@/city-editor/types/document";
+import type { ContextMenuAction, RoutePaintKind, RouteStroke } from "@/city-editor/types/editor";
+import type { EditorDocument } from "@/city-editor/types/editorDocument";
+import type { GenerationSettings, GenerationStage } from "@/city-editor/types/generation";
+import type { RenderSelection } from "@/city-editor/types/selection";
+import type { TerrainTemplateId } from "@/city-editor/types/terrain";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorOptionText, editorText, setEditorPageMetadata } from "@/i18n/editorMessages";
+import { changeLanguage } from "@/i18n/index";
 import { buildBuildingControls } from "./buildingControls";
 import { buildDocumentPanel } from "./documentPanel";
 import { createEditorControls, div, text } from "./editorControls";
@@ -182,7 +187,7 @@ interface CityEditorLanguageSession {
   interaction: InteractionState;
   ui: ReturnType<typeof captureLanguageUi>;
   lifetime: EditorLanguageLifetime;
-  camera: import("../renderers/renderMetrics").City3dPerformanceSnapshot["camera"];
+  camera: import("@/city-editor/renderers/renderMetrics").City3dPerformanceSnapshot["camera"];
   cityModeGrid: { size: string; grid: DocumentsState["gridKind"]; hexSize: number; source: CityDocument } | undefined;
   stepStatus: string;
   failureSummary: { text: string; hidden: boolean; closeHidden: boolean };
@@ -645,7 +650,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
             ledgerUi.sync(
               interaction.tool,
               (documents.documentState.terrain?.features ?? []).filter(
-                (feature): feature is import("../types/terrain").TerrainRiverCorridor =>
+                (feature): feature is import("@/city-editor/types/terrain").TerrainRiverCorridor =>
                   feature.kind === "riverCorridor"
               ),
               documents.documentState.freeform?.zones ?? []
@@ -2793,7 +2798,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         : mode === "terrain"
           ? clone(generation.completeSource ?? documents.documentState)
           : createGridDocument({
-              size: size.value as import("../generators/document").CitySizePreset,
+              size: size.value as import("@/city-editor/generators/document").CitySizePreset,
               grid: documents.gridKind,
               hexSizeMeters: documents.hexSizeMeters,
               seed: documents.gridSeed

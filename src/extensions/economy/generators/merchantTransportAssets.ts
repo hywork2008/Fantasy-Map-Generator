@@ -1,7 +1,3 @@
-import { isTechnologyAtLeast } from "../../../generators/technologyProgress";
-import { simEvents } from "../../../simulation/events";
-import { SHIP_CLASS_DEFINITIONS, type ShipbuildingMerchantHullSnapshot } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   getCaravans,
   getFlowCycleHistory,
@@ -16,7 +12,11 @@ import {
   setMerchantTransportLedgers,
   setNextTransportReservationId,
   setTransportReservations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { SHIP_CLASS_DEFINITIONS, type ShipbuildingMerchantHullSnapshot } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { isTechnologyAtLeast } from "@/generators/technologyProgress";
+import { simEvents } from "@/simulation/events";
 import { CaravanMovement, getDraftAnimalType } from "./caravanMovement";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getLocalCarrierSeasonFactor } from "./harvestCarriers";

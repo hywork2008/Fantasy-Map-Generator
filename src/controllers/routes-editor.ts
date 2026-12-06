@@ -1,25 +1,26 @@
 import type * as d3 from "d3";
 import { drag, pointer, select } from "d3";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 
-import { removeRoute } from "../renderers/draw-routes";
-import { createRouteCommand, patchRoute, removeRouteCommand, replaceRoutePoints } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { dialogStore } from "../store/dialogState";
-import { elSelected, modules, setElSelected } from "../store/editorState";
-import { useOptionsState } from "../store/optionsState";
-import { routeJoinDialogStore } from "../store/routeJoinDialogState";
-import { getRoutesEditorState, setRoutesEditorState } from "../store/routesEditorState";
-import type { Route } from "../types/models";
-import { closeDialogs } from "../ui/dialogs/dialogService";
-import { findCell, getSegmentId, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { confirmationDialog } from "../utils/editorHelpers";
-import { getPackPolygon } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
+import { removeRoute } from "@/renderers/draw-routes";
+import { createRouteCommand, patchRoute, removeRouteCommand, replaceRoutePoints } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { dialogStore } from "@/store/dialogState";
+import { elSelected, modules, setElSelected } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { routeJoinDialogStore } from "@/store/routeJoinDialogState";
+import { getRoutesEditorState, setRoutesEditorState } from "@/store/routesEditorState";
+import type { Route } from "@/types/models";
+import { closeDialog, closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { getSegmentId, rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { getPackPolygon } from "@/utils/graphUtils";
 import { openElevationProfile } from "./elevation-profile";
 import { interactionManager } from "./interactionManager";
 import { scheduleWebglUpdate, toggleCells, toggleRoutes } from "./layers";
@@ -42,6 +43,9 @@ const ROUTE_DRAG_PREVIEW_PATH_ID = "routeDragPreviewPath";
 export function initRoutesEditor(wc: WorldContext) {
   worldContext = wc;
 }
+
+const ROUTE_EDITOR_DIALOG_ID = "routesEditorRoute";
+const ROUTE_CREATOR_DIALOG_ID = "routesEditorCreator";
 
 export function editRoute(id: string): void {
   if (view.customization) return;
@@ -66,6 +70,9 @@ export function editRoute(id: string): void {
   drawRouteCells(route.points);
 
   setRoutesEditorState({ isOpen: true, isCreatorOpen: false });
+  // Registered with the dialog store so closing all dialogs (generation, loading a map) closes the editor too.
+  // Not "routeEditor": that id belongs to the unused RouteEditorDialog.
+  openDialog(ROUTE_EDITOR_DIALOG_ID, { onClose: routesEditorActions.closeRouteEditor });
   updateRouteData(route);
 
   if (modules.editRoute) return;
@@ -82,7 +89,7 @@ function updateRouteData(route: Route): void {
   route.length = route.length || GenerationPipeline.Routes.getLength(route.i);
 
   const allGroups = Array.from(view.routes.selectAll<SVGGElement, unknown>("g").nodes()).map(n => n.id);
-  const distanceUnit = useOptionsState.getState().distanceUnit || "km";
+  const distanceUnit = mapSetting("distanceUnit") || "km";
   const lengthStr = `${rn(route.length * worldContext.distanceScale)} ${distanceUnit}`;
 
   const isWaterRoute = route.points.some(([, , cellId]) => worldContext.pack.cells.h[cellId] < 20);
@@ -100,7 +107,7 @@ function updateRouteData(route: Route): void {
 
 function updateRouteLength(route: Route): void {
   route.length = GenerationPipeline.Routes.getLength(route.i);
-  const distanceUnit = useOptionsState.getState().distanceUnit || "km";
+  const distanceUnit = mapSetting("distanceUnit") || "km";
   const lengthStr = `${rn(route.length * worldContext.distanceScale)} ${distanceUnit}`;
   setRoutesEditorState({ routeLength: lengthStr });
 }
@@ -337,6 +344,7 @@ export function createRoute(defaultGroup?: string): void {
     creatorPoints: [],
     allGroups
   });
+  openDialog(ROUTE_CREATOR_DIALOG_ID, { onClose: routesEditorActions.closeRouteCreator });
 
   if (modules.createRoute) return;
   modules.createRoute = true;
@@ -387,7 +395,9 @@ function drawRoutePreview(): void {
 
 export const routesEditorActions = {
   closeRouteEditor(): void {
+    if (!getRoutesEditorState().isOpen) return;
     setRoutesEditorState({ isOpen: false });
+    closeDialog(ROUTE_EDITOR_DIALOG_ID);
     modules.editRoute = false;
     isRouteControlPointDragging = false;
     removeRouteDragPreview();
@@ -452,7 +462,7 @@ export const routesEditorActions = {
     });
 
     if (candidateRoutes.length) {
-      const distanceUnit = useOptionsState.getState().distanceUnit || "km";
+      const distanceUnit = mapSetting("distanceUnit") || "km";
       const options = candidateRoutes.map((r: Route) => {
         r.name = r.name || GenerationPipeline.Routes.generateName(r);
         r.length = r.length || GenerationPipeline.Routes.getLength(r.i);
@@ -565,7 +575,9 @@ export const routesEditorActions = {
   },
 
   closeRouteCreator(): void {
+    if (!getRoutesEditorState().isCreatorOpen) return;
     setRoutesEditorState({ isCreatorOpen: false });
+    closeDialog(ROUTE_CREATOR_DIALOG_ID);
     view.debug.select("#controlCells").remove();
     view.debug.select("#controlPoints").remove();
     view.routes.select("#routeTemp").remove();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Burg, Culture, State } from "../types/models";
+import type { Burg, Culture, State } from "@/types/models";
 import {
   calculateAffinity,
   calculateEconomicDependence,

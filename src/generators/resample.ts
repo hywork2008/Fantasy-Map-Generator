@@ -1,49 +1,43 @@
 import { mean, quadtree } from "d3";
 import { clipPolyline } from "lineclip";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { resetRulers } from "../controllers/measurers";
-import {
-  addLakesInDeepDepressions,
-  calculateMapCoordinates,
-  calculateTemperatures,
-  openNearSeaLakes,
-  reGraph,
-  showStatistics
-} from "../main";
-import { OceanLayers } from "../renderers/ocean-layers";
-import type { Grid } from "../types/Grid";
-import type { River } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldNote, WorldState } from "../types/WorldState";
-import {
-  findAllCellsInRadius,
-  findClosestCell,
-  generateGrid,
-  getPolesOfInaccessibility,
-  isWater,
-  rn,
-  unique
-} from "../utils";
-import { WARN } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { findClosestCell } from "@/services/worldCellLookup";
+import type { Grid } from "@/types/Grid";
+import type { River } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldNote, WorldState } from "@/types/WorldState";
+import { findAllCellsInRadius, getPolesOfInaccessibility, isWater, rn, unique } from "@/utils";
+import { WARN } from "@/utils/debug";
+import { addLakesInDeepDepressions, DEPRESSION_LAKES_OFF_LIMIT, openNearSeaLakes } from "./depressionLakes";
 import { Features } from "./features";
+import { generateGrid } from "./grid-generator";
 import { Ice } from "./ice";
+import { calculateMapCoordinates, type MapExtent } from "./mapCoordinates";
 import { Markers } from "./markers-generator";
 import { OceanCurrents } from "./oceanCurrents";
+import { reGraph } from "./pack-generator";
 import { Provinces } from "./provinces-generator";
 import { Rivers } from "./river-generator";
 import { Routes } from "./routes-generator";
 import { States } from "./states-generator";
+import { calculateTemperatures } from "./temperature-generator";
 import type { Point } from "./voronoi";
 
 interface ResamplerProcessOptions {
   projection: (x: number, y: number) => [number, number];
   inverse: (x: number, y: number) => [number, number];
   scale: number;
+  /**
+   * The resampled map's extent: the Submap's new window, or the map's own for the Transform tool.
+   * Generation no longer writes the extent it draws to the request (docs/plan/options-three-sections.md K5b),
+   * so the request is not the map's extent.
+   */
+  extent: MapExtent;
 }
 
 type ParentMapDefinition = {
@@ -476,8 +470,12 @@ class Resampler {
     });
   }
 
+  /**
+   * Rebuilds the world on a new grid. It draws nothing: the caller redraws the ocean layers and the
+   * map, resets the rulers and reports the statistics (the Submap and Transform tools).
+   */
   process(resampleConfig: ResamplerProcessOptions): void {
-    const { projection, inverse, scale } = resampleConfig;
+    const { projection, inverse, scale, extent } = resampleConfig;
     const { pack, grid, notes, seed, graphWidth, graphHeight, nameBases, biomesData } = worldContext;
     const parentMap = {
       grid: structuredClone(grid),
@@ -499,11 +497,10 @@ class Resampler {
     this.resamplePrimaryGridData(parentMap, inverse, scale);
 
     Features.markupGrid();
-    addLakesInDeepDepressions();
+    addLakesInDeepDepressions(DEPRESSION_LAKES_OFF_LIMIT);
     openNearSeaLakes();
 
-    OceanLayers();
-    calculateMapCoordinates();
+    calculateMapCoordinates(extent);
     const currentsState = {
       pack: worldContext.pack,
       grid: worldContext.grid,
@@ -533,8 +530,6 @@ class Resampler {
       biomesData,
       notes: worldContext.notes
     });
-    resetRulers();
-
     this.restoreCellData(parentMap, inverse, scale);
     this.restoreRivers(riversData, projection, scale);
     this.restoreCultures(parentMap, projection);
@@ -546,8 +541,6 @@ class Resampler {
     this.restoreFeatureDetails(parentMap, inverse);
     this.restoreMarkers(parentMap, projection);
     this.restoreZones(parentMap, projection, scale);
-
-    showStatistics();
   }
 }
 

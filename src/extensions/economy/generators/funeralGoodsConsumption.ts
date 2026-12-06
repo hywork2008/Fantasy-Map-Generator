@@ -4,9 +4,9 @@
  * coffin wood the market lacks is felled in the cell's own forest (docs/plan/farm-labour-calibration.md §23).
  */
 
-import type { FuneralMaterialDemand } from "../../hostCore";
-import { takePendingFuneralMaterials } from "../../hostCore";
-import { getGoods, getMarketById, getMarketCellColumn } from "../economyContext";
+import { getGoods, getMarketById, getMarketCellColumn } from "@/extensions/economy/economyContext";
+import type { FuneralMaterialDemand } from "@/extensions/hostCore";
+import { takePendingFuneralMaterials } from "@/extensions/hostCore";
 import { harvestWood } from "./forestStock";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";

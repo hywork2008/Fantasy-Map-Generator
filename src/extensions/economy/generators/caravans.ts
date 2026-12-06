@@ -1,10 +1,3 @@
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { landTravelLegSpeeds } from "../../../services/routeGrade";
-import { simEvents } from "../../../simulation/events";
-import { normalizeHeightExponent } from "../../../utils/height";
-import { optionsStore, type WorldContext } from "../../hostCore";
-import { rn } from "../../hostUtils";
 import {
   getCaravans,
   getDeals,
@@ -19,7 +12,14 @@ import {
   getWorldContext,
   setCaravans,
   setNextCaravanId
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { mapSetting, type WorldContext } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { landTravelLegSpeeds } from "@/services/routeGrade";
+import { simEvents } from "@/simulation/events";
+import { normalizeHeightExponent } from "@/utils/height";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import {
   CaravanMovement,
@@ -1088,7 +1088,7 @@ function advanceCaravan(
       movement,
       month,
       heights,
-      normalizeHeightExponent(optionsStore.getState().heightExponent),
+      normalizeHeightExponent(mapSetting("heightExponent")),
       world
     );
     caravan.travelLegs = legs;
@@ -1140,7 +1140,7 @@ function resolveBakeContext(month: number): {
   return {
     movement: CaravanMovement.getOptions(),
     heights: getWorldContext().pack?.cells?.h ?? null,
-    heightExponent: normalizeHeightExponent(optionsStore.getState().heightExponent),
+    heightExponent: normalizeHeightExponent(mapSetting("heightExponent")),
     month
   };
 }

@@ -1,19 +1,19 @@
-import { supernaturalAttackForceMultiplier } from "../../characters/arcane";
-import { getWarPreference } from "../../characters/characterMotivation";
-import { getWarDriveModifiers } from "../../characters/characterSimulationHooks";
+import { supernaturalAttackForceMultiplier } from "@/extensions/characters/arcane";
+import { getWarPreference } from "@/extensions/characters/characterMotivation";
+import { getWarDriveModifiers } from "@/extensions/characters/characterSimulationHooks";
 import {
   analyzeFrontiers,
   analyzeSeaFrontiers,
   appServices,
   buildSeaRouteGraph,
   findSeaRouteDistance,
+  mapSetting,
   mergeFrontiers,
-  optionsStore,
   type StrategicGoal,
   simulationContext
-} from "../../hostCore";
-import { mayAdvanceAutonomousConflict, mayAdvanceConflict } from "../conflictDirector";
-import { getRulerId, getWorldContext } from "../nobilityContext";
+} from "@/extensions/hostCore";
+import { mayAdvanceAutonomousConflict, mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
+import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { BattleResolutionGenerator } from "./battle-resolution";
 import {
   calculateEffectiveSiegePower,
@@ -250,7 +250,7 @@ export class StrategicPlannerGenerator {
 
     // War Frequency controls autonomous AI escalation only. A conflict explicitly approved
     // by the player must remain actionable even when autonomous escalation is set to 0.
-    const frequencyMultiplier = mayAdvanceAutonomousConflict() ? (optionsStore.getState().warFrequency ?? 1.0) : 1;
+    const frequencyMultiplier = mayAdvanceAutonomousConflict() ? (mapSetting("warFrequency") ?? 1.0) : 1;
 
     for (const stateIdStr in strategicGoals) {
       const stateId = Number(stateIdStr);

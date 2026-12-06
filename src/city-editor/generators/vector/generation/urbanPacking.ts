@@ -1,20 +1,29 @@
 import RBush from "rbush";
-import type { Point } from "../../../types/document";
-import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import type { VectorUrbanSettings } from "../../../types/vector/urban";
-import type { BVFacilityRequest } from "../../allocateBVFacilities";
-import { facilityUseOf } from "../../facilityUses";
-import { convexHull } from "../../geom";
-import { intersectConvex, plotArea } from "../../parcelGeometry";
-import { evaluateAnchor } from "../geometry/curves";
-import { gateOpening, junctionSurface, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, indexedContains, regionArea, regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { vectorOccupiedSites } from "../occupancy";
-import { EXPOSURE_MAX_METERS, LANDMARK_EXPOSURE_MAX_METERS, vectorTerrain } from "../terrain";
+import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
+import { facilityUseOf } from "@/city-editor/generators/facilityUses";
+import { convexHull } from "@/city-editor/generators/geom";
+import { intersectConvex, plotArea } from "@/city-editor/generators/parcelGeometry";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening, junctionSurface, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import {
+  containsRegion,
+  indexedContains,
+  regionArea,
+  regionBoolean
+} from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import {
+  EXPOSURE_MAX_METERS,
+  LANDMARK_EXPOSURE_MAX_METERS,
+  vectorTerrain
+} from "@/city-editor/generators/vector/terrain";
+import type { Point } from "@/city-editor/types/document";
+import type { CurveAnchor, VectorCityDocument, VectorPath, VectorPlacement } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { reachablePaths } from "./pipeline";
 import {
   VECTOR_HOUSE_FLOOR_AREA,
@@ -23,7 +32,7 @@ import {
   vectorHouseDwellings
 } from "./urbanCapacity";
 
-export { nearestRoadAnchor } from "../geometry/network";
+export { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
 export const polygonBounds = (p: VectorPolygon) => ({
   minX: Math.min(...p.outer.map(p => p[0])),
   minY: Math.min(...p.outer.map(p => p[1])),

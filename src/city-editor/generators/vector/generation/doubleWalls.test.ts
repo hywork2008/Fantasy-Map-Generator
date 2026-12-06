@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { pointInPolygon } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { regionArea } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { validateVectorDocument } from "../validation/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

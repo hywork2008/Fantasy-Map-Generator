@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { createUrbanMorphology } from "../utils/urbanMorphology";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createUrbanMorphology } from "@/utils/urbanMorphology";
+import { withCurrentSimulationState } from "./fixtures/currentSimulationState";
 import { createPresentationData } from "./presentationData";
 import { assertValidWorldDocument, createWorldDocument, type ValidatedWorld } from "./worldArchive";
 import { createWorldRuntime } from "./worldRuntime";
@@ -235,14 +236,17 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
       ],
       cells: { i: new Uint32Array([0, 1]), temp: new Int8Array([4, 10]), seasonalTemp: new Int8Array([-100, -100]) }
     } as WorldContext["grid"];
-    const simulation = {
-      tickCount: 0,
-      currentYear: 2024,
-      currentMonth: 7,
-      currentDay: 20,
-      lastSeasonalTempBucket: 2024 * 12 + 6,
-      cells: { population: new Float32Array([12, 34]) }
-    } as unknown as SimulationContext;
+    const simulation = withCurrentSimulationState(
+      {
+        tickCount: 0,
+        currentYear: 2024,
+        currentMonth: 7,
+        currentDay: 20,
+        lastSeasonalTempBucket: 2024 * 12 + 6,
+        cells: { population: new Float32Array([12, 34]) }
+      } as unknown as Partial<SimulationContext>,
+      2
+    );
     const runtime = createWorldRuntime(world, simulation);
     const document = createWorldDocument(world, simulation, createPresentationData(), []);
     await runtime.dispatch({ type: "world.replace", payload: { stage: "validated", document } });
@@ -253,7 +257,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("atomically replaces world, simulation and presentation data through a full-replace commit", async () => {
     const world = createPositionWorld();
-    const simulation = { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 }, 2);
     const presentation = createPresentationData();
     const runtime = createWorldRuntime(world, simulation, presentation);
     const packReference = world.pack;
@@ -264,7 +268,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
         mapId: 200,
         seed: "replaced"
       },
-      { currentYear: 99, currentMonth: 4, currentDay: 5, tickCount: 9 } as SimulationContext,
+      withCurrentSimulationState({ currentYear: 99, currentMonth: 4, currentDay: 5, tickCount: 9 }, 2),
       {
         styles: { "#statesBody": { fill: "red" }, "#scaleBar": { "data-x": 10 } },
         activeLayers: { toggleStates: true },
@@ -295,12 +299,12 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("rejects an invalid replacement before mutating the live world", async () => {
     const world = createPositionWorld();
-    const simulation = { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 }, 2);
     const presentation = createPresentationData();
     const runtime = createWorldRuntime(world, simulation, presentation);
     const document = createWorldDocument(
       { ...createPositionWorld(), mapId: 200, seed: "invalid" },
-      { currentYear: 99, currentMonth: 4, currentDay: 5, tickCount: 9 } as SimulationContext,
+      withCurrentSimulationState({ currentYear: 99, currentMonth: 4, currentDay: 5, tickCount: 9 }, 2),
       createPresentationData(),
       []
     );
@@ -316,7 +320,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("world.generate validates staged output and publishes a fullReplace commit", async () => {
     const world = { ...createPositionWorld(), mapId: 1, seed: "before" };
-    const simulation = { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 0 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 0 }, 2);
     const presentation = createPresentationData();
     const runtime = createWorldRuntime(world, simulation, presentation);
     const listener = vi.fn();
@@ -342,7 +346,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("world.generate restores the pre-generate world when the handler fails", async () => {
     const world = { ...createPositionWorld(), mapId: 5, seed: "stable" };
-    const simulation = { currentYear: 3, currentMonth: 2, currentDay: 1, tickCount: 4 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 3, currentMonth: 2, currentDay: 1, tickCount: 4 }, 2);
     const presentation = createPresentationData();
     const runtime = createWorldRuntime(world, simulation, presentation);
     const listener = vi.fn();
@@ -365,7 +369,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("world.generate rejects when the staged result fails archive validation", async () => {
     const world = { ...createPositionWorld(), mapId: 5, seed: "stable" };
-    const simulation = { currentYear: 3, currentMonth: 2, currentDay: 1, tickCount: 4 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 3, currentMonth: 2, currentDay: 1, tickCount: 4 }, 2);
     const presentation = createPresentationData();
     const runtime = createWorldRuntime(world, simulation, presentation);
 
@@ -386,7 +390,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("blocks concurrent outer dispatch while world.generate is running", async () => {
     const world = { ...createPositionWorld(), mapId: 1, seed: "seed" };
-    const simulation = { currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 }, 2);
     const runtime = createWorldRuntime(world, simulation, createPresentationData());
     let release!: () => void;
     const gate = new Promise<void>(resolve => {
@@ -412,7 +416,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("waits for an active world generation to settle", async () => {
     const world = { ...createPositionWorld(), mapId: 1, seed: "seed" };
-    const simulation = { currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 }, 2);
     const runtime = createWorldRuntime(world, simulation, createPresentationData());
     let release!: () => void;
     const gate = new Promise<void>(resolve => {
@@ -440,7 +444,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("allows nested extension/legacy writes during world.generate without intermediate commits", async () => {
     const world = { ...createPositionWorld(), mapId: 1, seed: "seed" };
-    const simulation = { currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 }, 2);
     const runtime = createWorldRuntime(world, simulation, createPresentationData());
     // execute() is the sync seam used by dispatchExtensionCommand / legacyMutation.
     const runtimeInternal = runtime as unknown as {
@@ -486,7 +490,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
   it("preserves opaque extension references when a core deletion is attempted", async () => {
     const world = createPoliticsWorld();
-    const simulation = { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 } as SimulationContext;
+    const simulation = withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 }, 2);
     const runtime = createWorldRuntime(world, simulation);
     const opaque = {
       extensionId: "uninstalled-extension",
@@ -498,7 +502,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
     };
     const document = createWorldDocument(
       { ...createPoliticsWorld(), mapId: 201, seed: "opaque-references" },
-      { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 } as SimulationContext,
+      withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 }, 2),
       createPresentationData(),
       [opaque]
     );
@@ -516,7 +520,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
     const unknownDocument = createWorldDocument(
       { ...createPoliticsWorld(), mapId: 202, seed: "opaque-unknown-references" },
-      { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 } as SimulationContext,
+      withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 }, 2),
       createPresentationData(),
       [{ ...opaque, coreReferences: "unknown" as const }]
     );
@@ -528,7 +532,7 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
 
     const orphanDocument = createWorldDocument(
       { ...createPoliticsWorld(), mapId: 203, seed: "opaque-orphan-reference" },
-      { currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 } as SimulationContext,
+      withCurrentSimulationState({ currentYear: 10, currentMonth: 1, currentDay: 1, tickCount: 1 }, 2),
       createPresentationData(),
       [{ ...opaque, coreReferences: [{ kind: "culture" as const, id: 1, onDelete: "orphan" as const }] }]
     );
@@ -1201,7 +1205,8 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
       activeLayers: { toggleRivers: true },
       layerOrder: [],
       labels: {},
-      overlays: {}
+      overlays: {},
+      stylePreset: "default"
     });
 
     const noOp = await runtime.dispatch({
@@ -1209,6 +1214,21 @@ describe("WorldRuntime Phase 1 compatibility shell", () => {
       payload: { styles: { "#rivers": { fill: "#123456" } }, activeLayers: { toggleRivers: true } }
     });
     expect(noOp).toBeNull();
+  });
+
+  it("commits live map option and world scale edits as map identity", async () => {
+    const world = { options: { year: 100 }, distanceScale: 1 } as unknown as WorldContext;
+    const runtime = createWorldRuntime(world, {} as SimulationContext);
+
+    const commit = await runtime.dispatch({
+      type: "map.options.patch",
+      payload: { options: { year: 120, era: "New Era" }, scale: { distanceScale: 2 } }
+    });
+
+    expect(commit?.changes.changes).toEqual([{ topic: "map.identity", kind: "replace" }]);
+    expect(world.options).toMatchObject({ year: 120, era: "New Era" });
+    expect(world.distanceScale).toBe(2);
+    expect(await runtime.dispatch({ type: "map.options.patch", payload: { options: { year: 120 } } })).toBeNull();
   });
 
   it("commits layer order and overlay layout as first-class presentation slices", async () => {

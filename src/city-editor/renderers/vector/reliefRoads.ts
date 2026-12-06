@@ -1,5 +1,5 @@
-import type { RoadRibbon } from "../../../utils/roadSurface";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RoadRibbon } from "@/utils/roadSurface";
 
 /** Tallest retaining wall or cutting face beside a highway (§5.2.6). */
 export const ROAD_WALL_MAX_METERS = 2.5;

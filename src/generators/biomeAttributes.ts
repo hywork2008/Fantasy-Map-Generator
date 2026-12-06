@@ -4,10 +4,10 @@
  * from climate alone.
  */
 
-import { isForestBiome } from "../data/biomeCatalog";
-import { type CanopyKey, canopyCode, forestConditionCode, landCoverCode } from "../types/biomeAttributes";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { BiomesData } from "../types/WorldState";
+import { isForestBiome } from "@/data/biomeCatalog";
+import { type CanopyKey, canopyCode, forestConditionCode, landCoverCode } from "@/types/biomeAttributes";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { BiomesData } from "@/types/WorldState";
 
 export function canopyForKey(biomeKey: string | undefined): CanopyKey {
   if (!biomeKey) return "none";

@@ -1,6 +1,6 @@
-import type { CastlePart, CityDocument, Point } from "../types/document";
-import type { FortSite } from "../types/fortSite";
-import type { GenerationSettings } from "../types/generation";
+import type { CastlePart, CityDocument, Point } from "@/city-editor/types/document";
+import type { FortSite } from "@/city-editor/types/fortSite";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { hasForestState } from "./forestSettings";
 import { polylineInsideRing } from "./fortifications";
 import { auditFortAccess } from "./fortSiteGeometry";

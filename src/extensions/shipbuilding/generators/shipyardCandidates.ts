@@ -1,8 +1,8 @@
-import { evaluateHarborElevation } from "../../../generators/harborSiteConditions";
-import { normalizeHeightExponent } from "../../../utils/height";
-import { optionsStore } from "../../hostCore";
-import { rn } from "../../hostUtils";
-import { getWorldContext } from "../shipbuildingContext";
+import { mapSetting } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
+import { getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
+import { evaluateHarborElevation } from "@/generators/harborSiteConditions";
+import { normalizeHeightExponent } from "@/utils/height";
 
 export interface ShipyardCandidate {
   burgId: number;
@@ -31,7 +31,7 @@ export function computeShipyardCandidates(): ShipyardCandidate[] {
   const { pack } = getWorldContext();
   if (!pack.burgs) return [];
 
-  const heightExponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const candidates: ShipyardCandidate[] = [];
 
   for (const burg of pack.burgs) {

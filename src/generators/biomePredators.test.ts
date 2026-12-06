@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultBiomesData } from "../data/biomeCatalog";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
 import {
   applyBiomePredatorDanger,
   BIOME_PREDATOR_DANGER_CAP,

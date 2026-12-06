@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildHarborPlan } from "./blockInfill";
 import { createFabricPlan } from "./fabricDistricts";
 import { polygonCentroid } from "./geom";
@@ -230,7 +230,7 @@ describe("harborShips", () => {
     const ships = city!.elements.filter(e => e.kind === "ship");
     expect(ships.length).toBeGreaterThanOrEqual(1);
 
-    const { renderEditorSvg } = await import("../renderers/editorSvg");
+    const { renderEditorSvg } = await import("@/city-editor/renderers/editorSvg");
     const emptySelection = { faceId: null, edgeId: null, vertexId: null, groupId: null };
     const svg = renderEditorSvg(city!, "select", emptySelection, "-500 -500 1000 1000", 1);
     const renderedShipElements = svg.querySelectorAll(".ce-ship");
@@ -290,7 +290,7 @@ describe("harborShips", () => {
     const { createGridDocument } = await import("./document");
     const { defaultGenerationSettings } = await import("./generation/settings");
     const { generateCityOnDocument } = await import("./generation/generateCity");
-    const { renderEditorSvg } = await import("../renderers/editorSvg");
+    const { renderEditorSvg } = await import("@/city-editor/renderers/editorSvg");
 
     const input = createGridDocument({
       size: "small",

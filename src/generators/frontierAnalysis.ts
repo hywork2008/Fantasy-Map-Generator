@@ -1,6 +1,6 @@
-import type { ChronicleEvent, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { minmax } from "../utils";
+import type { ChronicleEvent, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { minmax } from "@/utils";
 import { findReachableCells, type SeaRouteGraph } from "./seaRouteGraph";
 
 /**

@@ -1,5 +1,5 @@
-import type { Grid } from "../types/Grid";
-import type { TypedArray } from "../types/PackedGraph";
+import type { Grid } from "@/types/Grid";
+import type { TypedArray } from "@/types/PackedGraph";
 
 /**
  * Holds the mutable heightmap draft used by the customization UI. The live

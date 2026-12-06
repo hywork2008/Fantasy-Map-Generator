@@ -1,37 +1,40 @@
-import { validBuildingAppearanceFields } from "../../../buildings/appearance/resolver";
-import { isMarketPalette } from "../../../buildings/medieval/marketAppearance";
-import { isBurialCultureProfile } from "../../../data/burialCultures";
-import { isCivilizationContext } from "../../../data/civilizationTraditions";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../../utils/fixedBurgCrossings";
-import { requiredSiteExtent } from "../../../utils/requiredSiteBounds";
-import { validUrbanMorphology } from "../../../utils/urbanMorphology";
-import { validBastionedTown } from "../../generators/bastionedTown/codec";
-import { buildBlockFabric } from "../../generators/blockInfill";
-import { sameBuildingHeightLimit, validBuildingHeightLimit } from "../../generators/buildingHeightLimits";
+import { validBuildingAppearanceFields } from "@/buildings/appearance/resolver";
+import { isMarketPalette } from "@/buildings/medieval/marketAppearance";
+import { validBastionedTown } from "@/city-editor/generators/bastionedTown/codec";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { sameBuildingHeightLimit, validBuildingHeightLimit } from "@/city-editor/generators/buildingHeightLimits";
 import {
   sameBuildingHeightPolicy,
   validBuildingHeightPolicy,
   validHousingAreaSettings
-} from "../../generators/buildingHeightPolicy";
-import { BLOCK_SIZE_METERS } from "../../generators/document";
-import { upgradeFabricPlan, validFabricPlan } from "../../generators/fabricDistricts";
-import { validFacilityCounts } from "../../generators/facilitySettings";
-import { restoreFixedCrossingApproaches, validSavedFixedApproaches } from "../../generators/fixedApproachAdoption";
-import { hasForestState, validForestDocument } from "../../generators/forestSettings";
-import { validateLandmarks } from "../../generators/landmarks";
-import { validMarkets } from "../../generators/marketValidation";
-import { validate } from "../../generators/mesh";
-import { populationHousingFacts } from "../../generators/populationHousing";
-import { validPopulationDocument } from "../../generators/populationValidation";
-import { validRuralFieldSettings } from "../../generators/ruralFieldProfile";
-import { validRuralFieldSnapshot } from "../../generators/ruralFieldSnapshot";
-import { validRegionalFrameRoads, validSceneRegions } from "../../generators/sceneRegions";
-import { validShipDisplayState } from "../../generators/shipDisplayState";
-import { repairRiverBeds } from "../../generators/terrainField/corridor";
-import { validUrbanGrowth } from "../../generators/urbanGrowth";
-import { CASTLE_STYLE_PROFILES } from "../../renderers/castlePatterns";
-import type { FixedApproachProvider } from "../../types/contracts/fixedApproachAdoption";
-import type { CityDocument } from "../../types/document";
+} from "@/city-editor/generators/buildingHeightPolicy";
+import { BLOCK_SIZE_METERS } from "@/city-editor/generators/document";
+import { upgradeFabricPlan, validFabricPlan } from "@/city-editor/generators/fabricDistricts";
+import { validFacilityCounts } from "@/city-editor/generators/facilitySettings";
+import {
+  restoreFixedCrossingApproaches,
+  validSavedFixedApproaches
+} from "@/city-editor/generators/fixedApproachAdoption";
+import { hasForestState, validForestDocument } from "@/city-editor/generators/forestSettings";
+import { validateLandmarks } from "@/city-editor/generators/landmarks";
+import { validMarkets } from "@/city-editor/generators/marketValidation";
+import { validate } from "@/city-editor/generators/mesh";
+import { populationHousingFacts } from "@/city-editor/generators/populationHousing";
+import { validPopulationDocument } from "@/city-editor/generators/populationValidation";
+import { validRuralFieldSettings } from "@/city-editor/generators/ruralFieldProfile";
+import { validRuralFieldSnapshot } from "@/city-editor/generators/ruralFieldSnapshot";
+import { validRegionalFrameRoads, validSceneRegions } from "@/city-editor/generators/sceneRegions";
+import { validShipDisplayState } from "@/city-editor/generators/shipDisplayState";
+import { repairRiverBeds } from "@/city-editor/generators/terrainField/corridor";
+import { validUrbanGrowth } from "@/city-editor/generators/urbanGrowth";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/renderers/castlePatterns";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { CityDocument } from "@/city-editor/types/document";
+import { isBurialCultureProfile } from "@/data/burialCultures";
+import { isCivilizationContext } from "@/data/civilizationTraditions";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
+import { requiredSiteExtent } from "@/utils/requiredSiteBounds";
+import { validUrbanMorphology } from "@/utils/urbanMorphology";
 
 /** Optional current contract enables saved approaches only after exact replay. */
 export function parseDocument(text: string, fixedApproachProvider?: FixedApproachProvider): CityDocument | null {

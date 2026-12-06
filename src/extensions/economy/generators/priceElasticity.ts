@@ -1,5 +1,5 @@
-import { pow } from "../../../simulation/deterministicMath";
-import { minmax, rn } from "../../hostUtils";
+import { minmax, rn } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
 import type { Good } from "./goodsGeneratorTypes";
 
 /** Share of the gap to the demand/stock target closed each price-settlement cycle. */

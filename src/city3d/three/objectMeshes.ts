@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { isMarketModel } from "../../buildings/medieval/marketPresentation";
-import { objectDrawing, placeableObject } from "../../buildings/placeableObjects";
-import { placementPose } from "../../buildings/placementContract";
-import { placementDefinition, placementFootprint } from "../../buildings/placementModels";
-import { OBJECT_VARIANTS } from "../../buildings/siteVariants";
-import { objectScale } from "../../city-editor/generators/objectPlacement";
-import type { CityElement, Point } from "../../city-editor/types/document";
-import { adoptedDefinition } from "../adoption";
+import { isMarketModel } from "@/buildings/medieval/marketPresentation";
+import { objectDrawing, placeableObject } from "@/buildings/placeableObjects";
+import { placementPose } from "@/buildings/placementContract";
+import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
+import { OBJECT_VARIANTS } from "@/buildings/siteVariants";
+import { objectScale } from "@/city-editor/generators/objectPlacement";
+import type { CityElement, Point } from "@/city-editor/types/document";
+import { adoptedDefinition } from "@/city3d/adoption";
 import { type BvDefinition, type BvPrototypeCache, createBvInstances } from "./bvInstances";
 
 const definitions = new Map<string, BvDefinition>();

@@ -1,4 +1,4 @@
-import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { commerceReservations } from "./commerceWorks";
 import { defenseReservations } from "./defense";
 import { ferryReservations } from "./ferry";

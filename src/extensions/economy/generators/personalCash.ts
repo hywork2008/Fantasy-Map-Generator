@@ -1,13 +1,11 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { getSimulationCharacters as getCharacters } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { registerCharacterFinance } from "../../characters/financialLifecycle";
-import { isReferenceEvaluation } from "../../characters/reference/evaluation";
-import { readReference } from "../../characters/reference/model";
-import { buildWorldRoster } from "../../characters/roster/build";
-import { readRoster } from "../../characters/roster/runtime";
-import type { PersonSlot, RosterRole, WorldRoster } from "../../characters/roster/types";
+import { getSimulationCharacters as getCharacters } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { registerCharacterFinance } from "@/extensions/characters/financialLifecycle";
+import { isReferenceEvaluation } from "@/extensions/characters/reference/evaluation";
+import { readReference } from "@/extensions/characters/reference/model";
+import { buildWorldRoster } from "@/extensions/characters/roster/build";
+import { readRoster } from "@/extensions/characters/roster/runtime";
+import type { PersonSlot, RosterRole, WorldRoster } from "@/extensions/characters/roster/types";
 import {
   getApi,
   getBurgMarketLedgers,
@@ -16,7 +14,9 @@ import {
   getSettlementRunMonth,
   getWorldContext,
   isEconomyContextReady
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import {
   postPersonalCash,
   postPersonalPoolCash,
@@ -177,6 +177,10 @@ function retireInitialOccupant(slot: PersonSlot, pool: PersonalCashPool): void {
   pool.owners[String(ordinal)] = id;
 }
 export function synchronizePersonalCash(characters: Character[]): void {
+  // Nothing to bind: no ledger either. A view reading an empty list (the Characters dialogs render before the
+  // economy prepares) must not open it, or the world it saves depends on what was on screen
+  // (docs/plan/dom-free-generation.md §9).
+  if (!characters.length) return;
   const s = ledger();
   for (const c of characters) {
     let account = c.cashAccountId ? s.accounts[c.cashAccountId] : undefined;

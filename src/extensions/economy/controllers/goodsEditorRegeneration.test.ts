@@ -2,31 +2,35 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as string[]);
 const clock = vi.hoisted(() => ({ started: false }));
-vi.mock("../../hostUi", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../hostUi")>()),
+vi.mock("@/extensions/hostUi", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/hostUi")>()),
   confirmationDialog: ({ onConfirm }: { onConfirm: () => void }) => onConfirm()
 }));
-vi.mock("../renderers/draw-goods", () => ({ drawGoods: () => undefined }));
-vi.mock("../economyContext", async importOriginal => ({
-  ...(await importOriginal<typeof import("../economyContext")>()),
+vi.mock("@/extensions/economy/renderers/draw-goods", () => ({ drawGoods: () => undefined }));
+vi.mock("@/extensions/economy/economyContext", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/economy/economyContext")>()),
   getViewApi: () => ({ requestWebglRender: () => undefined })
 }));
-vi.mock("../../hostServices", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../hostServices")>()),
+vi.mock("@/extensions/hostServices", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/hostServices")>()),
   tip: () => calls.push("tip")
 }));
-vi.mock("../generators/marketRegeneration", () => ({ regenerateMarketNetwork: () => calls.push("markets") }));
-vi.mock("../generators/productionRegeneration", async importOriginal => ({
-  ...(await importOriginal<typeof import("../generators/productionRegeneration")>()),
+vi.mock("@/extensions/economy/generators/marketRegeneration", () => ({
+  regenerateMarketNetwork: () => calls.push("markets")
+}));
+vi.mock("@/extensions/economy/generators/productionRegeneration", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/economy/generators/productionRegeneration")>()),
   canRegenerateProduction: () => !clock.started
 }));
-vi.mock("../generators/settlementReport", () => ({ restartSettlementPeriod: () => calls.push("restart") }));
+vi.mock("@/extensions/economy/generators/settlementReport", () => ({
+  restartSettlementPeriod: () => calls.push("restart")
+}));
 
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { Production } from "../generators/production-generator";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { Production } from "@/extensions/economy/generators/production-generator";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { goodsRestoreDefaults, requestProductionRegeneration } from "./goods-editor";
 
 beforeEach(() => {

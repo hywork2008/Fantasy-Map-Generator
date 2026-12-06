@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import type { ModelFacets } from "../modelFacets";
-import type { ModelPartFactory } from "../modelPartTypes";
-import type { ModelVariant } from "../modelVariants";
+import type { Author } from "@/buildings/authors";
+import type { ModelFacets } from "@/buildings/modelFacets";
+import type { ModelPartFactory } from "@/buildings/modelPartTypes";
+import type { ModelVariant } from "@/buildings/modelVariants";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export interface MedievalModel {
   id: string;

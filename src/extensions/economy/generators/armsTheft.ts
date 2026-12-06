@@ -12,9 +12,9 @@
  * thief would), then every month of age moves up one. All the rates are uncalibrated.
  */
 
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { DISCONTENT_EFFECT_FLOOR, DISCONTENT_MAX } from "./burgDiscontent";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Market } from "./marketTypes";

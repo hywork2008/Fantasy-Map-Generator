@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
-import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
-import type { WorldContext } from "../../hostCore";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { PERENNIAL_CROP_PROFILES } from "@/data/perennialCrops";
+import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
 import {
   clearEconomyContext,
   getOrCreateFaunaStockTable,
@@ -19,7 +16,10 @@ import {
   setMarkets,
   setViticultureRequiredWorkers,
   setViticultureWorkers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { WorldContext } from "@/extensions/hostCore";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { harvestWood } from "./forestStock";
 import { Goods } from "./goods-generator";
 import { getCellProduction, getGatheredForageEffort } from "./production-utils";

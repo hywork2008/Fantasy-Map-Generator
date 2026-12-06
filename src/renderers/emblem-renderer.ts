@@ -1,15 +1,15 @@
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { shieldBox } from "../generators/emblem/box";
-import { colors } from "../generators/emblem/colors";
-import { lines } from "../generators/emblem/lines";
-import { shieldPaths } from "../generators/emblem/paths";
-import { patterns } from "../generators/emblem/patterns";
-import { shieldPositions } from "../generators/emblem/shieldPositions";
-import { shieldSize } from "../generators/emblem/size";
-import { templates } from "../generators/emblem/templates";
-import { ERROR } from "../utils/debug";
-import { layerIsOn } from "../utils/layerUtils";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { shieldBox } from "@/generators/emblem/box";
+import { colors } from "@/generators/emblem/colors";
+import { lines } from "@/generators/emblem/lines";
+import { shieldPaths } from "@/generators/emblem/paths";
+import { patterns } from "@/generators/emblem/patterns";
+import { shieldPositions } from "@/generators/emblem/shieldPositions";
+import { shieldSize } from "@/generators/emblem/size";
+import { templates } from "@/generators/emblem/templates";
+import { layerIsOn } from "@/runtime/layerVisibility";
+import { ERROR } from "@/utils/debug";
 import { rasterizeSvgToPngDataUrl } from "./svgRasterize";
 
 interface Division {

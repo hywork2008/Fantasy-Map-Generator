@@ -1,25 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { clearEconomyContext, initEconomyContext } from "../../economy/economyContext";
-import { getHouseholdWealth } from "../../economy/generators/burgMarketLedgers";
-import { initializeRosterCash, personalCashTotal, registerPersonalCash } from "../../economy/generators/personalCash";
 import {
   clearCharactersContext,
   getCharacters,
   getSimulationCharacters,
   initCharactersContext,
   replaceCharacters
-} from "../charactersContext";
-import type { Character } from "../characterTypes";
-import { buildWorldRoster } from "../roster/build";
-import { registerRosterLifecycle } from "../roster/lifecycle";
-import { createPresetPlan, executePresetBatch } from "../roster/presetRuntime";
-import { previewPreset } from "../roster/presets";
-import { defaultPresetQuery } from "../roster/presetTypes";
-import { ensureChildren, materializeSlots } from "../roster/runtime";
+} from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { buildWorldRoster } from "@/extensions/characters/roster/build";
+import { registerRosterLifecycle } from "@/extensions/characters/roster/lifecycle";
+import { createPresetPlan, executePresetBatch } from "@/extensions/characters/roster/presetRuntime";
+import { previewPreset } from "@/extensions/characters/roster/presets";
+import { defaultPresetQuery } from "@/extensions/characters/roster/presetTypes";
+import { ensureChildren, materializeSlots } from "@/extensions/characters/roster/runtime";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { getHouseholdWealth } from "@/extensions/economy/generators/burgMarketLedgers";
+import {
+  initializeRosterCash,
+  personalCashTotal,
+  registerPersonalCash
+} from "@/extensions/economy/generators/personalCash";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { encodeReference, flushReference, readReference, validateReference } from "./model";
 
-vi.mock("../personFactory", () => ({
+vi.mock("@/extensions/characters/personFactory", () => ({
   createPerson: vi.fn((i: number, culture: number) => ({
     i,
     culture,
@@ -34,7 +38,7 @@ vi.mock("../personFactory", () => ({
     skills: { stewardship: 50 }
   }))
 }));
-vi.mock("../raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
+vi.mock("@/extensions/characters/raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
 let api: SimulationExtensionAPI, dispose: () => void;
 const person = (i: number): Character =>
   ({

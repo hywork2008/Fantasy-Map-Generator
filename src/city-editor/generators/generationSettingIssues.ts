@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { CityDocument } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { editorText } from "@/i18n/editorMessages";
 import { bastionedTownSettingConflicts, fortressSettingsMessage } from "./bastionedTown/validate";
 import { skeletonUnsupportedSettings } from "./generation/settings";
 import { validatePopulationGeneration } from "./populationGeneration";

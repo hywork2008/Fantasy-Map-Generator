@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { appServices } from "../../../context/appServices";
-import { viewContext } from "../../../context/viewContext";
-import { worldContext } from "../../../context/worldContext";
-import { createDefaultBiomesData } from "../../../data/biomeCatalog";
-import { Military } from "../../../generators/military-generator";
-import { simEvents } from "../../../simulation/events";
-import type { Burg, State } from "../../../types/models";
-import { clearShipbuildingContext } from "../shipbuildingContext";
-import { shipbuildingSimulation } from "../simulation";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
+import { clearShipbuildingContext } from "@/extensions/shipbuilding/shipbuildingContext";
+import { shipbuildingSimulation } from "@/extensions/shipbuilding/simulation";
+import { Military } from "@/generators/military-generator";
+import { simEvents } from "@/simulation/events";
+import type { Burg, State } from "@/types/models";
 import { seedInitialFleets } from "./initialFleet";
 import { clearShipyardQueues, getHulls } from "./shipyardQueue";
 

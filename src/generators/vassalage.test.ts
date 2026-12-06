@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { MilitaryRegiment } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { MilitaryRegiment } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { establishVassalage } from "./vassalage";
 
 function makeRegiment(overrides: Partial<MilitaryRegiment>): MilitaryRegiment {

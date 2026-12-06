@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
-import { modelParts } from "../modelParts";
+import { modelParts } from "@/buildings/modelParts";
+import { adoptedVariant } from "@/city3d/adoption";
 import { models } from "./35-harbor-cranesModels";
 import { createGrokHarborCrane, grokHarborCranePartFactories } from "./grokHarborCrane";
 import { HARBOR_CRANE_PROFILES, type HarborCraneDimensions } from "./harborCraneDimensions";

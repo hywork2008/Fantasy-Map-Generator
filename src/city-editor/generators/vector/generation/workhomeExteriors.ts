@@ -1,17 +1,17 @@
-import { opusGuildHouseHeight } from "../../../../buildings/medieval/opusGuildHouse";
+import { opusGuildHouseHeight } from "@/buildings/medieval/opusGuildHouse";
 import {
   type OpusGuildHouseExterior,
   opusGuildHouseModel,
   opusGuildHouseSpecKey,
   opusGuildHouseSpecOf
-} from "../../../../buildings/medieval/opusGuildHouseProfiles";
-import { opusRearWorksHeight } from "../../../../buildings/medieval/opusRearWorks";
+} from "@/buildings/medieval/opusGuildHouseProfiles";
+import { opusRearWorksHeight } from "@/buildings/medieval/opusRearWorks";
 import {
   type OpusRearWorksExterior,
   opusRearWorksModel,
   opusRearWorksSpecOf
-} from "../../../../buildings/medieval/opusRearWorksProfiles";
-import { opusWorkhomeHeight } from "../../../../buildings/medieval/opusWorkhome";
+} from "@/buildings/medieval/opusRearWorksProfiles";
+import { opusWorkhomeHeight } from "@/buildings/medieval/opusWorkhome";
 import {
   OPUS_WORKHOME_FRONTS,
   OPUS_WORKHOME_PRESET_ENVELOPES,
@@ -20,10 +20,10 @@ import {
   opusWorkhomeSpecKey,
   opusWorkhomeSpecOf,
   opusWorkhomeStoreys
-} from "../../../../buildings/medieval/opusWorkhomeProfiles";
-import { growthRandom } from "../../../../utils/urbanMorphology";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { nearestOnPolyline } from "../../geom";
+} from "@/buildings/medieval/opusWorkhomeProfiles";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
 
 /** Shares of the drawn street fronts (provisional, plan §8): shutters open, a door left ajar, a signboard hung. */

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedVariant } from "../../city3d/adoption";
+import { adoptedVariant } from "@/city3d/adoption";
 import { models as civic } from "./26-civic-hallsModels";
 import { models as cloth } from "./27-cloth-hallsModels";
 import { models as guilds } from "./28-craft-guild-hallsModels";

@@ -1,7 +1,7 @@
 import RBush from "rbush";
-import type { Point } from "../../../types/primitives";
-import type { VectorFabric } from "../../../types/vector/fabric";
-import { nearestOnPolyline } from "../../geom";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorFabric } from "@/city-editor/types/vector/fabric";
 import { unpackLine } from "./pack";
 
 /** Street `index` of a district record. */

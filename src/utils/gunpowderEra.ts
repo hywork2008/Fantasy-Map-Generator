@@ -1,5 +1,5 @@
-import type { MilitaryUnit } from "../types/models";
-import type { WorldOptions } from "../types/WorldState";
+import type { MilitaryUnit } from "@/types/models";
+import type { WorldOptions } from "@/types/WorldState";
 
 /**
  * Default for the gunpowder switch when the user has not set it: off while gunpowder exists

@@ -1,7 +1,7 @@
-import { pow } from "../simulation/deterministicMath";
-import type { Burg, State } from "../types/models";
-import type { SettlementFoundationPlan, SettlementNode } from "../types/settlementFoundation";
-import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
+import { pow } from "@/simulation/deterministicMath";
+import type { Burg, State } from "@/types/models";
+import type { SettlementFoundationPlan, SettlementNode } from "@/types/settlementFoundation";
+import { normalizeInitialPolityRealmSize } from "@/utils/initialPolityScope";
 import { canStateClaimCell } from "./dangerExpandPolicy";
 
 type NumberColumn = ArrayLike<number> & { [index: number]: number; fill(value: number): unknown };

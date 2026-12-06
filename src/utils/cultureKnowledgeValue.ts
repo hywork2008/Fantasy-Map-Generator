@@ -9,7 +9,7 @@
  * from Economy.
  */
 
-import type { Culture, CultureType } from "../types/models";
+import type { Culture, CultureType } from "@/types/models";
 
 /** Per-CultureType mean for the gaussian roll below (docs/plan/great-library.md KD-2). */
 export const KNOWLEDGE_VALUE_PRIOR: Record<CultureType, number> = {

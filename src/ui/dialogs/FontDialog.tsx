@@ -1,9 +1,9 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { addGoogleFont, addLocalFont, addWebFont, fonts } from "../../services/fonts";
-import { tip } from "../../services/tooltipService";
-import { useDialogState } from "../../store/dialogState";
+import { addGoogleFont, addLocalFont, addWebFont, fonts } from "@/services/fonts";
+import { tip } from "@/services/tooltipService";
+import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

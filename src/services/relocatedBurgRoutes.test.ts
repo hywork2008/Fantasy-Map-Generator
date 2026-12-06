@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Burg, Route } from "../types/models";
+import type { Burg, Route } from "@/types/models";
 import { connectRelocatedBurg, planDetouredBurgApproaches, straightenBurgApproaches } from "./relocatedBurgRoutes";
 
 const route = (points: Route["points"]) => ({ group: "trails", points: structuredClone(points) }) as Route;

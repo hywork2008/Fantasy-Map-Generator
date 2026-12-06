@@ -1,7 +1,6 @@
-import type { CityDocument, Id } from "../../../types/document";
-import { featureGroupVertices } from "../../features";
-import { townGates } from "../../fortifications";
-import { isSimplePolygon, polygonArea, polygonCentroid } from "../../geom";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { townGates } from "@/city-editor/generators/fortifications";
+import { isSimplePolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import {
   createFaceSplitSession,
   edgeBetween,
@@ -11,8 +10,9 @@ import {
   indexMeshEdges,
   insertEdgeVertex,
   splitFace
-} from "../../mesh";
-import { kindEdgeIds } from "../../passages";
+} from "@/city-editor/generators/mesh";
+import { kindEdgeIds } from "@/city-editor/generators/passages";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 
 /** Connect the dry edges of bank-side cells through their interiors. Routing
  * along the original perimeter alone can strand an entire bank at river

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/batonykut-20261010.json";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/batonykut-20261010.json";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { buildBlockFabric } from "./blockInfill";
 import { featureGroupVertices } from "./features";
 import { ferryLandingReserves, ferryPlan } from "./ferryLanding";

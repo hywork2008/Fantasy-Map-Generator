@@ -3,8 +3,8 @@ import {
   createEmptyFrontierSimulationState,
   FRONTIER_STAGE,
   type SimulationContext
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+} from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
 import { Burgs } from "./burgs-generator";
 import { incorporateEligibleFrontierSettlements } from "./frontierIncorporation";
 import { Routes } from "./routes-generator";

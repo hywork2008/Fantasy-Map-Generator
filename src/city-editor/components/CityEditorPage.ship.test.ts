@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { MODEL_SHIP_TYPES } from "../data/ships";
+import { MODEL_SHIP_TYPES } from "@/city-editor/data/ships";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (typeof Element.prototype.scrollIntoView !== "function") {

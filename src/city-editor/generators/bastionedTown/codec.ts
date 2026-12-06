@@ -1,6 +1,7 @@
 // Load checks for a v5 bastioned town. Derived indexes are not accepted as fields.
-import type { BastionedTownPlan, CityDocument, DefenseRegion, Point } from "../../types/document";
-import { distanceToPolyline } from "../generation/skeleton/vector";
+
+import { distanceToPolyline } from "@/city-editor/generators/generation/skeleton/vector";
+import type { BastionedTownPlan, CityDocument, DefenseRegion, Point } from "@/city-editor/types/document";
 import { FORTRESS_WALL_BIND_METERS, finitePoint, finiteRing } from "./geometry";
 
 function regionOk(region: DefenseRegion | undefined): boolean {

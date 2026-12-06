@@ -1,8 +1,8 @@
 // Hill towns levelled into terraces: every cell sits flat at a multiple of the terrace step, and the step between
 // neighbouring terraces is a retaining wall that streets climb as ramps or stairs.
 
-import type { CityDocument, Id, Point } from "../types/document";
-import type { TerrainPlatform } from "../types/terrain";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { TerrainPlatform } from "@/city-editor/types/terrain";
 import { polygonCentroid } from "./geom";
 import { facePoints } from "./mesh";
 

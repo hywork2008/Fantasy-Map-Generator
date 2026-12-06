@@ -1,24 +1,12 @@
 import JSZip from "jszip";
-import {
-  createEmptyFrontierSimulationState,
-  createEmptyFuneralSimulationState,
-  createEmptyWildernessEcologyState,
-  FRONTIER_INVESTMENTS,
-  type SimulationContext
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { ensureBiomeCatalogFields } from "../data/biomeCatalog";
-import { ensureCoreMilitaryUnits } from "../data/coreMilitaryUnits";
-import { flushReference } from "../extensions/characters/reference/model";
-import { assertValidDebugState } from "../simulation/debug/debugState";
-import { assertValidLandUseSnapshot } from "../types/landUse";
-import type { BiomesData } from "../types/WorldState";
-import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
-import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
-import { sha256Hex } from "../utils/sha256";
-import { validUrbanMorphology } from "../utils/urbanMorphology";
-import { validateWorldLanguages } from "../utils/worldLanguages";
+import { FRONTIER_INVESTMENTS, type SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { flushReference } from "@/extensions/characters/reference/model";
+import { assertValidDebugState } from "@/simulation/debug/debugState";
+import { assertValidLandUseSnapshot } from "@/types/landUse";
+import { sha256Hex } from "@/utils/sha256";
+import { validUrbanMorphology } from "@/utils/urbanMorphology";
+import { validateWorldLanguages } from "@/utils/worldLanguages";
 import {
   CORE_ENTITY_KINDS,
   type CoreEntityKind,
@@ -27,7 +15,9 @@ import {
 } from "./extensionArchiveTypes";
 import {
   assertRegisteredExtensionStateSlices,
+  collectExtensionSchemaVersions,
   demoteUnregisteredExtensionSlices,
+  migrateRegisteredExtensionSlices,
   promoteRegisteredOpaqueChunks
 } from "./extensionStateSliceRegistry";
 import { assertValidExtensionStateSlices, removeExtensionStateSliceMirrors } from "./extensionStateSlices";
@@ -35,13 +25,16 @@ import type { PresentationData } from "./presentationData";
 import { removeSimulationBurgStateMirrors } from "./simulationBurgState";
 import { removeSimulationCellColumnMirrors } from "./simulationCellColumns";
 import { removeSimulationMilitaryStateMirrors } from "./simulationMilitaryState";
-import { assertValidSimulationRngState, createSimulationRngState } from "./simulationRng";
+import { assertValidSimulationRngState } from "./simulationRng";
 import { removeSimulationStateStateMirrors } from "./simulationStateState";
+import { migrateArchiveDocument } from "./worldArchiveMigrations";
 
 export const WORLD_ARCHIVE_FORMAT = "fantasy-map-generator";
 /**
  * v2 adds the persisted initial settlement pattern. v1 archives are accepted
  * and normalized to the legacy-equivalent "standard" preset during decoding.
+ * Raise it when the core document's shape changes, and add the matching section to
+ * worldArchiveMigrations.ts (docs/plan/load-migration.md §6).
  */
 export const WORLD_ARCHIVE_SCHEMA_VERSION = 2;
 const SUPPORTED_WORLD_ARCHIVE_SCHEMA_VERSIONS = new Set([1, WORLD_ARCHIVE_SCHEMA_VERSION]);
@@ -121,6 +114,11 @@ interface ArchiveManifest {
   readonly identity: { readonly mapId: number; readonly seed: string };
   readonly typedArrays: readonly TypedArrayDescriptor[];
   readonly opaqueExtensionChunks: readonly OpaqueChunkManifest[];
+  /**
+   * Schema version of each registered inline slice in `simulation.extensions`. Absent in
+   * archives saved before slices carried a version; those count as version 1.
+   */
+  readonly extensionSchemaVersions?: Readonly<Record<string, number>>;
 }
 
 type TypedArrayType =
@@ -465,85 +463,15 @@ function parseManifest(value: unknown): ArchiveManifest {
   if (!Array.isArray(value.typedArrays) || !Array.isArray(value.opaqueExtensionChunks) || !isRecord(value.identity)) {
     throw new Error("Archive manifest is incomplete");
   }
-  return value as unknown as ArchiveManifest;
-}
-
-/**
- * Archive v1 predates settlement-pattern persistence. This is intentionally a
- * decode-time migration so the staged document has the current shape before
- * validation or any live WorldContext mutation occurs.
- */
-function migrateWorldOptions(world: unknown): void {
-  if (!isRecord(world) || !isRecord(world.options)) return;
-  // v1 necessarily lacks this field. Normalizing v2 too protects the typed
-  // context from malformed/manual archive edits without changing valid values.
-  world.options.initialSettlementPattern = normalizeInitialSettlementPattern(world.options.initialSettlementPattern);
-  world.options.initialPolityRealmSize = normalizeInitialPolityRealmSize(
-    world.options.initialPolityRealmSize ?? world.options.initialPolityScope
-  );
-  world.options.frontierStartMode = normalizeFrontierStartMode(world.options.frontierStartMode);
-  world.options.frontierPolitySpacing = normalizeFrontierPolitySpacing(world.options.frontierPolitySpacing);
-  delete world.options.initialPolityScope;
-  if (Array.isArray(world.options.military)) {
-    world.options.military = ensureCoreMilitaryUnits(world.options.military);
-  }
-}
-
-/**
- * Rename pack.cells.biome → biomeCode and ensure biomesData carries catalog keys/tags.
- * Archives saved before the biome catalog Phase 1 used the bare `biome` column and
- * parallel-array biomesData without semantic keys.
- */
-function migrateBiomeCatalog(world: unknown): void {
-  if (!isRecord(world)) return;
-  if (isRecord(world.pack) && isRecord(world.pack.cells)) {
-    const cells = world.pack.cells;
-    if (cells.biomeCode === undefined && cells.biome !== undefined) {
-      cells.biomeCode = cells.biome;
-      delete cells.biome;
-    }
-    // Pre-Phase-2 archives lack habitat columns — leave undefined until generators touch them.
-  }
-  if (isRecord(world.biomesData)) {
-    world.biomesData = ensureBiomeCatalogFields(world.biomesData as unknown as BiomesData);
-  }
-}
-
-/**
- * Replaces Economy's former sparse `forestDepletion` coefficient with the
- * host-owned dense forestStock column. A pre-stock archive is interpreted as
- * fully forested except for its recorded depletion; later saves retain only
- * the one canonical timber state.
- */
-function migrateForestDepletionToForestStock(document: unknown): void {
-  if (!isRecord(document) || !isRecord(document.world) || !isRecord(document.simulation)) return;
-  const world = document.world;
-  const simulation = document.simulation;
-  if (!isRecord(world.pack) || !isRecord(world.pack.cells) || !isRecord(simulation.extensions)) return;
-
-  const economy = simulation.extensions.economy;
-  if (!isRecord(economy) || economy.forestDepletion === undefined) return;
-
-  const cells = world.pack.cells;
-  const capacity = cells.forestCover;
-  if (capacity instanceof Float32Array && capacity.length > 0) {
-    const simulationCells: Record<string, unknown> = isRecord(simulation.cells) ? simulation.cells : {};
-    if (!isRecord(simulation.cells)) simulation.cells = simulationCells;
-    const stock =
-      simulationCells.forestStock instanceof Float32Array ? simulationCells.forestStock : new Float32Array(capacity);
-    if (!(simulationCells.forestStock instanceof Float32Array)) {
-      simulationCells.forestStock = stock;
-    }
-    if (isRecord(economy.forestDepletion)) {
-      for (const [rawCellId, rawDepletion] of Object.entries(economy.forestDepletion)) {
-        const cellId = Number(rawCellId);
-        if (!Number.isInteger(cellId) || cellId < 0 || cellId >= stock.length || !isFiniteNumber(rawDepletion))
-          continue;
-        stock[cellId] = Math.max(0, capacity[cellId] * (1 - Math.max(0, Math.min(0.9, rawDepletion))));
+  if (value.extensionSchemaVersions !== undefined) {
+    if (!isRecord(value.extensionSchemaVersions)) throw new Error("Archive extensionSchemaVersions must be a record");
+    for (const [extensionId, version] of Object.entries(value.extensionSchemaVersions)) {
+      if (!Number.isInteger(version) || (version as number) < 1) {
+        throw new Error(`Archive extensionSchemaVersions.${extensionId} must be a positive integer`);
       }
     }
   }
-  delete economy.forestDepletion;
+  return value as unknown as ArchiveManifest;
 }
 
 function parseTypedArrayDescriptor(value: unknown): TypedArrayDescriptor {
@@ -639,11 +567,7 @@ function assertFiniteNonNegativeNumberRecord(value: unknown, name: string): asse
   }
 }
 
-function assertAndNormalizePopulationLoss(simulation: Record<string, unknown>): void {
-  if (simulation.populationLoss === undefined) {
-    simulation.populationLoss = { simDay: 0, history: [] };
-    return;
-  }
+function assertPopulationLoss(simulation: Record<string, unknown>): void {
   if (!isRecord(simulation.populationLoss)) {
     throw new Error("Archive simulation.populationLoss must be a record");
   }
@@ -695,74 +619,58 @@ function assertAndNormalizePopulationLoss(simulation: Record<string, unknown>): 
   }
 }
 
-function assertAndNormalizeFuneral(simulation: Record<string, unknown>): void {
-  if (simulation.funeral === undefined) {
-    simulation.funeral = createEmptyFuneralSimulationState();
-    return;
-  }
+function assertFuneral(simulation: Record<string, unknown>): void {
   if (!isRecord(simulation.funeral)) {
     throw new Error("Archive simulation.funeral must be a record");
   }
   const funeral = simulation.funeral;
-  if (funeral.seeded !== undefined && typeof funeral.seeded !== "boolean") {
-    throw new Error("Archive simulation.funeral.seeded must be a boolean when present");
+  if (typeof funeral.seeded !== "boolean") {
+    throw new Error("Archive simulation.funeral.seeded must be a boolean");
   }
-  if (funeral.seeded === undefined) funeral.seeded = false;
-  if (funeral.remainsByCell === undefined) funeral.remainsByCell = {};
-  else assertFiniteNonNegativeNumberRecord(funeral.remainsByCell, "simulation.funeral.remainsByCell");
-  if (funeral.pendingMaterialsByCell === undefined) funeral.pendingMaterialsByCell = {};
-  else {
-    if (!isRecord(funeral.pendingMaterialsByCell)) {
-      throw new Error("Archive simulation.funeral.pendingMaterialsByCell must be a record");
+  assertFiniteNonNegativeNumberRecord(funeral.remainsByCell, "simulation.funeral.remainsByCell");
+  if (!isRecord(funeral.pendingMaterialsByCell)) {
+    throw new Error("Archive simulation.funeral.pendingMaterialsByCell must be a record");
+  }
+  for (const [rawId, entry] of Object.entries(funeral.pendingMaterialsByCell)) {
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || id < 0 || String(id) !== rawId) {
+      throw new Error(`Archive simulation.funeral.pendingMaterialsByCell has invalid key ${rawId}`);
     }
-    for (const [rawId, entry] of Object.entries(funeral.pendingMaterialsByCell)) {
-      const id = Number(rawId);
-      if (!Number.isInteger(id) || id < 0 || String(id) !== rawId) {
-        throw new Error(`Archive simulation.funeral.pendingMaterialsByCell has invalid key ${rawId}`);
-      }
-      if (!isRecord(entry)) {
-        throw new Error(`Archive simulation.funeral.pendingMaterialsByCell.${rawId} must be a record`);
-      }
-      for (const key of ["wood", "stone", "linen"] as const) {
-        if (!isFiniteNumber(entry[key]) || (entry[key] as number) < 0) {
-          throw new Error(
-            `Archive simulation.funeral.pendingMaterialsByCell.${rawId}.${key} must be a non-negative finite number`
-          );
-        }
+    if (!isRecord(entry)) {
+      throw new Error(`Archive simulation.funeral.pendingMaterialsByCell.${rawId} must be a record`);
+    }
+    for (const key of ["wood", "stone", "linen"] as const) {
+      if (!isFiniteNumber(entry[key]) || (entry[key] as number) < 0) {
+        throw new Error(
+          `Archive simulation.funeral.pendingMaterialsByCell.${rawId}.${key} must be a non-negative finite number`
+        );
       }
     }
   }
-  if (funeral.raisedByCell === undefined) funeral.raisedByCell = {};
-  else {
-    if (!isRecord(funeral.raisedByCell)) {
-      throw new Error("Archive simulation.funeral.raisedByCell must be a record");
+  if (!isRecord(funeral.raisedByCell)) {
+    throw new Error("Archive simulation.funeral.raisedByCell must be a record");
+  }
+  for (const [rawId, entry] of Object.entries(funeral.raisedByCell)) {
+    const id = Number(rawId);
+    if (!Number.isInteger(id) || id < 0 || String(id) !== rawId) {
+      throw new Error(`Archive simulation.funeral.raisedByCell has invalid key ${rawId}`);
     }
-    for (const [rawId, entry] of Object.entries(funeral.raisedByCell)) {
-      const id = Number(rawId);
-      if (!Number.isInteger(id) || id < 0 || String(id) !== rawId) {
-        throw new Error(`Archive simulation.funeral.raisedByCell has invalid key ${rawId}`);
-      }
-      if (!isRecord(entry)) {
-        throw new Error(`Archive simulation.funeral.raisedByCell.${rawId} must be a record`);
-      }
-      if (!isFiniteNumber(entry.stateId) || !Number.isInteger(entry.stateId) || (entry.stateId as number) < 0) {
-        throw new Error(`Archive simulation.funeral.raisedByCell.${rawId}.stateId must be a non-negative integer`);
-      }
-      if (!isFiniteNumber(entry.skeletons) || (entry.skeletons as number) < 0) {
-        throw new Error(`Archive simulation.funeral.raisedByCell.${rawId}.skeletons must be non-negative`);
-      }
-      if (!isFiniteNumber(entry.zombies) || (entry.zombies as number) < 0) {
-        throw new Error(`Archive simulation.funeral.raisedByCell.${rawId}.zombies must be non-negative`);
-      }
+    if (!isRecord(entry)) {
+      throw new Error(`Archive simulation.funeral.raisedByCell.${rawId} must be a record`);
+    }
+    if (!isFiniteNumber(entry.stateId) || !Number.isInteger(entry.stateId) || (entry.stateId as number) < 0) {
+      throw new Error(`Archive simulation.funeral.raisedByCell.${rawId}.stateId must be a non-negative integer`);
+    }
+    if (!isFiniteNumber(entry.skeletons) || (entry.skeletons as number) < 0) {
+      throw new Error(`Archive simulation.funeral.raisedByCell.${rawId}.skeletons must be non-negative`);
+    }
+    if (!isFiniteNumber(entry.zombies) || (entry.zombies as number) < 0) {
+      throw new Error(`Archive simulation.funeral.raisedByCell.${rawId}.zombies must be non-negative`);
     }
   }
 }
 
-function assertAndNormalizeNavalTechBonus(simulation: Record<string, unknown>): void {
-  if (simulation.navalTechBonus === undefined) {
-    simulation.navalTechBonus = {};
-    return;
-  }
+function assertNavalTechBonus(simulation: Record<string, unknown>): void {
   assertFiniteNonNegativeNumberRecord(simulation.navalTechBonus, "simulation.navalTechBonus");
 }
 
@@ -787,11 +695,7 @@ function assertManpowerAccumulator(simulation: Record<string, unknown>): void {
 const TECHNOLOGY_STAGES = new Set(["locked", "known", "demonstrated", "adopted", "diffused"]);
 const TECHNOLOGY_SCOPES = new Set(["burg", "state", "network"]);
 
-function assertAndNormalizeTechnology(simulation: Record<string, unknown>): void {
-  if (simulation.technology === undefined) {
-    simulation.technology = { lastEvaluatedYear: null, progress: [] };
-    return;
-  }
+function assertTechnology(simulation: Record<string, unknown>): void {
   if (!isRecord(simulation.technology)) {
     throw new Error("Archive simulation.technology must be a record");
   }
@@ -824,11 +728,7 @@ function assertAndNormalizeTechnology(simulation: Record<string, unknown>): void
   }
 }
 
-function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCount: number): void {
-  if (simulation.frontier === undefined) {
-    simulation.frontier = createEmptyFrontierSimulationState(cellCount);
-    return;
-  }
+function assertFrontier(simulation: Record<string, unknown>, cellCount: number): void {
   if (!isRecord(simulation.frontier)) throw new Error("Archive simulation.frontier must be a record");
   const frontier = simulation.frontier;
   if (!isUint8Array(frontier.cellStages) || frontier.cellStages.length !== cellCount) {
@@ -880,7 +780,6 @@ function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCou
   }
   assertFiniteNonNegativeNumberRecord(frontier.budgetByState, "simulation.frontier.budgetByState");
   assertFiniteNonNegativeNumberRecord(frontier.stateCooldownUntilYear, "simulation.frontier.stateCooldownUntilYear");
-  if (frontier.governanceByState === undefined) frontier.governanceByState = {};
   if (!isRecord(frontier.governanceByState))
     throw new Error("Archive simulation.frontier.governanceByState must be a record");
   for (const [stateId, governance] of Object.entries(frontier.governanceByState)) {
@@ -902,7 +801,6 @@ function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCou
       }
     }
   }
-  if (frontier.seaborneBeachheadsByState === undefined) frontier.seaborneBeachheadsByState = {};
   if (!isRecord(frontier.seaborneBeachheadsByState)) {
     throw new Error("Archive simulation.frontier.seaborneBeachheadsByState must be a record");
   }
@@ -916,7 +814,6 @@ function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCou
       throw new Error(`Archive simulation.frontier.seaborneBeachheadsByState.${stateId} is invalid`);
     }
   }
-  if (frontier.resourceClaimsByCell === undefined) frontier.resourceClaimsByCell = {};
   if (!isRecord(frontier.resourceClaimsByCell)) {
     throw new Error("Archive simulation.frontier.resourceClaimsByCell must be a record");
   }
@@ -935,7 +832,6 @@ function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCou
       throw new Error(`Archive simulation.frontier.resourceClaimsByCell.${cellId} is invalid`);
     }
   }
-  if (frontier.applicantPoolByState === undefined) frontier.applicantPoolByState = {};
   if (!isRecord(frontier.applicantPoolByState))
     throw new Error("Archive simulation.frontier.applicantPoolByState must be a record");
   for (const [stateId, pool] of Object.entries(frontier.applicantPoolByState)) {
@@ -951,7 +847,6 @@ function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCou
       throw new Error(`Archive simulation.frontier.applicantPoolByState.${stateId} is invalid`);
     }
   }
-  if (frontier.incorporatedYearByCell === undefined) frontier.incorporatedYearByCell = {};
   if (!isRecord(frontier.incorporatedYearByCell))
     throw new Error("Archive simulation.frontier.incorporatedYearByCell must be a record");
   for (const [cellId, year] of Object.entries(frontier.incorporatedYearByCell)) {
@@ -967,16 +862,11 @@ function assertAndNormalizeFrontier(simulation: Record<string, unknown>, cellCou
 }
 
 function assertAndNormalizeWilderness(simulation: Record<string, unknown>): void {
-  if (simulation.wilderness === undefined) {
-    simulation.wilderness = createEmptyWildernessEcologyState();
-    return;
-  }
   if (!isRecord(simulation.wilderness)) throw new Error("Archive simulation.wilderness must be a record");
   const wilderness = simulation.wilderness;
   if (wilderness.lastEvaluatedYear !== null && !isFiniteNonNegativeInteger(wilderness.lastEvaluatedYear)) {
     throw new Error("Archive simulation.wilderness.lastEvaluatedYear must be null or a non-negative integer");
   }
-  if (wilderness.cullProjects === undefined) wilderness.cullProjects = {};
   if (!isRecord(wilderness.cullProjects)) {
     throw new Error("Archive simulation.wilderness.cullProjects must be a record");
   }
@@ -1010,10 +900,8 @@ function assertAndNormalizeWilderness(simulation: Record<string, unknown>): void
       throw new Error(`Archive simulation.wilderness.cullProjects.${rawCellId}.lastOutcome is invalid`);
     }
   }
-  // pestSuppressionByCell: optional sparse 0..1 map (player-threat-cull-jobs PR-1).
-  if (wilderness.pestSuppressionByCell === undefined) {
-    wilderness.pestSuppressionByCell = {};
-  } else if (!isRecord(wilderness.pestSuppressionByCell)) {
+  // pestSuppressionByCell: sparse 0..1 map (player-threat-cull-jobs PR-1).
+  if (!isRecord(wilderness.pestSuppressionByCell)) {
     throw new Error("Archive simulation.wilderness.pestSuppressionByCell must be a record");
   } else {
     const cleaned: Record<number, number> = {};
@@ -1094,20 +982,16 @@ export function assertValidWorldDocument(value: unknown): asserts value is World
     throw new Error(`Archive world state is incomplete: ${missing.join(", ")}`);
   }
 
-  // layerOrder / overlays were added after the first .fmg readers. Absent fields
-  // normalize to empty containers so older archives still replace cleanly.
-  if (presentation.layerOrder === undefined) {
-    presentation.layerOrder = [];
-  } else if (
-    !Array.isArray(presentation.layerOrder) ||
-    !presentation.layerOrder.every(entry => typeof entry === "string")
-  ) {
+  // Older archives without layerOrder / overlays are filled by worldArchiveMigrations.ts.
+  if (!Array.isArray(presentation.layerOrder) || !presentation.layerOrder.every(entry => typeof entry === "string")) {
     throw new Error("Archive presentation.layerOrder must be a string array");
   }
-  if (presentation.overlays === undefined) {
-    presentation.overlays = {};
-  } else if (!isRecord(presentation.overlays)) {
+  if (!isRecord(presentation.overlays)) {
     throw new Error("Archive presentation.overlays must be a record");
+  }
+  // Loading fills a missing preset and replaces a broken one (simulation/loadedSettings.ts).
+  if (presentation.stylePreset !== undefined && typeof presentation.stylePreset !== "string") {
+    throw new Error("Archive presentation.stylePreset must be a string");
   }
 
   // These values are consumed by the post-replacement simulation adapters.
@@ -1120,22 +1004,16 @@ export function assertValidWorldDocument(value: unknown): asserts value is World
   ) {
     throw new Error("Archive simulation clock is incomplete");
   }
-  // RNG was added after the first .fmg readers. Missing state is materialised from
-  // the map seed so older archives still replace cleanly.
-  if (simulation.rng === undefined) {
-    const seed = typeof world.seed === "string" && world.seed.length > 0 ? world.seed : "0";
-    simulation.rng = createSimulationRngState(seed);
-  } else {
-    assertValidSimulationRngState(simulation.rng);
-  }
-  // Module-local tick tallies promoted into SimulationContext (P2-8). Older archives
-  // omit them; empty defaults keep overview/heatmap/naval bonus state consistent.
-  assertAndNormalizePopulationLoss(simulation);
-  assertAndNormalizeFuneral(simulation);
-  assertAndNormalizeNavalTechBonus(simulation);
+  // Older archives without the RNG state or the tick tallies promoted into SimulationContext
+  // (P2-8) are filled by worldArchiveMigrations.ts before this check; live documents always
+  // carry them (load-migration.md M7).
+  assertValidSimulationRngState(simulation.rng);
+  assertPopulationLoss(simulation);
+  assertFuneral(simulation);
+  assertNavalTechBonus(simulation);
   assertWorldSettings(simulation);
   assertManpowerAccumulator(simulation);
-  assertAndNormalizeTechnology(simulation);
+  assertTechnology(simulation);
   assertAndNormalizeWilderness(simulation);
   assertValidDebugState(simulation.debug);
   const cells = pack.cells as Record<string, unknown>;
@@ -1167,7 +1045,7 @@ export function assertValidWorldDocument(value: unknown): asserts value is World
   assertEntityTableArray(pack.states, "pack.states");
   if (isTypedArray(cells.i)) {
     const cellCount = cells.i.length;
-    assertAndNormalizeFrontier(simulation, cellCount);
+    assertFrontier(simulation, cellCount);
     assertValidLandUseSnapshot(simulation.landUse, cellCount);
     assertDenseColumnLengths(cells, cellCount, "pack.cells");
     assertEntityReferences(cells.state, pack.states.length, "pack.cells.state");
@@ -1233,7 +1111,8 @@ export class ChunkedWorldCodecAdapter implements WorldArchiveCodec {
       updatedAt: document.updatedAt,
       identity: { mapId: document.world.mapId, seed: document.world.seed },
       typedArrays: context.typedArrays,
-      opaqueExtensionChunks
+      opaqueExtensionChunks,
+      extensionSchemaVersions: collectExtensionSchemaVersions(document.simulation.extensions)
     };
     const zip = new JSZip();
     zip.file("manifest.json", JSON.stringify(manifest));
@@ -1301,9 +1180,11 @@ export class ChunkedWorldCodecAdapter implements WorldArchiveCodec {
       presentation: decodeValue(JSON.parse(await presentationFile.async("text")), descriptors, bytes),
       opaqueExtensionChunks
     };
-    migrateWorldOptions((document as { world: unknown }).world);
-    migrateBiomeCatalog((document as { world: unknown }).world);
-    migrateForestDepletionToForestStock(document);
+    migrateArchiveDocument(document as Record<string, unknown>, manifest.schemaVersion);
+    migrateRegisteredExtensionSlices(
+      (document as { simulation: Record<string, unknown> }).simulation.extensions,
+      manifest.extensionSchemaVersions
+    );
     assertValidWorldDocument(document);
     return { stage: "decoded", document };
   }
@@ -1351,13 +1232,13 @@ function decodeLegacyText(bytes: Uint8Array): string {
 }
 
 /**
- * Core schema is currently fixed at v1. Extension lifecycle work happens here:
- * demote slices the host cannot validate, then promote opaque chunks for
- * registered extensions that successfully migrate + validate.
+ * Extension lifecycle work happens here: demote slices the host cannot validate, then promote
+ * opaque chunks for registered extensions that successfully migrate + validate. The core
+ * document was already brought to the current shape in `decode` (worldArchiveMigrations.ts).
  */
 export const worldMigrationPipeline: WorldMigrationPipeline = {
   async migrate(staged) {
-    migrateForestDepletionToForestStock(staged.document);
+    // The core document's shape migrations already ran in `decode` (worldArchiveMigrations.ts).
     const demoted = await demoteUnregisteredExtensionSlices(staged.document);
     const promoted = promoteRegisteredOpaqueChunks(demoted);
     return { stage: "migrated", document: promoted };
@@ -1368,9 +1249,22 @@ export const worldMigrationPipeline: WorldMigrationPipeline = {
   }
 };
 
+/**
+ * Decode, the archive's version sections and the extension slices' migration: everything a load does
+ * that does not depend on the host (docs/plan/options-three-sections.md §3.3 1.). The codec has already
+ * rejected a document without the core sections. A load into a host then brings the settings in
+ * (`decodeLoadedWorldArchive` in simulation/loadedSettings.ts) before `worldMigrationPipeline.validate`.
+ */
+export async function decodeWorldArchive(archive: RawArchive): Promise<MigratedWorld> {
+  return worldMigrationPipeline.migrate(await new ChunkedWorldCodecAdapter().decode(archive));
+}
+
+/**
+ * Decodes and validates without the settings intake, for tools and tests that read an archive as saved.
+ * Loading a map into a host goes through `decodeLoadedWorldArchive` instead.
+ */
 export async function decodeAndValidateWorldArchive(archive: RawArchive): Promise<ValidatedWorld> {
-  const staged = await new ChunkedWorldCodecAdapter().decode(archive);
-  return worldMigrationPipeline.validate(await worldMigrationPipeline.migrate(staged));
+  return worldMigrationPipeline.validate(await decodeWorldArchive(archive));
 }
 
 export function createWorldDocument(

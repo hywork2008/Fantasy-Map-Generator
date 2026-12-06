@@ -1,5 +1,3 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
 import {
   getFarmLaborRequired,
   getFishingWorkers,
@@ -9,12 +7,14 @@ import {
   getVillageMillerWorkers,
   getViticultureWorkers,
   getWorldContext
-} from "../economyContext";
-import { getBurgEmploymentComposition } from "../generators/burgEmploymentComposition";
+} from "@/extensions/economy/economyContext";
+import { getBurgEmploymentComposition } from "@/extensions/economy/generators/burgEmploymentComposition";
 import {
   type StateEmploymentOverviewRow,
   setStateEmploymentOverviewState
-} from "../store/stateEmploymentOverviewState";
+} from "@/extensions/economy/store/stateEmploymentOverviewState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 /**
  * Debug/transparency view of the adult labor ledger rolled up per State — combines the

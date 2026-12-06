@@ -1,14 +1,24 @@
-import { openDialog, useOptionsState } from "../../hostUi";
-import { minmax, rn } from "../../hostUtils";
-
-import { getCaravans, getMarketById, getMerchantOrganizations, getViewApi, getWorldContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import type { Caravan, TradeRouteSegment } from "../generators/marketTypes";
-import { MerchantTransportAssets } from "../generators/merchantTransportAssets";
-import { getGoodCargoSlotsPerUnit } from "../generators/tradeCargo";
-import { formatSailDecisionReason } from "../generators/tradeSailSchedule";
-import { clearHighlight, getCaravanHighlightPoints, highlight } from "../renderers/draw-trade-animation";
-import { setTradeDetailsState } from "../store/tradeDetailsState";
+import {
+  getCaravans,
+  getMarketById,
+  getMerchantOrganizations,
+  getViewApi,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import type { Caravan, TradeRouteSegment } from "@/extensions/economy/generators/marketTypes";
+import { MerchantTransportAssets } from "@/extensions/economy/generators/merchantTransportAssets";
+import { getGoodCargoSlotsPerUnit } from "@/extensions/economy/generators/tradeCargo";
+import { formatSailDecisionReason } from "@/extensions/economy/generators/tradeSailSchedule";
+import {
+  clearHighlight,
+  getCaravanHighlightPoints,
+  highlight
+} from "@/extensions/economy/renderers/draw-trade-animation";
+import { setTradeDetailsState } from "@/extensions/economy/store/tradeDetailsState";
+import { mapSetting } from "@/extensions/hostCore";
+import { openDialog } from "@/extensions/hostUi";
+import { minmax, rn } from "@/extensions/hostUtils";
 
 let activeCaravan: Caravan | undefined;
 
@@ -31,7 +41,8 @@ export function open(caravan: Caravan): void {
 
   tradeDetailsAddLines();
   highlight(getCaravanHighlightPoints(caravan));
-  openDialog("tradeDetails");
+  // The highlight and the caravan go when any close removes the dialog (generation, loading a map), not only its own button.
+  openDialog("tradeDetails", { onClose: closeTradeDetails });
 }
 
 export function closeTradeDetails(): void {
@@ -121,7 +132,7 @@ function tradeDetailsAddLines(): void {
     };
   });
 
-  const distUnit = useOptionsState.getState().distanceUnit || "km";
+  const distUnit = mapSetting("distanceUnit") || "km";
 
   // Prefer planned loading capacity when the shipment is still accumulating at origin.
   const loadingCapacity = caravan.loading?.plannedCapacitySlots;

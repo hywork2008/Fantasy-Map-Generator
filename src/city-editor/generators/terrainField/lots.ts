@@ -1,8 +1,8 @@
-import type { CityDocument, Point } from "../../types/document";
-import type { CityTerrain } from "../../types/terrain";
-import type { BuildingLot } from "../buildingLots.types";
-import { pointInPolygon, polygonArea, polygonCentroid } from "../geom";
-import { facePoints } from "../mesh";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { CityTerrain } from "@/city-editor/types/terrain";
 import { RETAINING_MAX_METERS, SMALL_LOT_MAX_M2, STEEP_BUILDING_SLOPE, UNBUILDABLE_SLOPE } from "./constants";
 import { median } from "./sample";
 

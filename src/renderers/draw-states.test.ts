@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, PoliticalLayers, RootLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, PoliticalLayers, RootLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 import { StatesRenderer } from "./draw-states";
 
 describe("StatesRenderer", () => {

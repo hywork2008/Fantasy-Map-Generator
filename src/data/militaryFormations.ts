@@ -1,6 +1,6 @@
-import type { Character } from "../extensions/characters/characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 
-import type { MilitaryFormation } from "../types/models";
+import type { MilitaryFormation } from "@/types/models";
 
 export type { MilitaryFormation };
 

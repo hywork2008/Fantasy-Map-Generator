@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
-import type { ModelPartFactory } from "../modelParts";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { ModelKit, type Surface } from "./modelKit";
 
 export const PREACHING_CROSS_HEAD_BASE = 2.97;

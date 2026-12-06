@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adopt, adoptedVariant, medievalDefinition } from "../../city3d/adoption";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import { adopt, adoptedVariant, medievalDefinition } from "@/city3d/adoption";
 import { models as warehouses } from "./17-warehousesModels";
 import { models as markets } from "./18-livestock-marketsModels";
 import { MEDIEVAL_VARIANTS } from "./medievalVariants";

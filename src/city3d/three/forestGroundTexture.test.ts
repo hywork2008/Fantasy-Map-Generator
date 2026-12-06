@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { createDocument } from "../../city-editor/generators/document";
-import { forestRegions } from "../../city-editor/generators/forestGeometry";
-import { cityTerrain } from "../../city-editor/generators/terrainElevation";
-import { ROCK_SLOPE } from "../../city-editor/generators/terrainField/constants";
-import type { ForestPlan } from "../../city-editor/types/contracts/forest";
-import type { Point } from "../../city-editor/types/document";
+import { createDocument } from "@/city-editor/generators/document";
+import { forestRegions } from "@/city-editor/generators/forestGeometry";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { ROCK_SLOPE } from "@/city-editor/generators/terrainField/constants";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
+import type { Point } from "@/city-editor/types/document";
 import { createForestGroundTexture } from "./forestGroundTexture";
 import { terrainFieldMeshes } from "./terrainFieldMesh";
 

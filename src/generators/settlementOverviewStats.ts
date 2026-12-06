@@ -1,5 +1,5 @@
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 export interface SettlementOverviewStats {
   /** Potential capacity on politically unclaimed cells (`state === 0`). */

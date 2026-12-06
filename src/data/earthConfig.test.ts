@@ -17,6 +17,7 @@ import {
   globeMeridianSliderRange,
   longitudeCenterToShift,
   longitudeShiftToCenter,
+  mapExtentFromCoordinates,
   mapLatitudeSliderRange,
   snapGlobeMeridian,
   unwrapLongitudeForRange,
@@ -223,5 +224,17 @@ describe("Earth-region distance scale", () => {
       expect(coords.latS, region.id).toBeCloseTo(region.south, 0);
     }
     expect(getTemplateLatitudeSpan("not-a-region", 12.9, 1_280, 720)).toBe(getEarthMapLatitudeSpan(12.9, 1_280, 720));
+  });
+});
+
+describe("mapExtentFromCoordinates", () => {
+  it("recovers the extent the coordinates were computed from, for the .map settings row", () => {
+    const options = { mapSize: 24.5, latitude: -31.2, longitude: 63.4 };
+    const coords = computeMapCoordinates(options, 1_280, 720);
+    const extent = mapExtentFromCoordinates(coords)!;
+    expect(extent.mapSize).toBeCloseTo(options.mapSize, 0);
+    expect(extent.latitude).toBeCloseTo(options.latitude, 0);
+    expect(extent.longitude).toBeCloseTo(options.longitude, 0);
+    expect(mapExtentFromCoordinates({ latN: 10 })).toBeNull();
   });
 });

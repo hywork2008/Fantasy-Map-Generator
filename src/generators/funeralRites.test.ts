@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createEmptyFuneralSimulationState, simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { getBurialCulturePreset } from "../data/burialCultures";
-import { createDefaultRaces, raceIdByKey } from "../data/races";
-import type { PackedGraph } from "../types/PackedGraph";
+import { createEmptyFuneralSimulationState, simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { getBurialCulturePreset } from "@/data/burialCultures";
+import { createDefaultRaces, raceIdByKey } from "@/data/races";
+import type { PackedGraph } from "@/types/PackedGraph";
 import {
   ensureFuneralRemainsSeeded,
   getFuneralRemainsAtCell,

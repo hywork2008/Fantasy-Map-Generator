@@ -8,8 +8,9 @@
  * Renderers receive the full ViewContext as a function parameter (their
  * established calling convention) and are exempt from this rule.
  */
-import type { SvgGroup } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
+import type { SvgGroup } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import { getMapLayerByToggleId } from "@/renderers/layers";
 
 class ViewLayerServiceImpl {
   // ── Root / Infrastructure ─────────────────────────────────────────────────
@@ -217,41 +218,11 @@ class ViewLayerServiceImpl {
    * HTML elements (like #vignette) that fall outside ViewContext.
    */
   getLayerNodeByToggleId(toggleId: string): SVGGElement | null {
-    const layerMap: Partial<Record<string, SvgGroup>> = {
-      toggleLakes: viewContext.lakes,
-      toggleHeight: viewContext.terrs,
-      toggleBiomes: viewContext.biomes,
-      toggleCoastalHabitats: viewContext.coastalHabitats,
-      toggleCells: viewContext.cells,
-      toggleGrid: viewContext.gridOverlay,
-      toggleCoordinates: viewContext.coordinates,
-      toggleCompass: viewContext.compass,
-      toggleRivers: viewContext.rivers,
-      toggleRelief: viewContext.terrain,
-      toggleReligions: viewContext.relig,
-      toggleCultures: viewContext.cults,
-      toggleStates: viewContext.regions,
-      toggleProvinces: viewContext.provs,
-      toggleBorders: viewContext.borders,
-      toggleRoutes: viewContext.routes,
-      toggleTemperature: viewContext.temperature,
-      toggleDanger: viewContext.danger,
-      toggleUnderground: viewContext.underground,
-      toggleCombatDeaths: viewContext.combatDeaths,
-      togglePrecipitation: viewContext.prec,
-      togglePopulation: viewContext.population,
-      toggleIce: viewContext.ice,
-      toggleTexture: viewContext.texture,
-      toggleEmblems: viewContext.emblems,
-      toggleLabels: viewContext.labels,
-      toggleBurgIcons: viewContext.icons,
-      toggleMarkers: viewContext.markers,
-      toggleMilitary: viewContext.armies,
-      toggleRulers: viewContext.ruler,
-      toggleScaleBar: viewContext.scaleBar,
-      toggleEnclosure: viewContext.enclosure
-    };
-    return layerMap[toggleId]?.node() ?? null;
+    const layer = getMapLayerByToggleId(toggleId);
+    const svgId = layer?.inView === false ? undefined : layer?.svgId;
+    if (!svgId) return null;
+    const group = (viewContext as unknown as Partial<Record<string, SvgGroup>>)[svgId];
+    return group?.node() ?? null;
   }
 }
 

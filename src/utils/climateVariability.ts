@@ -9,7 +9,7 @@
  * Leaf module: no imports from context/, generators/ or extensions/.
  */
 
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { getDaysInMonth } from "./seasonUtils";
 
 export type ClimateVariabilityStart = "off" | "fromStart" | "later";

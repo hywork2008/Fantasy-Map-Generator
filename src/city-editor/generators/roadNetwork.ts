@@ -1,5 +1,5 @@
 import FlatQueue from "flatqueue";
-import type { CityDocument, EdgeFeatureGroup, EdgeRef, Id, Mesh } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, EdgeRef, Id, Mesh } from "@/city-editor/types/document";
 import type { EdgeGraph } from "./edgeGraph";
 
 export type RoadGroup = EdgeFeatureGroup & { kind: "road" };

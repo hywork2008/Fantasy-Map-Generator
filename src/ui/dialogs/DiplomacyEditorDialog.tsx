@@ -1,11 +1,12 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { diplomacyEditorActions } from "../../controllers/diplomacy-editor";
-import { type ConflictStatus, useDiplomacyEditorState } from "../../store/diplomacyEditorState";
-import { useOptionsState } from "../../store/optionsState";
-import { si } from "../../utils";
-import { IconButton } from "../components/IconButton";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { diplomacyEditorActions } from "@/controllers/diplomacy-editor";
+import { type ConflictStatus, useDiplomacyEditorState } from "@/store/diplomacyEditorState";
+import { useMapValue } from "@/store/mapOptionsState";
+import { IconButton } from "@/ui/components/IconButton";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { si } from "@/utils";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 
 const conflictStatusCopy: Record<ConflictStatus, { label: string; tip: string; color: string }> = {
   autonomous: {
@@ -37,7 +38,7 @@ const ConflictStatusBadge: React.FC<{ status: ConflictStatus }> = ({ status }) =
 
 export const DiplomacyEditorContent: React.FC = () => {
   const { states, selectedStateId } = useDiplomacyEditorState();
-  const conflictAutonomy = useOptionsState(s => s.conflictAutonomy);
+  const conflictAutonomy = useMapValue(world => normalizeConflictAutonomy(world.options?.conflictAutonomy));
 
   useEffect(() => {
     const refreshConflictStatuses = () => diplomacyEditorActions.refreshDiplomacyEditor();

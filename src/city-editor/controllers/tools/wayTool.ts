@@ -1,9 +1,9 @@
-import { editorText } from "../../../i18n/editorMessages";
-import { commitWay } from "../../generators/freeform/commitWay";
-import type { WayPreview, WayReject } from "../../generators/freeform/validateWay";
-import { previewWay } from "../../generators/freeform/validateWay";
-import type { InteractionState } from "../../state/editorSession";
-import type { CityDocument, Point } from "../../types/document";
+import { commitWay } from "@/city-editor/generators/freeform/commitWay";
+import type { WayPreview, WayReject } from "@/city-editor/generators/freeform/validateWay";
+import { previewWay } from "@/city-editor/generators/freeform/validateWay";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 
 export const WAY_SLOPE_WIDTH_METERS = 4;
 export const WAY_STEPPED_WIDTH_METERS = 2;

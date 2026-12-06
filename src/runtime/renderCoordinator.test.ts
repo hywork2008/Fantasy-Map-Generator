@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { withCurrentSimulationState } from "./fixtures/currentSimulationState";
 import { createPresentationData } from "./presentationData";
 import { createRenderCoordinator, type RenderEffects } from "./renderCoordinator";
 import { createWorldRuntime } from "./worldRuntime";
@@ -145,7 +146,7 @@ describe("RenderCoordinator", () => {
         stage: "validated",
         document: createWorldDocument(
           { pack: { cells: {}, burgs: [], states: [] }, grid: {}, mapId: 2, seed: "after" } as unknown as WorldContext,
-          { currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 } as SimulationContext,
+          withCurrentSimulationState({ currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0 }),
           createPresentationData(),
           []
         )

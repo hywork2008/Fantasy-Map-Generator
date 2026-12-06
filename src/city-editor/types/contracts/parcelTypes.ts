@@ -1,4 +1,4 @@
-import type { Id, Point } from "../primitives";
+import type { Id, Point } from "@/city-editor/types/primitives";
 
 export interface OpenSpace {
   id: Id;

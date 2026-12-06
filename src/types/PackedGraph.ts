@@ -169,11 +169,11 @@ export interface PackedGraph {
    */
   harbours?: import("./harbour").Harbour[];
   /** Debug record of the last harbour-model port check at generation (services/harbourSiting.ts). */
-  harbourSiting?: import("../services/harbourSiting").HarbourSettlement;
+  harbourSiting?: import("@/services/harbourSiting").HarbourSettlement;
   /** Debug record of the last harbour-model lane generation (services/harbourLanes.ts, H4b). */
-  harbourLanes?: import("../services/harbourLanes").HarbourLaneRecord;
+  harbourLanes?: import("@/services/harbourLanes").HarbourLaneRecord;
   /** Debug record of the last bank-graph land road generation (services/bankRouteGraph.ts, H5). */
-  bankRoutes?: import("../services/bankRouteGraph").BankRouteRecord;
+  bankRoutes?: import("@/services/bankRouteGraph").BankRouteRecord;
   religions: Religion[];
   zones: Zone[];
   markers: Marker[];
@@ -194,9 +194,9 @@ export interface PackedGraph {
   settlementFoundation?: SettlementFoundationPlan;
   /** River-Port Lab debug generation (docs/plan/river-port-lab.md): options used and unmet quotas. */
   riverPortLab?: {
-    options: import("../debug/riverPortLab/labOptions.types").RiverPortLabOptions;
-    shortfall: Partial<Record<import("../debug/riverPortLab/classifyRiverSite").LabSiteKind, number>>;
-    supply: Partial<Record<import("../debug/riverPortLab/classifyRiverSite").LabSiteKind, number>>;
+    options: import("@/debug/riverPortLab/labOptions.types").RiverPortLabOptions;
+    shortfall: Partial<Record<import("@/debug/riverPortLab/classifyRiverSite").LabSiteKind, number>>;
+    supply: Partial<Record<import("@/debug/riverPortLab/classifyRiverSite").LabSiteKind, number>>;
   };
   /**
    * Underground realm domains (cave systems, Dwarf holds, wild fauna reaches) projected onto

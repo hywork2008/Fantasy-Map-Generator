@@ -5,10 +5,10 @@
  * within a tier, goods the character likes come first, then the market's largest stock by value.
  * Whatever finds no goods goes back to the caller, which hands it to the town as before.
  */
-import { TASTE_GOOD_MATCH } from "../../characters/backstoryProfile";
-import type { Character } from "../../characters/characterTypes";
-import { rn } from "../../hostUtils";
-import { getMarkets, getWorldContext } from "../economyContext";
+import { TASTE_GOOD_MATCH } from "@/extensions/characters/backstoryProfile";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import type { LifestyleTier } from "./characterLifestyleTypes";
 import { luxuryGoodsByTier } from "./luxuryDemand";
 import { LUXURY_TIERS, type LuxuryTier } from "./luxuryTiers";

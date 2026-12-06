@@ -1,5 +1,5 @@
-import type { KrakPhase } from "../../buildings/fortresses/krak";
-import type { CityDocument, Point } from "../types/document";
+import type { KrakPhase } from "@/buildings/fortresses/krak";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { createCastleOnFace } from "./castles";
 import { setCastleFortress } from "./fortressPlacement";
 import { meshFromCells } from "./mesh";

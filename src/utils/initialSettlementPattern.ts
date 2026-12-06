@@ -1,4 +1,4 @@
-import type { InitialSettlementPattern } from "../types/WorldState";
+import type { InitialSettlementPattern } from "@/types/WorldState";
 
 export const DEFAULT_INITIAL_SETTLEMENT_PATTERN: InitialSettlementPattern = "standard";
 

@@ -1,9 +1,12 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { stateHasEnemy } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getRulerId } from "../../nobility/nobilityContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { stateHasEnemy } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postCharacterCash, postDepartmentCash, postStateCash, setStateCash } from "./accounts";
 import { ensureDepartmentBalances } from "./treasuryAllocation";
 

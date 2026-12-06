@@ -1,5 +1,5 @@
-import type { BuildingPaletteId } from "../appearance/palette";
-import type { BuildingAppearanceProfile } from "../appearance/types";
+import type { BuildingPaletteId } from "@/buildings/appearance/palette";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
 
 /** Regional house styles, free of three.js so other generators (the Opus workhome, CE) can share them. */
 type RegionalHouseProfile = Exclude<BuildingAppearanceProfile, "legacy">;

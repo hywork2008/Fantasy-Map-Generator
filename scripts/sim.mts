@@ -5,11 +5,20 @@
  * Loads a .fmg into a DOM-free SimulationHost (Node Adapter), advances it and writes the world:
  *
  *   npm run sim -- <map.fmg> [--days N] [--months N] [--years N] [--out world.fmg]
+ *   npm run sim -- --generate [--seed S] [--settings settings.json] [--days N] [--out world.fmg]
  *                 [--extensions economy,nobility] [--timeline continue|new] [--settings settings.json]
  *                 [--hash]
  *
+ * --generate   make a new world instead of loading one (docs/plan/dom-free-generation.md G5): the browser's
+ *              generation without its stage review or drawing, then every map-ready task. --settings gives the
+ *              request and its locks as the browser keeps them (e.g. {"template": "continents", "mapScope":
+ *              "province"}); unlocked options are randomized from the seed as in the browser. A request without
+ *              mapWidth/mapHeight uses a 1920x1080 canvas. Precreated PNG heightmaps need a browser.
+ * --seed       the seed of --generate (default: a new one, printed)
  * --timeline   continue (default) replays the saved RNG; new starts a fresh timeline from the seed.
- * --settings   JSON object of simulation settings (localStorage keys), for keys the .fmg does not carry.
+ * --settings   JSON object of settings (localStorage keys → string values), for keys the .fmg does not carry:
+ *              world settings, and Options values such as {"culturesSet": "european"} that an older map
+ *              lacks (docs/plan/options-three-sections.md K2).
  * --world-setting key=value   set a world setting (simulation/worldSettings.ts) on the loaded world,
  *              e.g. fmg-money-supply=on; repeatable. Unlike --settings it overrides the .fmg's value.
  * --commands scenario.json   run a debug scenario (docs/plan/simulation-debug-commands.md §6) after
@@ -28,7 +37,13 @@
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { BUILTIN_SIMULATION_EXTENSION_IDS, createNodeSimulationHost } from "../src/simulation/adapters/node";
+import { HEADLESS_CANVAS_SIZE } from "../src/generators/generationPrepare";
+import {
+  BUILTIN_SIMULATION_EXTENSION_IDS,
+  createNodeSimulationHost,
+  hasStoredCanvasSize
+} from "../src/simulation/adapters/node";
+import { generationRequestStore } from "../src/state/generationRequestStore";
 import { hashArchiveBytes } from "../src/simulation/goldenHash";
 import { WORLD_SETTING_KEYS } from "../src/simulation/worldSettings";
 import { setTickStepObserver } from "../src/generators/tickProfiler";
@@ -40,6 +55,8 @@ const log = (message: string) => console.error(`[sim] ${message}`);
 function parseArgs(argv: string[]) {
   const options = {
     input: "",
+    generate: false,
+    seed: undefined as string | undefined,
     years: 0,
     months: 0,
     days: 0,
@@ -71,6 +88,8 @@ function parseArgs(argv: string[]) {
   while (args.length) {
     const arg = args.shift() as string;
     if (arg === "--days") options.days = count(arg);
+    else if (arg === "--generate") options.generate = true;
+    else if (arg === "--seed") options.seed = value(arg);
     else if (arg === "--months") options.months = count(arg);
     else if (arg === "--years") options.years = count(arg);
     else if (arg === "--out") options.out = resolve(value(arg));
@@ -97,7 +116,11 @@ function parseArgs(argv: string[]) {
     else if (!options.input) options.input = resolve(arg);
     else throw new Error(`Unexpected argument: ${arg}`);
   }
-  if (!options.input) throw new Error("Usage: npm run sim -- <map.fmg> [--days N] [--out world.fmg]");
+  if (!options.input && !options.generate)
+    throw new Error("Usage: npm run sim -- <map.fmg> | --generate [--seed S] [--days N] [--out world.fmg]");
+  if (options.input && options.generate) throw new Error("--generate makes a world; do not give a map file too");
+  if (options.seed !== undefined && !options.generate) throw new Error("--seed goes with --generate");
+  if (options.generate && options.timeline !== "continue") throw new Error("--timeline is for a loaded map");
   if (Boolean(options.sampleEveryMonths) !== Boolean(options.samples))
     throw new Error("--sample-every-months and --samples go together");
   if (options.moneyFlows && !options.samples) throw new Error("--money-flows needs --sample-every-months and --samples");
@@ -108,19 +131,29 @@ function parseArgs(argv: string[]) {
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   const host = createNodeSimulationHost({ extensions: options.extensions, settings: options.settings });
-  const bytes = readFileSync(options.input);
   let started = performance.now();
-  await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), {
-    timeline: { mode: options.timeline }
-  });
+  if (options.generate) {
+    if (!hasStoredCanvasSize(options.settings))
+      log(`no mapWidth/mapHeight in the settings: canvas ${HEADLESS_CANVAS_SIZE.mapWidth}x${HEADLESS_CANVAS_SIZE.mapHeight}`);
+    await host.generate(options.seed === undefined ? {} : { seed: options.seed });
+  } else {
+    const bytes = readFileSync(options.input);
+    await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength), {
+      timeline: { mode: options.timeline }
+    });
+  }
   if (Object.keys(options.worldSettings).length)
     (host.simulation as { worldSettings?: Record<string, string> }).worldSettings = {
       ...(host.simulation.worldSettings ?? {}),
       ...options.worldSettings
     };
-  await host.prepare();
+  // A generated world ran every map-ready task already.
+  if (!options.generate) await host.prepare();
   const date = () => `${host.simulation.currentYear}-${host.simulation.currentMonth}-${host.simulation.currentDay}`;
-  log(`loaded ${options.input} (${options.extensions.join(", ") || "core only"}) at ${date()} in ${ms(started)}`);
+  const source = options.generate
+    ? `generated seed ${host.world.seed} (${host.world.graphWidth}x${host.world.graphHeight}, ${generationRequestStore.getState().template})`
+    : `loaded ${options.input}`;
+  log(`${source} (${options.extensions.join(", ") || "core only"}) at ${date()} in ${ms(started)}`);
   const debugCommands = host.simulation.debug?.log.length ?? 0;
   if (debugCommands) log(`this world was changed by ${debugCommands} debug commands (simulation.debug.log)`);
 

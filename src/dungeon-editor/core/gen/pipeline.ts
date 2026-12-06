@@ -1,7 +1,7 @@
-import { accessSummary } from "../connectivity";
-import { validateDocument } from "../document";
-import { snap } from "../geometry";
-import type { Diagnostic, DungeonDocument, GenerationResult, GenerationSettings } from "../types";
+import { accessSummary } from "@/dungeon-editor/core/connectivity";
+import { validateDocument } from "@/dungeon-editor/core/document";
+import { snap } from "@/dungeon-editor/core/geometry";
+import type { Diagnostic, DungeonDocument, GenerationResult, GenerationSettings } from "@/dungeon-editor/core/types";
 import { buildLevel } from "./boundaries";
 import { planCaravanserai } from "./caravanserai";
 import { makeRng } from "./prng";

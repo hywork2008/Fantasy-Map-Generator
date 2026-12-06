@@ -1,15 +1,15 @@
 import Alea from "alea";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getCadencePhase } from "../context/cadencePhases";
-import { getMarketCellColumn } from "../context/cellTables";
-import { registerContextFallbackReset } from "../context/economyApi";
+import { getCadencePhase } from "@/extensions/economy/context/cadencePhases";
+import { getMarketCellColumn } from "@/extensions/economy/context/cellTables";
+import { registerContextFallbackReset } from "@/extensions/economy/context/economyApi";
 import {
   getOrCreateLivestockFeedTable,
   getSettlementMonth,
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { getAnnualFeedDmKgPerHead, getPastureGrowth } from "./livestockFeedPolicy";
 

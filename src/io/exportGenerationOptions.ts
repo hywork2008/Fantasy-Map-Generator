@@ -1,36 +1,41 @@
+import { worldContext } from "@/context/worldContext";
+import { mapExtentFromCoordinates } from "@/data/earthConfig";
 import {
   parseAllowedRaceKeys,
   parseRacePersonNameMapping,
   resolveRacePersonNameMapping
-} from "../data/racePersonNameConfig";
-import { setAllowedCharacterRaceKeys } from "../extensions/characters/charactersContext";
-import { OCEAN_CURRENT_CLIMATE_MODES } from "../generators/oceanCurrentClimateCorrection";
-import { OCEAN_CURRENT_DYNAMICS } from "../generators/oceanCurrentDynamics";
-import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "../generators/siteSuitability";
-import { tip } from "../services/tooltipService";
-import { generationProgressStore } from "../store/generationProgressState";
+} from "@/data/racePersonNameConfig";
+import { setAllowedCharacterRaceKeys } from "@/extensions/characters/charactersContext";
+import { currentMapExtent } from "@/generators/mapCoordinates";
+import { OCEAN_CURRENT_CLIMATE_MODES } from "@/generators/oceanCurrentClimateCorrection";
+import { OCEAN_CURRENT_DYNAMICS } from "@/generators/oceanCurrentDynamics";
+import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "@/generators/siteSuitability";
+import { tip } from "@/services/tooltipService";
+import { mapName } from "@/simulation/mapOptions";
 import {
   GENERATION_OPTION_KEYS,
   type GenerationOptions,
-  getGenerationOptions,
-  useOptionsState
-} from "../store/optionsState";
-import { BIOME_REGION_PROFILES } from "../types/biomeRegion";
-import { HISTORICAL_PERIODS } from "../types/historicalPeriod";
-import { isValidCanvasDimension, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "../utils/canvasSize";
-import { normalizeConflictAutonomy } from "../utils/conflictAutonomy";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
-import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
-import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
+  generationRequestStore,
+  getGenerationOptions
+} from "@/state/generationRequestStore";
+import { writeStoredOption } from "@/state/optionLocks";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { BIOME_REGION_PROFILES } from "@/types/biomeRegion";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
+import { isValidCanvasDimension, MIN_CANVAS_HEIGHT, MIN_CANVAS_WIDTH } from "@/utils/canvasSize";
+import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
+import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "@/utils/frontierStartMode";
+import { normalizeInitialPolityRealmSize } from "@/utils/initialPolityScope";
+import { normalizeInitialSettlementPattern } from "@/utils/initialSettlementPattern";
 import {
   ISLET_MAX_LAND_CELLS,
   MAP_SCOPE_KINDS,
   PROVINCE_SCOPE_DEFAULT_CELLS,
   scopeTargetCells
-} from "../utils/mapScope";
-import { normalizeStartMoneyScale } from "../utils/moneyScale";
-import { VERSION } from "../versioning";
+} from "@/utils/mapScope";
+import { normalizeStartMoneyScale } from "@/utils/moneyScale";
+import { VERSION } from "@/versioning";
+import { downloadFile, getFileName } from "./fileTransfer";
 
 export const GENERATION_OPTIONS_KIND = "fmg-generation-options";
 
@@ -313,21 +318,20 @@ export function parseGenerationOptionsExport(raw: string): GenerationOptionsImpo
 
 function persistImportedOptionLock<K extends keyof GenerationOptions>(key: K, value: GenerationOptions[K]): void {
   if (key === "racePersonNameSpheres" || key === "allowedRaceKeys") {
-    localStorage.setItem(key, JSON.stringify(value));
+    writeStoredOption(key, JSON.stringify(value));
   } else {
-    localStorage.setItem(key, String(value));
+    writeStoredOption(key, String(value));
   }
   document.dispatchEvent(new CustomEvent("fmg:lock-changed", { detail: { id: key, locked: true } }));
 }
 
-/** Write sanitized options into Zustand and lock them so the next generation keeps them. */
+/** Writes sanitized options into the generation request and locks them so the next generation keeps them. */
 export function applyGenerationOptions(updates: Partial<GenerationOptions>): GenerationOptions {
-  const store = useOptionsState.getState();
-  store.setOptions(updates);
+  generationRequestStore.getState().setRequests(updates);
   if (updates.allowedRaceKeys) {
     setAllowedCharacterRaceKeys(updates.allowedRaceKeys);
   }
-  const next = useOptionsState.getState();
+  const next = generationRequestStore.getState();
   for (const key of GENERATION_OPTION_KEYS) {
     if (!Object.hasOwn(updates, key)) continue;
     persistImportedOptionLock(key, next[key]);
@@ -351,16 +355,32 @@ export async function importGenerationOptionsFromFile(file: File): Promise<Gener
   }
 }
 
+/**
+ * The generation request to export. Generation no longer writes the values it draws back to the request
+ * (docs/plan/options-three-sections.md §3.2, K5b), so while a map exists its size, latitude, longitude,
+ * distance scale and name come from the map: the export reproduces the map, as it did before.
+ */
+function exportedGenerationOptions(): GenerationOptions {
+  const options = getGenerationOptions(generationRequestStore.getState());
+  if (!mapExtentFromCoordinates(worldContext.mapCoordinates)) return options;
+  return {
+    ...options,
+    ...currentMapExtent(),
+    distanceScale: worldContext.distanceScale,
+    mapName: mapName() || options.mapName
+  };
+}
+
 export function buildGenerationOptionsExport(now = new Date()): GenerationOptionsExport {
   return {
     kind: GENERATION_OPTIONS_KIND,
     version: VERSION,
     exportedAt: now.toISOString(),
-    options: getGenerationOptions()
+    options: exportedGenerationOptions()
   };
 }
 
-/** Download the current Zustand generation options as a JSON file. */
+/** Downloads the current generation request as a JSON file. */
 export function exportGenerationOptions(): void {
   const fileName = `${getFileName("GenerationOptions")}.json`;
   downloadFile(JSON.stringify(buildGenerationOptionsExport(), null, 2), fileName, "application/json");

@@ -1,4 +1,4 @@
-import type { VectorCommerceWorks } from "../../types/vector/commerce";
+import type { VectorCommerceWorks } from "@/city-editor/types/vector/commerce";
 import type { VectorRenderSurface } from "./renderData";
 
 const COLOR: Record<string, string> = {

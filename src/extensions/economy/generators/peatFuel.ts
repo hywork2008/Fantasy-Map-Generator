@@ -1,7 +1,8 @@
 /** Peat as a fuel beside Wood (docs/plan/saltworks-fuel-procurement.md §2.3). */
-import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getGoods } from "../economyContext";
+
+import { getGoods } from "@/extensions/economy/economyContext";
+import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import type { Good } from "./goods-generator";
 import { isGoodEnabled } from "./goods-generator";
 import { WOOD_KG_PER_LOT } from "./woodRecipeContracts";

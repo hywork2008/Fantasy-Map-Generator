@@ -2,7 +2,7 @@
  * All unspecified historical details below are explicit model choices, not measured yields.
  * Wood is air-seasoned roundwood, 20% water by wet mass, including bark.
  */
-import { WOOD_M3_PER_UNIT } from "../../../generators/forestStock";
+import { WOOD_M3_PER_UNIT } from "@/generators/forestStock";
 
 export const WOOD_KG_PER_LITER = 0.65;
 export const WOOD_KG_PER_LOT = WOOD_M3_PER_UNIT * 1000 * WOOD_KG_PER_LITER;

@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import { type Burg, type ExtensionAPI, type PackedGraph, SHIP_CLASS_DEFINITIONS } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   getCaravans,
@@ -11,7 +9,9 @@ import {
   initEconomyContext,
   setCaravans,
   setDeals
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import { type Burg, type ExtensionAPI, type PackedGraph, SHIP_CLASS_DEFINITIONS } from "@/extensions/hostTypes";
 import { CaravanMovement } from "./caravanMovement";
 import { bakeCaravanTravelLegs, Caravans, getCaravanTravelTime } from "./caravans";
 import { ExportStaging } from "./exportStaging";

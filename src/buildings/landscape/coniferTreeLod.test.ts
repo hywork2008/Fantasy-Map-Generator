@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { adoptedTree } from "../../city3d/adoption";
-import { createBvPrototypeCache } from "../../city3d/three/bvInstances";
+import { adoptedTree } from "@/city3d/adoption";
+import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import { TREE_QUALITIES } from "./treeQuality";
 
 it.each([

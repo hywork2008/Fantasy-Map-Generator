@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createDefaultRaces } from "../../data/races";
-import { Names, worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { createDefaultRaces } from "@/data/races";
+import { Names, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { createPlayerCharacter, generateBurgResidents } from "./characterPopulation";
 import {
   clearCharactersContext,

@@ -3,12 +3,13 @@
  * the open page and returns its statistics records, without saving a .fmg. The map server keeps
  * a page per worker and calls this once per seed (`window.fmg.lab.generate`).
  */
-import { getGenerationProfile } from "../../generators/generationProfiler";
-import { prepareWorldArchive } from "../../io/save";
-import { generationProgressStore } from "../../store/generationProgressState";
-import { useOptionsState } from "../../store/optionsState";
-import { lock, locked, unlock } from "../../utils/domUtils";
-import { scopeTargetCells } from "../../utils/mapScope";
+
+import { getGenerationProfile } from "@/generators/generationProfiler";
+import { prepareWorldArchive } from "@/io/save";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { lock, locked, unlock } from "@/ui/helpers/domUtils";
+import { scopeTargetCells } from "@/utils/mapScope";
 import { DEFAULT_LAB_OPTIONS, type RiverPortLabOptions, setLabOptions } from "./labOptions";
 import { extractLabSample, type LabSampleFilter, type LabSampleInclude } from "./labSample";
 
@@ -76,24 +77,24 @@ export async function generateLabMap(request: LabGenerateRequest, regenerate: Re
     await waitForMapReady(before.id - 1, timeoutMs).catch(() => {});
 
   // Locked options survive randomizeOptions(): the lab runs on Province scope, Standard settlement.
-  const options = useOptionsState.getState();
+  const options = generationRequestStore.getState();
   lock("mapScope", "province");
-  options.setOptions({ mapScope: "province" });
+  options.setRequests({ mapScope: "province" });
   if (request.cells !== undefined) {
     const cells = scopeTargetCells("province", request.cells)!;
     lock("mapScopeCells", String(cells));
-    options.setOptions({ mapScopeCells: cells });
+    options.setRequests({ mapScopeCells: cells });
   }
   // Re-locked every time: a randomized fantasy culture set rewrites this lock to "marches"
   // (options.ts) and it would stick, making each seed depend on the page's earlier maps.
   // A fresh page (fmg:small) starts from "standard" for every seed, and so does each lab map.
   lock("initialSettlementPattern", "standard");
-  options.setOptions({ initialSettlementPattern: "standard" });
+  options.setRequests({ initialSettlementPattern: "standard" });
   // Calibration runs fix the initial population %; other runs keep the page's (randomized) value.
   const saturation = request.options?.initialPopulationSaturation;
   if (saturation !== undefined && Number.isFinite(saturation)) {
     lock("initialPopulationSaturation", String(saturation));
-    options.setOptions({ initialPopulationSaturation: saturation });
+    options.setRequests({ initialPopulationSaturation: saturation });
   } else if (locked("initialPopulationSaturation")) unlock("initialPopulationSaturation");
   setLabOptions({ ...structuredClone(DEFAULT_LAB_OPTIONS), enabled: true, ...request.lab });
   generationProgressStore.setState({ autoRun: true });

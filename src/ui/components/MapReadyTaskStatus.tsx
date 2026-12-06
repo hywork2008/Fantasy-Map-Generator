@@ -1,4 +1,4 @@
-import { useMapReadyTaskState } from "../../store/mapReadyTaskState";
+import { useMapReadyTaskState } from "@/store/mapReadyTaskState";
 import "./mapReadyTaskStatus.css";
 
 export const MapReadyTaskStatus = () => {

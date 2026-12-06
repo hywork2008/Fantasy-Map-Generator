@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { isSimplePolygon, polygonArea } from "./geom";
 import { convexInfillParts, triangularInfillParts } from "./lotGeometry";
 import { bounds, intersectConvex, PlotIndex } from "./parcelGeometry";
@@ -13,7 +13,7 @@ export function reconstructRuralBoundaries(
   rings: Point[][],
   quantum: number,
   clear: (polygon: Point[]) => boolean,
-  profiler?: import("../utils/ruralFieldProfiler").RuralFieldProfiler
+  profiler?: import("@/city-editor/utils/ruralFieldProfiler").RuralFieldProfiler
 ): Point[][] {
   const timing = profiler?.stages("generation/layout/reconstruct-boundaries");
   timing?.next("graph-and-index");

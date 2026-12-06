@@ -1,28 +1,28 @@
+import { closeCorridor } from "@/city-editor/generators/generation/skeleton/vector";
+import { azimuthToVec, nearestOnPolyline, segmentsIntersect, sideOfPolyline } from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { gentleRiverCourse } from "@/city-editor/generators/site/synthSite";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { connectVectorAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { containsRegion, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { fmgRelief } from "@/city-editor/generators/vector/relief";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath, VectorSegment } from "@/city-editor/types/vector/document";
+import type { VectorPolygon, VectorSite } from "@/city-editor/types/vector/generation";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 import {
   bridgeSkewDegrees,
   bridgeSkewTierForPeriod,
   bridgeStructureForRouteGroup,
   resolveBridgeSkewLimit,
   withinBridgeSkewLimit
-} from "../../../../utils/bridgeSkewPolicy";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../../../utils/fixedBurgCrossings";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath, VectorSegment } from "../../../types/vector/document";
-import type { VectorPolygon, VectorSite } from "../../../types/vector/generation";
-import { closeCorridor } from "../../generation/skeleton/vector";
-import { azimuthToVec, nearestOnPolyline, segmentsIntersect, sideOfPolyline } from "../../geom";
-import { makeRng } from "../../prng";
-import { gentleRiverCourse } from "../../site/synthSite";
-import { createVectorDocument } from "../document";
-import { connectVectorAnchors, rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { fmgRelief } from "../relief";
-import { assertVectorDocument } from "../validation/document";
+} from "@/utils/bridgeSkewPolicy";
 import { smoothCourse } from "./curvedRivers";
 import { descriptorRiverCrossing, roadFromFerryLanding, roadToFerryLanding } from "./ferries";
 

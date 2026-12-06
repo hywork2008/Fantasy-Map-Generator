@@ -1,5 +1,5 @@
-import { PUBLIC_WATER_BASINS } from "../../buildings/wells/publicWaterBasinSpec";
-import type { CityDocument, Point } from "../types/document";
+import { PUBLIC_WATER_BASINS } from "@/buildings/wells/publicWaterBasinSpec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { FixedRoadReservation } from "./fixedRoadReservation";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "./geom";
 import { facePoints } from "./mesh";

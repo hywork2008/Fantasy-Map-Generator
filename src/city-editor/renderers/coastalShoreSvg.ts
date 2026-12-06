@@ -1,9 +1,9 @@
-import { polygonArea } from "../generators/geom";
-import { convexInfillParts } from "../generators/lotGeometry";
-import { facePoints } from "../generators/mesh";
-import { corridor, intersectConvex, subtractConvex } from "../generators/parcelGeometry";
-import { waterPolygons } from "../generators/waterGeometry";
-import type { Point } from "../types/primitives";
+import { polygonArea } from "@/city-editor/generators/geom";
+import { convexInfillParts } from "@/city-editor/generators/lotGeometry";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { corridor, intersectConvex, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import { waterPolygons } from "@/city-editor/generators/waterGeometry";
+import type { Point } from "@/city-editor/types/primitives";
 import type { LandscapeKeepOut } from "./landscape";
 import type { RenderContext } from "./renderContext";
 import { element, polygon } from "./svgPrimitives";

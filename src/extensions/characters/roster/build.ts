@@ -1,7 +1,7 @@
-import { getApi, getCharacters, getWorldContext } from "../charactersContext";
-import { prepareRosterFinance } from "../financialLifecycle";
-import { readReference } from "../reference/model";
-import { attachReferenceRoster } from "../reference/roster";
+import { getApi, getCharacters, getWorldContext } from "@/extensions/characters/charactersContext";
+import { prepareRosterFinance } from "@/extensions/characters/financialLifecycle";
+import { readReference } from "@/extensions/characters/reference/model";
+import { attachReferenceRoster } from "@/extensions/characters/reference/roster";
 import { ensureRoster, migrateCharacters, putOrganization, putRole, synchronizeTitle } from "./runtime";
 import type { RosterRole, WorldRoster } from "./types";
 

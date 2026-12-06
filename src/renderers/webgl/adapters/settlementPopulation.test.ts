@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { WorldContext } from "../../../context/worldContext";
-import { useOptionsState } from "../../../store/optionsState";
+import type { WorldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
 import { buildPopulationPolygons } from "./deckDataAdapters";
 
 function createWorld(population: number, capacity = 100): WorldContext {
@@ -30,7 +30,7 @@ function createWorld(population: number, capacity = 100): WorldContext {
 
 describe("settlement population WebGL projection", () => {
   afterEach(() => {
-    useOptionsState.getState().setOption("populationColorScale", "capacity");
+    setTestSettings({ populationColorScale: "capacity" });
   });
 
   it("omits zero-population land (fully transparent, no gray footprint)", () => {
@@ -47,7 +47,7 @@ describe("settlement population WebGL projection", () => {
   });
 
   it("capacity scale keeps low-occupancy cells lighter than near-full cells", () => {
-    useOptionsState.getState().setOption("populationColorScale", "capacity");
+    setTestSettings({ populationColorScale: "capacity" });
     const low = buildPopulationPolygons(createWorld(10, 100), null)[0]!.fillColor;
     const high = buildPopulationPolygons(createWorld(95, 100), null)[0]!.fillColor;
     // YlOrRd moves yellow → red as occupancy rises; green falls while red stays high.

@@ -1,4 +1,4 @@
-import type { TechnologyDomain, TechnologyStage } from "../../generators/technologyTypes";
+import type { TechnologyDomain, TechnologyStage } from "@/generators/technologyTypes";
 
 /** One color per technology domain, readable on the tree's dark background. */
 export const TECHNOLOGY_DOMAIN_COLORS: Readonly<Record<TechnologyDomain, string>> = {

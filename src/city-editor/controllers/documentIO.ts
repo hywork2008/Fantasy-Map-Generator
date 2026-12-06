@@ -1,43 +1,48 @@
-import { editorText } from "../../i18n/editorMessages";
-import { buildBlockFabric } from "../generators/blockInfill";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
 import {
   type CitySizePreset,
   createGridDocument,
   descriptorFrameGridOptions,
   resolveMaxPatches,
   seaPortShoreDistanceMeters
-} from "../generators/document";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { DEFAULT_HEX_SIZE_METERS } from "../generators/hexGrid";
-import { DocumentHistory } from "../generators/history";
-import { buildLandmarkLaneNetwork, repairLandmarkLaneTargets } from "../generators/landmarkLaneNetwork";
-import { clone } from "../generators/mesh";
-import { readMaxPatchesPreference } from "../services/browserPreferences";
-import { type ImportedCityMap, readCityMap } from "../services/io/cityEditorFile";
+} from "@/city-editor/generators/document";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { DEFAULT_HEX_SIZE_METERS } from "@/city-editor/generators/hexGrid";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { buildLandmarkLaneNetwork, repairLandmarkLaneTargets } from "@/city-editor/generators/landmarkLaneNetwork";
+import { clone } from "@/city-editor/generators/mesh";
+import { readMaxPatchesPreference } from "@/city-editor/services/browserPreferences";
+import { type ImportedCityMap, readCityMap } from "@/city-editor/services/io/cityEditorFile";
 import {
   buildShare,
   type CityEditorShare,
   cityLinkFor,
   encodeShare,
   forgetIncomingCity
-} from "../services/io/incomingCity";
-import { cityEditorDocument } from "../services/io/shareRequest";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { FixedApproachProvider } from "../types/contracts/fixedApproachAdoption";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { IncomingOrigin } from "../types/contracts/incomingCity";
-import type { Id } from "../types/document";
-import type { GenerationStage } from "../types/generation";
-import type { VectorCityDocument } from "../types/vector/document";
-import { formatDistance } from "../utils/editorUnits";
+} from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument } from "@/city-editor/services/io/shareRequest";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
+import type { Id } from "@/city-editor/types/document";
+import type { GenerationStage } from "@/city-editor/types/generation";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 import { generationStages } from "./generationStages";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface DocumentIOContext {
   openVectorDocument: (document: VectorCityDocument) => void;
   fixedApproachProvider: FixedApproachProvider;
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   showNotice: (value: string, redraw?: boolean) => void;
   generationLog: { reset: () => void; append: (sample: GenerationSample, seed: string) => void };
   rebuildEditorIndexes: () => void;
@@ -220,7 +225,7 @@ export function createDocumentIOController(ctx: DocumentIOContext) {
       ctx.generation.completeSource ??
       ctx.documents.documentState.fabric?.generation?.input ??
       ctx.documents.documentState;
-    const { fabric: _fabric, ...input } = source as import("../types/document").CityDocument;
+    const { fabric: _fabric, ...input } = source as import("@/city-editor/types/document").CityDocument;
     const stage = generationStages(ctx.generation.generateSettings).find(
       s => s.step === ctx.generation.currentStageStep
     );

@@ -1,14 +1,18 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import {
   addVectorLandmarkAsset,
   moveVectorLandmark,
   placeVectorLandmark,
   removeVectorLandmark
-} from "../../generators/vector/editing/landmarks";
-import { landmarkAssetKey, vectorLandmarkAsset, vectorLandmarkAssets } from "../../generators/vector/placedLandmarks";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { LandmarkAsset } from "../../types/document";
-import type { VectorCityDocument } from "../../types/vector/document";
+} from "@/city-editor/generators/vector/editing/landmarks";
+import {
+  landmarkAssetKey,
+  vectorLandmarkAsset,
+  vectorLandmarkAssets
+} from "@/city-editor/generators/vector/placedLandmarks";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { LandmarkAsset } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.landmarks.${key}` as EditorMessageKey);
 const meshText = (key: string) => editorText(`cityEditor.messages.${key}` as EditorMessageKey);

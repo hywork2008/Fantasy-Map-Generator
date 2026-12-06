@@ -1,5 +1,5 @@
-import type { RiverPoint } from "../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../services/riverPhysicalGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
 import type {
   buildConstrainedLandNetwork,
   ConstrainedLandNetwork,

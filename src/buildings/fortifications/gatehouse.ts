@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { BuildingAppearanceProfile } from "../appearance/types";
-import { ModelKit, type Surface } from "../medieval/modelKit";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
 import { townWallRoofPalette } from "./townWallRoof";
 import type { TownWallModel } from "./townWalls";
 

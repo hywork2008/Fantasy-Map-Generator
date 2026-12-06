@@ -7,10 +7,6 @@
  * grew 140 m into the bay as the Hanse trade grew. City Editor draws them behind the quay.
  */
 
-import { isTechnologyAtLeast } from "../../../generators/technologyProgress";
-import type { PortWarehouseLayout, SitePortWarehouse } from "../../../services/burgSiteEconomy";
-import { pow } from "../../../simulation/deterministicMath";
-import { simEvents } from "../../../simulation/events";
 import {
   getCaravans,
   getGoods,
@@ -20,7 +16,11 @@ import {
   getSimulationYear,
   getWorldContext,
   setPortWarehouses
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { isTechnologyAtLeast } from "@/generators/technologyProgress";
+import type { PortWarehouseLayout, SitePortWarehouse } from "@/services/burgSiteEconomy";
+import { pow } from "@/simulation/deterministicMath";
+import { simEvents } from "@/simulation/events";
 import { getQuarterlyStorageLoss, getStorageClimateLossMultiplier } from "./grainStorage";
 import type { Caravan, PortWarehouseState, TradeRouteSegment } from "./marketTypes";
 import { isLongDistanceTradeEnabled, MerchantTradeCapital } from "./merchantTradeCapital";

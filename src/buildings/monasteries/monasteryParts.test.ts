@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import * as trees from "../landscape/trees";
-import { createModelAssembly, modelParts } from "../modelParts";
+import * as trees from "@/buildings/landscape/trees";
+import { createModelAssembly, modelParts } from "@/buildings/modelParts";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { createMonastery, monasteryPartFactories, monasteryPreviewPlan } from "./friary";
 
 it.each(["friary", "abbey", "orthodoxMonastery"] as const)(

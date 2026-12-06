@@ -1,4 +1,4 @@
-import type { OpusWorkhomeCulture } from "../../buildings/medieval/opusWorkhomeProfiles";
+import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
 
 /** A trade with enough practitioners to form a guild (three or more): it may or may not own a hall. */
 export interface GuildChapter {

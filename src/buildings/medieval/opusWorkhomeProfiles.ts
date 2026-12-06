@@ -4,10 +4,10 @@
  * Coordinates are metres, +Z toward the street, the envelope centred on the origin.
  */
 
-import { historicalPeriodIndex } from "../../types/historicalPeriod";
-import type { BuildingPaletteId } from "../appearance/palette";
-import type { BuildingAppearanceProfile } from "../appearance/types";
-import { REGIONAL_HOUSE_STYLES } from "../houses/regionalHouseStyles";
+import type { BuildingPaletteId } from "@/buildings/appearance/palette";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { REGIONAL_HOUSE_STYLES } from "@/buildings/houses/regionalHouseStyles";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import type { OpusRearTrade } from "./opusRearWorksProfiles";
 import type { WorkhomeForm } from "./workhomeFormProfiles";
 import type { WorkhomeRole } from "./workhomeTradeProfiles";

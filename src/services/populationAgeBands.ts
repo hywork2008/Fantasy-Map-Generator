@@ -1,5 +1,5 @@
-import { getRaceFertility, getRaceLifespan } from "../data/races";
-import type { Race } from "../types/models";
+import { getRaceFertility, getRaceLifespan } from "@/data/races";
+import type { Race } from "@/types/models";
 
 /** Labels for the three age cohorts shown in a burg population pyramid. */
 export interface PopulationAgeBands {

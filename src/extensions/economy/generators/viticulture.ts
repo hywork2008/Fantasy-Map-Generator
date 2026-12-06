@@ -5,14 +5,8 @@
  * land- and labour-gated production path.
  */
 
-import type { MonthlyWeights } from "../../../data/cropCalendars";
-import {
-  getPerennialCropSuitability,
-  PERENNIAL_CROP_PROFILES,
-  type PerennialCropProfile
-} from "../../../data/perennialCrops";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { WorldContext } from "../../hostCore";
+import type { MonthlyWeights } from "@/data/cropCalendars";
+import { getPerennialCropSuitability, PERENNIAL_CROP_PROFILES, type PerennialCropProfile } from "@/data/perennialCrops";
 import {
   getCultivatedArea,
   getGoods,
@@ -21,7 +15,9 @@ import {
   getViticultureRequiredWorkers,
   getViticultureWorkers,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { WorldContext } from "@/extensions/hostCore";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import {
   calculateBurgBuiltAreaHectares,
   calculatePhysicalAreaHectares,

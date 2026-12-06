@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { residentialStoreys } from "../../../../utils/urbanMorphology";
-import { renderVectorDocument } from "../../../renderers/vector/documentSvg";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import { polygonCentroid } from "../../geom";
-import { cellHouseCount, cellHouseRing, unpackLine } from "../fabric/pack";
-import { regionArea, regionBoolean } from "../geometry/regions";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { cellHouseCount, cellHouseRing, unpackLine } from "@/city-editor/generators/vector/fabric/pack";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { syntheticVectorInput } from "./input";
 import { CENTRE_WEIGHT } from "./perimeter";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

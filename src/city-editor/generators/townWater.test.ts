@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FixedBurgCrossings } from "../../utils/fixedBurgCrossings";
-import type { CityDocument, Mesh, Point, RiverGroup, WaterKind } from "../types/document";
+import type { CityDocument, Mesh, Point, RiverGroup, WaterKind } from "@/city-editor/types/document";
+import type { FixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 import { riverRibbons } from "./bridgeDeck";
 import { oceanShoreSegments } from "./coastalSuitability";
 import { nearestOnPolyline, pointInPolygon } from "./geom";

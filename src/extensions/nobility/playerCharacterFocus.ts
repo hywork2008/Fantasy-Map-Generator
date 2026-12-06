@@ -1,6 +1,6 @@
-import { simEvents } from "../../simulation/events";
-import type { Character } from "../characters/characterTypes";
-import { playerCharacterStore } from "../characters/state/playerCharacterStore";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
+import { simEvents } from "@/simulation/events";
 import { getWorldContext } from "./nobilityContext";
 
 /**

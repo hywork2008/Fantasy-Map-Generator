@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getLeveeSites, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, getLeveeSites, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { LeveeSites } from "./leveeSites";
 
 // A 5-cell river: cells 0-3 sit at the minimum land-river height (20) with above-mean discharge —

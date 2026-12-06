@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getCoastalHabitatCode, getNearshoreHabitatCode } from "../../../data/coastalHabitatCatalog";
-import { worldContext } from "../../hostCore";
-import type { BiomesData, ExtensionAPI, Grid, PackedGraph } from "../../hostTypes";
+import { getCoastalHabitatCode, getNearshoreHabitatCode } from "@/data/coastalHabitatCatalog";
 import {
   clearEconomyContext,
   getGoodCellColumn,
@@ -11,7 +9,9 @@ import {
   setGoodCellColumn,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { BiomesData, ExtensionAPI, Grid, PackedGraph } from "@/extensions/hostTypes";
 import { hasViableFoodProcessingMargin } from "./foodProcessingEconomics";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import {

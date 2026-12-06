@@ -1,11 +1,11 @@
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument } from "@/city-editor/types/document";
 import {
   FIXED_SITE_CROSSING_BUDGETS,
   fixedCrossingsMatchFrame,
   validFixedBurgCrossings
-} from "../../utils/fixedBurgCrossings";
-import { requiredSiteExtent } from "../../utils/requiredSiteBounds";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument } from "../types/document";
+} from "@/services/fixedBurgCrossingContract";
+import { requiredSiteExtent } from "@/utils/requiredSiteBounds";
 
 /** Preserve source geometry as read-only import data, independently of the editable mesh. */
 export function applyImportedFixedCrossings(document: CityDocument, site?: BurgSiteDescriptor): void {

@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import { platformOutline } from "../generators/terrainElevation";
-import type { CityDocument, Point } from "../types/document";
+import { platformOutline } from "@/city-editor/generators/terrainElevation";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { element, line, polygon } from "./svgPrimitives";
 
 const pick = (id: string, label: string) =>

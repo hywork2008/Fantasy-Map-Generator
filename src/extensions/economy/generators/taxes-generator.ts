@@ -1,7 +1,12 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg, State } from "../../hostTypes";
-import { gauss, measureTickStep, rn, TIME } from "../../hostUtils";
-import { getDeals, getSimulationContext, getSimulationYear, getWorldContext } from "../economyContext";
+import {
+  getDeals,
+  getSimulationContext,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { gauss, measureTickStep, rn, TIME } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { getAcademyBonus } from "./academyKnowledge";
 import { postStateCash, setStateCash } from "./accounts";
 import { settleAllBurgDiscontent } from "./burgDiscontent";

@@ -1,7 +1,7 @@
 // Small vector helpers for the skeleton. Pure, explicit inputs only.
 
-import type { Point } from "../../../types/geometry";
-import { nearestOnPolyline, pointInPolygon, segmentSegmentHit } from "../../geom";
+import { nearestOnPolyline, pointInPolygon, segmentSegmentHit } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/geometry";
 
 export const unit = (v: Point): Point => {
   const length = Math.hypot(v[0], v[1]) || 1;

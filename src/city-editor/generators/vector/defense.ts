@@ -1,10 +1,10 @@
-import { historicalPeriodIndex } from "../../../types/historicalPeriod";
-import { bridgeSkewDegrees, resolveBridgeSkewLimit, withinBridgeSkewLimit } from "../../../utils/bridgeSkewPolicy";
-import type { Point } from "../../types/primitives";
-import type { VectorDefensePlan } from "../../types/vector/defense";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { FORTRESS_WALL_BIND_METERS } from "../bastionedTown/geometry";
-import { nearestOnPolyline } from "../geom";
+import { FORTRESS_WALL_BIND_METERS } from "@/city-editor/generators/bastionedTown/geometry";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorDefensePlan } from "@/city-editor/types/vector/defense";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
+import { bridgeSkewDegrees, resolveBridgeSkewLimit, withinBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { evaluateAnchor } from "./geometry/curves";
 import { regionsOverlap } from "./geometry/regions";
 import { ringInside } from "./geometry/routing";

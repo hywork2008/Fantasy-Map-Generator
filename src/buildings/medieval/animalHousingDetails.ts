@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { ModelKit, type Surface } from "./modelKit";
 
 function trough(k: ModelKit, x: number, z: number, width: number, y = 0.55, surface: Surface = "wood") {

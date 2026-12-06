@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../types/primitives";
-import { createDocument, createGridDocument } from "../document";
-import { generateCityOnDocument } from "../generation/generateCity";
-import { facePoints } from "../mesh";
-import { DEFAULT_SITE_CONFIG } from "../site/siteConfig";
-import { cityTerrain } from "../terrainElevation";
-import { classifyTownWater } from "../townWater";
+import { createDocument, createGridDocument } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import { classifyTownWater } from "@/city-editor/generators/townWater";
+import type { Point } from "@/city-editor/types/primitives";
 import { cellConversionError, cellsToFieldRecipe, convertCellsToField } from "./cellsToField";
 
 describe("cell elevation conversion", () => {

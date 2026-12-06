@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import type { Burg, State } from "../../hostTypes";
-import { getShipbuildingRuntimeState } from "../shipbuildingContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import type { PortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import {

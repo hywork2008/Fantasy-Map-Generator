@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { SelectionItem } from "../ui/dialogs/SelectionDialog";
+import type { SelectionItem } from "@/ui/dialogs/SelectionDialog";
 
 export type BurgGroupSelectionDialog =
   | {

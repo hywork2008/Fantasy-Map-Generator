@@ -1,19 +1,19 @@
-import { getWorldState } from "../actions";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { Burgs } from "../generators/burgs-generator";
-import { redistributeRuralPopulationInScope } from "../generators/population-generator";
+import { getWorldState } from "@/actions";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { Burgs } from "@/generators/burgs-generator";
+import { redistributeRuralPopulationInScope } from "@/generators/population-generator";
 import {
   BurgIconsRenderer,
   BurgLabelsRenderer,
   EmblemsRenderer,
   PopulationRenderer,
   RoutesRenderer
-} from "../renderers";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { useBurgsOverviewState } from "../store/burgsOverviewState";
-import { layerIsOn } from "../utils/layerUtils";
+} from "@/renderers";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { layerIsOn } from "@/store/layerUtils";
 import { refreshProvincesEditor } from "./provinces-editor";
 import { refreshStatesEditor } from "./states-editor";
 

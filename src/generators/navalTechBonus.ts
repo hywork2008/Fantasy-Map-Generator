@@ -13,8 +13,8 @@
  *   detail: { burgId: number; stateId: number | null; owner: "state" | "market"; shipClassId: string }
  */
 
-import { simulationContext } from "../context/simulationContext";
-import { simEvents } from "../simulation/events";
+import { simulationContext } from "@/context/simulationContext";
+import { simEvents } from "@/simulation/events";
 
 const BONUS_PER_HULL = 0.1;
 const MAX_BONUS = 10;

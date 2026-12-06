@@ -1,5 +1,5 @@
 import Alea from "alea";
-import { HeightmapConstants } from "../../../data/constants";
+import { HeightmapConstants } from "@/data/constants";
 
 export type IslandSurface = "terrain" | "flat";
 export interface IslandTerrain {

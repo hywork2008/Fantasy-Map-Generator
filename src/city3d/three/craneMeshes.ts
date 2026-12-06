@@ -1,15 +1,15 @@
 import * as THREE from "three";
-import { createHarborCrane, models } from "../../buildings/medieval/35-harbor-cranesModels";
-import { createHighHarborCrane } from "../../buildings/medieval/harborCraneParts";
-import { MEDIEVAL_VARIANTS, medievalFamily } from "../../buildings/medieval/medievalVariants";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
-import { MEDIEVAL_CONTAINERS } from "../../buildings/props/medievalContainers";
-import { CONTAINER_VARIANTS } from "../../buildings/siteVariants";
-import type { HarborCargoPile, HarborCrane } from "../../city-editor/generators/harborFabric";
-import type { Point } from "../../city-editor/types/primitives";
-import { adopt, adoptedDefinition } from "../adoption";
-import { planVertex } from "../core/planFrame";
-import { LAND_Y } from "../core/waterGeometry";
+import { createHarborCrane, models } from "@/buildings/medieval/35-harbor-cranesModels";
+import { createHighHarborCrane } from "@/buildings/medieval/harborCraneParts";
+import { MEDIEVAL_VARIANTS, medievalFamily } from "@/buildings/medieval/medievalVariants";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
+import { MEDIEVAL_CONTAINERS } from "@/buildings/props/medievalContainers";
+import { CONTAINER_VARIANTS } from "@/buildings/siteVariants";
+import type { HarborCargoPile, HarborCrane } from "@/city-editor/generators/harborFabric";
+import type { Point } from "@/city-editor/types/primitives";
+import { adopt, adoptedDefinition } from "@/city3d/adoption";
+import { planVertex } from "@/city3d/core/planFrame";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 import { type BvPrototypeCache, createBvInstances } from "./bvInstances";
 
 /** Place BV cranes at the same sites and water-facing angles as the town plan. */

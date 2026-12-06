@@ -1,15 +1,15 @@
-import { residentialStoreys } from "../../../../utils/urbanMorphology";
-import type { GenerationSettings } from "../../../types/generation";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { lotFloorSpecs, varyFloorHeights } from "../../buildingFloors";
-import { storeysWithinLimit } from "../../buildingHeightLimits";
+import { lotFloorSpecs, varyFloorHeights } from "@/city-editor/generators/buildingFloors";
+import { storeysWithinLimit } from "@/city-editor/generators/buildingHeightLimits";
 import {
   heightSeed,
   type ResidentialHeightKind,
   residentialHeightWeights,
   sampleStoreysFromWeights,
   supportsBuildingHeightVariation
-} from "../../buildingHeightPolicy";
+} from "@/city-editor/generators/buildingHeightPolicy";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 
 /**
  * House heights of a meshless city by the mesh editor's rules (P3b): the period's storey weights per street

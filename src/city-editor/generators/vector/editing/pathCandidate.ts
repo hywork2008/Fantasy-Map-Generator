@@ -1,4 +1,4 @@
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import { replaceVectorPath } from "./paths";
 /** Defer only repairable automatic bridge validation to the dependency transaction. */
 export function replaceVectorPathCandidate(document: VectorCityDocument, candidate: VectorPath): VectorCityDocument {

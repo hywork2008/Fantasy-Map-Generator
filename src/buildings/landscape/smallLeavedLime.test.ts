@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createTownOpenSpaces } from "../../city3d/three/openSpaceMeshes";
+import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
 import { createSmallLeavedLime } from "./smallLeavedLime";
 
 it("builds a grounded, deterministic tree with independently owned resources", () => {

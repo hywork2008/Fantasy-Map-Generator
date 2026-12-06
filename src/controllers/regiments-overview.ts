@@ -1,19 +1,19 @@
 import { pointer } from "d3";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-
-import { drawRegiment } from "../renderers/index";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { useRegimentsOverviewState } from "../store/regimentsOverviewState";
-import type { MilitaryRegiment, MilitaryUnit } from "../types/models";
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { capitalize, findCell, getLatitude, getLongitude, last } from "../utils";
-import { downloadFile, getFileName } from "../utils/editorHelpers";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../utils/gunpowderEra";
-import { layerIsOn } from "../utils/layerUtils";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, getFileName } from "@/io/fileTransfer";
+import { drawRegiment } from "@/renderers/index";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { layerIsOn } from "@/store/layerUtils";
+import { useRegimentsOverviewState } from "@/store/regimentsOverviewState";
+import type { MilitaryRegiment, MilitaryUnit } from "@/types/models";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { capitalize, getLatitude, getLongitude, last } from "@/utils";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
 import { interactionManager } from "./interactionManager";
 import { toggleMilitary } from "./layers";
 

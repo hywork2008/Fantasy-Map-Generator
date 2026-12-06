@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import type { Burg } from "../../types/models";
-import type { PackedGraph } from "../../types/PackedGraph";
-import { createRNGService } from "../../utils/probabilityUtils";
+import { worldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { createRNGService } from "@/utils/probabilityUtils";
 import { applyFastForwardPopulation } from "./fastAdvancePopulation";
 import { FAST_ADVANCE_PRESETS } from "./fastAdvancePresets";
 

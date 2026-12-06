@@ -1,13 +1,13 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { VectorPark } from "../../../types/vector/urban";
-import { convexInfillParts } from "../../lotGeometry";
-import { LAWN_SETBACK, layoutParkLawn, type ParkClearance } from "../../parkFabric";
-import { makeRng } from "../../prng";
-import { regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { allVectorWater } from "../geometry/water";
+import { convexInfillParts } from "@/city-editor/generators/lotGeometry";
+import { LAWN_SETBACK, layoutParkLawn, type ParkClearance } from "@/city-editor/generators/parkFabric";
+import { makeRng } from "@/city-editor/generators/prng";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorPark } from "@/city-editor/types/vector/urban";
 import { vectorTreesGrow } from "./forest";
 import { streetBlockOf } from "./wards";
 

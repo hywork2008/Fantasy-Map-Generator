@@ -1,5 +1,4 @@
-import type { RNGService } from "../../../context/appServices";
-import { pow } from "../../../simulation/deterministicMath";
+import type { RNGService } from "@/context/appServices";
 import {
   ANNUAL_GATE,
   getGuildChapters,
@@ -9,8 +8,9 @@ import {
   setAnnualGateYear,
   setGuildChapters,
   settleAnnualOnce
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { pow } from "@/simulation/deterministicMath";
 import { guildSaturationPoints } from "./craftScale";
 import { buildGuildChapterSuitabilityContext, scoreGuildChapterSuitability } from "./guildChapterSuitability";
 import type { GuildChapter } from "./guildChapterTypes";

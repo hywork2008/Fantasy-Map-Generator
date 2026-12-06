@@ -1,23 +1,19 @@
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-  EncyclopediaBlock,
-  EncyclopediaEntryStub,
-  EncyclopediaLanguage
-} from "../../encyclopedia/encyclopediaTypes";
-import { resolveText, toEncyclopediaLanguage } from "../../encyclopedia/localizedText";
-import { parseMarkdown } from "../../encyclopedia/markdown";
+import type { EncyclopediaBlock, EncyclopediaEntryStub, EncyclopediaLanguage } from "@/encyclopedia/encyclopediaTypes";
+import { resolveText, toEncyclopediaLanguage } from "@/encyclopedia/localizedText";
+import { parseMarkdown } from "@/encyclopedia/markdown";
 import {
   ENCYCLOPEDIA_NAMESPACE_ORDER,
   getBacklinks,
   getEncyclopediaEntry,
   getOutgoingLinks,
   listEncyclopediaEntries
-} from "../../encyclopedia/registry";
-import { buildSearchIndex, searchEncyclopedia } from "../../encyclopedia/search";
-import { useDialogState } from "../../store/dialogState";
-import { useEncyclopediaState } from "../../store/encyclopediaState";
+} from "@/encyclopedia/registry";
+import { buildSearchIndex, searchEncyclopedia } from "@/encyclopedia/search";
+import { useDialogState } from "@/store/dialogState";
+import { useEncyclopediaState } from "@/store/encyclopediaState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 import { type EncyclopediaLinkContext, EncyclopediaMarkdown } from "./EncyclopediaMarkdown";

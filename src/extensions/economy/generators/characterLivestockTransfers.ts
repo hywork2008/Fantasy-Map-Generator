@@ -1,10 +1,11 @@
 /** Optional Economy consumer of committed character inventory transfers. */
+
+import { getGoods } from "@/extensions/economy/economyContext";
 import {
   CHARACTER_INVENTORY_TRANSFER_EVENT,
   type CharacterInventoryContainer,
   isCharacterInventoryTransfer
-} from "../../../simulation/characterInventoryEvents";
-import { getGoods } from "../economyContext";
+} from "@/simulation/characterInventoryEvents";
 import { moveOwnedLivestock } from "./livestockLots";
 
 function location(container: CharacterInventoryContainer): string {

@@ -1,4 +1,4 @@
-import type { WorldOptions } from "../types/WorldState";
+import type { WorldOptions } from "@/types/WorldState";
 
 /**
  * Money scale (docs/plan/money-scale-calibration.md).

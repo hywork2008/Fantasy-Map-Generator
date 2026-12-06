@@ -1,4 +1,4 @@
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { assembleCivicHallParts } from "./civicHallParts";
 import { assemblyHall } from "./civicParts";
 import { createHighGuildHall, type GuildCraft, guildHallPartFactories } from "./guildHallParts";

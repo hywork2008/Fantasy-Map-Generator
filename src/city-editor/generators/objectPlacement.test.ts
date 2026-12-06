@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { CityDocument, CityElement } from "../types/document";
+import type { CityDocument, CityElement } from "@/city-editor/types/document";
 import { canPlaceObject } from "./objectPlacement";
 
 it("rejects an envelope overlapping water even when the anchor is dry, including after scaling and rotating", () => {

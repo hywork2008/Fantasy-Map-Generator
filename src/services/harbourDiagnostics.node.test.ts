@@ -6,15 +6,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { createNodeSimulationHost } from "../simulation/adapters/node";
-import { optionsStore } from "../state/optionsStore";
+import { createNodeSimulationHost } from "@/simulation/adapters/node";
+import { testSettings } from "@/test-support/settings";
 import { harbourDiagnostics } from "./harbourDiagnostics";
 
 it("measures the golden fixture's harbours, lanes, roads and crossings", async () => {
   const bytes = readFileSync(resolve(__dirname, "../../tests/fixtures/sim-golden.fmg"));
   const host = createNodeSimulationHost({ extensions: [] });
   await host.loadArchive(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-  const result = harbourDiagnostics(host.world, optionsStore.getState().distanceUnit, { detailLimit: 5 });
+  const result = harbourDiagnostics(host.world, testSettings().distanceUnit, { detailLimit: 5 });
   const { counts } = result;
 
   expect(counts.burgs).toBe(95);
@@ -35,7 +35,7 @@ it("measures the golden fixture's harbours, lanes, roads and crossings", async (
   expect(result.harbourQuayScope).toBe("cellAndAdjacentWater");
   expect(counts.quaysInAdjacentWater).toBe(2);
   expect(counts.harbourOffShore).toEqual({ sea: 0, lake: 0, river: 0 });
-  const strict = harbourDiagnostics(host.world, optionsStore.getState().distanceUnit, {
+  const strict = harbourDiagnostics(host.world, testSettings().distanceUnit, {
     detailLimit: 0,
     quayScope: "homeCell"
   });

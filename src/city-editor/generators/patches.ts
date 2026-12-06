@@ -1,4 +1,4 @@
-import type { PatchParams } from "../types/contracts/patches";
+import type { PatchParams } from "@/city-editor/types/contracts/patches";
 // TownGeneratorTS `Model.buildPatches` (Model.ts:167-222) + `Voronoi.relax`,
 // re-implemented from the reference for the City Editor's grid.
 //
@@ -20,7 +20,7 @@ import type { PatchParams } from "../types/contracts/patches";
 // See docs/city-generator/towngen-comparison.md §3.A and
 // docs/city-editor/実装計画.md Phase G1.
 
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import { clipPolygonToRect, polygonArea, polygonCentroid, polygonTouchesRectEdge, type Rect } from "./geom";
 import type { Rng } from "./prng";
 import { computeVoronoiCells } from "./voronoi";

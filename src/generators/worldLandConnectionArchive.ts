@@ -1,6 +1,6 @@
-import type { WorldContext } from "../context/worldContext";
-import { WorldRiverGeometryRegistry } from "../services/worldRiverGeometry";
-import type { WorldRiverGeometrySettings } from "../services/worldRiverGeometry.types";
+import type { WorldContext } from "@/context/worldContext";
+import { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
+import type { WorldRiverGeometrySettings } from "@/services/worldRiverGeometry.types";
 import { isRegisteredLandConnectionSnapshot, type LandConnectionSnapshot } from "./landConnectionAdoption";
 import {
   type LandArchiveCurrent,

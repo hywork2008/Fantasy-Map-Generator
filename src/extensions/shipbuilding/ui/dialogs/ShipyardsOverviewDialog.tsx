@@ -8,8 +8,11 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-import { type ShipyardOverviewRow, useShipyardsOverviewState } from "../../store/shipyardsOverviewState";
+} from "@/extensions/hostUi";
+import {
+  type ShipyardOverviewRow,
+  useShipyardsOverviewState
+} from "@/extensions/shipbuilding/store/shipyardsOverviewState";
 
 type SortField = keyof Pick<
   ShipyardOverviewRow,

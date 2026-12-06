@@ -1,4 +1,3 @@
-import type { Burg } from "../../hostTypes";
 import {
   getAcademyKnowledgeStocks,
   getConstructionOperations,
@@ -9,7 +8,8 @@ import {
   getQuarryOperations,
   getSmelterOperations,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 
 export interface GuildChapterSuitabilityContext {

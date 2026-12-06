@@ -1,14 +1,14 @@
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
 import {
   drawLayers,
   runDrawLayerHooks,
   schedule3dSceneUpdate,
   schedule3dTerrainUpdate,
   scheduleWebglUpdate
-} from "../controllers/layers";
-import { markGenerationProfile, measureGenerationStep } from "../generators/generationProfiler";
+} from "@/controllers/layers";
+import { markGenerationProfile, measureGenerationStep } from "@/generators/generationProfiler";
 import {
   BordersRenderer,
   BurgIconsRenderer,
@@ -19,23 +19,23 @@ import {
   RoutesRenderer,
   StateLabelsRenderer,
   StatesRenderer
-} from "../renderers";
-import { OceanLayers } from "../renderers/ocean-layers";
-import { projectPresentationToSvg } from "../renderers/presentationProjection";
-import { buildLandCellGeometry } from "../renderers/webgl/adapters/deckDataAdapters";
+} from "@/renderers";
+import { OceanLayers } from "@/renderers/ocean-layers";
+import { projectPresentationToSvg } from "@/renderers/presentationProjection";
+import { buildLandCellGeometry } from "@/renderers/webgl/adapters/deckDataAdapters";
 import {
   clearPendingLandTopologyProjection,
   getLandTopologySignature,
   markLandTopologyProjectionPending,
   primeLandTopologyCache
-} from "../renderers/webgl/buildDeckLayers";
-import { LandTopologyProjectionScheduler } from "../renderers/webgl/landTopologyProjectionScheduler";
+} from "@/renderers/webgl/buildDeckLayers";
+import { LandTopologyProjectionScheduler } from "@/renderers/webgl/landTopologyProjectionScheduler";
 import {
   InProcessLandTopologyProjectionJobAdapter,
   WorkerLandTopologyProjectionAdapter
-} from "../renderers/webgl/landTopologyProjectionWorkerAdapter";
-import { useLayerState } from "../store/layerState";
-import { layerIsOn } from "../utils/layerUtils";
+} from "@/renderers/webgl/landTopologyProjectionWorkerAdapter";
+import { useLayerState } from "@/store/layerState";
+import { layerIsOn } from "./layerVisibility";
 import { presentationData } from "./presentationData";
 import { type DataTopic, type WorldCommit, type WorldRuntime, worldRuntime } from "./worldRuntime";
 

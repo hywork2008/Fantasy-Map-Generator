@@ -1,9 +1,9 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { riverEditorActions } from "../../controllers/rivers-editor";
-import { useDialogState } from "../../store/dialogState";
-import { useRiverEditorState } from "../../store/riverEditorState";
-import { IconButton } from "../components/IconButton";
+import { riverEditorActions } from "@/controllers/rivers-editor";
+import { useDialogState } from "@/store/dialogState";
+import { useRiverEditorState } from "@/store/riverEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

@@ -1,8 +1,8 @@
 // Draw-time land and water for the CE 3D view. Derived from the document.
 // Nothing here is stored, and CityDocument.version is unchanged.
 
-import type { CityDocument, Point, RiverGroup } from "../types/document";
-import type { WaterKind } from "../types/primitives";
+import type { CityDocument, Point, RiverGroup } from "@/city-editor/types/document";
+import type { WaterKind } from "@/city-editor/types/primitives";
 import { cutDitchGround } from "./bastionedTown/ditchGeometry";
 import { riverRibbons } from "./bridgeDeck";
 import { boundaryEdges, boundaryRings, refPoints } from "./fortifications";

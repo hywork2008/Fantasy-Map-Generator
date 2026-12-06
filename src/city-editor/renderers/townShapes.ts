@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { polygon } from "./svgPrimitives";
 /** Soften field corners without moving the underlying parcel or its furrows. */
 export function roundedFarmPolygon(points: Point[]): string {

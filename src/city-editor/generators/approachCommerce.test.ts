@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { ApproachProfile } from "../../services/approachProfile";
-import type { BurgSiteEconomy, GuildDomain, SiteGuild } from "../types/contracts/burgSiteEconomy";
-import type { Cell, Point } from "../types/geometry";
+import type { BurgSiteEconomy, GuildDomain, SiteGuild } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { Cell, Point } from "@/city-editor/types/geometry";
+import type { ApproachProfile } from "@/services/approachProfile";
 import {
   type ApproachCommerceRoad,
   gateWardQuota,

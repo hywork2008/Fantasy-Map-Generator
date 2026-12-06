@@ -1,7 +1,5 @@
-import { tryRollMythicPersonName } from "../../data/personNames";
-import type { RaceFertility } from "../../types/models";
-import { APPEARANCE_AXIS_IDS } from "../../types/models";
-import { Names, optionsStore } from "../hostCore";
+import { tryRollMythicPersonName } from "@/data/personNames";
+import { Names } from "@/extensions/hostCore";
 import {
   DEFAULT_RACE_KEY,
   getRaceBeautyIdeal,
@@ -10,9 +8,11 @@ import {
   raceIdByKey,
   rollCharacterRaceAppearance,
   UNKNOWN_RACE_ID
-} from "../hostRaces";
-import type { CharacterGenderMode } from "../hostTypes";
-import { gauss, P, rand } from "../hostUtils";
+} from "@/extensions/hostRaces";
+import type { CharacterGenderMode } from "@/extensions/hostTypes";
+import { gauss, P, rand } from "@/extensions/hostUtils";
+import type { RaceFertility } from "@/types/models";
+import { APPEARANCE_AXIS_IDS } from "@/types/models";
 import { DECLINE_AGE_THRESHOLD, prowessDeclineRateForCreation, raceIgnoresAgeDecline } from "./advanceAge";
 import { ownRaceAppearanceScore, rollLooksForRace } from "./appearance";
 import {
@@ -25,6 +25,7 @@ import {
 import { HEALTH_FULL } from "./characterHealth";
 import {
   getAbilityPreset,
+  getMapCulturesSet,
   getSelectedAbilityPresetId,
   getWorldContext,
   hasCharactersContext,
@@ -567,11 +568,7 @@ export function createPerson(i: number, cultureId: number, options: CreatePerson
   // High Fantasy allows covert Demons, seeded separately as Human covers. A normal
   // generated person must never expose Demon as their public race, even if an old
   // culture or a restrictive race allow-list resolves to Demon.
-  if (
-    !options.allowOpenDemon &&
-    optionsStore.getState().culturesSet === "highFantasy" &&
-    raceKeyForId(packRaces, race) === "demon"
-  ) {
+  if (!options.allowOpenDemon && getMapCulturesSet() === "highFantasy" && raceKeyForId(packRaces, race) === "demon") {
     race = HUMAN_RACE_ID;
   }
   // Lich is strictly reserved for state rulers of Lich realms, and capped map-wide.

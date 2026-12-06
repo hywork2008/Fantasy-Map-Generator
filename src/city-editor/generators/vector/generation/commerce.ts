@@ -1,31 +1,31 @@
-import type { SiteLodging } from "../../../types/contracts/burgSiteEconomy";
-import type { Point } from "../../../types/primitives";
-import type { VectorCommerceYard } from "../../../types/vector/commerce";
-import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
 import {
   type ApproachCommercePlan,
   type ApproachCommerceRoad,
   commerceGateShares,
   mainCommerceRoadIndex,
   resolveApproachCommerce
-} from "../../approachCommerce";
-import { type CommerceSeat, commerceSeat } from "../../commerceCulture";
+} from "@/city-editor/generators/approachCommerce";
+import { type CommerceSeat, commerceSeat } from "@/city-editor/generators/commerceCulture";
 import {
   type CommerceFacilityRole,
   facilityRolesFromShares,
   placeCommerceFacilitiesOn
-} from "../../commerceGateFacilities";
-import { type CourtAdmission, courtAdmission, stableSpacesFromWagons } from "../../gateInnPlacement";
-import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { COBBLE_WIDTH_SCALE } from "../../roadTraffic";
-import { validateVectorCommerce } from "../commerceWorks";
-import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { type PathSample, samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { validateVectorInns } from "../inn";
-import { validateVectorDocument } from "../validation/document";
+} from "@/city-editor/generators/commerceGateFacilities";
+import { type CourtAdmission, courtAdmission, stableSpacesFromWagons } from "@/city-editor/generators/gateInnPlacement";
+import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { COBBLE_WIDTH_SCALE } from "@/city-editor/generators/roadTraffic";
+import { validateVectorCommerce } from "@/city-editor/generators/vector/commerceWorks";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { regionBoolean, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { type PathSample, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { validateVectorInns } from "@/city-editor/generators/vector/inn";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { SiteLodging } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCommerceYard } from "@/city-editor/types/vector/commerce";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
 import { descriptorRoadIndex, vectorApproachBands } from "./approachBands";
 import { vectorWorksSite } from "./guilds";
 import { CIVIC_PLAZA_ID } from "./market";

@@ -8,7 +8,7 @@
 // corridors — so the coast/river walk still has cells to weave through — gives
 // the town ~1 convex Voronoi cell per ward from the start. See design.md §4.2.
 
-import type { Cell, CityGeography, CityParams, GridStage, Point } from "../types/geometry";
+import type { Cell, CityGeography, CityParams, GridStage, Point } from "@/city-editor/types/geometry";
 import {
   clipPolygonToRect,
   nearestOnPolyline,

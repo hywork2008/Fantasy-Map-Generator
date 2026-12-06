@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { BvDefinition } from "../../city3d/three/bvInstances";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
+import type { BvDefinition } from "@/city3d/three/bvInstances";
 import { ModelKit } from "./modelKit";
 import { createOpusVillageHouseHigh } from "./opusVillageHouseHigh";
 import {

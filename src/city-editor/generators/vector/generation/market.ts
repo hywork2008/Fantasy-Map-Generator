@@ -1,20 +1,26 @@
-import { placementPalette } from "../../../../buildings/placementModels";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { polygonOverlaps } from "../../fortifications";
-import { nearestOnPolyline, polygonArea, polygonCentroid, segmentSegmentHit } from "../../geom";
-import { insetConvexKernel } from "../../lotGeometry";
-import { layoutMarketStalls } from "../../marketPlacement";
-import { corridor } from "../../parcelGeometry";
-import { defenseAccessSurface } from "../defense";
-import { featureReservations } from "../environmentState";
-import { evaluateAnchor } from "../geometry/curves";
-import { gateOpening, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { placementPalette } from "@/buildings/placementModels";
+import { polygonOverlaps } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline, polygonArea, polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
+import { layoutMarketStalls } from "@/city-editor/generators/marketPlacement";
+import { corridor } from "@/city-editor/generators/parcelGeometry";
+import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 export const CIVIC_PLAZA_ID = "feature:civic-plaza";
 /** The mesh editor's market aisle width. */

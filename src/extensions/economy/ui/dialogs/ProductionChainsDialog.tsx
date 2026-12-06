@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 
 export const ProductionChainsDialog: React.FC = () => {
   const { t } = useTranslation();

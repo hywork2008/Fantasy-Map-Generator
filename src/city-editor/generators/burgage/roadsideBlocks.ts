@@ -1,13 +1,13 @@
+import { nearestOnPolyline, pointInPolygon, polygonArea, simplifyPolyline } from "@/city-editor/generators/geom";
+import { makeRng, type Rng } from "@/city-editor/generators/prng";
 import type {
   BurgagePlot,
   RoadsideArm,
   RoadsideBlock,
   RoadsideLane,
   RoadsideVillagePlan
-} from "../../types/contracts/burgage";
-import type { Point } from "../../types/geometry";
-import { nearestOnPolyline, pointInPolygon, polygonArea, simplifyPolyline } from "../geom";
-import { makeRng, type Rng } from "../prng";
+} from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/geometry";
 import { drawIn, fillLength, LANE_CLEARANCE_METERS } from "./frame";
 import { VILLAGE_PERCH_METERS, VILLAGE_TOFT_PROFILE, type VillageToftProfile } from "./profiles";
 

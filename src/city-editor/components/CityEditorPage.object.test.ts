@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
-import { OBJECT_CATEGORIES, PLACEABLE_OBJECTS } from "../../buildings/placeableObjects";
-import { placeableObjectsFor } from "../../buildings/placeablePeriod";
-import { editorText } from "../../i18n/editorMessages";
+import { OBJECT_CATEGORIES, PLACEABLE_OBJECTS } from "@/buildings/placeableObjects";
+import { placeableObjectsFor } from "@/buildings/placeablePeriod";
+import { editorText } from "@/i18n/editorMessages";
 import { mountCityEditor } from "./CityEditorPage";
 
 let cleanup: (() => void) | undefined;

@@ -1,5 +1,5 @@
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorPath, VectorSegment } from "../../../types/vector/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorPath, VectorSegment } from "@/city-editor/types/vector/document";
 import { pathIsClosed, splitSegment } from "./curves";
 import { evaluatePresetPiece, presetPieces } from "./presets";
 

@@ -1,8 +1,8 @@
 // Skeleton-first generation contracts (docs/city-editor/plan/skeleton-first-generation.md §4).
 // K1–K5 decide the town's lines as vectors before any mesh exists.
 
-import type { WallShape } from "../../../types/generation";
-import type { Point } from "../../../types/geometry";
+import type { WallShape } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/geometry";
 
 /** Water that no wall, road or building may enter: sea, lake, or a channel too wide to bridge. */
 export interface SkeletonWater {
@@ -145,9 +145,9 @@ export interface SkeletonMeshLine {
 }
 export interface SkeletonMeshChain extends SkeletonMeshLine {
   /** Ordered in the direction of points; closed chains return to their first vertex. */
-  edges: import("../../../types/document").EdgeRef[];
+  edges: import("@/city-editor/types/document").EdgeRef[];
   /** Separate connected runs when a clipped input leaves and re-enters the frame. */
-  runs: import("../../../types/document").EdgeRef[][];
+  runs: import("@/city-editor/types/document").EdgeRef[][];
 }
 
 export interface SkeletonPlanData {

@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearAnnualGateYear, clearEconomyContext, initEconomyContext, setTradeCorridors } from "../economyContext";
+import {
+  clearAnnualGateYear,
+  clearEconomyContext,
+  initEconomyContext,
+  setTradeCorridors
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import type { TradeRouteSegment } from "./marketTypes";
 import {
   GRANARY_WORKS_COST_PER_STEP,

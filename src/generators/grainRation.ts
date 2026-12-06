@@ -1,5 +1,5 @@
-import { getMarketSettings, MARKET_SETTINGS_KEY } from "../simulation/marketSettings";
-import { worldSettings } from "../simulation/worldSettings";
+import { getMarketSettings, MARKET_SETTINGS_KEY } from "@/simulation/marketSettings";
+import { worldSettings } from "@/simulation/worldSettings";
 import type { GrainRation } from "./settlementClearance.types";
 
 export type { GrainRation } from "./settlementClearance.types";

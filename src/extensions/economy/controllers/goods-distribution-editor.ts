@@ -1,12 +1,12 @@
 // @ts-nocheck
 
-import { openDialog } from "../../hostUi";
-import { getWorldContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
 import {
   getGoodsDistributionEditorState,
   setGoodsDistributionEditorState
-} from "../store/goodsDistributionEditorState";
+} from "@/extensions/economy/store/goodsDistributionEditorState";
+import { openDialog } from "@/extensions/hostUi";
 import {
   countMatchingCells,
   createDefaultCondition,

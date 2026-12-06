@@ -1,6 +1,6 @@
 import "./types"; // activate module augmentation for PackedGraph.characters
 
-import type { ExtensionAPI } from "../../types/extension-api";
+import type { ExtensionAPI } from "@/types/extension-api";
 import { bindCharactersView } from "./charactersContext";
 import { clearPlayerCharacterSelection } from "./controllers/playerCharacter";
 import { CHARACTERS_EXTENSION_ID, CHARACTERS_SPECIALIZATIONS_CHANGED_EVENT, charactersSimulation } from "./simulation";

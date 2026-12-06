@@ -1,9 +1,9 @@
-import { editorText } from "../../i18n/editorMessages";
-import i18n, { isSupportedLanguage } from "../../i18n/index";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { CityDocument } from "../types/document";
-import type { GenerationReply, GenerationRequest, GenerationTimings } from "../types/worker";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationReply, GenerationRequest, GenerationTimings } from "@/city-editor/types/worker";
+import { editorText } from "@/i18n/editorMessages";
+import i18n, { isSupportedLanguage } from "@/i18n/index";
 
 /** A dedicated worker per run allows immediate cancellation even inside geometry loops. */
 export function startCityGeneration(

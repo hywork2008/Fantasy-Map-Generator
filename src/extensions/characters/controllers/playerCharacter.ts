@@ -1,5 +1,5 @@
-import { getCharacters } from "../charactersContext";
-import { usePlayerCharacterState } from "../store/playerCharacterState";
+import { getCharacters } from "@/extensions/characters/charactersContext";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
 
 function announcePlayerCharacterChange(characterId: number | null): void {
   document.dispatchEvent(new CustomEvent("fmg:player-character-changed", { detail: { characterId } }));

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatPrice } from "../../../hostUtils";
-import { getCharacters, getViewApi, getWorldContext } from "../../charactersContext";
-import { describeCharacterFinance, previewZeroCashCorrection } from "../../financialLifecycle";
-import { resolveRaceAgeProfile } from "../../raceAge";
-import { summarizeRoster } from "../../roster/model";
-import { clockYear, readRoster } from "../../roster/runtime";
-import type { PersonSlot, RosterSelection } from "../../roster/types";
-import { useCharactersUiState } from "../charactersUiState";
-import { groupOrganizations, organizationPath } from "../organizationRosterNavigation";
+import { getCharacters, getViewApi, getWorldContext } from "@/extensions/characters/charactersContext";
+import { describeCharacterFinance, previewZeroCashCorrection } from "@/extensions/characters/financialLifecycle";
+import { resolveRaceAgeProfile } from "@/extensions/characters/raceAge";
+import { summarizeRoster } from "@/extensions/characters/roster/model";
+import { clockYear, readRoster } from "@/extensions/characters/roster/runtime";
+import type { PersonSlot, RosterSelection } from "@/extensions/characters/roster/types";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { groupOrganizations, organizationPath } from "@/extensions/characters/ui/organizationRosterNavigation";
+import { formatPrice } from "@/extensions/hostUtils";
 import { RosterPresetPanel } from "./RosterPresetPanel";
 
 /** Organization and genealogy views share stable slots; rendering never generates a person. */

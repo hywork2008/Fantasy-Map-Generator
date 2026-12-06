@@ -1,8 +1,8 @@
 import type React from "react";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { editBurgGroups } from "../../controllers/burg-group-editor";
+import { worldContext } from "@/context/worldContext";
+import { editBurgGroups } from "@/controllers/burg-group-editor";
 import {
   downloadBurgsData,
   filterAndSortBurgs,
@@ -12,17 +12,17 @@ import {
   showBurgsChart,
   startAddBurgMode,
   stopAddBurgMode
-} from "../../controllers/burgs-overview";
-import { uploadFile } from "../../controllers/editors";
-import { Burgs } from "../../generators/burgs-generator";
-import { legacyMutation, patchBurg } from "../../runtime/worldRuntime";
-import { tip } from "../../services/tooltipService";
-import { useBurgsOverviewState } from "../../store/burgsOverviewState";
-import { useDialogState } from "../../store/dialogState";
-import { useExtensionState } from "../../store/extensionState";
-import { si } from "../../utils";
-import { type BurgFeature, burgFeatures } from "../../utils/burgFeatures";
-import { BurgsTable } from "../components/tables/BurgsTable";
+} from "@/controllers/burgs-overview";
+import { uploadFile } from "@/controllers/editors";
+import { Burgs } from "@/generators/burgs-generator";
+import { legacyMutation, patchBurg } from "@/runtime/worldRuntime";
+import { tip } from "@/services/tooltipService";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { useDialogState } from "@/store/dialogState";
+import { useExtensionState } from "@/store/extensionState";
+import { BurgsTable } from "@/ui/components/tables/BurgsTable";
+import { si } from "@/utils";
+import { type BurgFeature, burgFeatures } from "@/utils/burgFeatures";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 

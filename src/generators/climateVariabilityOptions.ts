@@ -3,7 +3,7 @@
  * (docs/plan/wind-aspect-climate-variability.md §4, §5.6).
  */
 
-import { type ClimateVariabilityOptions, normalizeClimateVariability } from "../utils/climateVariability";
+import { type ClimateVariabilityOptions, normalizeClimateVariability } from "@/utils/climateVariability";
 
 export interface ClimateVariabilityOptionSource {
   readonly climateVariabilityStart: ClimateVariabilityOptions["start"];

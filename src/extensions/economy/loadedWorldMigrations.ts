@@ -1,0 +1,260 @@
+import { getGoods, getMarkets, getSaltworks, getWorldContext } from "@/extensions/economy/economyContext";
+import { isRepairAtVersion, markRepairAtVersion } from "@/simulation/loadRepairs";
+import {
+  migrateAlloySteelGoods,
+  migrateBarillaGood,
+  migrateBeeswaxByproduct,
+  migrateCastileSoapGood,
+  migrateChemMedGoods,
+  migrateColdLandShoreDeposits,
+  migrateDyeCropGoods,
+  migrateDyedWoolClothGoods,
+  migrateElectricalGoods,
+  migrateElectrolyticIndustryGoods,
+  migrateFoodProcessingLotContracts,
+  migrateFreshFoodTags,
+  migrateGrapesGood,
+  migrateHearthAshGoods,
+  migrateHoneyForageLands,
+  migrateHorseshoeCategory,
+  migrateIndustrialSteamGoods,
+  migrateInkBarrel,
+  migrateLeatherByproduct,
+  migrateLeatherGoods,
+  migrateLegacyOreIngotGoods,
+  migrateLinenBale,
+  migrateLinenGarmentGoods,
+  migrateLiveAnimalTags,
+  migrateLiveCatsGood,
+  migrateLiveDogsGood,
+  migrateLivestock1300Values,
+  migrateLivestockFeedDemand,
+  migrateMeadGood,
+  migrateMeasuredCargoSlots,
+  migrateMeatGood,
+  migrateMedievalArmourGoods,
+  migrateMercuryChainGoods,
+  migrateNaturalGasChainGoods,
+  migrateOliveSoapRecipe,
+  migrateOrdinaryWoolGoods,
+  migratePeatFuelValue,
+  migratePerennialFruitGoods,
+  migratePetroleumChainGoods,
+  migratePewterGood,
+  migratePhosphateGoods,
+  migratePomaceDistillationGoods,
+  migrateRaisinsGood,
+  migrateRennetBarrel,
+  migrateRennetCalfContract,
+  migrateSmeltedMetalValues,
+  migrateSmeltingFuelAndAshGoods,
+  migrateSoap1300,
+  migrateStapleCropGoods,
+  migrateSyntheticAmmoniaGoods,
+  migrateTallowByproduct,
+  migrateTallowCandleGoods,
+  migrateTarredRopes,
+  migrateTextileQualityGoods,
+  migrateUntaxedSaltValue,
+  migrateWage1300Values,
+  migrateWeightRepricing,
+  migrateWineRecipe,
+  migrateWoodPhysicalRecipes,
+  migrateWool1300Values,
+  migrateWoolBlanketGoods,
+  migrateWoolClothYield
+} from "./generators/goods-generator";
+import { MetallurgWork } from "./generators/metallurgWork";
+import { migrateLegacyPlayerGrainInventory } from "./generators/playerCommerce";
+import { getSaltworksOwner } from "./generators/saltOwnership";
+import { migrateLegacyGrainInventory } from "./generators/stapleCropInventory";
+
+/**
+ * Migrations of a loaded Economy that need the live world (the goods catalog, the markets, the
+ * people), so they cannot run on the decoded slice like archiveMigrations.ts
+ * (docs/plan/load-migration.md §4.4). Each runs after `world.replace` only while the version this
+ * world records in `world.options.loadRepairs` (the record the load repairs share, simulation/loadRepairs.ts)
+ * is older than its own, then records its version: a saved and reloaded world does not run it again.
+ * A newly generated economy records every version (markLoadedWorldMigrationsCurrent).
+ *
+ * Bump a version when its migration gains a step, and run only the added step for a world at the
+ * previous version. Readers (generators, settlements, editors) take the current shape as given.
+ */
+export interface LoadedWorldMigration {
+  /** Stored in world.options.loadRepairs. */
+  readonly id: string;
+  readonly version: number;
+  /** True when it rewrote something. */
+  readonly run: () => boolean;
+}
+
+/**
+ * Goods-catalog migrations, oldest first, as version 1 of `economy.goodsCatalog`. Each step
+ * returns true when it actually rewrote something; if any did, the caller re-syncs Goods and
+ * re-prices markets once. Order matters where one step's output is another's input (the metals
+ * chain before the smelting fuel/ash split, the crop goods before the fresh-food tags).
+ * docs/plan/economy-coupling-audit.md T5.
+ */
+const GOODS_CATALOG_STEPS: readonly (() => boolean)[] = [
+  migrateLegacyOreIngotGoods,
+  migrateLiveCatsGood,
+  migrateLiveDogsGood,
+  migrateIndustrialSteamGoods,
+  migrateChemMedGoods,
+  migratePhosphateGoods,
+  migrateSyntheticAmmoniaGoods,
+  migrateElectricalGoods,
+  migrateElectrolyticIndustryGoods,
+  migrateAlloySteelGoods,
+  migrateMercuryChainGoods,
+  migratePetroleumChainGoods,
+  migrateNaturalGasChainGoods,
+  migrateGrapesGood,
+  migratePerennialFruitGoods,
+  migrateRaisinsGood,
+  migrateStapleCropGoods,
+  migrateWineRecipe,
+  migrateSmeltingFuelAndAshGoods,
+  migrateSmeltedMetalValues,
+  migratePomaceDistillationGoods,
+  migrateFoodProcessingLotContracts,
+  migrateFreshFoodTags,
+  migrateLiveAnimalTags,
+  migrateLinenBale,
+  migrateInkBarrel,
+  migrateBeeswaxByproduct,
+  migrateRennetBarrel,
+  migrateRennetCalfContract,
+  migrateLeatherByproduct,
+  migrateTallowByproduct,
+  migrateMeasuredCargoSlots,
+  migrateWeightRepricing,
+  migrateTextileQualityGoods,
+  migrateLinenGarmentGoods,
+  migrateOrdinaryWoolGoods,
+  migrateLivestockFeedDemand,
+  migrateWoolBlanketGoods,
+  migrateWoodPhysicalRecipes,
+  migrateHearthAshGoods,
+  migratePeatFuelValue,
+  migrateMeatGood,
+  migrateUntaxedSaltValue,
+  migrateHoneyForageLands,
+  migrateColdLandShoreDeposits,
+  // docs/plan/mead.md: after Honey has its lands, add Mead on this save's Honey and Barrels ids.
+  migrateMeadGood,
+  migrateBarillaGood,
+  // docs/plan/castile-soap.md: after Barilla, add the hard soap as its own good and take the
+  // barilla recipe saves of docs/plan/barilla-soap.md gave Soap.
+  migrateCastileSoapGood,
+  // docs/plan/soap-by-period.md §3.2: olive oil soap is Castile Soap, not the soft soap.
+  migrateOliveSoapRecipe,
+  migrateLeatherGoods,
+  // docs/plan/candle-split.md: the homes' tallow candles apart from the wax Candles.
+  migrateTallowCandleGoods,
+  // docs/analytics/wool-sources-20261117.md: 4 lots of wool a lot of cloth, not 6.
+  migrateWoolClothYield,
+  // docs/plan/wage-multiple-1300.md §4: values that fit materials and labour at the 1300 wage.
+  migrateWage1300Values,
+  // docs/plan/wool-chain-prices-1300.md §3: wool at the c.1300 price of the wool in cheap cloth.
+  migrateWool1300Values,
+  // docs/plan/livestock-values-1300.md §3: livestock at c.1300 English prices.
+  migrateLivestock1300Values,
+  // docs/plan/soap-value-1300.md §3: soft soap of half a barrel of tallow, at c.1300 prices.
+  migrateSoap1300,
+  // docs/plan/iron-uses-1300.md §7.5: horseshoes a utility good, essential in war, not military.
+  migrateHorseshoeCategory,
+  // docs/plan/dyes-lead-pewter-1300.md §2.1: Dyes into the field crops Woad and Madder, and Kermes.
+  migrateDyeCropGoods,
+  // Same plan §2.2-§2.3: dyed wool cloth, the undyed cloth and clothes, and scarlet.
+  migrateDyedWoolClothGoods,
+  // Same plan §3.2: the town households' pewter, of tin and lead.
+  migratePewterGood,
+  migrateMedievalArmourGoods
+];
+
+/**
+ * Steps added after version 1, run on a world at version 1 as well as on an unversioned one
+ * (load-migration.md §6: a new goods migration raises the version and runs only on older worlds).
+ */
+const GOODS_CATALOG_STEPS_V2: readonly (() => boolean)[] = [
+  // docs/plan/town-demand-coverage.md §7: hemp rope tarred, the coil at 6.
+  migrateTarredRopes
+];
+
+/** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
+function migrateSaltworksOwnership(): boolean {
+  let changed = false;
+  for (const operation of getSaltworks()) {
+    if (operation.owner === undefined) {
+      operation.owner = { kind: "state", id: operation.stateId };
+      changed = true;
+    }
+    if (!operation.settlementOwner && operation.monthlyOutputBags > 0) {
+      operation.settlementOwner = { ...getSaltworksOwner(operation) };
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Market granaries saved as one aggregate Grain stock become Wheat lots. */
+function migrateMarketGrainInventories(): boolean {
+  const wheat = getGoods().find(good => good.name === "Wheat");
+  if (!wheat) return false;
+  let changed = false;
+  for (const market of getMarkets()) {
+    if (market.foodLedger && migrateLegacyGrainInventory(market.foodLedger, wheat.i)) changed = true;
+  }
+  return changed;
+}
+
+export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
+  saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
+  goodsCatalog: {
+    id: "economy.goodsCatalog",
+    version: 2,
+    run: () => {
+      const steps = isRepairAtVersion(getWorldContext().options, "economy.goodsCatalog", 1)
+        ? GOODS_CATALOG_STEPS_V2
+        : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2];
+      // Never short-circuits: a later step may still have work after an earlier one returned true.
+      let changed = false;
+      for (const step of steps) if (step()) changed = true;
+      return changed;
+    }
+  },
+  grainInventory: { id: "economy.grainInventory", version: 1, run: migrateMarketGrainInventories },
+  playerGrainInventory: { id: "economy.playerGrainInventory", version: 1, run: migrateLegacyPlayerGrainInventory },
+  metallurgUnitScale: {
+    id: "economy.metallurgUnitScale",
+    version: 1,
+    run: () => {
+      const harnesses = MetallurgWork.migrateLegacyHarnessUnitScale();
+      return MetallurgWork.migrateLegacyToolsUnitScale() || harnesses;
+    }
+  }
+} as const satisfies Record<string, LoadedWorldMigration>;
+
+export type EconomyLoadedWorldMigrationKey = keyof typeof ECONOMY_LOADED_WORLD_MIGRATIONS;
+
+/**
+ * Runs one migration if this world is older than it, and records its version. An Economy not
+ * generated yet (an empty goods catalog) is left alone and unrecorded: its generation records the
+ * current versions (load-migration.md §8.3).
+ */
+export function runLoadedWorldMigration(key: EconomyLoadedWorldMigrationKey): boolean {
+  const migration: LoadedWorldMigration = ECONOMY_LOADED_WORLD_MIGRATIONS[key];
+  const options = getWorldContext().options;
+  if (isRepairAtVersion(options, migration.id, migration.version) || !getGoods().length) return false;
+  const changed = migration.run();
+  markRepairAtVersion(options, migration.id, migration.version);
+  return changed;
+}
+
+/** A newly generated Economy is already in the current shape. */
+export function markLoadedWorldMigrationsCurrent(): void {
+  const options = getWorldContext().options;
+  for (const migration of Object.values(ECONOMY_LOADED_WORLD_MIGRATIONS) as LoadedWorldMigration[])
+    markRepairAtVersion(options, migration.id, migration.version);
+}

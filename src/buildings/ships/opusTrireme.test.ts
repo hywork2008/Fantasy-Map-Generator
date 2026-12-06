@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
+import { adopt } from "@/city3d/adoption";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { adopt } from "../../city3d/adoption";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
 import {
   createOpusTrireme,
   OPUS_TRIREME,

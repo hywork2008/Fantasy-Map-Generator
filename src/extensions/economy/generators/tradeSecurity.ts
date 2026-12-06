@@ -1,7 +1,12 @@
-import { worldSettings } from "../../../simulation/worldSettings";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getApi, getTradeSecurityLedgers, getWorldContext, setTradeSecurityLedgers } from "../economyContext";
+import {
+  getApi,
+  getTradeSecurityLedgers,
+  getWorldContext,
+  setTradeSecurityLedgers
+} from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { worldSettings } from "@/simulation/worldSettings";
 import { setStateCash } from "./accounts";
 import { nominal } from "./moneyScale";
 import type { TradeSecurityLedger } from "./tradeSecurityTypes";

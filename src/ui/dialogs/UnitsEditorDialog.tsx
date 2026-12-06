@@ -1,25 +1,34 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { unitsEditorActions } from "../../controllers/units-editor";
-import { useOptionsState } from "../../store/optionsState";
-import { useUnitsEditorState } from "../../store/unitsEditorState";
-import { detectUnitSystem, type UnitSystemId, unitSystemPresets } from "../../utils/unitUtils";
-import { LockIconButton } from "../components/LockIconButton";
-import { SliderInput } from "../components/SliderInput";
+import { setStoredMapSetting } from "@/controllers/simulationSettings";
+import { unitsEditorActions } from "@/controllers/units-editor";
+import { useMapSetting, useMapValue } from "@/store/mapOptionsState";
+import { useUnitsEditorState } from "@/store/unitsEditorState";
+import { LockIconButton } from "@/ui/components/LockIconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { detectUnitSystem, type UnitSystemId, unitSystemPresets } from "@/utils/unitUtils";
 import { Dialog } from "./Dialog";
 import { closeDialog, openPrompt } from "./dialogService";
 
 export const UnitsEditorDialog: React.FC = () => {
   const { t } = useTranslation();
   const { isOpen, rulerMode } = useUnitsEditorState();
-  const options = useOptionsState();
+  // The world scale is the map's (docs/plan/options-sections.md O3); the request follows only a locked
+  // value (options-three-sections.md §6 2.).
+  const distanceScale = useMapValue(world => world.distanceScale);
+  const populationRate = useMapValue(world => world.populationRate);
+  const urbanization = useMapValue(world => world.urbanization);
+  const urbanDensity = useMapValue(world => world.urbanDensity);
+  // Map values since docs/plan/options-three-sections.md K3 and K4: the next map takes the lock's value
+  // or the default.
+  const distanceUnit = useMapSetting("distanceUnit");
+  const heightExponent = useMapSetting("heightExponent");
+  const heightUnit = useMapSetting("heightUnit");
+  const areaUnit = useMapSetting("areaUnit");
+  const weightUnit = useMapSetting("weightUnit");
+  const temperatureScale = useMapSetting("temperatureScale");
 
-  const unitSystem = detectUnitSystem({
-    temperatureScale: options.temperatureScale,
-    distanceUnit: options.distanceUnit,
-    heightUnit: options.heightUnit,
-    weightUnit: options.weightUnit
-  });
+  const unitSystem = detectUnitSystem({ temperatureScale, distanceUnit, heightUnit, weightUnit });
 
   const handleUnitSystemChange = (value: string) => {
     if (value === "custom") return;
@@ -33,13 +42,13 @@ export const UnitsEditorDialog: React.FC = () => {
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
-          options.setOption("weightUnit", custom);
+          setStoredMapSetting("weightUnit", custom);
           unitsEditorActions.changeWeightUnit(custom);
         }
       });
       return;
     }
-    options.setOption("weightUnit", value);
+    setStoredMapSetting("weightUnit", value);
     unitsEditorActions.changeWeightUnit(value);
   };
 
@@ -50,13 +59,13 @@ export const UnitsEditorDialog: React.FC = () => {
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
-          options.setOption("distanceUnit", custom);
+          setStoredMapSetting("distanceUnit", custom);
           unitsEditorActions.changeDistanceUnit(custom);
         }
       });
       return;
     }
-    options.setOption("distanceUnit", value);
+    setStoredMapSetting("distanceUnit", value);
     unitsEditorActions.changeDistanceUnit(value);
   };
 
@@ -67,19 +76,19 @@ export const UnitsEditorDialog: React.FC = () => {
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
-          options.setOption("heightUnit", custom);
+          setStoredMapSetting("heightUnit", custom);
           unitsEditorActions.changeHeightUnit(custom);
         }
       });
       return;
     }
-    options.setOption("heightUnit", value);
+    setStoredMapSetting("heightUnit", value);
     unitsEditorActions.changeHeightUnit(value);
   };
 
-  const isCustomDistance = !["mi", "km", "lg", "vr", "nmi", "nlg"].includes(options.distanceUnit);
-  const isCustomHeight = !["ft", "m", "f"].includes(options.heightUnit);
-  const isCustomWeight = !["kg", "lb"].includes(options.weightUnit);
+  const isCustomDistance = !["mi", "km", "lg", "vr", "nmi", "nlg"].includes(distanceUnit);
+  const isCustomHeight = !["ft", "m", "f"].includes(heightUnit);
+  const isCustomWeight = !["kg", "lb"].includes(weightUnit);
 
   return (
     <Dialog isOpen={isOpen} title={t("dialogs.titles.unitsEditor")} onClose={() => closeDialog("unitsEditor")}>
@@ -114,12 +123,13 @@ export const UnitsEditorDialog: React.FC = () => {
               </tr>
               <tr data-tip="Select a distance unit or provide a custom name">
                 <th scope="row">
+                  <LockIconButton id="distanceUnit" value={distanceUnit} />
                   <label htmlFor="distanceUnitInput">Distance unit:</label>
                 </th>
                 <td>
                   <select
                     id="distanceUnitInput"
-                    value={options.distanceUnit}
+                    value={distanceUnit}
                     onChange={e => handleDistanceUnitChange(e.currentTarget.value)}
                   >
                     <option value="mi">Mile (mi)</option>
@@ -128,7 +138,7 @@ export const UnitsEditorDialog: React.FC = () => {
                     <option value="vr">Versta (vr)</option>
                     <option value="nmi">Nautical mile (nmi)</option>
                     <option value="nlg">Nautical league (nlg)</option>
-                    {isCustomDistance && <option value={options.distanceUnit}>{options.distanceUnit}</option>}
+                    {isCustomDistance && <option value={distanceUnit}>{distanceUnit}</option>}
                     <option value="custom_name">Custom name</option>
                   </select>
                 </td>
@@ -144,10 +154,9 @@ export const UnitsEditorDialog: React.FC = () => {
                     min=".01"
                     max={20}
                     step=".1"
-                    value={options.distanceScale}
+                    value={distanceScale}
                     onChange={value => {
                       const val = Number(value);
-                      options.setOption("distanceScale", val);
                       unitsEditorActions.changeDistanceScale(val);
                     }}
                   />
@@ -155,15 +164,16 @@ export const UnitsEditorDialog: React.FC = () => {
               </tr>
               <tr data-tip="Area unit name, type &quot;square&quot; to add ² to the distance unit">
                 <th scope="row">
+                  <LockIconButton id="areaUnit" value={areaUnit} />
                   <label htmlFor="areaUnit">Area unit:</label>
                 </th>
                 <td>
                   <input
                     id="areaUnit"
                     type="text"
-                    value={options.areaUnit}
+                    value={areaUnit}
                     onChange={e => {
-                      options.setOption("areaUnit", e.target.value);
+                      setStoredMapSetting("areaUnit", e.target.value);
                     }}
                   />
                 </td>
@@ -176,24 +186,26 @@ export const UnitsEditorDialog: React.FC = () => {
               </tr>
               <tr data-tip="Select an altitude unit or provide a custom name">
                 <th scope="row">
+                  <LockIconButton id="heightUnit" value={heightUnit} />
                   <label htmlFor="heightUnit">Height unit:</label>
                 </th>
                 <td>
                   <select
                     id="heightUnit"
-                    value={options.heightUnit}
+                    value={heightUnit}
                     onChange={e => handleHeightUnitChange(e.currentTarget.value)}
                   >
                     <option value="ft">Feet (ft)</option>
                     <option value="m">Meters (m)</option>
                     <option value="f">Fathoms (f)</option>
-                    {isCustomHeight && <option value={options.heightUnit}>{options.heightUnit}</option>}
+                    {isCustomHeight && <option value={heightUnit}>{heightUnit}</option>}
                     <option value="custom_name">Custom name</option>
                   </select>
                 </td>
               </tr>
               <tr data-tip="Set height exponent, i.e. a value for altitude change sharpness. Altitude affects temperature and hence biomes">
                 <th scope="row">
+                  <LockIconButton id="heightExponent" value={String(heightExponent)} />
                   <label htmlFor="heightExponentInput">Exponent:</label>
                 </th>
                 <td>
@@ -202,9 +214,9 @@ export const UnitsEditorDialog: React.FC = () => {
                     min="1.5"
                     max="2.2"
                     step=".01"
-                    value={options.heightExponent}
+                    value={heightExponent}
                     onChange={value => {
-                      options.setOption("heightExponent", Number(value));
+                      setStoredMapSetting("heightExponent", Number(value));
                       unitsEditorActions.changeHeightExponent();
                     }}
                   />
@@ -218,14 +230,15 @@ export const UnitsEditorDialog: React.FC = () => {
               </tr>
               <tr>
                 <th scope="row">
+                  <LockIconButton id="temperatureScale" value={temperatureScale} />
                   <label htmlFor="temperatureScale">Temperature scale:</label>
                 </th>
                 <td>
                   <select
                     id="temperatureScale"
-                    value={options.temperatureScale}
+                    value={temperatureScale}
                     onChange={e => {
-                      options.setOption("temperatureScale", e.currentTarget.value);
+                      setStoredMapSetting("temperatureScale", e.currentTarget.value);
                       unitsEditorActions.changeTemperatureScale();
                     }}
                   >
@@ -248,17 +261,18 @@ export const UnitsEditorDialog: React.FC = () => {
               </tr>
               <tr data-tip="Select a weight unit or provide a custom name">
                 <th scope="row">
+                  <LockIconButton id="weightUnit" value={weightUnit} />
                   <label htmlFor="weightUnit">Weight unit:</label>
                 </th>
                 <td>
                   <select
                     id="weightUnit"
-                    value={options.weightUnit}
+                    value={weightUnit}
                     onChange={e => handleWeightUnitChange(e.currentTarget.value)}
                   >
                     <option value="kg">Kilogram (kg)</option>
                     <option value="lb">Pound (lb)</option>
-                    {isCustomWeight && <option value={options.weightUnit}>{options.weightUnit}</option>}
+                    {isCustomWeight && <option value={weightUnit}>{weightUnit}</option>}
                     <option value="custom_name">Custom name</option>
                   </select>
                 </td>
@@ -279,10 +293,9 @@ export const UnitsEditorDialog: React.FC = () => {
                     min={10}
                     max={10000}
                     step={10}
-                    value={options.populationRate}
+                    value={populationRate}
                     onChange={value => {
                       const val = Number(value);
-                      options.setOption("populationRate", val);
                       unitsEditorActions.changePopulationRate(val);
                     }}
                   />
@@ -298,10 +311,9 @@ export const UnitsEditorDialog: React.FC = () => {
                     min=".01"
                     max={5}
                     step=".01"
-                    value={options.urbanization}
+                    value={urbanization}
                     onChange={value => {
                       const val = Number(value);
-                      options.setOption("urbanization", val);
                       unitsEditorActions.changeUrbanizationRate(val);
                     }}
                   />
@@ -317,10 +329,9 @@ export const UnitsEditorDialog: React.FC = () => {
                     min={1}
                     max={200}
                     step={1}
-                    value={options.urbanDensity}
+                    value={urbanDensity}
                     onChange={value => {
                       const val = Number(value);
-                      options.setOption("urbanDensity", val);
                       unitsEditorActions.changeUrbanDensity(val);
                     }}
                   />

@@ -1,10 +1,10 @@
-import type { BurgSiteTerrain } from "../../types/contracts/burgSiteDescriptor";
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generationSettings";
+import type { BurgSiteTerrain } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generationSettings";
 
 type FieldSettings = Pick<GenerationSettings, "terrainField" | "descriptor">;
 
-import { facePoints } from "../mesh";
+import { facePoints } from "@/city-editor/generators/mesh";
 import { buildTerrainFieldRecipe, coarseFromHeightfield } from "./build";
 import { fieldFromParts } from "./conform";
 import { FIELD_SAMPLE_METERS, fieldModeAllowed } from "./constants";

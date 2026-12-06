@@ -1,30 +1,32 @@
-import { appServices } from "../context/appServices";
-import { type SimulationContext, simulationContext } from "../context/simulationContext";
-import { type WorldContext, worldContext } from "../context/worldContext";
-import { preloadOceanCurrentClimate } from "../generators/oceanCurrentClimateCorrection";
+import { appServices } from "@/context/appServices";
+import { type SimulationContext, simulationContext } from "@/context/simulationContext";
+import { type WorldContext, worldContext } from "@/context/worldContext";
+import { preloadOceanCurrentClimate } from "@/generators/oceanCurrentClimateCorrection";
 import {
   advanceTime,
   registerSimulationSystem,
   registerTimeTickHook,
   runTimeSimulation
-} from "../generators/timeEngine";
-import type { CalendarDuration } from "../runtime/calendarDuration";
-import { DUAL_PORT_PLACEMENT_TASK_ID, dualPortPlacementTask } from "../runtime/dualPortPlacementTask";
-import type { MapReadyTask } from "../runtime/mapReadyTaskCoordinator";
-import { ChunkedWorldCodecAdapter, decodeAndValidateWorldArchive } from "../runtime/worldArchive";
+} from "@/generators/timeEngine";
+import type { CalendarDuration } from "@/runtime/calendarDuration";
+import { DUAL_PORT_PLACEMENT_TASK_ID, dualPortPlacementTask } from "@/runtime/dualPortPlacementTask";
+import type { MapReadyTask } from "@/runtime/mapReadyTaskCoordinator";
+import { ChunkedWorldCodecAdapter } from "@/runtime/worldArchive";
 import {
   createMarker,
   dispatchExtensionCommand,
   type ExtensionCommandRequest,
+  type GenerateRequest,
   type WorldCommit,
   worldRuntime
-} from "../runtime/worldRuntime";
-import { updateAllBurgWaterAccess } from "../services/burgWaterAccess";
-import { applyMapMarkerPatch, markerNoteId, nextMarkerId } from "../services/mapMarkerApi";
-import { raceService } from "../services/raceService";
-import { getEffectiveSkill, registerSkillModifier } from "../services/skillModifierService";
-import { optionsStore } from "../state/optionsStore";
-import type { SimulationExtension, SimulationExtensionAPI } from "../types/extension-api";
+} from "@/runtime/worldRuntime";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import { updateAllBurgWaterAccess } from "@/services/burgWaterAccess";
+import { applyMapMarkerPatch, markerNoteId, nextMarkerId } from "@/services/mapMarkerApi";
+import { raceService } from "@/services/raceService";
+import { getEffectiveSkill, registerSkillModifier } from "@/services/skillModifierService";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
 import { type DebugScenarioStep, runDebugScenario } from "./debug/debugScenario";
 import { registerHostDebugCommands } from "./debug/hostDebugCommands";
 import { installDeterministicMath } from "./deterministicMath";
@@ -34,11 +36,12 @@ import {
   installExtensionEnablement,
   type SimulationExtensionEnablement
 } from "./extensionEnablement";
+import { recordGeneratedMap } from "./generatedWorld";
+import { decodeLoadedWorldArchive } from "./loadedSettings";
 import { normalizeLoadedWorld } from "./loadedWorld";
 import { isLoadRepairCurrent } from "./loadRepairs";
 import { simulationSettings, yieldToHost } from "./ports";
 import { applySimulationTimeline, type SimulationTimelineChoice } from "./simulationTimeline";
-import { materializeWorldSettings } from "./worldSettings";
 
 /**
  * SimulationHost — the one entry to the simulation core (docs/plan/simulation-core-separation.md §5, S5).
@@ -90,6 +93,12 @@ export interface SimulationHost {
    * task, as after map generation (economy preparation etc.).
    */
   prepare(options?: { readonly all?: boolean }): Promise<void>;
+  /**
+   * Generates a new world as the browser does, without its stage review or drawing
+   * (docs/plan/dom-free-generation.md G3): `world.generate` through the registered handler, the map id
+   * and history, `fmg:generate-post-core`, then every map-ready task. Host-owned map-ready tasks only.
+   */
+  generate(request?: GenerateRequest): Promise<void>;
   /** Advances synchronously, one calendar day per step. */
   advance(duration: CalendarDuration): void;
   /** Advances in time-budgeted chunks, reporting through the time-simulation store (Tools tab). */
@@ -178,6 +187,7 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
     registerSimulationSystem,
     registerExtensionCommand: command => worldRuntime.registerExtensionCommand(command),
     registerCoreRemovalHandler: handler => worldRuntime.registerCoreRemovalHandler(handler),
+    onWorldTeardown: (id, teardown) => registerWorldTeardown(id, teardown),
     dispatchExtensionCommand,
     registerStateSlice: spec => worldRuntime.registerStateSlice(spec),
     registerSkillModifier,
@@ -231,7 +241,8 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
       };
     },
     loadArchive: async (data, loadOptions = {}) => {
-      const validated = await decodeAndValidateWorldArchive({
+      // Version sections, the settings intake and check, then the shape check (options-three-sections.md §3.3).
+      const validated = await decodeLoadedWorldArchive({
         blob: new Blob([data as BlobPart]),
         header: data.subarray(0, 4)
       });
@@ -241,14 +252,11 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
         validated.document.world.seed,
         loadOptions.timeline ?? { mode: "continue" }
       );
-      materializeWorldSettings(validated.document.simulation);
       const { options: archivedOptions } = validated.document.world;
       const facts = {
         seaRouteGenerationMode: archivedOptions.seaRouteGenerationMode,
         landRouteGenerationMode: archivedOptions.landRouteGenerationMode,
-        landRouteElevationAversion: archivedOptions.landRouteElevationAversion,
-        currentYear: validated.document.simulation.currentYear,
-        era: validated.document.simulation.era
+        landRouteElevationAversion: archivedOptions.landRouteElevationAversion
       };
       const commit = await worldRuntime.dispatch({ type: "world.replace", payload: validated });
       if (!commit) throw new Error("World archive did not produce a replacement commit");
@@ -263,12 +271,21 @@ export function createSimulationHost(options: SimulationHostOptions = {}): Simul
       // Same completion signal as the browser's coordinator (frontier budgets snapshot etc.).
       simEvents.dispatchEvent(new CustomEvent("fmg:map-ready-tasks-completed"));
     },
+    generate: async (request = {}) => {
+      if (!hostTasks) throw new Error("generate() runs host-owned map-ready tasks only");
+      const commit = await worldRuntime.dispatch({ type: "world.generate", payload: request });
+      if (!commit) throw new Error("world.generate did not produce a commit");
+      recordGeneratedMap(worldContext.mapHistory, generationRequestStore.getState().template);
+      // The browser's map-ready coordinator sends the same event on `document` before its tasks.
+      simEvents.dispatchEvent(new CustomEvent("fmg:generate-post-core"));
+      await host.prepare({ all: true });
+    },
     advance: ({ years = 0, months = 0, days = 0 }) => advanceTime(years, months, days),
     startAdvance: ({ years = 0, months = 0, days = 0 }) => runTimeSimulation(years, months, days),
     saveArchive: async () => {
       updateAllBurgWaterAccess(worldContext.pack);
-      // Same as the browser save: the map name lives in the options store, not the world.
-      worldContext.options.mapName = optionsStore.getState().mapName;
+      // Same as the browser save: only a map that never had a name takes the request's.
+      worldContext.options.mapName ||= generationRequestStore.getState().mapName;
       const blob = await new ChunkedWorldCodecAdapter().encode(await worldRuntime.captureArchiveDocument());
       return new Uint8Array(await blob.arrayBuffer());
     },

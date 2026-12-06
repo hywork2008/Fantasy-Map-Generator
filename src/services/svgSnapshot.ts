@@ -1,9 +1,9 @@
-import { viewContext } from "../context/viewContext";
-import { bindViewLayersFromSvg } from "../initViewLayers";
-import { projectPresentationToSvg } from "../renderers/presentationProjection";
-import { applyHybridLayerPolicy } from "../renderers/webgl/hybridLayerPolicy";
-import { presentationData } from "../runtime/presentationData";
-import { reassertFullscreen3dMapOwnership } from "../store/viewModeState";
+import { viewContext } from "@/context/viewContext";
+import { bindViewLayersFromSvg } from "@/initViewLayers";
+import { projectPresentationToSvg } from "@/renderers/presentationProjection";
+import { applyHybridLayerPolicy } from "@/renderers/webgl/hybridLayerPolicy";
+import { presentationData } from "@/runtime/presentationData";
+import { reassertFullscreen3dMapOwnership } from "@/store/viewModeState";
 import { paintSvgMapLayers } from "./svgPaintRegistry";
 
 const BODY_HYBRID_CLASS = "fmg-webgl-hybrid";

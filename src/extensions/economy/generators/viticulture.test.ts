@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DYE_CROP_PROFILES, PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { DYE_CROP_PROFILES, PERENNIAL_CROP_PROFILES } from "@/data/perennialCrops";
 import {
   clearEconomyContext,
   initEconomyContext,
@@ -9,7 +7,9 @@ import {
   setGoods,
   setViticultureRequiredWorkers,
   setViticultureWorkers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   calculateViticultureDemand,
   GRAPE_YIELD_PER_HECTARE_PER_MONTH,

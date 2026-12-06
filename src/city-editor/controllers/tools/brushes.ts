@@ -1,13 +1,13 @@
-import { editorText } from "../../../i18n/editorMessages";
-import { syncDocumentCemeteries } from "../../generators/cemeteryLayout";
-import { removeEdgesFromGroups } from "../../generators/features";
-import { polygonCentroid } from "../../generators/geom";
-import { facePoints, optimizeJunctions } from "../../generators/mesh";
-import { renderCemeteries } from "../../renderers/cemeterySvg";
-import type { DisplayState, DocumentsState, InteractionState } from "../../state/editorSession";
-import type { CityDocument, Id, Point } from "../../types/document";
-import { formatDistance } from "../../utils/editorUnits";
-import { circleIntersectsPolygon, pointToSegmentDistance } from "../editorGeometry";
+import { circleIntersectsPolygon, pointToSegmentDistance } from "@/city-editor/controllers/editorGeometry";
+import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
+import { removeEdgesFromGroups } from "@/city-editor/generators/features";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints, optimizeJunctions } from "@/city-editor/generators/mesh";
+import { renderCemeteries } from "@/city-editor/renderers/cemeterySvg";
+import type { DisplayState, DocumentsState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 import { isBrushTool } from "./toolTypes";
 
 export interface BrushesContext {

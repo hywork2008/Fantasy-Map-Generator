@@ -13,8 +13,8 @@
  * sources and sinks do not explain (a granary copy, salt in transit, rounding).
  */
 
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets } from "../economyContext";
+import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { recordGlassDraw } from "./forestGlasshouses";
 import { recordTarDraw } from "./forestTarKilns";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";

@@ -1,5 +1,5 @@
-import { pointInPolygon } from "../core/geometry";
-import type { BiomeKind, Point, RegionBiomeArea, RegionHeightfield } from "../core/types";
+import { pointInPolygon } from "@/region-editor/core/geometry";
+import type { BiomeKind, Point, RegionBiomeArea, RegionHeightfield } from "@/region-editor/core/types";
 import { forestThinning, mixHex } from "./biomeArt";
 import { FOREST_KINDS, type ForestKind, type ForestMass } from "./forestMass";
 import type { ThemeColors } from "./styles/themes";

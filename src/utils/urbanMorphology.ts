@@ -1,4 +1,4 @@
-import type { UrbanMorphologyProfile } from "../types/urbanMorphology";
+import type { UrbanMorphologyProfile } from "@/types/urbanMorphology";
 import { getUrbanDwellings } from "./urbanDwellings";
 
 export const clampGrowth = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n));

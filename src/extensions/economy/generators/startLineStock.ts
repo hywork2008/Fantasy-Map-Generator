@@ -6,7 +6,7 @@
  * its own modelled demand, where the price stands at the value.
  */
 
-import { getEconomySlice } from "../context/economyApi";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
 import { setStock } from "./stockMoves";
 
 /** Saved in the economy slice until the first pricing has seeded the stock. */

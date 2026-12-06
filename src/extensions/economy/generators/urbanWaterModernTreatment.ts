@@ -62,11 +62,11 @@
  *   point of drinking Tier 3.
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getGoods } from "../economyContext";
+import { getGoods } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { postBurgCash } from "./accounts";
 import { getComfortableTreasuryLevel } from "./guildTreasury";
 import { Markets } from "./markets-generator";

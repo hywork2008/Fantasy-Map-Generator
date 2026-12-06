@@ -6,8 +6,6 @@
  * Design: docs/plan/river-levee-and-flood-damage.md §3.
  */
 
-import type { PackedGraphCells } from "../../../types/PackedGraph";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getFloodProtection,
@@ -18,7 +16,9 @@ import {
   setFloodProtection,
   setLevees,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import type { PackedGraphCells } from "@/types/PackedGraph";
 import {
   CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE,
   consumeNamed,

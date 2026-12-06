@@ -1,4 +1,4 @@
-import i18n from "../i18n";
+import i18n from "@/i18n";
 import type { EncyclopediaLanguage, LocalizedText } from "./encyclopediaTypes";
 
 export function toEncyclopediaLanguage(language: string | undefined): EncyclopediaLanguage {

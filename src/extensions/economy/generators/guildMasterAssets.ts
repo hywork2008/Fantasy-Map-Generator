@@ -1,5 +1,5 @@
-import type { Character } from "../../characters/characterTypes";
-import { rn } from "../../hostUtils";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postCharacterCash, postGuildCash, setCharacterCash } from "./accounts";
 import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import { nominal } from "./moneyScale";

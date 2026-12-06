@@ -1,6 +1,6 @@
-import type { ElevationPreset } from "../generationSettings";
-import type { Point } from "../primitives";
-import type { PointTerrainPart, TerrainTemplateId } from "../terrain";
+import type { ElevationPreset } from "@/city-editor/types/generationSettings";
+import type { Point } from "@/city-editor/types/primitives";
+import type { PointTerrainPart, TerrainTemplateId } from "@/city-editor/types/terrain";
 
 /**
  * A broad landform of the mesh editor's elevation presets, as a smooth function of the point

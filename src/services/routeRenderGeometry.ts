@@ -1,8 +1,8 @@
 /** Read-only route control points shared by FMG rendering, CE and saved-map audits. */
-import type { WorldContext } from "../context/worldContext";
-import type { Route } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { rn } from "../utils/numberUtils";
+import type { WorldContext } from "@/context/worldContext";
+import type { Route } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { rn } from "@/utils/numberUtils";
 import { bendRouteAwayFromCoast } from "./coastalRouteApproach";
 
 type Point = [number, number];

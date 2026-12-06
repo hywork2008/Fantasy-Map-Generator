@@ -1,4 +1,4 @@
-import type { ModelPartFactory } from "../modelParts";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import { ArchitectureKit, type LandmarkModel } from "./architectureKit";
 import { assembleLandmarkParts, type LandmarkComponent, landmarkPartFactories } from "./components/assembly";
 import { detailedLandmark, GothicDetailKit } from "./gothic/detailKit";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldGrid, fieldIndex, sampleGrid } from "../terrainField/sample";
+import { fieldGrid, fieldIndex, sampleGrid } from "@/city-editor/generators/terrainField/sample";
 import { heightFieldRaycast } from "./heightFieldDda";
 
 function filled(extent: number, spacing: number, heightAt: (x: number, y: number) => number) {

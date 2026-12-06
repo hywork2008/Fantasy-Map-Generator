@@ -1,9 +1,9 @@
-import { REGIONAL_HOUSE_STOREYS, REGIONAL_HOUSES } from "../../../../buildings/houses/regionalHouseDimensions";
-import type { VectorCityDocument, VectorPlacement } from "../../../types/vector/document";
-import { dwellingCapacity } from "../../residentialCapacityFormula";
-import { indexedContains } from "../geometry/regions";
-import { sampledClosedRing } from "../geometry/routing";
-import { townCircuits } from "../townWalls";
+import { REGIONAL_HOUSE_STOREYS, REGIONAL_HOUSES } from "@/buildings/houses/regionalHouseDimensions";
+import { dwellingCapacity } from "@/city-editor/generators/residentialCapacityFormula";
+import { indexedContains } from "@/city-editor/generators/vector/geometry/regions";
+import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
+import { townCircuits } from "@/city-editor/generators/vector/townWalls";
+import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
 export const VECTOR_HOUSE_FLOOR_AREA = REGIONAL_HOUSES.width * REGIONAL_HOUSES.depth;
 export const VECTOR_HOUSE_STOREYS = REGIONAL_HOUSE_STOREYS;
 export const VECTOR_HOUSE_SHARE = 0.85;

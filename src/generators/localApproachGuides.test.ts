@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import type { RiverPoint } from "../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../services/riverPhysicalGeometry";
-import { WorldRiverGeometryRegistry, type WorldRiverGeometrySettings } from "../services/worldRiverGeometry";
+import type { WorldContext } from "@/context/worldContext";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
+import { WorldRiverGeometryRegistry, type WorldRiverGeometrySettings } from "@/services/worldRiverGeometry";
 import { type ApproachCorridorSettings, findApproachCorridor } from "./approachCorridorSearch";
 import { buildLocalApproachGuides, type LocalApproachGuideSettings } from "./localApproachGuides";
 import { createProvisionalRiverCrossing } from "./riverCrossingCandidates";

@@ -7,16 +7,16 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { getActiveTechnologyDefinitions } from "../../generators/technologyDefinitions";
+import { getActiveTechnologyDefinitions } from "@/generators/technologyDefinitions";
 import {
   currentTechnologyWorldGates,
   getTechnologyState,
   seedTechnologyStartProfile
-} from "../../generators/technologyProgress";
-import { isTechnologyStageAtLeast, type TechnologyStage } from "../../generators/technologyTypes";
-import { createNodeSimulationHost, loadWorld } from "../adapters/node";
-import { setErroneousKnowledgeEnabled } from "../erroneousKnowledgeSettings";
-import type { SimulationHost } from "../host";
+} from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/technologyTypes";
+import { createNodeSimulationHost, loadWorld } from "@/simulation/adapters/node";
+import { setErroneousKnowledgeEnabled } from "@/simulation/erroneousKnowledgeSettings";
+import type { SimulationHost } from "@/simulation/host";
 
 let host: SimulationHost;
 /**

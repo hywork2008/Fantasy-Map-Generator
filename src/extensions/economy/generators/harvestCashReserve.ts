@@ -8,7 +8,7 @@
  * Each month's farmgate cost is remembered by calendar month; the reserve is what the market paid
  * in the coming months a year ago.
  */
-import { rn } from "../../hostUtils";
+import { rn } from "@/extensions/hostUtils";
 import type { MarketTreasury } from "./marketTypes";
 
 /** Remembers the farmgate cost of the months just settled, spread evenly over them. */

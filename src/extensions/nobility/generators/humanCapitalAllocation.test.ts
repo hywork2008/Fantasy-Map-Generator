@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, MilitaryRegiment, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext, setRulerId } from "../nobilityContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, MilitaryRegiment, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 import { HumanCapitalAllocation } from "./humanCapitalAllocation";
 
 function person(i: number, overrides: Partial<Character> = {}): Character {

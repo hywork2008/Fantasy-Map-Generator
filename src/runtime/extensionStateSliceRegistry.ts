@@ -1,6 +1,6 @@
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { sha256Hex } from "../utils/sha256";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { sha256Hex } from "@/utils/sha256";
 import {
   CORE_ENTITY_KINDS,
   type CoreEntityKind,
@@ -197,6 +197,49 @@ function assertCoreReferenceList(references: readonly CoreReference[], extension
     ) {
       throw new Error(`Extension ${extensionId} produced an invalid core reference`);
     }
+  }
+}
+
+/**
+ * Schema versions of the registered slices in `extensions`, as an archive manifest records them
+ * (docs/plan/load-migration.md §4.3). Unregistered ids are left out: they are demoted to opaque
+ * chunks, which carry their own version.
+ */
+export function collectExtensionSchemaVersions(extensions: unknown): Record<string, number> {
+  const versions: Record<string, number> = {};
+  if (!isRecord(extensions)) return versions;
+  for (const extensionId of Object.keys(extensions)) {
+    const spec = registry.get(extensionId);
+    if (spec) versions[extensionId] = spec.schemaVersion;
+  }
+  return versions;
+}
+
+/**
+ * Brings every registered inline slice of a decoded archive to its current schema with the
+ * extension's own `migrate`, in place and before validation. `savedVersions` is the archive
+ * manifest's record; an archive saved before slices carried a version counts as version 1. A
+ * slice saved by a newer schema than the installed extension's is refused rather than read in a
+ * shape this code does not know.
+ */
+export function migrateRegisteredExtensionSlices(
+  extensions: unknown,
+  savedVersions: Readonly<Record<string, number>> | undefined
+): void {
+  if (!isRecord(extensions)) return;
+  for (const [extensionId, slice] of Object.entries(extensions)) {
+    const spec = registry.get(extensionId);
+    if (!spec || !isRecord(slice)) continue;
+    const fromVersion = savedVersions?.[extensionId] ?? 1;
+    if (fromVersion === spec.schemaVersion) continue;
+    if (fromVersion > spec.schemaVersion) {
+      throw new Error(
+        `State slice ${extensionId} was saved with schema ${fromVersion}, newer than the installed ${spec.schemaVersion}`
+      );
+    }
+    const migrated = spec.migrate(fromVersion, slice);
+    if (!isRecord(migrated)) throw new Error(`State slice ${extensionId} migration must return a record`);
+    extensions[extensionId] = migrated;
   }
 }
 

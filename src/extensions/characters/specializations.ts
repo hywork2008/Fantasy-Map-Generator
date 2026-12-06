@@ -1,5 +1,5 @@
-import type { WorldLanguages } from "../../types/worldLanguages";
-import { conversationScore } from "../../utils/worldLanguages";
+import type { WorldLanguages } from "@/types/worldLanguages";
+import { conversationScore } from "@/utils/worldLanguages";
 import type { Character, CharacterRoleClass, CharacterSkills } from "./characterTypes";
 import { applySpecializationEducation as applyLiteracyEducation, type LiteracyInfluences } from "./literacyGeneration";
 import { SPECIALIZATION_DEFINITIONS, SPECIALIZATIONS } from "./specializationCatalog";

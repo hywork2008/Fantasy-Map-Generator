@@ -1,4 +1,4 @@
-import type { CurveAnchor, VectorCityDocument } from "../../../types/vector/document";
+import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
 
 export function mapDocumentAnchors(document: VectorCityDocument, map: (anchor: CurveAnchor) => CurveAnchor): void {
   for (const path of Object.values(document.paths))

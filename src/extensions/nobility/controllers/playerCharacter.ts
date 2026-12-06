@@ -1,8 +1,8 @@
-import type { Character, TitleHolding } from "../../characters/characterTypes";
-import { getCharacterRoleLabel, getCharacterTitleLabel } from "../../characters/utils/characterLabels";
-import type { Burg, Province, State } from "../../hostTypes";
-import { getWorldContext } from "../nobilityContext";
-import { isLiving, playerCharacterIdFromStore } from "../playerCharacterFocus";
+import type { Character, TitleHolding } from "@/extensions/characters/characterTypes";
+import { getCharacterRoleLabel, getCharacterTitleLabel } from "@/extensions/characters/utils/characterLabels";
+import type { Burg, Province, State } from "@/extensions/hostTypes";
+import { getWorldContext } from "@/extensions/nobility/nobilityContext";
+import { isLiving, playerCharacterIdFromStore } from "@/extensions/nobility/playerCharacterFocus";
 
 export {
   clearPlayerCharacterSelection,
@@ -10,7 +10,7 @@ export {
   refreshPlayerCharacterSelection,
   selectRandomPlayerCharacter,
   setPlayerCharacter
-} from "../playerCharacterFocus";
+} from "@/extensions/nobility/playerCharacterFocus";
 
 const FIELD_COMMAND_TITLES = new Set(["Commander", "Admiral"]);
 

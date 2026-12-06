@@ -1,17 +1,17 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { TREE_LOD_DISTANCES } from "../../buildings/landscape/treeQuality";
-import { hasTreeQualityLevels, type TreeSpecies, treeLodProfile } from "../../buildings/landscape/trees";
-import { forestContains } from "../../city-editor/generators/forestGeometry";
-import { landscapeHasTrees, naturalTreeSuitability } from "../../city-editor/generators/landscapeVegetation";
-import { bounds, intersectConvex, PlotIndex, plotArea } from "../../city-editor/generators/parcelGeometry";
-import { landscapeTreeSpecies } from "../../city-editor/renderers/landscapeTreeSpecies";
-import type { ForestPlan, ForestRegion } from "../../city-editor/types/contracts/forest";
-import type { CityDocument, Point } from "../../city-editor/types/document";
-import type { CityTerrain } from "../../city-editor/types/terrain";
-import { growthHash } from "../../utils/urbanMorphology";
-import { FOREST_3D_BUDGET } from "../forestBudget";
-import type { TreeSeason } from "../treeSeason";
+import { TREE_LOD_DISTANCES } from "@/buildings/landscape/treeQuality";
+import { hasTreeQualityLevels, type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
+import { forestContains } from "@/city-editor/generators/forestGeometry";
+import { landscapeHasTrees, naturalTreeSuitability } from "@/city-editor/generators/landscapeVegetation";
+import { bounds, intersectConvex, PlotIndex, plotArea } from "@/city-editor/generators/parcelGeometry";
+import { landscapeTreeSpecies } from "@/city-editor/renderers/landscapeTreeSpecies";
+import type { ForestPlan, ForestRegion } from "@/city-editor/types/contracts/forest";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { CityTerrain } from "@/city-editor/types/terrain";
+import { FOREST_3D_BUDGET } from "@/city3d/forestBudget";
+import type { TreeSeason } from "@/city3d/treeSeason";
+import { growthHash } from "@/utils/urbanMorphology";
 import { createForestTreeDetails, type ForestTreeSite } from "./forestTreeDetails";
 
 export type Forest3dQuality = "light" | "standard" | "high";
@@ -63,7 +63,7 @@ export interface Forest3dStats {
   detailedTrees: number;
   detailedTriangles: number;
   detailedSpecies: TreeSpecies[];
-  detailedTiers: Record<import("../../buildings/landscape/treeQuality").TreeQuality, number>;
+  detailedTiers: Record<import("@/buildings/landscape/treeQuality").TreeQuality, number>;
   builds: number;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PackedGraph } from "../types/PackedGraph";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { allocateRiverWater, buildRiverDownstream, compileRiverWaterNetwork } from "./riverWaterAllocation";
 
 function createRiverPack(): Pick<PackedGraph, "cells" | "rivers"> {

@@ -1,12 +1,12 @@
-import { TREE_APPEARANCES, TREE_PHENOLOGY, type TreeAppearance } from "../landscape/treePhenology";
+import { TREE_APPEARANCES, TREE_PHENOLOGY, type TreeAppearance } from "@/buildings/landscape/treePhenology";
 import {
   createLandscapeTree,
   hasTreeQualityLevels,
   TREE_SPECIES,
   type TreeSpecies,
   treeLodProfile
-} from "../landscape/trees";
-import { TREE_AUTHORS, TREE_VARIANTS, treeFamily } from "../landscape/treeVariants";
+} from "@/buildings/landscape/trees";
+import { TREE_AUTHORS, TREE_VARIANTS, treeFamily } from "@/buildings/landscape/treeVariants";
 import type { MedievalModel } from "./modelKit";
 
 type TreeEntry = Pick<MedievalModel, "biomes" | "name" | "size" | "note">;

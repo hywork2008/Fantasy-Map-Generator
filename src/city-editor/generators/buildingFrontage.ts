@@ -1,5 +1,5 @@
-import { type SpatialBounds, SpatialBoundsIndex } from "../../services/spatialBoundsIndex";
-import type { Point } from "../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import { type SpatialBounds, SpatialBoundsIndex } from "@/services/spatialBoundsIndex";
 import type { BuildingLot } from "./buildingLots.types";
 import { nearestOnPolyline, pointInPolygon, segmentSegmentHit } from "./geom";
 

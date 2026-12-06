@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useOptionsState } from "../../store/optionsState";
+import { useAppPreferences } from "@/store/appPreferencesState";
 
 interface ZoomLevelChangedDetail {
   scale: number;
@@ -14,7 +14,7 @@ function formatZoomLevel(scale: number): string {
 }
 
 export const ZoomLevelIndicator = () => {
-  const showZoomLevel = useOptionsState(state => state.showZoomLevel);
+  const showZoomLevel = useAppPreferences(state => state.showZoomLevel);
   const [scale, setScale] = useState(getInitialScale);
 
   useEffect(() => {

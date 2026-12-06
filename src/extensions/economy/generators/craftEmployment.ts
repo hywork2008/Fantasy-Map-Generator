@@ -1,5 +1,5 @@
-import { rn } from "../../hostUtils";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { rn } from "@/extensions/hostUtils";
 import { peopleToPoints } from "./craftScale";
 
 /**

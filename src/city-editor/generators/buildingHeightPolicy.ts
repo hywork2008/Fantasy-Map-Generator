@@ -1,6 +1,6 @@
-import { growthRandom, residentialStoreys } from "../../utils/urbanMorphology";
-import type { BuildingHeightPolicy } from "../types/contracts/buildingHeightPolicy";
-import type { CityDocument } from "../types/document";
+import type { BuildingHeightPolicy } from "@/city-editor/types/contracts/buildingHeightPolicy";
+import type { CityDocument } from "@/city-editor/types/document";
+import { growthRandom, residentialStoreys } from "@/utils/urbanMorphology";
 import { stableBuildingAppearanceId } from "./buildingAppearanceId";
 import { maximumBuildingStoreys } from "./buildingHeightLimits";
 import type { BuildingLot } from "./buildingLots.types";

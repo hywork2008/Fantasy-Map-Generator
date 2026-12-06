@@ -1,4 +1,4 @@
-import type { Race } from "../../types/models";
+import type { Race } from "@/types/models";
 import { activeGoalIntensity, getWarPreference } from "./characterMotivation";
 import type { Character, CharacterSkills } from "./characterTypes";
 

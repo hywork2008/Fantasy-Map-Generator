@@ -1,6 +1,6 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
-import type { WarDetails } from "../types/models";
+import type { WarDetails } from "@/types/models";
 
 type WarDetailsDialogState = {
   isOpen: boolean;

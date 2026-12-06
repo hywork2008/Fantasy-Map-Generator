@@ -3,7 +3,7 @@ import {
   createTownChurch,
   LARGE_TOWN_PARISH_CHURCH,
   MARKET_TOWN_PARISH_CHURCH
-} from "../churches/townChurch";
+} from "@/buildings/churches/townChurch";
 import type { MedievalModel } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
 

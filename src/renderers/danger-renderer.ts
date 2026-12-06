@@ -1,9 +1,9 @@
 import * as d3 from "d3";
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import { getPackPolygon } from "../utils";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { getPackPolygon } from "@/utils";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 import { dangerIntensityToMagmaT, dangerValueToMagmaT } from "./dangerColorScale";
@@ -20,7 +20,7 @@ export const DangerRenderer: IRenderer = {
     const { danger, focusScope } = viewContext;
     const { cells } = pack;
 
-    const renderingMode = useOptionsState.getState().dangerRenderingMode;
+    const renderingMode = appPreferencesStore.getState().dangerRenderingMode;
 
     danger.selectAll("*").remove();
     danger.attr("mask", renderingMode === "contour" ? "url(#land)" : null);

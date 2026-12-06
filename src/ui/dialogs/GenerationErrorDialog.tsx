@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { generationErrorDialogStore, useGenerationErrorDialogState } from "../../store/generationErrorDialogState";
+import { generationErrorDialogStore, useGenerationErrorDialogState } from "@/store/generationErrorDialogState";
 import { Dialog } from "./Dialog";
 
 export const GenerationErrorDialog: React.FC = () => {

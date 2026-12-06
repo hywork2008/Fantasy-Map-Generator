@@ -1,5 +1,5 @@
-import type { ApproachCorridor } from "../../../generators/approachCorridorSearch";
-import type { FixedApproachInput } from "../fixedApproachInput";
+import type { FixedApproachInput } from "@/city-editor/types/fixedApproachInput";
+import type { ApproachCorridor } from "@/generators/approachCorridorSearch";
 
 export type FixedApproachRequest = Omit<FixedApproachInput, "otherWater" | "supportsDryFootprint" | "allowsMeshEdge">;
 

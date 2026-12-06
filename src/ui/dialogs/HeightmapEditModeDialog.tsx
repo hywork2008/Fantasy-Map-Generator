@@ -1,9 +1,9 @@
 import type React from "react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { dialogStore } from "../../store/dialogState";
-import { heightmapEditModeStore, useHeightmapEditModeState } from "../../store/heightmapDialogState";
-import { IconButton } from "../components/IconButton";
+import { dialogStore } from "@/store/dialogState";
+import { heightmapEditModeStore, useHeightmapEditModeState } from "@/store/heightmapDialogState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 
 export const HeightmapEditModeDialog: React.FC = () => {

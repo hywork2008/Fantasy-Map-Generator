@@ -1,18 +1,18 @@
-import type { GridKind } from "../types/contracts/document";
-import type { FaceRoutePreview } from "../types/contracts/features";
-import type { FixedApproachProvider } from "../types/contracts/fixedApproachAdoption";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
-import type { GridEvolutionStage } from "../types/contracts/gridEvolution";
-import type { IncomingOrigin } from "../types/contracts/incomingCity";
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { PatchParams } from "../types/contracts/patches";
-import type { CityDocument, Id, Point, Tool, WardKind } from "../types/document";
-import type { CircularWallStroke, EraseTarget, RouteStroke, ShipDragState } from "../types/editor";
-import type { GenerationSettings, GenerationStage } from "../types/generation";
-import type { DocumentHistoryState } from "../types/history";
-import type { RenderSelection, SvgPickInfo } from "../types/selection";
-import type { ShipType } from "../types/ships";
+import type { GridKind } from "@/city-editor/types/contracts/document";
+import type { FaceRoutePreview } from "@/city-editor/types/contracts/features";
+import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { GridEvolutionStage } from "@/city-editor/types/contracts/gridEvolution";
+import type { IncomingOrigin } from "@/city-editor/types/contracts/incomingCity";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { PatchParams } from "@/city-editor/types/contracts/patches";
+import type { CityDocument, Id, Point, Tool, WardKind } from "@/city-editor/types/document";
+import type { CircularWallStroke, EraseTarget, RouteStroke, ShipDragState } from "@/city-editor/types/editor";
+import type { GenerationSettings, GenerationStage } from "@/city-editor/types/generation";
+import type { DocumentHistoryState } from "@/city-editor/types/history";
+import type { RenderSelection, SvgPickInfo } from "@/city-editor/types/selection";
+import type { ShipType } from "@/city-editor/types/ships";
 
 /** Four owners: persisted document/history, generation requests/previews, display and transient gestures. No document copies live in the other owners. */
 export interface DocumentsState {
@@ -73,8 +73,8 @@ export interface InteractionState {
   objectScale: number;
   objectAngleDegrees: number;
   buildingModelId: string;
-  buildingQuality?: import("../../buildings/placementContract").PlacementQuality;
-  buildingPalette?: import("../../buildings/medieval/marketAppearance").MarketPalette;
+  buildingQuality?: import("@/buildings/placementContract").PlacementQuality;
+  buildingPalette?: import("@/buildings/medieval/marketAppearance").MarketPalette;
   buildingFacingDegrees: number;
   buildingHoverPoint: Point | null;
   buildingAnchor: Point | null;
@@ -110,7 +110,7 @@ export interface InteractionState {
 export interface GenerationState {
   generateSettings: GenerationSettings;
   generateSeed: string;
-  streets: Partial<import("../types/generation").StreetSettings>;
+  streets: Partial<import("@/city-editor/types/generation").StreetSettings>;
   completeSource: CityDocument | null;
   completeResult: CityDocument | null;
   completeResultSettings: string | null;

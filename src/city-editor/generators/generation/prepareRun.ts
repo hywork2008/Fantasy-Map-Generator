@@ -1,11 +1,11 @@
-import type { CityDocument } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import type { CityParams, CityProgram } from "../../types/geometry";
-import { DEFAULT_WALL_PLAN } from "../../types/geometry";
-import { supportsBuildingHeightVariation } from "../buildingHeightPolicy";
-import { townExtentMeters } from "../settlementExtent";
-import { resolveWallPlan, siteToGeography, siteToProgram } from "../site/siteInput";
-import { synthSite } from "../site/synthSite";
+import { supportsBuildingHeightVariation } from "@/city-editor/generators/buildingHeightPolicy";
+import { townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { resolveWallPlan, siteToGeography, siteToProgram } from "@/city-editor/generators/site/siteInput";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { CityParams, CityProgram } from "@/city-editor/types/geometry";
+import { DEFAULT_WALL_PLAN } from "@/city-editor/types/geometry";
 import { NOMINAL_PRESET } from "./constants";
 import { cellsFromMesh } from "./meshGeometry";
 

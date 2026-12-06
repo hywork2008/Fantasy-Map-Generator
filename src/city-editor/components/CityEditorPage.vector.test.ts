@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import incomingFixture from "../data/fixtures/gothengsfeld-20261012.json";
-import * as documentGenerator from "../generators/document";
-import { createVectorDocument, createVectorExample } from "../generators/vector/document";
-import * as cityFiles from "../services/io/cityEditorFile";
-import { serializeVectorDocument } from "../services/io/vector/documentCodec";
-import { encodeVectorShare } from "../services/io/vector/share";
+import incomingFixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import * as documentGenerator from "@/city-editor/generators/document";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import * as cityFiles from "@/city-editor/services/io/cityEditorFile";
+import { serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import { encodeVectorShare } from "@/city-editor/services/io/vector/share";
+import { editorText } from "@/i18n/editorMessages";
 import { mountCityEditor } from "./CityEditorPage";
 
 let root: HTMLElement;

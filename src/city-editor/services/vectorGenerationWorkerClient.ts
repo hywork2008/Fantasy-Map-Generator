@@ -2,13 +2,13 @@ import {
   type PerimeterCellResult,
   type PerimeterStreetPlan,
   rememberPerimeterResults
-} from "../generators/vector/generation/perimeter";
-import type { VectorGenerationResult } from "../generators/vector/generation/pipeline";
-import type { VectorUrbanDistrictRequest } from "../generators/vector/generation/urban";
-import { acceptValidatedContent } from "../generators/vector/validation/document";
-import type { VectorCityDocument } from "../types/vector/document";
-import type { VectorGenerationSettings } from "../types/vector/generation";
-import type { VectorUrbanSettings } from "../types/vector/urban";
+} from "@/city-editor/generators/vector/generation/perimeter";
+import type { VectorGenerationResult } from "@/city-editor/generators/vector/generation/pipeline";
+import type { VectorUrbanDistrictRequest } from "@/city-editor/generators/vector/generation/urban";
+import { acceptValidatedContent } from "@/city-editor/generators/vector/validation/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 export type VectorGenerationTask =
   | { kind: "skeleton"; settings: VectorGenerationSettings }
   | { kind: "urban"; settings: VectorUrbanSettings; landUse?: boolean }

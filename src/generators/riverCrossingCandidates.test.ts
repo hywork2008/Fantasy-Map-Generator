@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildPolylineRiverAxis, type RiverPoint } from "../services/riverGeometry";
-import type { PhysicalWaterPolygon } from "../services/riverPhysicalGeometry";
-import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
+import { buildPolylineRiverAxis, type RiverPoint } from "@/services/riverGeometry";
+import type { PhysicalWaterPolygon } from "@/services/riverPhysicalGeometry";
+import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
 import {
   type CrossingCandidateInput,
   createProvisionalRiverCrossing,

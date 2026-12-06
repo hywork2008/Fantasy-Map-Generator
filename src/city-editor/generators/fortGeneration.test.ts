@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { renderFortSiteGround, renderFortSiteObjects } from "../renderers/fortSiteSvg";
-import { collectCityStructures } from "../renderers/structureMassing";
-import { parseDocument } from "../services/io/documentCodec";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
+import { renderFortSiteGround, renderFortSiteObjects } from "@/city-editor/renderers/fortSiteSvg";
+import { collectCityStructures } from "@/city-editor/renderers/structureMassing";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
 import { createCastleBuildingOnFace, deleteCastle, setCastleLocked } from "./castles";
 import { createGridDocument } from "./document";
 import { removeFortComponent } from "./fortSiteEditing";

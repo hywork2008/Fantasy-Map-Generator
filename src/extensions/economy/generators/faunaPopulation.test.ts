@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { getEconomySlice } from "../context/economyApi";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
 import {
   clearEconomyContext,
   getLivestockDispatchTable,
@@ -18,7 +16,9 @@ import {
   setMarketCellColumn,
   setMarkets,
   setMerchantTransportLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   AMBIENT_CATS_DEMAND_PER_PERSON,
   AMBIENT_DOGS_DEMAND_PER_PERSON,

@@ -1,13 +1,7 @@
-import type {
-  CastleKitInput,
-  KitBridge,
-  KitBuilding,
-  KitPoint,
-  KitTower
-} from "../../../../buildings/fortresses/castleKit";
-import type { Point } from "../../../types/primitives";
-import type { FortressPlan } from "../../castleLayoutBuilder";
-import { pointInPolygon, polygonCentroid } from "../../geom";
+import type { CastleKitInput, KitBridge, KitBuilding, KitPoint, KitTower } from "@/buildings/fortresses/castleKit";
+import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions. */
 const CURTAIN_HEIGHT: Partial<Record<FortressPlan["style"], number>> = {

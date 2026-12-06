@@ -1,4 +1,4 @@
-import type { BastionedTownPlan, BastionPlan, CurtainPlan, DefenseAccessPlan } from "../document";
+import type { BastionedTownPlan, BastionPlan, CurtainPlan, DefenseAccessPlan } from "@/city-editor/types/document";
 import type { CurveAnchor } from "./document";
 
 /** Independent semantic defense. No mesh face, edge or vertex references are saved. */

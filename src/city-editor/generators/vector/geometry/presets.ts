@@ -1,5 +1,5 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorPreset } from "../../../types/vector/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPreset } from "@/city-editor/types/vector/document";
 
 export interface PresetPiece {
   id: string;

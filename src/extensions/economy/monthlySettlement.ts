@@ -12,8 +12,8 @@
  * A new monthly step goes here, not into a tick system (docs/simulation/advance-time.md §6.1).
  */
 
-import { getSimulationCharacters, hasCharactersContext } from "../characters/charactersContext";
-import { runWithSimulationRandom } from "../hostCore";
+import { getSimulationCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { runWithSimulationRandom } from "@/extensions/hostCore";
 import { getAppServices, getWorldContext, withSettlementMonth } from "./context/economyApi";
 import { postCharacterCash } from "./generators/accounts";
 import { reanchorBurgWorks } from "./generators/burgWorksMarkets";

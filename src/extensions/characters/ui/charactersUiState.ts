@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { defaultPresetQuery, type PresetQuery } from "../roster/presetTypes";
-import type { CharacterOverviewRoleFilter } from "../utils/characterLabels";
+import { defaultPresetQuery, type PresetQuery } from "@/extensions/characters/roster/presetTypes";
+import type { CharacterOverviewRoleFilter } from "@/extensions/characters/utils/characterLabels";
 
 export type SortOrder = "asc" | "desc";
 export type CharactersTab = "overview" | "stats" | "organizations";

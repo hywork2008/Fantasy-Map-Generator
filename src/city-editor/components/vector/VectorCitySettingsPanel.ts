@@ -3,20 +3,19 @@ import {
   BUILDING_APPEARANCE_PROFILES,
   BUILDING_WALL_FINISHES,
   type BuildingAppearanceProfile
-} from "../../../buildings/appearance/types";
-import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "../../../data/burialCultures";
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { HISTORICAL_PERIODS } from "../../../types/historicalPeriod";
-import { DEFAULT_BUILDING_HEIGHT_POLICY } from "../../generators/buildingHeightPolicy";
-import { CASTLE_STYLE_PROFILES } from "../../generators/castlePatterns";
+} from "@/buildings/appearance/types";
+import { CLIMATE_LABELS, WALL_LABELS } from "@/city-editor/components/buildingAppearanceControls";
+import { buildingHeightLimitControls } from "@/city-editor/components/buildingHeightLimitControls";
+import { DEFAULT_BUILDING_HEIGHT_POLICY } from "@/city-editor/generators/buildingHeightPolicy";
+import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
 import {
   ELEVATION_PRESETS,
   ELEVATION_RELIEF_MAX,
   ELEVATION_RELIEF_MIN,
   ELEVATION_RELIEF_STEP,
   elevationReliefScale
-} from "../../generators/elevationPreset";
-import { FACILITY_LABELS, type FacilityKind, MAX_FACILITY_COUNT } from "../../generators/facilitySettings";
+} from "@/city-editor/generators/elevationPreset";
+import { FACILITY_LABELS, type FacilityKind, MAX_FACILITY_COUNT } from "@/city-editor/generators/facilitySettings";
 import {
   portTargets,
   RIVER_FORMS,
@@ -24,23 +23,30 @@ import {
   riverConfig,
   riverSettings,
   withPortTargets
-} from "../../generators/site/siteConfig";
-import { restyleVectorCastle } from "../../generators/vector/generation/castle";
-import { MAX_CASTLE_RISE_METERS } from "../../generators/vector/generation/castleChoice";
-import type { VectorEditorGenerationInput } from "../../generators/vector/generation/editorInput";
-import { VECTOR_FACILITY_KINDS, vectorPlacedFacilityCount } from "../../generators/vector/generation/facilityCounts";
-import { VECTOR_BIOMES, vectorHousingCulture } from "../../generators/vector/generation/housingCulture";
-import { matchesVectorUrbanFingerprint, vectorUrbanFingerprint } from "../../generators/vector/generation/urbanState";
-import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "../../generators/vector/generation/wallShape";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { CastleStyle } from "../../types/contracts/castlePatterns";
-import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "../../types/contracts/siteConfig";
-import type { GenerationSettings } from "../../types/generation";
-import type { ElevationPreset } from "../../types/generationSettings";
-import type { TerrainTemplateId } from "../../types/terrain";
-import type { VectorCityDocument } from "../../types/vector/document";
-import { CLIMATE_LABELS, WALL_LABELS } from "../buildingAppearanceControls";
-import { buildingHeightLimitControls } from "../buildingHeightLimitControls";
+} from "@/city-editor/generators/site/siteConfig";
+import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
+import { MAX_CASTLE_RISE_METERS } from "@/city-editor/generators/vector/generation/castleChoice";
+import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
+import {
+  VECTOR_FACILITY_KINDS,
+  vectorPlacedFacilityCount
+} from "@/city-editor/generators/vector/generation/facilityCounts";
+import { VECTOR_BIOMES, vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
+import {
+  matchesVectorUrbanFingerprint,
+  vectorUrbanFingerprint
+} from "@/city-editor/generators/vector/generation/urbanState";
+import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "@/city-editor/generators/vector/generation/wallShape";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
+import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city-editor/types/contracts/siteConfig";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { ElevationPreset } from "@/city-editor/types/generationSettings";
+import type { TerrainTemplateId } from "@/city-editor/types/terrain";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 
 const text = (key: string) => editorText(`cityEditor.vector.settings.${key}` as EditorMessageKey);
 

@@ -1,8 +1,8 @@
-import type { ApproachProfile } from "../services/approachProfile";
-import type { BridgeTransport } from "../utils/bridgeCrossingPolicy";
-import type { RelationKey } from "../utils/diplomacyRelations";
-import type { FixedBurgCrossings } from "../utils/fixedBurgCrossings";
-import type { RequiredSiteBounds } from "../utils/requiredSiteBounds";
+import type { ApproachProfile } from "@/services/approachProfile";
+import type { FixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
+import type { BridgeTransport } from "@/utils/bridgeCrossingPolicy";
+import type { RelationKey } from "@/utils/diplomacyRelations";
+import type { RequiredSiteBounds } from "@/utils/requiredSiteBounds";
 import type { RegionalContext } from "./cityRegional";
 import type { UrbanMorphologyProfile } from "./urbanMorphology";
 
@@ -28,9 +28,9 @@ export interface BurgSiteRiver {
   /** Estimated local water depth, not a surveyed navigation depth. */
   depthMeters?: number | null;
   /** FMG estimate at the burg cell, or nearest sampled river cell. */
-  hydrology?: import("../types/models").RiverCellHydrology & { cellId: number };
-  navigationVessel?: import("../utils/riverCrossing.types").NavigationVessel;
-  crossing?: import("../utils/riverCrossing.types").RiverCrossingPlan;
+  hydrology?: import("@/types/models").RiverCellHydrology & { cellId: number };
+  navigationVessel?: import("@/utils/riverCrossing.types").NavigationVessel;
+  crossing?: import("@/utils/riverCrossing.types").RiverCrossingPlan;
   riverId: number;
   name: string;
   type: string;
@@ -198,8 +198,8 @@ export interface BurgSiteDescriptor {
   /** Cultivated hectares allocated to the cell's urban population; absent without land-use data. */
   farmlandAreaHectares?: number;
   urbanMorphology?: UrbanMorphologyProfile;
-  burialProfile?: import("../data/burialCultures").BurialCultureProfile;
-  civilization?: import("../data/civilizationTraditions").BurgCivilization;
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile;
+  civilization?: import("@/data/civilizationTraditions").BurgCivilization;
   regionalContext?: RegionalContext;
   /** Optional physical crossing preview; not input to legacy bridge discovery. */
   fixedCrossings?: FixedBurgCrossings;
@@ -219,11 +219,11 @@ export interface BurgSiteDescriptor {
     lotOccupancy?: number;
     capital: boolean;
     port: boolean;
-    riverPlacement?: import("../types/models").Burg["riverPlacement"];
-    riverSiteStatus?: import("../types/models").Burg["riverSiteStatus"];
-    waterfrontCheck?: import("../types/models").Burg["waterfrontCheck"];
+    riverPlacement?: import("@/types/models").Burg["riverPlacement"];
+    riverSiteStatus?: import("@/types/models").Burg["riverSiteStatus"];
+    waterfrontCheck?: import("@/types/models").Burg["waterfrontCheck"];
     /** Optional for legacy descriptors; independent of clipped water geometry. */
-    waterAccess?: import("../types/burgWater").BurgWaterAccess;
+    waterAccess?: import("@/types/burgWater").BurgWaterAccess;
     citadel: boolean;
     plaza: boolean;
     walls: boolean;
@@ -262,7 +262,7 @@ export interface BurgSiteDescriptor {
     annualPrecipitationMm?: number;
     monthlyPrecipitationMm?: number[];
     precipitationModelVersion?: string;
-    precipitationSeasonalitySource?: import("../utils/precipitationSeasonality").PrecipitationSeasonalitySource;
+    precipitationSeasonalitySource?: import("@/utils/precipitationSeasonality").PrecipitationSeasonalitySource;
     precipitationSeasonalityConfidence?: number;
 
     biomeId: number;
@@ -303,5 +303,5 @@ export interface BurgSiteDescriptor {
   suggestedGates: number;
   suggestedArchetype: BurgSiteArchetype;
   /** Present when the Economy extension has registered a profile builder. */
-  economy?: import("../services/burgSiteEconomy").BurgSiteEconomy;
+  economy?: import("@/services/burgSiteEconomy").BurgSiteEconomy;
 }

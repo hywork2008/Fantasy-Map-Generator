@@ -12,11 +12,11 @@
  * above two months of that spending. Money only moves between the market's cash and the purse.
  */
 
-import { getCraftCreditMonths } from "../../../simulation/craftCreditSettings";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getMarkets, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getCraftCreditMonths } from "@/simulation/craftCreditSettings";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash } from "./accounts";
 import { creditHouseholdWealth, getBurgMarketLedger, getHouseholdWealth } from "./burgMarketLedgers";
 import type { CraftCreditLedger } from "./burgMarketLedgersTypes";

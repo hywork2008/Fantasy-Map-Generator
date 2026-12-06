@@ -1,4 +1,4 @@
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { riverRibbons } from "./bridgeDeck";
 import { nearestOnPolyline } from "./geom";
 

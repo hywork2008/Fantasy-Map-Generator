@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
+import { models } from "@/buildings/medieval/41-orthodox-monasteriesModels";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { MONASTERY_VARIANTS } from "@/buildings/siteVariants";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { models } from "../medieval/41-orthodox-monasteriesModels";
-import { type ModelPartRange, modelParts } from "../modelParts";
-import { MONASTERY_VARIANTS } from "../siteVariants";
 import { createMonastery, monasteryPartFactories, monasteryPreviewPlan } from "./friary";
 import { monasteryContext } from "./monasteryComponents";
 

@@ -22,16 +22,8 @@ import type { HusbandryDemand } from "./husbandryTypes";
  * faunaPopulation.ts, which imports the pasture capacity functions.
  */
 
-import { resolveBiomeOutputRate } from "../../../data/biomeEconomy";
-import type { MonthlyWeights } from "../../../data/cropCalendars";
-import { getMarketSettings, type SheepTargetRangeMode } from "../../../simulation/marketSettings";
-import type { BiomeTag } from "../../../types/biome";
-import {
-  CLOVER_LEY_DM_KG_PER_HA,
-  FOUR_COURSE_ROOT_AREA_SHARE,
-  TURNIP_WINTER_DM_KG_PER_HA
-} from "../../../utils/livestockHusbandryPolicy";
-import { getFourCourseRotationEffect, type WorldContext } from "../../hostCore";
+import { resolveBiomeOutputRate } from "@/data/biomeEconomy";
+import type { MonthlyWeights } from "@/data/cropCalendars";
 import {
   getCultivatedArea,
   getFloweringForageArea,
@@ -44,7 +36,15 @@ import {
   getSimulationContext,
   getWorldContext,
   isEconomyContextReady
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getFourCourseRotationEffect, type WorldContext } from "@/extensions/hostCore";
+import { getMarketSettings, type SheepTargetRangeMode } from "@/simulation/marketSettings";
+import type { BiomeTag } from "@/types/biome";
+import {
+  CLOVER_LEY_DM_KG_PER_HA,
+  FOUR_COURSE_ROOT_AREA_SHARE,
+  TURNIP_WINTER_DM_KG_PER_HA
+} from "@/utils/livestockHusbandryPolicy";
 import {
   calculateBurgBuiltAreaHectares,
   calculateEffectiveSownShareFromFactors,

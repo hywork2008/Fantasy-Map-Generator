@@ -1,7 +1,7 @@
 import Alea from "alea";
 
-import type { SimulationContext } from "../context/simulationContext";
-import { createRNGService, type RNGService } from "../utils/probabilityUtils";
+import type { SimulationContext } from "@/context/simulationContext";
+import { createRNGService, type RNGService } from "@/utils/probabilityUtils";
 import { SIMULATION_RNG_ALGORITHM, type SimulationRngEngineState, type SimulationRngState } from "./simulationRngTypes";
 
 export type { SimulationRngAlgorithm, SimulationRngEngineState, SimulationRngState } from "./simulationRngTypes";

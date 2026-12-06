@@ -1,6 +1,6 @@
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../generators/geom";
-import type { Point } from "../../types/primitives";
-import type { VectorPolygon } from "../../types/vector/generation";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 /**
  * Level ground of the natural relief (docs/plan/ce-meshless-natural-relief.md §5.1, §5.7): a prism from below the

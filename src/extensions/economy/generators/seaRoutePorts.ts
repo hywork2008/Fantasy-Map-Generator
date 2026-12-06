@@ -8,7 +8,7 @@
  * port burg nearest the first point of the route's first sea leg (and the last point of its last).
  */
 
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
 import type { Caravan, TradeRoutePoint, TradeRouteSegment } from "./marketTypes";
 import { calculateRouteDurationDays } from "./tradeRouteDuration";
 
@@ -17,6 +17,12 @@ let portIndex: {
   ports: { burgId: number; x: number; y: number; marketId: number | undefined }[];
 } | null = null;
 const nearestCache = new Map<string, number | null>();
+
+/** Drops the port list: it is rebuilt only when `pack` changes identity, which a world replace keeps. */
+export function clearSeaRoutePorts(): void {
+  portIndex = null;
+  nearestCache.clear();
+}
 
 function ports() {
   const pack = getWorldContext().pack;

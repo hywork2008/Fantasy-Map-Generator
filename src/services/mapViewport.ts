@@ -1,8 +1,8 @@
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { drawCalendar, fitScaleBar } from "../renderers/index";
-import { useOptionsState } from "../store/optionsState";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { drawCalendar, fitScaleBar } from "@/renderers/index";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
 import { viewLayerService as view } from "./viewLayerService";
 
 /** Resizes the graph-sized background rects and masks to worldContext.graphWidth / graphHeight. */
@@ -33,7 +33,7 @@ export function fitMapToScreen(): void {
   view.svg.attr("width", String(svgWidth)).attr("height", String(svgHeight));
 
   const { graphWidth, graphHeight } = worldContext;
-  const { zoomExtentMin: zoomMin, zoomExtentMax: zoomMax } = useOptionsState.getState();
+  const { zoomExtentMin: zoomMin, zoomExtentMax: zoomMax } = appPreferencesStore.getState();
 
   view.zoom
     .translateExtent([

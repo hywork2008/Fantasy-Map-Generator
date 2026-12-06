@@ -1,5 +1,3 @@
-import { getBurgDemographics } from "../../hostCore";
-import { rn } from "../../hostUtils";
 import {
   getAdministrationEmployment,
   getBasicEmploymentSummary,
@@ -11,7 +9,9 @@ import {
   getUrbanPregnancy,
   getVolcanicOperations,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getBurgDemographics } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
 import { getStrategicIndustryWorkersByBurg, getTradeWorkersByBurg } from "./basicEmployment";
 import { getHousingBacklog, getRequiredDwellings, normalizeConstructionOperation } from "./constructionEmployment";
 import { countNamedSeats } from "./constructionHire";

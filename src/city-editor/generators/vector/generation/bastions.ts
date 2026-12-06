@@ -1,11 +1,11 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { pointInPolygon, polygonArea } from "../../geom";
-import { featureReservations } from "../environmentState";
-import { regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { CASTLE_SITE_ID } from "./castleIds";
 
 /** Region ids of the bastion terrepleins a bastioned wall reserves (gate-ribbon plan §3.7). */

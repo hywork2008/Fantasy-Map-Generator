@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
 import { BARBICANS, createBarbican } from "./barbicans";
 
 describe("barbican defensive approaches", () => {

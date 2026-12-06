@@ -13,14 +13,14 @@ import type {
   WallEnvelopeChoice,
   WallLineChoice,
   WallMaterialChoice
-} from "../../types/contracts/siteConfig";
+} from "@/city-editor/types/contracts/siteConfig";
 // Composable standalone-mode site configuration. Replaces the exclusive
 // archetype enum: coast ∈ {none, straight, bay, cape} × 0..2 rivers with shapes
 // × hilltop relief. So "harbor + river", "two rivers straddling the town",
 // "river reaching the coast", "town beside a river" are all reachable.
 // Real FMG descriptors (M3) already carry this generality.
 
-import type { Rng } from "../prng";
+import type { Rng } from "@/city-editor/generators/prng";
 import { presetPopulation } from "./presets";
 
 // Two axes rolled into one enum: town relationship (`through` crosses the site,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createDocument, createGridDocument } from "../generators/document";
-import { generateCityOnDocument } from "../generators/generation/generateCity";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import type { CityDocument, Tool } from "../types/document";
-import type { RenderSelection } from "../types/selection";
+import { createDocument, createGridDocument } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import type { CityDocument, Tool } from "@/city-editor/types/document";
+import type { RenderSelection } from "@/city-editor/types/selection";
 import { type RenderQuality, renderEditorSvg } from "./editorSvg";
 import { parsePickInfo } from "./pickInfo";
 import { renderStandaloneCitySvg } from "./standaloneSvg";

@@ -1,21 +1,21 @@
 import * as THREE from "three";
-import { placeableObject } from "../../../../buildings/placeableObjects";
-import { frontAxisOf, rotationFromFacing } from "../../../../buildings/placementContract";
-import { placementDefinition, placementFootprint, placementQuality } from "../../../../buildings/placementModels";
-import { parseFreeformCity } from "../../../generators/freeform/freeformCity";
-import { nearestOnPolyline, polygonCentroid } from "../../../generators/geom";
-import { createVectorDocument } from "../../../generators/vector/document";
-import { rebuildRoadGraph } from "../../../generators/vector/editing/network";
-import { curveSource } from "../../../generators/vector/editing/paths";
-import { adoptFreeformBridges } from "../../../generators/vector/freeformBridges";
-import { nearestRoadAnchor } from "../../../generators/vector/generation/urbanPacking";
-import { evaluateAnchor } from "../../../generators/vector/geometry/curves";
-import { regionBoolean } from "../../../generators/vector/geometry/regions";
-import { pathSurface } from "../../../generators/vector/geometry/surfaces";
-import { assertVectorDocument } from "../../../generators/vector/validation/document";
-import type { FreeformCity } from "../../../types/freeformCity";
-import type { HistoricalPeriod, Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
+import { placeableObject } from "@/buildings/placeableObjects";
+import { frontAxisOf, rotationFromFacing } from "@/buildings/placementContract";
+import { placementDefinition, placementFootprint, placementQuality } from "@/buildings/placementModels";
+import { parseFreeformCity } from "@/city-editor/generators/freeform/freeformCity";
+import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { adoptFreeformBridges } from "@/city-editor/generators/vector/freeformBridges";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/generation/urbanPacking";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { FreeformCity } from "@/city-editor/types/freeformCity";
+import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 /** Explicit import: Freeform's source ledger and pad levels remain available for a lossless return. */
 export function vectorFromFreeform(
   source: FreeformCity,

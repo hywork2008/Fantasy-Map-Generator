@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5198, strictPort: true } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5198, strictPort: true } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await server.listen();

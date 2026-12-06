@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RoadRibbon } from "../../utils/roadSurface";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { ROAD_THICKNESS_M, ROAD_TOP_Y, type RoadTriangleSoup, roadRibbonGeometry } from "./roadGeometry";
 import { WATER_Y } from "./waterGeometry";
 

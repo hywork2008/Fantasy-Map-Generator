@@ -7,7 +7,7 @@
  *
  * Source data: docs/data/historical-person-names/cc0-mythic-ancient-names.csv (CC0).
  */
-import type { Culture, Race } from "../types/models";
+import type { Culture, Race } from "@/types/models";
 import { getRaceLifespan } from "./races";
 
 /** Align with advanceAge.LONG_LIVED_LIFESPAN_MIN (keep data/ free of extension imports). */

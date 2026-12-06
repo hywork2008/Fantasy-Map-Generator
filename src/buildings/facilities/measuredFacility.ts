@@ -1,7 +1,7 @@
-import { pointInPolygon } from "../../city-editor/generators/geom";
-import type { Point } from "../../city-editor/types/primitives";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { ModelKit } from "../medieval/modelKit";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** A compact site keeps metre-sized joinery when a full BV assembly cannot fit its saved reservation. */
 export function createMeasuredFacility(

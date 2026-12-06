@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "../services/io/documentCodec";
-import type { LandmarkAsset, Point } from "../types/document";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { LandmarkAsset, Point } from "@/city-editor/types/document";
 import { createDocument } from "./document";
 import { DocumentHistory } from "./history";
 import {

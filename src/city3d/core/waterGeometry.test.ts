@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { boundaryEdges, boundaryRings } from "../../city-editor/generators/fortifications";
-import { nearestOnPolyline, pointInPolygon } from "../../city-editor/generators/geom";
-import { plotArea, subtractConvex } from "../../city-editor/generators/parcelGeometry";
+import { boundaryEdges, boundaryRings } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { plotArea, subtractConvex } from "@/city-editor/generators/parcelGeometry";
 import {
   classifyTownWater,
   riverRibbonRing,
@@ -9,8 +9,8 @@ import {
   type TownWaterPart,
   townGroundPolygons,
   townWaterTriangles
-} from "../../city-editor/generators/townWater";
-import type { CityDocument, Mesh, Point, RiverGroup, WaterKind } from "../../city-editor/types/document";
+} from "@/city-editor/generators/townWater";
+import type { CityDocument, Mesh, Point, RiverGroup, WaterKind } from "@/city-editor/types/document";
 import type { TriangleSoup } from "./massingGeometry";
 import { LAND_Y, WATER_Y, type WaterSurfaces, waterSurfaceGeometry } from "./waterGeometry";
 

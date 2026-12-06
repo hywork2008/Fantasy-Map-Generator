@@ -1,6 +1,6 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorPath } from "../../../types/vector/document";
-import { pointInPolygon, polygonArea, segmentsIntersect } from "../../geom";
+import { pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPath } from "@/city-editor/types/vector/document";
 import { pathIsClosed } from "./curves";
 import { sampledWidth, samplePath } from "./sampling";
 

@@ -9,9 +9,9 @@
  * kept, follows the state's form and the historical period. No money is created.
  */
 
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postBurgCash, postMarketCash, postStateCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";

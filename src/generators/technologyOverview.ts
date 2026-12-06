@@ -3,7 +3,7 @@
  * Joins live states with the host technology graph; does not mutate pack or progress.
  */
 
-import { worldContext } from "../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import { getActiveTechnologyDefinitions } from "./technologyDefinitions";
 import { currentTechnologyWorldGates, getTechnologyState } from "./technologyProgress";
 import { progressKey, type TechnologyEraBand, type TechnologyStage, technologyStageRank } from "./technologyTypes";

@@ -1,9 +1,9 @@
-import { HeightThreshold } from "../data/constants";
-import { earthRegionView, KM_PER_DEG_LAT, KM_PER_DEG_LON_EQUATOR } from "../data/earthConfig";
-import type { EarthRegion, EarthStrait } from "../data/earthRegions";
-import type { Grid } from "../types/Grid";
-import { findGridCell } from "../utils/graphUtils";
-import { depthMetersToHeight, metersToHeight, normalizeHeightExponent } from "../utils/height";
+import { HeightThreshold } from "@/data/constants";
+import { earthRegionView, KM_PER_DEG_LAT, KM_PER_DEG_LON_EQUATOR } from "@/data/earthConfig";
+import type { EarthRegion, EarthStrait } from "@/data/earthRegions";
+import type { Grid } from "@/types/Grid";
+import { findGridCell } from "@/utils/graphUtils";
+import { depthMetersToHeight, metersToHeight, normalizeHeightExponent } from "@/utils/height";
 import {
   decodeEarthRaster,
   type EarthRaster,

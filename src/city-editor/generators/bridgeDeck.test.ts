@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import i18n from "@/i18n/index";
 import {
   BRIDGE_BANK_SEAT,
   bridgeDecks,

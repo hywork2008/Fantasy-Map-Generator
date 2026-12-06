@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { BurgageCellPlan } from "../../types/contracts/burgage";
-import type { Point } from "../../types/geometry";
-import { nearestOnPolyline, pointInPolygon, polygonArea } from "../geom";
+import { nearestOnPolyline, pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import type { BurgageCellPlan } from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/geometry";
 import { planBinaireCell } from "./binaireCell";
 import gateNotchCell from "./fixtures/gate-notch-cell.json";
 import { LANE_CLEARANCE_METERS } from "./frame";

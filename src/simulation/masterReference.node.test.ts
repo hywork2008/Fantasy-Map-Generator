@@ -2,8 +2,8 @@
 import { readFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import { describe, expect, it, vi } from "vitest";
-import { readReference, referencePeople } from "../extensions/characters/reference/model";
-import { ChunkedWorldCodecAdapter } from "../runtime/worldArchive";
+import { readReference, referencePeople } from "@/extensions/characters/reference/model";
+import { ChunkedWorldCodecAdapter } from "@/runtime/worldArchive";
 import type { MasterReferenceMessage } from "./masterReferenceProtocol";
 
 async function evaluateOpening(fantasy = false, extensions?: string[]) {
@@ -16,7 +16,7 @@ async function evaluateOpening(fantasy = false, extensions?: string[]) {
     blob: new Blob([bytes]),
     header: bytes.subarray(0, 4)
   });
-  const result = await new Promise<import("../runtime/worldArchive").WorldDocument>((resolve, reject) => {
+  const result = await new Promise<import("@/runtime/worldArchive").WorldDocument>((resolve, reject) => {
     const worker = new Worker(new URL("./adapters/masterReferenceNodeWorker.mjs", import.meta.url), {
       workerData: {
         document: decoded.document,
@@ -73,16 +73,16 @@ describe("pinned master opening parity", () => {
 it("initializes markets when Economy is enabled after a Characters-only opening", async () => {
   const { result, meta } = await evaluateOpening(false, ["characters"]);
   const { createSimulationHost } = await import("./host");
-  const { BUILTIN_SIMULATION_EXTENSIONS } = await import("../extensions/simulation");
-  const { worldRuntime } = await import("../runtime/worldRuntime");
-  const { optionsStore } = await import("../state/optionsStore");
-  const { uiPreferencesStore } = await import("../state/uiPreferencesStore");
+  const { BUILTIN_SIMULATION_EXTENSIONS } = await import("@/extensions/simulation");
+  const { worldRuntime } = await import("@/runtime/worldRuntime");
+  const { writeSettingValues } = await import("@/state/settingWrites");
+  const { uiPreferencesStore } = await import("@/state/uiPreferencesStore");
   const { installSimulationSettings, createMemorySettings } = await import("./ports");
   installSimulationSettings(createMemorySettings(meta.settings));
   const host = createSimulationHost({ extensions: BUILTIN_SIMULATION_EXTENSIONS });
   try {
     worldRuntime.restoreRollbackDocument(result);
-    optionsStore.setState(meta.options);
+    writeSettingValues(meta.options);
     uiPreferencesStore.setState(meta.preferences);
     const reference = readReference(host.simulation)!;
     expect(reference.tasks.includes("economy.initialization")).toBe(false);
@@ -98,19 +98,19 @@ it("initializes markets when Economy is enabled after a Characters-only opening"
 it("resolves dormant living people for monthly market payouts and capital returns", async () => {
   const { result, meta } = await evaluateOpening();
   const { createSimulationHost } = await import("./host");
-  const { BUILTIN_SIMULATION_EXTENSIONS } = await import("../extensions/simulation");
-  const { worldRuntime } = await import("../runtime/worldRuntime");
-  const { optionsStore } = await import("../state/optionsStore");
-  const { uiPreferencesStore } = await import("../state/uiPreferencesStore");
+  const { BUILTIN_SIMULATION_EXTENSIONS } = await import("@/extensions/simulation");
+  const { worldRuntime } = await import("@/runtime/worldRuntime");
+  const { writeSettingValues } = await import("@/state/settingWrites");
+  const { uiPreferencesStore } = await import("@/state/uiPreferencesStore");
   const { installSimulationSettings, createMemorySettings } = await import("./ports");
-  const household = await import("../extensions/economy/generators/householdWealth");
-  const { MerchantTradeCapital } = await import("../extensions/economy/generators/merchantTradeCapital");
-  const { getCharacters, getSimulationCharacters } = await import("../extensions/characters/charactersContext");
+  const household = await import("@/extensions/economy/generators/householdWealth");
+  const { MerchantTradeCapital } = await import("@/extensions/economy/generators/merchantTradeCapital");
+  const { getCharacters, getSimulationCharacters } = await import("@/extensions/characters/charactersContext");
   installSimulationSettings(createMemorySettings(meta.settings));
   const host = createSimulationHost({ extensions: BUILTIN_SIMULATION_EXTENSIONS });
   try {
     worldRuntime.restoreRollbackDocument(result);
-    optionsStore.setState(meta.options);
+    writeSettingValues(meta.options);
     uiPreferencesStore.setState(meta.preferences);
     const merchant = getSimulationCharacters().find(c => c.roles?.some(r => r.kind === "marketManager"))!;
     const dead = getSimulationCharacters().find(c => c.i !== merchant.i)!;

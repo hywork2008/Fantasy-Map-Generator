@@ -1,6 +1,6 @@
-import type { TreeDisplayMonth } from "../../city3d/treeSeason";
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import i18n from "../../i18n/index";
+import type { TreeDisplayMonth } from "@/city3d/treeSeason";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
+import i18n from "@/i18n/index";
 
 /** The 3D view's season for trees. A display preference only: never saved in the city or undone. */
 export interface SeasonSettings {

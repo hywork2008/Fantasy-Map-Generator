@@ -63,6 +63,7 @@
     "ce:perf:csv": "node --import tsx scripts/cePerformanceCsv.mjs",
     "ce:perf:query": "node scripts/cePerformanceQuery.mjs",
     "fmg:perf": "node scripts/benchmarkFmgGeneration.mjs",
+    "fmg:heap": "node scripts/measureWorldHeap.mjs",
     "fmg:small": "node scripts/generateSmallMaps.mjs",
     "lab:classify": "node scripts/labClassify.mjs",
     "lab:collect": "node scripts/labCollect.mjs",

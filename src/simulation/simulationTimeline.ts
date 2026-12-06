@@ -1,5 +1,5 @@
-import type { SimulationContext } from "../context/simulationContext";
-import { createSimulationRngState } from "../runtime/simulationRng";
+import type { SimulationContext } from "@/context/simulationContext";
+import { createSimulationRngState } from "@/runtime/simulationRng";
 
 /**
  * Timeline seed (docs/plan/simulation-core-separation.md §13.3).

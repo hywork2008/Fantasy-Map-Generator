@@ -1,8 +1,8 @@
 import type React from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Dialog, VirtualTableBody } from "../../../hostUi";
-import { setGoodsStockDialogState, useGoodsStockDialogState } from "../../store/goodsStockDialogState";
+import { setGoodsStockDialogState, useGoodsStockDialogState } from "@/extensions/economy/store/goodsStockDialogState";
+import { Dialog, useDialogStoreEntry, VirtualTableBody } from "@/extensions/hostUi";
 
 export const GoodsStockDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -12,6 +12,7 @@ export const GoodsStockDialog: React.FC = () => {
   const onZoom = useGoodsStockDialogState(s => s.onZoom);
 
   const close = () => setGoodsStockDialogState({ isOpen: false });
+  useDialogStoreEntry("goodsStock", isOpen, close);
 
   const parentRef = useRef<HTMLDivElement>(null);
   const localizedGoodName = t(`economy.goods.names.${goodName}`, { defaultValue: goodName });

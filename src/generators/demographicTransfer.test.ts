@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import type { Burg } from "../types/models";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
 import {
   addDemographicBuckets,
   demographicTotal,

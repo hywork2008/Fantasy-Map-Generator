@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { modules } from "../../store/editorState";
+import { modules } from "@/store/editorState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 import type { EditorConfig } from "./editorRegistry";

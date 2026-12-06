@@ -1,11 +1,11 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { pointInPolygon, polygonArea } from "../../geom";
-import { simpleContour } from "../geometry/surfaces";
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 
-import { vectorWallSettings } from "../generation/wallShape";
+import { vectorWallSettings } from "@/city-editor/generators/vector/generation/wallShape";
 
 const keys = (v: unknown, names: string, optional = "") =>
   object(v) &&

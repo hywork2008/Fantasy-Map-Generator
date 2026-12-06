@@ -15,10 +15,16 @@
  * providers read their records (registerSettlementRebuildHandler).
  */
 
-import { mapSettlementId, type SettlementIdMap } from "../../../simulation/settlementRebuild";
-import { clearDynasties, getApi, getCharacters, getWorldContext, replaceCharacters } from "../charactersContext";
-import type { Character, TitleHolding } from "../characterTypes";
-import { playerCharacterStore } from "../state/playerCharacterStore";
+import {
+  clearDynasties,
+  getApi,
+  getCharacters,
+  getWorldContext,
+  replaceCharacters
+} from "@/extensions/characters/charactersContext";
+import type { Character, TitleHolding } from "@/extensions/characters/characterTypes";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
+import { mapSettlementId, type SettlementIdMap } from "@/simulation/settlementRebuild";
 import { buildWorldRoster } from "./build";
 import { clockYear, readRoster } from "./runtime";
 import type { WorldRoster } from "./types";

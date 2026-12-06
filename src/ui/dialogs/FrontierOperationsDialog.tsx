@@ -1,7 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { useDialogState } from "../../store/dialogState";
-import { FrontierStatusPanel } from "../components/tabs/FrontierStatusPanel";
+import { useDialogState } from "@/store/dialogState";
+import { FrontierStatusPanel } from "@/ui/components/tabs/FrontierStatusPanel";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

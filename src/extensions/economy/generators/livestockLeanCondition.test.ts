@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { getOrCreateLivestockFeedTable, initEconomyContext } from "../economyContext";
+import { getOrCreateLivestockFeedTable, initEconomyContext } from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { settleLeanCondition } from "./livestockFeed";
 import type { LivestockFeedLedger } from "./livestockFeedPolicy";
 import { getFeedShortfallResponse, getLeanMilkFactor, livestockFeedPeriod } from "./livestockFeedState";

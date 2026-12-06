@@ -1,6 +1,6 @@
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getDeals, getGoods, getMarkets } from "../economyContext";
+import { getDeals, getGoods, getMarkets } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { isGoodEnabled } from "./goods-generator";

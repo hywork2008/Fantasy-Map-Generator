@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Id } from "../types/document";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import { registerTownCircuit, updateCircuitWalls } from "./castles";
 import { createGridDocument } from "./document";
 import {

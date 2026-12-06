@@ -1,28 +1,33 @@
-import { SHIP_DIMENSIONS } from "../../../data/ships";
-import type { HarborPreset } from "../../../types/document";
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorGenerationSettings, VectorPolygon } from "../../../types/vector/generation";
-import type { VectorHarborPlan, VectorHarborShip } from "../../../types/vector/harbor";
-import { pointInPolygon, polygonCentroid } from "../../geom";
-import { type HarborShore, planHarborOnShores } from "../../harborFabric";
-import { type HarborWaterField, polygonHarborWaterField } from "../../harborNavigation";
-import { allowedShipTypesForPeriod, isExplorationOrLater, type KnownPier, planShipsAtPiers } from "../../harborShips";
-import { convexInfillParts } from "../../lotGeometry";
-import { corridor, plotArea } from "../../parcelGeometry";
-import type { ParcelFrontage } from "../../parcelTypes";
-import { makeRng } from "../../prng";
-import { MOORED_SHIP_STATE } from "../../shipDisplayState";
-import { normalizeShipType } from "../../ships";
-import { featureReservations } from "../environmentState";
-import { evaluateAnchor } from "../geometry/curves";
-import { bridgeGeometry, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { vectorWaterSurfaces } from "../geometry/water";
-import { validateVectorHarbor, vectorHarborWater, vectorPortWater } from "../harbor";
-import { vectorOccupiedSites } from "../occupancy";
+import { SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { type HarborShore, planHarborOnShores } from "@/city-editor/generators/harborFabric";
+import { type HarborWaterField, polygonHarborWaterField } from "@/city-editor/generators/harborNavigation";
+import {
+  allowedShipTypesForPeriod,
+  isExplorationOrLater,
+  type KnownPier,
+  planShipsAtPiers
+} from "@/city-editor/generators/harborShips";
+import { convexInfillParts } from "@/city-editor/generators/lotGeometry";
+import { corridor, plotArea } from "@/city-editor/generators/parcelGeometry";
+import type { ParcelFrontage } from "@/city-editor/generators/parcelTypes";
+import { makeRng } from "@/city-editor/generators/prng";
+import { MOORED_SHIP_STATE } from "@/city-editor/generators/shipDisplayState";
+import { normalizeShipType } from "@/city-editor/generators/ships";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { bridgeGeometry, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorHarbor, vectorHarborWater, vectorPortWater } from "@/city-editor/generators/vector/harbor";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { HarborPreset } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorGenerationSettings, VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorHarborPlan, VectorHarborShip } from "@/city-editor/types/vector/harbor";
 
 export const GENERATED_HARBOR_ID = "harbor:generated";
 /** Harbour water depth. The mesh editor falls back to 3 m where a cell gives none, yet moors galleons there; the

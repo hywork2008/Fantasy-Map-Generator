@@ -1,6 +1,6 @@
-import { simEvents } from "../../../simulation/events";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import { appendCouncilLog } from "./councilSession";
 import { ensurePretenderFromLastCoup } from "./legitimacyWar";
 

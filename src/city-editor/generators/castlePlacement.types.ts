@@ -1,5 +1,5 @@
-import type { Mesh } from "../types/document";
-import type { Id } from "../types/primitives";
+import type { Mesh } from "@/city-editor/types/document";
+import type { Id } from "@/city-editor/types/primitives";
 
 export interface CastleSite {
   seed: string;
@@ -8,5 +8,5 @@ export interface CastleSite {
   position: "edge" | "central";
   relationship: "integrated" | "detached";
   form: "keep-bailey" | "courtyard";
-  style?: import("../types/contracts/castlePatterns").CastleStyle;
+  style?: import("@/city-editor/types/contracts/castlePatterns").CastleStyle;
 }

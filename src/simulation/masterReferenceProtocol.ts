@@ -1,4 +1,4 @@
-import type { WorldDocument } from "../runtime/worldArchive";
+import type { WorldDocument } from "@/runtime/worldArchive";
 export interface MasterReferenceRequest {
   document: WorldDocument;
   extensions: string[];

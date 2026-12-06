@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getMartialDisciplineStocks, initEconomyContext } from "../economyContext";
+import {
+  clearEconomyContext,
+  getMartialDisciplineStocks,
+  initEconomyContext
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "@/extensions/hostTypes";
 import {
   getMartialDisciplineMultiplier,
   MARTIAL_SATURATION_HEADCOUNT,

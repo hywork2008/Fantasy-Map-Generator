@@ -3,7 +3,7 @@
  * (utils/flavorHookLabels.ts formats them; this module stays simulation-only).
  * See docs/plan/characters/flavor-text.md.
  */
-import type { Race } from "../../types/models";
+import type { Race } from "@/types/models";
 import { inferRoleClass } from "./backstoryProfile";
 import type {
   Character,

@@ -1,4 +1,4 @@
-import { viewLayerService as view } from "../services/viewLayerService";
+import { viewLayerService as view } from "@/services/viewLayerService";
 
 export function burgHighlightOn(burgId: number): void {
   const label = view.burgLabels.select(`[data-id='${burgId}']`);

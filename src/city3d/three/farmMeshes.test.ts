@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import type { FarmPlot } from "../../city-editor/types/contracts/ruralFields";
+import type { FarmPlot } from "@/city-editor/types/contracts/ruralFields";
 import { createTownFarms } from "./farmMeshes";
 
 const farm = (overrides: Partial<FarmPlot> = {}): FarmPlot => ({
@@ -232,7 +232,7 @@ it("drapes fields over cell boundary creases instead of burying them under the b
       ],
       heights: [10, 0, 10]
     }
-  ] as import("../../city-editor/types/terrain").TerrainPatch[];
+  ] as import("@/city-editor/types/terrain").TerrainPatch[];
   for (const cropState of ["spring-crop", "winter-crop", "fallow"] as const) {
     const meshes = createTownFarms([farm({ cropState, rows: [] })], {
       relief: true,

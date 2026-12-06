@@ -1,25 +1,25 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it, vi } from "vitest";
-import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
-import { createGridDocument } from "../../../generators/document";
-import { defaultGenerationSettings } from "../../../generators/generation/settings";
-import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "../../../generators/geom";
-import { defaultPopulationSettings } from "../../../generators/populationPlan";
-import { cellHouseRing, unpackLine, unpackPoints } from "../../../generators/vector/fabric/pack";
-import { vectorInputFromEditor } from "../../../generators/vector/generation/editorInput";
-import { expectedVectorHouseStoreys } from "../../../generators/vector/generation/housingHeights";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../../generators/vector/generation/pipeline";
-import { vectorApproachBands, vectorInteriorFreeM2 } from "../../../generators/vector/generation/suburbs";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../../generators/vector/generation/urban";
-import { meshlessCityRadius } from "../../../generators/vector/generation/urbanSizing";
-import { vectorWallChoice } from "../../../generators/vector/generation/wallShape";
-import { streetBlockOf } from "../../../generators/vector/generation/wards";
-import { pathIsClosed } from "../../../generators/vector/geometry/curves";
-import { regionArea, regionBoolean } from "../../../generators/vector/geometry/regions";
-import { samplePath } from "../../../generators/vector/geometry/sampling";
-import type { WallShape } from "../../../types/generationSettings";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { nearestOnPolyline, pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { cellHouseRing, unpackLine, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { expectedVectorHouseStoreys } from "@/city-editor/generators/vector/generation/housingHeights";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { vectorApproachBands, vectorInteriorFreeM2 } from "@/city-editor/generators/vector/generation/suburbs";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { meshlessCityRadius } from "@/city-editor/generators/vector/generation/urbanSizing";
+import { vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
+import { streetBlockOf } from "@/city-editor/generators/vector/generation/wards";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import type { WallShape } from "@/city-editor/types/generationSettings";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 
 /**
  * Gate-ribbon plan W0 (docs/plan/ce-meshless-gate-ribbon-growth.md): what lies between the round site and a
@@ -32,8 +32,8 @@ import type { VectorCityDocument } from "../../../types/vector/document";
  */
 type Mode = "current" | "inside" | "full";
 const mode: { value: Mode } = vi.hoisted(() => ({ value: "current" as Mode }));
-vi.mock("../../../generators/vector/generation/suburbs", async original => {
-  const real = await original<typeof import("../../../generators/vector/generation/suburbs")>();
+vi.mock("@/city-editor/generators/vector/generation/suburbs", async original => {
+  const real = await original<typeof import("@/city-editor/generators/vector/generation/suburbs")>();
   const outerRing = (doc: VectorCityDocument) => {
     const wall = Object.values(doc.paths).find(p => p.role === "wall" && pathIsClosed(p) && !p.id.includes("inner"));
     return wall ? samplePath(wall).map(s => s.point) : undefined;

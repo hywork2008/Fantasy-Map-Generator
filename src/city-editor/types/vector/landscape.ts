@@ -1,10 +1,10 @@
-import type { TreeSpecies } from "../../../buildings/landscape/treeSpecies";
-import type { BurialCultureProfile } from "../../../data/burialCultures";
-import type { BurgCivilization } from "../../../data/civilizationTraditions";
-import type { ForestSettings } from "../contracts/forest";
-import type { LandscapeClimate } from "../contracts/landscape";
-import type { FarmPlot } from "../contracts/ruralFields";
-import type { CemeteryPlan, Point } from "../document";
+import type { TreeSpecies } from "@/buildings/landscape/treeSpecies";
+import type { ForestSettings } from "@/city-editor/types/contracts/forest";
+import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
+import type { FarmPlot } from "@/city-editor/types/contracts/ruralFields";
+import type { CemeteryPlan, Point } from "@/city-editor/types/document";
+import type { BurialCultureProfile } from "@/data/burialCultures";
+import type { BurgCivilization } from "@/data/civilizationTraditions";
 import type { VectorPolygon } from "./generation";
 
 export interface VectorLandscapeTree {

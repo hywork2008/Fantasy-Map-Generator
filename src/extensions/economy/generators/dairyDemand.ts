@@ -3,10 +3,11 @@
  * Per market and month only: the tradition is a slow average of the milk the market's own herds give a
  * person, its cheese part is scaled by the cheese price against its value.
  */
-import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getOrCreateFaunaStockTable } from "../context/cellTables";
-import { getMarketCellColumn } from "../economyContext";
+
+import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
+import { getMarketCellColumn } from "@/extensions/economy/economyContext";
+import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
 import {
   DAIRY_TARGETS,

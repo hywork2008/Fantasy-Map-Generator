@@ -1,12 +1,17 @@
-import { editorText } from "../../i18n/editorMessages";
-import { clamp } from "../components/editorControls";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { buildGridEvolution } from "../generators/gridEvolution";
-import { meshFromCells, validate } from "../generators/mesh";
-import { makeRng } from "../generators/prng";
-import type { GridOverlay } from "../renderers/overlays/editorOverlays";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { CityDocument } from "../types/document";
+import { clamp } from "@/city-editor/components/editorControls";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { buildGridEvolution } from "@/city-editor/generators/gridEvolution";
+import { meshFromCells, validate } from "@/city-editor/generators/mesh";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { GridOverlay } from "@/city-editor/renderers/overlays/editorOverlays";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface GridPreviewContext {

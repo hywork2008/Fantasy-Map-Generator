@@ -1,4 +1,4 @@
-import type { SimulationContext } from "../context/simulationContext";
+import type { SimulationContext } from "@/context/simulationContext";
 import type { DataTopic } from "./worldTopics";
 
 export interface SimulationWatch {

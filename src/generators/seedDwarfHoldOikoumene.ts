@@ -18,11 +18,11 @@
  *     precedent to imitate (docs §7.3): calling only the `cells.s` boost after Foundation would
  *     risk the one-cell-enclave failure `dwarf.md` §4 warns about.
  */
-import type { WorldContext } from "../context/worldContext";
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { getRaceById } from "../data/races";
-import type { SubterraneanDomain } from "../types/models";
-import type { SettlementFoundationPlan, SettlementNode, SettlementRegion } from "../types/settlementFoundation";
+import type { WorldContext } from "@/context/worldContext";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { getRaceById } from "@/data/races";
+import type { SubterraneanDomain } from "@/types/models";
+import type { SettlementFoundationPlan, SettlementNode, SettlementRegion } from "@/types/settlementFoundation";
 import { createInitialPopulationCohorts } from "./initialPopulationCohorts";
 import { computeUndergroundDomainCapacity } from "./undergroundFoodWeb";
 

@@ -1,14 +1,14 @@
-import { footprintTouchesWater } from "../../services/riverPhysicalGeometry";
-import { regionalRevision } from "../../types/cityRegional";
-import { riverRibbons } from "../generators/bridgeDeck";
-import { featureGroupVertices } from "../generators/features";
-import { reservedCastleFaces } from "../generators/fortifications";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../generators/geom";
-import { landmarkReservationHits } from "../generators/landmarks";
-import { facePoints } from "../generators/mesh";
-import { MoatReservation } from "../generators/moats";
-import { polygonHitsWater } from "../generators/waterGeometry";
-import type { CityDocument, Point } from "../types/document";
+import { riverRibbons } from "@/city-editor/generators/bridgeDeck";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { reservedCastleFaces } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { landmarkReservationHits } from "@/city-editor/generators/landmarks";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { MoatReservation } from "@/city-editor/generators/moats";
+import { polygonHitsWater } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { footprintTouchesWater } from "@/services/riverPhysicalGeometry";
+import { regionalRevision } from "@/types/cityRegional";
 import { fixedDocumentGeometry } from "./fixedDocumentGeometry";
 
 export const PREVIEW_SYMBOL_BUDGET = 300;

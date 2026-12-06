@@ -1,20 +1,21 @@
 import Alea from "alea";
 import { range as d3Range, leastIndex, mean } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { heightmapTemplates } from "../data";
-import { HeightmapConstants, HeightThreshold, VolcanoConstants } from "../data/constants";
-import { type EarthRegion, getEarthRegion } from "../data/earthRegions";
-import { useOptionsState } from "../store/optionsState";
-import type { Grid } from "../types/Grid";
-import { createTypedArray, findGridCell, getNumberInRange, lim, minmax, P, rand } from "../utils";
-import { ERROR, TIME } from "../utils/debug";
-import { earthRegionGeoref } from "../utils/localTerrainGeoref";
-import { locked } from "../utils/optionLocks";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { heightmapTemplates } from "@/data";
+import { HeightmapConstants, HeightThreshold, VolcanoConstants } from "@/data/constants";
+import { type EarthRegion, getEarthRegion } from "@/data/earthRegions";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { Grid } from "@/types/Grid";
+import { createTypedArray, findGridCell, getNumberInRange, lim, minmax, P, rand } from "@/utils";
+import { ERROR, TIME } from "@/utils/debug";
+import { earthRegionGeoref } from "@/utils/localTerrainGeoref";
 import { buildEarthRegionHeights } from "./earthRegionHeightmap";
 import { buildIsletHeights } from "./isletHeightmap";
 
@@ -25,7 +26,7 @@ export function heightFromImageLightness(lightness: number): number {
   const powered =
     lightness < HeightmapConstants.IMAGE_WATER_THRESHOLD
       ? lightness
-      : HeightmapConstants.IMAGE_WATER_THRESHOLD + (lightness - HeightmapConstants.IMAGE_WATER_THRESHOLD) ** 0.8;
+      : HeightmapConstants.IMAGE_WATER_THRESHOLD + pow(lightness - HeightmapConstants.IMAGE_WATER_THRESHOLD, 0.8);
   return minmax(
     Math.floor(powered * HeightThreshold.HEIGHT_MAX),
     HeightThreshold.HEIGHT_MIN,
@@ -105,7 +106,7 @@ class HeightmapModule {
     };
 
     if (linePowerMap[cells]) return linePowerMap[cells];
-    if (cells > 0 && cells < 1000) return Math.exp(Math.log(linePowerMap[1000]) * (1000 / cells) ** 0.134);
+    if (cells > 0 && cells < 1000) return Math.exp(Math.log(linePowerMap[1000]) * pow(1000 / cells, 0.134));
     return 0.81;
   }
 
@@ -131,7 +132,7 @@ class HeightmapModule {
     this.blobPower = this.getBlobPower(cellsDesired);
     this.linePower = this.getLinePower(cellsDesired);
     this.grid = graph;
-    const options = useOptionsState.getState();
+    const options = generationRequestStore.getState();
     this.volcanismChance = options.volcanismChance;
     this.volcanoActiveChance = options.volcanoActiveChance;
     this.pendingVolcanoes = [];
@@ -190,7 +191,7 @@ class HeightmapModule {
       for (const c of this.grid.cells.c[q]) {
         if (change[c]) continue;
         change[c] =
-          change[q] ** this.blobPower *
+          pow(change[q], this.blobPower) *
           (Math.random() * HeightmapConstants.JITTER_RANGE + HeightmapConstants.JITTER_MIN);
         if (change[c] > 1) queue.push(c);
       }
@@ -270,7 +271,7 @@ class HeightmapModule {
    * than a pack-local copy.
    *
    * Every tagged volcano gets its summit carved to HeightThreshold.WATER_MAX_HEIGHT - 1: the
-   * exact same "gridCells.h[i] = 19" trick main.ts's addLakesInDeepDepressions() uses, so the
+   * exact same "gridCells.h[i] = 19" trick addLakesInDeepDepressions() (generators/depressionLakes.ts) uses, so the
    * standard Features.markupGrid() pass that runs right after HeightmapGenerator.generate()
    * discovers it as an ordinary enclosed lake — no separate lake-creation code needed, the same
    * mechanism that already turns a template's Pit depressions into lakes. Active vs dormant is
@@ -323,7 +324,7 @@ class HeightmapModule {
       const queue = [start];
       while (queue.length) {
         const q = queue.shift() as number;
-        h = h ** this.blobPower * (Math.random() * HeightmapConstants.JITTER_RANGE + HeightmapConstants.JITTER_MIN);
+        h = pow(h, this.blobPower) * (Math.random() * HeightmapConstants.JITTER_RANGE + HeightmapConstants.JITTER_MIN);
         if (h < 1) return;
 
         this.grid!.cells.c[q].forEach((c: number) => {
@@ -366,7 +367,9 @@ class HeightmapModule {
           let min = Infinity;
           this.grid!.cells.c[cur].forEach((e: number) => {
             if (used[e]) return;
-            let diff = (p[end][0] - p[e][0]) ** 2 + (p[end][1] - p[e][1]) ** 2;
+            const dx = p[end][0] - p[e][0];
+            const dy = p[end][1] - p[e][1];
+            let diff = dx * dx + dy * dy;
             if (Math.random() > 0.85) diff = diff / 2;
             if (diff < min) {
               min = diff;
@@ -421,7 +424,7 @@ class HeightmapModule {
           if (!this.heights) return;
           this.heights[i] = lim(this.heights[i] + h * (Math.random() * 0.3 + 0.85));
         });
-        h = h ** this.linePower - 1;
+        h = pow(h, this.linePower) - 1;
         if (h < 2) break;
         frontier.forEach((f: number) => {
           this.grid!.cells.c[f].forEach((i: number) => {
@@ -476,7 +479,9 @@ class HeightmapModule {
           let min = Infinity;
           this.grid!.cells.c[cur].forEach((e: number) => {
             if (used[e]) return;
-            let diff = (p[end][0] - p[e][0]) ** 2 + (p[end][1] - p[e][1]) ** 2;
+            const dx = p[end][0] - p[e][0];
+            const dy = p[end][1] - p[e][1];
+            let diff = dx * dx + dy * dy;
             if (Math.random() > 0.8) diff = diff / 2;
             if (diff < min) {
               min = diff;
@@ -538,7 +543,7 @@ class HeightmapModule {
         frontier.forEach((i: number) => {
           this.heights![i] = lim(this.heights![i] - h * (Math.random() * 0.3 + 0.85));
         });
-        h = h ** this.linePower - 1;
+        h = pow(h, this.linePower) - 1;
         if (h < 2) break;
         frontier.forEach((f: number) => {
           this.grid!.cells.c[f].forEach((i: number) => {
@@ -610,7 +615,9 @@ class HeightmapModule {
       while (cur !== end) {
         let min = Infinity;
         this.grid!.cells.c[cur].forEach((e: number) => {
-          let diff = (p[end][0] - p[e][0]) ** 2 + (p[end][1] - p[e][1]) ** 2;
+          const dx = p[end][0] - p[e][0];
+          const dy = p[end][1] - p[e][1];
+          let diff = dx * dx + dy * dy;
           if (Math.random() > 0.8) diff = diff / 2;
           if (diff < min) {
             min = diff;
@@ -635,7 +642,7 @@ class HeightmapModule {
           if (used[e]) return;
           used[e] = 1;
           query.push(e);
-          this.heights![e] **= exp;
+          this.heights![e] = pow(this.heights![e], exp);
           if (this.heights![e] > 100) this.heights![e] = 5;
         });
       });
@@ -659,7 +666,7 @@ class HeightmapModule {
 
       if (add) h = isLand ? Math.max(h + add, 20) : h + add;
       if (mult !== 1) h = isLand ? (h - 20) * mult + 20 : h * mult;
-      if (power) h = isLand ? (h - 20) ** power + 20 : h ** power;
+      if (power) h = isLand ? pow(h - 20, power) + 20 : pow(h, power);
       return lim(h);
     });
   }
@@ -684,7 +691,7 @@ class HeightmapModule {
       const [x, y] = this.grid!.points[i];
       const nx = (2 * x) / worldContext.graphWidth - 1; // [-1, 1], 0 is center
       const ny = (2 * y) / worldContext.graphHeight - 1; // [-1, 1], 0 is center
-      let distance = (1 - nx ** 2) * (1 - ny ** 2); // 1 is center, 0 is edge
+      let distance = (1 - nx * nx) * (1 - ny * ny); // 1 is center, 0 is edge
       if (power < 0) distance = 1 - distance; // inverted, 0 is center, 1 is edge
       const masked = h * distance;
       return lim((h * (fr - 1) + masked) / fr);
@@ -759,14 +766,15 @@ class HeightmapModule {
     worldContext: WorldContext,
     viewContext: Readonly<ViewContext>,
     appServices: AppServices,
-    graph: Grid
+    graph: Grid,
+    request: { readonly precreatedVolcanism?: boolean } = {}
   ): Promise<Uint8Array> {
     this.worldContext = worldContext;
     this.viewContext = viewContext;
     this.appServices = appServices;
     const { seed } = this.worldContext;
     TIME && console.time("defineHeightmap");
-    const id = useOptionsState.getState().template;
+    const id = generationRequestStore.getState().template;
     Math.random = Alea(seed);
     const isTemplate = id in heightmapTemplates;
     const earthRegion = getEarthRegion(id);
@@ -779,7 +787,7 @@ class HeightmapModule {
           : earthRegion
             ? await this.fromEarthRegion(graph, earthRegion)
             : await this.fromPrecreated(graph, id);
-    if (graph.scope?.kind !== "islet" && !isTemplate) this.addPrecreatedVolcano();
+    if (graph.scope?.kind !== "islet" && !isTemplate && request.precreatedVolcanism) this.addPrecreatedVolcano();
     TIME && console.timeEnd("defineHeightmap");
     // Islet scope replaces the template, so its pixels are not the region's lon/lat.
     this.worldContext.options.earthRegion =
@@ -793,15 +801,14 @@ class HeightmapModule {
 
   /**
    * Precreated heightmaps (earth regions and PNG images) honour "Volcanism chance" only when the
-   * user has set it explicitly (the option is locked: a stored value, including one passed through
-   * a scripted run's localStorage). The default chance is not applied, so an unlocked `britain`
+   * user has set it explicitly: the settings model asks for it (`precreatedVolcanism`) when the option
+   * is locked (a stored value, including one passed through a scripted run's localStorage). The default chance is not applied, so an unlocked `britain`
    * keeps exactly the heights it had before precreated maps could carry a volcano — calibration
    * maps stay comparable. Runs here rather than in fromEarthRegion()/fromPrecreated() because the
    * heightmap picker's preview calls those directly and must not touch grid.volcanoes. Same
    * placement as a template without a single-Hill candidate: the tallest land cell.
    */
   private addPrecreatedVolcano(): void {
-    if (!locked("volcanismChance")) return;
     this.registerFallbackVolcanoCandidate();
     this.finalizeVolcanoes();
   }
@@ -814,7 +821,7 @@ class HeightmapModule {
       graph,
       graphWidth,
       graphHeight,
-      useOptionsState.getState().isletLandCells,
+      generationRequestStore.getState().isletLandCells,
       Math.random
     );
     return this.heights;
@@ -851,7 +858,7 @@ class HeightmapModule {
     graphSize?: { width: number; height: number }
   ): Promise<Uint8Array> {
     this.setGraph(graph);
-    const exponent = useOptionsState.getState().heightExponent;
+    const exponent = mapSetting("heightExponent");
     this.heights = await buildEarthRegionHeights(
       graph,
       region,
@@ -862,37 +869,32 @@ class HeightmapModule {
     return this.heights;
   }
 
-  fromPrecreated(graph: Grid, id: string): Promise<Uint8Array> {
-    return new Promise(resolve => {
-      // create canvas where 1px corresponds to a cell
-      const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-      const { cellsX, cellsY } = graph;
-      canvas.width = cellsX;
-      canvas.height = cellsY;
-
-      // load heightmap into image and render to canvas
-      const img = new Image();
-      img.src = `./heightmaps/${id}.png`;
-      img.onload = () => {
-        if (!ctx) {
-          throw new Error("Could not get canvas context");
-        }
-        this.heights = this.heights || new Uint8Array(cellsX * cellsY);
-        ctx.drawImage(img, 0, 0, cellsX, cellsY);
-        const imageData = ctx.getImageData(0, 0, cellsX, cellsY);
-        this.setGraph(graph);
-        this.getHeightsFromImageData(imageData.data);
-        canvas.remove();
-        img.remove();
-        resolve(this.heights);
-      };
-    });
+  /** Heights of a precreated PNG heightmap (`public/heightmaps/<id>.png`), one pixel per grid cell. */
+  async fromPrecreated(graph: Grid, id: string): Promise<Uint8Array> {
+    const { cellsX, cellsY } = graph;
+    const pixels = await readHeightmapImage(`./heightmaps/${id}.png`, cellsX, cellsY);
+    this.setGraph(graph);
+    this.getHeightsFromImageData(pixels);
+    return this.heights as Uint8Array;
   }
 
   getHeights() {
     return this.heights;
   }
+}
+
+/**
+ * Reads an image into RGBA pixels scaled to `width` × `height` (`ImageData.data` layout). The
+ * generator does not touch the DOM: the browser installs a canvas-based reader at start-up
+ * (`ui/helpers/heightmapImageReader.ts`), and a run without one fails on precreated PNG maps only.
+ */
+export type HeightmapImageReader = (url: string, width: number, height: number) => Promise<Uint8ClampedArray>;
+
+let readHeightmapImage: HeightmapImageReader = url =>
+  Promise.reject(new Error(`No heightmap image reader is installed to read ${url}`));
+
+export function installHeightmapImageReader(reader: HeightmapImageReader): void {
+  readHeightmapImage = reader;
 }
 
 export type { HeightmapModule };

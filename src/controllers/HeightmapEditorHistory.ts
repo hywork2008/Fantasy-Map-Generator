@@ -1,5 +1,5 @@
-import type { TypedArray } from "../types/PackedGraph";
-import { UndoStack } from "../utils/UndoStack";
+import type { TypedArray } from "@/types/PackedGraph";
+import { UndoStack } from "@/utils/UndoStack";
 
 /**
  * Manages undo/redo history for heightmap editing.

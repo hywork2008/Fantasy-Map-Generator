@@ -5,11 +5,12 @@
  * follows its size and wealth, split across price tiers by the town's standing. Purchases are in
  * townLuxuryPurchases.ts; the trade demand reads the same budgets.
  */
-import { getTownSoapKilograms } from "../../../simulation/townSoapSettings";
-import { worldSettings } from "../../../simulation/worldSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getGoods, getWorldContext } from "../economyContext";
+
+import { getGoods, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getTownSoapKilograms } from "@/simulation/townSoapSettings";
+import { worldSettings } from "@/simulation/worldSettings";
 import { getEconomyStartProfile } from "./economyStartMode";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import { usePlayerCharacterState } from "../../characters/store/playerCharacterState";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import "@/extensions/nobility/types";
 import { pruneDeadCharactersAnnual } from "./characterPruning";
 
 function makeCharacter(overrides: Record<string, unknown>) {

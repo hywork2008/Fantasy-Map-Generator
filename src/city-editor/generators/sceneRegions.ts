@@ -1,6 +1,6 @@
-import { type RegionalContext, validRegionalContext } from "../../types/cityRegional";
-import type { CitySceneRegions } from "../types/contracts/sceneRegions";
-import type { CityDocument, Point } from "../types/document";
+import type { CitySceneRegions } from "@/city-editor/types/contracts/sceneRegions";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { type RegionalContext, validRegionalContext } from "@/types/cityRegional";
 import { frameRoadAttachedToTown, frameRoadTownConnection } from "./generation/routing/frameRoadConnection";
 import { isSimplePolygon } from "./geom";
 

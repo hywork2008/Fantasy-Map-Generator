@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Character, CharacterPersonality, CharacterSkills } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
+import type { Character, CharacterPersonality, CharacterSkills } from "@/extensions/characters/characterTypes";
 import {
   clearEconomyContext,
   getIndividualSkills,
   getSimulationYear,
   initEconomyContext,
   setIndividualSkills
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import {
   applyCullPracticeCredit,
   cullPracticeBaseGain,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildingAppearanceColors } from "../../buildings/appearance/colors";
-import { BUILDING_APPEARANCE_CLIMATES, BUILDING_WALL_FINISHES } from "../../buildings/appearance/types";
+import { buildingAppearanceColors } from "@/buildings/appearance/colors";
+import { BUILDING_APPEARANCE_CLIMATES, BUILDING_WALL_FINISHES } from "@/buildings/appearance/types";
 import { buildBlockFabric, documentFabricFingerprint } from "./blockInfill";
 import { assignBuildingAppearances, stableBuildingAppearanceId, withBuildingAppearance } from "./buildingAppearance";
 import { buildingAppearancePreview } from "./buildingAppearancePreview";

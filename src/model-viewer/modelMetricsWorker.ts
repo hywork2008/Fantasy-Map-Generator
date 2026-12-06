@@ -1,4 +1,4 @@
-import type { LandmarkModel } from "../buildings/landmarks/architectureKit";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
 import { collectModelMetrics, type MetricsRequest, type MetricsResponse } from "./modelMetrics";
 
 const modules = import.meta.glob<LandmarkModel>(
@@ -19,13 +19,13 @@ scope.onmessage = async ({ data }) => {
     const load = modules[data.modulePath];
     const assembly = await (async () => {
       if (data.modulePath === "basilica") {
-        const { createBasilicaTemple } = await import("../buildings/temples/basilicaTemple");
+        const { createBasilicaTemple } = await import("@/buildings/temples/basilicaTemple");
         return createBasilicaTemple(data.quality);
       }
       if (["earthen", "polygon"].includes(data.modulePath) || data.modulePath.startsWith("regional:")) {
-        const { createRegionalHouses } = await import("../buildings/houses/regionalHouses");
-        const { createEarthenHouses } = await import("../buildings/houses/earthenHouses");
-        const { createPolygonHouses } = await import("../buildings/houses/polygonHouses");
+        const { createRegionalHouses } = await import("@/buildings/houses/regionalHouses");
+        const { createEarthenHouses } = await import("@/buildings/houses/earthenHouses");
+        const { createPolygonHouses } = await import("@/buildings/houses/polygonHouses");
         if (data.modulePath === "earthen") return createEarthenHouses(data.quality);
         if (data.modulePath === "polygon") return createPolygonHouses(data.quality);
         return createRegionalHouses(

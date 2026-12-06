@@ -5,9 +5,10 @@
  * non-Fantasy maps (`cells.subterraneanVoid` absent — generation never created it) and on maps
  * with no live Deep Worms.
  */
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { DataTopic } from "../runtime/worldRuntime";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
 import { growVoidFromWormActivity } from "./deepWormEcology";
 
 export interface UndergroundEcologyInput {
@@ -22,10 +23,11 @@ export interface UndergroundEcologyResult {
 
 let lastEvaluatedYear: number | null = null;
 
-/** Test helper: reset annual gate. */
+/** Resets the annual gate: per map (world teardown) and in tests. */
 export function resetUndergroundEcologyGate(): void {
   lastEvaluatedYear = null;
 }
+registerWorldTeardown("undergroundEcology", resetUndergroundEcologyGate);
 
 export function advanceUndergroundEcology(input: UndergroundEcologyInput): UndergroundEcologyResult {
   const { world, simulation } = input;

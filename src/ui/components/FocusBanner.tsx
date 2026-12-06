@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { exitFocus } from "../../controllers/focus-view";
-import { useFocusViewState } from "../../store/focusViewState";
+import { exitFocus } from "@/controllers/focus-view";
+import { useFocusViewState } from "@/store/focusViewState";
 import { IconButton } from "./IconButton";
 
 export const FocusBanner = () => {

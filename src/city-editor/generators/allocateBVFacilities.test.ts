@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ENCLOSED_GUILD_HALL } from "../../buildings/medieval/enclosedGuildHall";
-import { placementFootprint } from "../../buildings/placementModels";
-import { createTownObjects } from "../../city3d/three/objectMeshes";
-import { collectCityStructures } from "../renderers/structureMassing";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import type { Point } from "../types/document";
+import { ENCLOSED_GUILD_HALL } from "@/buildings/medieval/enclosedGuildHall";
+import { placementFootprint } from "@/buildings/placementModels";
+import { collectCityStructures } from "@/city-editor/renderers/structureMassing";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import type { Point } from "@/city-editor/types/document";
+import { createTownObjects } from "@/city3d/three/objectMeshes";
 import { allocateBVFacilities } from "./allocateBVFacilities";
 import { buildBlockFabric } from "./blockInfill";
 import type { DistrictFabric } from "./blockInfill.types";

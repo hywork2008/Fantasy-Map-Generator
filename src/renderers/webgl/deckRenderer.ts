@@ -1,17 +1,17 @@
 import { Deck, OrthographicView, type OrthographicViewState, type PickingInfo } from "@deck.gl/core";
-import type { AppServices } from "../../context/appServices";
-import { type ViewContext, viewContext } from "../../context/viewContext";
-import type { WorldContext } from "../../context/worldContext";
-import { worldRuntime } from "../../runtime/worldRuntime";
-import { is3DViewActive } from "../../store/viewModeState";
+import type { AppServices } from "@/context/appServices";
+import { type ViewContext, viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldRuntime } from "@/runtime/worldRuntime";
+import { is3DViewActive } from "@/store/viewModeState";
 import type {
   WebglDragDetail,
   WebglDragKind,
   WebglPickCandidatesDetail,
   WebglPickDetail,
   WebglPickKind
-} from "../../types/webglPicking";
-import { buildDeckLayers } from "./buildDeckLayers";
+} from "@/types/webglPicking";
+import { buildDeckLayers, clearDeckLayerDataCache } from "./buildDeckLayers";
 import { applyHybridLayerPolicy, isHybridSvgOverlayElement } from "./hybridLayerPolicy";
 
 const BODY_HYBRID_CLASS = "fmg-webgl-hybrid";
@@ -631,7 +631,7 @@ export const DeckGlRenderer = {
       onError: (error: Error) => {
         console.error("deck.gl initialization or rendering error:", error);
         if (viewContext.renderMode === "webglHybrid") {
-          import("../../actions").then(({ setRenderMode }) => {
+          import("@/actions").then(({ setRenderMode }) => {
             setRenderMode("svg");
             // Optionally dispatch a notification or show a toast
           });
@@ -702,6 +702,15 @@ export const DeckGlRenderer = {
     deckLayersSuspended = false;
     viewContext.webglDeck?.setProps({ layers: [] });
     this.setModeClass(false);
+  },
+
+  /**
+   * Drops the layer data that every deck.gl layer shares, before a world is replaced, next to
+   * `eraseMapLayers()` (docs/plan/world-teardown.md T3). The cache checks its own signatures;
+   * this only stops it holding the replaced world.
+   */
+  discardWorldData(): void {
+    clearDeckLayerDataCache();
   },
 
   finalize(viewContext: ViewContext): void {

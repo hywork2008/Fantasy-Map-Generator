@@ -1,4 +1,4 @@
-import rootProfile from "../data/scenery/world-tree-branches-v1.roots.json";
+import rootProfile from "@/city-editor/data/scenery/world-tree-branches-v1.roots.json";
 import { SCENERY_PLAIN_HEIGHT } from "./skyPanoramaGeometry";
 
 interface SceneryPixels {

@@ -1,4 +1,4 @@
-import type { ShipbuildingMaterialBlockedReason, ShipbuildingMaterialShortage } from "../../hostTypes";
+import type { ShipbuildingMaterialBlockedReason, ShipbuildingMaterialShortage } from "@/extensions/hostTypes";
 
 export type ShipyardOwner = "state" | "market" | "shipyard";
 type ShipHullOwner = Exclude<ShipyardOwner, "shipyard">;

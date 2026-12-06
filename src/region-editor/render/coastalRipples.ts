@@ -1,5 +1,5 @@
-import { normal, normalize, pointAdd, pointScale, pointSub } from "../core/geometry";
-import type { Point } from "../core/types";
+import { normal, normalize, pointAdd, pointScale, pointSub } from "@/region-editor/core/geometry";
+import type { Point } from "@/region-editor/core/types";
 
 /**
  * 海岸線に沿った多重同心波線（Coastal Ripples / Hachures）を生成する

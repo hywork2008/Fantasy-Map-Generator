@@ -1,24 +1,30 @@
-import { placementFootprint } from "../../../../buildings/placementModels";
-import { type BurialCultureProfile, getBurialCulturePreset } from "../../../../data/burialCultures";
-import type { HistoricalPeriod } from "../../../../types/historicalPeriod";
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorCityDocument } from "../../../types/vector/document";
-import type { VectorFeature } from "../../../types/vector/environment";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { layoutCultureCemeteryOnSite } from "../../cultureCemeteryLayout";
-import { nearestOnPolyline, polygonArea, polygonCentroid } from "../../geom";
-import { civicSizeForPopulation } from "../../housing";
-import { insetConvexKernel } from "../../lotGeometry";
-import { makeRng } from "../../prng";
-import { MODERN_BURIAL_PERIODS } from "../../wards";
-import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { evaluateAnchor } from "../geometry/curves";
-import { nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean, regionsExceed, regionsOverlap } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { placementFootprint } from "@/buildings/placementModels";
+import { layoutCultureCemeteryOnSite } from "@/city-editor/generators/cultureCemeteryLayout";
+import { nearestOnPolyline, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { civicSizeForPopulation } from "@/city-editor/generators/housing";
+import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
+import { makeRng } from "@/city-editor/generators/prng";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionsExceed,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { MODERN_BURIAL_PERIODS } from "@/city-editor/generators/wards";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFeature } from "@/city-editor/types/vector/environment";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { type BurialCultureProfile, getBurialCulturePreset } from "@/data/burialCultures";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { raiseVectorChurchyardFurniture } from "./civicFurniture";
 import { MESHLESS_SITE_RIM_METERS } from "./urbanSizing";
 

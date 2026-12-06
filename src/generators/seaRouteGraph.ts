@@ -1,6 +1,6 @@
 import FlatQueue from "flatqueue";
-import type { PackedGraph } from "../types/PackedGraph";
-import { isSeaLane } from "../utils/routeVessel";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { isSeaLane } from "@/utils/routeVessel";
 
 /**
  * Navigable graph over every charted "searoutes" route, keyed by cell id (a route's cells

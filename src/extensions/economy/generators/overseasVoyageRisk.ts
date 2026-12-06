@@ -10,7 +10,7 @@
  * piracy risk without changing the shipwreck calculation.
  */
 
-import { pow } from "../../../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { nominal } from "./moneyScale";
 import type { ClimateBand, DistanceBand, ExpeditionPurpose, PowerTier } from "./overseasRelationsTypes";
 import { CLIMATE_BANDS } from "./overseasRelationsTypes";

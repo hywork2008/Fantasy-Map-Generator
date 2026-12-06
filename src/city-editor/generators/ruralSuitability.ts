@@ -1,4 +1,4 @@
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { polygonArea } from "./geom";
 import { bounds, intersectConvex, PlotIndex } from "./parcelGeometry";
 import { cityTerrain } from "./terrainElevation";

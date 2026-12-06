@@ -1,4 +1,4 @@
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 
 /**
  * Flat-ground foot pace. Must stay equal to `FOOT_SPEED_KM_PER_DAY` in

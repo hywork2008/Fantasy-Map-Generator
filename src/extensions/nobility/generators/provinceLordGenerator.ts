@@ -1,9 +1,13 @@
-import { isOnDemandRosterEnabled } from "../../characters/charactersContext";
-import { isLichState } from "../../characters/lichPolicy";
-import { densityForState, shouldGenerateSparseRole } from "../../characters/raceRoster";
-import { analyzeFrontiers, getProvinceThreats } from "../../hostCore";
-import { assignGaelicProvinceLords, pruneStaleHoldings, regimeForState } from "../holdings/assignGaelicHoldings";
-import { getCurrentYear, getWorldContext } from "../nobilityContext";
+import { isOnDemandRosterEnabled } from "@/extensions/characters/charactersContext";
+import { isLichState } from "@/extensions/characters/lichPolicy";
+import { densityForState, shouldGenerateSparseRole } from "@/extensions/characters/raceRoster";
+import { analyzeFrontiers, getProvinceThreats } from "@/extensions/hostCore";
+import {
+  assignGaelicProvinceLords,
+  pruneStaleHoldings,
+  regimeForState
+} from "@/extensions/nobility/holdings/assignGaelicHoldings";
+import { getCurrentYear, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { Characters } from "./characterLifecycle";
 
 /**

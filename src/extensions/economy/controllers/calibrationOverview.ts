@@ -1,9 +1,3 @@
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { getCraftEmploymentScale } from "../../../simulation/craftSettings";
-import { getBurgDemographics } from "../../hostCore";
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
 import {
   getAdministrationEmployment,
   getConstructionOperations,
@@ -13,31 +7,47 @@ import {
   getMineralDeposits,
   getSmelterOperations,
   getWorldContext
-} from "../economyContext";
-import { getAdministrationRequiredWorkers } from "../generators/administrationEmployment";
-import { getTradeWorkersByBurg } from "../generators/basicEmployment";
-import { getHousingRecipeForBurg } from "../generators/constructionEmployment";
-import { getCalibratedMonthlyLots, goodsForDomain, laborPointsForLots } from "../generators/craftDemandCalibration";
+} from "@/extensions/economy/economyContext";
+import { getAdministrationRequiredWorkers } from "@/extensions/economy/generators/administrationEmployment";
+import { getTradeWorkersByBurg } from "@/extensions/economy/generators/basicEmployment";
+import { getHousingRecipeForBurg } from "@/extensions/economy/generators/constructionEmployment";
+import {
+  getCalibratedMonthlyLots,
+  goodsForDomain,
+  laborPointsForLots
+} from "@/extensions/economy/generators/craftDemandCalibration";
 import {
   displayPeople,
   guildSaturationPoints,
   laborPeople,
   peopleToPoints,
   pointsToPeople
-} from "../generators/craftScale";
-import { collectGuildPractitioners, GUILD_SATURATION_WORKERS } from "../generators/guildKnowledge";
-import { CRAFT_KNOWLEDGE_DOMAINS, type CraftKnowledgeDomain } from "../generators/guildKnowledgeTypes";
-import { getMineEmploymentPeople } from "../generators/mineOperations";
+} from "@/extensions/economy/generators/craftScale";
+import { collectGuildPractitioners, GUILD_SATURATION_WORKERS } from "@/extensions/economy/generators/guildKnowledge";
+import {
+  CRAFT_KNOWLEDGE_DOMAINS,
+  type CraftKnowledgeDomain
+} from "@/extensions/economy/generators/guildKnowledgeTypes";
+import { getMineEmploymentPeople } from "@/extensions/economy/generators/mineOperations";
 import {
   type ExpectedWorkerArgs,
   expectedDomainWorkerPeople,
   expectedWorkerPeople,
   OCCUPATIONAL_CALIBRATION,
   type OccupationalCalibrationRow
-} from "../generators/occupationalCalibration";
-import { getSmelterCrewPeople } from "../generators/smelterOperations";
-import { type CalibrationOverviewRow, setCalibrationOverviewState } from "../store/calibrationOverviewState";
-import { getEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/generators/occupationalCalibration";
+import { getSmelterCrewPeople } from "@/extensions/economy/generators/smelterOperations";
+import {
+  type CalibrationOverviewRow,
+  setCalibrationOverviewState
+} from "@/extensions/economy/store/calibrationOverviewState";
+import { getEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { getBurgDemographics } from "@/extensions/hostCore";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { getCraftEmploymentScale } from "@/simulation/craftSettings";
 
 /** A guild domain (the sum of its crafts) or one non-guild pool. */
 type OverviewEntry = { domain: CraftKnowledgeDomain } | { row: OccupationalCalibrationRow };

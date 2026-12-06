@@ -1,4 +1,4 @@
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Dual plan wireframe: the building box inside the plot margin, plus a front arrow. */
 export function renderFootprintSvg(preview: {

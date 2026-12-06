@@ -3,13 +3,13 @@ import {
   prepareVectorEdit,
   reconcileVectorEdit,
   type VectorEditResult
-} from "../../generators/vector/editing/dependencies";
-import { replaceVectorPath } from "../../generators/vector/editing/paths";
-import { syntheticVectorInput } from "../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
-import { VectorDocumentHistory } from "../../generators/vector/history";
-import { EditorLifetime } from "../../services/editorLifetime";
+} from "@/city-editor/generators/vector/editing/dependencies";
+import { replaceVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import { createVectorEditPanel } from "./VectorEditPanel";
 
 const setup = () => {

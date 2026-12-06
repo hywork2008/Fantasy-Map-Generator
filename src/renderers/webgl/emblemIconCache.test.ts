@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AppServices } from "../../context/appServices";
-import type { Emblem } from "../../types/emblem";
+import type { AppServices } from "@/context/appServices";
+import type { Emblem } from "@/types/emblem";
 import { clearEmblemIconCache, getCachedEmblemIconUrl, getEmblemIconCacheVersion } from "./emblemIconCache";
 
 function createAppServices(renderIconDataUrl: (id: string, coa: unknown) => Promise<string | null>): AppServices {

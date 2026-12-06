@@ -2,13 +2,14 @@
  * Display text for a burg's urban water system. Lives with the UI so the simulation core never
  * imports i18n (docs/plan/simulation-core-separation.md S1).
  */
-import i18n from "../../../i18n";
-import { rn } from "../../hostUtils";
+
 import {
   type UrbanWaterSystem,
   WATER_SANITATION_TIER_LABELS,
   WATER_WORKS_PROJECT_LABELS
-} from "../generators/urbanWaterSystem";
+} from "@/extensions/economy/generators/urbanWaterSystem";
+import { rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 
 export function formatUrbanWaterSummary(system: UrbanWaterSystem): string {
   const tierLabel = i18n.t(`economy.water.tiers.${system.tier}`, {

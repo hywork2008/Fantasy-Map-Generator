@@ -1,10 +1,10 @@
 import { arc, interpolateLab, select } from "d3";
-import { worldContext } from "../context/worldContext";
-import { selectDiplomacyRelation } from "../services/diplomacyEditorService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { computeBorderHeat, pairKey } from "../utils/diplomacyHeat";
-import { getDiplomacyMilitaryPersonnel, getMilitaryShare } from "../utils/diplomacyMilitary";
-import { type RelationKey, relations } from "../utils/diplomacyRelations";
+import { worldContext } from "@/context/worldContext";
+import { selectDiplomacyRelation } from "@/services/diplomacyEditorService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { computeBorderHeat, pairKey } from "@/utils/diplomacyHeat";
+import { getDiplomacyMilitaryPersonnel, getMilitaryShare } from "@/utils/diplomacyMilitary";
+import { type RelationKey, relations } from "@/utils/diplomacyRelations";
 
 export function clearDiplomacyBadges(): void {
   document.getElementById("diplomacyBadges")?.remove();

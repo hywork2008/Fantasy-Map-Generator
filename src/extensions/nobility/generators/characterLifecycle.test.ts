@@ -1,14 +1,14 @@
 import Alea from "alea";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { chooseIdleHawkMischief } from "../../characters/idleHawkMischief";
-import "../../characters/types";
-import { createDefaultRaces, raceIdByKey } from "../../../data/races";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { chooseIdleHawkMischief } from "@/extensions/characters/idleHawkMischief";
+import "@/extensions/characters/types";
+import { createDefaultRaces, raceIdByKey } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import "@/extensions/nobility/types";
 import { Characters } from "./characterLifecycle";
 
 const ZERO_SKILLS = {

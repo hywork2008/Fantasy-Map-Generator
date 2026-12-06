@@ -1,6 +1,6 @@
-import { validateRegionDocument } from "../core/document";
-import type { RegionDocument } from "../core/types";
-import { renderRegionSvg } from "../render/svg";
+import { validateRegionDocument } from "@/region-editor/core/document";
+import type { RegionDocument } from "@/region-editor/core/types";
+import { renderRegionSvg } from "@/region-editor/render/svg";
 
 export function exportRegionJson(doc: RegionDocument): void {
   const jsonStr = JSON.stringify(doc, null, 2);

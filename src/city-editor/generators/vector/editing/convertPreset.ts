@@ -1,6 +1,6 @@
-import type { CurveAnchor, VectorCityDocument, VectorSegment } from "../../../types/vector/document";
-import { evaluatePresetPiece, presetPieces } from "../geometry/presets";
-import { assertVectorDocument } from "../validation/document";
+import { evaluatePresetPiece, presetPieces } from "@/city-editor/generators/vector/geometry/presets";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { CurveAnchor, VectorCityDocument, VectorSegment } from "@/city-editor/types/vector/document";
 import { mapDocumentAnchors, pathAnchors } from "./anchors";
 
 /** Persisted anchors become exact endpoints; approximation never relocates connections. */

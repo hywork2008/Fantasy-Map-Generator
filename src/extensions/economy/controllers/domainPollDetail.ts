@@ -1,6 +1,6 @@
-import { openDialog } from "../../hostUi";
-import { getAllDomainPollDetails } from "../generators/domainPollDetail";
-import { setDomainPollDetailState } from "../store/domainPollDetailState";
+import { getAllDomainPollDetails } from "@/extensions/economy/generators/domainPollDetail";
+import { setDomainPollDetailState } from "@/extensions/economy/store/domainPollDetailState";
+import { openDialog } from "@/extensions/hostUi";
 
 /** PR-13 domain poll per-burg detail dialog. */
 export function openDomainPollDetail(stateId?: number): void {

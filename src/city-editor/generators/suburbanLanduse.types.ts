@@ -1,4 +1,4 @@
-import type { Id, Point } from "../types/primitives";
+import type { Id, Point } from "@/city-editor/types/primitives";
 
 export type SuburbanProfile = "trade" | "granary" | "frontier" | "rural";
 

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { assembleKilnOrBleachingParts, createHighLimeKiln, limeKilnPartFactories } from "./kilnAndBleachingParts";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";

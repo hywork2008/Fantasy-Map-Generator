@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { ExtensionReadList, ExtensionReadNumericColumn, ExtensionReadRecord } from "../runtime/extensionReadModel";
-import { createWorldRuntime } from "../runtime/worldRuntime";
-import type { ExtensionAPI } from "../types/extension-api";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { ExtensionReadList, ExtensionReadNumericColumn, ExtensionReadRecord } from "@/runtime/extensionReadModel";
+import { createWorldRuntime } from "@/runtime/worldRuntime";
+import type { ExtensionAPI } from "@/types/extension-api";
 import { createDynamicExtensionAPI } from "./dynamicExtensionApi";
 
 function asRecord(value: unknown): ExtensionReadRecord {

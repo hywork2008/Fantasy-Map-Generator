@@ -5,7 +5,7 @@ import type {
   IndependentBurgGovernance,
   IndependentGovernanceForm,
   State
-} from "../types/models";
+} from "@/types/models";
 
 export interface GovernanceFormWeights {
   autocracy: number;

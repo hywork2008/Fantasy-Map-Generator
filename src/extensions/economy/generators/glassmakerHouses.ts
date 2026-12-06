@@ -10,7 +10,7 @@
  * where families are wanted: in their own state first, then abroad unless their state forbids it.
  */
 
-import { rn } from "../../hostUtils";
+import { rn } from "@/extensions/hostUtils";
 
 /** Share of a market's houses whose sons found a new hut in a year: one per generation of ~25 years (provisional). */
 export const GLASSMAKER_HOUSE_GROWTH_PER_YEAR = 0.04;

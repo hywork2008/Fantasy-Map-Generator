@@ -1,14 +1,15 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { applyCharacterBackstory, seedRelationsWithPeers } from "../../characters/backstoryProfile";
-import { getSimulationCharacters, isOnDemandRosterEnabled, nextCharacterId } from "../../characters/charactersContext";
-import type { Character, CharacterRole } from "../../characters/characterTypes";
-import { finalizeCharacterSocietyForPeer } from "../../characters/finalizeCharacterSociety";
-import { createPerson, resolveRaceIdForCulture } from "../../characters/personFactory";
-import { rollApprenticeAge } from "../../characters/raceAge";
-import { isEnemyDedicatedRaceKey } from "../../characters/raceSkillBias";
-import { readRoster } from "../../characters/roster/runtime";
-import type { Burg } from "../../hostTypes";
-import { P } from "../../hostUtils";
+import { applyCharacterBackstory, seedRelationsWithPeers } from "@/extensions/characters/backstoryProfile";
+import {
+  getSimulationCharacters,
+  isOnDemandRosterEnabled,
+  nextCharacterId
+} from "@/extensions/characters/charactersContext";
+import type { Character, CharacterRole } from "@/extensions/characters/characterTypes";
+import { finalizeCharacterSocietyForPeer } from "@/extensions/characters/finalizeCharacterSociety";
+import { createPerson, resolveRaceIdForCulture } from "@/extensions/characters/personFactory";
+import { rollApprenticeAge } from "@/extensions/characters/raceAge";
+import { isEnemyDedicatedRaceKey } from "@/extensions/characters/raceSkillBias";
+import { readRoster } from "@/extensions/characters/roster/runtime";
 import {
   ANNUAL_GATE,
   getGuildKnowledgeStocks,
@@ -16,7 +17,10 @@ import {
   getWorldContext,
   setGuildKnowledgeStocks,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { P } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { LIVING_COST_BY_TIER } from "./characterLivingCosts";
 import { rollBalancedEconomyGender } from "./economyCharacterGender";
 import {

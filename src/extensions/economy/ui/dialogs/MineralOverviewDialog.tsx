@@ -1,13 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { closeDialog, Dialog, useDialogState, VirtualTableBody } from "../../../hostUi";
-import { refreshMineralOverview } from "../../controllers/mineralOverview";
+import { refreshMineralOverview } from "@/extensions/economy/controllers/mineralOverview";
 import {
   type MineralCommodityOverviewRow,
   type MineralDepositOverviewRow,
   useMineralOverviewState
-} from "../../store/mineralOverviewState";
+} from "@/extensions/economy/store/mineralOverviewState";
+import { closeDialog, Dialog, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
 
 export const MineralOverviewDialog: React.FC = () => {
   const { t } = useTranslation();

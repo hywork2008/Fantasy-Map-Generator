@@ -1,18 +1,18 @@
 import Alea from "alea";
 import * as d3 from "d3";
 import { pointer, quadtree } from "d3";
-import { getWorldState } from "../actions";
-import type { AppServices } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { isDesertBiome, isNomadicBiome } from "../data/biomeCatalog";
-import { getPreferredDispersedFrontierStarts } from "../generators/frontierStartPlacement";
-import { refreshRiverHydrology } from "../generators/riverHydrology";
-import { applyInitialSettlementPattern } from "../generators/settlementPattern";
-import { assignWildLandTags } from "../generators/wildLandTags";
-import { rankCells } from "../main";
+import { getWorldState } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { isDesertBiome, isNomadicBiome } from "@/data/biomeCatalog";
+import { rankCells } from "@/generators/cellRanking";
+import { getPreferredDispersedFrontierStarts } from "@/generators/frontierStartPlacement";
+import { refreshRiverHydrology } from "@/generators/riverHydrology";
+import { applyInitialSettlementPattern } from "@/generators/settlementPattern";
+import { assignWildLandTags } from "@/generators/wildLandTags";
 import {
   BordersRenderer,
   BurgIconsRenderer,
@@ -31,28 +31,31 @@ import {
   RoutesRenderer,
   StatesRenderer,
   ZonesRenderer
-} from "../renderers";
-import { COArenderer } from "../renderers/emblem-renderer";
-import { appendMarkerToLayer } from "../renderers/index";
-import { bindExtensionStateSlices } from "../runtime/extensionStateSlices";
-import { legacyMutation } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { SettlementGeometrySession } from "../services/settlementGeometrySession";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { getSimulationHost } from "../simulation/host";
-import { runSettlementsRebuild, type SettlementPack } from "../simulation/settlementRebuild";
-import { useBurgsOverviewState } from "../store/burgsOverviewState";
-import { dialogStore } from "../store/dialogState";
-import { elSelected, modules } from "../store/editorState";
-import { heightmapEditModeStore } from "../store/heightmapDialogState";
-import { useLayerState } from "../store/layerState";
-import { useMarkersOverviewState } from "../store/markersOverviewState";
-import { useMilitaryOverviewState } from "../store/militaryOverviewState";
-import { useOptionsState } from "../store/optionsState";
-import { useRiversOverviewState } from "../store/riversOverviewState";
-import { useUiPreferencesState } from "../store/uiPreferencesState";
-import type { MarkerConfig } from "../types/MarkerConfig";
+} from "@/renderers";
+import { COArenderer } from "@/renderers/emblem-renderer";
+import { appendMarkerToLayer } from "@/renderers/index";
+import { bindExtensionStateSlices } from "@/runtime/extensionStateSlices";
+import { legacyMutation } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { SettlementGeometrySession } from "@/services/settlementGeometrySession";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { getSimulationHost } from "@/simulation/host";
+import { runSettlementsRebuild, type SettlementPack } from "@/simulation/settlementRebuild";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { dialogStore } from "@/store/dialogState";
+import { elSelected, modules } from "@/store/editorState";
+import { heightmapEditModeStore } from "@/store/heightmapDialogState";
+import { useLayerState } from "@/store/layerState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useMarkersOverviewState } from "@/store/markersOverviewState";
+import { useMilitaryOverviewState } from "@/store/militaryOverviewState";
+import { useRiversOverviewState } from "@/store/riversOverviewState";
+import { useUiPreferencesState } from "@/store/uiPreferencesState";
+import type { MarkerConfig } from "@/types/MarkerConfig";
 import type {
   Burg,
   InternationalRoutePolicy,
@@ -64,17 +67,17 @@ import type {
   Route,
   SeaRouteGenerationMode,
   State
-} from "../types/models";
-import type { WorldNote } from "../types/WorldState";
-import * as Dialogservice from "../ui/dialogs/dialogService";
-import { closeDialog, closeDialogs, openDialog, openPrompt } from "../ui/dialogs/dialogService";
-import type { RegenerateConfirmConfig, RouteRegenerationModes } from "../ui/dialogs/RegenerateConfirmDialog";
-import { findCell, gauss, generateSeed, getNextId, isCtrlClick, P, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { layerIsOn } from "../utils/layerUtils";
-import { gridDensityCells, scopedStatesNumber } from "../utils/mapScope";
-import { getElementById, getElementBySelector, getElementsBySelector } from "../utils/nodeUtils";
-import { riverDrawZoom } from "../utils/riverShape";
+} from "@/types/models";
+import type { WorldNote } from "@/types/WorldState";
+import * as Dialogservice from "@/ui/dialogs/dialogService";
+import { closeDialog, closeDialogs, openDialog, openPrompt } from "@/ui/dialogs/dialogService";
+import type { RegenerateConfirmConfig, RouteRegenerationModes } from "@/ui/dialogs/RegenerateConfirmDialog";
+import { showGenerationReports } from "@/ui/helpers/generationReports";
+import { gauss, generateSeed, getNextId, isCtrlClick, P, rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { gridDensityCells, mapDensityCells, scopedStatesNumber } from "@/utils/mapScope";
+import { getElementById, getElementBySelector, getElementsBySelector } from "@/utils/nodeUtils";
+import { riverDrawZoom } from "@/utils/riverShape";
 import { overviewBurgs } from "./burgs-overview";
 import { openChartsOverview } from "./charts-overview";
 import { editDiplomacy, openRelationsHistory } from "./diplomacy-editor";
@@ -107,7 +110,6 @@ import { overviewMilitary } from "./military-overview";
 import { openMinimapDialog } from "./minimap";
 import { NamesbaseEditor } from "./namesbase-editor";
 import { editNotes } from "./notes-editor";
-import { cellsDensityMap } from "./options";
 import { overviewPopulation } from "./population-overview";
 import { editProvinces } from "./provinces-editor";
 import { overviewRegiments } from "./regiments-overview";
@@ -329,7 +331,7 @@ const SETTLEMENT_REBUILDS: Record<string, () => void | Promise<void>> = {
  * and the ships (simulation/settlementRebuild.ts, docs/plan/economy/regeneration-balance.md §15, §16).
  */
 async function rebuildSettlements(target: string, rebuild: () => void | Promise<void>): Promise<void> {
-  const { settlementRebuildPeople: people, settlementRebuildShips: ships } = useOptionsState.getState();
+  const { settlementRebuildPeople: people, settlementRebuildShips: ships } = appPreferencesStore.getState();
   await runSettlementsRebuild({
     target,
     people,
@@ -487,7 +489,7 @@ function recreateStates(): State[] | null {
   const localSeed = generateSeed();
   (Math as Record<"random", () => number>).random = Alea(localSeed);
 
-  const statesCount = scopedStatesNumber(worldContext.grid, useOptionsState.getState().statesNumber);
+  const statesCount = scopedStatesNumber(worldContext.grid, generationRequestStore.getState().statesNumber);
   if (!statesCount) {
     tip(`<i>GenerationPipeline.States Number</i> option value is zero. No counties are generated`, false, "error");
     return null;
@@ -634,7 +636,7 @@ function recreateStates(): State[] | null {
         : cultureType === "Nomadic" || cultureType === "Desert"
           ? "Generic"
           : cultureType;
-    const expansionism = rn(Math.random() * useOptionsState.getState().sizeVariety + 1, 1);
+    const expansionism = rn(Math.random() * generationRequestStore.getState().sizeVariety + 1, 1);
     const coa = GenerationPipeline.COA.generate(capital.coa || null, 0.3, null, cultureType ?? "Generic");
     coa.shield = capital.coa?.shield;
     newStates.push({
@@ -667,7 +669,7 @@ function regenerateSettlementPattern(): void {
   const commit = legacyMutation(() => {
     const pack = worldContext.pack;
     const cells = pack.cells;
-    const optionsSnap = useOptionsState.getState();
+    const optionsSnap = generationRequestStore.getState();
     const state = getWorldState();
     const preferredFrontierStarts =
       optionsSnap.initialSettlementPattern === "frontier" && optionsSnap.frontierPolitySpacing === "dispersed"
@@ -1031,6 +1033,7 @@ function regenerateCultures(): void {
   layerIsOn("toggleCultures") ? CulturesRenderer.render(worldContext, viewContext, appServices) : toggleCultures();
   regenerateEmblems();
   refreshAllEditors();
+  showGenerationReports();
 }
 
 function regenerateMilitary(): void {
@@ -1313,7 +1316,7 @@ function addRiverOnClick(event: MouseEvent): void {
   // Degenerate path: not enough cells to form a valid river segment
   if (source === undefined || mouth === undefined) return;
 
-  const defaultWidthFactor = rn(1 / ((cellsDensityMap[useOptionsState.getState().points] ?? 10000) / 10000) ** 0.25, 2);
+  const defaultWidthFactor = rn(1 / (mapDensityCells(worldContext.grid) / 10000) ** 0.25, 2);
   const widthFactor =
     river?.widthFactor || (!parent || parent === riverId ? defaultWidthFactor * 1.2 : defaultWidthFactor);
   const sourceWidth = river?.sourceWidth || GenerationPipeline.Rivers.getSourceWidth(cells.fl[source]);

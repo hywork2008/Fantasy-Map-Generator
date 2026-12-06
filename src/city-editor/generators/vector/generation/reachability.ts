@@ -1,11 +1,16 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { pointInPolygon } from "../../geom";
-import { evaluateAnchor } from "../geometry/curves";
-import { containsRegion, regionArea, regionBoolean, regionSurelyWithin } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  containsRegion,
+  regionArea,
+  regionBoolean,
+  regionSurelyWithin
+} from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 
 /** Ground cleared round a passage gate's anchor beyond the wall's own width, so the gate links both sides. */
 const GATE_LINK_METERS = 3;

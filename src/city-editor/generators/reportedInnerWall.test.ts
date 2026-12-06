@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../data/fixtures/inner-wall-gate-routing-20261015.json";
-import { decodeShare } from "../services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../services/io/shareRequest";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
+import fixture from "@/city-editor/data/fixtures/inner-wall-gate-routing-20261015.json";
+import { decodeShare } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
 import { townCircuits } from "./fortifications";
 import { generateCityOnDocument, generationInputKey } from "./generation/generateCity";
 import { generateStageOnDocument } from "./generation/previews";

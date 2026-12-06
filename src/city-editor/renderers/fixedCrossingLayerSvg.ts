@@ -1,4 +1,4 @@
-import { currentFixedApproachFacts } from "../generators/approachFacts";
+import { currentFixedApproachFacts } from "@/city-editor/generators/approachFacts";
 import type { fixedDocumentLayers } from "./fixedDocumentGeometry";
 import type { RenderContext } from "./renderContext";
 import { element } from "./svgPrimitives";

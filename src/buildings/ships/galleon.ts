@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { compactModel } from "../compactModel";
-import { ModelKit } from "../medieval/modelKit";
-import { meshProjection } from "../meshProjection";
+import { compactModel } from "@/buildings/compactModel";
+import { ModelKit } from "@/buildings/medieval/modelKit";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createGunportMoving, type GalleonState, type GunportMount } from "./galleonArmament";
 import { addSailBundle } from "./sailingAssembly";
 

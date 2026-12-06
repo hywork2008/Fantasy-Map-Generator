@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import { createGridDocument } from "../generators/document";
-import { captureGenerationDebugPreview } from "../generators/generationDebug";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { captureGenerationDebugPreview } from "@/city-editor/generators/generationDebug";
+import i18n from "@/i18n/index";
 import { renderGenerationDebugSvg, serializeGenerationDebugSvg } from "./generationDebugSvg";
 
 it("renders a rejected mesh with missing edges safely, and marks the reported vertex", () => {

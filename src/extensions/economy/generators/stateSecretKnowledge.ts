@@ -1,5 +1,3 @@
-import { isFastAdvanceRunActive } from "../../hostCore";
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getMilitaryResourceLedgers,
@@ -7,7 +5,9 @@ import {
   getWorldContext,
   setStateSecretStocks,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { isFastAdvanceRunActive } from "@/extensions/hostCore";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
 import { postStateCash } from "./accounts";
 import { nominal } from "./moneyScale";
 import type { StateSecretDomain, StateSecretStock } from "./stateSecretTypes";

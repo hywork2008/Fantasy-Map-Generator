@@ -1,4 +1,4 @@
-import type { RiverFlow } from "../types/contracts/riverFlow";
+import type { RiverFlow } from "@/city-editor/types/contracts/riverFlow";
 // Flow direction of imported FMG rivers. FMG cities draw their rivers from the fixed bank
 // polygons (`importedFixedCrossings`), which carry no centreline or direction, so mills and
 // tanneries could not tell upstream from downstream. The descriptor's centrelines are oriented
@@ -6,8 +6,8 @@ import type { RiverFlow } from "../types/contracts/riverFlow";
 // its own document field: `importedFixedCrossings` is never touched, so its validation, water
 // decomposition and render-epoch caches (keyed on its contents) stay valid.
 
-import type { BurgSiteDescriptor, BurgSiteTerrain } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument, Id, Point } from "../types/document";
+import type { BurgSiteDescriptor, BurgSiteTerrain } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { terrainHeight } from "./castlePlacement";
 
 /** Falls smaller than this are within heightfield noise; keep the exporter's order. */

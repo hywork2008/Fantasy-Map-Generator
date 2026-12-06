@@ -1,22 +1,23 @@
 import { curveCatmullRom, type D3DragEvent, drag, pointer, select } from "d3";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { refreshRiverHydrology } from "../generators/riverHydrology";
-import { removeRivers } from "../renderers/draw-rivers";
-import { patchRiver, removeRiver, replaceRiverGeometry } from "../runtime/worldRuntime";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { clearMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { dialogStore } from "../store/dialogState";
-import { type elSelected, setElSelected } from "../store/editorState";
-import { useOptionsState } from "../store/optionsState";
-import type { River } from "../types/models";
-import { closeDialog, closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { findCell, getSegmentId, rand, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { getPackPolygon } from "../utils/graphUtils";
-import { layerIsOn } from "../utils/layerUtils";
-import { riverDrawZoom } from "../utils/riverShape";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { refreshRiverHydrology } from "@/generators/riverHydrology";
+import { removeRivers } from "@/renderers/draw-rivers";
+import { patchRiver, removeRiver, replaceRiverGeometry } from "@/runtime/worldRuntime";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { clearMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { mapSetting } from "@/simulation/mapOptions";
+import { dialogStore } from "@/store/dialogState";
+import { type elSelected, setElSelected } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { River } from "@/types/models";
+import { closeDialog, closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { getSegmentId, rand, rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { getPackPolygon } from "@/utils/graphUtils";
+import { riverDrawZoom } from "@/utils/riverShape";
 import { openElevationProfile } from "./elevation-profile";
 import { toggleCells, toggleRivers } from "./layers";
 import { editNotes } from "./notes-editor";
@@ -45,7 +46,7 @@ function updateRiverData(): void {
   }));
 
   const basinName = worldContext.pack.rivers.find((river: River) => river.i === r.basin)?.name ?? "";
-  const { distanceUnit } = useOptionsState.getState();
+  const distanceUnit = mapSetting("distanceUnit");
   const unit = distanceUnit || "km";
 
   const points = GenerationPipeline.Rivers.addMeandering(r.cells, r.points ?? null);
@@ -66,7 +67,7 @@ function updateRiverData(): void {
   );
   const widthUI = `${rn(r.width * worldContext.distanceScale, 3)} ${distanceUnit}`;
 
-  import("../store/riverEditorState").then(({ getRiverEditorState }) => {
+  import("@/store/riverEditorState").then(({ getRiverEditorState }) => {
     getRiverEditorState().setRiverData({
       id: r.i,
       name: r.name,

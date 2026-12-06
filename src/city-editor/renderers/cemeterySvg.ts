@@ -1,8 +1,8 @@
-import { editorText } from "../../i18n/editorMessages";
-import { cemeteryPlots } from "../generators/cemeteryPlots";
-import { polygonCentroid } from "../generators/geom";
-import { landscapeHasTrees } from "../generators/landscapeVegetation";
-import type { CityDocument } from "../types/document";
+import { cemeteryPlots } from "@/city-editor/generators/cemeteryPlots";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { landscapeHasTrees } from "@/city-editor/generators/landscapeVegetation";
+import type { CityDocument } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { renderCultureCemetery } from "./cultureCemeterySvg";
 import { element, line, polygon } from "./svgPrimitives";
 import { resolveCemeteryPlans } from "./townFacts";

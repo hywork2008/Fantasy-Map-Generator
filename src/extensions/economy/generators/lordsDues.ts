@@ -17,12 +17,12 @@
  * A market's dues build up only while a dues setting is on, so with both off nothing changes.
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { ensureHoldingsLedger } from "../../nobility/holdings/ledgerRefresh";
-import { getHoldingsLedger } from "../../nobility/nobilityContext";
-import { getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { ensureHoldingsLedger } from "@/extensions/nobility/holdings/ledgerRefresh";
+import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postLordPurseCash, setRuralHouseholdCash } from "./accounts";
 import { debitRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";

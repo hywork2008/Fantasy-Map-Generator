@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { appServices, initRng, restoreRngFromSimulation } from "../context/appServices";
-import type { SimulationContext } from "../context/simulationContext";
+import { appServices, initRng, restoreRngFromSimulation } from "@/context/appServices";
+import type { SimulationContext } from "@/context/simulationContext";
+import { rewriteArchiveJson, withCurrentSimulationState } from "./fixtures/currentSimulationState";
 import { createPresentationData } from "./presentationData";
 import {
   assertValidSimulationRngState,
@@ -30,32 +31,36 @@ function sampleWorld(seed = "rng-seed") {
 }
 
 function sampleSimulation(seed = "rng-seed"): SimulationContext {
-  return {
-    currentYear: 100,
-    currentMonth: 1,
-    currentDay: 1,
-    era: "Test",
-    tickCount: 0,
-    worldSeason: "spring",
-    rng: createSimulationRngState(seed),
-    cells: {
-      population: new Float32Array(2),
-      carryingCapacity: new Float32Array(2),
-      children: new Float32Array(2),
-      maleAdults: new Float32Array(2),
-      femaleAdults: new Float32Array(2),
-      elders: new Float32Array(2),
-      danger: new Uint8Array(2)
+  return withCurrentSimulationState(
+    {
+      currentYear: 100,
+      currentMonth: 1,
+      currentDay: 1,
+      era: "Test",
+      tickCount: 0,
+      worldSeason: "spring",
+      rng: createSimulationRngState(seed),
+      cells: {
+        population: new Float32Array(2),
+        carryingCapacity: new Float32Array(2),
+        children: new Float32Array(2),
+        maleAdults: new Float32Array(2),
+        femaleAdults: new Float32Array(2),
+        elders: new Float32Array(2),
+        danger: new Uint8Array(2)
+      },
+      burgs: {},
+      states: {},
+      military: {},
+      extensions: {},
+      intelligence: {},
+      strategicGoals: {},
+      populationLoss: { simDay: 0, history: [] },
+      navalTechBonus: {}
     },
-    burgs: {},
-    states: {},
-    military: {},
-    extensions: {},
-    intelligence: {},
-    strategicGoals: {},
-    populationLoss: { simDay: 0, history: [] },
-    navalTechBonus: {}
-  };
+    2,
+    seed
+  );
 }
 
 describe("SimulationRngState", () => {
@@ -140,11 +145,12 @@ describe("SimulationRngState", () => {
     const world = sampleWorld("legacy-seed");
     const simulation = sampleSimulation("legacy-seed");
     const document = createWorldDocument(world, simulation, createPresentationData(), []);
-    delete (document.simulation as { rng?: unknown }).rng;
 
     const codec = new ChunkedWorldCodecAdapter();
-    // encode validates and fills rng from the map seed.
-    const blob = await codec.encode(document);
+    // An archive saved before the RNG state: decode fills it from the map seed (worldArchiveMigrations.ts).
+    const blob = await rewriteArchiveJson(await codec.encode(document), "simulation/core.json", saved => {
+      delete saved.rng;
+    });
     const staged = await codec.decode({
       header: new Uint8Array(await blob.slice(0, 4).arrayBuffer()),
       blob

@@ -1,4 +1,4 @@
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { house } from "./dwellingShell";
 import { HouseDetailKit } from "./houseDetailKit";
 

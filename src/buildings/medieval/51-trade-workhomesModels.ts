@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { variantId } from "../modelVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { variantId } from "@/buildings/modelVariants";
 import type { MedievalModel } from "./modelKit";
 import { OPUS_REAR_TRADES, type OpusRearTrade } from "./opusRearWorksProfiles";
 import {

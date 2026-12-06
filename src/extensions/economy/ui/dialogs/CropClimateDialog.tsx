@@ -1,7 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useCellInfoState, useDialogState } from "../../../hostUi";
-import { formatAnnualPrecipitation } from "../../../hostUtils";
 import {
   getGoods,
   getIrrigatedArea,
@@ -9,12 +7,17 @@ import {
   getIrrigationWaterStress,
   getRiverResidualFlow,
   getWorldContext
-} from "../../economyContext";
-import type { Good } from "../../generators/goods-generator";
-import { createAgriculturalClimateReader, getSeasonalCropPlan } from "../../generators/seasonalCropClimate";
+} from "@/extensions/economy/economyContext";
+import type { Good } from "@/extensions/economy/generators/goods-generator";
+import {
+  createAgriculturalClimateReader,
+  getSeasonalCropPlan
+} from "@/extensions/economy/generators/seasonalCropClimate";
+import { closeDialog, Dialog, useCellInfoState, useDialogState } from "@/extensions/hostUi";
+import { formatAnnualPrecipitation } from "@/extensions/hostUtils";
 import "./cropClimateDialog.css";
-import { getDryFullYieldPrecipitation } from "../../../../data/stapleCrops";
-import { toTranslate } from "../../../../utils/translate";
+import { getDryFullYieldPrecipitation } from "@/data/stapleCrops";
+import { toTranslate } from "@/utils/translate";
 
 type ClimateMetric = "temperature" | "precipitation";
 type DialogTab = "detail" | "compare";

@@ -1,8 +1,8 @@
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDialogState } from "../../store/dialogState";
-import type { InternationalRoutePolicy, LandRouteGenerationMode, SeaRouteGenerationMode } from "../../types/models";
+import { useDialogState } from "@/store/dialogState";
+import type { InternationalRoutePolicy, LandRouteGenerationMode, SeaRouteGenerationMode } from "@/types/models";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import i18n from "../../i18n/index";
-import type { GenerationRequest } from "../types/worker";
+import type { GenerationRequest } from "@/city-editor/types/worker";
+import i18n from "@/i18n/index";
 import { mountCityEditor } from "./CityEditorPage";
 
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};

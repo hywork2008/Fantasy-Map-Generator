@@ -6,9 +6,6 @@
  * powerStations.ts, minus the Firebrick input (a gas turbine has no furnace firebox to reline).
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getGasPowerStations,
@@ -16,7 +13,10 @@ import {
   getWorldContext,
   setGasPowerStations,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import {
   consumeNamed,
   debitTreasury,

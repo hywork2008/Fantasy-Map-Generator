@@ -2,8 +2,9 @@
  * Tallow the curriers stuff into the leather of shoes, leather goods and harness
  * (docs/plan/currying-tallow.md): `curryingTallowKgPerHide` a hide, by the recipe's Leather.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getGoods } from "../economyContext";
+
+import { getGoods } from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 

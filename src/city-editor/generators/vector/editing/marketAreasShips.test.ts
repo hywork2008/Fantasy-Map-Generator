@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { vectorInputFromEditor } from "../generation/editorInput";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../generation/urban";
-import { matchesVectorUrbanFingerprint } from "../generation/urbanState";
-import { vectorWallChoice } from "../generation/wallShape";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { matchesVectorUrbanFingerprint } from "@/city-editor/generators/vector/generation/urbanState";
+import { vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
 import { addVectorMarketArea, removeVectorMarketArea, setVectorMarketAreaActivity } from "./marketAreas";
 import { addVectorShip, removeVectorShip, setVectorShip } from "./ships";
 

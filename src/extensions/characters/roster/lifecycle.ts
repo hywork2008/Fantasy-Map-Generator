@@ -1,9 +1,9 @@
-import { registerSimulationWatch } from "../../../runtime/simulationWatches";
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { advanceCharacterAging } from "../advanceAge";
-import { advanceCharacterHealth } from "../characterHealth";
-import { getSimulationCharacters as getCharacters } from "../charactersContext";
-import type { Character } from "../characterTypes";
+import { advanceCharacterAging } from "@/extensions/characters/advanceAge";
+import { advanceCharacterHealth } from "@/extensions/characters/characterHealth";
+import { getSimulationCharacters as getCharacters } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { registerSimulationWatch } from "@/runtime/simulationWatches";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { latestRoleSlot, nextRosterStop, stopKey } from "./model";
 import {
   clockYear,

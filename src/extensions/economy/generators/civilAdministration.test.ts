@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Burg, State } from "../../hostTypes";
+import type { Burg, State } from "@/extensions/hostTypes";
 import { applyCivilAdministrationUpkeep, getBurgLocalAdministrationShare } from "./civilAdministration";
 
 describe("civilAdministration (PR-18)", () => {

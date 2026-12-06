@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/yayaropuz-20261009.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import input from "@/city-editor/data/fixtures/yayaropuz-20261009.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { frameRoadLegs } from "./frameRoads";
 import { generateCityOnDocument } from "./generation/generateCity";
 

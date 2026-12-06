@@ -1,8 +1,8 @@
-import { SHIP_DIMENSIONS } from "../data/ships";
-import { resolveShipDisplayState } from "../generators/shipDisplayState";
-import { normalizeShipType } from "../generators/ships";
-import type { CityDocument, Point } from "../types/document";
-import type { ShipDisplayState, ShipType } from "../types/ships";
+import { SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import { resolveShipDisplayState } from "@/city-editor/generators/shipDisplayState";
+import { normalizeShipType } from "@/city-editor/generators/ships";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { ShipDisplayState, ShipType } from "@/city-editor/types/ships";
 import { shipHasHarborLand } from "./harborPierFacts";
 
 export interface ShipSite {

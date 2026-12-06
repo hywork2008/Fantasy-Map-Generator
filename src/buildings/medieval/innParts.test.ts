@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { type ModelPartRange, modelParts } from "../modelParts";
-import * as containers from "../props/medievalContainers";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import * as containers from "@/buildings/props/medievalContainers";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { models } from "./12-innsModels";
 
 it.each(models)("$id keeps supported compositions, source accounting and court access", definition => {

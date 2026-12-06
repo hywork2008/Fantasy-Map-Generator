@@ -1,4 +1,4 @@
-import type { HistoricalPeriod } from "../types/historicalPeriod";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { placeableFacets } from "./catalogueFacets";
 import { PLACEABLE_OBJECTS, type PlaceableObject } from "./placeableObjects";
 

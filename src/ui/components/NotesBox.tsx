@@ -1,5 +1,5 @@
 import type React from "react";
-import { useHoverNotesState } from "../../store/hoverNotesState";
+import { useHoverNotesState } from "@/store/hoverNotesState";
 
 export const NotesBox: React.FC = () => {
   const { isVisible, name, legend } = useHoverNotesState();

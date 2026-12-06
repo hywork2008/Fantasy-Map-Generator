@@ -1,7 +1,7 @@
 // Translucent land tint so a cell-elevation preset or brush is visible in 2D.
 
-import { facePoints } from "../generators/mesh";
-import type { Face, Mesh } from "../types/document";
+import { facePoints } from "@/city-editor/generators/mesh";
+import type { Face, Mesh } from "@/city-editor/types/document";
 import { element, polygon } from "./svgPrimitives";
 
 /** Metres of relief that maps to the darkest tint. Taller ground stays at that colour. */

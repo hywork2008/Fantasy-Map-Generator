@@ -7,14 +7,14 @@
  * Tar; elsewhere they keep making it from Wood or Resin.
  */
 
-import { canopyForKey } from "../../../generators/biomeAttributes";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { canopyKey } from "../../../types/biomeAttributes";
-import type { PackedGraph } from "../../../types/PackedGraph";
-import type { BiomesData } from "../../../types/WorldState";
-import { rn } from "../../hostUtils";
-import { getStrategicProcurementOrders } from "../context/trade";
-import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "../economyContext";
+import { getStrategicProcurementOrders } from "@/extensions/economy/context/trade";
+import { getGoods, getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { canopyForKey } from "@/generators/biomeAttributes";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { canopyKey } from "@/types/biomeAttributes";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { BiomesData } from "@/types/WorldState";
 import { postMarketCash } from "./accounts";
 import { getCalibratedMonthlyLots } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";

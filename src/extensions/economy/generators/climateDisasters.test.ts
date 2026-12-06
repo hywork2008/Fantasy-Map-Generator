@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getMarketSettings, setMarketSettings } from "../../../simulation/marketSettings";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getHarvestWeatherFactor,
   initEconomyContext,
   setIrrigationDevelopment
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { advanceDisasterStage, ClimateDisasters, DROUGHT_RELIEF_BUDGET_ACTIVE } from "./climateDisasters";
 
 const shocks = (value: number) => (_seed: string, _year: number, neighbours: readonly (readonly number[])[]) =>

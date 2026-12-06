@@ -1,4 +1,4 @@
-import { HISTORICAL_PERIODS, type HistoricalPeriod, historicalPeriodIndex } from "../../../types/historicalPeriod";
+import { HISTORICAL_PERIODS, type HistoricalPeriod, historicalPeriodIndex } from "@/types/historicalPeriod";
 
 /** Fixed traded mass; fleece equivalents describe the lot, not a biological fleece weight. */
 export const FLEECES_PER_WOOL_MARKET_LOT = 1_000;

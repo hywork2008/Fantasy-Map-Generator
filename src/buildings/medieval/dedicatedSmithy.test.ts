@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { modelParts } from "../modelParts";
+import { modelParts } from "@/buildings/modelParts";
 import { models } from "./53-dedicated-smithiesModels";
 import { assembleDedicatedSmithy, dedicatedSmithyParts } from "./dedicatedSmithy";
 import { type DedicatedSmithyForm, dedicatedSmithyProfile, smithyFloorHeight } from "./dedicatedSmithyProfile";

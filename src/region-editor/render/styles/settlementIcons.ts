@@ -1,4 +1,4 @@
-import type { SettlementType } from "../../core/types";
+import type { SettlementType } from "@/region-editor/core/types";
 import type { ThemeColors } from "./themes";
 
 /**

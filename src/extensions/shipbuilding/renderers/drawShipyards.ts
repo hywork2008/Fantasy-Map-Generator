@@ -1,11 +1,11 @@
 import { color } from "d3";
-import type { ShipbuildingMaterialBlockedReason } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getShipClass } from "../generators/shipClasses";
-import type { ShipyardCandidate } from "../generators/shipyardCandidates";
-import { getCompletedHulls, getQueueEntry } from "../generators/shipyardQueue";
-import type { ShipyardQueueEntry } from "../generators/shipyardQueueTypes";
-import { getShipyardsLayer, getWorldContext } from "../shipbuildingContext";
+import type { ShipbuildingMaterialBlockedReason } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getShipClass } from "@/extensions/shipbuilding/generators/shipClasses";
+import type { ShipyardCandidate } from "@/extensions/shipbuilding/generators/shipyardCandidates";
+import { getCompletedHulls, getQueueEntry } from "@/extensions/shipbuilding/generators/shipyardQueue";
+import type { ShipyardQueueEntry } from "@/extensions/shipbuilding/generators/shipyardQueueTypes";
+import { getShipyardsLayer, getWorldContext } from "@/extensions/shipbuilding/shipbuildingContext";
 
 const MIN_RADIUS = 5;
 const RADIUS_RANGE = 2.5;

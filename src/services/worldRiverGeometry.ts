@@ -1,7 +1,7 @@
-import type { WorldContext } from "../context/worldContext";
-import type { River } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset, riverExitPoint } from "../utils/riverShape";
+import type { WorldContext } from "@/context/worldContext";
+import type { River } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { meanderRiverPoints, physicalRiverWidth, riverDisplayOffset, riverExitPoint } from "@/utils/riverShape";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import { findRiverCoastCut, riverCenterline, riverMouthAtCoast } from "./riverCoastCut";
 import { buildCubicRiverAxis } from "./riverCurveGeometry";

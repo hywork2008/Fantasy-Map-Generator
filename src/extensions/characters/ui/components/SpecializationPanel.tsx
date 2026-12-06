@@ -1,22 +1,26 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getRaceById } from "../../../hostRaces";
-import { getApi, getWorldContext } from "../../charactersContext";
-import type { Character } from "../../characterTypes";
-import { SPECIALIZATION_DEFINITIONS, SPECIALIZATION_SKILLS, SPECIALIZATIONS } from "../../specializationCatalog";
-import { profileForEditing, readEconomyPractice } from "../../specializationRuntime";
+import { getApi, getWorldContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import {
+  SPECIALIZATION_DEFINITIONS,
+  SPECIALIZATION_SKILLS,
+  SPECIALIZATIONS
+} from "@/extensions/characters/specializationCatalog";
+import { profileForEditing, readEconomyPractice } from "@/extensions/characters/specializationRuntime";
 import {
   EXPERTISE_TASKS,
   evaluateExpertise,
   readSpecializationAxis,
   setSpecializationDomain
-} from "../../specializations";
+} from "@/extensions/characters/specializations";
 import type {
   CharacterSpecializationProfile,
   SpecializationAxis,
   SpecializationDomain
-} from "../../specializationTypes";
-import { FAMILIARITY_KINDS } from "../../specializationValidation";
+} from "@/extensions/characters/specializationTypes";
+import { FAMILIARITY_KINDS } from "@/extensions/characters/specializationValidation";
+import { getRaceById } from "@/extensions/hostRaces";
 import { SpecializationLearningPanel } from "./SpecializationLearningPanel";
 import { WorldLanguageEditor } from "./WorldLanguageEditor";
 

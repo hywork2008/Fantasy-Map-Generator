@@ -1,16 +1,16 @@
-import { landmarkFacets, medievalFacets, placeableFacets, recordFacets } from "../buildings/catalogueFacets";
-import type { LandmarkModel } from "../buildings/landmarks/architectureKit";
-import type { MedievalModel } from "../buildings/medieval/modelKit";
+import { landmarkFacets, medievalFacets, placeableFacets, recordFacets } from "@/buildings/catalogueFacets";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
+import type { MedievalModel } from "@/buildings/medieval/modelKit";
 import {
   MODEL_KINDS,
   MODEL_REGIONS,
   type ModelFacets,
   type ModelKind,
   type ModelRegion
-} from "../buildings/modelFacets";
-import { PLACEABLE_OBJECTS } from "../buildings/placeableObjects";
-import type { BuildingRecord } from "../buildings/record";
-import { HISTORICAL_PERIODS, type HistoricalPeriod, isHistoricalPeriod } from "../types/historicalPeriod";
+} from "@/buildings/modelFacets";
+import { PLACEABLE_OBJECTS } from "@/buildings/placeableObjects";
+import type { BuildingRecord } from "@/buildings/record";
+import { HISTORICAL_PERIODS, type HistoricalPeriod, isHistoricalPeriod } from "@/types/historicalPeriod";
 
 /**
  * Facets of every list entry, keyed by the entry button's `data-id`, and the list filter

@@ -3,9 +3,6 @@
  * Design: docs/plan/chemistry-medicine-knowledge-accumulation.md §4–7
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { applyKnowledgeEwma, rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getApothecaryWorkshops,
@@ -15,7 +12,10 @@ import {
   setApothecaryWorkshops,
   setChemistryTrials,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import type { ChemistryTrial } from "./chemistryTypes";
 import {
   APOTHECARY_BUDGET,

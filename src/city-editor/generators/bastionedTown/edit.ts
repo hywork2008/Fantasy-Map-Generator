@@ -1,6 +1,7 @@
 // Whole-plan edits only. Ordinary tools may not move the main line or build on reserved ground.
-import type { CityDocument, Point } from "../../types/document";
-import { GEN_PREFIX } from "../generation/constants";
+
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { polygonReserved } from "./reserve";
 
 function roadEdgeIds(document: CityDocument): Set<string> {

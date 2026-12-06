@@ -1,5 +1,5 @@
-import type { Character, Gender } from "../../characters/characterTypes";
-import { P } from "../../hostUtils";
+import type { Character, Gender } from "@/extensions/characters/characterTypes";
+import { P } from "@/extensions/hostUtils";
 
 export function rollBalancedEconomyGender(characters: Character[]): Gender {
   let male = 0;

@@ -1,6 +1,6 @@
-import type { Point } from "../../types/geometry";
-import { clipPolygonHalfPlane, inwardNormal, isSimplePolygon, polygonArea } from "../geom";
-import type { Rng } from "../prng";
+import { clipPolygonHalfPlane, inwardNormal, isSimplePolygon, polygonArea } from "@/city-editor/generators/geom";
+import type { Rng } from "@/city-editor/generators/prng";
+import type { Point } from "@/city-editor/types/geometry";
 
 /** Plots keep this far off a lane's surface, as compact lots do (`ORGANIC_LANE_FACADE_CLEARANCE`): rounded to the
  * centimetre, a plot touching the surface would overlap it. */

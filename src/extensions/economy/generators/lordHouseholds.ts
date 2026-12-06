@@ -14,11 +14,11 @@
  * simulated person spends through that person instead (characterLuxuryPurchases.ts).
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getHoldingsLedger } from "../../nobility/nobilityContext";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { setLordPurseCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { isGoodEnabled } from "./goods-generator";

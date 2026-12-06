@@ -1,6 +1,6 @@
-import { createTransactionWriter, type TransactionWriter } from "../runtime/transactionWriter";
-import type { DataTopic } from "../runtime/worldRuntime";
-import type { RNGService } from "../utils/probabilityUtils";
+import { createTransactionWriter, type TransactionWriter } from "@/runtime/transactionWriter";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import type { RNGService } from "@/utils/probabilityUtils";
 import type { FastAdvanceRates } from "./fastAdvance/fastAdvancePresets";
 
 /** Fixed execution order for one simulation tick. */

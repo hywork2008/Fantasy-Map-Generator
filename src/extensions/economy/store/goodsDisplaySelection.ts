@@ -1,5 +1,5 @@
-import { getGoods, getWorldContext } from "../economyContext";
-import { isGoodEnabled } from "../generators/goods-generator";
+import { getGoods, getWorldContext } from "@/extensions/economy/economyContext";
+import { isGoodEnabled } from "@/extensions/economy/generators/goods-generator";
 
 let selectedGoodIds = new Set<number>();
 let hasExplicitSelection = false;

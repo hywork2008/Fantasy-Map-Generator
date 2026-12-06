@@ -4,8 +4,8 @@
  * Absent on a world no debug command has touched, so those worlds save and hash as before.
  */
 
-import { simulationContext } from "../../context/simulationContext";
-import type { ExtensionCommandDefinition } from "../../runtime/worldRuntime";
+import { simulationContext } from "@/context/simulationContext";
+import type { ExtensionCommandDefinition } from "@/runtime/worldRuntime";
 
 /** Extension id under which the host registers its own debug commands (technology, states, burgs). */
 export const DEBUG_EXTENSION_ID = "debug";

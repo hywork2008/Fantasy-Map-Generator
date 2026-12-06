@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { STANDARD_BIOME_DEFINITIONS } from "../../../data/biomeCatalog";
-import { renderRegionSvg } from "../../render/svg";
-import { createEmptyRegionDocument } from "../document";
-import type { Point, RegionSiteCell } from "../types";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { createEmptyRegionDocument } from "@/region-editor/core/document";
+import type { Point, RegionSiteCell } from "@/region-editor/core/types";
+import { renderRegionSvg } from "@/region-editor/render/svg";
 import {
   buildLandscapeFromCells,
   CE_BIOME_PALETTE,

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DirectionsResult, TravelMode } from "../services/travelDirections";
+import type { DirectionsResult, TravelMode } from "@/services/travelDirections";
 
 interface DirectionsDialogOpenData {
   fromBurgId: number;

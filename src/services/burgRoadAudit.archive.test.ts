@@ -2,14 +2,14 @@
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, it } from "vitest";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { bindSimulationBurgState } from "@/runtime/simulationBurgState";
+import { bindSimulationCellColumns } from "@/runtime/simulationCellColumns";
+import { setTestSettings } from "@/test-support/settings";
 import { readFmgArchive } from "../../scripts/lib/fmgArchiveReader";
 import { parseCeRoadReference } from "../../scripts/lib/fmgCityAudit/ceRoads";
 import { buildCityAudit } from "../../scripts/lib/fmgCityAudit/model";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { bindSimulationBurgState } from "../runtime/simulationBurgState";
-import { bindSimulationCellColumns } from "../runtime/simulationCellColumns";
-import { useOptionsState } from "../store/optionsState";
 import { getBurgRoadAuditReference } from "./burgSiteDescriptor";
 
 const input = process.env.FMG_AUDIT_ARCHIVE;
@@ -22,7 +22,7 @@ it.skipIf(!input)(
     Object.assign(simulationContext, structuredClone(archive.simulation));
     bindSimulationBurgState(worldContext, simulationContext);
     bindSimulationCellColumns(worldContext, simulationContext);
-    useOptionsState.setState({ distanceUnit: "km", heightExponent: 1.8 });
+    setTestSettings({ distanceUnit: "km", heightExponent: 1.8 });
     const burgId = Number(process.env.FMG_AUDIT_BURG ?? 347);
     const reference = getBurgRoadAuditReference(burgId, archive.inputHash)!;
     expect(reference).not.toBeNull();

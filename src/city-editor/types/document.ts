@@ -138,7 +138,7 @@ export type WallMaterial = "stone" | "wood";
 export type WallWalkway = "auto" | "none" | "walkway";
 
 export interface EdgeFeatureGroup {
-  crossing?: import("../../utils/riverCrossing.types").RiverCrossingPlan;
+  crossing?: import("@/utils/riverCrossing.types").RiverCrossingPlan;
   id: Id;
   kind: "road" | "wall" | "plank";
   name: string;
@@ -160,7 +160,7 @@ export interface EdgeFeatureGroup {
 }
 
 export interface RiverGroup {
-  crossing?: import("../../utils/riverCrossing.types").RiverCrossingPlan;
+  crossing?: import("@/utils/riverCrossing.types").RiverCrossingPlan;
   id: Id;
   kind: "river";
   name: string;
@@ -193,12 +193,12 @@ export interface CityElement {
   /** Uniform multiplier of the authored meter dimensions. */
   objectScale?: number;
   /** Optional explicit BV tier for placed models that support quality selection. */
-  objectQuality?: import("../../buildings/placementContract").PlacementQuality;
-  objectPalette?: import("../../buildings/medieval/marketAppearance").MarketPalette;
+  objectQuality?: import("@/buildings/placementContract").PlacementQuality;
+  objectPalette?: import("@/buildings/medieval/marketAppearance").MarketPalette;
   objectMarketActivity?: "market-day" | "closed";
   /** A street house's front (a trade workhome's or a guild house's), or "codex" for a workhome saved before it had
    * one (scene only, not saved). */
-  objectWorkhome?: import("../../buildings/medieval/streetHouses").StreetHouseExterior | "codex";
+  objectWorkhome?: import("@/buildings/medieval/streetHouses").StreetHouseExterior | "codex";
   /** The model drawn mirrored across its local x axis. */
   objectMirrored?: boolean;
   shipType?: import("./ships").ShipType;
@@ -324,10 +324,10 @@ export type CemeteryPartRole =
 
 export interface CemeteryPart {
   kind?:
-    | import("../../data/burialCultures").CentralSanctuary
-    | import("../../data/burialCultures").MonumentLayout
-    | import("../../data/burialCultures").RitualFacility
-    | import("../../data/burialCultures").CemeteryBoundary;
+    | import("@/data/burialCultures").CentralSanctuary
+    | import("@/data/burialCultures").MonumentLayout
+    | import("@/data/burialCultures").RitualFacility
+    | import("@/data/burialCultures").CemeteryBoundary;
   /** Courtyard openings and the central well of a roofless tower. */
   holes?: Point[][];
   id: Id;
@@ -349,7 +349,7 @@ export interface CemeteryPlan {
   accesses: Array<{ points: Point[]; widthMeters: number }>;
   trees: Point[];
   gatePoint?: Point;
-  burialProfile?: import("../../data/burialCultures").BurialCultureProfile;
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile;
   provenance: "generated" | "manual" | "legacy";
   locked: boolean;
 }
@@ -588,13 +588,13 @@ export interface CityDocument {
     actualOrder: "outer-first" | "inner-first" | "single";
     fallbackReason?: string;
   };
-  urbanMorphology?: import("../../types/urbanMorphology").UrbanMorphologyProfile;
+  urbanMorphology?: import("@/types/urbanMorphology").UrbanMorphologyProfile;
   urbanGrowth?: import("./contracts/urbanGrowth").UrbanGrowthPlan;
   housingCapacity?: import("./contracts/residentialCapacity").HousingCapacityReport;
   fixedCrossingApproaches?: import("./contracts/savedFixedApproach").SavedFixedApproach[];
   /** Source physical crossings; not inferred from editable mesh roads. */
-  importedFixedCrossings?: import("../../utils/fixedBurgCrossings").FixedBurgCrossings;
-  waterAccess?: import("../../types/burgWater").BurgWaterAccess;
+  importedFixedCrossings?: import("@/services/fixedBurgCrossingContract").FixedBurgCrossings;
+  waterAccess?: import("@/types/burgWater").BurgWaterAccess;
   format: "fmg-city-editor";
   version: 1 | 2 | 3 | 4 | 5 | 6;
   /** Regional biome information derived from FMG world cell. */
@@ -632,7 +632,7 @@ export interface CityDocument {
     farRoad: Point[];
     townRoad: Point[];
     banks: [Point, Point];
-    crossing: import("../../utils/riverCrossing.types").RiverCrossingPlan;
+    crossing: import("@/utils/riverCrossing.types").RiverCrossingPlan;
     /** FMG surface velocity (m/s); a ferry drifts downstream by it. */
     currentMetersPerSecond?: number;
   }[];
@@ -643,9 +643,9 @@ export interface CityDocument {
   /** Map-wide procedural style; explicit per-castle overrides remain editable in Inspector. */
   castleStyle?: NonNullable<import("./castle").CastleSettings["style"]>;
   cemeteries?: CemeteryPlan[];
-  burialProfile?: import("../../data/burialCultures").BurialCultureProfile;
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile;
   /** FMG culture and local faith; absent documents keep the period-only castle and monasteries. */
-  civilization?: import("../../data/civilizationTraditions").BurgCivilization;
+  civilization?: import("@/data/civilizationTraditions").BurgCivilization;
   /** Absent on legacy documents, which keep their existing generation behavior. */
   gridKind?: "hex" | "voronoi" | "evolution";
   fabric?: FabricPlan;
@@ -664,14 +664,14 @@ export interface CityDocument {
   /** Historical backdrop / technological era. Defaults to "ageOfExploration". */
   historicalPeriod?: HistoricalPeriod;
   /** Missing on saved legacy cities: keep their original building appearance. */
-  buildingAppearanceVersion?: typeof import("../../buildings/appearance/types").BUILDING_APPEARANCE_VERSION;
-  buildingAppearanceProfile?: import("../../buildings/appearance/types").BuildingAppearanceProfile;
+  buildingAppearanceVersion?: typeof import("@/buildings/appearance/types").BUILDING_APPEARANCE_VERSION;
+  buildingAppearanceProfile?: import("@/buildings/appearance/types").BuildingAppearanceProfile;
   /** Explicit housing climate override; absent uses the site's biome. */
   /** Optional surface finish override; does not change structural massing. */
-  buildingWallFinish?: import("../../buildings/appearance/types").BuildingWallFinish;
-  buildingAppearanceClimate?: import("../../buildings/appearance/types").BuildingAppearanceClimate;
+  buildingWallFinish?: import("@/buildings/appearance/types").BuildingWallFinish;
+  buildingAppearanceClimate?: import("@/buildings/appearance/types").BuildingAppearanceClimate;
   /** Captured on generation or explicit appearance refresh, never on load. */
-  buildingAppearanceContext?: import("../../buildings/appearance/types").BuildingAppearanceContext;
+  buildingAppearanceContext?: import("@/buildings/appearance/types").BuildingAppearanceContext;
   /**
    * Economy profile from FMG. Absent documents keep the period-only landmarks.
    * A guild chapter in this profile is drawn even when its craftsman count is zero.

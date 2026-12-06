@@ -1,6 +1,6 @@
-import type { BiomeDefinition } from "../../types/biome";
-import type { CoastalHabitatCode } from "../../types/coastalHabitat";
-import type { CellLandUseBudget, LandUsePatchBudget, LandUseProfile } from "../../types/landUse";
+import type { BiomeDefinition } from "@/types/biome";
+import type { CoastalHabitatCode } from "@/types/coastalHabitat";
+import type { CellLandUseBudget, LandUsePatchBudget, LandUseProfile } from "@/types/landUse";
 /**
  * Region Editor (RE) Core Data Types
  *

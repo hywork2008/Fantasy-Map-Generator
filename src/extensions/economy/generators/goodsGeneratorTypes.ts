@@ -1,7 +1,7 @@
-import type { PerennialCropProfile } from "../../../data/perennialCrops";
-import type { StapleCropKind, StapleCropProfile, StapleSoilType } from "../../../data/stapleCrops";
-import type { BiomeTag } from "../../../types/biome";
-import type { CultureType } from "../../hostTypes";
+import type { PerennialCropProfile } from "@/data/perennialCrops";
+import type { StapleCropKind, StapleCropProfile, StapleSoilType } from "@/data/stapleCrops";
+import type { CultureType } from "@/extensions/hostTypes";
+import type { BiomeTag } from "@/types/biome";
 import type { TradeHeadingId } from "./tradeHeadings";
 
 export type WarEconomyType = "military" | "essential" | "strategic" | "luxury";

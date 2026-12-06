@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { regionArea } from "../geometry/regions";
+import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { syntheticVectorInput } from "./input";
 import { perimeterJobs, planVectorPerimeter } from "./perimeter";
 import { DEFAULT_VECTOR_GENERATION, deriveVectorBlocks, generateVectorSkeleton } from "./pipeline";

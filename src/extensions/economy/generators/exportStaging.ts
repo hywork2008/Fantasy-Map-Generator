@@ -6,7 +6,7 @@
  * @see docs/plan/merchant-logistics-warehouses.md Phase C / D
  */
 
-import { rn } from "../../hostUtils";
+import { shuffler } from "d3";
 import {
   getExportStagingLots,
   getExportWarehouseSeeded,
@@ -17,7 +17,8 @@ import {
   setExportStagingLots,
   setExportWarehouseSeeded,
   setNextExportStagingLotId
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { isFreshFoodGood, isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
@@ -444,15 +445,18 @@ export class ExportStagingModule {
       const destCount =
         INHERITED_DESTINATION_COUNT.min +
         Math.floor(Math.random() * (INHERITED_DESTINATION_COUNT.max - INHERITED_DESTINATION_COUNT.min + 1));
-      const chosenDests = [...destinations].sort(() => Math.random() - 0.5).slice(0, destCount);
+      // A comparator that answers at random leaves the order to the engine's sort, which differs between
+      // Chromium and Node (docs/plan/dom-free-generation.md §9); a Fisher-Yates shuffle draws the same numbers everywhere.
+      const shuffle = shuffler(() => Math.random());
+      const chosenDests = shuffle([...destinations]).slice(0, destCount);
 
       const lineCount =
         INHERITED_GOOD_LINES.min +
         Math.floor(Math.random() * (INHERITED_GOOD_LINES.max - INHERITED_GOOD_LINES.min + 1));
-      const candidateGoods = goods
-        .filter(good => (origin.goods[good.i]?.stock ?? 0) > 0.5)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, lineCount);
+      const candidateGoods = shuffle(goods.filter(good => (origin.goods[good.i]?.stock ?? 0) > 0.5)).slice(
+        0,
+        lineCount
+      );
 
       let spent = 0;
       for (const good of candidateGoods) {

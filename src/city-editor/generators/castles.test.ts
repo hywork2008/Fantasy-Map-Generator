@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "../renderers/castlePatterns";
-import { renderCastle } from "../renderers/castleSvg";
-import { serializeCitySvg } from "../renderers/standaloneSvg";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Point } from "../types/document";
-import type { Cell } from "../types/geometry";
+import { CASTLE_STYLE_PROFILES, resolveCastleStyle } from "@/city-editor/renderers/castlePatterns";
+import { renderCastle } from "@/city-editor/renderers/castleSvg";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { Cell } from "@/city-editor/types/geometry";
 import { buildCityBuildings } from "./buildingLots";
 import { withCastleStyle } from "./castleAppearance";
 import {

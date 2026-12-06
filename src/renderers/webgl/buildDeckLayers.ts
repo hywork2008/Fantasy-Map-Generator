@@ -16,21 +16,24 @@ import {
   type SolidPolygonLayerProps,
   TextLayer
 } from "@deck.gl/layers";
-import type { AppServices } from "../../context/appServices";
-import { simulationContext } from "../../context/simulationContext";
-import type { ViewContext } from "../../context/viewContext";
-import type { WorldContext } from "../../context/worldContext";
-import { getCombatDeathsByCell, getPopulationLossSimDay } from "../../generators/populationLossTracker";
-import { precipitationDisplaySignature } from "../../generators/precipitationDisplay";
-import { getOceanPathsCacheSize, renderOceanDepthToOffscreenCanvas } from "../../renderers/ocean-layers";
-import { getPresentationStyle, presentationData } from "../../runtime/presentationData";
-import { getWorldLandConnectionCurrent } from "../../services/worldLandConnectionRuntime";
-import { useOptionsState } from "../../store/optionsState";
-import { usePopulationOverviewState } from "../../store/populationOverviewState";
-import type { ExtensionWebglIconDatum, ExtensionWebglPathDatum } from "../../types/extension-api";
-import { riverDrawZoom } from "../../utils/riverShape";
-import { isCellInScope } from "../core/focusScope";
-import { EMBLEM_ICON_RASTER_SIZE } from "../emblem-renderer";
+import type { AppServices } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getCombatDeathsByCell, getPopulationLossSimDay } from "@/generators/populationLossTracker";
+import { precipitationDisplaySignature } from "@/generators/precipitationDisplay";
+import { isCellInScope } from "@/renderers/core/focusScope";
+import { EMBLEM_ICON_RASTER_SIZE } from "@/renderers/emblem-renderer";
+import { WEBGL_MAP_LAYER_TOGGLE_IDS } from "@/renderers/layers";
+import { getOceanPathsCacheSize, renderOceanDepthToOffscreenCanvas } from "@/renderers/ocean-layers";
+import { getPresentationStyle, presentationData } from "@/runtime/presentationData";
+import { getWorldLandConnectionCurrent } from "@/services/worldLandConnectionRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { usePopulationOverviewState } from "@/store/populationOverviewState";
+import type { ExtensionWebglIconDatum, ExtensionWebglPathDatum } from "@/types/extension-api";
+import { mapDensityCells } from "@/utils/mapScope";
+import { riverDrawZoom } from "@/utils/riverShape";
 import {
   buildBackgroundPolygons,
   buildBinaryPrecipitationData,
@@ -325,22 +328,7 @@ const SOLID_DASH_ARRAY = [0, 0] as const;
 const LAND_MASK_ID = "fmg-webgl-land-mask";
 const LAND_MASK_EXTENSION = new MaskExtension();
 
-export const WEBGL_LAYER_TOGGLES = new Set([
-  ...WEBGL_POLYGON_LAYERS.map(layer => layer.toggle),
-  ...WEBGL_PATH_LAYERS.map(layer => layer.toggle),
-  "toggleRivers",
-  "toggleBurgIcons",
-  "toggleIce",
-  "toggleEmblems",
-  "toggleMarkers",
-  "toggleMilitary",
-  "toggleFrontierForts",
-  "toggleLabels",
-  "toggleEnclosure",
-  "toggleSeaCurrents",
-  "toggleOceanCurrents",
-  "toggleWinds"
-]);
+export const WEBGL_LAYER_TOGGLES: ReadonlySet<string> = new Set(WEBGL_MAP_LAYER_TOGGLE_IDS);
 
 const EMBLEM_ICON_URL = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128"><path fill="white" d="M64 6l46 16v35c0 31-19 53-46 65-27-12-46-34-46-65V22z"/></svg>'
@@ -364,6 +352,8 @@ export function clearDeckLayerDataCache(): void {
   landTopologyCache.signature = "";
   landTopologyCache.topology = null;
   pendingLandTopologySignatures.clear();
+  oceanDepthCanvasCache.signature = "";
+  oceanDepthCanvasCache.canvas = null;
 }
 
 /** Lets an asynchronous projection adapter prevent the synchronous fallback from blocking a frame. */
@@ -474,7 +464,7 @@ export function buildDeckLayers(
   const pathDashStyles = getPathDashStyles(viewContext);
   const pathPaintStyles = getPathPaintStyles(viewContext);
   const precipitationPaint = getPrecipitationPaint(viewContext);
-  const precipitationPointsOption = useOptionsState.getState().points;
+  const precipitationDensityCells = mapDensityCells(worldContext.grid);
   const riverPaint = getRiverPaint(viewContext);
   const cellLayerOpacities = getCellLayerOpacities(viewContext);
   const signatures = buildLayerSignatures(
@@ -494,7 +484,7 @@ export function buildDeckLayers(
       pathDashStyles,
       pathPaintStyles,
       precipitationPaint,
-      precipitationPointsOption,
+      precipitationDensityCells,
       riverPaint,
       cellLayerOpacities
     },
@@ -698,12 +688,7 @@ export function buildDeckLayers(
         id: "fmg-webgl-precipitation",
         data: getCachedDeckData("scatter:precipitation", signatures.byLayer.precipitation, () =>
           buildBinaryPrecipitationData(
-            buildPrecipitationSymbols(
-              worldContext,
-              viewContext.focusScope,
-              precipitationPaint.color,
-              precipitationPointsOption
-            )
+            buildPrecipitationSymbols(worldContext, viewContext.focusScope, precipitationPaint.color)
           )
         ),
         coordinateSystem: COORDINATE_SYSTEM.CARTESIAN,
@@ -819,7 +804,7 @@ export function buildDeckLayers(
 
   if (activeLayers.toggleOceanCurrents) {
     // Two visualizations of the same grid.cells.currentAngle/currentSpeed field — see
-    // OptionsState.oceanCurrentRenderMode's doc comment. "path" skips zero-speed cells (nothing
+    // SettingValues.oceanCurrentRenderMode's doc comment. "path" skips zero-speed cells (nothing
     // to draw for a zero-length line), so "intensity" exists specifically to give calm regions
     // full, gapless coverage instead of reading as an indistinguishable gap.
     // Distinct ids per mode (not one shared id) — deck.gl matches layers across frames by id and
@@ -827,7 +812,7 @@ export function buildDeckLayers(
     // layer *class* (SolidPolygonLayer <-> PathLayer) under the same id corrupts that reused state
     // (observed as "Cannot read properties of undefined (reading 'shaderInputs')"). Separate ids
     // make mode switches a clean unmount-then-mount instead of an in-place type change.
-    if (useOptionsState.getState().oceanCurrentRenderMode === "intensity") {
+    if (appPreferencesStore.getState().oceanCurrentRenderMode === "intensity") {
       layers.push(
         new SolidPolygonLayer<DeckCellPolygon>({
           id: "fmg-webgl-ocean-currents-intensity",
@@ -1060,7 +1045,7 @@ export function buildDeckLayers(
   // the flat terrain bitmap, where they would remain painted onto the surface.
   if (routesLayer && options.includeRoutes !== false) addPathLayer(routesLayer);
   if (activeLayers.toggleRoutes && options.includeRoutes !== false) {
-    const physical = getWorldLandConnectionCurrent(worldContext, useOptionsState.getState().distanceUnit);
+    const physical = getWorldLandConnectionCurrent(worldContext, mapSetting("distanceUnit"));
     if (physical) {
       const connectionIds = worldContext.pack.routes
         .filter(
@@ -1513,7 +1498,7 @@ interface SignatureStyles {
   pathDashStyles: ReturnType<typeof getPathDashStyles>;
   pathPaintStyles: ReturnType<typeof getPathPaintStyles>;
   precipitationPaint: ReturnType<typeof getPrecipitationPaint>;
-  precipitationPointsOption: number;
+  precipitationDensityCells: number;
   riverPaint: ReturnType<typeof getRiverPaint>;
   cellLayerOpacities: ReturnType<typeof getCellLayerOpacities>;
 }
@@ -1694,7 +1679,7 @@ function buildLayerSignatures(
     "togglePopulation",
     ["map.topology", "simulation.cells", "presentation.styles"],
     () =>
-      `${landGeometry()}|${numberListSignature(pack.cells?.pop)}|${numberListSignature(pack.cells?.capacity)}|scale:${useOptionsState.getState().populationColorScale}|op:${styles.cellLayerOpacities.population}`
+      `${landGeometry()}|${numberListSignature(pack.cells?.pop)}|${numberListSignature(pack.cells?.capacity)}|scale:${appPreferencesStore.getState().populationColorScale}|op:${styles.cellLayerOpacities.population}`
   );
   if (activeLayers.togglePrecipitation) {
     const rainSignature = precipitationDisplaySignature(worldContext);
@@ -1703,8 +1688,8 @@ function buildLayerSignatures(
       "togglePrecipitation",
       ["map.topology", "map.physical", "simulation.cells", "presentation.styles"],
       () =>
-        `${gridGeometry()}|centers:${pointListSignature(grid.points)}|${gridHeights()}|${numberListSignature(grid.cells?.prec)}|${colorSignature(styles.precipitationPaint.color)}|points:${styles.precipitationPointsOption}|rain:${rainSignature}`,
-      `points:${styles.precipitationPointsOption}|rain:${rainSignature}`
+        `${gridGeometry()}|centers:${pointListSignature(grid.points)}|${gridHeights()}|${numberListSignature(grid.cells?.prec)}|${colorSignature(styles.precipitationPaint.color)}|density:${styles.precipitationDensityCells}|rain:${rainSignature}`,
+      `density:${styles.precipitationDensityCells}|rain:${rainSignature}`
     );
   }
   setIfActive(

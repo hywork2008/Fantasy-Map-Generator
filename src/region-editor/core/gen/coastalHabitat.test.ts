@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { worldContext } from "../../../context/worldContext";
-import { buildRegionSiteDescriptor } from "../../../controllers/region-editor-handshake";
-import { getCoastalHabitatCode } from "../../../data/coastalHabitatCatalog";
-import { renderRegionSvg } from "../../render/svg";
+import { worldContext } from "@/context/worldContext";
+import { buildRegionSiteDescriptor } from "@/controllers/region-editor-handshake";
+import { getCoastalHabitatCode } from "@/data/coastalHabitatCatalog";
+import { renderRegionSvg } from "@/region-editor/render/svg";
 import { generateFromFmgDescriptor } from "./pipeline";
 
 describe("FMG coastal habitats in RE", () => {

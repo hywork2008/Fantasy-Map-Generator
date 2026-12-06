@@ -1,4 +1,4 @@
-import type { Route } from "../types/models";
+import type { Route } from "@/types/models";
 
 export type RouteVessel = "sea" | "river";
 

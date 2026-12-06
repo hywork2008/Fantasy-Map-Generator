@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkSimulationWatches } from "../../../runtime/simulationWatches";
-import { createWorldRuntime } from "../../../runtime/worldRuntime";
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { clearCharactersContext, getCharacters, initCharactersContext } from "../charactersContext";
+import {
+  clearCharactersContext,
+  getCharacters,
+  initCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { checkSimulationWatches } from "@/runtime/simulationWatches";
+import { createWorldRuntime } from "@/runtime/worldRuntime";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { buildWorldRoster } from "./build";
 import { advanceRoster, registerRosterWatches } from "./lifecycle";
 import { summarizeRoster, validateWorldRoster } from "./model";
@@ -19,7 +23,7 @@ import {
 } from "./runtime";
 import type { RosterRole } from "./types";
 
-vi.mock("../personFactory", () => ({
+vi.mock("@/extensions/characters/personFactory", () => ({
   createPerson: (i: number, culture: number, options: { ageOverride: number; homeStateId: number }) => ({
     i,
     culture,
@@ -34,8 +38,8 @@ vi.mock("../personFactory", () => ({
     family: { children: 0 }
   })
 }));
-vi.mock("../raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
-vi.mock("../fertility", () => ({
+vi.mock("@/extensions/characters/raceAge", () => ({ resolveRaceAgeProfile: () => ({ maturity: 16, lifespan: 75 }) }));
+vi.mock("@/extensions/characters/fertility", () => ({
   resolveFertilityForRace: () => ({ fertilityStart: 16, fertilityEnd: 45 }),
   lifetimeExpectedBirths: () => 6
 }));

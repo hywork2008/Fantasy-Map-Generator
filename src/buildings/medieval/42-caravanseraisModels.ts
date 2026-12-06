@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { caravanseraiPartFactories } from "./caravanseraiParts";
 import { assembleCivicHallParts } from "./civicHallParts";
 import { type MedievalModel, ModelKit } from "./modelKit";

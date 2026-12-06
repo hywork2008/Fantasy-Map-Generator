@@ -1,6 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
+import {
+  open as openStateEmploymentOverview,
+  refreshStateEmploymentOverview
+} from "@/extensions/economy/controllers/state-employment-overview";
+import {
+  type StateEmploymentOverviewRow,
+  useStateEmploymentOverviewState
+} from "@/extensions/economy/store/stateEmploymentOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -8,15 +15,7 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-import {
-  open as openStateEmploymentOverview,
-  refreshStateEmploymentOverview
-} from "../../controllers/state-employment-overview";
-import {
-  type StateEmploymentOverviewRow,
-  useStateEmploymentOverviewState
-} from "../../store/stateEmploymentOverviewState";
+} from "@/extensions/hostUi";
 
 type SortField = Exclude<keyof StateEmploymentOverviewRow, "stateId">;
 

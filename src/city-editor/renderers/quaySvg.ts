@@ -1,5 +1,5 @@
-import { HARBOR_CRANE_FOUNDATION } from "../../buildings/medieval/harborCraneDimensions";
-import type { HarborPlan } from "../generators/harborFabric";
+import { HARBOR_CRANE_FOUNDATION } from "@/buildings/medieval/harborCraneDimensions";
+import type { HarborPlan } from "@/city-editor/generators/harborFabric";
 import type { FallbackPier } from "./harborPierFacts";
 import { element, polygon } from "./svgPrimitives";
 export function renderTownQuays(

@@ -1,12 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { tip } from "../../../hostServices";
-import { closeDialog, Dialog, isDialogOpen, useDialogState } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-import { getApi } from "../../economyContext";
-import { getOutfitterSnapshot, quoteOutfitterPurchase } from "../../generators/outfitterShop";
-import { useOutfitterState } from "../../store/outfitterState";
-import { openOutfitter } from "../outfitterActions";
+import { getApi } from "@/extensions/economy/economyContext";
+import { getOutfitterSnapshot, quoteOutfitterPurchase } from "@/extensions/economy/generators/outfitterShop";
+import { useOutfitterState } from "@/extensions/economy/store/outfitterState";
+import { openOutfitter } from "@/extensions/economy/ui/outfitterActions";
+import { tip } from "@/extensions/hostServices";
+import { closeDialog, Dialog, isDialogOpen, useDialogState } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 function formatPence(pence: number): string {
   return `${pence}d`;

@@ -6,8 +6,8 @@ import {
   type FastAdvancePresetId,
   type FastAdvanceRates,
   getNamedPresetRates
-} from "../generators/fastAdvance/fastAdvancePresets";
-import { getActiveFastAdvanceRun, isFastAdvanceRunActive } from "../generators/fastAdvance/fastAdvanceRun";
+} from "@/generators/fastAdvance/fastAdvancePresets";
+import { getActiveFastAdvanceRun, isFastAdvanceRunActive } from "@/generators/fastAdvance/fastAdvanceRun";
 import {
   DEFAULT_CUSTOM_HISTORY_PROFILE,
   DEFAULT_HISTORY_MODE_PROFILE,
@@ -16,8 +16,8 @@ import {
   type HistoryModeProfileId,
   type HistoryStride,
   type StubFundingConfig
-} from "../generators/fastAdvance/historyModeProfiles";
-import { simulationSettings } from "../simulation/ports";
+} from "@/generators/fastAdvance/historyModeProfiles";
+import { appStoreStorage } from "@/state/optionLocks";
 
 /**
  * Fast-Forward opt-in toggle + preset selection (docs/plan/advance-time-fast-forward.md §4.2, §6.3).
@@ -94,7 +94,8 @@ export const fastAdvanceStore = createStore<FastAdvanceState>()(
           }
         })
     }),
-    { name: "fmg-fast-advance", storage: createJSONStorage(() => simulationSettings) }
+    // Kept in `fmg-app` (docs/plan/options-three-sections.md K6); the name is the pre-K6 key.
+    { name: "fmg-fast-advance", storage: createJSONStorage(() => appStoreStorage("fastAdvance")) }
   )
 );
 

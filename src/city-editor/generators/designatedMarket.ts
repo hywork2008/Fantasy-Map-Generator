@@ -1,6 +1,6 @@
-import { planAxes, planBox, planBoxCorners } from "../../buildings/placementContract";
-import { placementFootprint } from "../../buildings/placementModels";
-import type { CityDocument, Point } from "../types/document";
+import { planAxes, planBox, planBoxCorners } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { polygonOverlaps } from "./fortifications";
 import { nearestOnPolyline, polygonCentroid } from "./geom";

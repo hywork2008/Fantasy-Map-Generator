@@ -16,7 +16,7 @@ import {
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { getAllStockData, getPopulationBreakdown, getTotalStock } from "./economyTotals";
 import { getWorldFaunaHeadcountSummary, WILD_SPECIES_KEY } from "./faunaPopulation";
 import { isGoodEnabled } from "./goods-generator";

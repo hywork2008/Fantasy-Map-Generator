@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { worldContext } from "../../context/worldContext";
-import { diplomacyHistoryDialogStore } from "../../store/diplomacyHistoryDialogState";
-import { warDetailsDialogStore } from "../../store/warDetailsDialogState";
-import type { PackedGraph } from "../../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { diplomacyHistoryDialogStore } from "@/store/diplomacyHistoryDialogState";
+import { warDetailsDialogStore } from "@/store/warDetailsDialogState";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 describe("DiplomacyHistoryDialog & WarDetailsDialog state safety", () => {
   it("clears chronicle on close in diplomacyHistoryDialogStore", () => {

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { WorldLanguages } from "../../../../types/worldLanguages";
-import { generateWorldLanguages } from "../../../../utils/worldLanguages";
-import { getApi, getWorldContext } from "../../charactersContext";
+import { getApi, getWorldContext } from "@/extensions/characters/charactersContext";
+import type { WorldLanguages } from "@/types/worldLanguages";
+import { generateWorldLanguages } from "@/utils/worldLanguages";
 
 /** Explicit editor: opening it never activates language rules or changes existing speakers. */
 export function WorldLanguageEditor() {

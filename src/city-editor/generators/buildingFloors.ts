@@ -1,6 +1,6 @@
-import { growthRandom } from "../../utils/urbanMorphology";
-import type { FloorSpec, FloorUse } from "../types/contracts/buildingMassing";
-import type { CityDocument } from "../types/document";
+import type { FloorSpec, FloorUse } from "@/city-editor/types/contracts/buildingMassing";
+import type { CityDocument } from "@/city-editor/types/document";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { stableBuildingAppearanceId } from "./buildingAppearanceId";
 import type { BuildingLot } from "./buildingLots.types";
 

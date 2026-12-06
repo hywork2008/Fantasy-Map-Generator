@@ -1,4 +1,4 @@
-import type { Cell } from "../types/geometry";
+import type { Cell } from "@/city-editor/types/geometry";
 import { polygonArea } from "./geom";
 import { makeRng } from "./prng";
 

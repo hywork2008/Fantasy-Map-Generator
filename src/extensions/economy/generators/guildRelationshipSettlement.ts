@@ -1,10 +1,10 @@
-import { adjustSolidarity, getSolidarity, setSolidarity } from "../../characters/backstoryProfile";
-import type { Character } from "../../characters/characterTypes";
+import { adjustSolidarity, getSolidarity, setSolidarity } from "@/extensions/characters/backstoryProfile";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   assessTasteRelationship,
   projectTasteRelationshipDelta,
   type TasteRelationshipObserverRole
-} from "../../characters/tasteRelationship";
+} from "@/extensions/characters/tasteRelationship";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
 
 const INITIAL_CONTACT_SCORE = 4;

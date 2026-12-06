@@ -1,8 +1,12 @@
 /** Quantity commit boundary only. No default profiles, labor, preservation or legacy market switching. */
-import type { Character } from "../../characters/characterTypes";
-import { getApi, peekEconomySlice } from "../context/economyApi";
-import { getSlaughterLedger, type OwnedSlaughterReceipt, type SlaughterLedger } from "../context/slaughter";
-import { getGoods } from "../context/trade";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getApi, peekEconomySlice } from "@/extensions/economy/context/economyApi";
+import {
+  getSlaughterLedger,
+  type OwnedSlaughterReceipt,
+  type SlaughterLedger
+} from "@/extensions/economy/context/slaughter";
+import { getGoods } from "@/extensions/economy/context/trade";
 import { isGoodEnabled } from "./goods-generator";
 import { animalsPerMarketHead } from "./liveAnimalScale";
 import { livestockFeedPeriod } from "./livestockFeedState";

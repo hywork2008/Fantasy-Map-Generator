@@ -1,7 +1,7 @@
-import type { RoadRibbon } from "../../../utils/roadSurface";
-import { nearestOnPolyline, pointInPolygon } from "../../generators/geom";
-import { gradeRoads, type RoadStairs } from "../../generators/roadGrading";
-import type { Point } from "../../types/primitives";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { gradeRoads, type RoadStairs } from "@/city-editor/generators/roadGrading";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { ROAD_WALL_MAX_METERS, roadEdgeFaces } from "./reliefRoads";
 import type { ReliefPrism } from "./reliefYards";
 import { planSquareSteps, type SquareNotch } from "./squareSteps";

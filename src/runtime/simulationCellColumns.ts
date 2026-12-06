@@ -1,6 +1,6 @@
-import type { SimulationCellColumns, SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { PackedGraphCells } from "../types/PackedGraph";
+import type { SimulationCellColumns, SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { PackedGraphCells } from "@/types/PackedGraph";
 
 type LegacyCellColumn =
   | "pop"

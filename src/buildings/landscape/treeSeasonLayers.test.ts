@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { TREE_PHENOLOGY, type TreeAppearance } from "./treePhenology";
 import { TREE_QUALITIES } from "./treeQuality";
 import { createLandscapeTree, FRUIT_LAYER_EDITIONS, TREE_SPECIES, type TreeSpecies, treeLodProfile } from "./trees";

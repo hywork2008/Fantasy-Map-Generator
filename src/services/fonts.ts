@@ -1,4 +1,4 @@
-import { ERROR } from "../utils/debug";
+import { ERROR } from "@/utils/debug";
 import { tip } from "./tooltipService";
 
 export type FontDefinition = {

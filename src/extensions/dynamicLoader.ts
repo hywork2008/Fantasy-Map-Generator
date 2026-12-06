@@ -13,9 +13,9 @@
  */
 
 import JSZip from "jszip";
-import { worldRuntime } from "../runtime/worldRuntime";
-import { useExtensionState } from "../store/extensionState";
-import type { DynamicExtensionAPI } from "../types/extension-api";
+import { worldRuntime } from "@/runtime/worldRuntime";
+import { useExtensionState } from "@/store/extensionState";
+import type { DynamicExtensionAPI } from "@/types/extension-api";
 import { createDynamicExtensionAPI } from "./dynamicExtensionApi";
 import { type ExtensionManifest, extensionDB, type InstalledExtensionRecord } from "./extensionDB";
 

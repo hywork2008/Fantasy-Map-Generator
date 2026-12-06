@@ -1,5 +1,5 @@
-import type { Character } from "../../characters/characterTypes";
-import { getIndividualSkills, getSimulationYear, setIndividualSkills } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getIndividualSkills, getSimulationYear, setIndividualSkills } from "@/extensions/economy/economyContext";
 import type {
   AptitudeTier,
   BlacksmithingTechnique,

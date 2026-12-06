@@ -1,9 +1,6 @@
 import { curveCatmullRom, line, path } from "d3";
 import { describe, expect, it } from "vitest";
-import {
-  createProvisionalRiverCrossing,
-  validateProvisionalRiverCrossing
-} from "../generators/riverCrossingCandidates";
+import { createProvisionalRiverCrossing, validateProvisionalRiverCrossing } from "@/generators/riverCrossingCandidates";
 import {
   buildCatmullRomRiverAxis,
   buildCubicRiverAxis,

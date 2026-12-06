@@ -1,4 +1,4 @@
-import type { VectorCityDocument, VectorPath } from "../../types/vector/document";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import { assertVectorDocument } from "./validation/document";
 
 export function createVectorDocument(seed = "vector-manual", extentMeters = 400): VectorCityDocument {

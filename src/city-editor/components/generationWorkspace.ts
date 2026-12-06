@@ -1,6 +1,6 @@
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { GenerationSettings } from "../types/generation";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { div } from "./editorControls";
 
 export function generationSection(title: EditorMessageKey, controls: HTMLElement[], requires?: string) {

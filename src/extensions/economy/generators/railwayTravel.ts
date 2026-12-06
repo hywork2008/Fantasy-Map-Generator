@@ -1,4 +1,4 @@
-import { getRailwayLinks } from "../economyContext";
+import { getRailwayLinks } from "@/extensions/economy/economyContext";
 
 /** 1 = no railway, <1 faster. Used by tradeRouteDuration for market-to-market legs. */
 export function getRailwayTravelMultiplier(fromMarketId: number, toMarketId: number): number {

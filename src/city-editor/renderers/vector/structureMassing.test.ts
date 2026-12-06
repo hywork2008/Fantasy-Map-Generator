@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { curveSource } from "../../generators/vector/editing/paths";
-import { syntheticVectorInput } from "../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { containsRegion, regionArea } from "../../generators/vector/geometry/regions";
-import { samplePath } from "../../generators/vector/geometry/sampling";
-import { vectorWaterSurfaces } from "../../generators/vector/geometry/water";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorPickOwner } from "./picking";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";

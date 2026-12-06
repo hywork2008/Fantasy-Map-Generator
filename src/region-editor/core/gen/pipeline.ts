@@ -1,6 +1,5 @@
-import { normalizeSettlementType } from "../../render/styles/settlementIcons";
-import { createEmptyRegionDocument } from "../document";
-import { pointInPolygon, segmentIntersection } from "../geometry";
+import { createEmptyRegionDocument } from "@/region-editor/core/document";
+import { pointInPolygon, segmentIntersection } from "@/region-editor/core/geometry";
 import type {
   Point,
   RegionDocument,
@@ -10,7 +9,8 @@ import type {
   RegionSiteDescriptor,
   RegionSymbol,
   SymbolType
-} from "../types";
+} from "@/region-editor/core/types";
+import { normalizeSettlementType } from "@/region-editor/render/styles/settlementIcons";
 import { generateContourLines, generateHeightfieldFromCells, synthesizeHeightfield } from "./contours";
 import { generateFarmland } from "./farmland";
 import { buildLandscapeFromCells } from "./landscapeBiomes";

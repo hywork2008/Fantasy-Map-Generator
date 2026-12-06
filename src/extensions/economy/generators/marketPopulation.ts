@@ -1,5 +1,5 @@
-import type { WorldContext } from "../../hostCore";
-import { getMarketCellColumn } from "../economyContext";
+import { getMarketCellColumn } from "@/extensions/economy/economyContext";
+import type { WorldContext } from "@/extensions/hostCore";
 
 /** Actual rural people (population points × populationRate) attributed to a market's cells. */
 export function getMarketRuralPopulation(worldContext: Readonly<WorldContext>, marketId: number): number {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { VolcanoConstants } from "../data/constants";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { VolcanoConstants } from "@/data/constants";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
 import { LavaFlows } from "./lavaFlows";
 import { lavaFlowLandCells } from "./volcanicTerrain";
 

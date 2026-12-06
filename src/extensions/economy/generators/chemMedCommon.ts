@@ -3,9 +3,9 @@
  * Design: docs/plan/chemistry-medicine-knowledge-accumulation.md §4.2
  */
 
-import { isFastAdvanceRunActive } from "../../hostCore";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { isFastAdvanceRunActive } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
 import { postStateCash } from "./accounts";
 import type { ChemistryFailureReason } from "./chemistryTypes";
 import { isGoodEnabled } from "./goods-generator";

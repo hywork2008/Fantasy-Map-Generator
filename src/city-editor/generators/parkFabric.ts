@@ -1,4 +1,4 @@
-import type { CityDocument, Face, Id, Point } from "../types/document";
+import type { CityDocument, Face, Id, Point } from "@/city-editor/types/document";
 import { pointInPolygon, polygonArea, polygonCentroid } from "./geom";
 import { landscapeHasTrees } from "./landscapeVegetation";
 import { clipBlockWithRivers, convexInfillParts, insetConvexKernel, type RiverMargin } from "./lotGeometry";

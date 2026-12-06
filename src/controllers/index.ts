@@ -1,16 +1,16 @@
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import "../versioning";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import "@/versioning";
 
-import "../data";
+import "@/data";
 import { initLayers } from "./layers";
 import { initStyle } from "./style";
 import "./editors";
 import { initCoastlineEditor } from "./coastline-editor";
 import "./elevation-profile";
 import { initNamesbaseEditor } from "./namesbase-editor";
-import "../io";
+import "@/io";
 import { initHotkeys } from "./hotkeys";
 import "./measurers";
 import { initBiomesEditor } from "./biomes-editor";

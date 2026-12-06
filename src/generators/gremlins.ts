@@ -1,7 +1,7 @@
-import { type SimulationContext, simulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { optionsStore } from "../state/optionsStore";
+import { type SimulationContext, simulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { mapSetting } from "@/simulation/mapOptions";
 import { isTechnologyStageAtLeast } from "./technologyTypes";
 
 export interface StateGremlinStatus {
@@ -57,9 +57,8 @@ export function evaluateStateGremlinStatus(
     electricityCoverage?: number;
   }
 ): StateGremlinStatus {
-  const options = world.options;
-  const culturesSet = options?.culturesSet ?? optionsStore.getState().culturesSet;
-  const gremlinsEnabled = options?.gremlinsEnabled ?? optionsStore.getState().gremlinsEnabled;
+  const culturesSet = mapSetting("culturesSet", world);
+  const gremlinsEnabled = mapSetting("gremlinsEnabled", world);
 
   if (!isFantasyCulturesSet(culturesSet) || gremlinsEnabled === false) {
     return {
@@ -141,9 +140,9 @@ export function advanceGremlins(
   },
   rng: () => number = Math.random
 ): { incidents: GremlinDisruptionIncident[]; changed: boolean } {
-  const { pack, options } = world;
-  const culturesSet = options?.culturesSet ?? optionsStore.getState().culturesSet;
-  const gremlinsEnabled = options?.gremlinsEnabled ?? optionsStore.getState().gremlinsEnabled;
+  const { pack } = world;
+  const culturesSet = mapSetting("culturesSet", world);
+  const gremlinsEnabled = mapSetting("gremlinsEnabled", world);
 
   if (!isFantasyCulturesSet(culturesSet) || gremlinsEnabled === false) {
     return { incidents: [], changed: false };

@@ -1,4 +1,4 @@
-import { editorText } from "../../i18n/editorMessages";
+import { editorText } from "@/i18n/editorMessages";
 // S6 — district assignment (design §4.2 S6, TownGeneratorTS 2.5 `createWards`).
 //
 // Every urban cell gets a ward type. The citadel is already `Castle` and the
@@ -21,8 +21,8 @@ import { editorText } from "../../i18n/editorMessages";
 // Algorithms are taken from TownGeneratorTS/docs/** and the public description
 // of rateLocation preferences — not from the GPL sources.
 
-import type { BurgSiteEconomy } from "../types/contracts/burgSiteEconomy";
-import type { HistoricalPeriod } from "../types/document";
+import type { BurgSiteEconomy } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { HistoricalPeriod } from "@/city-editor/types/document";
 import type {
   BorderLoop,
   Cell,
@@ -35,7 +35,7 @@ import type {
   Precinct,
   WardAssignment,
   WardKind
-} from "../types/geometry";
+} from "@/city-editor/types/geometry";
 import {
   type ApproachCommercePlan,
   type ApproachCommerceRoad,
@@ -155,7 +155,7 @@ export interface WardInputs {
   /** When set, the inner mix follows guild practitioners, commerce.rank, and marketCenter. */
   economy?: BurgSiteEconomy;
   historicalPeriod?: HistoricalPeriod;
-  burialProfile?: import("../../data/burialCultures").BurialCultureProfile;
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile;
   elevations?: Map<number, number>;
   /**
    * Set only when `approachCommerce` is on. Profiles on these roads score the
@@ -1142,7 +1142,7 @@ function placeCemetery(
   streets: Point[][],
   historicalPeriod: HistoricalPeriod | undefined,
   rng: Rng,
-  burialProfile?: import("../../data/burialCultures").BurialCultureProfile,
+  burialProfile?: import("@/data/burialCultures").BurialCultureProfile,
   rivers?: Point[][],
   elevations?: Map<number, number>
 ): number | null {

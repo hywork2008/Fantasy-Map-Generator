@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Character } from "../extensions/characters/characterTypes";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   COUNTER_FORMATIONS,
   getFormationMatchupFactor,

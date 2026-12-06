@@ -1,13 +1,13 @@
 /** Rural households own paid materials and receive private products; cities earn only the processing fee. */
 
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getOrCreateTextileCommissionTable,
   getSimulationMonth,
   getSimulationYear,
   getStrategicLaborMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { postMarketCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { laborPointsForLots } from "./craftDemandCalibration";

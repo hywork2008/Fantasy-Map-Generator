@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { FixedBurgCrossings } from "../../utils/fixedBurgCrossings";
-import fixedFixture from "../data/fixtures/rarerland518-20261004.json";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import { parseDocument } from "../services/io/documentCodec";
-import type { Point } from "../types/document";
+import fixedFixture from "@/city-editor/data/fixtures/rarerland518-20261004.json";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { Point } from "@/city-editor/types/document";
+import type { FixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
 import { buildCityBuildings } from "./buildingLots";
 import { createGridDocument, createSizedDocument } from "./document";
 import { featureGroupVertices } from "./features";

@@ -1,15 +1,13 @@
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { simulationView } from "../simulation/viewPort";
-import { optionsStore } from "../state/optionsStore";
-import type { NameBase } from "../types/models";
-import { capitalize, isVowel, last, P, ra, rand } from "../utils";
-import { ERROR, WARN } from "../utils/debug";
-import { locked, unlock } from "../utils/optionLocks";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { simulationView } from "@/simulation/viewPort";
+import type { NameBase } from "@/types/models";
+import { capitalize, isVowel, last, P, ra, rand } from "@/utils";
+import { ERROR, WARN } from "@/utils/debug";
 
 // Markov chain lookup table: key is a letter (or empty string for word start), value is array of possible next syllables
 // Note: Uses array with string keys (sparse array) to match original JS behavior
@@ -288,21 +286,21 @@ class NamesGenerator {
     return this.validateSuffix(name, suffix);
   }
 
-  // generato name for the map
-  getMapName(force: boolean) {
+  /**
+   * A new name for the map, or `undefined` when no name base can make one. Whether the map takes it
+   * (an unlocked name) is the caller's (docs/plan/options-three-sections.md §3.2).
+   */
+  getMapName(): string | undefined {
     const { nameBases } = this.worldContext;
-    if (!force && locked("mapName")) return;
-    if (force && locked("mapName")) unlock("mapName");
     const base = P(0.7) ? 2 : P(0.5) ? rand(0, 6) : rand(0, 31);
     if (!nameBases[base]) {
       simulationView.tip("Namebase is not found", false, "error");
-      return "";
+      return undefined;
     }
     const min = nameBases[base].min - 1;
     const max = Math.max(nameBases[base].max - 3, min);
     const baseName = this.getBase(base, min, max, "") as string;
-    const name = P(0.7) ? this.addSuffix(baseName) : baseName;
-    optionsStore.getState().setOption("mapName", name);
+    return P(0.7) ? this.addSuffix(baseName) : baseName;
   }
 
   getNameBases(): NameBase[] {

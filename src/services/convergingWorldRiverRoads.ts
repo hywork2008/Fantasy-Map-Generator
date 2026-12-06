@@ -1,24 +1,22 @@
 import { quadtree } from "d3";
-import type { WorldContext } from "../context/worldContext";
-import { type ConvergingRoadLeg, convergeRiverRoadLegs } from "../generators/convergingRiverRoads";
-import { MIN_NAVIGABLE_FLUX } from "../generators/river-generator";
+import type { WorldContext } from "@/context/worldContext";
+import { type ConvergingRoadLeg, convergeRiverRoadLegs } from "@/generators/convergingRiverRoads";
+import { MIN_NAVIGABLE_FLUX } from "@/generators/river-generator";
 import {
   type CrossingCandidateInput,
   createProvisionalRiverCrossing,
   type ProvisionalRiverCrossing
-} from "../generators/riverCrossingCandidates";
-import { getStateBridgeSkewLimit } from "../generators/technologyProgress";
-import type { Burg, Route } from "../types/models";
-import { bridgeCrossingLimitForPeriod } from "../utils/bridgeCrossingPolicy";
-import { bridgeSkewCandidates, bridgeStructureForRouteGroup } from "../utils/bridgeSkewPolicy";
-import { burgLotOccupancy, occupancyRadiusMeters } from "../utils/cultureLotOccupancy";
-import type { FixedBurgCrossings } from "../utils/fixedBurgCrossings";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../utils/fixedBurgCrossings";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { measureProcessing, type ProcessingProfiler } from "../utils/processingProfiler";
-import { populationWindowMeters } from "../utils/requiredSiteBounds";
-import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
-import { isRiverLane, isSeaLane } from "../utils/routeVessel";
+} from "@/generators/riverCrossingCandidates";
+import { getStateBridgeSkewLimit } from "@/generators/technologyProgress";
+import type { Burg, Route } from "@/types/models";
+import { bridgeCrossingLimitForPeriod } from "@/utils/bridgeCrossingPolicy";
+import { bridgeSkewCandidates, bridgeStructureForRouteGroup } from "@/utils/bridgeSkewPolicy";
+import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
+import { populationWindowMeters } from "@/utils/requiredSiteBounds";
+import { RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
+import { isRiverLane, isSeaLane } from "@/utils/routeVessel";
 import { bridgePassageFootprint } from "./bridgePassageGeometry";
 import {
   clearCoastalRouteGeometry,
@@ -26,6 +24,8 @@ import {
   drawnSeaClearanceMeters,
   relocateCoastalRouteNeighbours
 } from "./coastalRouteApproach";
+import type { FixedBurgCrossings } from "./fixedBurgCrossingContract";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "./fixedBurgCrossingContract";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import { evaluateRiverAxis } from "./riverAxisSampling";
 import type { RiverPoint } from "./riverGeometry";

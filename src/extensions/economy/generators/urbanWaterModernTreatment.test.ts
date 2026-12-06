@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setGoods, setMarkets } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { isModernWaterEraAvailable, settleModernWaterTreatmentInvestment } from "./urbanWaterModernTreatment";

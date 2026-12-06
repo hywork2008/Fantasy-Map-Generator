@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import "../types";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import "@/extensions/nobility/types";
 
 const { analyzeFrontiers, getProvinceThreats } = vi.hoisted(() => ({
   analyzeFrontiers: vi.fn(),
   getProvinceThreats: vi.fn()
 }));
 
-vi.mock("../../../generators/frontierAnalysis", () => ({ analyzeFrontiers, getProvinceThreats }));
+vi.mock("@/generators/frontierAnalysis", () => ({ analyzeFrontiers, getProvinceThreats }));
 
 import { assignProvinceLords } from "./provinceLordGenerator";
 

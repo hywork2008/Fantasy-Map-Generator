@@ -3,8 +3,14 @@
  * A town's per-head floor of these goods counts its share of its market's farm families as well,
  * by its people among the market's towns.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getMarkets, getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
+
+import {
+  getMarkets,
+  getSimulationMonth,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { BOOTS_HIDES_PER_LOT } from "./leatherConstants";
 import { getEffectiveCandleKgPerPerson, getEffectiveFootwearPairsPerPerson } from "./livestockBodyPolicy";
 import { getMarketRuralPopulation } from "./marketPopulation";
@@ -106,6 +112,12 @@ export function getRuralShoemakerPeople(laborPeople: number, market: Pick<Market
 
 let cacheKey = "";
 const peopleFactor = new Map<number, number>();
+
+/** Drops the buyer factors: keyed only by the date and the market count, which another world can share. */
+export function clearMarketBuyerFactors(): void {
+  cacheKey = "";
+  peopleFactor.clear();
+}
 
 /** The market's towns and countryside over its towns alone (1 with no town people). */
 export function getMarketBuyerFactor(market: Pick<Market, "i"> | undefined): number {

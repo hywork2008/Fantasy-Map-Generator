@@ -4,11 +4,11 @@
 // target area and then clamped ray by ray against hard water. Straight sides
 // survive wherever the water does not reach them.
 
-import { HISTORICAL_PERIODS } from "../../../../types/historicalPeriod";
-import type { HistoricalPeriod } from "../../../types/document";
-import type { WallShape, WallShapeChoice } from "../../../types/generation";
-import type { Point } from "../../../types/geometry";
-import { polygonArea, simplifyPolyline } from "../../geom";
+import { polygonArea, simplifyPolyline } from "@/city-editor/generators/geom";
+import type { HistoricalPeriod } from "@/city-editor/types/document";
+import type { WallShape, WallShapeChoice } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/geometry";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { dryReach, waterClearance } from "./cityCore";
 import type { SkeletonCore, SkeletonInputs, SkeletonWall } from "./contracts";
 import {

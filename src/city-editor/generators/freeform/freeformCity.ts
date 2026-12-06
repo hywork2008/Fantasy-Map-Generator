@@ -1,21 +1,27 @@
-import { isMarketPalette } from "../../../buildings/medieval/marketAppearance";
-import { facingFromRotation, frontAxisOf, rotationFromFacing } from "../../../buildings/placementContract";
-import { isHistoricalPeriod } from "../../../types/historicalPeriod";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../../types/document";
-import type { FreeformCity, FreeformPlacement, FreeformPlot, LandZone, SculptStroke } from "../../types/freeformCity";
+import { isMarketPalette } from "@/buildings/medieval/marketAppearance";
+import { facingFromRotation, frontAxisOf, rotationFromFacing } from "@/buildings/placementContract";
+import { validMarkets } from "@/city-editor/generators/marketValidation";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { buildTerrainFieldRecipe, terrainFieldForDocument } from "@/city-editor/generators/terrainField/build";
+import { cellsToFieldRecipe } from "@/city-editor/generators/terrainField/cellsToField";
+import { FIELD_MODE_MAX_EXTENT_METERS, FIELD_SAMPLE_METERS } from "@/city-editor/generators/terrainField/constants";
+import { buildRiverCorridors } from "@/city-editor/generators/terrainField/corridor";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
+import type {
+  FreeformCity,
+  FreeformPlacement,
+  FreeformPlot,
+  LandZone,
+  SculptStroke
+} from "@/city-editor/types/freeformCity";
 import type {
   FreeformWay,
   TerrainFieldRecipe,
   TerrainPlatform,
   TerrainRiverCorridor,
   TerrainTemplateId
-} from "../../types/terrain";
-import { validMarkets } from "../marketValidation";
-import { facePoints } from "../mesh";
-import { buildTerrainFieldRecipe, terrainFieldForDocument } from "../terrainField/build";
-import { cellsToFieldRecipe } from "../terrainField/cellsToField";
-import { FIELD_MODE_MAX_EXTENT_METERS, FIELD_SAMPLE_METERS } from "../terrainField/constants";
-import { buildRiverCorridors } from "../terrainField/corridor";
+} from "@/city-editor/types/terrain";
+import { isHistoricalPeriod } from "@/types/historicalPeriod";
 import { plotFeatureId } from "./commitPlacement";
 
 const TEMPLATES = new Set<TerrainTemplateId>(["noise", "crag", "spur", "meander", "escarpment", "dome", "cells"]);

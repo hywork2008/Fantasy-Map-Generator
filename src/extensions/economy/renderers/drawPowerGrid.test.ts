@@ -1,8 +1,5 @@
 import { select } from "d3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   bindEconomyView,
   clearEconomyContext,
@@ -10,9 +7,12 @@ import {
   setDams,
   setGasPowerStations,
   setPowerStations
-} from "../economyContext";
-import type { Dam } from "../generators/damTypes";
-import type { GasPowerStation, PowerStation } from "../generators/electricalTypes";
+} from "@/extensions/economy/economyContext";
+import type { Dam } from "@/extensions/economy/generators/damTypes";
+import type { GasPowerStation, PowerStation } from "@/extensions/economy/generators/electricalTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { drawPowerGrid } from "./drawPowerGrid";
 
 function station(overrides: Partial<PowerStation> & Pick<PowerStation, "burgId" | "stateId">): PowerStation {

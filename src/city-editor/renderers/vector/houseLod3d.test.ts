@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generators/generation/settings";
-import { defaultPopulationSettings } from "../../generators/populationPlan";
-import { vectorInputFromEditor } from "../../generators/vector/generation/editorInput";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";
 

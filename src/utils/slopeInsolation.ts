@@ -14,7 +14,7 @@
  * Leaf module: no imports from context/, generators/ or extensions/.
  */
 
-import { EARTH_AXIAL_TILT_DEG } from "../data/earthConfig";
+import { EARTH_AXIAL_TILT_DEG } from "@/data/earthConfig";
 import { getDaysInMonth } from "./seasonUtils";
 
 const SOLAR_CONSTANT_WM2 = 1361;

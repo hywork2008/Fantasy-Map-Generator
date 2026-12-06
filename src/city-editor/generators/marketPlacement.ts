@@ -1,7 +1,7 @@
-import { planAxes, planBox, planBoxCorners, rotationFromFacing } from "../../buildings/placementContract";
-import { placementFootprint, placementPalette } from "../../buildings/placementModels";
-import type { MarketSite } from "../types/contracts/market";
-import type { CityDocument, CityElement, Point } from "../types/document";
+import { planAxes, planBox, planBoxCorners, rotationFromFacing } from "@/buildings/placementContract";
+import { placementFootprint, placementPalette } from "@/buildings/placementModels";
+import type { MarketSite } from "@/city-editor/types/contracts/market";
+import type { CityDocument, CityElement, Point } from "@/city-editor/types/document";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import { buildBlockFabric } from "./blockInfill";
 import { buildCityBuildings } from "./buildingLots";

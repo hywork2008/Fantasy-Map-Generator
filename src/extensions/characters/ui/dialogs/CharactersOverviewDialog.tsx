@@ -1,24 +1,29 @@
 import type React from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, openDialog, useDialogState, useOptionsState } from "../../../hostUi";
-import { getCharacters, getSelectedAbilityPreset, getWorldContext } from "../../charactersContext";
-import { filterAndSortCharacters, isFantasyCulturesSet } from "../../controllers/characters-overview";
-import { getAbilityValue } from "../../personFactory";
+import {
+  getCharacters,
+  getMapCulturesSet,
+  getSelectedAbilityPreset,
+  getWorldContext
+} from "@/extensions/characters/charactersContext";
+import { filterAndSortCharacters, isFantasyCulturesSet } from "@/extensions/characters/controllers/characters-overview";
+import { getAbilityValue } from "@/extensions/characters/personFactory";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { OrganizationRosterPanel } from "@/extensions/characters/ui/components/OrganizationRosterPanel";
+import { CharactersStatsTable } from "@/extensions/characters/ui/components/tables/CharactersStatsTable";
+import { CharactersTable } from "@/extensions/characters/ui/components/tables/CharactersTable";
 import {
   CHARACTER_OVERVIEW_ROLE_FILTERS,
   type CharacterOverviewRoleFilter,
   getCharacterOverviewRoleFilterLabel
-} from "../../utils/characterLabels";
-import { useCharactersUiState } from "../charactersUiState";
-import { OrganizationRosterPanel } from "../components/OrganizationRosterPanel";
-import { CharactersStatsTable } from "../components/tables/CharactersStatsTable";
-import { CharactersTable } from "../components/tables/CharactersTable";
+} from "@/extensions/characters/utils/characterLabels";
+import { closeDialog, Dialog, openDialog, useDialogState } from "@/extensions/hostUi";
 
 export const CharactersOverviewDialog: React.FC = () => {
   const isOpen = useDialogState(state => state.openDialogs.has("charactersOverview"));
   const { t, i18n } = useTranslation();
-  const culturesSet = useOptionsState(state => state.culturesSet);
+  const culturesSet = getMapCulturesSet();
   const showRace = isFantasyCulturesSet(culturesSet);
 
   const {

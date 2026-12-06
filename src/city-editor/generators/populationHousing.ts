@@ -1,7 +1,7 @@
-import { residentialStoreys } from "../../utils/urbanMorphology";
-import type { ResidentialCluster } from "../types/contracts/population";
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+import type { ResidentialCluster } from "@/city-editor/types/contracts/population";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import type { DistrictFabric } from "./blockInfill.types";
 import { maximumBuildingStoreys } from "./buildingHeightLimits";
 import {

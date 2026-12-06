@@ -3,7 +3,7 @@ import {
   getBurialCulturePreset,
   isBurialCulturePresetId,
   isBurialCultureProfile
-} from "../data/burialCultures";
+} from "@/data/burialCultures";
 /**
  * Per-culture funeral / corpse-disposal custom.
  *
@@ -18,8 +18,8 @@ import {
   FUNERAL_RITES,
   type FuneralRite,
   isFuneralRite
-} from "../data/funeralRites";
-import type { Culture, CultureType, RaceKey } from "../types/models";
+} from "@/data/funeralRites";
+import type { Culture, CultureType, RaceKey } from "@/types/models";
 
 const DEFAULT_WEIGHTS = FUNERAL_RITE_WEIGHTS_BY_TYPE.Generic;
 

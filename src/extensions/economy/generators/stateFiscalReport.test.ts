@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import { getStateFiscalReportState } from "../store/stateFiscalReportState";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { getStateFiscalReportState } from "@/extensions/economy/store/stateFiscalReportState";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { clearStateFiscalReports, recordStateFiscalReport } from "./stateFiscalReport";
 
 describe("stateFiscalReport", () => {

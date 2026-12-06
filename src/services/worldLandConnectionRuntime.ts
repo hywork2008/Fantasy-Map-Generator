@@ -1,25 +1,25 @@
 import { quadtree } from "d3";
-import type { WorldContext } from "../context/worldContext";
-import { evaluateCalibratedWorldCellLandConnections } from "../generators/calibratedWorldLandConnections";
-import { getConstrainedNetworkConnections, type NetworkConnection } from "../generators/constrainedLandNetwork";
-import type { LandConnectionSnapshot } from "../generators/landConnectionAdoption";
-import { exportRegisteredLandRouteSections } from "../generators/registeredLandRouteSections";
-import type { WorldCellLandProposalResult } from "../generators/worldCellLandConnectionProposals";
-import { createWorldLandConnectionSession } from "../generators/worldLandConnectionAdoption";
+import type { WorldContext } from "@/context/worldContext";
+import { evaluateCalibratedWorldCellLandConnections } from "@/generators/calibratedWorldLandConnections";
+import { getConstrainedNetworkConnections, type NetworkConnection } from "@/generators/constrainedLandNetwork";
+import type { LandConnectionSnapshot } from "@/generators/landConnectionAdoption";
+import { exportRegisteredLandRouteSections } from "@/generators/registeredLandRouteSections";
+import type { WorldCellLandProposalResult } from "@/generators/worldCellLandConnectionProposals";
+import { createWorldLandConnectionSession } from "@/generators/worldLandConnectionAdoption";
 import {
   restoreWorldLandConnections,
   saveWorldLandConnections,
   type WorldLandArchiveCurrent
-} from "../generators/worldLandConnectionArchive";
-import { getWorldLandProposalContext } from "../generators/worldLandConnectionProposals";
-import type { WorldLandProposalResult } from "../generators/worldLandConnectionProposals.types";
-import type { RegisteredRouteSceneSettings } from "../renderers/registeredLandRouteScene.types";
-import type { WorldLandConnectionGenerationSettings } from "../types/landConnectionGeneration";
-import type { Route } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+} from "@/generators/worldLandConnectionArchive";
+import { getWorldLandProposalContext } from "@/generators/worldLandConnectionProposals";
+import type { WorldLandProposalResult } from "@/generators/worldLandConnectionProposals.types";
+import type { RegisteredRouteSceneSettings } from "@/renderers/registeredLandRouteScene.types";
+import type { WorldLandConnectionGenerationSettings } from "@/types/landConnectionGeneration";
+import type { Route } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { WorldRiverGeometryRegistry } from "./worldRiverGeometry";
 
-export type { WorldLandConnectionGenerationSettings } from "../types/landConnectionGeneration";
+export type { WorldLandConnectionGenerationSettings } from "@/types/landConnectionGeneration";
 
 type Evaluation = WorldLandProposalResult | WorldCellLandProposalResult;
 type Current = Parameters<typeof exportRegisteredLandRouteSections>[1];

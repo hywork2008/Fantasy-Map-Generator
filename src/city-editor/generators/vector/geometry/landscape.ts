@@ -1,5 +1,5 @@
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { VectorLandscapeTree } from "../../../types/vector/landscape";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
 
 export const VECTOR_LANDSCAPE_TREE_LIMIT = 2048;
 export const treeCrown = (tree: Pick<VectorLandscapeTree, "point" | "radiusMeters">): VectorPolygon => ({

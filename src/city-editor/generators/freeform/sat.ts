@@ -1,4 +1,4 @@
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Touching edges do not count. A shared boundary can hold two plots. */
 const TOUCH_EPSILON = 1e-4;

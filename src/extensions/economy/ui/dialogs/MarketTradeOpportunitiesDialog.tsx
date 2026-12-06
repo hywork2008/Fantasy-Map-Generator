@@ -1,7 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useDialogState, useOptionsState, VirtualTableBody } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
 import {
   clearTradeOpportunityHighlight,
   close,
@@ -10,18 +8,20 @@ import {
   refresh,
   setSelectedGoodId,
   setSorting
-} from "../../controllers/marketTradeOpportunities";
+} from "@/extensions/economy/controllers/marketTradeOpportunities";
 import {
   type MarketTradeOpportunityRow,
   type MarketTradeOpportunitySort,
   useMarketTradeOpportunitiesState
-} from "../../store/marketTradeOpportunitiesState";
+} from "@/extensions/economy/store/marketTradeOpportunitiesState";
+import { closeDialog, Dialog, useDialogState, useMapSetting, VirtualTableBody } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 export const MarketTradeOpportunitiesDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("marketTradeOpportunities"));
   const { options, selectedGoodId, sortBy, sortDirection, rows } = useMarketTradeOpportunitiesState();
-  const distanceUnit = useOptionsState(state => state.distanceUnit);
+  const distanceUnit = useMapSetting("distanceUnit");
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
 import type { MedievalModel } from "./modelKit";
 
 const modules = import.meta.glob<{ models: MedievalModel[] }>("./*Models.ts", { eager: true });

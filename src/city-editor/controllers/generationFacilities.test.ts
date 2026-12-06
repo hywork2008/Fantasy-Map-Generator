@@ -1,15 +1,15 @@
 import { expect, it, vi } from "vitest";
-import { createGridDocument } from "../generators/document";
-import { generateCityAttempt, generateCityOnDocument } from "../generators/generation/generateCity";
-import { generateStageOnDocument } from "../generators/generation/previews";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { DocumentHistory } from "../generators/history";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { CityDocument, LandmarkInstance } from "../types/document";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { generateCityAttempt, generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { generateStageOnDocument } from "@/city-editor/generators/generation/previews";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { CityDocument, LandmarkInstance } from "@/city-editor/types/document";
 import { createGenerationController, type GenerationContext } from "./generation";
 import { generationStages } from "./generationStages";
 
-vi.mock("../generators/generation/generateCity", () => ({
+vi.mock("@/city-editor/generators/generation/generateCity", () => ({
   generateCityAttempt: vi.fn(),
   generateCityOnDocument: vi.fn(),
   COMPLETE_CITY_ATTEMPTS: 1

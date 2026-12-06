@@ -1,8 +1,10 @@
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
-import { useOptionsState } from "../../../../store/optionsState";
-import { lock } from "../../../../utils/domUtils";
-import { LockIconButton } from "../../LockIconButton";
+import { setRequestedMapSetting } from "@/controllers/simulationSettings";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { useGenerationRequest } from "@/store/generationRequestState";
+import { useMapSetting } from "@/store/mapOptionsState";
+import { LockIconButton } from "@/ui/components/LockIconButton";
 
 type RarityGroup = {
   headingKey: "rarity5" | "rarity4" | "rarity3" | "rarity12";
@@ -55,16 +57,14 @@ const RARITY_GROUPS: RarityGroup[] = [
 
 export const DangerSettingsTab = () => {
   const { t } = useTranslation();
-  const options = useOptionsState();
-  const updateOption = options.setOption;
+  const options = useGenerationRequest();
+  const updateOption = options.setRequest;
+  const dangerRenderingMode = useAppPreferences(state => state.dangerRenderingMode);
+  const setPreference = useAppPreferences(state => state.setPreference);
 
-  const updateOptionAndLock = <K extends keyof Omit<typeof options, "setOption" | "setOptions">>(
-    key: K,
-    value: (typeof options)[K]
-  ) => {
-    updateOption(key, value);
-    lock(key as string);
-  };
+  // The current map's switch (docs/plan/options-three-sections.md K3); changing it locks it, and the
+  // request follows the lock (§6 2.).
+  const dangerEnabled = useMapSetting("dangerEnabled");
 
   return (
     <div>
@@ -82,8 +82,8 @@ export const DangerSettingsTab = () => {
               <input
                 id="dangerEnabled"
                 type="checkbox"
-                checked={options.dangerEnabled}
-                onChange={e => updateOptionAndLock("dangerEnabled", e.target.checked)}
+                checked={dangerEnabled}
+                onChange={e => setRequestedMapSetting("dangerEnabled", e.target.checked, true)}
               />
             </td>
           </tr>
@@ -93,10 +93,10 @@ export const DangerSettingsTab = () => {
             <td>
               <select
                 id="dangerRenderingMode"
-                value={options.dangerRenderingMode}
+                value={dangerRenderingMode}
                 onChange={e => {
                   const mode = e.target.value as "contour" | "choropleth";
-                  updateOption("dangerRenderingMode", mode);
+                  setPreference("dangerRenderingMode", mode);
                   document.dispatchEvent(new CustomEvent("react-change-danger-rendering-mode"));
                 }}
               >

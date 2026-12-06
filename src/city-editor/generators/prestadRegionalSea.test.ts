@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/prestad-20261010.json";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseDocument } from "../services/io/documentCodec";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { Point } from "../types/document";
+import input from "@/city-editor/data/fixtures/prestad-20261010.json";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { Point } from "@/city-editor/types/document";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { pointInPolygon } from "./geom";
 import { regionalCoastalWaterPolygons, regionalSurfaceLayers } from "./regionalCoast";

@@ -1,16 +1,22 @@
 import type React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   disableDynamicExtension,
   enableDynamicExtension,
   installExtensionFromZip,
   uninstallExtension
-} from "../../../extensions/dynamicLoader";
-import { extensionDB } from "../../../extensions/extensionDB";
-import { type ExtensionDependency, useExtensionState } from "../../../store/extensionState";
-import { useGenerationProgressState } from "../../../store/generationProgressState";
-import { useUiPreferencesState } from "../../../store/uiPreferencesState";
+} from "@/extensions/dynamicLoader";
+import { extensionDB } from "@/extensions/extensionDB";
+import {
+  type CharacterGenerationBiasSetting,
+  getCharacterGenerationBiasSetting,
+  setCharacterGenerationBiasSetting
+} from "@/simulation/characterGenerationBiasSetting";
+import { type ExtensionDependency, useExtensionState } from "@/store/extensionState";
+import { useGenerationProgressState } from "@/store/generationProgressState";
+import { useMapValue } from "@/store/mapOptionsState";
+import { useUiPreferencesState } from "@/store/uiPreferencesState";
 
 /** Matches economy/index.tsx's ECONOMY_EXTENSION_ID. Kept as a literal here (rather than an
  * import) so this generic host component doesn't pull in the economy extension's module graph
@@ -39,8 +45,13 @@ export const ExtensionsTab: React.FC = () => {
   const generationLockMessage = t("extensionsTab.generationLock");
   const skipTradeOnGenerate = useUiPreferencesState(state => state.economySkipTradeOnGenerate);
   const setSkipTradeOnGenerate = useUiPreferencesState(state => state.setEconomySkipTradeOnGenerate);
-  const characterGenerationBias = useUiPreferencesState(state => state.nobilityCharacterGenerationBias);
-  const setCharacterGenerationBias = useUiPreferencesState(state => state.setNobilityCharacterGenerationBias);
+  // The current map's value (a world setting since docs/plan/options-three-sections.md K3).
+  const characterGenerationBias = useMapValue(() => getCharacterGenerationBiasSetting());
+  const [, refreshCharacterGenerationBias] = useReducer((count: number) => count + 1, 0);
+  const setCharacterGenerationBias = (value: CharacterGenerationBiasSetting) => {
+    setCharacterGenerationBiasSetting(value);
+    refreshCharacterGenerationBias();
+  };
 
   // Merge DB records with zustand-registered extensions to build full list
   const refreshInstalledMeta = useCallback(async () => {
@@ -281,11 +292,7 @@ export const ExtensionsTab: React.FC = () => {
                           {t("extensionsTab.characterBias")}{" "}
                           <select
                             value={characterGenerationBias}
-                            onChange={e =>
-                              setCharacterGenerationBias(
-                                e.target.value as "none" | "youngMaleHeavy" | "youngFemaleHeavy"
-                              )
-                            }
+                            onChange={e => setCharacterGenerationBias(e.target.value as CharacterGenerationBiasSetting)}
                           >
                             <option value="none">{t("extensionsTab.biasNone")}</option>
                             <option value="youngMaleHeavy">{t("extensionsTab.biasYoungMale")}</option>

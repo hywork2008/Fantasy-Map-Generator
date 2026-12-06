@@ -1,8 +1,8 @@
-import type { WorldContext } from "../context/worldContext";
-import { optionsStore } from "../state/optionsStore";
-import type { River, RiverCellHydrology } from "../types/models";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
-import { rn } from "../utils/numberUtils";
+import type { WorldContext } from "@/context/worldContext";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { River, RiverCellHydrology } from "@/types/models";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
+import { rn } from "@/utils/numberUtils";
 
 const MIN_RIVER_LENGTH_KM = 0.01;
 const MIN_VELOCITY_MPS = 0.1;
@@ -39,7 +39,7 @@ export function refreshRiverHydrology(
   const packedCells = world.pack.cells;
   const sourceCell = river.source;
   const sourceHeight = packedCells?.h?.[sourceCell] ?? 20;
-  const heightExponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+  const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const sourceFeature = world.pack.features?.[packedCells?.f?.[sourceCell] ?? 0];
   const sourceElevationHeight =
     sourceFeature?.type === "lake" && Number.isFinite(sourceFeature.height) ? sourceFeature.height : sourceHeight;

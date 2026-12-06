@@ -1,5 +1,5 @@
-import type { BurgSiteBiome } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument } from "../types/document";
+import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument } from "@/city-editor/types/document";
 import { withBuildingAppearance } from "./buildingAppearance";
 
 /** Update the shared vegetation/massing input, including the saved generation recipe. */

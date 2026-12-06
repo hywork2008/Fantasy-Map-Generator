@@ -1,6 +1,6 @@
-import { historicalPeriodIndex } from "../../types/historicalPeriod";
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { HistoricalPeriod, Point } from "../types/document";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { HistoricalPeriod, Point } from "@/city-editor/types/document";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 import { nearestOnPolyline, polygonArea } from "./geom";
 import type { FarmPlot } from "./localInfill.types";
 import { convexInfillParts } from "./lotGeometry";
@@ -22,7 +22,7 @@ export interface RuralFieldInput {
 export interface RuralFieldPlan {
   farms: FarmPlot[];
   lanes: InfillLane[];
-  diagnostics: import("../types/contracts/ruralFields").RuralFieldDiagnostics;
+  diagnostics: import("@/city-editor/types/contracts/ruralFields").RuralFieldDiagnostics;
 }
 
 type Cell = { x: number; y: number; point: Point; arable: boolean; bank: string; parent?: string; road?: Point };

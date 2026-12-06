@@ -1,16 +1,16 @@
-import { createLayerCanvas } from "../../hostUi";
-import { getPackPolygon, normalize, rn, TIME } from "../../hostUtils";
 import {
   getBurgProductionRecords,
   getGoodCellColumn,
   getGoods,
   getGoodsLayer,
   getWorldContext
-} from "../economyContext";
-import type { Good } from "../generators/goods-generator";
-import { Goods } from "../generators/goods-generator";
-import { Production } from "../generators/production-generator";
-import { getCellProduction } from "../generators/production-utils";
+} from "@/extensions/economy/economyContext";
+import type { Good } from "@/extensions/economy/generators/goods-generator";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { Production } from "@/extensions/economy/generators/production-generator";
+import { getCellProduction } from "@/extensions/economy/generators/production-utils";
+import { createLayerCanvas } from "@/extensions/hostUi";
+import { getPackPolygon, normalize, rn, TIME } from "@/extensions/hostUtils";
 
 const SUBGROUPS = ["goodsCells", "goodsIcons", "goodsBurgs"] as const;
 

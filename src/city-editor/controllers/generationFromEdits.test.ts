@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { buildBlockFabric } from "../generators/blockInfill";
-import { createGridDocument } from "../generators/document";
-import { createFabricPlan } from "../generators/fabricDistricts";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { DocumentHistory } from "../generators/history";
-import { clone } from "../generators/mesh";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { createFabricPlan } from "@/city-editor/generators/fabricDistricts";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { DocumentHistory } from "@/city-editor/generators/history";
+import { clone } from "@/city-editor/generators/mesh";
 import { createGenerationController, type GenerationContext } from "./generation";
 import { generationStages } from "./generationStages";
 

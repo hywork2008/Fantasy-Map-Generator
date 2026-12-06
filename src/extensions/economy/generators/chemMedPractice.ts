@@ -10,7 +10,7 @@ import {
   getSimulationYear,
   getWorldContext,
   setChemMedPracticeRecords
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import type { ChemMedPracticeRecord } from "./chemistryTypes";
 import { clamp01 } from "./chemMedCommon";
 

@@ -1,14 +1,14 @@
-import { getGunpowderDemandTechMultiplier } from "../../../generators/technologyProgress";
-import { isFirearmMilitaryUnitName } from "../../../utils/gunpowderEra";
-import { addCivilianMalePeople, isManpowerSimEnabled, Military } from "../../hostCore";
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getMarkets,
   getMilitaryResourceLedgers,
   getWorldContext,
   setMilitaryResourceLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { addCivilianMalePeople, isManpowerSimEnabled, Military } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
+import { getGunpowderDemandTechMultiplier } from "@/generators/technologyProgress";
+import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
 import { Markets } from "./markets-generator";
 import { isMountedUnit } from "./militaryLogistics";
 import {

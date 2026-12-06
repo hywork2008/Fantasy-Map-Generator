@@ -1,4 +1,4 @@
-import type { PackedGraph } from "../../hostTypes";
+import type { PackedGraph } from "@/extensions/hostTypes";
 
 type RiverBasinCells = Pick<PackedGraph["cells"], "f" | "h" | "r">;
 type RiverBasinRiverMeta = Pick<PackedGraph["rivers"][number], "i"> &

@@ -1,17 +1,19 @@
-import { resetZoom } from "../actions";
-import type { AppServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-
-import { getMapURL } from "../io/export";
-import { undraw } from "../main";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { useOptionsState } from "../store/optionsState";
-import { openDialog } from "../ui/dialogs/dialogService";
-import { INFO } from "../utils/debug";
+import { resetZoom } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { currentMapExtent } from "@/generators/mapCoordinates";
+import { getMapURL } from "@/io/export";
+import { showStatistics, undraw } from "@/main";
+import { OceanLayers } from "@/renderers/ocean-layers";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { openDialog } from "@/ui/dialogs/dialogService";
+import { INFO } from "@/utils/debug";
 import { drawLayers } from "./layers";
+import { resetRulers } from "./measurers";
 import { applyGraphSize, changeCellsDensity, fitMapToScreen } from "./options";
 
 let worldContext: WorldContext;
@@ -50,7 +52,9 @@ export async function loadTransformPreview(): Promise<string> {
 export function applyTransformMap(params: TransformParams, pointsInput: number): void {
   INFO && console.group("transformMap");
 
-  const globalPoints = useOptionsState.getState().points;
+  // The map keeps its own extent: generation does not write it to the request (options-three-sections.md K5b).
+  const extent = currentMapExtent();
+  const globalPoints = generationRequestStore.getState().points;
   if (pointsInput !== globalPoints) changeCellsDensity(pointsInput);
 
   const [projection, inverse] = buildProjection(params);
@@ -61,7 +65,10 @@ export function applyTransformMap(params: TransformParams, pointsInput: number):
 
   undraw();
   GenerationPipeline.Resample.init(worldContext, viewContext, appServices);
-  GenerationPipeline.Resample.process({ projection, inverse, scale: 1 });
+  GenerationPipeline.Resample.process({ projection, inverse, scale: 1, extent });
+  OceanLayers();
+  resetRulers();
+  showStatistics();
 
   drawLayers();
 

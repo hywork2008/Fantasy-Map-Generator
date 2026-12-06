@@ -1,9 +1,4 @@
 import { color, type D3DragEvent, drag, pointer } from "d3";
-import { clearMainTip, showMainTip, tip } from "../../hostServices";
-import type { Burg } from "../../hostTypes";
-import { closeDialogs, downloadFile, getFileName, layerIsOn, openDialog, removeCircle } from "../../hostUi";
-import { findAllCellsInRadius, findCell, findClosestCell, getIsolines, getVertexPath, rn } from "../../hostUtils";
-
 import {
   getApi,
   getDeals,
@@ -13,16 +8,34 @@ import {
   getViewApi,
   getViewContext,
   getWorldContext
-} from "../economyContext";
-import { getMarketManagerName } from "../generators/marketManagers";
-import { regenerateMarketNetwork } from "../generators/marketRegeneration";
-import { Markets } from "../generators/markets-generator";
-import type { Deal, Market } from "../generators/marketTypes";
-import { Production } from "../generators/production-generator";
-import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "../generators/productionRegeneration";
-import { restartSettlementPeriod } from "../generators/settlementReport";
-import { drawMarketsLayer, highlightMarketOff, highlightMarketOn } from "../renderers/draw-markets";
-import { getMarketsOverviewState, type MarketRowData, setMarketsOverviewState } from "../store/marketsOverviewState";
+} from "@/extensions/economy/economyContext";
+import { getMarketManagerName } from "@/extensions/economy/generators/marketManagers";
+import { regenerateMarketNetwork } from "@/extensions/economy/generators/marketRegeneration";
+import { Markets } from "@/extensions/economy/generators/markets-generator";
+import type { Deal, Market } from "@/extensions/economy/generators/marketTypes";
+import { Production } from "@/extensions/economy/generators/production-generator";
+import {
+  canRegenerateProduction,
+  PRODUCTION_REGENERATION_AFTER_START
+} from "@/extensions/economy/generators/productionRegeneration";
+import { restartSettlementPeriod } from "@/extensions/economy/generators/settlementReport";
+import { drawMarketsLayer, highlightMarketOff, highlightMarketOn } from "@/extensions/economy/renderers/draw-markets";
+import {
+  getMarketsOverviewState,
+  type MarketRowData,
+  setMarketsOverviewState
+} from "@/extensions/economy/store/marketsOverviewState";
+import { clearMainTip, showMainTip, tip } from "@/extensions/hostServices";
+import type { Burg } from "@/extensions/hostTypes";
+import { closeDialogs, downloadFile, getFileName, layerIsOn, openDialog, removeCircle } from "@/extensions/hostUi";
+import {
+  findAllCellsInRadius,
+  findCell,
+  findClosestCell,
+  getIsolines,
+  getVertexPath,
+  rn
+} from "@/extensions/hostUtils";
 import { open as openMarketsGoodCompare } from "./marketsGoodCompare";
 import { open as openMarketTradeOpportunities } from "./marketTradeOpportunities";
 

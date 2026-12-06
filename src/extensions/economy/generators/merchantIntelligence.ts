@@ -12,8 +12,8 @@
  * opens a branch where rumours of a lasting price gap reach it
  * (docs/plan/long-distance-merchant-reach-capital.md §4.3).
  */
-import { getSliceArray, setSliceArray } from "../context/economyApi";
-import { getApi, getMarkets, getWorldContext } from "../economyContext";
+import { getSliceArray, setSliceArray } from "@/extensions/economy/context/economyApi";
+import { getApi, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 
 /** Months of price snapshots kept; letters older than this are no use. */
 export const PRICE_HISTORY_MONTHS = 12;

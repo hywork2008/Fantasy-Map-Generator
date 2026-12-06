@@ -1,10 +1,10 @@
 import { mean } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   getBiomeCode,
   getBiomeKey,
@@ -12,15 +12,15 @@ import {
   isForestBiome,
   isNomadicBiome,
   isWetlandBiome
-} from "../data/biomeCatalog";
-import { getFriendlyHeight } from "../services/cellInfoService";
-import { useOptionsState } from "../store/optionsState";
-import type { MarkerConfig } from "../types/MarkerConfig";
-import type { Marker } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
-import { capitalize, convertTemperature, gauss, generateDate, getAdjective, last, P, ra, rand, rn, rw } from "../utils";
-import { TIME } from "../utils/debug";
+} from "@/data/biomeCatalog";
+import { getFriendlyHeight } from "@/services/heightFormat";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { MarkerConfig } from "@/types/MarkerConfig";
+import type { Marker } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
+import { capitalize, convertTemperature, gauss, generateDate, getAdjective, last, P, ra, rand, rn, rw } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { Names } from "./names-generator";
 import { Routes } from "./routes-generator";
 import { States } from "./states-generator";
@@ -104,7 +104,7 @@ class MarkersModule {
   }
 
   private getDefaultConfig(): MarkerConfig[] {
-    const culturesSet = useOptionsState.getState().culturesSet;
+    const culturesSet = mapSetting("culturesSet", this.worldContext);
     const isFantasy = culturesSet.includes("Fantasy");
     // High Fantasy uses first-class pack.dungeons; suppress legacy Watabou dungeon markers.
     const legacyDungeonMultiplier = culturesSet === "highFantasy" ? 0 : 1;
@@ -1030,7 +1030,7 @@ class MarkersModule {
       "Journeying folk",
       "Tales"
     ];
-    const legend = `${ra(subjects)} say a relic monster of ${length} ${useOptionsState.getState().heightUnit} long inhabits ${
+    const legend = `${ra(subjects)} say a relic monster of ${length} ${mapSetting("heightUnit", this.worldContext)} long inhabits ${
       lake.name
     } Lake. Truth or lie, folks are afraid to fish in the lake.`;
     notes.push({ id, name, legend });
@@ -1045,7 +1045,7 @@ class MarkersModule {
   private addSeaMonster(id: string, _cell: number) {
     const name = `${Names.getCultureShort(this.worldContext, this.viewContext, this.appServices, 0)} Monster`;
     const length = gauss(25, 10, 10, 100);
-    const legend = `Old sailors tell stories of a gigantic sea monster inhabiting these dangerous waters. Rumors say it can be ${length} ${useOptionsState.getState().heightUnit} long.`;
+    const legend = `Old sailors tell stories of a gigantic sea monster inhabiting these dangerous waters. Rumors say it can be ${length} ${mapSetting("heightUnit", this.worldContext)} long.`;
     worldContext.notes.push({ id, name, legend });
   }
 

@@ -1,6 +1,6 @@
-import type { CurveAnchor, VectorCityDocument } from "../../../types/vector/document";
-import { splitSegment } from "../geometry/curves";
-import { assertVectorDocument } from "../validation/document";
+import { splitSegment } from "@/city-editor/generators/vector/geometry/curves";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
 import { mapDocumentAnchors } from "./anchors";
 
 export interface AnchorSplit {

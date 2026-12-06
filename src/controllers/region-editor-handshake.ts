@@ -1,17 +1,17 @@
-import { worldContext } from "../context/worldContext";
-import { estimateWorldLandUse, usesFantasyForestDefaults } from "../generators/landUse";
-import { Rivers } from "../generators/river-generator";
-import { calculateBuiltAreaHa, resolveLandUseProfile } from "../generators/settlementClearance";
-import { getStateBridgeSkewLimit } from "../generators/technologyProgress";
-import type { Point, RegionSiteCell, RegionSiteDescriptor } from "../region-editor/core/types";
-import { REGION_SITE_VERSION } from "../region-editor/core/types";
-import { saveRegionSite } from "../region-editor/io/siteStore";
-import { getBurgSiteDescriptor } from "../services/burgSiteDescriptor";
-import { tip } from "../services/tooltipService";
-import { useOptionsState } from "../store/optionsState";
-import type { Province, River, Route } from "../types/models";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
-import { precipitationProxyToMillimeters } from "../utils/unitUtils";
+import { worldContext } from "@/context/worldContext";
+import { estimateWorldLandUse, usesFantasyForestDefaults } from "@/generators/landUse";
+import { Rivers } from "@/generators/river-generator";
+import { calculateBuiltAreaHa, resolveLandUseProfile } from "@/generators/settlementClearance";
+import { getStateBridgeSkewLimit } from "@/generators/technologyProgress";
+import type { Point, RegionSiteCell, RegionSiteDescriptor } from "@/region-editor/core/types";
+import { REGION_SITE_VERSION } from "@/region-editor/core/types";
+import { saveRegionSite } from "@/region-editor/io/siteStore";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { tip } from "@/services/tooltipService";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Province, River, Route } from "@/types/models";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
+import { precipitationProxyToMillimeters } from "@/utils/unitUtils";
 
 /**
  * FMG の指定された Province（または State）から RegionSiteDescriptor を構築する
@@ -24,7 +24,7 @@ export function buildRegionSiteDescriptor(
   // freshLandUse: 保存済みの pack.landUse を使わず、現行ロジックで土地利用ジオメトリを再計算する（pack は変更しない）
   const landUse =
     (options.freshLandUse ? undefined : pack.landUse) ??
-    estimateWorldLandUse(worldContext, useOptionsState.getState().year);
+    estimateWorldLandUse(worldContext, worldContext.options.year ?? 0);
   const province = pack.provinces[provinceId] as Province | undefined;
   if (!province || province.removed) {
     return null;
@@ -373,7 +373,7 @@ export function buildRegionSiteDescriptor(
     }
   }
 
-  const exponent = normalizeHeightExponent(useOptionsState.getState().heightExponent);
+  const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const sampledCells: RegionSiteCell[] = [];
   let minElevationMeters = Infinity;
   let maxElevationMeters = -Infinity;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
 import type { LandmarkModel } from "./architectureKit";
 
 /** Contract checks protect BV framing, finite SVG projections and resource ownership. */

@@ -1,6 +1,6 @@
-import { getUrbanDwellings } from "../../utils/urbanDwellings";
-import type { CityDocument } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { fortressFrameExtent } from "./bastionedTown/validate";
 import { inheritBuildingAppearance } from "./buildingAppearance";
 import { hasBuildingHeightLimits } from "./buildingHeightLimits";

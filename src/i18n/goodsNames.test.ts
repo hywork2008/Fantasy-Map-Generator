@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS_DATA } from "../extensions/economy/generators/goods-generator";
+import { GOODS_DATA } from "@/extensions/economy/generators/goods-generator";
 import en from "./locales/en.json";
 import ja from "./locales/ja.json";
 

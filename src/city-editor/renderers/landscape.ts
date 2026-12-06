@@ -1,17 +1,17 @@
-import { editorText } from "../../i18n/editorMessages";
-import { outerWallRing } from "../generators/concealStreets";
-import { featureGroupVertices } from "../generators/features";
-import { forestContains } from "../generators/forestGeometry";
-import { nearestOnPolyline, pointInPolygon } from "../generators/geom";
-import { landscapeHasTrees } from "../generators/landscapeVegetation";
-import { facePoints } from "../generators/mesh";
-import { makeRng } from "../generators/prng";
-import { regionalSurfaceLayers } from "../generators/regionalCoast";
-import { waterPolygons } from "../generators/waterGeometry";
-import type { BurgSiteBiome } from "../types/contracts/burgSiteDescriptor";
-import type { ForestPlan } from "../types/contracts/forest";
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+import { outerWallRing } from "@/city-editor/generators/concealStreets";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { forestContains } from "@/city-editor/generators/forestGeometry";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { landscapeHasTrees } from "@/city-editor/generators/landscapeVegetation";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { makeRng } from "@/city-editor/generators/prng";
+import { regionalSurfaceLayers } from "@/city-editor/generators/regionalCoast";
+import { waterPolygons } from "@/city-editor/generators/waterGeometry";
+import type { BurgSiteBiome } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { ForestPlan } from "@/city-editor/types/contracts/forest";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import { editorText } from "@/i18n/editorMessages";
 import type { RenderQuality } from "./renderQuality";
 
 export type LandscapeCategory =

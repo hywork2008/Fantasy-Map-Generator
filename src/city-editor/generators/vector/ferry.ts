@@ -1,8 +1,12 @@
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorFerry } from "../../types/vector/ferry";
-import type { VectorPolygon } from "../../types/vector/generation";
-import { FERRY_LANDING_RESERVE_METERS, octagon, TOWPATH_HALF_WIDTH_METERS } from "../ferryLanding";
+import {
+  FERRY_LANDING_RESERVE_METERS,
+  octagon,
+  TOWPATH_HALF_WIDTH_METERS
+} from "@/city-editor/generators/ferryLanding";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFerry } from "@/city-editor/types/vector/ferry";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { defenseAccessSurface } from "./defense";
 import { containsRegion } from "./geometry/regions";
 import { samplePath } from "./geometry/sampling";

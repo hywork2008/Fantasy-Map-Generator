@@ -1,7 +1,7 @@
 import type { Selection } from "d3";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Burg, State } from "../types/models";
+import type { Burg, State } from "@/types/models";
 
 export interface ExtensionDependency {
   id: string;

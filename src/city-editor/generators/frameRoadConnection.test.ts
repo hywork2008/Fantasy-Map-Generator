@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import tives from "../data/fixtures/tives-boundary-roads-20261005.json";
-import tob from "../data/fixtures/tobogobo-boundary-roads-20261005.json";
-import { parseIncomingPayload } from "../services/io/incomingCity";
-import type { CityDocument, Point } from "../types/document";
+import tives from "@/city-editor/data/fixtures/tives-boundary-roads-20261005.json";
+import tob from "@/city-editor/data/fixtures/tobogobo-boundary-roads-20261005.json";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { createGridDocument, descriptorFrameGridOptions } from "./document";
 import { featureGroupVertices } from "./features";
 import { generateCityOnDocument } from "./generation/generateCity";

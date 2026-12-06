@@ -1,12 +1,12 @@
 import type React from "react";
 import { useRef, useState } from "react";
-import { provincesEditorActions, selectProvinceOnLineClick } from "../../../controllers/provinces-editor";
-import type { ProvinceRowData } from "../../../store/provincesEditorState";
-import { rn, si } from "../../../utils";
-import { getAreaUnit } from "../../../utils/domUtils";
-import { FillBox } from "../FillBox";
-import { IconButton } from "../IconButton";
-import { VirtualTableBody } from "../VirtualTableBody";
+import { provincesEditorActions, selectProvinceOnLineClick } from "@/controllers/provinces-editor";
+import type { ProvinceRowData } from "@/store/provincesEditorState";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
+import { getAreaUnit } from "@/ui/helpers/domUtils";
+import { rn, si } from "@/utils";
 import { SortableHeader } from "./SortableHeader";
 
 export interface ProvincesTableProps {

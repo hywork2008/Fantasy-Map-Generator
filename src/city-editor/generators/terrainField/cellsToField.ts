@@ -1,7 +1,7 @@
-import type { CityDocument, Point } from "../../types/document";
-import type { TerrainFieldRecipe } from "../../types/terrain";
-import { clone } from "../mesh";
-import { cityTerrain } from "../terrainElevation";
+import { clone } from "@/city-editor/generators/mesh";
+import { cityTerrain } from "@/city-editor/generators/terrainElevation";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { TerrainFieldRecipe } from "@/city-editor/types/terrain";
 import { fieldFromParts } from "./conform";
 import { FIELD_SAMPLE_METERS } from "./constants";
 import { buildRiverCorridors } from "./corridor";

@@ -1,40 +1,45 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { RoadRoutingTrace } from "../../../types/contracts/generationDiagnostics";
-import type { CityDocument, EdgeRef, Id, Point } from "../../../types/document";
-import type { Cell, CityProgram } from "../../../types/geometry";
-import { marketStreetWidthMeters } from "../../approachCommerce";
-import { orientedRectPolylineDistance, templeRectForElement } from "../../civicPlacement";
-import { townMeshExtentMeters } from "../../document";
-import { featureGroupVertices } from "../../features";
-import { townGates } from "../../fortifications";
-import { normalizeGeneratedRoadOwnership } from "../../generatedRoadOwnership";
-import type { GenerationObserver } from "../../generationDiagnostics";
-import { pointInPolygon, polylineCrossesSegment, polylineLength } from "../../geom";
+import { marketStreetWidthMeters } from "@/city-editor/generators/approachCommerce";
+import { orientedRectPolylineDistance, templeRectForElement } from "@/city-editor/generators/civicPlacement";
+import { townMeshExtentMeters } from "@/city-editor/generators/document";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { townGates } from "@/city-editor/generators/fortifications";
+import { normalizeGeneratedRoadOwnership } from "@/city-editor/generators/generatedRoadOwnership";
+import type { AssemblyCheckpoint, AssemblyMark } from "@/city-editor/generators/generation/assembly/contracts";
+import { applyCrossings } from "@/city-editor/generators/generation/assembly/crossings";
+import { appendGeneratedGroup } from "@/city-editor/generators/generation/assembly/generatedFeatures";
+import { longestUnbannedRun } from "@/city-editor/generators/generation/assembly/wallGeometry";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { nearestVertexLookup } from "@/city-editor/generators/generation/planning/meshLookup";
+import { plazaApproachPoint } from "@/city-editor/generators/generation/planning/roadGeometry";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import { pointInPolygon, polylineCrossesSegment, polylineLength } from "@/city-editor/generators/geom";
 import {
   kindEdgeIds,
   openBarrierPassage,
   openGeneratedPassages,
   straightenBridges,
   vertexHasKindPassage
-} from "../../passages";
-import { bramCoreRadiusForCity, bramRoadBanRadiusMeters } from "../../polygonalCirculadeLayout";
-import { RoadNetwork, RootedRoadNetwork, roadPathVertices, simpleRoadSegments } from "../../roadNetwork";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../settlementExtent";
+} from "@/city-editor/generators/passages";
+import { bramCoreRadiusForCity, bramRoadBanRadiusMeters } from "@/city-editor/generators/polygonalCirculadeLayout";
+import {
+  RoadNetwork,
+  RootedRoadNetwork,
+  roadPathVertices,
+  simpleRoadSegments
+} from "@/city-editor/generators/roadNetwork";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
 import {
   type DocumentWaterTest,
   documentWaterTest,
   lineHitsDocumentWater,
   lineHitsWater,
   waterPolygons
-} from "../../waterGeometry";
-import type { AssemblyCheckpoint, AssemblyMark } from "../assembly/contracts";
-import { applyCrossings } from "../assembly/crossings";
-import { appendGeneratedGroup } from "../assembly/generatedFeatures";
-import { longestUnbannedRun } from "../assembly/wallGeometry";
-import { GEN_PREFIX } from "../constants";
-import type { Plan } from "../contracts";
-import { nearestVertexLookup } from "../planning/meshLookup";
-import { plazaApproachPoint } from "../planning/roadGeometry";
+} from "@/city-editor/generators/waterGeometry";
+import type { RoadRoutingTrace } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, EdgeRef, Id, Point } from "@/city-editor/types/document";
+import type { Cell, CityProgram } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import { completeRoadRouter } from "./completeRoadRouter";
 import { dryTownApproach, isInteriorRiverLanding } from "./dryApproaches";
 import { connectDryCellInteriors, joinShoreStrandedGates, shortcutExteriorRoads } from "./gateApproaches";
@@ -48,7 +53,7 @@ export interface ApplyRoadsInput {
   innerFirst: boolean;
   wallCheckpoint: AssemblyCheckpoint | undefined;
   mark: AssemblyMark;
-  mesh: import("../../../types/document").Mesh;
+  mesh: import("@/city-editor/types/document").Mesh;
   source: CityDocument;
   routingPlan: Plan;
   faceIdOf: string[];

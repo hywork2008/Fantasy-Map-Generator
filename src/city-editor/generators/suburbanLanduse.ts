@@ -1,6 +1,6 @@
-import { relationDefense } from "../../utils/urbanMorphology";
-import type { ApproachBeyond, CityDocument } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { ApproachBeyond, CityDocument } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
+import { relationDefense } from "@/utils/urbanMorphology";
 import { evaluateApproachBeyond, externalGateRoads, normalizeApproachBeyond } from "./approachBeyond";
 import type { DistrictFabric } from "./blockInfill.types";
 import {

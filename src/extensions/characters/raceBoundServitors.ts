@@ -17,8 +17,9 @@
  *
  * Lore: docs/world/help/multi-race-geopolitics.md
  */
-import type { Race, RaceKey } from "../../types/models";
-import { raceIdByKey } from "../hostRaces";
+
+import { raceIdByKey } from "@/extensions/hostRaces";
+import type { Race, RaceKey } from "@/types/models";
 import { raceCatalog } from "./data/raceCatalog";
 import { isLichRaceKey } from "./lichPolicy";
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect } from "vitest";
-import { checkLandmark, heightAt } from "../landmarkTestSupport";
+import { checkLandmark, heightAt } from "@/buildings/landmarks/landmarkTestSupport";
 import { model } from "./highDetail";
 
 checkLandmark(model, assembly => {

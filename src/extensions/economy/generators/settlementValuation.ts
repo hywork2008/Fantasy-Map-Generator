@@ -1,5 +1,5 @@
-import { rn } from "../../hostUtils";
-import { getConstructionOperations, getGoods, getWorldContext } from "../economyContext";
+import { getConstructionOperations, getGoods, getWorldContext } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { getHousingRecipeForBurg, normalizeConstructionOperation } from "./constructionEmployment";
 import type { HousingRecipe } from "./housingRecipes";
 

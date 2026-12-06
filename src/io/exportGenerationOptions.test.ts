@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { generationProgressStore } from "../store/generationProgressState";
-import { GENERATION_OPTION_KEYS, useOptionsState } from "../store/optionsState";
-import { VERSION } from "../versioning";
+import { GENERATION_OPTION_KEYS } from "@/state/generationRequestStore";
+import { readStoredOption, removeStoredOption } from "@/state/optionLocks";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { setTestSettings, testSettings } from "@/test-support/settings";
+import { VERSION } from "@/versioning";
 import {
   applyGenerationOptions,
   buildGenerationOptionsExport,
@@ -11,7 +13,7 @@ import {
   sanitizeGenerationOptions
 } from "./exportGenerationOptions";
 
-const originalOptions = useOptionsState.getState();
+const originalOptions = testSettings();
 const importedLockKeys = [
   "seed",
   "template",
@@ -24,14 +26,14 @@ const importedLockKeys = [
 ] as const;
 
 afterEach(() => {
-  useOptionsState.setState(originalOptions, true);
+  setTestSettings(originalOptions, true);
   generationProgressStore.setState({ isGenerating: false });
-  for (const key of importedLockKeys) localStorage.removeItem(key);
+  for (const key of importedLockKeys) removeStoredOption(key);
 });
 
 describe("buildGenerationOptionsExport", () => {
   it("exports the Zustand generation options without UI or render preferences", () => {
-    useOptionsState.getState().setOptions({
+    setTestSettings({
       seed: "424242",
       template: "archipelago",
       cultures: 18,
@@ -92,7 +94,7 @@ describe("importGenerationOptionsFromText", () => {
     );
 
     expect(result.ok).toBe(true);
-    const options = useOptionsState.getState();
+    const options = testSettings();
     expect(options.seed).toBe("987654");
     expect(options.template).toBe("atoll");
     expect(options.cultures).toBe(21);
@@ -102,15 +104,15 @@ describe("importGenerationOptionsFromText", () => {
     expect(options.historicalPeriod).toBe(originalOptions.historicalPeriod);
     expect(options.themeColor).toBe(originalOptions.themeColor);
     expect(options.hideLabels).toBe(originalOptions.hideLabels);
-    expect(localStorage.getItem("seed")).toBe("987654");
-    expect(localStorage.getItem("template")).toBe("atoll");
-    expect(localStorage.getItem("oikoumeneLandShare")).toBe("0.45");
-    expect(localStorage.getItem("themeColor")).toBeNull();
+    expect(readStoredOption("seed")).toBe("987654");
+    expect(readStoredOption("template")).toBe("atoll");
+    expect(readStoredOption("oikoumeneLandShare")).toBe("0.45");
+    expect(readStoredOption("themeColor")).toBeNull();
   });
 
   it("does not apply options while a map is generating", () => {
     generationProgressStore.setState({ isGenerating: true });
-    const before = useOptionsState.getState().seed;
+    const before = testSettings().seed;
 
     expect(
       importGenerationOptionsFromText(
@@ -120,17 +122,17 @@ describe("importGenerationOptionsFromText", () => {
         })
       )
     ).toEqual({ ok: false, error: "busy" });
-    expect(useOptionsState.getState().seed).toBe(before);
+    expect(testSettings().seed).toBe(before);
   });
 });
 
 describe("applyGenerationOptions", () => {
   it("leaves unspecified generation keys unchanged", () => {
-    useOptionsState.getState().setOptions({ cultures: 9, template: "continent" });
+    setTestSettings({ cultures: 9, template: "continent" });
     applyGenerationOptions({ seed: "111" });
-    expect(useOptionsState.getState().cultures).toBe(9);
-    expect(useOptionsState.getState().template).toBe("continent");
-    expect(useOptionsState.getState().seed).toBe("111");
+    expect(testSettings().cultures).toBe(9);
+    expect(testSettings().template).toBe("continent");
+    expect(testSettings().seed).toBe("111");
   });
 });
 

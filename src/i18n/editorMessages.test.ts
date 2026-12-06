@@ -3,12 +3,12 @@ import { fileURLToPath } from "node:url";
 // TypeScript 7's `typescript` package ships the compiler only. Parsing still uses the 6.x API.
 import ts from "@typescript/typescript6";
 import { afterEach, describe, expect, it } from "vitest";
-import { mountCityEditor } from "../city-editor/components/CityEditorPage";
-import { GENERATION_STAGES } from "../city-editor/controllers/generationStages";
-import { REALM_RELATION_LABELS } from "../city-editor/generators/approachBeyond";
-import { createEmptyRegionDocument } from "../region-editor/core/document";
-import { DEFAULT_REGION_SETTINGS } from "../region-editor/core/types";
-import { mountRegionEditor } from "../region-editor/ui/RegionEditorPage";
+import { mountCityEditor } from "@/city-editor/components/CityEditorPage";
+import { GENERATION_STAGES } from "@/city-editor/controllers/generationStages";
+import { REALM_RELATION_LABELS } from "@/city-editor/generators/approachBeyond";
+import { createEmptyRegionDocument } from "@/region-editor/core/document";
+import { DEFAULT_REGION_SETTINGS } from "@/region-editor/core/types";
+import { mountRegionEditor } from "@/region-editor/ui/RegionEditorPage";
 import { type EditorMessageKey, editorHtml, editorOptionText, editorText } from "./editorMessages";
 import i18n from "./index";
 import en from "./locales/editors.en.json";

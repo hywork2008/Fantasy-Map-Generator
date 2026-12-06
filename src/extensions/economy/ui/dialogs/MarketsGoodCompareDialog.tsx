@@ -1,8 +1,5 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, FillBox, useDialogState, VirtualTableBody } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-
 import {
   close,
   downloadCsv,
@@ -11,8 +8,10 @@ import {
   setSelectedGoodId,
   setSorting,
   togglePercentageMode
-} from "../../controllers/marketsGoodCompare";
-import { useMarketsGoodCompareState } from "../../store/marketsGoodCompareState";
+} from "@/extensions/economy/controllers/marketsGoodCompare";
+import { useMarketsGoodCompareState } from "@/extensions/economy/store/marketsGoodCompareState";
+import { closeDialog, Dialog, FillBox, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 export const MarketsGoodCompareDialog: React.FC = () => {
   const { t } = useTranslation();

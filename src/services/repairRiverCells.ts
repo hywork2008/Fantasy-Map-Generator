@@ -1,4 +1,4 @@
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 
 /**
  * Older river generation could append a lake cell twice (inlet cell == outlet cell).

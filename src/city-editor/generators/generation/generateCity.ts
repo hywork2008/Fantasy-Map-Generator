@@ -1,96 +1,103 @@
-import { editorText } from "../../../i18n/editorMessages";
-import { resolveBridgeSkewLimit } from "../../../utils/bridgeSkewPolicy";
-import { measureProcessing, type ProcessingProfiler } from "../../../utils/processingProfiler";
-import { inferredWallSettings, supportsUrbanMorphology } from "../../../utils/urbanMorphology";
-import type { GenerationSample } from "../../types/contracts/generationDiagnostics";
-import type { CityDocument, Point } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { tagExternalGateRoads } from "../approachBeyond";
-import { generationDescriptor } from "../approachCommerce";
-import { applyBastionedTown, lockBastionedRoads } from "../bastionedTown/apply";
-import { planBastionedCity } from "../bastionedTown/plan";
-import { markReservedFaces } from "../bastionedTown/reserve";
+import { tagExternalGateRoads } from "@/city-editor/generators/approachBeyond";
+import { generationDescriptor } from "@/city-editor/generators/approachCommerce";
+import { applyBastionedTown, lockBastionedRoads } from "@/city-editor/generators/bastionedTown/apply";
+import { planBastionedCity } from "@/city-editor/generators/bastionedTown/plan";
+import { markReservedFaces } from "@/city-editor/generators/bastionedTown/reserve";
 import {
   bastionedTownSettingConflicts,
   fortressFailureMessage,
   fortressSettingsMessage
-} from "../bastionedTown/validate";
-import { buildBlockFabric } from "../blockInfill";
-import { withBuildingAppearance } from "../buildingAppearance";
-import { hasBuildingHeightLimits, validBuildingHeightLimit } from "../buildingHeightLimits";
+} from "@/city-editor/generators/bastionedTown/validate";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
+import { hasBuildingHeightLimits, validBuildingHeightLimit } from "@/city-editor/generators/buildingHeightLimits";
 import {
   hasBuildingHeightVariation,
   validBuildingHeightPolicy,
   validHousingAreaSettings
-} from "../buildingHeightPolicy";
-import { terrainHeight } from "../castlePlacement";
-import { finalizeCastles } from "../castles";
+} from "@/city-editor/generators/buildingHeightPolicy";
+import { terrainHeight } from "@/city-editor/generators/castlePlacement";
+import { finalizeCastles } from "@/city-editor/generators/castles";
 import {
   MIN_CEMETERY_GROUND_M2,
   refreshCemeteryLayouts,
   relocateUndersizedCemeteries,
   syncDocumentCemeteries
-} from "../cemeteryLayout";
-import { createFabricPlan } from "../fabricDistricts";
-import { finishCityGeometry } from "../finishCityGeometry";
-import { fitImportedHousing } from "../fitImportedHousing";
-import { hasForestState, validForestSettings, validLandCoverOverride } from "../forestSettings";
-import { generateFortOnDocument } from "../fortGeneration";
-import { townCircuits, townGates } from "../fortifications";
-import { straightenFrameRoadJunctions } from "../frameRoadJunction";
-import { normalizeGeneratedRoadOwnership } from "../generatedRoadOwnership";
-import { captureGenerationDebugPreview, type GenerationDebugObserver } from "../generationDebug";
+} from "@/city-editor/generators/cemeteryLayout";
+import { createFabricPlan } from "@/city-editor/generators/fabricDistricts";
+import { finishCityGeometry } from "@/city-editor/generators/finishCityGeometry";
+import { fitImportedHousing } from "@/city-editor/generators/fitImportedHousing";
+import { hasForestState, validForestSettings, validLandCoverOverride } from "@/city-editor/generators/forestSettings";
+import { generateFortOnDocument } from "@/city-editor/generators/fortGeneration";
+import { townCircuits, townGates } from "@/city-editor/generators/fortifications";
+import { straightenFrameRoadJunctions } from "@/city-editor/generators/frameRoadJunction";
+import { normalizeGeneratedRoadOwnership } from "@/city-editor/generators/generatedRoadOwnership";
+import { captureGenerationDebugPreview, type GenerationDebugObserver } from "@/city-editor/generators/generationDebug";
 import {
   type GenerationObserver,
   generationTimer,
   logGenerationFailures,
   reportGenerationFailure
-} from "../generationDiagnostics";
-import { generationSettingIssues } from "../generationSettingIssues";
-import { isSimplePolygon, polygonArea } from "../geom";
-import type { HarborPlan } from "../harborFabric";
-import { clearHarborShips, placeHarborShips, spawnHarborShips } from "../harborShips";
-import { GAP_BLOCKERS, INNER_WALL_FAILURES, type InnerTownPlanDiagnostics } from "../innerTownWall";
-import { FabricCache } from "../localInfill";
-import { shortcutMajorRoads } from "../majorRoadShortcuts";
-import { clone, facePoints, validate } from "../mesh";
-import { MoatReservation } from "../moats";
+} from "@/city-editor/generators/generationDiagnostics";
+import { generationSettingIssues } from "@/city-editor/generators/generationSettingIssues";
+import { isSimplePolygon, polygonArea } from "@/city-editor/generators/geom";
+import type { HarborPlan } from "@/city-editor/generators/harborFabric";
+import { clearHarborShips, placeHarborShips, spawnHarborShips } from "@/city-editor/generators/harborShips";
+import {
+  GAP_BLOCKERS,
+  INNER_WALL_FAILURES,
+  type InnerTownPlanDiagnostics
+} from "@/city-editor/generators/innerTownWall";
+import { FabricCache } from "@/city-editor/generators/localInfill";
+import { shortcutMajorRoads } from "@/city-editor/generators/majorRoadShortcuts";
+import { clone, facePoints, validate } from "@/city-editor/generators/mesh";
+import { MoatReservation } from "@/city-editor/generators/moats";
 import {
   explainGeneratedCrossingFailures,
   retractProtrudingGates,
   straightenBridges,
   straightenGateCrossings
-} from "../passages";
-import { bramCoreRadiusForCity, bramSpokeRadiusMeters } from "../polygonalCirculadeLayout";
-import { generatePopulationFacilities, withoutGeneratedFacilities } from "../populationFacilities";
-import { preparePopulationGeneration } from "../populationGeneration";
-import { fitPopulationHousing } from "../populationHousingFit";
-import { isHexagonalDocument, rectifyHexBlocks } from "../rectifyHexBlocks";
-import { rectifyVoronoiBlocks } from "../rectifyVoronoiBlocks";
-import { measureHousingCapacity } from "../residentialCapacity";
-import { riverFlowsFromDescriptor } from "../riverFlow";
-import { cultivateRoadside } from "../roadsideFarms";
-import { generateRuralFieldStage } from "../ruralFieldStage";
-import { attachSceneRegions } from "../sceneRegions";
+} from "@/city-editor/generators/passages";
+import { bramCoreRadiusForCity, bramSpokeRadiusMeters } from "@/city-editor/generators/polygonalCirculadeLayout";
+import {
+  generatePopulationFacilities,
+  withoutGeneratedFacilities
+} from "@/city-editor/generators/populationFacilities";
+import { preparePopulationGeneration } from "@/city-editor/generators/populationGeneration";
+import { fitPopulationHousing } from "@/city-editor/generators/populationHousingFit";
+import { isHexagonalDocument, rectifyHexBlocks } from "@/city-editor/generators/rectifyHexBlocks";
+import { rectifyVoronoiBlocks } from "@/city-editor/generators/rectifyVoronoiBlocks";
+import { measureHousingCapacity } from "@/city-editor/generators/residentialCapacity";
+import { riverFlowsFromDescriptor } from "@/city-editor/generators/riverFlow";
+import { cultivateRoadside } from "@/city-editor/generators/roadsideFarms";
+import { generateRuralFieldStage } from "@/city-editor/generators/ruralFieldStage";
+import { attachSceneRegions } from "@/city-editor/generators/sceneRegions";
 import {
   innerWalledAreaShare,
   MIN_SETTLEMENT_AREA_SHARE,
   outerWalledAreaShare,
   resolveWalledAreaShare,
   townExtentMeters
-} from "../settlementExtent";
-import { synthSite } from "../site/synthSite";
-import { farNodeFor } from "../streets";
-import { approachBands } from "../suburbanLanduse";
-import { planTerraces } from "../terracePlanning";
-import { generatedCastleTerrain } from "../terrainEditing";
-import { attachTerrainField } from "../terrainField/attach";
-import { fieldModeAllowed } from "../terrainField/constants";
-import { generateTerrainOnDocument } from "../terrainGeneration";
-import { consolidateThinRoadCells } from "../thinRoadCells";
-import { auditTownDefenseClosure } from "../townDefenseClosure";
-import { connectUrbanRiverDistricts } from "../urbanBridges";
-import { planUrbanGrowth } from "../urbanGrowth";
+} from "@/city-editor/generators/settlementExtent";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { farNodeFor } from "@/city-editor/generators/streets";
+import { approachBands } from "@/city-editor/generators/suburbanLanduse";
+import { planTerraces } from "@/city-editor/generators/terracePlanning";
+import { generatedCastleTerrain } from "@/city-editor/generators/terrainEditing";
+import { attachTerrainField } from "@/city-editor/generators/terrainField/attach";
+import { fieldModeAllowed } from "@/city-editor/generators/terrainField/constants";
+import { generateTerrainOnDocument } from "@/city-editor/generators/terrainGeneration";
+import { consolidateThinRoadCells } from "@/city-editor/generators/thinRoadCells";
+import { auditTownDefenseClosure } from "@/city-editor/generators/townDefenseClosure";
+import { connectUrbanRiverDistricts } from "@/city-editor/generators/urbanBridges";
+import { planUrbanGrowth } from "@/city-editor/generators/urbanGrowth";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { editorText } from "@/i18n/editorMessages";
+import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
+import { inferredWallSettings, supportsUrbanMorphology } from "@/utils/urbanMorphology";
 import { applyPlan } from "./assembly/applyPlan";
 import { settleTempleOnDocument } from "./assembly/temple";
 import { GEN_PREFIX, NOMINAL_PRESET } from "./constants";

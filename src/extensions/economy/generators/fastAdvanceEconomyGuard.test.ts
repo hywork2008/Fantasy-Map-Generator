@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { FAST_ADVANCE_PRESETS } from "../../../generators/fastAdvance/fastAdvancePresets";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { FAST_ADVANCE_PRESETS } from "@/generators/fastAdvance/fastAdvancePresets";
 import {
   beginFastAdvanceRun,
   isFastAdvanceRunActive,
   resetFastAdvanceRunForTests
-} from "../../../generators/fastAdvance/fastAdvanceRun";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
+} from "@/generators/fastAdvance/fastAdvanceRun";
 import { debitTreasury } from "./chemMedCommon";
 
 describe("debitTreasury under Fast-Forward", () => {

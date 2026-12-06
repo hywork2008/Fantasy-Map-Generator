@@ -1,5 +1,5 @@
-import type { BuildingMassing } from "../../city-editor/types/contracts/buildingMassing";
-import type { Point } from "../../city-editor/types/primitives";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { Point } from "@/city-editor/types/primitives";
 import { buildingSurfaces, type WallPanel } from "./massingGeometry";
 
 type RGB = readonly [number, number, number];

@@ -2,6 +2,7 @@
  * Mixed-folk trait rule used by Half Elf (Human × Elf):
  * min = lower parent, max = higher parent, median = lower parent.
  */
+// Relative on purpose: vite.config.ts loads this file (scripts/lib/raceCatalog.ts), and the config bundler has no @/ alias.
 import {
   APPEARANCE_AXIS_IDS,
   type AppearanceAxes,

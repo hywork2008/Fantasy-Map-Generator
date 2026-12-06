@@ -1,7 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getMarketSettings, setMarketSettings } from "../../../simulation/marketSettings";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
@@ -9,8 +6,11 @@ import {
   setDeals,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
-import { getStateFiscalReportState, type StateFiscalReport } from "../store/stateFiscalReportState";
+} from "@/extensions/economy/economyContext";
+import { getStateFiscalReportState, type StateFiscalReport } from "@/extensions/economy/store/stateFiscalReportState";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import {

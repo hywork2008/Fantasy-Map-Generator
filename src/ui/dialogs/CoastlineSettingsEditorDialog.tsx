@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
-import { COAST_PRESETS, coastlineSettingsActions, SLIDER_DEFS } from "../../controllers/coastline-editor";
-import { useCoastlineEditorState } from "../../store/coastlineEditorState";
+import { COAST_PRESETS, coastlineSettingsActions, SLIDER_DEFS } from "@/controllers/coastline-editor";
+import { useCoastlineEditorState } from "@/store/coastlineEditorState";
 
 export const CoastlineSettingsEditorContent: React.FC = () => {
   const { enabled, settings } = useCoastlineEditorState();

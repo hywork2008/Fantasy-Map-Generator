@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { type ModelPartRange, modelParts } from "../modelParts";
 import { assembleSailingParts } from "./sailingAssembly";
 import { createSloop } from "./sloop";
 import { createSloopHigh, sloopHighParts } from "./sloopHigh";

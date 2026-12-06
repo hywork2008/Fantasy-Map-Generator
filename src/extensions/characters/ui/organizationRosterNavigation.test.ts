@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RosterOrganization } from "../roster/types";
+import type { RosterOrganization } from "@/extensions/characters/roster/types";
 import { groupOrganizations, organizationPath } from "./organizationRosterNavigation";
 
 const organization = (id: string, name: string, parentId?: string): RosterOrganization => ({

@@ -3,12 +3,8 @@
  * Spec: docs/plan/player-threat-cull-jobs.md.
  */
 
-import { HUNT_RESERVE, resolvePlayerCullEffect } from "../../../generators/threatCullEffects";
-import type { DataTopic } from "../../../runtime/worldRuntime";
-import type { RNGService } from "../../../utils/probabilityUtils";
-import type { Character } from "../../characters/characterTypes";
-import { rn } from "../../hostUtils";
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getCullActiveContracts,
   getCullCooldowns,
@@ -21,7 +17,11 @@ import {
   setCullCooldowns,
   setCullHireApplications,
   setCullJobPostings
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { HUNT_RESERVE, resolvePlayerCullEffect } from "@/generators/threatCullEffects";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { postCharacterCash, postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
 import { applyCullPracticeCredit } from "./cullPractice";

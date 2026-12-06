@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { castleWallIds } from "./fortifications";
 import { nearestOnPolyline, segmentSegmentHit } from "./geom";
 import { clone, insertEdgeVertex } from "./mesh";

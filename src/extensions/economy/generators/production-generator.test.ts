@@ -5,10 +5,7 @@ import { TAILORING_POINTS_PER_WARDROBE_LOT } from "./craftDemandCalibration";
 // scales to 1 so they keep that meaning (docs/plan/craft-wage-subsistence-scale.md).
 vi.mock("./subsistenceWage", () => ({ getSubsistenceWage: () => 1, WAGE_SUBSISTENCE_MULTIPLE: 1.5 }));
 
-import { simulationContext } from "../../../context/simulationContext";
-import { createEmptyTechnologySimulationState } from "../../../generators/technologyTypes";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   getBurgMarketLedgers,
@@ -17,8 +14,11 @@ import {
   setGoods,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
-import { setEconomyCalibrationState } from "../store/economyCalibrationState";
+} from "@/extensions/economy/economyContext";
+import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { createEmptyTechnologySimulationState } from "@/generators/technologyTypes";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getGoodDemandCalibration, laborPointsForLots } from "./craftDemandCalibration";
 import { smoothCraftWorkers } from "./craftEmployment";

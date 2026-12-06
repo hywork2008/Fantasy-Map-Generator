@@ -1,4 +1,4 @@
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { polygonArea } from "./geom";
 import { convexInfillParts } from "./lotGeometry";
 import { bounds, boundsOverlap, corridor, intersectConvex, subtractConvex } from "./parcelGeometry";

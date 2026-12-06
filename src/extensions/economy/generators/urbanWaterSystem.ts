@@ -13,13 +13,7 @@
  * Design: docs/plan/urban-water-and-sanitation-system.md §4–8, §11.
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { miasmaOutfallExportMultiplier } from "../../../utils/medicalDoctrinePolicy";
-import { isLichRaceKey } from "../../characters/lichPolicy";
-import { getCultureFuneralMechanics, getCultureModernizationAffinity, optionsStore } from "../../hostCore";
-import type { Burg, CultureType } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import { isLichRaceKey } from "@/extensions/characters/lichPolicy";
 import {
   ANNUAL_GATE,
   getBurgProductionRecords,
@@ -32,7 +26,13 @@ import {
   setAnnualGateYear,
   settleAnnualOnce,
   setUrbanWaterSystems
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getCultureFuneralMechanics, getCultureModernizationAffinity, mapSetting } from "@/extensions/hostCore";
+import type { Burg, CultureType } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { miasmaOutfallExportMultiplier } from "@/utils/medicalDoctrinePolicy";
 import { getAcademyBonus } from "./academyKnowledge";
 import { postBurgCash, setStateCash } from "./accounts";
 import { debitHouseholdWealth } from "./burgMarketLedgers";
@@ -1454,7 +1454,7 @@ function systemDefaults(
 function giantRomanWaterworksSeed(burg: Burg): UrbanWaterSystem | null {
   const stateRace = raceKeyForBurgState(burg);
   const isGiantFantasyState =
-    stateRace === "giant" && waterTechRaceBiasFor(stateRace, optionsStore.getState().culturesSet) !== null;
+    stateRace === "giant" && waterTechRaceBiasFor(stateRace, mapSetting("culturesSet")) !== null;
   if (!isGiantFantasyState) return null;
 
   return systemDefaults({
@@ -1671,7 +1671,7 @@ export function settleBurgWaterInvestment(args: {
   // inheritance belongs to the Giant State that operates its aqueducts and trunk sewer, so it
   // continues to receive that State's technical bias even if a local burg culture differs.
   const waterTechRace = raceKeyForBurgWaterworks(burg, system.hasInheritedRomanWaterworks);
-  const raceBias = waterTechRaceBiasFor(waterTechRace, optionsStore.getState().culturesSet);
+  const raceBias = waterTechRaceBiasFor(waterTechRace, mapSetting("culturesSet"));
   const effectiveUrgencyThreshold = WATER_PROJECT_URGENCY_THRESHOLD * (raceBias?.urgencyThresholdMultiplier ?? 1);
 
   // Institutional head start feeds connectionPermitCoverage/dischargeRegulation targets only

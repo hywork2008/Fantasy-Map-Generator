@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { CEMETERY_VARIANTS } from "@/buildings/siteVariants";
+import { adoptedVariant } from "@/city3d/adoption";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mts";
-import { adoptedVariant } from "../../city3d/adoption";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { type ModelPartRange, modelParts } from "../modelParts";
-import { CEMETERY_VARIANTS } from "../siteVariants";
 import { models } from "./44-cemetery-facilitiesModels";
 import {
   BONE_SHELF_LEVELS,

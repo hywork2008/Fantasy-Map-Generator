@@ -1,5 +1,5 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { GenerationSample, RoadRoutingTrace } from "../types/contracts/generationDiagnostics";
+import type { GenerationSample, RoadRoutingTrace } from "@/city-editor/types/contracts/generationDiagnostics";
+import { editorText } from "@/i18n/editorMessages";
 
 export type GenerationObserver = (sample: GenerationSample) => void;
 

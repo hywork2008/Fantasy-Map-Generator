@@ -9,10 +9,10 @@ import {
   lifetimeCalamityBudget,
   warWorkingCasualties,
   warWorkingRecoveryYears
-} from "../../data/arcaneWorking";
-import { RACE_SUPERNATURAL } from "../../data/raceSupernatural";
-import { createDefaultRaces } from "../../data/races";
-import { optionsStore } from "../hostCore";
+} from "@/data/arcaneWorking";
+import { RACE_SUPERNATURAL } from "@/data/raceSupernatural";
+import { createDefaultRaces } from "@/data/races";
+import { setTestSettings, testSettings } from "@/test-support/settings";
 import {
   arcaneBand,
   HUMAN_INFERNAL_ATAVISM,
@@ -159,31 +159,31 @@ describe("human infernal atavism", () => {
 });
 
 describe("isFantasySupernaturalEnabled", () => {
-  const previous = optionsStore.getState().culturesSet;
+  const previous = testSettings().culturesSet;
 
   afterEach(() => {
-    optionsStore.setState({ culturesSet: previous });
+    setTestSettings({ culturesSet: previous });
   });
 
   it("is on only for High and Dark Fantasy", () => {
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     expect(isFantasySupernaturalEnabled()).toBe(true);
-    optionsStore.setState({ culturesSet: "darkFantasy" });
+    setTestSettings({ culturesSet: "darkFantasy" });
     expect(isFantasySupernaturalEnabled()).toBe(true);
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     expect(isFantasySupernaturalEnabled()).toBe(false);
   });
 });
 
 describe("trySpendArcaneWarWorking", () => {
-  const previous = optionsStore.getState().culturesSet;
+  const previous = testSettings().culturesSet;
 
   beforeEach(() => {
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
   });
 
   afterEach(() => {
-    optionsStore.setState({ culturesSet: previous });
+    setTestSettings({ culturesSet: previous });
   });
 
   it("spends a ready mid-war working without a lifetime debit", () => {
@@ -250,7 +250,7 @@ describe("trySpendArcaneWarWorking", () => {
   });
 
   it("does not fire on historical culture sets", () => {
-    optionsStore.setState({ culturesSet: "world" });
+    setTestSettings({ culturesSet: "world" });
     const elf = caster({ arcane: 60 });
     expect(
       trySpendArcaneWarWorking({
@@ -266,14 +266,14 @@ describe("trySpendArcaneWarWorking", () => {
 });
 
 describe("supernaturalAttackForceMultiplier", () => {
-  const previous = optionsStore.getState().culturesSet;
+  const previous = testSettings().culturesSet;
 
   afterEach(() => {
-    optionsStore.setState({ culturesSet: previous });
+    setTestSettings({ culturesSet: previous });
   });
 
   it("makes dragons much harder to casually attack than humans", () => {
-    optionsStore.setState({ culturesSet: "highFantasy" });
+    setTestSettings({ culturesSet: "highFantasy" });
     const races = createDefaultRaces();
     const pack = {
       races,

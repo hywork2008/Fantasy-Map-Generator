@@ -1,9 +1,9 @@
 // CE 3D wearing-course meshes. WebGL is created by the view, not here.
 
 import * as THREE from "three";
-import type { Point } from "../../city-editor/types/primitives";
-import type { RoadRibbon } from "../../utils/roadSurface";
-import { type RoadWaterCut, roadSurfaceSoups } from "../core/roadGeometry";
+import type { Point } from "@/city-editor/types/primitives";
+import { type RoadWaterCut, roadSurfaceSoups } from "@/city3d/core/roadGeometry";
+import type { RoadRibbon } from "@/utils/roadSurface";
 
 export interface TownRoadMeshes {
   parent: THREE.Object3D;

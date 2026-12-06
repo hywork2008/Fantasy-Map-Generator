@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { buildingAppearanceColors } from "../../buildings/appearance/colors";
-import type { BuildingAppearance } from "../../buildings/appearance/types";
-import type { BuildingMassing } from "../../city-editor/types/contracts/buildingMassing";
-import type { Point } from "../../city-editor/types/primitives";
-import { buildingSurfaces, type TriangleSoup } from "../core/massingGeometry";
+import { buildingAppearanceColors } from "@/buildings/appearance/colors";
+import type { BuildingAppearance } from "@/buildings/appearance/types";
+import type { BuildingMassing } from "@/city-editor/types/contracts/buildingMassing";
+import type { Point } from "@/city-editor/types/primitives";
+import { buildingSurfaces, type TriangleSoup } from "@/city3d/core/massingGeometry";
 import { ROOF_COLOR, tinted, WALL_COLOR } from "./palette";
 
 export interface CityMassingMeshes {

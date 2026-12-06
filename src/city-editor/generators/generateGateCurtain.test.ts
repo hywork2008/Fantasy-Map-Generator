@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import fixture from "../data/fixtures/gate-curtain-20261002.json";
-import type { RoadRoutingTrace } from "../types/contracts/generationDiagnostics";
-import type { CityDocument, Point } from "../types/document";
+import fixture from "@/city-editor/data/fixtures/gate-curtain-20261002.json";
+import type { RoadRoutingTrace } from "@/city-editor/types/contracts/generationDiagnostics";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import i18n from "@/i18n/index";
 import { completeRoadRouter } from "./generation/routing/completeRoadRouter";
 import { formatGenerationFailureLog } from "./generationDiagnostics";
 import { pointInPolygon, polygonCentroid } from "./geom";

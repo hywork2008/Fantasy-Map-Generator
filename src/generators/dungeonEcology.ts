@@ -4,11 +4,12 @@
  *
  * Self-gates to once per calendar year (Jan 1). Does not claim land.
  */
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { DataTopic } from "../runtime/worldRuntime";
-import { optionsStore } from "../state/optionsStore";
-import type { RNGService } from "../utils/probabilityUtils";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { getDungeonSpawnProfile } from "./dungeonProfiles";
 import { Dungeons } from "./dungeons-generator";
 
@@ -25,15 +26,15 @@ export interface DungeonEcologyResult {
 
 let lastEvaluatedYear: number | null = null;
 
-/** Test helper: reset annual gate. */
+/** Resets the annual gate: per map (world teardown) and in tests. */
 export function resetDungeonEcologyGate(): void {
   lastEvaluatedYear = null;
 }
+registerWorldTeardown("dungeonEcology", resetDungeonEcologyGate);
 
 export function advanceDungeonEcology(input: DungeonEcologyInput): DungeonEcologyResult {
   const { world, simulation, rng } = input;
-  const culturesSet = optionsStore.getState().culturesSet;
-  const profile = getDungeonSpawnProfile(culturesSet);
+  const profile = getDungeonSpawnProfile(mapSetting("culturesSet", world));
   if (!profile) return { topics: [], spawned: 0 };
   if (simulation.currentMonth !== 1 || simulation.currentDay !== 1) return { topics: [], spawned: 0 };
 

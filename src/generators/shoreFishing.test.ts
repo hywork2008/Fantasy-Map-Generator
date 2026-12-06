@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getCoastalHabitatCode } from "../data/coastalHabitatCatalog";
-import type { PackedGraph } from "../types/PackedGraph";
+import { getCoastalHabitatCode } from "@/data/coastalHabitatCatalog";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { computeShoreFishingSites, isSmallCraftOnlyLanding } from "./shoreFishing";
 
 describe("shoreFishing", () => {

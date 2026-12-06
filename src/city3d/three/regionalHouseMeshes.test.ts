@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { buildingAppearanceColors } from "../../buildings/appearance/colors";
-import type { BuildingAppearanceProfile } from "../../buildings/appearance/types";
-import { assignBuildingAppearances, withBuildingAppearance } from "../../city-editor/generators/buildingAppearance";
-import { buildingAppearancePreview } from "../../city-editor/generators/buildingAppearancePreview";
-import { createBuildingFrontageResolver } from "../../city-editor/generators/buildingFrontage";
-import { createDocument } from "../../city-editor/generators/document";
+import { buildingAppearanceColors } from "@/buildings/appearance/colors";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { assignBuildingAppearances, withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
+import { buildingAppearancePreview } from "@/city-editor/generators/buildingAppearancePreview";
+import { createBuildingFrontageResolver } from "@/city-editor/generators/buildingFrontage";
+import { createDocument } from "@/city-editor/generators/document";
 import { createBvPrototypeCache } from "./bvInstances";
 import { createCityMassing } from "./cityMeshes";
 import { createTownRegionalHouses, regionalHouseSite } from "./regionalHouseMeshes";

@@ -1,4 +1,4 @@
-import type { MonthlyWeights } from "../../../data/cropCalendars";
+import type { MonthlyWeights } from "@/data/cropCalendars";
 
 export interface HusbandryDemand {
   readonly residueWorkers?: number;

@@ -1,4 +1,4 @@
-import type { SymbolType } from "../../core/types";
+import type { SymbolType } from "@/region-editor/core/types";
 
 /**
  * 手描き風・アイソメトリック風の地勢シンボル SVG パス定義集

@@ -1,5 +1,5 @@
-import type { SiteLodging } from "../contracts/burgSiteEconomy";
-import type { Id, Point } from "../document";
+import type { SiteLodging } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { Id, Point } from "@/city-editor/types/document";
 
 export interface GateInn {
   id: Id;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import type { Route } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import type { Route } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
 import { FrontierForts } from "./frontierFortsGenerator";
 
 function makeState(pack: PackedGraph): WorldState {

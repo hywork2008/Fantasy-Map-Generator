@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { parseVectorDocument, serializeVectorDocument } from "../../../services/io/vector/documentCodec";
-import type { Point } from "../../../types/primitives";
-import type { VectorPath, VectorPreset } from "../../../types/vector/document";
-import { createVectorDocument, createVectorExample } from "../document";
-import { evaluateAnchor, evaluateSegment, segmentTangent } from "../geometry/curves";
-import { evaluatePresetPiece, presetArea, presetDimensionsForArea, presetPieces } from "../geometry/presets";
-import { pointSegmentDistance, sampledWidth, samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface, surfacesOverlap } from "../geometry/surfaces";
-import { VectorDocumentHistory } from "../history";
-import { validateVectorDocument, validateVectorPath } from "../validation/document";
+import { createVectorDocument, createVectorExample } from "@/city-editor/generators/vector/document";
+import { evaluateAnchor, evaluateSegment, segmentTangent } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  evaluatePresetPiece,
+  presetArea,
+  presetDimensionsForArea,
+  presetPieces
+} from "@/city-editor/generators/vector/geometry/presets";
+import {
+  pointSegmentDistance,
+  sampledWidth,
+  samplePath,
+  simplifyFreehand
+} from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { validateVectorDocument, validateVectorPath } from "@/city-editor/generators/vector/validation/document";
+import { parseVectorDocument, serializeVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPath, VectorPreset } from "@/city-editor/types/vector/document";
 import { convertVectorPreset } from "./convertPreset";
 import {
   curveSource,

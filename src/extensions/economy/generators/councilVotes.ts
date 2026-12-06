@@ -1,9 +1,12 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { stateHasEnemy } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { CENTRAL_OFFICES } from "../../nobility/data/titleTable";
-import { getRulerId } from "../../nobility/nobilityContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { stateHasEnemy } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
 import { getCouncilSupport } from "./councilAssembly";
 import { resolveMoneylenderSyndicate } from "./moneylenders";
 import { findLivingOfficeHolder } from "./treasuryAllocation";

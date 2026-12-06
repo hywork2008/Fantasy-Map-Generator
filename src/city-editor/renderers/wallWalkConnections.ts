@@ -1,10 +1,10 @@
-import { outwardSign, ribbonSidePoints } from "../../city3d/core/structureGeometry";
-import { polygonOverlaps } from "../generators/fortifications";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentSegmentHit } from "../generators/geom";
-import { bounds, PlotIndex, subtractConvex } from "../generators/parcelGeometry";
-import { STAIR_GRADE, STAIR_RISER_METERS } from "../generators/roadGrading";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { Point } from "../types/document";
+import { polygonOverlaps } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { bounds, PlotIndex, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import { STAIR_GRADE, STAIR_RISER_METERS } from "@/city-editor/generators/roadGrading";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/document";
+import { outwardSign, ribbonSidePoints } from "@/city3d/core/structureGeometry";
 
 const TREAD = STAIR_RISER_METERS / STAIR_GRADE;
 const LEVEL_TOLERANCE = STAIR_RISER_METERS + 0.04;

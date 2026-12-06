@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PatchParams } from "../types/contracts/patches";
+import type { PatchParams } from "@/city-editor/types/contracts/patches";
 import { polygonArea } from "./geom";
 import { buildPatchCells, DEFAULT_PATCH_PARAMS, guardRing, relaxCentralSites, scatterPatchSites } from "./patches";
 import { makeRng } from "./prng";

@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import shroutumn from "../data/fixtures/shroutumn-20261003.json";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseDocument } from "../services/io/documentCodec";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import shroutumn from "@/city-editor/data/fixtures/shroutumn-20261003.json";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { buildBlockFabric } from "./blockInfill";
 import { HOUSING_FIT_TOLERANCE } from "./fitImportedHousing";
 import { generateCityOnDocument } from "./generation/generateCity";

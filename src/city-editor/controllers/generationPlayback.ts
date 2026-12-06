@@ -1,10 +1,15 @@
-import { editorText } from "../../i18n/editorMessages";
-import { clearGenerationPreviewCache } from "../generators/generation/previews";
-import { generationPhaseLabel } from "../generators/generationDiagnostics";
-import { clone } from "../generators/mesh";
-import type { DisplayState, DocumentsState, GenerationState, InteractionState } from "../state/editorSession";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
+import { clearGenerationPreviewCache } from "@/city-editor/generators/generation/previews";
+import { generationPhaseLabel } from "@/city-editor/generators/generationDiagnostics";
+import { clone } from "@/city-editor/generators/mesh";
+import type {
+  DisplayState,
+  DocumentsState,
+  GenerationState,
+  InteractionState
+} from "@/city-editor/state/editorSession";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
+import { editorText } from "@/i18n/editorMessages";
 import { emptySelection } from "./tools/toolTypes";
 
 export interface GenerationPlaybackContext {

@@ -1,6 +1,6 @@
 import FlatQueue from "flatqueue";
 import polylabel from "polylabel";
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { ERROR } from "./debug";
 import { rn } from "./numberUtils";
 

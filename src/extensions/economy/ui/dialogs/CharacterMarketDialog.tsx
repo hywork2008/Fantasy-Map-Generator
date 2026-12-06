@@ -1,18 +1,18 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { tip } from "../../../hostServices";
-import { closeDialog, Dialog, isDialogOpen, useDialogState } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
 import {
   type CharacterMarketMerchantFilter,
   filterCharacterMarketRows,
   getCharacterMarketSnapshot,
   openCharacterMarket
-} from "../../controllers/characterMarket";
-import { getApi } from "../../economyContext";
-import { formatRetailQuantity } from "../../generators/goodsTradeLots";
-import { useCharacterMarketState } from "../../store/characterMarketState";
-import { GoodIcon } from "../components/GoodIcon";
+} from "@/extensions/economy/controllers/characterMarket";
+import { getApi } from "@/extensions/economy/economyContext";
+import { formatRetailQuantity } from "@/extensions/economy/generators/goodsTradeLots";
+import { useCharacterMarketState } from "@/extensions/economy/store/characterMarketState";
+import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
+import { tip } from "@/extensions/hostServices";
+import { closeDialog, Dialog, isDialogOpen, useDialogState } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 export const CharacterMarketDialog: React.FC = () => {
   const { t } = useTranslation();

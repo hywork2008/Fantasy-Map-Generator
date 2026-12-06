@@ -1,10 +1,10 @@
 import type { Color } from "@deck.gl/core";
-import type { ViewContext } from "../../context/viewContext";
-import type { WorldContext } from "../../context/worldContext";
-import { getPresentationStyle, getPresentationStyleRecord, presentationData } from "../../runtime/presentationData";
-import { useOptionsState } from "../../store/optionsState";
-import { dampenBurgLabelSize, dampenStateLabelSize } from "../../utils/labelZoomScale";
-import { isBurgGroupVisible } from "../burgZoom";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { isBurgGroupVisible } from "@/renderers/burgZoom";
+import { getPresentationStyle, getPresentationStyleRecord, presentationData } from "@/runtime/presentationData";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { dampenBurgLabelSize, dampenStateLabelSize } from "@/utils/labelZoomScale";
 import {
   colorToRgba,
   type DeckBurgIconStyle,
@@ -257,7 +257,7 @@ export function getLabelStyle(
     fontFamily: "Almendra SC",
     haloColor: "white"
   });
-  if (useOptionsState.getState().rescaleLabels) state.size = dampenStateLabelSize(state.size, scale);
+  if (appPreferencesStore.getState().rescaleLabels) state.size = dampenStateLabelSize(state.size, scale);
 
   const burgLabels: Record<string, DeckLabelStyle> = {};
   const visibleBurgGroups = new Set<string>();

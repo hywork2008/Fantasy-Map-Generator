@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import en from "../../i18n/locales/en.json";
-import ja from "../../i18n/locales/ja.json";
+import en from "@/i18n/locales/en.json";
+import ja from "@/i18n/locales/ja.json";
 import type { CharacterPersonality } from "./characterTypes";
 import { getRomanceDescriptionKeys, type RomanceDescriptionContext } from "./romanceDescription";
 

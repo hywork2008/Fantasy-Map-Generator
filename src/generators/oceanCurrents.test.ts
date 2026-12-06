@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import type { GridFeature } from "../types/models";
-import type { WorldState } from "../types/WorldState";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import type { GridFeature } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
 import { OceanCurrents } from "./oceanCurrents";
 
 type Point = [number, number];

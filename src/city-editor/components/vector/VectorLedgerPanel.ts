@@ -1,4 +1,3 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
 import {
   addVectorLedgerRiver,
   addVectorLedgerZone,
@@ -6,11 +5,12 @@ import {
   removeVectorLedgerZone,
   vectorLedgerAvailable,
   vectorLedgerEntries
-} from "../../generators/vector/editing/ledger";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { LandZone } from "../../types/freeformCity";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
+} from "@/city-editor/generators/vector/editing/ledger";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { LandZone } from "@/city-editor/types/freeformCity";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.ledger.${key}` as EditorMessageKey);
 const meshText = (key: string) => editorText(`cityEditor.messages.${key}` as EditorMessageKey);

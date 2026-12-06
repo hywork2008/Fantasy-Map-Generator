@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { getDisplayedGoodIds, setGoodDisplayed } from "../store/goodsDisplaySelection";
-import { getGoodsEditorTableState, setGoodsEditorTableState } from "../store/goodsEditorTableState";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { getDisplayedGoodIds, setGoodDisplayed } from "@/extensions/economy/store/goodsDisplaySelection";
+import { getGoodsEditorTableState, setGoodsEditorTableState } from "@/extensions/economy/store/goodsEditorTableState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { goodsEditorAddLines } from "./goods-editor";
 
 describe("goodsEditorAddLines", () => {

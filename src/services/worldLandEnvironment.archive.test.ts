@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decodeAndValidateWorldArchive } from "../runtime/worldArchive";
+import { decodeAndValidateWorldArchive } from "@/runtime/worldArchive";
 import { buildWorldLandFootprintPolicy } from "./worldLandFootprintPolicy";
 import { WorldNonRiverWaterRegistry } from "./worldNonRiverWater";
 

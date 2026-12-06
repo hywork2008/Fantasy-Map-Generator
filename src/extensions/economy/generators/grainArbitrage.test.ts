@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { getGoods, getMarkets, getWorldContext } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { forecastStaplePrice } from "./foodLedgerConsumption";
 import { type GrainArbitrageContext, settleGrainArbitrage } from "./grainArbitrage";
 import type { Market } from "./marketTypes";
 
-vi.mock("../economyContext", () => ({ getGoods: vi.fn(), getMarkets: vi.fn(), getWorldContext: vi.fn() }));
+vi.mock("@/extensions/economy/economyContext", () => ({
+  getGoods: vi.fn(),
+  getMarkets: vi.fn(),
+  getWorldContext: vi.fn()
+}));
 vi.mock("./foodImportNetwork", () => ({ getExportCropGoodId: () => 1, getSecurityRisk: () => 0 }));
 vi.mock("./goodsAnnualBalance", () => ({ granaryGoodId: () => 1, recordAnnualGranaryFlow: vi.fn() }));
 vi.mock("./foodCoLoad", async importActual => ({

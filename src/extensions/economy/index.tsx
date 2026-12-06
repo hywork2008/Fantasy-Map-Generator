@@ -1,14 +1,14 @@
-import { registerTechnologyUnlockProvider } from "../../generators/technologyUnlocks";
-import type { ExtensionAPI } from "../../types/extension-api";
-import type { Point } from "../hostCore";
-import { tip } from "../hostServices";
+import type { Point } from "@/extensions/hostCore";
+import { tip } from "@/extensions/hostServices";
 import {
   type LayerConfig,
   regenerateFeatureDialogStore,
   useTimeSimulationState,
   useUiPreferencesState
-} from "../hostUi";
-import { formatPrice, rn, si } from "../hostUtils";
+} from "@/extensions/hostUi";
+import { formatPrice, rn, si } from "@/extensions/hostUtils";
+import { registerTechnologyUnlockProvider } from "@/generators/technologyUnlocks";
+import type { ExtensionAPI } from "@/types/extension-api";
 import { getBurgEconomySummary } from "./burgEconomySummary";
 import { getGoods } from "./context/trade";
 import {
@@ -23,7 +23,6 @@ import { getBurgEmploymentComposition } from "./generators/burgEmploymentComposi
 import { buildBurgSiteEconomy } from "./generators/burgSiteEconomy";
 import { listGoodTechnologyUnlocks } from "./generators/goodTechnologyUnlocks";
 import { canRegenerateProduction, PRODUCTION_REGENERATION_AFTER_START } from "./generators/productionRegeneration";
-import { restartSettlementPeriod } from "./generators/settlementReport";
 import { getBurgSettlementValue, getStateSettlementValue } from "./generators/settlementValuation";
 import { TradeAnimation } from "./generators/trade-animation";
 import { getUrbanWaterSystemForBurg, sanitationScoreFromSystem } from "./generators/urbanWaterSystem";
@@ -140,15 +139,14 @@ export const economyLayers: LayerConfig[] = [
     id: "toggleGoods",
     name: "Goods",
     shortcut: null,
-    tooltip:
-      "Goods and Production: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style",
+    tooltip: "Goods and Production: click to toggle. Ctrl + click to edit layer style",
     svgLayers: [{ id: "goods", insertBefore: "icons", display: "none" }]
   },
   {
     id: "toggleMarketsLayer",
     name: "Markets",
     shortcut: null,
-    tooltip: "Markets: click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style",
+    tooltip: "Markets: click to toggle. Ctrl + click to edit layer style",
     svgLayers: [
       // Fill polygons rendered below Icons so burg icons remain visible on top.
       { id: "marketsLayerFill", insertBefore: "icons", display: "none" },
@@ -160,8 +158,7 @@ export const economyLayers: LayerConfig[] = [
     id: "toggleTrade",
     name: "Trade",
     shortcut: "`",
-    tooltip:
-      "Trade: animated trade deal flows. Click to toggle, drag to raise or lower the layer. Ctrl + click to edit layer style",
+    tooltip: "Trade: animated trade deal flows. Click to toggle. Ctrl + click to edit layer style",
     svgLayers: [{ id: "tradeAnimation", insertAfter: "marketsLayer" }]
   },
   {
@@ -169,7 +166,7 @@ export const economyLayers: LayerConfig[] = [
     name: "Mineral Deposits",
     shortcut: null,
     tooltip:
-      "Mineral Deposits: discovered mines, colored and iconed by their primary commodity (dimmed once exhausted or idle). Click to toggle, drag to raise or lower the layer.",
+      "Mineral Deposits: discovered mines, colored and iconed by their primary commodity (dimmed once exhausted or idle). Click to toggle.",
     svgLayers: [{ id: "mineralDeposits", insertBefore: "icons", display: "none" }]
   },
   {
@@ -177,30 +174,28 @@ export const economyLayers: LayerConfig[] = [
     name: "Dams",
     shortcut: null,
     tooltip:
-      "Dams: State-built river dams for flood control and (once electrified) hydroelectric power. Click to toggle, drag to raise or lower the layer.",
+      "Dams: State-built river dams for flood control and (once electrified) hydroelectric power. Click to toggle.",
     svgLayers: [{ id: "dams", insertBefore: "icons", display: "none" }]
   },
   {
     id: "toggleLevees",
     name: "Levees",
     shortcut: null,
-    tooltip:
-      "Levees: State-built embankments protecting high-hazard river reaches from flooding. Click to toggle, drag to raise or lower the layer.",
+    tooltip: "Levees: State-built embankments protecting high-hazard river reaches from flooding. Click to toggle.",
     svgLayers: [{ id: "levees", insertBefore: "icons", display: "none" }]
   },
   {
     id: "toggleWaterSupply",
     name: "Water Supply",
     shortcut: null,
-    tooltip:
-      "Water Supply: Roman aqueducts serving Giant-settlement waterworks. Click to toggle, drag to raise or lower the layer.",
+    tooltip: "Water Supply: Roman aqueducts serving Giant-settlement waterworks. Click to toggle.",
     svgLayers: [{ id: "waterSupply", insertAfter: "rivers", display: "none" }]
   },
   {
     id: "toggleSewerage",
     name: "Sewerage",
     shortcut: null,
-    tooltip: "Sewerage: Giant-settlement trunk sewers and outfalls. Click to toggle, drag to raise or lower the layer.",
+    tooltip: "Sewerage: Giant-settlement trunk sewers and outfalls. Click to toggle.",
     svgLayers: [{ id: "sewerage", insertAfter: "waterSupply", display: "none" }]
   },
   {
@@ -208,7 +203,7 @@ export const economyLayers: LayerConfig[] = [
     name: "Power Grid",
     shortcut: null,
     tooltip:
-      "Power Grid: coal power stations and electrified dams, and (once a State's power grid is adopted) the transmission lines pooling their capacity at its capital. Click to toggle, drag to raise or lower the layer.",
+      "Power Grid: coal power stations and electrified dams, and (once a State's power grid is adopted) the transmission lines pooling their capacity at its capital. Click to toggle.",
     svgLayers: [{ id: "powerGrid", insertAfter: "sewerage", display: "none" }]
   }
 ];
@@ -386,7 +381,6 @@ let _mapPickCandidatesHandler: ((e: Event) => void) | null = null;
 let _timeAdvanceCompletedHandler: (() => void) | null = null;
 let _worldLoadedHandler: (() => void) | null = null;
 let _economyInitializedHandler: (() => void) | null = null;
-let _mapReadyCompletedHandler: (() => void) | null = null;
 let _goodsChangedHandler: ((e: Event) => void) | null = null;
 let _openOutfitterHandler: ((event: Event) => void) | null = null;
 
@@ -432,10 +426,6 @@ export function init(api: ExtensionAPI): void {
     api.requestWebglRender();
   };
   document.addEventListener(ECONOMY_INITIALIZED_EVENT, _economyInitializedHandler);
-
-  // The tasks after the economy's (Characters, personal cash, ships) still change its money and goods.
-  _mapReadyCompletedHandler = () => restartSettlementPeriod();
-  document.addEventListener("fmg:map-ready-tasks-completed", _mapReadyCompletedHandler);
 
   // Balance History's first row for a just-loaded map (after the simulation entry's load upgrade).
   _worldLoadedHandler = () => {
@@ -1366,10 +1356,6 @@ export function cleanup(api: ExtensionAPI): void {
   if (_economyInitializedHandler) {
     document.removeEventListener(ECONOMY_INITIALIZED_EVENT, _economyInitializedHandler);
     _economyInitializedHandler = null;
-  }
-  if (_mapReadyCompletedHandler) {
-    document.removeEventListener("fmg:map-ready-tasks-completed", _mapReadyCompletedHandler);
-    _mapReadyCompletedHandler = null;
   }
   stopBalanceRecording();
   if (_openOutfitterHandler) {

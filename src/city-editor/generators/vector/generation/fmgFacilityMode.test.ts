@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import altahar from "../../../data/fixtures/altahar-tannery-lane-beyond-houses-20261205.json";
-import brorough from "../../../data/fixtures/brorough-workshop-at-street-end-20261205.json";
-import certe from "../../../data/fixtures/certe-smithy-lane-unrecorded-20261205.json";
-import felheimsey from "../../../data/fixtures/felheimsey-pinched-block-20261205.json";
-import { meshlessHandoffRequest } from "../../../services/analysis/meshlessCityPerformance";
-import { fabricLine } from "../fabric/lines";
+import altahar from "@/city-editor/data/fixtures/altahar-tannery-lane-beyond-houses-20261205.json";
+import brorough from "@/city-editor/data/fixtures/brorough-workshop-at-street-end-20261205.json";
+import certe from "@/city-editor/data/fixtures/certe-smithy-lane-unrecorded-20261205.json";
+import felheimsey from "@/city-editor/data/fixtures/felheimsey-pinched-block-20261205.json";
+import { fabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
 import { generateVectorSkeleton } from "./pipeline";
 import { generateVectorUrban } from "./urban";
 

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../svgRasterize", () => ({
+vi.mock("@/renderers/svgRasterize", () => ({
   rasterizeSvgToPngDataUrl: vi.fn(async (svg: string) => `data:image/png;base64,FAKE(${svg.length})`)
 }));
 
-import { rasterizeSvgToPngDataUrl } from "../svgRasterize";
+import { rasterizeSvgToPngDataUrl } from "@/renderers/svgRasterize";
 import {
   clearBurgIconRasterCache,
   getBurgIconRasterCacheVersion,

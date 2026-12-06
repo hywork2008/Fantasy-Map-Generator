@@ -17,9 +17,9 @@
  * River lanes follow the river's own centreline curve (Catmull-Rom α 0.1, as the drawn and the
  * physical river) between the river quays.
  */
-import type { WorldContext } from "../context/worldContext";
-import type { Burg } from "../types/models";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { DrawnLand } from "./drawnLand";
 import { deriveHarbours } from "./harbourModel";
 import { evaluateRiverCubic, type RiverCubic } from "./riverCurveGeometry";

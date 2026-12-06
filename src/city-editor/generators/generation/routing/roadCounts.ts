@@ -1,6 +1,6 @@
-import type { CityDocument } from "../../../types/document";
-import { featureGroupVertices } from "../../features";
-import { GEN_PREFIX } from "../constants";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { CityDocument } from "@/city-editor/types/document";
 
 /** Count external approaches, excluding streets even after their endpoints
  * change. Legacy roads without a purpose still use the geometric test: cape

@@ -1,5 +1,5 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { type ModelVariant, variantId } from "../modelVariants";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { models as boundaries } from "./02-boundariesModels";
 import { models as barns } from "./03-barnsModels";
 import { models as animals } from "./04-animal-housingModels";

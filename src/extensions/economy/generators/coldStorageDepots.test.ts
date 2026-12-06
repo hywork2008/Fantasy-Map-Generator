@@ -1,8 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   clearEconomyContext,
   getColdStorageDepots,
@@ -10,7 +6,11 @@ import {
   initEconomyContext,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { COLD_STORAGE_DEPOT_BUDGET, FACILITY_MAINTENANCE_RATE } from "./chemMedCommon";
 import { COLD_STORAGE_DEPOT_BASE_CAPACITY, ColdStorageDepots } from "./coldStorageDepots";
 import { Goods } from "./goods-generator";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { planBox, planBoxCorners } from "../../buildings/placementContract";
-import { placementFootprint } from "../../buildings/placementModels";
-import { createTownObjects } from "../../city3d/three/objectMeshes";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import type { CityDocument, Point } from "../types/document";
+import { planBox, planBoxCorners } from "@/buildings/placementContract";
+import { placementFootprint } from "@/buildings/placementModels";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { createTownObjects } from "@/city3d/three/objectMeshes";
 import { type DesignatedMarket, placeDesignatedMarket, setMarketActivity } from "./designatedMarket";
 import { polygonOverlaps } from "./fortifications";
 import { commitPlacement, removePlacement } from "./freeform/commitPlacement";

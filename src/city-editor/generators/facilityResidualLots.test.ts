@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { createDocument } from "./document";
 import { packFacilityResidualLots } from "./facilityResidualLots";
 import { facilityPlacementOrder } from "./facilityUses";

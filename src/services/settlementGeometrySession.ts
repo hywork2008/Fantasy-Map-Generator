@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { RegionalRiverGeometry, regionalRiverGeometry } from "./regionalRiverGeometry";
 import type { RiverPoint } from "./riverGeometry";
 import { SETTLEMENT_RIVER_SETTINGS } from "./settlementRiverSite";

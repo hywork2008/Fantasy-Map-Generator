@@ -1,32 +1,41 @@
-import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorFabricDetachedLine } from "../../../types/vector/fabric";
-import type { VectorLandUse } from "../../../types/vector/landUse";
-import type { VectorStage, VectorUrbanSettings } from "../../../types/vector/urban";
-import { burgageLandFactor, isBurgageFabric } from "../../burgage/profiles";
-import { bvFacilityAsset } from "../../bvFacilityAsset";
-import { isCompactV2Fabric } from "../../compactBlocks";
-import { facilityPlacementOrder, facilityUseOf } from "../../facilityUses";
-import { type GenerationTimingObserver, generationTiming } from "../../generationTiming";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
-import { buildPopulationFacilityRequests, economyHorseMills } from "../../populationFacilityRequests";
-import { isDetachedFabricHouse, reattachFabricEntrances } from "../editing/fabricHouses";
-import { isDetachedFabricLinePath } from "../editing/fabricLines";
-import { rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { featureReservations } from "../environmentState";
-import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { containsRegion, indexedContains, regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { sampledClosedRing } from "../geometry/routing";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { validateVectorOpenLandmarks } from "../landmark";
-import { townCircuits, townWallPaths } from "../townWalls";
-import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "../validation/document";
-import { vectorUrbanStages } from "../validation/urban";
+import { burgageLandFactor, isBurgageFabric } from "@/city-editor/generators/burgage/profiles";
+import { bvFacilityAsset } from "@/city-editor/generators/bvFacilityAsset";
+import { isCompactV2Fabric } from "@/city-editor/generators/compactBlocks";
+import { facilityPlacementOrder, facilityUseOf } from "@/city-editor/generators/facilityUses";
+import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import {
+  buildPopulationFacilityRequests,
+  economyHorseMills
+} from "@/city-editor/generators/populationFacilityRequests";
+import { isDetachedFabricHouse, reattachFabricEntrances } from "@/city-editor/generators/vector/editing/fabricHouses";
+import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
+import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import {
+  containsRegion,
+  indexedContains,
+  regionArea,
+  regionBoolean,
+  regionsOverlap
+} from "@/city-editor/generators/vector/geometry/regions";
+import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
+import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
+import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorFabricDetachedLine } from "@/city-editor/types/vector/fabric";
+import type { VectorLandUse } from "@/city-editor/types/vector/landUse";
+import type { VectorStage, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { vectorCastleGlacis } from "./castle";
 import { inMarketFunnel, vectorCommercePlan } from "./commerce";
 import { reserveEdgeWorks } from "./edgeWorks";

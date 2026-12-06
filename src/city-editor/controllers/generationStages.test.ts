@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import i18n from "../../i18n";
-import { editorText } from "../../i18n/editorMessages";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { GENERATION_STAGE_DEFINITIONS, generationStageDefinitions } from "../generators/generation/stages";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { GENERATION_STAGE_DEFINITIONS, generationStageDefinitions } from "@/city-editor/generators/generation/stages";
+import i18n from "@/i18n";
+import { editorText } from "@/i18n/editorMessages";
 import { GENERATION_STAGES, generationStages } from "./generationStages";
 
 it("keeps stage selection language-independent and preserves lazy labels versus inner-first snapshots", async () => {

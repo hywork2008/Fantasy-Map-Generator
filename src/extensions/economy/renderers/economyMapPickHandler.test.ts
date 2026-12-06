@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { WebglPickDetail } from "../../../types/webglPicking";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setCaravans, setMarkets } from "../economyContext";
-import type { Caravan, Market } from "../generators/marketTypes";
+import { clearEconomyContext, initEconomyContext, setCaravans, setMarkets } from "@/extensions/economy/economyContext";
+import type { Caravan, Market } from "@/extensions/economy/generators/marketTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import type { WebglPickDetail } from "@/types/webglPicking";
 import { economyMapPickHandler } from "./economyMapPickHandler";
 
 function pick(id: string): WebglPickDetail {

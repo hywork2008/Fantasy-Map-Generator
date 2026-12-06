@@ -1,17 +1,17 @@
-import { planAxes } from "../../buildings/placementContract";
-import { placementCatalog, placementFootprint } from "../../buildings/placementModels";
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
+import { planAxes } from "@/buildings/placementContract";
+import { placementCatalog, placementFootprint } from "@/buildings/placementModels";
 import {
   type DesignatedMarket,
   MARKET_HALL_IDS,
   marketRectangle,
   placeDesignatedMarket,
   setMarketActivity
-} from "../generators/designatedMarket";
-import { polygonCentroid } from "../generators/geom";
-import { element, polygon } from "../renderers/svgPrimitives";
-import type { CityDocument, Point } from "../types/document";
-import type { SvgPickInfo } from "../types/selection";
+} from "@/city-editor/generators/designatedMarket";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { element, polygon } from "@/city-editor/renderers/svgPrimitives";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { SvgPickInfo } from "@/city-editor/types/selection";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 export function buildMarketAreaControls(ctx: {
   getDocument(): CityDocument;

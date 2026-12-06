@@ -9,7 +9,7 @@ import { createLandscapeTree } from "../src/buildings/landscape/trees";
 
 const output = resolve(tmpdir(), "fmg-bv-date-palm-reuse");
 mkdirSync(output, { recursive: true });
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5233, strictPort: true } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5233, strictPort: true } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await server.listen();

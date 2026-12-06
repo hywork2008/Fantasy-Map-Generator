@@ -1,4 +1,4 @@
-import type { VectorCityDocument } from "../types/vector/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /**
  * When a town's open land is split (ce-meshless-deferred-land-use.md §2): at once in the background after the town,

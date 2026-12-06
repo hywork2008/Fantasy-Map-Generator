@@ -1,4 +1,4 @@
-import { sha256Hex } from "../utils/sha256";
+import { sha256Hex } from "@/utils/sha256";
 
 /**
  * Canonical world hashing for the simulation golden test (docs/plan/simulation-core-separation.md §8).
@@ -136,7 +136,7 @@ export function diffWorldHashes(expected: WorldHashReport, actual: WorldHashRepo
 
 /** Decodes a .fmg archive and hashes it (golden runners in every environment). */
 export async function hashArchiveBytes(bytes: Uint8Array): Promise<WorldHashReport> {
-  const { decodeAndValidateWorldArchive } = await import("../runtime/worldArchive");
+  const { decodeAndValidateWorldArchive } = await import("@/runtime/worldArchive");
   const validated = await decodeAndValidateWorldArchive({
     blob: new Blob([bytes as BlobPart]),
     header: bytes.subarray(0, Math.min(4, bytes.byteLength))

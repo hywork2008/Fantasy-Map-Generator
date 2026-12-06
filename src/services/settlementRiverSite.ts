@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import type { River } from "../types/models";
+import type { WorldContext } from "@/context/worldContext";
+import type { River } from "@/types/models";
 import { indexedPhysicalWater } from "./indexedPhysicalWater";
 import { evaluateRiverAxis } from "./riverAxisSampling";
 import type { RiverPoint } from "./riverGeometry";

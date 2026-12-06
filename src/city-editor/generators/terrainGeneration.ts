@@ -1,5 +1,5 @@
-import type { CityDocument } from "../types/document";
-import type { GenerationSettings } from "../types/generation";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { cellRelief } from "./cellRelief";
 import { elevationSampler, presetAmplitude } from "./elevationPreset";
 import { applyPlan } from "./generation/assembly/applyPlan";

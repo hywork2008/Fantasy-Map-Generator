@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import type { GenerationSample } from "../types/contracts/generationDiagnostics";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import type { GenerationSample } from "@/city-editor/types/contracts/generationDiagnostics";
 import { createGridDocument } from "./document";
 import { generateCityOnDocument } from "./generation/generateCity";
 import { defaultGenerationSettings } from "./generation/settings";

@@ -6,7 +6,7 @@
  * reason short-lived folk do not casually attack them.
  * Spec: docs/plan/characters/arcane.md
  */
-import type { RaceSupernatural } from "../types/models";
+import type { RaceSupernatural } from "@/types/models";
 import { raceCatalog, raceCatalogEntry } from "./raceCatalog";
 
 export const HUMAN_SUPERNATURAL: RaceSupernatural = raceCatalogEntry("human")!.supernatural;

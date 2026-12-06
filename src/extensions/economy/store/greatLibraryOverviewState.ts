@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GreatLibraryPhase, GreatLibraryStatus } from "../generators/greatLibraryTypes";
+import type { GreatLibraryPhase, GreatLibraryStatus } from "@/extensions/economy/generators/greatLibraryTypes";
 
 export interface GreatLibraryOverviewProjectRow {
   id: number;

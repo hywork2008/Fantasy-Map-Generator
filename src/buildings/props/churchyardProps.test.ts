@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { models } from "../medieval/60-churchyard-furnitureModels";
+import { models } from "@/buildings/medieval/60-churchyard-furnitureModels";
 
 describe("churchyard furniture", () => {
   it.each(models)("$id stands on the ground within its declared size at both qualities", model => {

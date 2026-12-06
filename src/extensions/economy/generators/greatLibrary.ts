@@ -1,14 +1,8 @@
-import type { RNGService } from "../../../context/appServices";
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
+import type { RNGService } from "@/context/appServices";
 import {
-  getCultureKnowledgeValue,
-  isFastAdvanceRunActive,
-  isStateInActiveConflict,
-  stateHasEnemy
-} from "../../hostCore";
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getRulerId } from "../../nobility/nobilityContext";
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
 import {
   ANNUAL_GATE,
   getAcademyKnowledgeStocks,
@@ -23,7 +17,16 @@ import {
   setGreatLibraryNextId,
   setGreatLibraryProjects,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import {
+  getCultureKnowledgeValue,
+  isFastAdvanceRunActive,
+  isStateInActiveConflict,
+  stateHasEnemy
+} from "@/extensions/hostCore";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
 import { setStateCash } from "./accounts";
 import {
   checkGreatLibraryEligibility,

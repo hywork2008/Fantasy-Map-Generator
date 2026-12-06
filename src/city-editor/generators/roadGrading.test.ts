@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { RoadRibbon } from "../../utils/roadSurface";
-import type { Point } from "../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { gradeRoads, MAX_ROAD_GRADE, SIDE_SLOPE_RATIO } from "./roadGrading";
 
 const ribbon = (centerline: Point[], extra: Partial<RoadRibbon> = {}): RoadRibbon => ({

@@ -1,5 +1,5 @@
-import { harborCraneFoundationFootprint } from "../../buildings/medieval/harborCraneDimensions";
-import type { CityDocument, Point } from "../types/document";
+import { harborCraneFoundationFootprint } from "@/buildings/medieval/harborCraneDimensions";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import type { DistrictFabric } from "./blockInfill";
 import { nearestOnPolyline } from "./geom";
 import { activeCargoAssignment } from "./harborCargo";

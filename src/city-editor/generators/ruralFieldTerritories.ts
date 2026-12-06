@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { isSimplePolygon, polygonArea, polygonCentroid } from "./geom";
 import { clipHalfPlane, insetConvexKernel } from "./lotGeometry";
 import { bounds, corridor, intersectConvex, PlotIndex, subtractConvex } from "./parcelGeometry";

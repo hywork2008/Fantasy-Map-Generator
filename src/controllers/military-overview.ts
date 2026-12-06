@@ -1,21 +1,21 @@
 import { interpolateString, sum } from "d3";
-import { getWorldState } from "../actions";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import { getWorldState } from "@/actions";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
 
-import { MilitaryRenderer } from "../renderers/draw-military";
-import { GenerationPipeline } from "../services/generationPipeline";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { modules } from "../store/editorState";
-import { useMilitaryOverviewState } from "../store/militaryOverviewState";
-import { closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { rn } from "../utils";
-import { fitContent } from "../utils/domUtils";
-import { layerIsOn } from "../utils/layerUtils";
+import { MilitaryRenderer } from "@/renderers/draw-military";
+import { GenerationPipeline } from "@/services/generationPipeline";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { modules } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import { useMilitaryOverviewState } from "@/store/militaryOverviewState";
+import { closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { fitContent } from "@/ui/helpers/domUtils";
+import { rn } from "@/utils";
 import { toggleBorders, toggleMilitary, toggleStates } from "./layers";
 
 export function overviewMilitary(): void {

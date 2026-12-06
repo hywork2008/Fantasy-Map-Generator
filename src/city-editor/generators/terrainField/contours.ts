@@ -1,5 +1,5 @@
-import type { Point } from "../../types/primitives";
-import type { TerrainField } from "../../types/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainField } from "@/city-editor/types/terrain";
 import { CONTOUR_INTERVAL_METERS, ROCK_SLOPE } from "./constants";
 import { fieldPoint, sampleField, slopeField } from "./sample";
 

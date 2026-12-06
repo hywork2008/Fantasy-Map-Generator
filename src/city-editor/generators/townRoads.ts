@@ -1,6 +1,8 @@
 // Wearing-course ribbons for the CE 3D view. The surface is derived at draw
 // time. three.js stays out of this file, and Route.surface is not read.
 
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { CityDocument, Edge, Face, Id, Point } from "@/city-editor/types/document";
 import {
   classifyRoadSurface,
   type RoadGradeClass,
@@ -8,9 +10,7 @@ import {
   type RoadRibbon,
   roadMeans,
   roadSphere
-} from "../../utils/roadSurface";
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { CityDocument, Edge, Face, Id, Point } from "../types/document";
+} from "@/utils/roadSurface";
 import { riverConnectionFacts } from "./approachFacts";
 import { riverRibbons, roadRunsOutsideRivers } from "./bridgeDeck";
 import { clipPolylineToExterior, clipPolylineToInterior, outerWallRing } from "./concealStreets";

@@ -1,4 +1,4 @@
-import type { CityDocument, Id } from "../types/document";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import { boundaryEdges, boundaryRings, castleWallIds, townCircuits } from "./fortifications";
 import { nearestOnPolyline, pointInPolygon, segmentSegmentHit } from "./geom";
 import { kindEdgeIds, townCenter, vertexHasCrossing } from "./passages";

@@ -8,14 +8,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../simulation/adapters/node";
-import type { SimulationHost } from "../../../simulation/host";
-import { getGoods, getMarkets, getStrategicProcurementOrders } from "../economyContext";
-import { startMoneyFlowTotals } from "../generators/accounts";
-import { granaryStock } from "../generators/goodsAnnualBalance";
-import type { Market } from "../generators/marketTypes";
-import { readMoneyBalances } from "../generators/moneyBalances";
-import { startStockMoveTotals } from "../generators/stockMoves";
+import { getGoods, getMarkets, getStrategicProcurementOrders } from "@/extensions/economy/economyContext";
+import { startMoneyFlowTotals } from "@/extensions/economy/generators/accounts";
+import { granaryStock } from "@/extensions/economy/generators/goodsAnnualBalance";
+import type { Market } from "@/extensions/economy/generators/marketTypes";
+import { readMoneyBalances } from "@/extensions/economy/generators/moneyBalances";
+import { startStockMoveTotals } from "@/extensions/economy/generators/stockMoves";
+import { advanceWorld, createNodeSimulationHost, loadWorld } from "@/simulation/adapters/node";
+import type { SimulationHost } from "@/simulation/host";
 
 let host: SimulationHost;
 

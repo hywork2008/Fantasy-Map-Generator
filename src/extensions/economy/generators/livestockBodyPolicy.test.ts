@@ -1,9 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { resetTechnologyProgress, setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN, LIVESTOCK_TIER_PROFILES } from "../../../utils/livestockHusbandryPolicy";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
@@ -11,7 +6,12 @@ import {
   setFloweringForageArea,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { resetTechnologyProgress, setTechnologyProgressForTests } from "@/generators/technologyProgress";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
+import { LIVESTOCK_MAX_ANNUAL_PROGRESS_GAIN, LIVESTOCK_TIER_PROFILES } from "@/utils/livestockHusbandryPolicy";
 import { getArableForageAreas } from "./husbandry";
 import {
   getEffectiveCandleKgPerPerson,

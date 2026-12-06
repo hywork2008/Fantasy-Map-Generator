@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
-import type { VectorPath } from "../../../types/vector/document";
-import { curveSource } from "../editing/paths";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPath } from "@/city-editor/types/vector/document";
 import { samplePath } from "./sampling";
 import { pathSurface } from "./surfaces";
 

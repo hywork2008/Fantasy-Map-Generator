@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
-import { getGrainRation } from "../../../generators/grainRation";
-import { setMarketSettings } from "../../../simulation/marketSettings";
+import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
+import { getGrainRation } from "@/generators/grainRation";
+import { setMarketSettings } from "@/simulation/marketSettings";
 import { getRuralNeedLots, getTownNeedLots } from "./foodConstants";
 import {
   DEFAULT_QUARTERLY_WEIGHTS,
@@ -18,7 +18,7 @@ const RURAL_NEED = getRuralNeedLots(getGrainRation());
 const TOWN_NEED = getTownNeedLots(getGrainRation());
 
 // Mock economy context
-vi.mock("../economyContext", () => ({
+vi.mock("@/extensions/economy/economyContext", () => ({
   getWorldContext: vi.fn(),
   getEconomicMonth: () => 1,
   getSimulationMonth: () => 1,
@@ -65,7 +65,7 @@ import {
   getRuralHouseholdFoodStock,
   getWorldContext,
   setRuralHouseholdFoodStock
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { getAleDemandSnapshot } from "./foodProcessingLedger";
 
 describe("FoodProduction", () => {

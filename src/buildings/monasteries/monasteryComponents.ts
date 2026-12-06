@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import type { Monastery } from "../../city-editor/generators/monasteryLayout";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
-import type { Point } from "../../city-editor/types/document";
-import { planVertex } from "../../city3d/core/planFrame";
-import { createStructureMassing } from "../../city3d/three/structureMeshes";
-import type { TreeQuality } from "../landscape/treeQuality";
-import { createLandscapeTree } from "../landscape/trees";
-import { ModelKit, type Surface } from "../medieval/modelKit";
-import { createMedievalWellModel } from "../wells/medievalWell";
-import { createLowMedievalWellModel } from "../wells/medievalWellLow";
+import type { TreeQuality } from "@/buildings/landscape/treeQuality";
+import { createLandscapeTree } from "@/buildings/landscape/trees";
+import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
+import { createMedievalWellModel } from "@/buildings/wells/medievalWell";
+import { createLowMedievalWellModel } from "@/buildings/wells/medievalWellLow";
+import type { Monastery } from "@/city-editor/generators/monasteryLayout";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { Point } from "@/city-editor/types/document";
+import { planVertex } from "@/city3d/core/planFrame";
+import { createStructureMassing } from "@/city3d/three/structureMeshes";
 
 /** Geometry context comes from the whole saved plan even when only one part is built. */
 export function monasteryContext(plan: Monastery, elevation: number, foundationBottom: number) {

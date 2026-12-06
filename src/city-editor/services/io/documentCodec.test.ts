@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { historicLandmarkPrototypes } from "../../assets/catalog";
-import { withBuildingAppearance } from "../../generators/buildingAppearance";
-import { createDocument } from "../../generators/document";
+import { historicLandmarkPrototypes } from "@/city-editor/assets/catalog";
+import { withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
+import { createDocument } from "@/city-editor/generators/document";
 import { parseDocument, serializeDocument } from "./documentCodec";
 
 // These are the same bytes used by exportCityMap, not a test-only JSON path.

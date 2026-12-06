@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { WELL_VARIANTS } from "../../buildings/siteVariants";
-import type { Point } from "../../city-editor/types/primitives";
-import { adoptedDefinition } from "../adoption";
-import { planVertex } from "../core/planFrame";
+import { WELL_VARIANTS } from "@/buildings/siteVariants";
+import type { Point } from "@/city-editor/types/primitives";
+import { adoptedDefinition } from "@/city3d/adoption";
+import { planVertex } from "@/city3d/core/planFrame";
 import { type BvPrototypeCache, createBvInstances } from "./bvInstances";
 
 export interface WellSite {

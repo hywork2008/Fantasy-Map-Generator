@@ -1,18 +1,18 @@
-import { planRiverCrossing, RIVER_CARGO_VESSEL } from "../../../../utils/riverCrossing";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorFerry } from "../../../types/vector/ferry";
-import { planFerryCrossing } from "../../ferryLanding";
-import { pointInPolygon } from "../../geom";
-import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { validateVectorFerries } from "../ferry";
-import { nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { pointSegmentDistance, samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { planFerryCrossing } from "@/city-editor/generators/ferryLanding";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { validateVectorFerries } from "@/city-editor/generators/vector/ferry";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorFerry } from "@/city-editor/types/vector/ferry";
+import { planRiverCrossing, RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
 
 /** A road end this near a river's water is a landing on its bank. */
 const LANDING_REACH_METERS = 3;

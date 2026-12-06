@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { setMarketSettings } from "../../../simulation/marketSettings";
+import { setMarketSettings } from "@/simulation/marketSettings";
 import { ROUND_FEED_TEST_SETTINGS } from "./livestockFeedTestSettings";
 import {
   createWinterSlaughterState,

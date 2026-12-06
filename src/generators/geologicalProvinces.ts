@@ -17,8 +17,8 @@
  * tectonic model would replace the rest (mineralResources.ts's own module doc-comment already
  * flags this).
  */
-import { biomeHasTag } from "../data/biomeCatalog";
-import type { BiomesData } from "../types/WorldState";
+import { biomeHasTag } from "@/data/biomeCatalog";
+import type { BiomesData } from "@/types/WorldState";
 
 export type GeologicalProvinceKind = "orogen" | "shield" | "granite" | "carbonate" | "basin" | "placer" | "volcanic";
 

@@ -15,9 +15,9 @@
  * module instances when the extension is loaded via a blob URL.
  */
 
-import type { CellFoodReserve } from "../generators/cellFoodRescueTypes";
-import type { FaunaCohorts, LivestockDispatchState } from "../generators/faunaPopulationTypes";
-import type { LivestockFeedLedger } from "../generators/livestockFeedPolicy";
+import type { CellFoodReserve } from "@/extensions/economy/generators/cellFoodRescueTypes";
+import type { FaunaCohorts, LivestockDispatchState } from "@/extensions/economy/generators/faunaPopulationTypes";
+import type { LivestockFeedLedger } from "@/extensions/economy/generators/livestockFeedPolicy";
 import { getEconomySlice, getSliceCellColumn, setSliceCellColumn } from "./economyApi";
 
 /** Per-cell dominant good id, owned by the economy extension. */

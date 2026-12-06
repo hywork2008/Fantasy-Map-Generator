@@ -1,13 +1,13 @@
-import type { HarborPlan } from "../../../generators/harborFabric";
-import { facePoints } from "../../../generators/mesh";
-import { nearestRoadAnchor } from "../../../generators/vector/generation/urbanPacking";
-import { evaluateAnchor } from "../../../generators/vector/geometry/curves";
-import { regionBoolean } from "../../../generators/vector/geometry/regions";
-import { flatSeaDropMeters } from "../../../generators/waterGeometry";
-import { collectShipSites } from "../../../renderers/shipSites";
-import type { CityDocument } from "../../../types/document";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorHarborPlan } from "../../../types/vector/harbor";
+import type { HarborPlan } from "@/city-editor/generators/harborFabric";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/generation/urbanPacking";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { flatSeaDropMeters } from "@/city-editor/generators/waterGeometry";
+import { collectShipSites } from "@/city-editor/renderers/shipSites";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorHarborPlan } from "@/city-editor/types/vector/harbor";
 
 export function copyLegacyHarbor(source: CityDocument, doc: VectorCityDocument, harbor: HarborPlan): VectorHarborPlan {
   const faces = Object.values(source.mesh.faces),

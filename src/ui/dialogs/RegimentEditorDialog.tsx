@@ -1,10 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { simulationContext } from "../../context/simulationContext";
-import { regimentEditorActions } from "../../controllers/regiment-editor";
-import { tip } from "../../services/tooltipService";
-import { useRegimentEditorState } from "../../store/regimentEditorState";
+import { simulationContext } from "@/context/simulationContext";
+import { regimentEditorActions } from "@/controllers/regiment-editor";
+import { tip } from "@/services/tooltipService";
+import { useRegimentEditorState } from "@/store/regimentEditorState";
 import { Dialog } from "./Dialog";
 import { closeDialog, minimizeEnclosingDialog } from "./dialogService";
 

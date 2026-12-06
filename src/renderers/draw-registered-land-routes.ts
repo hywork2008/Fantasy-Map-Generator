@@ -1,5 +1,5 @@
-import type { LandConnectionSnapshot } from "../generators/landConnectionAdoption";
-import type { exportRegisteredLandRouteSections } from "../generators/registeredLandRouteSections";
+import type { LandConnectionSnapshot } from "@/generators/landConnectionAdoption";
+import type { exportRegisteredLandRouteSections } from "@/generators/registeredLandRouteSections";
 import { buildRegisteredLandRouteScene, type RegisteredRouteSceneSettings } from "./registeredLandRouteScene";
 
 /** Opt-in dedicated SVG group. Replaces only this group's registered routes;

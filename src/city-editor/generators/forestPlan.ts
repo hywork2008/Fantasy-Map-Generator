@@ -1,5 +1,5 @@
-import type { ForestKeepOut, ForestPlan } from "../types/contracts/forest";
-import type { CityDocument, Point } from "../types/document";
+import type { ForestKeepOut, ForestPlan } from "@/city-editor/types/contracts/forest";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { aerialLandmarkFootprints } from "./aerialFootprints";
 import { polygonReserved } from "./bastionedTown/reserve";
 import type { DistrictFabric } from "./blockInfill.types";

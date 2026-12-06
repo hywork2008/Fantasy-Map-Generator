@@ -1,6 +1,6 @@
-import { editorText } from "../../i18n/editorMessages";
-import { GENERATION_STAGE_DEFINITIONS, generationStageDefinitions } from "../generators/generation/stages";
-import type { GenerationSettings, GenerationStage } from "../types/generation";
+import { GENERATION_STAGE_DEFINITIONS, generationStageDefinitions } from "@/city-editor/generators/generation/stages";
+import type { GenerationSettings, GenerationStage } from "@/city-editor/types/generation";
+import { editorText } from "@/i18n/editorMessages";
 
 export const GENERATION_STAGES: GenerationStage[] = GENERATION_STAGE_DEFINITIONS.map(stage => ({
   id: stage.id,

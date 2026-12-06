@@ -1,7 +1,7 @@
 /** A provenance envelope around the actual CE road handoff (not a generated city). */
-import type { WorldContext } from "../context/worldContext";
-import type { BurgSiteRoadEntry } from "../types/burgSiteDescriptor";
-import { growthHash } from "../utils/urbanMorphology";
+import type { WorldContext } from "@/context/worldContext";
+import type { BurgSiteRoadEntry } from "@/types/burgSiteDescriptor";
+import { growthHash } from "@/utils/urbanMorphology";
 import type { BurgRoadReadSnapshot } from "./burgRoadProjection";
 
 export interface BurgRoadAuditReference {

@@ -1,12 +1,12 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { nearestOnPolyline, pointInPolygon } from "../../geom";
-import { type ApproachBand, suburbanProfile } from "../../suburbanLanduse";
-import { approachGrowthWeight } from "../../urbanGrowth";
-import { pathIsClosed } from "../geometry/curves";
-import { regionArea } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { townWallPaths } from "../townWalls";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { type ApproachBand, suburbanProfile } from "@/city-editor/generators/suburbanLanduse";
+import { approachGrowthWeight } from "@/city-editor/generators/urbanGrowth";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 
 /** A road ending this close to the wall line ends at its gate. */
 const GATE_METERS = 15;

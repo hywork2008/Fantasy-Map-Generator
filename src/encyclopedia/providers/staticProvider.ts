@@ -1,4 +1,4 @@
-import type { EncyclopediaEntry, EncyclopediaNamespace, EncyclopediaProvider } from "../encyclopediaTypes";
+import type { EncyclopediaEntry, EncyclopediaNamespace, EncyclopediaProvider } from "@/encyclopedia/encyclopediaTypes";
 
 /** Provider over a fixed list of entries bundled with the app. */
 export function createStaticProvider(

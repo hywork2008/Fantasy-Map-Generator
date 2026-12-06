@@ -1,4 +1,4 @@
-import type { CityDocument, Point } from "../../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { distanceToSegment } from "./wayGeometry";
 
 /** A stepped way within this distance of the door counts as the street the building opens onto. */

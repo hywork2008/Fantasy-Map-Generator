@@ -1,8 +1,8 @@
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, OverlayLayers, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { getPackPolygon } from "../utils";
-import { getGridPolygon } from "../utils/graphUtils";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, OverlayLayers, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { getPackPolygon } from "@/utils";
+import { getGridPolygon } from "@/utils/graphUtils";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

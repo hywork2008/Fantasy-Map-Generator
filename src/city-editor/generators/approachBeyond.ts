@@ -1,5 +1,4 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type {
   ApproachBeyond,
   ApproachBeyondAssessment,
@@ -10,7 +9,8 @@ import type {
   Point,
   SettlementRole,
   SettlementScale
-} from "../types/document";
+} from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { featureGroupVertices } from "./features";
 import { townGates } from "./fortifications";
 import { azimuthDelta, vecToAzimuth } from "./geom";

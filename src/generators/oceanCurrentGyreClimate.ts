@@ -1,6 +1,6 @@
 import FlatQueue from "flatqueue";
-import { SimulatedCurrentClimateConstants as C } from "../data/constants";
-import { type SeaLevelTemperatureSettings, seaLevelTemperatureC } from "../utils/seaLevelTemperature";
+import { SimulatedCurrentClimateConstants as C } from "@/data/constants";
+import { type SeaLevelTemperatureSettings, seaLevelTemperatureC } from "@/utils/seaLevelTemperature";
 import { smoothedWindVector } from "./oceanCurrentDynamics";
 
 /**

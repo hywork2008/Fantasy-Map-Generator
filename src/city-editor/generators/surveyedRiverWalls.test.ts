@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/gothengsfeld-20261012.json";
-import type { CityDocument } from "../types/document";
+import input from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import type { CityDocument } from "@/city-editor/types/document";
 import { createGridDocument } from "./document";
 import { polylineLength } from "./geom";
 import { meshFromCells, validate } from "./mesh";

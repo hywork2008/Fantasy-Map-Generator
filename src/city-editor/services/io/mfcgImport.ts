@@ -1,5 +1,5 @@
-import { validate } from "../../generators/mesh";
-import type { CityDocument, EdgeRef, FaceProperties, Id, Point } from "../../types/document";
+import { validate } from "@/city-editor/generators/mesh";
+import type { CityDocument, EdgeRef, FaceProperties, Id, Point } from "@/city-editor/types/document";
 
 type JsonRecord = Record<string, unknown>;
 type Geometry = { type: string; coordinates?: unknown; geometries?: unknown };

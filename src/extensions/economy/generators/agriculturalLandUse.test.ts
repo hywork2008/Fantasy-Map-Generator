@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
-import type { WorldContext } from "../../hostCore";
+import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
+import type { WorldContext } from "@/extensions/hostCore";
 import {
   AGTECH_NO_DRAFT_EFFECT_SHARE,
   AGTECH_YIELD_BONUS_MAX,

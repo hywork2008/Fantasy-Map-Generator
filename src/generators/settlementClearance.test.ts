@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { harvestForestStock, initializeForestStock, regrowForestStock } from "./forestStock";
 import {
   beginInitialLandUse,

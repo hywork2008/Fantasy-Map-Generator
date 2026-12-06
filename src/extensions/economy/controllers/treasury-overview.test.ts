@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext } from "../economyContext";
-import { allocateTreasury, clearTreasuryAllocationSnapshots } from "../generators/treasuryAllocation";
-import { getTreasuryOverviewState } from "../store/treasuryOverviewState";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { allocateTreasury, clearTreasuryAllocationSnapshots } from "@/extensions/economy/generators/treasuryAllocation";
+import { getTreasuryOverviewState } from "@/extensions/economy/store/treasuryOverviewState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { refreshTreasuryOverview } from "./treasury-overview";
 
 describe("refreshTreasuryOverview", () => {

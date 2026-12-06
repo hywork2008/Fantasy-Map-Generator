@@ -1,9 +1,9 @@
-import type { CityDocument, Mesh } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import type { Cell, CityGeography, CityParams, CityProgram } from "../../types/geometry";
-import { buildEdgeGraph } from "../edgeGraph";
-import { resolveWallMaterial } from "../features";
-import { type GenerationObserver, generationTimer } from "../generationDiagnostics";
+import { buildEdgeGraph } from "@/city-editor/generators/edgeGraph";
+import { resolveWallMaterial } from "@/city-editor/generators/features";
+import { type GenerationObserver, generationTimer } from "@/city-editor/generators/generationDiagnostics";
+import type { CityDocument, Mesh } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, CityGeography, CityParams, CityProgram } from "@/city-editor/types/geometry";
 import type { Plan } from "./contracts";
 import { planCoast } from "./planning/coast";
 import { planDefenses } from "./planning/defenses";

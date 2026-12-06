@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
 import { renderEditorSvg } from "./editorSvg";
 import {
   offsetPolyline,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import sites from "../data/fixtures/ky-cuong-river-ports-20261003.json";
-import { serializeCitySvg } from "../renderers/standaloneSvg";
-import { shareFromDescriptor } from "../services/io/incomingCity";
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
+import sites from "@/city-editor/data/fixtures/ky-cuong-river-ports-20261003.json";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { shareFromDescriptor } from "@/city-editor/services/io/incomingCity";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { externalRoadLabels } from "./approachBeyond";
 import { buildBlockFabric } from "./blockInfill";
 import { createGridDocument } from "./document";

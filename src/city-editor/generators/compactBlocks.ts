@@ -1,4 +1,4 @@
-import type { PlotFabric } from "../types/contracts/burgage";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 
 /**
  * Edge-length multiplier of compact street blocks: the lane-bounded blocks of house-sized lots grow by this factor

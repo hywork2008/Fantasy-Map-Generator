@@ -1,5 +1,5 @@
-import { minmax, rn } from "../../hostUtils";
-import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getGoods, getMarkets, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import { minmax, rn } from "@/extensions/hostUtils";
 import { applyConquestDisruptionToAcademies } from "./academyKnowledge";
 import { postStateCash, setBurgCash } from "./accounts";
 import { recordGoodFlow } from "./goodsBalanceLedger";

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDocument } from "../../generators/document";
-import { captureGenerationDebugPreview } from "../../generators/generationDebug";
+import { createDocument } from "@/city-editor/generators/document";
+import { captureGenerationDebugPreview } from "@/city-editor/generators/generationDebug";
 import { exportCityMap, exportCitySvg, exportGenerationDebugSvg } from "./cityEditorFile";
 
 describe("cityEditorFile export", () => {

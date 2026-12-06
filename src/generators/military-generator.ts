@@ -1,28 +1,28 @@
-import { ensureCoreMilitaryUnits } from "../data/coreMilitaryUnits";
-import { simEvents } from "../simulation/events";
-import { isUndeadMilitaryUnit, livingTroops, undeadTroops } from "../utils/regimentPopulation";
+import { ensureCoreMilitaryUnits } from "@/data/coreMilitaryUnits";
+import { simEvents } from "@/simulation/events";
+import { isUndeadMilitaryUnit, livingTroops, undeadTroops } from "@/utils/regimentPopulation";
 
-export { ensureCoreMilitaryUnits } from "../data/coreMilitaryUnits";
+export { ensureCoreMilitaryUnits } from "@/data/coreMilitaryUnits";
 
 import { sum } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { isForestBiome, isNomadicBiome, isWetlandBiome } from "../data/biomeCatalog";
-import { getTroopPreferredFormation } from "../data/militaryFormations";
-import { pow } from "../simulation/deterministicMath";
-import { optionsStore } from "../state/optionsStore";
-import { historicalPeriodIndex } from "../types/historicalPeriod";
-import type { MilitaryRegiment, MilitaryUnit, Platoon, State } from "../types/models";
-import type { WorldState } from "../types/WorldState";
-import { gauss, minmax, nth, ra, rand, rn, si } from "../utils";
-import { TIME } from "../utils/debug";
-import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "../utils/gunpowderEra";
-import { isFrontierExpansionPattern } from "../utils/initialSettlementPattern";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { isForestBiome, isNomadicBiome, isWetlandBiome } from "@/data/biomeCatalog";
+import { getTroopPreferredFormation } from "@/data/militaryFormations";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
+import type { MilitaryRegiment, MilitaryUnit, Platoon, State } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
+import { gauss, minmax, nth, ra, rand, rn, si } from "@/utils";
+import { TIME } from "@/utils/debug";
+import { isGunpowderEraEnabled, isGunpowderEraMilitaryUnit } from "@/utils/gunpowderEra";
+import { isFrontierExpansionPattern } from "@/utils/initialSettlementPattern";
 import { isRegimentLockedForBattle } from "./battleLock";
 import {
   analyzeFrontiers,
@@ -1435,7 +1435,7 @@ class MilitaryModule {
    */
   updateDynamic(worldContext: WorldContext, deltaYears: number) {
     if (deltaYears <= 0) return;
-    if (!optionsStore.getState().simMilitaryRecovery) return;
+    if (!mapSetting("simMilitaryRecovery")) return;
 
     const { pack } = worldContext;
     const states = pack.states;

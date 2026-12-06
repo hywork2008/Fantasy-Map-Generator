@@ -1,9 +1,12 @@
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Character, CharacterRole, TitleHolding } from "../../characters/characterTypes";
-import { rn } from "../../hostUtils";
-import { CENTRAL_OFFICES } from "../../nobility/data/titleTable";
-import { getMarkets } from "../economyContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import type { Character, CharacterRole, TitleHolding } from "@/extensions/characters/characterTypes";
+import { getMarkets } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postCharacterCash, setCharacterCash } from "./accounts";
 import type { LifestyleTier } from "./characterLifestyleTypes";
 import { buyCharacterLuxuries, characterLuxuryBudget } from "./characterLuxuryPurchases";

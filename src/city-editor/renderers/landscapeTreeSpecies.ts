@@ -1,10 +1,10 @@
-import type { TreeSpecies } from "../../buildings/landscape/trees";
-import { treeSpeciesForClimate } from "../generators/landscapeTreeSpecies";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
 
-export { treeSpeciesForClimate } from "../generators/landscapeTreeSpecies";
+export { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
 
-import { landscapeClimate } from "../generators/landscapeVegetation";
-import type { CityDocument, Point } from "../types/document";
+import { landscapeClimate } from "@/city-editor/generators/landscapeVegetation";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 
 /** Site climate adapts a preferred planting; undefined explicitly forbids generated trees. */
 export function landscapeTreeSpecies(

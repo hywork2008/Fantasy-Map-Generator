@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { CityDocument } from "../types/document";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { CityDocument } from "@/city-editor/types/document";
 import { createDocument } from "./document";
 import { pointInPolygon, polygonArea } from "./geom";
 import { facePoints, meshFromCells } from "./mesh";

@@ -1,11 +1,11 @@
-import type { AppServices } from "../context/appServices";
-import type { FocusFields, InfrastructureLayers } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { Routes } from "../generators/routes-generator";
-import { getWorldLandConnectionCurrent } from "../services/worldLandConnectionRuntime";
-import { useOptionsState } from "../store/optionsState";
-import type { Route } from "../types/models";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { FocusFields, InfrastructureLayers } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { Routes } from "@/generators/routes-generator";
+import { getWorldLandConnectionCurrent } from "@/services/worldLandConnectionRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Route } from "@/types/models";
+import { TIME } from "@/utils/debug";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 import { drawRegisteredLandRoutes } from "./draw-registered-land-routes";
@@ -17,7 +17,7 @@ function drawPhysicalRoutes(
   const { routes, focusScope } = viewContext;
   const { pack } = worldContext;
   routes.selectAll("[data-registered-land]").remove();
-  const physical = getWorldLandConnectionCurrent(worldContext, useOptionsState.getState().distanceUnit);
+  const physical = getWorldLandConnectionCurrent(worldContext, mapSetting("distanceUnit"));
   if (physical) {
     const owned = routes.select<SVGGElement>("#roads").append("g").attr("data-registered-land", "true").node();
     if (owned) {

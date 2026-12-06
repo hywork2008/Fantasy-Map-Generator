@@ -1,4 +1,4 @@
-import { rn } from "../utils/numberUtils";
+import { rn } from "@/utils/numberUtils";
 export type WeightedPoint = { x: number; y: number; w: number };
 
 /** Liang-Barsky segment/box clip. Returns [t0, t1] of the visible sub-segment, or null. */

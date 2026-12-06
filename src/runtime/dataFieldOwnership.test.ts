@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph, PackedGraphCells } from "../types/PackedGraph";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph, PackedGraphCells } from "@/types/PackedGraph";
 import { DATA_FIELD_OWNERSHIP, type DataFieldOwnership, findFieldOwnership } from "./dataFieldOwnership";
 import { EXTENSION_ENTITY_SLICE_DEFINITIONS, EXTENSION_SLICE_DEFINITIONS } from "./extensionStateSlices";
 import type { PresentationData } from "./presentationData";

@@ -10,15 +10,15 @@ import {
   opusRearWorksLayout,
   opusRearWorksModelId,
   opusRearWorksPreset
-} from "../../../../buildings/medieval/opusRearWorksProfiles";
+} from "@/buildings/medieval/opusRearWorksProfiles";
 import {
   opusShopHouseModelId,
   opusWorkhomeLayout,
   opusWorkhomePreset
-} from "../../../../buildings/medieval/opusWorkhomeProfiles";
-import type { LandmarkAsset } from "../../../types/document";
-import type { VectorPlacement } from "../../../types/vector/document";
-import { bvFacilityAsset } from "../../bvFacilityAsset";
+} from "@/buildings/medieval/opusWorkhomeProfiles";
+import { bvFacilityAsset } from "@/city-editor/generators/bvFacilityAsset";
+import type { LandmarkAsset } from "@/city-editor/types/document";
+import type { VectorPlacement } from "@/city-editor/types/vector/document";
 
 /**
  * The town trades a burgage plot takes as a shop-house at its front and works behind it

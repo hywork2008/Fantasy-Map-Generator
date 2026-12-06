@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import type { Point } from "../../city-editor/types/document";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import * as trees from "../landscape/trees";
-import { models } from "../medieval/33-friariesModels";
-import { type ModelPartRange, modelParts } from "../modelParts";
-import { FRIARY_VARIANTS, MONASTERY_VARIANTS } from "../siteVariants";
+import * as trees from "@/buildings/landscape/trees";
+import { models } from "@/buildings/medieval/33-friariesModels";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { FRIARY_VARIANTS, MONASTERY_VARIANTS } from "@/buildings/siteVariants";
+import type { Point } from "@/city-editor/types/document";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { createFriary, friaryPreviewPlan, monasteryPartFactories, monasteryPreviewPlan } from "./friary";
 
 it("registers a real High edition with a bounded assembly and independent Low site props", () => {

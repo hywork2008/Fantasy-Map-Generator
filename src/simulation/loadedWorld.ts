@@ -1,20 +1,16 @@
-import { appServices } from "../context/appServices";
-import { worldContext } from "../context/worldContext";
-import { HUMAN_RACE_ID, UNKNOWN_RACE_ID } from "../data/races";
-import { Burgs } from "../generators/burgs-generator";
-import { refreshAllRiverHydrology } from "../generators/riverHydrology";
-import { Routes } from "../generators/routes-generator";
-import { legacyMutation } from "../runtime/worldRuntime";
-import { updateAllBurgWaterAccess } from "../services/burgWaterAccess";
-import { burgsUnplacedOnRivers, removeRepeatedRiverCells } from "../services/repairRiverCells";
-import { getWorldLandConnectionCurrent } from "../services/worldLandConnectionRuntime";
-import { optionsStore } from "../state/optionsStore";
-import type { Culture, LandRouteGenerationMode, Route, SeaRouteGenerationMode } from "../types/models";
-import { WARN } from "../utils/debug";
-import { normalizeFrontierPolitySpacing, normalizeFrontierStartMode } from "../utils/frontierStartMode";
-import { harbourQuayScope } from "../utils/harbourQuayScope";
-import { normalizeInitialPolityRealmSize } from "../utils/initialPolityScope";
-import { normalizeInitialSettlementPattern } from "../utils/initialSettlementPattern";
+import { appServices } from "@/context/appServices";
+import { worldContext } from "@/context/worldContext";
+import { HUMAN_RACE_ID, UNKNOWN_RACE_ID } from "@/data/races";
+import { Burgs } from "@/generators/burgs-generator";
+import { refreshAllRiverHydrology } from "@/generators/riverHydrology";
+import { Routes } from "@/generators/routes-generator";
+import { legacyMutation } from "@/runtime/worldRuntime";
+import { updateAllBurgWaterAccess } from "@/services/burgWaterAccess";
+import { burgsUnplacedOnRivers, removeRepeatedRiverCells } from "@/services/repairRiverCells";
+import { getWorldLandConnectionCurrent } from "@/services/worldLandConnectionRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Culture, LandRouteGenerationMode, Route, SeaRouteGenerationMode } from "@/types/models";
+import { WARN } from "@/utils/debug";
 import { isLoadRepairCurrent, markLoadRepairCurrent } from "./loadRepairs";
 
 /**
@@ -28,8 +24,6 @@ export interface LoadedArchiveFacts {
   readonly seaRouteGenerationMode?: SeaRouteGenerationMode;
   readonly landRouteGenerationMode?: LandRouteGenerationMode;
   readonly landRouteElevationAversion?: number;
-  readonly currentYear: number;
-  readonly era: string;
 }
 
 /** Repairs and derived data a loaded archive needs. `betweenViewWork` runs where the browser fits its view. */
@@ -75,30 +69,18 @@ export function normalizeLoadedWorld(facts: LoadedArchiveFacts, betweenViewWork?
     });
   }
 
-  optionsStore.getState().setOptions({
-    ...(hasRegisteredLandArchive && worldContext.options.registeredLandConnectionUnit
-      ? { distanceUnit: worldContext.options.registeredLandConnectionUnit }
-      : {}),
-    ...(worldContext.options.mapName ? { mapName: worldContext.options.mapName } : {}),
-    seed: worldContext.seed,
-    year: facts.currentYear,
-    era: facts.era,
-    // A Province/Islet-scope map keeps the canvas it was cut from, so regenerating does not shrink twice.
-    mapWidth: worldContext.grid.scope?.canvasWidth ?? worldContext.graphWidth,
-    mapHeight: worldContext.grid.scope?.canvasHeight ?? worldContext.graphHeight,
-    initialSettlementPattern: normalizeInitialSettlementPattern(worldContext.options.initialSettlementPattern),
-    initialPolityRealmSize: normalizeInitialPolityRealmSize(
-      worldContext.options.initialPolityRealmSize ?? worldContext.options.initialPolityScope
-    ),
-    frontierStartMode: normalizeFrontierStartMode(worldContext.options.frontierStartMode),
-    frontierPolitySpacing: normalizeFrontierPolitySpacing(worldContext.options.frontierPolitySpacing),
-    ...(worldContext.options.portCoastPlacement ? { portCoastPlacement: worldContext.options.portCoastPlacement } : {}),
-    harbourQuayScope: harbourQuayScope(worldContext.options)
-  });
+  // The map's distance unit follows a registered land network so its stored geometry stays valid
+  // (a map saved before the unit was a map value took the browser's at load); locks are untouched.
+  const registeredUnit = hasRegisteredLandArchive ? worldContext.options.registeredLandConnectionUnit : undefined;
+  if (registeredUnit && worldContext.options.distanceUnit !== registeredUnit)
+    legacyMutation(() => {
+      worldContext.options.distanceUnit = registeredUnit;
+      return { result: undefined, topics: ["map.identity"] };
+    });
   betweenViewWork?.();
   if (worldContext.options.landConnectionGeneration) {
     legacyMutation(() => {
-      const physical = getWorldLandConnectionCurrent(worldContext, optionsStore.getState().distanceUnit);
+      const physical = getWorldLandConnectionCurrent(worldContext, mapSetting("distanceUnit"));
       const ids = new Set(physical?.snapshot.connectionIds ?? []);
       worldContext.pack.cells.routes = Routes.buildLinks(
         worldContext.pack.routes.filter(

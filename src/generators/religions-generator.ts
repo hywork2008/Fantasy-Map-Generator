@@ -1,14 +1,14 @@
 import { quadtree } from "d3";
 import FlatQueue from "flatqueue";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { Religion } from "../types/models";
-import type { WorldState } from "../types/WorldState";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import type { Religion } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
 import {
   abbreviate,
   each,
@@ -21,10 +21,10 @@ import {
   rand,
   rw,
   trimVowels
-} from "../utils";
-import { rollReligionForm, worldTraditionPeriod } from "../utils/cultureTradition";
-import { ERROR, TIME, WARN } from "../utils/debug";
-import { capScopedCount } from "../utils/mapScope";
+} from "@/utils";
+import { rollReligionForm, worldTraditionPeriod } from "@/utils/cultureTradition";
+import { ERROR, TIME, WARN } from "@/utils/debug";
+import { capScopedCount } from "@/utils/mapScope";
 import { Names } from "./names-generator";
 import { Routes } from "./routes-generator";
 
@@ -632,7 +632,7 @@ class ReligionsModule {
 
     const folkReligions = this.generateFolkReligions();
     const organizedReligions = this.generateOrganizedReligions(
-      capScopedCount(worldContext.grid.scope, "religions", useOptionsState.getState().religionsNumber),
+      capScopedCount(worldContext.grid.scope, "religions", generationRequestStore.getState().religionsNumber),
       lockedReligions
     );
 
@@ -933,7 +933,7 @@ class ReligionsModule {
     const cost: number[] = [];
 
     // limit cost for organized religions growth
-    const maxExpansionCost = (cells.i.length / 20) * useOptionsState.getState().growthRate;
+    const maxExpansionCost = (cells.i.length / 20) * generationRequestStore.getState().growthRate;
 
     religions
       .filter(r => r.i && !r.lock && r.type !== "Folk" && !r.removed)

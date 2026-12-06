@@ -1,7 +1,14 @@
-import { STANDARD_BIOME_DEFINITIONS } from "../../../data/biomeCatalog";
-import type { BiomeDefinition, StandardBiomeKey } from "../../../types/biome";
-import { polygonOverlapsFrame } from "../geometry";
-import type { BiomeKind, Point, RegionBiomeArea, RegionSiteCell, RegionSymbol, SymbolType } from "../types";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { polygonOverlapsFrame } from "@/region-editor/core/geometry";
+import type {
+  BiomeKind,
+  Point,
+  RegionBiomeArea,
+  RegionSiteCell,
+  RegionSymbol,
+  SymbolType
+} from "@/region-editor/core/types";
+import type { BiomeDefinition, StandardBiomeKey } from "@/types/biome";
 import { CLOSED_CANOPY_COVER, clipConvex, landscapeNoise, polygonArea, rectangle } from "./landUseGeometry";
 import { makeRng } from "./prng";
 import { buildWetlandPatches } from "./wetland";

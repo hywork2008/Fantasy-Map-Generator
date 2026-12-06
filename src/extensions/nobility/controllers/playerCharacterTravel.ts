@@ -1,16 +1,16 @@
 import { pointer } from "d3";
-import { usePlayerCharacterState } from "../../characters/store/playerCharacterState";
-import { isEconomyContextReady } from "../../economy/economyContext";
-import type { TradeRouteSegment } from "../../economy/generators/marketTypes";
-import { TradeAnimation } from "../../economy/generators/trade-animation";
-import { calculateRouteDurationDays } from "../../economy/generators/tradeRouteDuration";
-import { clearMainTip, tip } from "../../hostServices";
-import { openConfirm } from "../../hostUi";
-import { findCell } from "../../hostUtils";
-import { getViewApi, getWorldContext } from "../nobilityContext";
-import { applyCharacterArrival, clearPendingPlayerTravel } from "../playerTravel";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { isEconomyContextReady } from "@/extensions/economy/economyContext";
+import type { TradeRouteSegment } from "@/extensions/economy/generators/marketTypes";
+import { TradeAnimation } from "@/extensions/economy/generators/trade-animation";
+import { calculateRouteDurationDays } from "@/extensions/economy/generators/tradeRouteDuration";
+import { clearMainTip, tip } from "@/extensions/hostServices";
+import { openConfirm } from "@/extensions/hostUi";
+import { findCell } from "@/extensions/hostUtils";
+import { getViewApi, getWorldContext } from "@/extensions/nobility/nobilityContext";
+import { applyCharacterArrival, clearPendingPlayerTravel } from "@/extensions/nobility/playerTravel";
 
-export { applyCharacterArrival, tickPlayerTravel } from "../playerTravel";
+export { applyCharacterArrival, tickPlayerTravel } from "@/extensions/nobility/playerTravel";
 
 export interface TravelEstimate {
   sourceBurgId: number;

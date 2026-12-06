@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it } from "vitest";
-import { createGridDocument } from "../../../generators/document";
-import { generateCityOnDocument } from "../../../generators/generation/generateCity";
-import { defaultGenerationSettings } from "../../../generators/generation/settings";
-import { defaultPopulationSettings } from "../../../generators/populationPlan";
-import { vectorInputFromEditor } from "../../../generators/vector/generation/editorInput";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../../generators/vector/generation/urban";
-import type { GenerationSettings } from "../../../types/generation";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { meshCensus, type ParityCensus, vectorCensus } from "./census";
 
 const output = process.env.CE_MESHLESS_PARITY_OUT;

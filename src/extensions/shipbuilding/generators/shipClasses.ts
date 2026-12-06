@@ -3,7 +3,7 @@ import {
   SHIPBUILDING_MATERIAL_IDS,
   type ShipbuildingMaterials,
   type ShipClassDefinition
-} from "../../hostTypes";
+} from "@/extensions/hostTypes";
 
 /**
  * Age-of-Sail ship class tech tree. Deliberately cannon-free: this world's baseline

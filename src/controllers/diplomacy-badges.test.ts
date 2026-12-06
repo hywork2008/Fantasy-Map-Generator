@@ -1,11 +1,11 @@
 import { select } from "d3";
 import { afterEach, expect, it, vi } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { getDiplomacyEditorState, setDiplomacyEditorState } from "../store/diplomacyEditorState";
-import type { State } from "../types/models";
+import { worldContext } from "@/context/worldContext";
+import { getDiplomacyEditorState, setDiplomacyEditorState } from "@/store/diplomacyEditorState";
+import type { State } from "@/types/models";
 import { renderDiplomacyBadges } from "./diplomacy-badges";
 
-vi.mock("../services/viewLayerService", () => ({
+vi.mock("@/services/viewLayerService", () => ({
   viewLayerService: {
     get debug() {
       return select("#debug");

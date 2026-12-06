@@ -1,7 +1,7 @@
 import { sum } from "d3";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   battleAction_addRegimentToSide,
   battleAction_addSide,
@@ -20,15 +20,15 @@ import {
   battleAction_showNameSection,
   battleAction_viewIn3d,
   battleAction_wiki
-} from "../../controllers/battle-screen";
-import { FORMATION_INFO } from "../../data/militaryFormations";
-import { tip } from "../../services/tooltipService";
-import type { BattleRegimentDisplay, BattleSide } from "../../store/battleScreenState";
-import { useBattleScreenState } from "../../store/battleScreenState";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import type { MilitaryFormation } from "../../types/models";
-import { applySorting } from "../../utils/domUtils";
+} from "@/controllers/battle-screen";
+import { FORMATION_INFO } from "@/data/militaryFormations";
+import { tip } from "@/services/tooltipService";
+import type { BattleRegimentDisplay, BattleSide } from "@/store/battleScreenState";
+import { useBattleScreenState } from "@/store/battleScreenState";
+import { useDialogState } from "@/store/dialogState";
+import { useMapSetting } from "@/store/mapOptionsState";
+import type { MilitaryFormation } from "@/types/models";
+import { applySorting } from "@/ui/helpers/domUtils";
 import { Dialog } from "./Dialog";
 import { closeDialog, minimizeEnclosingDialog } from "./dialogService";
 
@@ -427,7 +427,7 @@ export const RegimentSelectorScreenDialog: React.FC = () => {
   const defenders = useBattleScreenState(s => s.defenders.regiments);
   const addedKeys = new Set([...attackers, ...defenders].map(r => r.key));
 
-  const distanceUnit = useOptionsState(s => s.distanceUnit);
+  const distanceUnit = useMapSetting("distanceUnit");
 
   const toggleSelect = (key: string, isAdded: boolean) => {
     if (isAdded) {

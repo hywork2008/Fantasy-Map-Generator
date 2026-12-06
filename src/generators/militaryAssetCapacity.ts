@@ -1,6 +1,6 @@
-import { simEvents } from "../simulation/events";
-import type { MilitaryRegiment, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { simEvents } from "@/simulation/events";
+import type { MilitaryRegiment, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 export interface MountedCapacityRequest {
   stateId: number;

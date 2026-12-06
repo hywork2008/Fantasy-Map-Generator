@@ -4,11 +4,11 @@ import {
   type TreeQuality,
   treeQualityAtDistance,
   treeQualityAtPixels
-} from "../../buildings/landscape/treeQuality";
-import { type TreeSpecies, treeLodProfile } from "../../buildings/landscape/trees";
-import type { Point } from "../../city-editor/types/document";
-import { adoptedTree, markVariant } from "../adoption";
-import { type TreeSeason, treeLookOptions } from "../treeSeason";
+} from "@/buildings/landscape/treeQuality";
+import { type TreeSpecies, treeLodProfile } from "@/buildings/landscape/trees";
+import type { Point } from "@/city-editor/types/document";
+import { adoptedTree, markVariant } from "@/city3d/adoption";
+import { type TreeSeason, treeLookOptions } from "@/city3d/treeSeason";
 import { type BvDefinition, createBvPrototypeCache } from "./bvInstances";
 
 export const FOREST_TREE_DETAIL_LIMIT = { trees: 16, species: 4, enterPixels: 60, exitPixels: 48 } as const;

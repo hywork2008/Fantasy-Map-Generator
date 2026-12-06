@@ -1,10 +1,10 @@
-import type { WorldContext } from "../context/worldContext";
-import type { PhysicalWaterIndex } from "../services/physicalWaterIndex";
-import { evaluateRiverAxis, sampleRiverAxis } from "../services/riverAxisSampling";
-import type { RiverPoint } from "../services/riverGeometry";
-import type { WorldRiverGeometryRegistry } from "../services/worldRiverGeometry";
-import type { WorldRiverGeometryResult } from "../services/worldRiverGeometry.types";
-import { pow } from "../simulation/deterministicMath";
+import type { WorldContext } from "@/context/worldContext";
+import type { PhysicalWaterIndex } from "@/services/physicalWaterIndex";
+import { evaluateRiverAxis, sampleRiverAxis } from "@/services/riverAxisSampling";
+import type { RiverPoint } from "@/services/riverGeometry";
+import type { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
+import type { WorldRiverGeometryResult } from "@/services/worldRiverGeometry.types";
+import { pow } from "@/simulation/deterministicMath";
 import { createProvisionalRiverCrossing, type ProvisionalRiverCrossing } from "./riverCrossingCandidates";
 import type {
   WorldCrossingCandidateEnvironment,

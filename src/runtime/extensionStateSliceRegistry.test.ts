@@ -1,20 +1,23 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
 import {
   assertRegisteredSliceCoreDeletesAllowed,
   checksumBytes,
   clearRegisteredStateSlices,
+  collectExtensionSchemaVersions,
   demoteRegisteredSliceToOpaque,
   demoteUnregisteredExtensionSlices,
   EXTENSION_SLICE_MEDIA_TYPE,
   type ExtensionStateSliceSpec,
   encodeExtensionSlicePayload,
+  migrateRegisteredExtensionSlices,
   promoteRegisteredOpaqueChunks,
   registerStateSliceSpec,
   tryPromoteOpaqueChunk
 } from "./extensionStateSliceRegistry";
 import { ensureBuiltinStateSlicesRegistered } from "./extensionStateSlices";
+import { withCurrentSimulationState } from "./fixtures/currentSimulationState";
 import { createPresentationData } from "./presentationData";
 import { createWorldDocument, worldMigrationPipeline } from "./worldArchive";
 import { createWorldRuntime } from "./worldRuntime";
@@ -34,13 +37,7 @@ function sampleWorld(): WorldContext {
 }
 
 function sampleSimulation(extensions: Record<string, Record<string, unknown>> = {}): SimulationContext {
-  return {
-    currentYear: 1,
-    currentMonth: 1,
-    currentDay: 1,
-    tickCount: 0,
-    extensions
-  } as SimulationContext;
+  return withCurrentSimulationState({ currentYear: 1, currentMonth: 1, currentDay: 1, tickCount: 0, extensions }, 2);
 }
 
 function modPackSpec(overrides: Partial<ExtensionStateSliceSpec> = {}): ExtensionStateSliceSpec {
@@ -191,5 +188,55 @@ describe("extension state slice registration lifecycle", () => {
     const promoted = tryPromoteOpaqueChunk(opaque, world);
     expect(promoted?.slice).toEqual({ notes: [], stateId: 1 });
     unregister();
+  });
+});
+
+describe("inline extension slice versions (docs/plan/load-migration.md §4.3)", () => {
+  it("records registered slices only and migrates an unversioned inline slice from version 1", () => {
+    registerStateSliceSpec(modPackSpec());
+    const extensions: Record<string, unknown> = { "mod-pack": { note: "old" }, "foreign-mod": { marker: 1 } };
+    expect(collectExtensionSchemaVersions(extensions)).toMatchObject({ "mod-pack": 2 });
+    expect(collectExtensionSchemaVersions(extensions)["foreign-mod"]).toBeUndefined();
+
+    migrateRegisteredExtensionSlices(extensions, undefined);
+    expect(extensions["mod-pack"]).toEqual({ notes: ["old"] });
+    expect(extensions["foreign-mod"]).toEqual({ marker: 1 });
+  });
+
+  it("brings version-1 Economy and Characters slices to version 2", () => {
+    ensureBuiltinStateSlicesRegistered();
+    const extensions: Record<string, unknown> = {
+      economy: {
+        agTechLastSettledYear: 1300,
+        markets: [{ i: 1, marketTreasury: { ruralHayPayable: 5, claims: { salt: { 2: 1 } } } }]
+      },
+      characters: {
+        characters: [
+          { i: 3, age: 164, demonInfiltration: { coverStratum: "commoner", objective: "x", collaboratorIds: [] } }
+        ]
+      }
+    };
+    expect(collectExtensionSchemaVersions(extensions)).toEqual({ economy: 2, characters: 2 });
+
+    migrateRegisteredExtensionSlices(extensions, { economy: 1 });
+    expect(extensions.economy).toEqual({
+      annualGateYears: { agTech: 1300 },
+      markets: [{ i: 1, marketTreasury: { claims: { salt: { 2: 1 }, ruralHay: 5 } } }]
+    });
+    const [infiltrator] = (
+      extensions.characters as { characters: { age: number; demonInfiltration: { actualAge?: number } }[] }
+    ).characters;
+    expect(infiltrator?.age).toBe(49);
+    expect(infiltrator?.demonInfiltration.actualAge).toBe(164);
+  });
+
+  it("leaves a current slice untouched and refuses one saved by a newer schema", () => {
+    registerStateSliceSpec(modPackSpec());
+    const current = { note: "kept as is" };
+    const extensions: Record<string, unknown> = { "mod-pack": current };
+    migrateRegisteredExtensionSlices(extensions, { "mod-pack": 2 });
+    expect(extensions["mod-pack"]).toBe(current);
+
+    expect(() => migrateRegisteredExtensionSlices(extensions, { "mod-pack": 3 })).toThrow("newer than the installed 2");
   });
 });

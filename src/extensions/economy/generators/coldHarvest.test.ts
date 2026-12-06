@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getColdExposure, getColdPopulationPenaltyPct } from "../../../utils/climateVariability";
+import { getColdExposure, getColdPopulationPenaltyPct } from "@/utils/climateVariability";
 import { getColdAnomalyYieldFactor, type SeasonalCropPlan } from "./seasonalCropClimate";
 
 const plan = (growingMeanTemperatureC: number, growable: boolean[]): SeasonalCropPlan =>

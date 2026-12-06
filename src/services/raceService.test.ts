@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createDefaultRaces, RACE_DEFINITIONS } from "../data/races";
-import { bindRaceService, getRaceFertility, HUMAN_SUPERNATURAL, supernaturalForRaceKey } from "../extensions/hostRaces";
+import { createDefaultRaces, RACE_DEFINITIONS } from "@/data/races";
+import { bindRaceService, getRaceFertility, HUMAN_SUPERNATURAL, supernaturalForRaceKey } from "@/extensions/hostRaces";
 import { raceService } from "./raceService";
 
 describe("race service injection", () => {

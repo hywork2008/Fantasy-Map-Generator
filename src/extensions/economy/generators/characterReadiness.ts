@@ -5,8 +5,8 @@
  * Pure display helper — no mutations. Combat estimate matches namedHunterCombatScore.
  */
 
-import type { CullTargetRef } from "../../../generators/threatCullEffects";
-import type { Character, EquipmentQuality } from "../../characters/characterTypes";
+import type { Character, EquipmentQuality } from "@/extensions/characters/characterTypes";
+import type { CullTargetRef } from "@/generators/threatCullEffects";
 import { getIndividualSkill } from "./individualSkillMastery";
 import { equipmentBonusFromLoadout, namedHunterCombatScore, targetDifficulty } from "./threatCullCombat";
 

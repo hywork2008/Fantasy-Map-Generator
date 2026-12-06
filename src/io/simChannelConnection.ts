@@ -6,8 +6,8 @@
  * The connection ends on `disconnectSimChannel()`, and by itself when this tab loads another map
  * or starts generating one (§15) — otherwise the next revision would overwrite that map.
  */
-import { tip } from "../services/tooltipService";
-import { generationProgressStore } from "../store/generationProgressState";
+import { tip } from "@/services/tooltipService";
+import { generationProgressStore } from "@/store/generationProgressState";
 import { onMapUpload, uploadMap } from "./load";
 import { fetchSimChannelArchive, watchSimChannel } from "./simServer";
 
@@ -41,8 +41,11 @@ function loadChannel(id: string): Promise<void> {
   loading = fetchSimChannelArchive(id)
     .then(blob => {
       if (connected?.id !== id) return;
+      // A newer revision of the world already loaded from this channel keeps the open dialogs
+      // (simulation-channel-server.md §6.1); the first load replaces another world and closes them.
+      const keepDialogs = channelBlob !== null;
       channelBlob = blob;
-      uploadMap(blob);
+      uploadMap(blob, undefined, { keepDialogs });
     })
     .catch((error: Error) => tip(error.message, true, "error", 8000))
     .finally(() => {

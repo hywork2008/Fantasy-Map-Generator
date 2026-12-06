@@ -1,5 +1,5 @@
-import type { GenerationObserver } from "../generators/generationDiagnostics";
-import type { CityDocument } from "../types/document";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import type { CityDocument } from "@/city-editor/types/document";
 import { serializeSvgFile } from "./serializeSvg";
 import { renderStandaloneCitySvg } from "./standaloneSvg";
 

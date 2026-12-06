@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { medievalDefinition } from "../../city3d/adoption";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import { medievalDefinition } from "@/city3d/adoption";
 import { models as cloth } from "./27-cloth-hallsModels";
 import { models as guilds } from "./28-craft-guild-hallsModels";
 import { models as yards } from "./29-stone-yardsModels";

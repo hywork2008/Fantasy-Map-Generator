@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
 import { TOWN_WALL_AUTHOR, TOWN_WALL_RESOLUTIONS, TOWN_WALLS } from "./townWalls";
 
 function heightAt(meshes: THREE.Mesh[], x: number, z: number): number {

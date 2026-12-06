@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import type { FacilityDemand, FacilityGroup } from "./facilityUses";
 import { facilitySiteArea, facilityUseOf } from "./facilityUses";
 import { plotArea } from "./parcelGeometry";

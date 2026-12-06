@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../types/primitives";
-import { segmentDistance } from "../geometry/network";
-import { containsRegion, type VectorPolygon } from "../geometry/regions";
+import { segmentDistance } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, type VectorPolygon } from "@/city-editor/generators/vector/geometry/regions";
+import type { Point } from "@/city-editor/types/primitives";
 import { type RouteEdge, type RouteLink, skeletonRoutes } from "./routes";
 
 const rectangle = (x: number, y: number, width: number, height = width): Point[] => [

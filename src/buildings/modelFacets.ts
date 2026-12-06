@@ -1,4 +1,4 @@
-import { HISTORICAL_PERIODS, type HistoricalPeriod, isHistoricalPeriod } from "../types/historicalPeriod";
+import { HISTORICAL_PERIODS, type HistoricalPeriod, isHistoricalPeriod } from "@/types/historicalPeriod";
 
 /**
  * Catalogue attributes shared by every viewer model (docs/plan/model-viewer-rename-and-catalogue-facets.md).

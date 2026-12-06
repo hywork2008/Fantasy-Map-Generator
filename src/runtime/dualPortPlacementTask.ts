@@ -1,17 +1,17 @@
-import { worldContext } from "../context/worldContext";
-import { Burgs } from "../generators/burgs-generator";
-import { Routes } from "../generators/routes-generator";
-import { burgApproachDryLink } from "../services/burgApproachDryLink";
-import { updateBurgWaterAccess } from "../services/burgWaterAccess";
-import { dualPortHaven } from "../services/dualPortShore";
+import { worldContext } from "@/context/worldContext";
+import { Burgs } from "@/generators/burgs-generator";
+import { Routes } from "@/generators/routes-generator";
+import { burgApproachDryLink } from "@/services/burgApproachDryLink";
+import { updateBurgWaterAccess } from "@/services/burgWaterAccess";
+import { dualPortHaven } from "@/services/dualPortShore";
 import {
   applyStraightenedApproach,
   planDetouredBurgApproaches,
   reconnectRelocatedBurgLandRoutes,
   reconnectRelocatedBurgSeaRoutes,
   samePosition
-} from "../services/relocatedBurgRoutes";
-import { SettlementGeometrySession } from "../services/settlementGeometrySession";
+} from "@/services/relocatedBurgRoutes";
+import { SettlementGeometrySession } from "@/services/settlementGeometrySession";
 import {
   describeWaterfrontIssue,
   drawnShoreNearBurg,
@@ -20,16 +20,16 @@ import {
   type WaterfrontIssue,
   waterfrontIssues,
   waterfrontRadiusMeters
-} from "../services/waterfrontSettlement";
-import { generateWorldLandConnections } from "../services/worldLandConnectionRuntime";
-import { simEvents } from "../simulation/events";
-import { markLoadRepairCurrent } from "../simulation/loadRepairs";
-import { yieldToHost } from "../simulation/ports";
-import { optionsStore } from "../state/optionsStore";
-import type { Burg, Route } from "../types/models";
-import type { FractalizedShape } from "../utils/coastlineFractal";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { yieldToEventLoop } from "../utils/yieldToEventLoop";
+} from "@/services/waterfrontSettlement";
+import { generateWorldLandConnections } from "@/services/worldLandConnectionRuntime";
+import { simEvents } from "@/simulation/events";
+import { markLoadRepairCurrent } from "@/simulation/loadRepairs";
+import { mapSetting } from "@/simulation/mapOptions";
+import { yieldToHost } from "@/simulation/ports";
+import type { Burg, Route } from "@/types/models";
+import type { FractalizedShape } from "@/utils/coastlineFractal";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { yieldToEventLoop } from "@/utils/yieldToEventLoop";
 import type { MapReadyTask, MapReadyTaskContext } from "./mapReadyTaskCoordinator";
 import { legacyMutation, worldRuntime } from "./worldRuntime";
 
@@ -37,7 +37,7 @@ export const DUAL_PORT_PLACEMENT_TASK_ID = "dual-port-placement";
 /** The UI shows a notice for this (detail: `{ count }`). */
 export const WATERFRONT_CHECK_FAILED_EVENT = "fmg:waterfront-check-failed";
 
-export { connectRelocatedBurg } from "../services/relocatedBurgRoutes";
+export { connectRelocatedBurg } from "@/services/relocatedBurgRoutes";
 
 /** Same river/coast solver as generation, with detached drafts between yields. */
 export async function repairDualPortPlacements(context: MapReadyTaskContext): Promise<void> {
@@ -47,12 +47,12 @@ export async function repairDualPortPlacements(context: MapReadyTaskContext): Pr
     // Placed sites are re-searched too: generation reserved them for a provisional population.
     b => b?.i && !b.removed && !b.lock && dualPortHaven(world, b) !== null
   );
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = mapSetting("distanceUnit");
   const revision = worldRuntime.readTrusted().revision;
   const current = () =>
     context.isCurrent() &&
     world.pack === pack &&
-    optionsStore.getState().distanceUnit === unit &&
+    mapSetting("distanceUnit") === unit &&
     worldRuntime.readTrusted().revision === revision;
   let start = performance.now();
   async function drain<T>(steps: Generator<void, T>): Promise<{ value: T } | null> {

@@ -1,13 +1,13 @@
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
 import {
   type ConflictStatus,
   type DiplomacyRowData,
   getDiplomacyEditorState,
   setDiplomacyEditorState
-} from "../store/diplomacyEditorState";
-import { getDiplomacyMilitaryPersonnel } from "../utils/diplomacyMilitary";
-import { type RelationKey, relations } from "../utils/diplomacyRelations";
+} from "@/store/diplomacyEditorState";
+import { getDiplomacyMilitaryPersonnel } from "@/utils/diplomacyMilitary";
+import { type RelationKey, relations } from "@/utils/diplomacyRelations";
 
 function getTotalForces(state: (typeof worldContext.pack.states)[number]): number {
   return getDiplomacyMilitaryPersonnel(state, worldContext.options);

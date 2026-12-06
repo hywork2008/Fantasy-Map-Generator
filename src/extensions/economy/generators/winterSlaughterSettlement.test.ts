@@ -6,9 +6,10 @@ vi.mock("./seasonalCropClimate", async original => ({
   readAgriculturalClimate: () => ({ year: 1300, monthlyMeanTemperatureC: climate.values })
 }));
 
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { getWinterSlaughterState, winterSlaughterNeedsPhysicalSettlement } from "../context/winterSlaughter";
+import {
+  getWinterSlaughterState,
+  winterSlaughterNeedsPhysicalSettlement
+} from "@/extensions/economy/context/winterSlaughter";
 import {
   clearEconomyContext,
   getGoods,
@@ -22,7 +23,9 @@ import {
   setHusbandryWorkers,
   setMarketCellColumn,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
 import { getLivestockMonthlyFeedNeedKg, harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
 import { withLivestockFeedPeriod } from "./livestockFeedState";

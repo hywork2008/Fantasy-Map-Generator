@@ -1,25 +1,29 @@
-import { worldContext } from "../context/worldContext";
-import { BUILTIN_SIMULATION_EXTENSIONS } from "../extensions/simulation";
-import { Names } from "../generators/names-generator";
-import { appendOceanPathsToSaveSVG } from "../renderers/ocean-layers";
-import { ChunkedWorldCodecAdapter } from "../runtime/worldArchive";
-import { worldRuntime } from "../runtime/worldRuntime";
-import { updateAllBurgWaterAccess } from "../services/burgWaterAccess";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { getSimulationHost } from "../simulation/host";
-import { rulers } from "../store/editorState";
-import { generationProgressStore } from "../store/generationProgressState";
-import { useMapReadyTaskState } from "../store/mapReadyTaskState";
-import { useOptionsState } from "../store/optionsState";
-import { useTimeSimulationState } from "../store/timeSimulationState";
-import { closeDialogs, openConfirm } from "../ui/dialogs/dialogService";
-import { createObjectURL, link, parseError, ra, revokeObjectURL, rn } from "../utils";
-import { ERROR } from "../utils/debug";
-import { getFileName } from "../utils/editorHelpers";
-import { VERSION } from "../versioning";
+import { worldContext } from "@/context/worldContext";
+import { mapExtentFromCoordinates } from "@/data/earthConfig";
+import { BUILTIN_SIMULATION_EXTENSIONS } from "@/extensions/simulation";
+import { Names } from "@/generators/names-generator";
+import { appendOceanPathsToSaveSVG } from "@/renderers/ocean-layers";
+import { presentationData } from "@/runtime/presentationData";
+import { ChunkedWorldCodecAdapter } from "@/runtime/worldArchive";
+import { worldRuntime } from "@/runtime/worldRuntime";
+import { updateAllBurgWaterAccess } from "@/services/burgWaterAccess";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { getSimulationHost } from "@/simulation/host";
+import { mapName, mapSetting } from "@/simulation/mapOptions";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { generationRequestStore } from "@/state/generationRequestStore";
+import { rulers } from "@/store/editorState";
+import { generationProgressStore } from "@/store/generationProgressState";
+import { useMapReadyTaskState } from "@/store/mapReadyTaskState";
+import { useTimeSimulationState } from "@/store/timeSimulationState";
+import { closeDialogs, openConfirm } from "@/ui/dialogs/dialogService";
+import { createObjectURL, link, parseError, ra, revokeObjectURL, rn } from "@/utils";
+import { ERROR } from "@/utils/debug";
+import { VERSION } from "@/versioning";
 import { Cloud } from "./cloud";
 import { getUsedFonts } from "./export";
+import { getFileName } from "./fileTransfer";
 import { ldb } from "./ldb";
 import { saveMapToServer } from "./mapServer";
 import { publishToSimServer } from "./simServer";
@@ -90,9 +94,9 @@ function getLegacyEconomyPackFields(pack: unknown): {
 /** Captures the DOM-free canonical snapshot used by `.fmg` saves and autosaves. */
 export async function prepareWorldArchive(): Promise<Blob> {
   updateAllBurgWaterAccess(worldContext.pack);
-  // The map name lives in the options store, not the world; carry it in the
-  // world options so a loaded archive keeps naming its downloads.
-  worldContext.options.mapName = useOptionsState.getState().mapName;
+  // Generation and the Options field write the name to the map; an older map that never had one
+  // takes the field's value once, as every save did before (docs/plan/options-sections.md O3).
+  worldContext.options.mapName ||= generationRequestStore.getState().mapName;
   return worldArchiveCodec.encode(await worldRuntime.captureArchiveDocument());
 }
 
@@ -109,14 +113,20 @@ function prepareMapDataFromSvg(): string {
     worldContext.graphHeight,
     worldContext.mapId
   ].join("|");
-  const options = useOptionsState.getState();
+  const request = generationRequestStore.getState();
+  const preferences = appPreferencesStore.getState();
+  // The map's own extent, not the next generation's request: a loaded map no longer copies its
+  // extent into the request (docs/plan/options-sections.md O4). `growthRate` has no map value yet,
+  // so the request stands in. The label switches are this browser's, the style preset the map's
+  // (options-three-sections.md §6 7.).
+  const extent = mapExtentFromCoordinates(worldContext.mapCoordinates) ?? request;
   const settings = [
-    options.distanceUnit,
+    mapSetting("distanceUnit"),
     worldContext.distanceScale,
-    options.areaUnit,
-    options.heightUnit,
-    options.heightExponent,
-    options.temperatureScale,
+    mapSetting("areaUnit"),
+    mapSetting("heightUnit"),
+    mapSetting("heightExponent"),
+    mapSetting("temperatureScale"),
     "", // previously used for barSize.value
     "", // previously used for barLabel.value
     "", // previously used for barBackColor.value
@@ -125,19 +135,19 @@ function prepareMapDataFromSvg(): string {
     "", // previously used for barPosY.value
     worldContext.populationRate,
     worldContext.urbanization,
-    options.mapSize,
-    options.latitude,
+    extent.mapSize,
+    extent.latitude,
     "", // previously used for temperatureEquatorOutput.value
     "", // previously used for tempNorthOutput.value
-    options.prec,
+    mapSetting("prec"),
     JSON.stringify(worldContext.options),
-    options.mapName,
-    +options.hideLabels,
-    options.stylePreset,
-    +options.rescaleLabels,
+    mapName(),
+    +preferences.hideLabels,
+    presentationData.stylePreset,
+    +preferences.rescaleLabels,
     worldContext.urbanDensity,
-    options.longitude,
-    options.growthRate,
+    extent.longitude,
+    request.growthRate,
     "geographic-latitude-v1"
   ].join("|");
   const coords = JSON.stringify(worldContext.mapCoordinates);
@@ -380,7 +390,7 @@ async function saveToMapServer(archive: Blob): Promise<void> {
 async function publishToSimulationServer(archive: Blob): Promise<void> {
   const host = getSimulationHost();
   const extensions = BUILTIN_SIMULATION_EXTENSIONS.map(ext => ext.id).filter(id => host.enablement.isEnabled(id));
-  const channel = await publishToSimServer(archive, useOptionsState.getState().mapName || "FMG map", extensions);
+  const channel = await publishToSimServer(archive, mapName() || "FMG map", extensions);
   openConfirm(
     `Published as channel <b>${channel.id}</b>. The server holds its own copy: changes made here are not sent to it.` +
       `<p>API: <code>${channel.api}</code></p>`,
@@ -440,7 +450,7 @@ export async function initiateAutosave(): Promise<void> {
   let lastSavedAt = Date.now();
 
   async function autosave() {
-    const timeoutMinutes = useOptionsState.getState().autosaveInterval;
+    const timeoutMinutes = appPreferencesStore.getState().autosaveInterval;
     if (!timeoutMinutes) return;
     if (generationProgressStore.getState().isOpen) return;
     if (useMapReadyTaskState.getState().isRunning) return;

@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, ShipbuildingStrategicProcurementDemand, State } from "../../hostTypes";
-import { clearEconomyContext, getMarkets, initEconomyContext } from "../economyContext";
+import { clearEconomyContext, getMarkets, initEconomyContext } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type {
+  Burg,
+  ExtensionAPI,
+  PackedGraph,
+  ShipbuildingStrategicProcurementDemand,
+  State
+} from "@/extensions/hostTypes";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
 import { seedShipbuildingInitialStock } from "./shipbuildingInitialStock";

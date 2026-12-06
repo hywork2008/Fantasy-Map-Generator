@@ -2,8 +2,8 @@
 // A plain gate measures the approach profile from the wall. A barbican gate measures
 // the same profile from the outer face of the outwork. The barbican is the defense.
 
-import { HISTORICAL_PERIODS } from "../../types/historicalPeriod";
-import type { CityDocument, HistoricalPeriod, Id, Point } from "../types/document";
+import type { CityDocument, HistoricalPeriod, Id, Point } from "@/city-editor/types/document";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import { nearestOnPolyline, pointInPolygon, segmentsIntersect } from "./geom";
 
 /** Trade and granary approaches. Rural is 30 m and a frontier road is 70 m. */

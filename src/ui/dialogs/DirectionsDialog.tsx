@@ -1,20 +1,20 @@
 import type React from "react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { buildElevationChartData } from "../../controllers/elevation-profile";
-import { ensureRulersReady } from "../../controllers/mapContextMenu";
-import { ElevationProfileRenderer } from "../../renderers/elevation-profile-renderer";
-import { passClassLabel } from "../../services/routeGrade";
-import { computeDirections, splitTravelDuration, TRAVEL_MODES, type TravelMode } from "../../services/travelDirections";
-import { viewLayerService as view } from "../../services/viewLayerService";
-import { useDialogState } from "../../store/dialogState";
-import { useDirectionsDialogState } from "../../store/directionsDialogState";
-import { useOptionsState } from "../../store/optionsState";
-import { rn } from "../../utils";
+import { worldContext } from "@/context/worldContext";
+import { buildElevationChartData } from "@/controllers/elevation-profile";
+import { ensureRulersReady } from "@/controllers/mapContextMenu";
+import { ElevationProfileRenderer } from "@/renderers/elevation-profile-renderer";
+import { passClassLabel } from "@/services/routeGrade";
+import { computeDirections, splitTravelDuration, TRAVEL_MODES, type TravelMode } from "@/services/travelDirections";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { useDialogState } from "@/store/dialogState";
+import { useDirectionsDialogState } from "@/store/directionsDialogState";
+import { rn } from "@/utils";
 import { Dialog } from "./Dialog";
 import "./directionsDialog.css";
-import { toTranslate } from "../../utils/translate";
+import { useMapSetting } from "@/store/mapOptionsState";
+import { toTranslate } from "@/utils/translate";
 import { closeDialog } from "./dialogService";
 
 // This dialog is a compact route-picker + summary chart, not the dedicated full-width
@@ -55,8 +55,8 @@ export const DirectionsDialog: React.FC = () => {
     applySeaOptions,
     reset
   } = useDirectionsDialogState();
-  const heightUnit = useOptionsState(s => s.heightUnit);
-  const distanceUnit = useOptionsState(s => s.distanceUnit);
+  const heightUnit = useMapSetting("heightUnit");
+  const distanceUnit = useMapSetting("distanceUnit");
 
   const modeResult = selectedMode && result ? result[selectedMode] : null;
   const selectedRoute = modeResult?.available ? modeResult.route : null;

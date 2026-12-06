@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createVectorDocument } from "../generators/vector/document";
-import { DEFAULT_VECTOR_GENERATION } from "../generators/vector/generation/pipeline";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { DEFAULT_VECTOR_GENERATION } from "@/city-editor/generators/vector/generation/pipeline";
 import {
   startVectorGeneration,
   type VectorGenerationReply,

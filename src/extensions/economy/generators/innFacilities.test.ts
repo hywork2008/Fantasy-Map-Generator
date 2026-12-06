@@ -1,7 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { getBurialCulturePreset } from "../../../data/burialCultures";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { getBurialCulturePreset } from "@/data/burialCultures";
 import {
   clearEconomyContext,
   getInnConstructionOrders,
@@ -11,7 +9,9 @@ import {
   setGoods,
   setInnFacilities,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import {
   generateInnFacilitiesForBurgs,
   getInnFacilityTotals,

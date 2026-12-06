@@ -1,7 +1,3 @@
-import { isFirearmMilitaryUnitName } from "../../../utils/gunpowderEra";
-import { isManpowerSimEnabled, Military, removeCivilianMalePeople } from "../../hostCore";
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   getCaravans,
   getGoods,
@@ -18,7 +14,11 @@ import {
   setMetallurgNextWorkOrderId,
   setMetallurgToolsUnitScaleVersion,
   setMetallurgWorkOrders
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { isManpowerSimEnabled, Military, removeCivilianMalePeople } from "@/extensions/hostCore";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";

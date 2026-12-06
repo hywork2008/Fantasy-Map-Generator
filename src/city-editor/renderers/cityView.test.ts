@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import { createDocument } from "../generators/document";
-import { beginEditorMount } from "../services/editorLifetime";
+import { createDocument } from "@/city-editor/generators/document";
+import { beginEditorMount } from "@/city-editor/services/editorLifetime";
+import { editorText } from "@/i18n/editorMessages";
 import { mountCity3d } from "./cityView";
 
 const attempts = vi.hoisted(() => vi.fn());

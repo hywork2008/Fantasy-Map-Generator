@@ -1,16 +1,20 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { WebGPURenderer } from "three/webgpu";
-import type { ModelQuality } from "../../../buildings/modelQuality";
-import type { ForestQualityPreference } from "../../types/contracts/forest";
-import type { SimplificationPreferences } from "../../types/contracts/simplification";
-import { type FogSettings, readFogSettings } from "../fogControls";
-import { ForestAutoQuality } from "../forestAutoQuality";
-import { type City3dPerformanceSnapshot, type City3dRenderMetrics, collectSceneMetrics } from "../renderMetrics";
-import { readScenerySettings, type ScenerySettings } from "../sceneryControls";
-import type { SeasonSettings } from "../seasonControls";
-import { createSkyBackdrop } from "../skyBackdrop";
-import { readSunSettings, type SunSettings, updateSun } from "../sunLighting";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import { type FogSettings, readFogSettings } from "@/city-editor/renderers/fogControls";
+import { ForestAutoQuality } from "@/city-editor/renderers/forestAutoQuality";
+import {
+  type City3dPerformanceSnapshot,
+  type City3dRenderMetrics,
+  collectSceneMetrics
+} from "@/city-editor/renderers/renderMetrics";
+import { readScenerySettings, type ScenerySettings } from "@/city-editor/renderers/sceneryControls";
+import type { SeasonSettings } from "@/city-editor/renderers/seasonControls";
+import { createSkyBackdrop } from "@/city-editor/renderers/skyBackdrop";
+import { readSunSettings, type SunSettings, updateSun } from "@/city-editor/renderers/sunLighting";
+import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
+import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
 
 /** Thinner than this, a mesh is a ground piece and casts no shadow. */
 const FLAT_RISE_METERS = 0.3;

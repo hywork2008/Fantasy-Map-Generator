@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { SettlementFoundationPlan } from "../types/settlementFoundation";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { SettlementFoundationPlan } from "@/types/settlementFoundation";
 import {
   buildFrontierStartAudit,
   getPreferredDispersedFrontierStarts,

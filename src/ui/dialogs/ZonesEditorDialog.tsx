@@ -1,12 +1,12 @@
 import type React from "react";
 import { useRef, useState } from "react";
-import { zonesEditorActions } from "../../controllers/zones-editor";
-import { setZonesEditorState, useZonesEditorState, type ZoneRowData } from "../../store/zonesEditorState";
-import { FillBox } from "../components/FillBox";
-import { IconButton } from "../components/IconButton";
-import { SliderInput } from "../components/SliderInput";
-import { SortableHeader } from "../components/tables/SortableHeader";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+import { zonesEditorActions } from "@/controllers/zones-editor";
+import { setZonesEditorState, useZonesEditorState, type ZoneRowData } from "@/store/zonesEditorState";
+import { FillBox } from "@/ui/components/FillBox";
+import { IconButton } from "@/ui/components/IconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
+import { SortableHeader } from "@/ui/components/tables/SortableHeader";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
 
 export const ZonesEditorContent: React.FC = () => {
   const state = useZonesEditorState();

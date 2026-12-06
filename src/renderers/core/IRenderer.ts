@@ -1,6 +1,6 @@
-import type { AppServices } from "../../context/appServices";
-import type { ViewContext } from "../../context/viewContext";
-import type { WorldContext } from "../../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 
 export interface IRenderer {
   /**

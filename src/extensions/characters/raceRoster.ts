@@ -7,9 +7,9 @@
  * Lore: docs/world/help/multi-race-geopolitics.md
  */
 
-import type { Culture, Race, State, StateRacialComposition } from "../../types/models";
-import { canAppearInMixedCourt, HUMAN_RACE_ID, isDiplomaticCoreRaceKey, UNKNOWN_RACE_ID } from "../hostRaces";
-import { P } from "../hostUtils";
+import { canAppearInMixedCourt, HUMAN_RACE_ID, isDiplomaticCoreRaceKey, UNKNOWN_RACE_ID } from "@/extensions/hostRaces";
+import { P } from "@/extensions/hostUtils";
+import type { Culture, Race, State, StateRacialComposition } from "@/types/models";
 import {
   getWorldContext,
   hasCharactersContext,

@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getConstructionOperations,
@@ -12,7 +10,9 @@ import {
   setMarkets,
   setQuarryOperations,
   setVolcanicOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { reanchorBurgWorks } from "./burgWorksMarkets";
 import type { ConstructionOperation } from "./constructionEmploymentTypes";
 import type { Market } from "./marketTypes";

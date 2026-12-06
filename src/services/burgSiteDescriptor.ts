@@ -1,13 +1,14 @@
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { STANDARD_BIOME_DEFINITIONS } from "../data/biomeCatalog";
-import { getCellClimateNormals } from "../generators/cellClimateNormals";
-import { getCellWindRose } from "../generators/cellWindClimate";
-import { getConstrainedNetworkConnections } from "../generators/constrainedLandNetwork";
-import { Routes } from "../generators/routes-generator";
-import { getStateBridgeSkewLimit } from "../generators/technologyProgress";
-import { initializeBurgMorphology } from "../runtime/worldRuntime";
-import { optionsStore } from "../state/optionsStore";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { getCellClimateNormals } from "@/generators/cellClimateNormals";
+import { getCellWindRose } from "@/generators/cellWindClimate";
+import { getConstrainedNetworkConnections } from "@/generators/constrainedLandNetwork";
+import { getCultureBurialProfile } from "@/generators/cultureBurialProfile";
+import { Routes } from "@/generators/routes-generator";
+import { getStateBridgeSkewLimit } from "@/generators/technologyProgress";
+import { initializeBurgMorphology } from "@/runtime/worldRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
 import type {
   BurgSiteArchetype,
   BurgSiteDescriptor,
@@ -16,16 +17,15 @@ import type {
   BurgSiteRoadEntry,
   BurgSiteTerrain,
   BurgSiteWaterbody
-} from "../types/burgSiteDescriptor";
-import type { RegionalContext } from "../types/cityRegional";
-import { regionalRevision } from "../types/cityRegional";
-import type { Burg, River } from "../types/models";
-import type { UrbanMorphologyProfile } from "../types/urbanMorphology";
-import { findCell, minmax, rn } from "../utils";
-import { bridgeCrossingLimitForPeriod } from "../utils/bridgeCrossingPolicy";
-import { drawnFeatureShape, sampleCoastlineShape } from "../utils/coastlineFractal";
-import { getCultureBurialProfile } from "../utils/cultureBurialProfile";
-import { burgLotOccupancy } from "../utils/cultureLotOccupancy";
+} from "@/types/burgSiteDescriptor";
+import type { RegionalContext } from "@/types/cityRegional";
+import { regionalRevision } from "@/types/cityRegional";
+import type { Burg, River } from "@/types/models";
+import type { UrbanMorphologyProfile } from "@/types/urbanMorphology";
+import { minmax, rn } from "@/utils";
+import { bridgeCrossingLimitForPeriod } from "@/utils/bridgeCrossingPolicy";
+import { drawnFeatureShape, sampleCoastlineShape } from "@/utils/coastlineFractal";
+import { burgLotOccupancy } from "@/utils/cultureLotOccupancy";
 import {
   burgBurialProfile,
   getCultureFaith,
@@ -33,25 +33,21 @@ import {
   getCultureTradition,
   getReligionFaith,
   worldTraditionPeriod
-} from "../utils/cultureTradition";
-import {
-  FIXED_SITE_CROSSING_BUDGETS,
-  type FixedBurgCrossings,
-  validFixedBurgCrossings
-} from "../utils/fixedBurgCrossings";
-import { heightToMeters as heightToMetersRaw, normalizeHeightExponent } from "../utils/height";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
-import { measureProcessing, type ProcessingProfiler } from "../utils/processingProfiler";
+} from "@/utils/cultureTradition";
+import { heightToMeters as heightToMetersRaw, normalizeHeightExponent } from "@/utils/height";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import {
   isRequiredSiteBounds,
   POPULATION_WINDOW_MAX_M,
   populationWindowMeters,
   type RequiredSiteBounds,
   requiredSiteExtent
-} from "../utils/requiredSiteBounds";
-import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "../utils/riverCrossing";
-import { getUrbanDwellings } from "../utils/urbanDwellings";
-import { supportsUrbanMorphology } from "../utils/urbanMorphology";
+} from "@/utils/requiredSiteBounds";
+import { planRiverCrossing, RIVER_CARGO_VESSEL, SEA_SAILING_VESSEL } from "@/utils/riverCrossing";
+import { isSeaLane } from "@/utils/routeVessel";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
+import { supportsUrbanMorphology } from "@/utils/urbanMorphology";
 import { attachApproachTraffic } from "./approachId";
 import { burgEconomyExtensions } from "./burgEconomyExtensions";
 import { burgFarmlandAreaHectares } from "./burgFarmland";
@@ -76,6 +72,11 @@ import {
   type PreparedWorldRiverRoads,
   peekConvergedWorldRiverRoads
 } from "./convergingWorldRiverRoads";
+import {
+  FIXED_SITE_CROSSING_BUDGETS,
+  type FixedBurgCrossings,
+  validFixedBurgCrossings
+} from "./fixedBurgCrossingContract";
 import { exportFixedBurgCrossings } from "./fixedBurgCrossings";
 import { RegionalRiverGeometry, regionalRiverGeometry } from "./regionalRiverGeometry";
 import { footprintTouchesWater } from "./riverPhysicalGeometry";
@@ -84,10 +85,11 @@ import { riverWidthProfile } from "./riverWidth";
 import { settlementGeometrySession } from "./settlementGeometrySession";
 import { nearestSettlementBank, SETTLEMENT_RIVER_SETTINGS, settlementRiverGeometry } from "./settlementRiverSite";
 import { clipPolylineToBox, clipWeightedPolylineToBox, type WeightedPoint } from "./sitePolylineGeometry";
+import { findCell } from "./worldCellLookup";
 import { getWorldLandConnectionCurrent } from "./worldLandConnectionRuntime";
 import { worldRiverOccupiedBounds } from "./worldRiverGeometry";
 
-export type { BurgCivilization } from "../data/civilizationTraditions";
+export type { BurgCivilization } from "@/data/civilizationTraditions";
 
 const DESCRIPTOR_VERSION = 3;
 const HEIGHTFIELD_SIZE = 17;
@@ -108,7 +110,7 @@ const HILLTOP_RELIEF_M = 30;
  */
 function commitConvergedRoads(prepared: PreparedWorldRiverRoads): void {
   queueMicrotask(() => {
-    void import("../runtime/worldRuntime").then(({ legacyMutation }) =>
+    void import("@/runtime/worldRuntime").then(({ legacyMutation }) =>
       legacyMutation(() => {
         if (peekConvergedWorldRiverRoads(worldContext) === prepared) resolveRiverRouteCrossings(worldContext, prepared);
         return { result: undefined, topics: ["map.networks"] };
@@ -159,7 +161,7 @@ export function getBurgSiteDescriptor(
 
   const previousRoads = peekConvergedWorldRiverRoads(worldContext);
   const preparedRoads = measureProcessing(profiler, "world-road-convergence", () =>
-    ensureConvergingWorldRiverRoads(worldContext, optionsStore.getState().distanceUnit, profiler)
+    ensureConvergingWorldRiverRoads(worldContext, mapSetting("distanceUnit"), profiler)
   );
   if (preparedRoads !== previousRoads && preparedRoads.changedRoutes.length) commitConvergedRoads(preparedRoads);
   const metersPerMapUnit = getMetersPerMapUnit();
@@ -218,7 +220,7 @@ export function getBurgSiteDescriptor(
   let fixedCrossings =
     frameRequirements?.fixedCrossings ??
     measureProcessing(profiler, "fixed-crossings", () =>
-      convergedBurgCrossings(worldContext, optionsStore.getState().distanceUnit, burg, preparedRoads)
+      convergedBurgCrossings(worldContext, mapSetting("distanceUnit"), burg, preparedRoads)
     );
   if (fixedCrossings && !frameRequirements) {
     const b = fixedCrossings.requiredBounds;
@@ -234,7 +236,7 @@ export function getBurgSiteDescriptor(
   }
   if (!fixedCrossings && worldContext.options.landConnectionGeneration) {
     const physical = measureProcessing(profiler, "land-connections", () =>
-      getWorldLandConnectionCurrent(worldContext, optionsStore.getState().distanceUnit)
+      getWorldLandConnectionCurrent(worldContext, mapSetting("distanceUnit"))
     );
     if (physical) {
       const facilities = new Set(
@@ -569,7 +571,7 @@ export function countBurgRoadLegs(burg: Burg): number {
 }
 
 function getMetersPerMapUnit(): number {
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = mapSetting("distanceUnit");
   return mapUnitMeters(worldContext.distanceScale, unit);
 }
 
@@ -579,7 +581,7 @@ function getCityRadiusMeters(population: number, burg: Burg, morphology?: UrbanM
 }
 
 function getHeightExponent(): number {
-  return normalizeHeightExponent(optionsStore.getState().heightExponent);
+  return normalizeHeightExponent(mapSetting("heightExponent"));
 }
 
 /** Integer meters for site descriptors (display / export). */
@@ -708,12 +710,7 @@ function canonicalFrontageBounds(burg: Burg, riverId: number, toLocal: (x: numbe
   const reach = POPULATION_WINDOW_MAX_M / 2;
   const x = burg.x * scale,
     y = burg.y * scale;
-  const source = regionalRiverGeometry(
-    worldContext,
-    river,
-    optionsStore.getState().distanceUnit,
-    SETTLEMENT_RIVER_SETTINGS
-  );
+  const source = regionalRiverGeometry(worldContext, river, mapSetting("distanceUnit"), SETTLEMENT_RIVER_SETTINGS);
   if (!(source instanceof RegionalRiverGeometry)) return null;
   const resolved = source.query({ minX: x - reach, maxX: x + reach, minY: y - reach, maxY: y + reach });
   if (!resolved || !("geometry" in resolved)) return null;
@@ -744,11 +741,11 @@ function canonicalSiteWater(burg: Burg, half: number, required?: RequiredSiteBou
     [origin[0] - half, origin[1] + half]
   ];
   const session = settlementGeometrySession(worldContext);
-  session.prepare(worldContext, optionsStore.getState().distanceUnit);
+  session.prepare(worldContext, mapSetting("distanceUnit"));
   const coverage = { minX: origin[0] - half, maxX: origin[0] + half, minY: origin[1] - half, maxY: origin[1] + half };
   for (const riverId of session.rivers(coverage)) {
     const river = worldContext.pack.rivers.find(r => r.i === riverId)!;
-    const resolved = session.resolve(worldContext, river, optionsStore.getState().distanceUnit, coverage);
+    const resolved = session.resolve(worldContext, river, mapSetting("distanceUnit"), coverage);
     if (!("geometry" in resolved)) {
       if (resolved.reason === "no-local-water") continue;
       return null;
@@ -1021,7 +1018,7 @@ function getDownstreamContext(
 }
 
 function burgRoadContext(burg: Burg, preparedRoads?: PreparedWorldRiverRoads): BurgRoadContext {
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = mapSetting("distanceUnit");
   let physical: ReturnType<typeof getWorldLandConnectionCurrent> | undefined;
   let connections: ReturnType<typeof getConstrainedNetworkConnections> | undefined;
   return {
@@ -1365,7 +1362,7 @@ function legacyCanonicalFrontageBounds(
 ) {
   const river = worldContext.pack.rivers.find(r => r.i === riverId);
   if (!river) return null;
-  const resolved = settlementRiverGeometry(worldContext, river, optionsStore.getState().distanceUnit);
+  const resolved = settlementRiverGeometry(worldContext, river, mapSetting("distanceUnit"));
   if (!("geometry" in resolved)) return null;
   const scale = resolved.metersPerMapUnit;
   const bank = nearestSettlementBank(resolved.geometry, [burg.x * scale, burg.y * scale]);
@@ -1397,7 +1394,7 @@ function legacyCanonicalSiteWater(burg: Burg, half: number, required?: RequiredS
     const possible = worldRiverOccupiedBounds(
       worldContext,
       river,
-      optionsStore.getState().distanceUnit,
+      mapSetting("distanceUnit"),
       SETTLEMENT_RIVER_SETTINGS
     );
     if (!possible) return null;
@@ -1408,7 +1405,7 @@ function legacyCanonicalSiteWater(burg: Burg, half: number, required?: RequiredS
       possible.minY > origin[1] + half
     )
       continue;
-    const resolved = settlementRiverGeometry(worldContext, river, optionsStore.getState().distanceUnit);
+    const resolved = settlementRiverGeometry(worldContext, river, mapSetting("distanceUnit"));
     // Remote unresolved reaches cannot affect this frame; a nearby one stops the export.
     const b = resolved.bounds;
     if (!b) return null;
@@ -1456,9 +1453,7 @@ export type {
   BurgSiteRoadNextBurg,
   BurgSiteTerrain,
   BurgSiteWaterbody
-} from "../types/burgSiteDescriptor";
-
-import { isSeaLane } from "../utils/routeVessel";
+} from "@/types/burgSiteDescriptor";
 
 interface PolylineApproach {
   dist: number;

@@ -60,7 +60,7 @@ const modelStats = TREE_SPECIES.map(species => {
   return { species, ...stats, buildSamplesMs: samples, buildMedianMs: [...samples].sort((a, b) => a - b)[1] };
 });
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5199, strictPort: true }
 });

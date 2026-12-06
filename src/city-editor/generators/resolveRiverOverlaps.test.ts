@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { CityDocument, Id } from "../types/document";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import { resolveRiverBoundaryOverlaps } from "./resolveRiverOverlaps";
 
 function getBoundaryRiverOverlaps(doc: CityDocument): { eid: Id; a: Id; b: Id }[] {

@@ -3,8 +3,13 @@
  * (ironwareBuyers.ts), and the smiths' per-head floor makes them (craftDemandCalibration.ts): both count the
  * same horses, so what is made follows what is worn out.
  */
-import { getMarketCellColumn, getOrCreateFaunaStockTable } from "../context/cellTables";
-import { getMarkets, getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
+import {
+  getMarkets,
+  getSimulationMonth,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
 import { laborPeople } from "./craftScale";
 
 /** A horseshoe lot is 100 kg; a grown horse wears 0.8 kg of shoes a year (docs/plan/iron-uses-1300.md §7.1). */

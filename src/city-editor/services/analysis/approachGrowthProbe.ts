@@ -3,19 +3,20 @@
  * §7.2): generates a town from a loaded world exactly as the CE hand-off does and reports, per
  * approach id, how far CE grew it (ribbon budget and length, lots in the ribbon, gate inns, cobbles).
  */
-import { simulationContext } from "../../../context/simulationContext";
-import { burgEconomyExtensions } from "../../../services/burgEconomyExtensions";
-import { getBurgSiteDescriptor } from "../../../services/burgSiteDescriptor";
-import { buildBlockFabric } from "../../generators/blockInfill";
-import { generateCityOnDocument } from "../../generators/generation/generateCity";
-import { polygonCentroid } from "../../generators/geom";
-import { FabricCache } from "../../generators/localInfill";
-import { cobbledApproach, roadUse } from "../../generators/roadTraffic";
-import { polylineArc } from "../../generators/urbanGrowth";
-import { serializeCitySvg } from "../../renderers/standaloneSvg";
-import type { GenerationSettings } from "../../types/generation";
-import type { Point } from "../../types/primitives";
-import { parseIncomingPayload } from "../io/incomingCity";
+
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { FabricCache } from "@/city-editor/generators/localInfill";
+import { cobbledApproach, roadUse } from "@/city-editor/generators/roadTraffic";
+import { polylineArc } from "@/city-editor/generators/urbanGrowth";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import { simulationContext } from "@/context/simulationContext";
+import { burgEconomyExtensions } from "@/services/burgEconomyExtensions";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { cityEditorDocument, cityEditorSettings } from "./housingReport";
 
 export interface ApproachGrowth {

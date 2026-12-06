@@ -1,5 +1,5 @@
-import { MODEL_KINDS, MODEL_REGIONS, type ModelFacets, type ModelKind } from "../buildings/modelFacets";
-import { HISTORICAL_PERIODS, type HistoricalPeriod } from "../types/historicalPeriod";
+import { MODEL_KINDS, MODEL_REGIONS, type ModelFacets, type ModelKind } from "@/buildings/modelFacets";
+import { HISTORICAL_PERIODS, type HistoricalPeriod } from "@/types/historicalPeriod";
 import {
   type CatalogueFilter,
   entryFacets,

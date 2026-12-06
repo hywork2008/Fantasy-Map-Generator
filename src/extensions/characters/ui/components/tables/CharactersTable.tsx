@@ -2,12 +2,12 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type React from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { SortableHeader } from "../../../../hostUi";
-import { formatPrice } from "../../../../hostUtils";
-import { formatCharacterAge } from "../../../characterAge";
-import type { CharacterRowData } from "../../../controllers/characters-overview";
-import { getCharacterEpithetSuffix } from "../../../utils/characterLabels";
-import { getCharacterRowStyle } from "../../../utils/personalityUtils";
+import { formatCharacterAge } from "@/extensions/characters/characterAge";
+import type { CharacterRowData } from "@/extensions/characters/controllers/characters-overview";
+import { getCharacterEpithetSuffix } from "@/extensions/characters/utils/characterLabels";
+import { getCharacterRowStyle } from "@/extensions/characters/utils/personalityUtils";
+import { SortableHeader } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 function SortHeader({
   field,

@@ -1,4 +1,4 @@
-import { type ExtensionStyleConfig, type ExtensionStyleProps, useStyleState } from "../hostUi";
+import { type ExtensionStyleConfig, type ExtensionStyleProps, useStyleState } from "@/extensions/hostUi";
 import { getViewApi } from "./economyContext";
 
 export function EconomyStyleBody({ visibility }: ExtensionStyleProps) {

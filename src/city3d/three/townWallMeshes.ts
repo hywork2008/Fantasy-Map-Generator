@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "../../buildings/appearance/resolver";
-import { BUILDING_APPEARANCE_VERSION, type BuildingAppearanceProfile } from "../../buildings/appearance/types";
-import { TOWN_WALL_PART_VARIANTS } from "../../buildings/fortifications/townWallVariants";
-import type { ModelQuality } from "../../buildings/modelQuality";
-import { featureGroupVertices } from "../../city-editor/generators/features";
-import { castleWallIds } from "../../city-editor/generators/fortifications";
-import { gateCrossingFrame } from "../../city-editor/generators/passages";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
-import type { CityDocument } from "../../city-editor/types/document";
-import { adopt, markVariant } from "../adoption";
-import { ribbonSidePoints } from "../core/structureGeometry";
+import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@/buildings/appearance/resolver";
+import { BUILDING_APPEARANCE_VERSION, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import { TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
+import type { ModelQuality } from "@/buildings/modelQuality";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { castleWallIds } from "@/city-editor/generators/fortifications";
+import { gateCrossingFrame } from "@/city-editor/generators/passages";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument } from "@/city-editor/types/document";
+import { adopt, markVariant } from "@/city3d/adoption";
+import { ribbonSidePoints } from "@/city3d/core/structureGeometry";
 import type { BvDefinition, BvPrototypeCache } from "./bvInstances";
 
 const part = (name: "wall" | "bare" | "tower" | "gate") =>

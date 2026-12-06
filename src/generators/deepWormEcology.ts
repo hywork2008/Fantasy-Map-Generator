@@ -14,7 +14,7 @@
  *   - **meat yield feeds the food web** (`wormMeatYieldFromCull`): the `wormOfftakePerCell` input
  *     `undergroundFoodWeb.ts` already accepts, sized from how much power a hunt actually reduced.
  */
-import type { Monster, SubterraneanDomain } from "../types/models";
+import type { Monster, SubterraneanDomain } from "@/types/models";
 
 export const DEEP_WORM_TYPE = "deepWorm";
 

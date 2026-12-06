@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import goth from "../../../data/fixtures/gothengsfeld-20261012.json";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { polygonCentroid } from "../../geom";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import goth from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { vectorReachableLand } from "./reachability";

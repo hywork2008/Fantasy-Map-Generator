@@ -1,4 +1,4 @@
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import type { DistrictFabric } from "./blockInfill.types";
 
 export type RuralFieldOverlay = Pick<DistrictFabric, "farms" | "lanes" | "ruralFields">;

@@ -1,11 +1,12 @@
 import type { Selection } from "d3";
 import { interpolateRgbBasis, scaleSequential } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import { downloadFile, uploadFile } from "@/io/fileTransfer";
 import {
   BurgIconsRenderer,
   BurgLabelsRenderer,
@@ -14,30 +15,30 @@ import {
   GridRenderer,
   HeightmapRenderer,
   ReliefIconsRenderer
-} from "../renderers";
-import { drawRegiments, drawScaleBar, fitScaleBar } from "../renderers/index";
-import { OceanLayers } from "../renderers/ocean-layers";
-import type { PresentationStyleValue } from "../runtime/presentationData";
-import { patchPresentation } from "../runtime/worldRuntime";
-import { onFontAdded } from "../services/fonts";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { viewStateStore } from "../store";
-import { useExtensionState } from "../store/extensionState";
-import { useOptionsState } from "../store/optionsState";
-import type { SelectOption } from "../store/styleState";
-import { useStyleState } from "../store/styleState";
-import { textureUrlDialogStore } from "../store/textureUrlDialogState";
-import { closeDialog, openDialog } from "../ui/dialogs/dialogService";
-import type { HeightmapSchemeConfig } from "../ui/dialogs/HeightmapSchemeDialog";
-import { parseTransform, rn, toHEX } from "../utils";
-import { heightmapColorSchemes } from "../utils/colorUtils";
-import { ERROR, INFO } from "../utils/debug";
-import { EditorBus } from "../utils/editorBus";
-import { confirmationDialog, downloadFile, uploadFile } from "../utils/editorHelpers";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementById, getElementBySelector as queryElementBySelector } from "../utils/nodeUtils";
-import { VERSION } from "../versioning";
+} from "@/renderers";
+import { drawRegiments, drawScaleBar, fitScaleBar } from "@/renderers/index";
+import { OceanLayers } from "@/renderers/ocean-layers";
+import type { PresentationStyleValue } from "@/runtime/presentationData";
+import { patchPresentation } from "@/runtime/worldRuntime";
+import { onFontAdded } from "@/services/fonts";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { mapSetting } from "@/simulation/mapOptions";
+import { viewStateStore } from "@/store";
+import { useExtensionState } from "@/store/extensionState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { SelectOption } from "@/store/styleState";
+import { useStyleState } from "@/store/styleState";
+import { textureUrlDialogStore } from "@/store/textureUrlDialogState";
+import { closeDialog, openDialog } from "@/ui/dialogs/dialogService";
+import type { HeightmapSchemeConfig } from "@/ui/dialogs/HeightmapSchemeDialog";
+import { confirmationDialog } from "@/ui/helpers/editorHelpers";
+import { parseTransform, rn, toHEX } from "@/utils";
+import { heightmapColorSchemes } from "@/utils/colorUtils";
+import { ERROR, INFO } from "@/utils/debug";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementById, getElementBySelector as queryElementBySelector } from "@/utils/nodeUtils";
+import { VERSION } from "@/versioning";
 import { schedule3dSceneUpdate, scheduleWebglUpdate, toggleRelief } from "./layers";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -565,7 +566,7 @@ export function updateTextureSelectValue(href: string): void {
 export function calculateFriendlyGridSize(): void {
   const scale = +(useStyleState.getState().values.styleGridScale ?? 1);
   const size = scale * 25;
-  const unit = useOptionsState.getState().distanceUnit || "km";
+  const unit = mapSetting("distanceUnit") || "km";
   const friendly = `${rn(size * worldContext.distanceScale, 2)} ${unit}`;
   useStyleState.getState().updateValue("styleGridSizeFriendly", friendly);
 }
@@ -1331,6 +1332,8 @@ function applyStyleWithUiRefresh(styleJSON: StyleJSON, presetName?: string): voi
   updateMapFilter();
 
   if (presetName) {
+    // The map's styles now come from this preset (docs/plan/options-three-sections.md §6 7.).
+    patchPresentation({ stylePreset: presetName });
     useStyleState.getState().setActivePreset(presetName);
     const isSystem = SYSTEM_PRESETS.includes(presetName);
     if (!isSystem) {
@@ -1360,6 +1363,7 @@ export async function applyStyleOnLoad(): Promise<void> {
   const [appliedPreset, styleData] = await getStylePreset(desiredPreset);
   applyStyle(styleData);
   updateMapFilter();
+  patchPresentation({ stylePreset: appliedPreset });
   useStyleState.getState().setActivePreset(appliedPreset);
   selectStyleElement();
 }
@@ -1374,6 +1378,7 @@ export async function applyStyleOnLoad(): Promise<void> {
  */
 export function syncLoadedStylePreset(presetName: string): void {
   if (!presetName) return;
+  patchPresentation({ stylePreset: presetName });
 
   const state = useStyleState.getState();
   if (!SYSTEM_PRESETS.includes(presetName)) {

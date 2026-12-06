@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
-import type { FootprintBox } from "../placementContract";
+import { compactModel } from "@/buildings/compactModel";
+import type { FootprintBox } from "@/buildings/placementContract";
 import { MARKET_CLOTH_COLORS, type MarketPalette } from "./marketAppearance";
 import { createMarketFoodStall } from "./marketFoodDetails";
 import { ModelKit } from "./modelKit";

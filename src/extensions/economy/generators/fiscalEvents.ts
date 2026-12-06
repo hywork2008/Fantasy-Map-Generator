@@ -1,7 +1,10 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { stateHasEnemy } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { stateHasEnemy } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postStateCash, setStateCash } from "./accounts";
 import { refreshCreditRatingAndBondPrices, runBondSecondaryMarket } from "./bondMarket";
 import { scaleFailureChanceBySupport, updateCouncilSupportSnapshot } from "./councilAssembly";

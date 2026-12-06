@@ -2,7 +2,7 @@
 // Subdivides the 3-tier polygonal core into straight-edged, contiguous row houses (maisons mitoyennes)
 // along each facet of the N-sided polygon, respecting through-roads, radial venelles, and civic precincts.
 
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "./geom";
 import { facePoints } from "./mesh";
 import type { PolygonalCirculadePlan } from "./polygonalCirculadeLayout";

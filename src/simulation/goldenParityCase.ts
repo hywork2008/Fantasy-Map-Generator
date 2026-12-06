@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect } from "vitest";
+import { applyGoldenFixtureHostOptions } from "./goldenFixture";
 import { diffWorldHashes, hashArchiveBytes, type WorldHashReport } from "./goldenHash";
 import type { SimulationHost } from "./host";
 
@@ -24,6 +25,7 @@ export async function expectNodeGoldenParity(host: SimulationHost): Promise<void
     const report = await hashArchiveBytes(bytes);
     actual[name] = diffWorldHashes(golden.checkpoints[name], report);
   };
+  applyGoldenFixtureHostOptions();
   await host.loadArchive(new Uint8Array(fixture.buffer, fixture.byteOffset, fixture.byteLength));
   await host.prepare();
   await check("day-0");

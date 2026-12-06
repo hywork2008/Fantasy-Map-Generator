@@ -5,18 +5,8 @@
  * PR-2 ships postings + slice storage only (no apply/resolve — that is PR-3a/3b).
  */
 
-import type { SimulationContext } from "../../../context/simulationContext";
-import { collectStateBorderCells, MAX_HUNT_HOPS, minHopsBetween } from "../../../generators/huntGeometry";
-import {
-  annualHuntCostForRarity,
-  type CullTargetRef,
-  getCullTargetsNearBurg,
-  HUNT_RESERVE,
-  setupHuntCost
-} from "../../../generators/threatCullEffects";
-import { optionsStore } from "../../hostCore";
-import { rn } from "../../hostUtils";
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import type { SimulationContext } from "@/context/simulationContext";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getCullActiveContracts,
   getCullHireApplications,
@@ -30,7 +20,17 @@ import {
   setCullCooldowns,
   setCullHireApplications,
   setCullJobPostings
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { mapSetting } from "@/extensions/hostCore";
+import { rn } from "@/extensions/hostUtils";
+import { collectStateBorderCells, MAX_HUNT_HOPS, minHopsBetween } from "@/generators/huntGeometry";
+import {
+  annualHuntCostForRarity,
+  type CullTargetRef,
+  getCullTargetsNearBurg,
+  HUNT_RESERVE,
+  setupHuntCost
+} from "@/generators/threatCullEffects";
 import type { CullJobPosting } from "./threatCullHireTypes";
 
 export const CULL_MAX_POSTINGS_PER_BURG = 3;
@@ -192,7 +192,7 @@ export function rebuildCullJobPostings(options?: { clearAll?: boolean }): void {
     currentMonth: getSimulationMonth(),
     currentDay: getSimulationDay()
   }) as SimulationContext;
-  const culturesSet = optionsStore.getState().culturesSet ?? "world";
+  const culturesSet = mapSetting("culturesSet");
   const ordinal = getSimulationOrdinalDay();
 
   const existing = [...getCullJobPostings()];

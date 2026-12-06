@@ -13,10 +13,10 @@ import type {
   FuneraryFlora,
   MonumentLayout,
   RitualFacility
-} from "../data/burialCultures";
-import { corpseTreatmentToFuneralRite } from "../data/burialCultures";
-import { FUNERAL_RITE_RACE_WEIGHT_MULTIPLIERS } from "../data/funeralRites";
-import type { CultureType, RaceKey } from "../types/models";
+} from "@/data/burialCultures";
+import { corpseTreatmentToFuneralRite } from "@/data/burialCultures";
+import { FUNERAL_RITE_RACE_WEIGHT_MULTIPLIERS } from "@/data/funeralRites";
+import type { CultureType, RaceKey } from "@/types/models";
 
 export interface SynthesisGeographyOptions {
   hasRiver?: boolean;

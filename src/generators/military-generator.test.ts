@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { createDefaultBiomesData } from "../data/biomeCatalog";
-import type { PackedGraph } from "../types/PackedGraph";
-import type { WorldState } from "../types/WorldState";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { createDefaultBiomesData } from "@/data/biomeCatalog";
+import type { PackedGraph } from "@/types/PackedGraph";
+import type { WorldState } from "@/types/WorldState";
 import { Military } from "./military-generator";
 import { resetTechnologyProgress, setTechnologyProgressForTests } from "./technologyProgress";
 import type { TechnologyProgress } from "./technologyTypes";

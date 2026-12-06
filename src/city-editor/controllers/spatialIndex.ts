@@ -1,6 +1,6 @@
-import { facePoints } from "../generators/mesh";
-import type { DocumentsState } from "../state/editorSession";
-import type { Id } from "../types/document";
+import { facePoints } from "@/city-editor/generators/mesh";
+import type { DocumentsState } from "@/city-editor/state/editorSession";
+import type { Id } from "@/city-editor/types/document";
 import { vertexPairKey } from "./editorGeometry";
 export interface SpatialIndexContext {
   edgeIdsByVertex: Map<string, string[]>;

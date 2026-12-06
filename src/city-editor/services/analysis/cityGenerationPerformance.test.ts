@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ProcessingProfiler } from "../../../utils/processingProfiler";
-import { generateCityOnDocument } from "../../generators/generation/generateCity";
-import { DEFAULT_SITE_CONFIG } from "../../generators/site/siteConfig";
-import { synthSite } from "../../generators/site/synthSite";
-import { parseIncomingPayload } from "../io/incomingCity";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { ProcessingProfiler } from "@/utils/processingProfiler";
 import { measureCityPerformance } from "./cityGenerationPerformance";
 import { cityEditorDocument, cityEditorSettings } from "./housingReport";
 

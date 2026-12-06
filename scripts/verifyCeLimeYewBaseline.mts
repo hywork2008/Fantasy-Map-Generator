@@ -19,7 +19,7 @@ if (process.env.CE_TREE_PREVIEW_DIR) {
 }
 mkdirSync(output, { recursive: true });
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5219, strictPort: true }
 });

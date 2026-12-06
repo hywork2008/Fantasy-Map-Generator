@@ -1,8 +1,8 @@
 import type { Selection } from "d3";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { generateWarRouteSvgPath, getWarRouteCoordinates } from "../services/warRouteFinder";
-import type { ChronicleEvent } from "../types/models";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { generateWarRouteSvgPath, getWarRouteCoordinates } from "@/services/warRouteFinder";
+import type { ChronicleEvent } from "@/types/models";
 
 // biome-ignore lint/suspicious/noExplicitAny: D3 Selection typing workaround
 let arrowsLayer: Selection<SVGGElement, unknown, any, any> | null = null;

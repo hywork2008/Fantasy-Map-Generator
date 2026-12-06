@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { Cell } from "../types/geometry";
+import type { Cell } from "@/city-editor/types/geometry";
 import { conformSeaToShore } from "./classifySea";
 
 // A 3x3 grid of 200 m cells; FMG's shore runs north–south at x = 100, sea east.

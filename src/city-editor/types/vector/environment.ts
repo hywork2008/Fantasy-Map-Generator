@@ -1,5 +1,5 @@
-import type { FreeformCity } from "../freeformCity";
-import type { Point } from "../primitives";
+import type { FreeformCity } from "@/city-editor/types/freeformCity";
+import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor } from "./document";
 import type { VectorPolygon } from "./generation";
 

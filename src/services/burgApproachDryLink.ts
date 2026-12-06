@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import type { WorldContext } from "@/context/worldContext";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { checkDryLandSegment } from "./dryLandCorridor";
 import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "./physicalWaterIndex";
 import type { PhysicalWaterPolygon } from "./riverPhysicalGeometry";

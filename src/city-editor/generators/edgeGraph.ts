@@ -4,7 +4,7 @@
 // vertex chain is smoothed so the zig-zag of cell edges reads as a road.
 
 import FlatQueue from "flatqueue";
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import { polygonCentroid } from "./geom";
 
 /** Coincident cell-boundary vertices closer than this merge to one node (m).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument } from "../services/io/documentCodec";
-import type { CityDocument, Point } from "../types/document";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric, documentFabricFingerprint } from "./blockInfill";
 import { ELEVATION_PRESETS, elevationSampler } from "./elevationPreset";
 import { polygonArea, polygonCentroid } from "./geom";

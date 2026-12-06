@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
 import { BASILICA_TEMPLE, createBasilicaTemple } from "./basilicaTemple";
 
 it("stacks towers over nave over aisles, faces roofs outward and releases resources once", () => {

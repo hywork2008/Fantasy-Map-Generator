@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { initRng } from "../context/appServices";
-import { createEmptyFrontierSimulationState, simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { runDaily } from "../runtime/simulationRunner";
-import { stepDaySimulation } from "../runtime/worldRuntime";
-import { useFastAdvanceState } from "../store/fastAdvanceState";
-import { useOptionsState } from "../store/optionsState";
+import { initRng } from "@/context/appServices";
+import { createEmptyFrontierSimulationState, simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { runDaily } from "@/runtime/simulationRunner";
+import { stepDaySimulation } from "@/runtime/worldRuntime";
+import { useFastAdvanceState } from "@/store/fastAdvanceState";
+import { setTestSettings } from "@/test-support/settings";
 import { resetFastAdvanceRunForTests } from "./fastAdvance/fastAdvanceRun";
 import { resetHistoryModeRunForTests } from "./fastAdvance/historyModeRun";
 import { registerSimulationSystem } from "./timeEngine";
@@ -67,7 +67,7 @@ function seedMinimalWorld(seed: string): void {
   simulationContext.strategicGoals = {};
   simulationContext.navalTechBonus = {};
   initRng(seed);
-  useOptionsState.setState({ simDemographics: false, simManpower: false, simMilitaryRecovery: false });
+  setTestSettings({ simDemographics: false, simManpower: false, simMilitaryRecovery: false });
 }
 
 describe("Advance Time history mode", () => {

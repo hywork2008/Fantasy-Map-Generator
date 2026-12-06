@@ -1,5 +1,5 @@
-import { stateHasEnemy } from "../../hostCore";
-import type { State } from "../../hostTypes";
+import { stateHasEnemy } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
 import { getCouncilSupport } from "./councilAssembly";
 import { type CouncilBudgetLine, refreshCouncilFactionSnapshot, simulateCouncilVote } from "./councilVotes";
 

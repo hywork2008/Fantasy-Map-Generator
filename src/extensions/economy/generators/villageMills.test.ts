@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HISTORICAL_RURAL_GRAIN_NEED_KG, HISTORICAL_RURAL_STAPLE_SHARE } from "../../../generators/grainRation";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
+import { HISTORICAL_RURAL_GRAIN_NEED_KG, HISTORICAL_RURAL_STAPLE_SHARE } from "@/generators/grainRation";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { WAIN_KG } from "./goodMeasureCatalog";
 import { MILL_OPERATORS_PER_PAIR } from "./millCapacity";
 import {
@@ -20,13 +20,13 @@ const state = vi.hoisted(() => ({
   riverWidth: undefined as number | undefined
 }));
 
-vi.mock("../context/economyApi", async importOriginal => ({
-  ...(await importOriginal<typeof import("../context/economyApi")>()),
+vi.mock("@/extensions/economy/context/economyApi", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/economy/context/economyApi")>()),
   getEconomySlice: () => state.slice,
   getSimulationYear: () => state.year
 }));
-vi.mock("../economyContext", async importOriginal => ({
-  ...(await importOriginal<typeof import("../economyContext")>()),
+vi.mock("@/extensions/economy/economyContext", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/economy/economyContext")>()),
   getGoods: () => [
     { i: 1, name: "Grain", tags: ["food", "stapleFood", "stapleCrop"], value: 1, unit: "wain" },
     { i: 2, name: "Flour", tags: ["food"], value: 0.16, unit: "sack", recipes: [{ 1: 0.134 }] }
@@ -46,8 +46,8 @@ vi.mock("./ruralDiet", async importOriginal => ({
   getRuralGrainDietShare: () => 1
 }));
 /** The water's width FMG draws each river at (`riverWidthProfile`); none drawn turns every wheel asked. */
-vi.mock("../../../services/riverWidth", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../../services/riverWidth")>()),
+vi.mock("@/services/riverWidth", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/services/riverWidth")>()),
   riverWidthProfile: (river: { i: number }) =>
     state.riverWidth === undefined ? null : [{ x: 0, y: 0, w: state.riverWidth, i: river.i }]
 }));

@@ -11,8 +11,8 @@
  * - `model`: a chosen size for a unit nothing else defines (goods-physical-units.md §4.3).
  */
 
-import { WOOD_M3_PER_UNIT } from "../../../generators/forestStock";
-import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "../../../generators/settlementClearance";
+import { WOOD_M3_PER_UNIT } from "@/generators/forestStock";
+import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {

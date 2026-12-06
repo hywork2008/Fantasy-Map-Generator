@@ -1,5 +1,5 @@
-import type { Point } from "../../types/primitives";
-import type { FieldGrid } from "../terrainField/sample";
+import type { FieldGrid } from "@/city-editor/generators/terrainField/sample";
+import type { Point } from "@/city-editor/types/primitives";
 
 export interface PlanRay {
   /** Plan X, plan Y, and height. */

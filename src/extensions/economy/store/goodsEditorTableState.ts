@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { GoodsUnitFlavor } from "../generators/goodsUnitFlavor";
+import type { GoodsUnitFlavor } from "@/extensions/economy/generators/goodsUnitFlavor";
 
 export interface GoodTableRow {
   i: number;

@@ -1,17 +1,17 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getMarkets,
   getMetallurgMaterialForecasts,
   getMetallurgWorkOrders,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import {
   type MetallurgMaterialForecastRow,
   type MetallurgWorkOrderRow,
   setMetallurgWorkOverviewState
-} from "../store/metallurgWorkOverviewState";
+} from "@/extensions/economy/store/metallurgWorkOverviewState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 export function open(): void {
   openDialog("metallurgWorkOverview");

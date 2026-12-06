@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { type ModelPartRange, modelParts } from "../modelParts";
+import { type ModelPartRange, modelParts } from "@/buildings/modelParts";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { SALISBURY_CHAPTER_HOUSE } from "./gothic/salisburyChapterHouse";
 import { heightAt } from "./landmarkTestSupport";
 import { model } from "./salisbury";

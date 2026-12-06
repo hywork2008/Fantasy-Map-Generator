@@ -14,10 +14,10 @@
  * fails is dropped from the town's ports; a town left with none is an inland town. The final
  * population only shrinks the town inside Rres: nothing moves it again (H7).
  */
-import type { WorldContext } from "../context/worldContext";
-import type { Burg } from "../types/models";
-import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "../utils/coastlineFractal";
-import { burgLotOccupancy, occupancyRadiusMeters } from "../utils/cultureLotOccupancy";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
+import { drawnFeatureShape, type FractalizedShape, sampleCoastlineShape } from "@/utils/coastlineFractal";
+import { burgLotOccupancy, occupancyRadiusMeters } from "@/utils/cultureLotOccupancy";
 import { updateBurgWaterAccess } from "./burgWaterAccess";
 import { cellAtPoint, deriveHarbours } from "./harbourModel";
 import { waterfrontRadiusMeters } from "./waterfrontSettlement";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 import { SEA_LEVEL_METERS, SHORE_FREEBOARD_METERS, vectorCoast } from "./coast";
 
 // The sea west of x = 0; the land rising east at 1 in 10.

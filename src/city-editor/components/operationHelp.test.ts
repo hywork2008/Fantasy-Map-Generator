@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { editorText } from "../../i18n/editorMessages";
-import i18n from "../../i18n/index";
-import { defaultGenerationSettings } from "../generators/generation/settings";
-import { EditorLifetime } from "../services/editorLifetime";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { editorText } from "@/i18n/editorMessages";
+import i18n from "@/i18n/index";
 import { mountOperationHelp, OPERATION_HELP_ENTRIES } from "./operationHelp";
 
 afterEach(() => document.body.replaceChildren());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { TerrainRiverCorridor } from "../types/terrain";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import { hydraulicWaterAt, RIVER_GRAVITY_MPS2, solveRiverHydraulics } from "./riverHydraulics";
 
 const corridor = (): TerrainRiverCorridor => ({

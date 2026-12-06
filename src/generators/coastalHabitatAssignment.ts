@@ -7,7 +7,7 @@
  *
  * Classification reads from `grid.cells.ambientCurrentSpeed` (harbor-siting-grade current
  * exposure, see `docs/simulation/ocean-currents.md` §6) rather than `pack.cells.enclosure`.
- * The latter is a user-configurable display value (`useOptionsState.enclosureCalculationMode`)
+ * The latter is a user-configurable display value (`mapSetting("enclosureCalculationMode")`)
  * that defaults to a mode which saturates near 100 for almost every coastal cell (LBM no-slip
  * boundary layer) — tying habitat classification to it made nearly all mild-slope coastline read
  * as "enclosed" and get swallowed into `tidalFlat` before `sandyBeach` was ever considered. Using
@@ -15,12 +15,12 @@
  * enclosure display set to.
  */
 
-import { getCoastalHabitatCode, getNearshoreHabitatCode } from "../data/coastalHabitatCatalog";
-import { BiomeConstants, HeightThreshold } from "../data/constants";
-import type { BiomeRegionProfile } from "../types/biomeRegion";
-import type { CoastalHabitatKey, NearshoreHabitatKey } from "../types/coastalHabitat";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph } from "../types/PackedGraph";
+import { getCoastalHabitatCode, getNearshoreHabitatCode } from "@/data/coastalHabitatCatalog";
+import { BiomeConstants, HeightThreshold } from "@/data/constants";
+import type { BiomeRegionProfile } from "@/types/biomeRegion";
+import type { CoastalHabitatKey, NearshoreHabitatKey } from "@/types/coastalHabitat";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { spatialNoise } from "./biomeAssignment";
 
 const LAND_COAST = 1;
@@ -190,11 +190,11 @@ function buildCoastSegments(
 
   const localKey = new Map<number, CoastalHabitatKey>();
   for (const cell of coastCells) {
-    const window = [cell.cellId];
+    const localWindow = [cell.cellId];
     for (const nb of neighbors[cell.cellId] ?? []) {
-      if (coastSet.has(nb)) window.push(nb);
+      if (coastSet.has(nb)) localWindow.push(nb);
     }
-    localKey.set(cell.cellId, classifySegmentBase(window, byId, profile));
+    localKey.set(cell.cellId, classifySegmentBase(localWindow, byId, profile));
   }
 
   const visited = new Set<number>();

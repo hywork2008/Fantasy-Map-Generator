@@ -4,8 +4,9 @@
  * for the return goods (byproductExport.ts settleWoolBarter), not for coin. This module holds the ports, the
  * export price and the keep the inland markets hold back at the ports.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getMarkets, getWorldContext } from "../economyContext";
+
+import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import type { Good } from "./goodsGeneratorTypes";
 import type { Market } from "./marketTypes";

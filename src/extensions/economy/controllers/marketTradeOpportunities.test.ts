@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getGoods, getMarkets, initEconomyContext } from "../economyContext";
-import { Goods } from "../generators/goods-generator";
-import { getMarketTradeOpportunitiesState } from "../store/marketTradeOpportunitiesState";
+import { clearEconomyContext, getGoods, getMarkets, initEconomyContext } from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { getMarketTradeOpportunitiesState } from "@/extensions/economy/store/marketTradeOpportunitiesState";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { downloadCsv, refresh, setSelectedGoodId } from "./marketTradeOpportunities";
 
-vi.mock("../../hostUi", async () => ({
+vi.mock("@/extensions/hostUi", async () => ({
   openDialog: vi.fn(),
   downloadFile: vi.fn(),
-  getFileName: (await import("../../../utils/editorHelpers")).getFileName
+  getFileName: (await import("@/io/fileTransfer")).getFileName
 }));
 
 describe("market trade opportunities", () => {
@@ -195,7 +195,7 @@ describe("market trade opportunities", () => {
   });
 
   it("writes plain numeric prices in the CSV export, without display-only decoration", async () => {
-    const { downloadFile } = await import("../../hostUi");
+    const { downloadFile } = await import("@/extensions/hostUi");
 
     setSelectedGoodId(1);
     refresh();

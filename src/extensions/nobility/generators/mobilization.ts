@@ -6,8 +6,8 @@ import {
   PEACE_TARGET_MOBILIZATION,
   simulationContext,
   WAR_TARGET_MOBILIZATION
-} from "../../hostCore";
-import type { PackedGraph, State } from "../../hostTypes";
+} from "@/extensions/hostCore";
+import type { PackedGraph, State } from "@/extensions/hostTypes";
 
 /** Baseline peacetime conscription target — population share kept under arms. */
 const BASE_MILITARY_RATIO = PEACE_TARGET_MOBILIZATION;

@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { pointInPolygon } from "./geom";
 import { faceNeighbors, facePoints } from "./mesh";
 import { cellInsideWaterPolygons, waterPolygons } from "./waterGeometry";

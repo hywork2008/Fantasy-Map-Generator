@@ -1,4 +1,4 @@
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import { pointInPolygon } from "./geom";
 import { facePoints } from "./mesh";
 

@@ -1,6 +1,6 @@
-import type { Author } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
+import type { Author } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
 import { ModelKit, type Position } from "./modelKit";
 
 export const HORSE_MILL_AUTHOR: Author = "Claude Opus 5.5";

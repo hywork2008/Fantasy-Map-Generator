@@ -1,6 +1,6 @@
-import type { RoadRibbon } from "../../../utils/roadSurface";
-import type { Point } from "../../types/primitives";
-import type { FreeformWay, TerrainPlatform } from "../../types/terrain";
+import type { Point } from "@/city-editor/types/primitives";
+import type { FreeformWay, TerrainPlatform } from "@/city-editor/types/terrain";
+import type { RoadRibbon } from "@/utils/roadSurface";
 import { gradeLimitOf, waySurface } from "./slopeWay";
 import { WAY_RISER_METERS, WAY_TREAD_METERS } from "./steppedWay";
 import { offsetStrip, pointAlong, slicePolyline } from "./wayGeometry";

@@ -1,5 +1,5 @@
-import { simulationView } from "../../simulation/viewPort";
-import { playerCharacterStore } from "../characters/state/playerCharacterStore";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
+import { simulationView } from "@/simulation/viewPort";
 import { getWorldContext } from "./nobilityContext";
 
 /**

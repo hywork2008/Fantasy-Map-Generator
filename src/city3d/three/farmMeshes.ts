@@ -14,14 +14,14 @@ import {
   step,
   vec2
 } from "three/tsl";
-import { triangularInfillParts } from "../../city-editor/generators/lotGeometry";
-import { bounds, intersectConvex, PlotIndex, subtractConvex } from "../../city-editor/generators/parcelGeometry";
-import type { CityTerrain } from "../../city-editor/generators/terrainElevation";
-import { dryRuns } from "../../city-editor/generators/waterGeometry";
-import type { FarmPlot } from "../../city-editor/types/contracts/ruralFields";
-import type { Point } from "../../city-editor/types/primitives";
-import type { TerrainPatch } from "../../city-editor/types/terrain";
-import { planVertex } from "../core/planFrame";
+import { triangularInfillParts } from "@/city-editor/generators/lotGeometry";
+import { bounds, intersectConvex, PlotIndex, subtractConvex } from "@/city-editor/generators/parcelGeometry";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { dryRuns } from "@/city-editor/generators/waterGeometry";
+import type { FarmPlot } from "@/city-editor/types/contracts/ruralFields";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainPatch } from "@/city-editor/types/terrain";
+import { planVertex } from "@/city3d/core/planFrame";
 import { groundSurfaceGeometry } from "./groundSurfaceGeometry";
 
 export interface TownFarmMeshes {

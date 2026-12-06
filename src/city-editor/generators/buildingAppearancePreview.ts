@@ -1,5 +1,5 @@
-import type { BuildingAppearanceProfile } from "../../buildings/appearance/types";
-import type { CityDocument } from "../types/document";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { CityDocument } from "@/city-editor/types/document";
 import { assignBuildingAppearances } from "./buildingAppearance";
 import type { BuildingLot } from "./buildingLots.types";
 import { assignBuildingMassing } from "./buildingMassing";

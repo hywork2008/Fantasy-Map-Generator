@@ -1,5 +1,5 @@
-import { getSolidarity } from "../../characters/backstoryProfile";
-import type { Character } from "../../characters/characterTypes";
+import { getSolidarity } from "@/extensions/characters/backstoryProfile";
+import type { Character } from "@/extensions/characters/characterTypes";
 import type { AptitudeTier, CharacterDomainSkill } from "./individualSkillTypes";
 
 export const APPRENTICE_GENIUS_ENGINEERING = 90;

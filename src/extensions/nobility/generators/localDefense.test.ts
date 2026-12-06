@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Burg } from "../../../types/models";
-import type { Character } from "../../characters/characterTypes";
-import { emptySpecializations, recordSpecializationExperience } from "../../characters/specializations";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { emptySpecializations, recordSpecializationExperience } from "@/extensions/characters/specializations";
 import {
   clearEconomyContext,
   getGuildKnowledgeStocks,
@@ -9,9 +8,10 @@ import {
   setGuildKnowledgeStocks,
   setIndividualSkills,
   setMartialDisciplineStocks
-} from "../../economy/economyContext";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "../../hostTypes";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, MilitaryRegiment, PackedGraph } from "@/extensions/hostTypes";
+import type { Burg } from "@/types/models";
 import {
   burgPopulationPeople,
   canOccupyBurg,

@@ -1,4 +1,4 @@
-import type { MarketPalette } from "../../../buildings/medieval/marketAppearance";
+import type { MarketPalette } from "@/buildings/medieval/marketAppearance";
 import {
   type FootprintBox,
   frontAxisOf,
@@ -7,14 +7,14 @@ import {
   planBox,
   planBoxCorners,
   rotationFromFacing
-} from "../../../buildings/placementContract";
-import type { CityDocument, CityElement, Point } from "../../types/document";
-import type { TerrainPlatform } from "../../types/terrain";
-import { pointInPolygon, segmentsIntersect } from "../geom";
-import { terrainFieldForDocument } from "../terrainField/build";
-import { fieldFoundation } from "../terrainField/lots";
-import { sampleField, slopeField } from "../terrainField/sample";
-import { classifyTownWater } from "../townWater";
+} from "@/buildings/placementContract";
+import { pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import { terrainFieldForDocument } from "@/city-editor/generators/terrainField/build";
+import { fieldFoundation } from "@/city-editor/generators/terrainField/lots";
+import { sampleField, slopeField } from "@/city-editor/generators/terrainField/sample";
+import { classifyTownWater } from "@/city-editor/generators/townWater";
+import type { CityDocument, CityElement, Point } from "@/city-editor/types/document";
+import type { TerrainPlatform } from "@/city-editor/types/terrain";
 import { frontRoadLevel } from "./frontRoad";
 import { createPlotIndex, plotRecord } from "./plotIndex";
 import {

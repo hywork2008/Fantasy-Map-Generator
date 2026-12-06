@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TECHNOLOGY_DEFINITIONS } from "../generators/technologyDefinitions";
+import { TECHNOLOGY_DEFINITIONS } from "@/generators/technologyDefinitions";
 import en from "./locales/en.json";
 import ja from "./locales/ja.json";
 

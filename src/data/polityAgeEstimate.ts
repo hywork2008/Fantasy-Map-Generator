@@ -11,7 +11,7 @@
  *
  * Near-replacement races (λ≈1) cannot explain large N by births alone — report that.
  */
-import type { Race, RaceFertility } from "../types/models";
+import type { Race, RaceFertility } from "@/types/models";
 import { DEFAULT_RACE_FERTILITY, DEFAULT_RACE_LIFESPAN, getRaceById, getRaceFertility, getRaceLifespan } from "./races";
 
 /** Default founding cohort: 50 couples of reproductive age. */

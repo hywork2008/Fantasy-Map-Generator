@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { pointInPolygon } from "../../city-editor/generators/geom";
-import type { Point } from "../../city-editor/types/document";
-import { planVertex } from "../../city3d/core/planFrame";
-import { ModelKit, type Surface } from "../medieval/modelKit";
+import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/document";
+import { planVertex } from "@/city3d/core/planFrame";
 import { createMonasterySlab, type MonasteryContext } from "./monasteryComponents";
 
 type Vertex = [number, number, number];

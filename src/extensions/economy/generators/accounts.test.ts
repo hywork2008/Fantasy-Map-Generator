@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { Burg } from "../../hostTypes";
-import { measureTickStep, rn } from "../../hostUtils";
+import type { Burg } from "@/extensions/hostTypes";
+import { measureTickStep, rn } from "@/extensions/hostUtils";
 import {
   dropTradeEscrow,
   postBurgCash,

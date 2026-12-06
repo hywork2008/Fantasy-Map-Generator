@@ -1,14 +1,14 @@
-import { relationDefense } from "../../../../utils/urbanMorphology";
-import type { Point } from "../../../types/primitives";
-import type { CurveAnchor, VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "../geometry/curves";
-import { distance, nearestRoadAnchor } from "../geometry/network";
-import { containsRegion } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
+import { distance, nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import { relationDefense } from "@/utils/urbanMorphology";
 
 /** Gates closer than this round the wall share one: medieval towns kept four to eight gates. */
 export const MIN_GATE_SEPARATION_DEGREES = 40;

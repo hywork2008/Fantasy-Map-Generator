@@ -12,7 +12,7 @@
  * divine pride — not orc-hot raid greed.
  */
 
-import { gauss } from "../hostUtils";
+import { gauss } from "@/extensions/hostUtils";
 import type { CharacterPersonality } from "./characterTypes";
 import { raceCatalog } from "./data/raceCatalog";
 import { RACE_PERSONALITY_AXES } from "./data/raceTypes";

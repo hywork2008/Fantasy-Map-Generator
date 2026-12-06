@@ -1,4 +1,4 @@
-import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "../utils/livestockHusbandryPolicy";
+import { LIVESTOCK_ERA_FLOOR_MODES, type LivestockEraFloorMode } from "@/utils/livestockHusbandryPolicy";
 import { pow } from "./deterministicMath";
 import { worldSettings } from "./worldSettings";
 

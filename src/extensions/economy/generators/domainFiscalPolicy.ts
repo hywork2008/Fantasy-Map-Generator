@@ -1,7 +1,10 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getWorldContext } from "../economyContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { postCharacterCash, postStateCash, setBurgCash } from "./accounts";
 import { applyFortificationQualityOnWorks } from "./fortificationMastery";
 

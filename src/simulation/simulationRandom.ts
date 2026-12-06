@@ -1,6 +1,6 @@
-import { appServices } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import { runWithSystemRng } from "../runtime/simulationRng";
+import { appServices } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import { runWithSystemRng } from "@/runtime/simulationRng";
 
 /**
  * Track R (docs/plan/simulation-core-separation.md §13): simulation code that still calls

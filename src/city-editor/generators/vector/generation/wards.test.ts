@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import goth from "../../../data/fixtures/gothengsfeld-20261012.json";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { cellHouseCount } from "../fabric/pack";
+import goth from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { cellHouseCount } from "@/city-editor/generators/vector/fabric/pack";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { vectorInputFromEditor } from "./editorInput";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

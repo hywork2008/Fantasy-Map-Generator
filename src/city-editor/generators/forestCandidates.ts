@@ -1,6 +1,6 @@
-import { growthHash } from "../../utils/urbanMorphology";
-import type { ForestRegion } from "../types/contracts/forest";
-import type { Point } from "../types/primitives";
+import type { ForestRegion } from "@/city-editor/types/contracts/forest";
+import type { Point } from "@/city-editor/types/primitives";
+import { growthHash } from "@/utils/urbanMorphology";
 import { forestContains } from "./forestGeometry";
 import { PlotIndex } from "./parcelGeometry";
 export type ForestCandidateRegion = Pick<ForestRegion, "id" | "outer" | "holes" | "bounds">;

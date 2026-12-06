@@ -1,8 +1,8 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { routesEditorActions } from "../../controllers/routes-editor";
-import { useRoutesEditorState } from "../../store/routesEditorState";
-import { IconButton } from "../components/IconButton";
+import { routesEditorActions } from "@/controllers/routes-editor";
+import { useRoutesEditorState } from "@/store/routesEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
 
 export const RoutesEditorDialog: React.FC = () => {

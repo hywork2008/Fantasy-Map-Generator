@@ -1,8 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { VectorCityDocument } from "../../city-editor/types/vector/document";
-import type { BurgData } from "../../store/burgEditorState";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { BurgData } from "@/store/burgEditorState";
 import { BurgCityPreview } from "./BurgCityPreview";
 
 const mocks = vi.hoisted(() => ({
@@ -23,8 +23,8 @@ vi.mock("react-i18next", async importOriginal => ({
   ...(await importOriginal<typeof import("react-i18next")>()),
   useTranslation: () => ({ t: (key: string) => key })
 }));
-vi.mock("../../controllers/burg-editor", () => ({ burgEditorActions: { openCityEditor: vi.fn() } }));
-vi.mock("../../services/burgSiteDescriptor", () => ({
+vi.mock("@/controllers/burg-editor", () => ({ burgEditorActions: { openCityEditor: vi.fn() } }));
+vi.mock("@/services/burgSiteDescriptor", () => ({
   getBurgSiteDescriptor: (id: number) => ({
     burg: {
       id,
@@ -40,7 +40,7 @@ vi.mock("../../services/burgSiteDescriptor", () => ({
     revision: mocks.revision
   })
 }));
-vi.mock("../../city-editor/services/io/incomingCity", () => ({
+vi.mock("@/city-editor/services/io/incomingCity", () => ({
   parseDescriptor: JSON.parse,
   shareFromDescriptor: (descriptor: unknown) => ({
     seed: "same",
@@ -50,17 +50,17 @@ vi.mock("../../city-editor/services/io/incomingCity", () => ({
     descriptor
   })
 }));
-vi.mock("../../city-editor/generators/document", () => ({
+vi.mock("@/city-editor/generators/document", () => ({
   createGridDocument: mocks.grid,
   descriptorFrameGridOptions: mocks.frame,
   seaPortShoreDistanceMeters: mocks.shoreDistance
 }));
-vi.mock("../../city-editor/generators/generation/settings", () => ({ defaultGenerationSettings: () => ({}) }));
-vi.mock("../../city-editor/generators/vector/generation/editorCity", () => ({
+vi.mock("@/city-editor/generators/generation/settings", () => ({ defaultGenerationSettings: () => ({}) }));
+vi.mock("@/city-editor/generators/vector/generation/editorCity", () => ({
   defaultVectorCityChoices: () => ({ seed: "same" }),
   vectorCityRequest: mocks.request
 }));
-vi.mock("../../city-editor/services/vectorGenerationWorkerClient", () => ({
+vi.mock("@/city-editor/services/vectorGenerationWorkerClient", () => ({
   startVectorGeneration: (source: unknown, task: unknown) => {
     let resolve!: (result: { document: VectorCityDocument } | null) => void;
     const result = new Promise<{ document: VectorCityDocument } | null>(r => {
@@ -71,7 +71,7 @@ vi.mock("../../city-editor/services/vectorGenerationWorkerClient", () => ({
     return { result, cancel };
   }
 }));
-vi.mock("../../city-editor/services/io/vector/exports", () => ({ serializeVectorSvg: mocks.serialize }));
+vi.mock("@/city-editor/services/io/vector/exports", () => ({ serializeVectorSvg: mocks.serialize }));
 vi.mock("./CityPreviewViewport", () => ({
   CityPreviewViewport: ({ url }: { url: string }) => <img src={url} alt="preview" />
 }));

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { DeathWindow } from "../generators/populationLossTracker";
+import type { DeathWindow } from "@/generators/populationLossTracker";
 
 export type PopulationOverviewTab = "living" | "deaths";
 

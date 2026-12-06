@@ -1,14 +1,9 @@
 import Alea from "alea";
 import { color, shuffler } from "d3";
-import { resolveBiomeOutputRate } from "../../../data/biomeEconomy";
-import { getCoastalHabitatKey, getNearshoreHabitatKey } from "../../../data/coastalHabitatCatalog";
-import { DYE_CROP_PROFILES, PERENNIAL_CROP_PROFILES } from "../../../data/perennialCrops";
-import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
-import { getTechnologyProgressEntries } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast, type TechnologyStage } from "../../../generators/technologyTypes";
-import type { BiomeTag } from "../../../types/biome";
-import { type PackedGraph, SHIP_CLASS_DEFINITIONS, SHIP_VALUE_PER_BUILD_POINT } from "../../hostTypes";
-import { rn, TIME } from "../../hostUtils";
+import { resolveBiomeOutputRate } from "@/data/biomeEconomy";
+import { getCoastalHabitatKey, getNearshoreHabitatKey } from "@/data/coastalHabitatCatalog";
+import { DYE_CROP_PROFILES, PERENNIAL_CROP_PROFILES } from "@/data/perennialCrops";
+import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
 import {
   getGoodCellColumn,
   getGoods,
@@ -16,7 +11,12 @@ import {
   getWorldContext,
   setGoodCellColumn,
   setGoods
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { type PackedGraph, SHIP_CLASS_DEFINITIONS, SHIP_VALUE_PER_BUILD_POINT } from "@/extensions/hostTypes";
+import { rn, TIME } from "@/extensions/hostUtils";
+import { getTechnologyProgressEntries } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/technologyTypes";
+import type { BiomeTag } from "@/types/biome";
 import {
   DAIRY_TARGETS,
   GRAPE_TARGETS,

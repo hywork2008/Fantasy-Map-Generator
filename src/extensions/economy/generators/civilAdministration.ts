@@ -1,5 +1,5 @@
-import type { Burg, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { setBurgCash, setStateCash } from "./accounts";
 import { payStateHouseholds, spendInBurg } from "./householdWealth";
 

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { ModelKit, type Surface } from "../medieval/modelKit";
+import type { Author } from "@/buildings/authors";
+import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** The AI model that made the castle kit and its samples (C5, 2026-11-27). */
 export const CASTLE_KIT_AUTHOR: Author = "Claude Opus 5.5";

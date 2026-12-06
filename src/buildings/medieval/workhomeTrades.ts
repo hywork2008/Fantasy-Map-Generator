@@ -1,6 +1,6 @@
-import { DEFAULT_AUTHOR } from "../authors";
-import { compactModel } from "../compactModel";
-import { createModelAssembly, type ModelPartFactory } from "../modelParts";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { compactModel } from "@/buildings/compactModel";
+import { createModelAssembly, type ModelPartFactory } from "@/buildings/modelParts";
 import { ModelKit, type Surface } from "./modelKit";
 import { addTextileLoom, shears } from "./textileWorkshopDetails";
 import { WORKHOME_FORMS, type WorkhomeForm, type WorkhomeQuality, workhomeShellParts } from "./workhomeShell";

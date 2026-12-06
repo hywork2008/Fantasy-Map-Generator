@@ -1,6 +1,3 @@
-import type { HistoricalPeriod } from "../../../types/historicalPeriod";
-import { getBurgDemographics } from "../../hostCore";
-import type { Burg } from "../../hostTypes";
 import {
   getAdministrationEmployment,
   getConstructionOperations,
@@ -10,7 +7,10 @@ import {
   getSmelterOperations,
   getVolcanicOperations,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getBurgDemographics } from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { crewScale } from "./basicEmployment";
 import { peopleToPoints } from "./craftScale";
 import { getMineEmploymentPeople, getMineRequiredWorkers } from "./mineOperations";

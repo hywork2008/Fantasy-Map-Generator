@@ -1,6 +1,6 @@
-import type { Id, Tool } from "../../types/document";
-import type { RoutePaintKind } from "../../types/editor";
-import type { RenderSelection } from "../../types/selection";
+import type { Id, Tool } from "@/city-editor/types/document";
+import type { RoutePaintKind } from "@/city-editor/types/editor";
+import type { RenderSelection } from "@/city-editor/types/selection";
 export function emptySelection(): RenderSelection {
   return {
     faceId: null,

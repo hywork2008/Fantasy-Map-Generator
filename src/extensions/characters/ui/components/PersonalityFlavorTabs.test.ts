@@ -1,7 +1,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CharacterPersonality } from "../../characterTypes";
+import type { CharacterPersonality } from "@/extensions/characters/characterTypes";
 import { PersonalityFlavorTabs } from "./PersonalityFlavorTabs";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));

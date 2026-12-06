@@ -1,14 +1,14 @@
 import { max, mean } from "d3";
 import FlatQueue from "flatqueue";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
-import type { WorldState } from "../types/WorldState";
-import { gauss, getAdjective, P, ra, rand, rw } from "../utils";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
+import type { WorldState } from "@/types/WorldState";
+import { gauss, getAdjective, P, ra, rand, rw } from "@/utils";
+import { TIME } from "@/utils/debug";
 import { Names } from "./names-generator";
 import { Routes } from "./routes-generator";
 

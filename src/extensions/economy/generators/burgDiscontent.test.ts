@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setBurgMarketLedgers } from "../economyContext";
+import { clearEconomyContext, initEconomyContext, setBurgMarketLedgers } from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import {
   computeBurgDiscontentDelta,
   DISCONTENT_EFFECT_FLOOR,

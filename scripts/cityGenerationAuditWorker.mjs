@@ -20,7 +20,7 @@ for (const name of [
 }
 const {
   module: { auditCityGeneration }
-} = await runnerImport(resolve("scripts/lib/cityGenerationAuditEntry.ts"), { root: process.cwd() });
+} = await runnerImport(resolve("scripts/lib/cityGenerationAuditEntry.ts"), { root: process.cwd(), resolve: { tsconfigPaths: true } });
 process.on("message", ({ row, captureRejected }) => {
   try {
     const result = auditCityGeneration(row, sample => process.send({ type: "progress", sample }), captureRejected);

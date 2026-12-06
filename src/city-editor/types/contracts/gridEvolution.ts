@@ -1,4 +1,4 @@
-import type { Cell, Point } from "../geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 
 export interface GridEvolutionStage {
   /** e.g. "scatter 42 / 120", "relax pass 2 / 3 (K=4)", "final". */

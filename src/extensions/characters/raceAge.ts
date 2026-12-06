@@ -7,16 +7,17 @@
  *
  * Spec intent: population-sim + fantasy maturity (elf ~100, dwarf ~40, …).
  */
-import type { State } from "../../types/models";
-import type { PackedGraph } from "../../types/PackedGraph";
+
 import {
   getDefaultRaceFertility,
   getDefaultRaceLifespan,
   getRaceById,
   getRaceFertility,
   getRaceLifespan
-} from "../hostRaces";
-import { rand } from "../hostUtils";
+} from "@/extensions/hostRaces";
+import { rand } from "@/extensions/hostUtils";
+import type { State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { getWorldContext, hasCharactersContext } from "./charactersContext";
 import type { Character } from "./characterTypes";
 import { raceCatalog, raceCatalogEntry } from "./data/raceCatalog";

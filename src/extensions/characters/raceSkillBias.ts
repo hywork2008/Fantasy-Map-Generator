@@ -14,8 +14,8 @@
  * - Goblin / orc / arachnid: enemy-colony roster (martial mono courts only).
  */
 
-import type { RaceKey } from "../../types/models";
-import { ENEMY_COLONY_RACE_KEYS, isEnemyColonyRaceKey } from "../hostRaces";
+import { ENEMY_COLONY_RACE_KEYS, isEnemyColonyRaceKey } from "@/extensions/hostRaces";
+import type { RaceKey } from "@/types/models";
 import type { CharacterRoleClass, CharacterSkills } from "./characterTypes";
 import { raceCatalog } from "./data/raceCatalog";
 

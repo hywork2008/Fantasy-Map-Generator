@@ -1,17 +1,17 @@
-import { editorText } from "../../i18n/editorMessages";
-import { fortressOwnsTownWall } from "../generators/bastionedTown/reserve";
-import { featureGroupVertices } from "../generators/features";
-import { boundaryEdges, boundaryRings, castleWallIds } from "../generators/fortifications";
-import { nearestOnPolyline } from "../generators/geom";
+import { fortressOwnsTownWall } from "@/city-editor/generators/bastionedTown/reserve";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { boundaryEdges, boundaryRings, castleWallIds } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import {
   GATE_TOWER_SCALE,
   gateCrossingFrame,
   gatePlazaRadiusMeters,
   gateRoadDeviationDegrees
-} from "../generators/passages";
-import { defaultRoadWidthMeters, townExtentMeters } from "../generators/settlementExtent";
-import type { CityDocument, Id, Point, Tool } from "../types/document";
-import type { SvgPickInfo } from "../types/selection";
+} from "@/city-editor/generators/passages";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import type { CityDocument, Id, Point, Tool } from "@/city-editor/types/document";
+import type { SvgPickInfo } from "@/city-editor/types/selection";
+import { editorText } from "@/i18n/editorMessages";
 import { isNewStyleCastleCircuit, isNewStyleCastleGate, isNewStyleCastleWall } from "./castleStyle";
 import { gateHasMoat } from "./moatSvg";
 import { modularFortressOwnsCircuit, modularFortressOwnsGate, modularFortressOwnsWall } from "./modularFortress";

@@ -1,33 +1,33 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import type { MerchantRoutePreference } from "../../../../services/routeGrade";
-import { toTranslate } from "../../../../utils/translate";
+import { getCaravans, getMarketById, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { CaravanMovement, type CaravanMovementSettings } from "@/extensions/economy/generators/caravanMovement";
+import { getCaravanTravelTime } from "@/extensions/economy/generators/caravans";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { getFlowReport } from "@/extensions/economy/generators/marketFlowDiagnostics";
+import type { FlowReportSummary, MarketGoodFlowReportRow } from "@/extensions/economy/generators/marketFlowReport";
+import type { Caravan } from "@/extensions/economy/generators/marketTypes";
+import { TradeAnimation } from "@/extensions/economy/generators/trade-animation";
+import {
+  DEFAULT_TRADE_LOGISTICS_SETTINGS,
+  TradeLogisticsSettings,
+  type TradeLogisticsSettings as TradeLogisticsSettingsType
+} from "@/extensions/economy/generators/tradeLogisticsSettings";
+import { routeHasWater } from "@/extensions/economy/generators/tradeSailSchedule";
+import { getCaravanInstanceKey } from "@/extensions/economy/renderers/draw-trade-animation";
+import { downloadFlowReportCsv } from "@/extensions/economy/ui/marketFlowReportDownload";
 import {
   closeDialog,
   Dialog,
   SliderInput,
   SortableHeader,
   useDialogState,
-  useOptionsState,
+  useMapSetting,
   VirtualTableBody
-} from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-import { getCaravans, getMarketById, getMarkets, getWorldContext } from "../../economyContext";
-import { CaravanMovement, type CaravanMovementSettings } from "../../generators/caravanMovement";
-import { getCaravanTravelTime } from "../../generators/caravans";
-import { Goods } from "../../generators/goods-generator";
-import { getFlowReport } from "../../generators/marketFlowDiagnostics";
-import type { FlowReportSummary, MarketGoodFlowReportRow } from "../../generators/marketFlowReport";
-import type { Caravan } from "../../generators/marketTypes";
-import { TradeAnimation } from "../../generators/trade-animation";
-import {
-  DEFAULT_TRADE_LOGISTICS_SETTINGS,
-  TradeLogisticsSettings,
-  type TradeLogisticsSettings as TradeLogisticsSettingsType
-} from "../../generators/tradeLogisticsSettings";
-import { routeHasWater } from "../../generators/tradeSailSchedule";
-import { getCaravanInstanceKey } from "../../renderers/draw-trade-animation";
-import { downloadFlowReportCsv } from "../marketFlowReportDownload";
+} from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
+import type { MerchantRoutePreference } from "@/services/routeGrade";
+import { toTranslate } from "@/utils/translate";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -155,7 +155,7 @@ interface ActiveCaravansTabProps {
 const ActiveCaravansTab: React.FC<ActiveCaravansTabProps> = ({ hidden = false }) => {
   const { t } = useTranslation();
   const [caravans, setCaravans] = React.useState<Caravan[]>([]);
-  const distanceUnit = useOptionsState(state => state.distanceUnit);
+  const distanceUnit = useMapSetting("distanceUnit");
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   const [sortBy, setSortBy] = React.useState<string>("progress");

@@ -1,22 +1,22 @@
-import { resolveBridgeCrossingLimit } from "../../../../utils/bridgeCrossingPolicy";
-import {
-  bridgeSkewDegrees,
-  bridgeSkewLimitForTier,
-  bridgeSkewTierForPeriod,
-  resolveBridgeSkewLimit,
-  withinBridgeSkewLimit
-} from "../../../../utils/bridgeSkewPolicy";
-import type { Point } from "../../../types/primitives";
+import { pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import { corridor } from "@/city-editor/generators/parcelGeometry";
+import { overlapsOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
 import type {
   CurveAnchor,
   VectorBridge,
   VectorCityDocument,
   VectorGate,
   VectorPath
-} from "../../../types/vector/document";
-import { pointInPolygon, segmentsIntersect } from "../../geom";
-import { corridor } from "../../parcelGeometry";
-import { overlapsOccupiedSites } from "../occupancy";
+} from "@/city-editor/types/vector/document";
+import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
+import {
+  bridgeSkewDegrees,
+  bridgeSkewLimitForTier,
+  bridgeSkewTierForPeriod,
+  resolveBridgeSkewLimit,
+  withinBridgeSkewLimit
+} from "@/utils/bridgeSkewPolicy";
 import { evaluateAnchor, pathSegmentIds, splitSegment } from "./curves";
 import { pointSegmentDistance, sampledWidth, samplePath } from "./sampling";
 import { type PathSurface, pathSurface, surfacesOverlap } from "./surfaces";

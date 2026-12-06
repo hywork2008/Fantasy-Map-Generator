@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n";
-import { createEmptyRegionDocument } from "../core/document";
-import { DEFAULT_REGION_SETTINGS, type RegionRiver, type RegionRoute } from "../core/types";
+import i18n from "@/i18n";
+import { createEmptyRegionDocument } from "@/region-editor/core/document";
+import { DEFAULT_REGION_SETTINGS, type RegionRiver, type RegionRoute } from "@/region-editor/core/types";
 import { renderRegionSvg } from "./svg";
 
 describe("renderRegionSvg - River widths and Routes rendering", () => {

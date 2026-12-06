@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { structureSurfaces } from "../../city3d/core/structureGeometry";
-import type { CityTerrain } from "../generators/terrainElevation";
-import { TOWN_WATER_COLOR } from "../generators/townWater";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { CityDocument, Point } from "../types/document";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { TOWN_WATER_COLOR } from "@/city-editor/generators/townWater";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { structureSurfaces } from "@/city3d/core/structureGeometry";
 import { bastionedTownStructures } from "./bastionedTownMassing";
 import { renderBastionedTown } from "./bastionedTownSvg";
 import { groundStructures } from "./terrainMassing";

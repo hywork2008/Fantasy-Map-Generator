@@ -4,7 +4,7 @@
  *
  * Does not mutate pack ownership (`cells.state`).
  */
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { STATE_EXPAND_DANGER_BAN } from "./dangerExpandPolicy";
 import { WILD_LAND_MARGIN_DANGER_MIN } from "./wildLandTags";
 

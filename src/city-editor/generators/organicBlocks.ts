@@ -1,6 +1,6 @@
 import RBush from "rbush";
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { DistrictParameters, Face, Point } from "../types/document";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { DistrictParameters, Face, Point } from "@/city-editor/types/document";
 import { packCompactV2Block } from "./compactV2";
 import { frontageBuildings, occupancyDrawOf } from "./frontageBuildings";
 import type { Front } from "./frontageBuildings.types";

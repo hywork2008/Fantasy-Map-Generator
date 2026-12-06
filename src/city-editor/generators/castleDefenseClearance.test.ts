@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric, clearBlockFabricCache } from "./blockInfill";
 import { buildCityBuildings } from "./buildingLots";
 import { CastleDefenseClearance } from "./castleDefenseClearance";

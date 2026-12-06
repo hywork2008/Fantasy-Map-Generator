@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import type { Grid } from "../types/Grid";
-import type { Burg, PrunedRoute, Route } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { findPath } from "../utils/pathUtils";
+import { worldContext } from "@/context/worldContext";
+import type { Grid } from "@/types/Grid";
+import type { Burg, PrunedRoute, Route } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { findPath } from "@/utils/pathUtils";
 import { MIN_NAVIGABLE_FLUX, Rivers } from "./river-generator";
 import {
   type LandRouteMode,

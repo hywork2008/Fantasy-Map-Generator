@@ -1,5 +1,3 @@
-import { getBurgDemographics, optionsStore } from "../../hostCore";
-import type { Burg } from "../../hostTypes";
 import {
   getAdministrationEmployment,
   getConstructionOperations,
@@ -14,7 +12,9 @@ import {
   getWorldContext,
   setAdministrationEmployment,
   setBasicEmploymentSummary
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getBurgDemographics, mapSetting } from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
 import { type AdministrationEmploymentRecord, getAdministrationRequiredWorkers } from "./administrationEmployment";
 import {
   getRequiredDwellings,
@@ -188,7 +188,7 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
   }
 
   const brickAvailable = isBrickGoodAvailable();
-  const highFantasy = optionsStore.getState().culturesSet === "highFantasy";
+  const highFantasy = mapSetting("culturesSet") === "highFantasy";
   for (const construction of getConstructionOperations()) {
     if (!construction.active || !construction.burgId) continue;
     const burg = burgs[construction.burgId];

@@ -1,10 +1,10 @@
 import { curveCatmullRom, line } from "d3";
 import FlatQueue from "flatqueue";
-import { buildLandRouteGraph, findLandRoutePath } from "../generators/landRouteGraph";
-import { buildSeaRouteGraph, findSeaRoutePath } from "../generators/seaRouteGraph";
-import type { PackedGraph } from "../types/PackedGraph";
-import { findPath } from "../utils/pathUtils";
-import { isSeaLane } from "../utils/routeVessel";
+import { buildLandRouteGraph, findLandRoutePath } from "@/generators/landRouteGraph";
+import { buildSeaRouteGraph, findSeaRoutePath } from "@/generators/seaRouteGraph";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { findPath } from "@/utils/pathUtils";
+import { isSeaLane } from "@/utils/routeVessel";
 
 /**
  * Finds off-road land cells path between start and end cell (avoids ocean/water).

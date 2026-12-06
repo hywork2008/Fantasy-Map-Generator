@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { placeableObjectsFor } from "../../../../buildings/placeablePeriod";
-import { createVectorExample } from "../document";
+import { placeableObjectsFor } from "@/buildings/placeablePeriod";
+import { createVectorExample } from "@/city-editor/generators/vector/document";
 import { addVectorObject, removeVectorObject } from "./objects";
 
 it("offers period models by default and every model when the period is ignored", () => {

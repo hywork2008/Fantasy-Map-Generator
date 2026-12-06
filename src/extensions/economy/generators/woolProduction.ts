@@ -17,7 +17,7 @@
  * unchanged — it still recipe-consumes Wool off the market the same way it always has.
  */
 
-import { getMarketCellColumn, getOrCreateFaunaStockTable, getWorldContext } from "../economyContext";
+import { getMarketCellColumn, getOrCreateFaunaStockTable, getWorldContext } from "@/extensions/economy/economyContext";
 import { getHusbandryCareFactor } from "./husbandry";
 import { getLivestockProgressAdultFleeceKg } from "./livestockBodyPolicy";
 import { getLivestockFeedCoverage } from "./livestockFeedState";

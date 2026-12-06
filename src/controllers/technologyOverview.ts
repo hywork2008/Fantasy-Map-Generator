@@ -1,4 +1,4 @@
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
 
 export function overviewTechnology(): void {
   closeDialogs("#technologyOverview, .stable");

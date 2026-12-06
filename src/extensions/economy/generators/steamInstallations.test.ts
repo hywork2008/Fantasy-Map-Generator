@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { getTechnologyStage, setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { optionsStore, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
+import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
   getMarkets,
@@ -12,7 +9,11 @@ import {
   setMarkets,
   setMineOperations,
   setMineralDeposits
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getTechnologyStage, setTechnologyProgressForTests } from "@/generators/technologyProgress";
+import { setTestSettings } from "@/test-support/settings";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { getMineSteamDrainageBonus, SteamInstallations } from "./steamInstallations";
@@ -81,7 +82,7 @@ describe("SteamInstallations", () => {
   });
 
   afterEach(() => {
-    optionsStore.setState({ technologyRequirementEase: 1 });
+    setTestSettings({ technologyRequirementEase: 1 });
     clearEconomyContext();
   });
 
@@ -99,7 +100,7 @@ describe("SteamInstallations", () => {
   });
 
   it("starts a trial on a shallow mine when requirement ease waives the deep-mine gate", () => {
-    optionsStore.setState({ technologyRequirementEase: 2 });
+    setTestSettings({ technologyRequirementEase: 2 });
     setMineralDeposits([
       {
         i: 1,

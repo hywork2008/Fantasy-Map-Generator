@@ -7,10 +7,10 @@
  * @see docs/plan/merchant-logistics-warehouses.md Phase D
  */
 
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getCaravans, getExportStagingLots, getMarkets, getWorldContext } from "../economyContext";
+import { getCaravans, getExportStagingLots, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import {
   dropTradeEscrow,
   postBurgCash,

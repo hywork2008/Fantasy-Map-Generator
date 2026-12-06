@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { ModelKit } from "./modelKit";
 
 export function createHighFodderTrough(options: { filled?: boolean } = {}) {

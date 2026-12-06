@@ -1,16 +1,17 @@
 import type { D3DragEvent, Quadtree } from "d3";
 import { drag, pointer, quadtree, range, select } from "d3";
-import { worldContext } from "../context/worldContext";
-import { clearMainTip, showMainTip, tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { elSelected, modules, setElSelected } from "../store/editorState";
-import type { ReliefIconSet } from "../store/reliefEditorState";
-import { getReliefEditorState, setReliefEditorState } from "../store/reliefEditorState";
-import { closeDialog, closeDialogs, openConfirm, openDialog } from "../ui/dialogs/dialogService";
-import { findAllInQuadtree, findCell, rn } from "../utils";
-import { EditorBus } from "../utils/editorBus";
-import { layerIsOn } from "../utils/layerUtils";
-import { getElementBySelector } from "../utils/nodeUtils";
+import { worldContext } from "@/context/worldContext";
+import { clearMainTip, showMainTip, tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { findCell } from "@/services/worldCellLookup";
+import { elSelected, modules, setElSelected } from "@/store/editorState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { ReliefIconSet } from "@/store/reliefEditorState";
+import { getReliefEditorState, setReliefEditorState } from "@/store/reliefEditorState";
+import { closeDialog, closeDialogs, openConfirm, openDialog } from "@/ui/dialogs/dialogService";
+import { findAllInQuadtree, rn } from "@/utils";
+import { EditorBus } from "@/utils/editorBus";
+import { getElementBySelector } from "@/utils/nodeUtils";
 import { toggleRelief } from "./layers";
 import { editStyle } from "./style";
 

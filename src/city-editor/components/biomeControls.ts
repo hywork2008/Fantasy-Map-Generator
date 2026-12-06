@@ -1,8 +1,8 @@
-import { STANDARD_BIOME_DEFINITIONS } from "../../data/biomeCatalog";
-import { editorText } from "../../i18n/editorMessages";
-import { withCityBiome } from "../generators/cityBiome";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { CityDocument } from "../types/document";
+import { withCityBiome } from "@/city-editor/generators/cityBiome";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { CityDocument } from "@/city-editor/types/document";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { editorText } from "@/i18n/editorMessages";
 
 export function buildBiomeControls(ctx: {
   scope: EditorLifetime;

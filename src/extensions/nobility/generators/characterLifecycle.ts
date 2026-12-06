@@ -1,35 +1,38 @@
 import Alea from "alea";
-import { isFantasySupernaturalEnabled } from "../../characters/arcane";
+import { isFantasySupernaturalEnabled } from "@/extensions/characters/arcane";
 import {
   applyCharacterBackstory,
   seedCharacterRelations,
   seedRelationsWithPeers
-} from "../../characters/backstoryProfile";
-import { getWarPreference } from "../../characters/characterMotivation";
+} from "@/extensions/characters/backstoryProfile";
+import { getWarPreference } from "@/extensions/characters/characterMotivation";
 import {
   applyCharacterCorruption,
   evaluateDynasticMarriage,
   resolveCorruptionEvents,
   tryCourtBribe
-} from "../../characters/characterSimulationHooks";
+} from "@/extensions/characters/characterSimulationHooks";
 import {
   getSelectedAbilityPresetId,
   isOnDemandRosterEnabled,
   nextCharacterId
-} from "../../characters/charactersContext";
-import { type Character, type CharacterSkills, isCk3Character } from "../../characters/characterTypes";
-import { finalizeCharacterSociety, finalizeCharacterSocietyForPeer } from "../../characters/finalizeCharacterSociety";
-import { resolveChildRaceId } from "../../characters/hybridChild";
-import { chooseIdleHawkMischief } from "../../characters/idleHawkMischief";
-import { isLichState } from "../../characters/lichPolicy";
-import { seedMilitaryWarRecordForPeer, seedMilitaryWarRecords } from "../../characters/militaryWarRecord";
+} from "@/extensions/characters/charactersContext";
+import { type Character, type CharacterSkills, isCk3Character } from "@/extensions/characters/characterTypes";
+import {
+  finalizeCharacterSociety,
+  finalizeCharacterSocietyForPeer
+} from "@/extensions/characters/finalizeCharacterSociety";
+import { resolveChildRaceId } from "@/extensions/characters/hybridChild";
+import { chooseIdleHawkMischief } from "@/extensions/characters/idleHawkMischief";
+import { isLichState } from "@/extensions/characters/lichPolicy";
+import { seedMilitaryWarRecordForPeer, seedMilitaryWarRecords } from "@/extensions/characters/militaryWarRecord";
 import {
   combineStateWarlike,
   officeResignationReason,
   personalOfficeExitCause,
   shouldResignFromMartialEnnui
-} from "../../characters/officeResignation";
-import { createPerson, enforcePerfectAppearanceCap } from "../../characters/personFactory";
+} from "@/extensions/characters/officeResignation";
+import { createPerson, enforcePerfectAppearanceCap } from "@/extensions/characters/personFactory";
 import {
   careerStartAge,
   directChildAgeGap,
@@ -39,24 +42,24 @@ import {
   rollHereditaryHeirAge,
   rollOfficerAge,
   rollRulerAge
-} from "../../characters/raceAge";
+} from "@/extensions/characters/raceAge";
 import {
   densityForState,
   ensureStateRacialComposition,
   resolvePersonCultureAndRace,
   selectCentralOffices
-} from "../../characters/raceRoster";
-import { filterOfficesForEnemyRace, isEnemyDedicatedRaceKey } from "../../characters/raceSkillBias";
-import { isReligiousStateForm } from "../../characters/religiousForms";
-import { buildWorldRoster } from "../../characters/roster/build";
-import { EXPERTISE_TASKS, evaluateExpertise, specializationScore } from "../../characters/specializations";
-import { calculateCharacterTraits } from "../../characters/utils/personalityUtils";
-import { isEconomyContextReady } from "../../economy/economyContext";
-import { setStateCash } from "../../economy/generators/accounts";
-import { ensureFortificationSkill, FortificationMastery } from "../../economy/generators/fortificationMastery";
-import type { Province, State } from "../../hostTypes";
-import { P, rand, TIME } from "../../hostUtils";
-import { CENTRAL_OFFICES, resolveProvinceLordTitle, resolveRulerTitle } from "../data/titleTable";
+} from "@/extensions/characters/raceRoster";
+import { filterOfficesForEnemyRace, isEnemyDedicatedRaceKey } from "@/extensions/characters/raceSkillBias";
+import { isReligiousStateForm } from "@/extensions/characters/religiousForms";
+import { buildWorldRoster } from "@/extensions/characters/roster/build";
+import { EXPERTISE_TASKS, evaluateExpertise, specializationScore } from "@/extensions/characters/specializations";
+import { calculateCharacterTraits } from "@/extensions/characters/utils/personalityUtils";
+import { isEconomyContextReady } from "@/extensions/economy/economyContext";
+import { setStateCash } from "@/extensions/economy/generators/accounts";
+import { ensureFortificationSkill, FortificationMastery } from "@/extensions/economy/generators/fortificationMastery";
+import type { Province, State } from "@/extensions/hostTypes";
+import { P, rand, TIME } from "@/extensions/hostUtils";
+import { CENTRAL_OFFICES, resolveProvinceLordTitle, resolveRulerTitle } from "@/extensions/nobility/data/titleTable";
 import {
   getCharacterGenerationBias,
   getCurrentYear,
@@ -65,7 +68,7 @@ import {
   getWorldContext,
   setLastDemonReplenishmentYear,
   setRulerId
-} from "../nobilityContext";
+} from "@/extensions/nobility/nobilityContext";
 import { replenishDemonInfiltration, seedDemonInfiltration } from "./demonInfiltration";
 import { tryMilitaryCoup, tryProvokeWar } from "./marshalMischief";
 
@@ -100,7 +103,7 @@ export type {
   CharacterSkills,
   Gender,
   TitleHolding
-} from "../../characters/characterTypes";
+} from "@/extensions/characters/characterTypes";
 
 function clearStateRulerIds(): void {
   const { pack } = getWorldContext();

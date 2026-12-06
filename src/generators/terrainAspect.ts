@@ -13,8 +13,8 @@
  * Low hills get small offsets through small relief, not through an elevation cut-off.
  */
 
-import { heightToMeters } from "../utils/height";
-import { getAnnualMeanOfMonthlyC, getMonthlySlopeTemperatureOffsetsC } from "../utils/slopeInsolation";
+import { heightToMeters } from "@/utils/height";
+import { getAnnualMeanOfMonthlyC, getMonthlySlopeTemperatureOffsetsC } from "@/utils/slopeInsolation";
 
 /** Representative hillside horizontal length used to turn relief into slope. Uncalibrated. */
 export const HILLSIDE_LENGTH_M = 5000;

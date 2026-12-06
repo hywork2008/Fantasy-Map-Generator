@@ -1,5 +1,5 @@
-import type { BuildingMassing, RoofForm } from "../../city-editor/types/contracts/buildingMassing";
-import type { Point } from "../../city-editor/types/primitives";
+import type { BuildingMassing, RoofForm } from "@/city-editor/types/contracts/buildingMassing";
+import type { Point } from "@/city-editor/types/primitives";
 import { planVertex } from "./planFrame";
 
 type V3 = [number, number, number];

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { medievalDefinition } from "../../city3d/adoption";
-import { meshProjection } from "../meshProjection";
-import { modelParts } from "../modelParts";
+import { meshProjection } from "@/buildings/meshProjection";
+import { modelParts } from "@/buildings/modelParts";
+import { medievalDefinition } from "@/city3d/adoption";
 import { models } from "./35-harbor-cranesModels";
 import { createHighHarborCrane, harborCranePartFactories } from "./harborCraneParts";
 

@@ -1,17 +1,14 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { simulationContext } from "../../context/simulationContext";
-import { worldContext } from "../../context/worldContext";
-import {
-  FAST_ADVANCE_PRESET_SELECT_IDS,
-  type FastAdvancePresetId
-} from "../../generators/fastAdvance/fastAdvancePresets";
-import { yearsPerRulerGeneration } from "../../generators/fastAdvance/rulerGeneration";
-import { useDialogState } from "../../store/dialogState";
-import { useFastAdvanceState } from "../../store/fastAdvanceState";
-import { useTimeSimulationState } from "../../store/timeSimulationState";
-import { useUiPreferencesState } from "../../store/uiPreferencesState";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { FAST_ADVANCE_PRESET_SELECT_IDS, type FastAdvancePresetId } from "@/generators/fastAdvance/fastAdvancePresets";
+import { yearsPerRulerGeneration } from "@/generators/fastAdvance/rulerGeneration";
+import { useDialogState } from "@/store/dialogState";
+import { useFastAdvanceState } from "@/store/fastAdvanceState";
+import { useTimeSimulationState } from "@/store/timeSimulationState";
+import { useUiPreferencesState } from "@/store/uiPreferencesState";
 import { Dialog } from "./Dialog";
 import { closeDialog, openDialog } from "./dialogService";
 

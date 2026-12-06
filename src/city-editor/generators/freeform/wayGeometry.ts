@@ -1,5 +1,5 @@
-import type { Point } from "../../types/primitives";
-import { nearestOnPolyline, pointInPolygon, polylineLength } from "../geom";
+import { nearestOnPolyline, pointInPolygon, polylineLength } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 
 /** Samples ignored at each end of a way, so a spur may leave a plot or meet a landing. */
 export const WAY_END_CLEARANCE_METERS = 1.6;

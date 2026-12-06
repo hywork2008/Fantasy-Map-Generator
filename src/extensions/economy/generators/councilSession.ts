@@ -1,6 +1,6 @@
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getSimulationMonth, getSimulationYear } from "../economyContext";
+import { getSimulationMonth, getSimulationYear } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 
 /**
  * Multi-ledger PR-13 — thin council session log (ring buffer on the state).

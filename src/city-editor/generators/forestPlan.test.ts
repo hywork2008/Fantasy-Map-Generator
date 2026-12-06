@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
-import type { ForestSettings } from "../types/contracts/forest";
-import type { CityDocument, Point } from "../types/document";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
+import type { ForestSettings } from "@/city-editor/types/contracts/forest";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { removeBastionedTown } from "./bastionedTown/edit";
 import { buildBlockFabric, documentFabricFingerprint } from "./blockInfill";
 import type { DistrictFabric } from "./blockInfill.types";

@@ -1,6 +1,6 @@
-import type { WellSite } from "../../city3d/three/wellMeshes";
-import type { DistrictFabric } from "../generators/blockInfill";
-import type { CityDocument } from "../types/document";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { WellSite } from "@/city3d/three/wellMeshes";
 
 /** Use planned waterworks for both views; older fabrics fall back to plaza basins. */
 export function collectWellSites(city: CityDocument, fabric: DistrictFabric): WellSite[] {

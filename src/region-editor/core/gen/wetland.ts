@@ -1,5 +1,5 @@
-import { getCoastalHabitatKey } from "../../../data/coastalHabitatCatalog";
-import { type Point, type RegionSiteCell, type RegionWetlandPatch, WETLAND_LEVELS } from "../types";
+import { getCoastalHabitatKey } from "@/data/coastalHabitatCatalog";
+import { type Point, type RegionSiteCell, type RegionWetlandPatch, WETLAND_LEVELS } from "@/region-editor/core/types";
 import { clipConvex, landscapeNoise, polygonArea, rectangle } from "./landUseGeometry";
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));

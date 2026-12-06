@@ -1,12 +1,12 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { clearMainTip } from "../../services/tooltipService";
-import { useGenerationProgressState } from "../../store/generationProgressState";
-import { useMapReadyTaskState } from "../../store/mapReadyTaskState";
-import { useOptionsState } from "../../store/optionsState";
-import { useViewState } from "../../store/viewState";
-import { useDraggable } from "../dialogs/useDraggable";
+import { clearMainTip } from "@/services/tooltipService";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { useGenerationProgressState } from "@/store/generationProgressState";
+import { useMapReadyTaskState } from "@/store/mapReadyTaskState";
+import { useViewState } from "@/store/viewState";
+import { useDraggable } from "@/ui/dialogs/useDraggable";
 import { CustomizationMenu } from "./CustomizationMenu";
 import { Sticked } from "./Sticked";
 import { AboutTab } from "./tabs/AboutTab";
@@ -29,7 +29,7 @@ export const OptionsContainer: React.FC = () => {
   const { t } = useTranslation();
   const { isMenuOpen, setMenuOpen, activeMenu, setActiveMenu, isCustomizationMode, setCustomizationMode } =
     useViewState();
-  const uiSize = useOptionsState(state => state.uiSize);
+  const uiSize = useAppPreferences(state => state.uiSize);
   const isMapGenerationInProgress = useGenerationProgressState(state => state.isOpen);
   const canConfigureLandscapeReview = useGenerationProgressState(
     state => state.isOpen && !state.isGenerating && state.currentStage === 0

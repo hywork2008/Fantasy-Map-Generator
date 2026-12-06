@@ -1,17 +1,17 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { createEditorControls } from "../components/editorControls";
-import { text } from "../components/editorControls";
-import { renderMeasureOverlay } from "../renderers/overlays/editorOverlays";
-import type { DisplayState, InteractionState } from "../state/editorSession";
-import type { CityDocument, Id } from "../types/document";
-import type { ContextMenuAction } from "../types/editor";
-import { formatDistance } from "../utils/editorUnits";
+import type { createEditorControls } from "@/city-editor/components/editorControls";
+import { text } from "@/city-editor/components/editorControls";
+import { renderMeasureOverlay } from "@/city-editor/renderers/overlays/editorOverlays";
+import type { DisplayState, InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import type { ContextMenuAction } from "@/city-editor/types/editor";
+import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { editorText } from "@/i18n/editorMessages";
 
 export interface ContextMenuContext {
   controls: ReturnType<typeof createEditorControls>;
   commit: (next: CityDocument, label?: string) => void;
   showNotice: (value: string, redraw?: boolean) => void;
-  scope: import("../services/editorLifetime").EditorLifetime;
+  scope: import("@/city-editor/services/editorLifetime").EditorLifetime;
   contextMenu: HTMLDivElement;
   updateHoverOverlay: () => void;
   map: HTMLDivElement;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/odutum-20261010.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/odutum-20261010.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { generateCityOnDocument } from "./generation/generateCity";
 
 // Odutum (large frame, 1827 people): the east gate's only outer arm ran along

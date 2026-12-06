@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { serializeDocument } from "../io/dungeonEditorFile";
+import { serializeDocument } from "@/dungeon-editor/io/dungeonEditorFile";
 import { accessSummary } from "./connectivity";
 import { MAX_FILE_BYTES, parseDocument } from "./document";
 import { generateDungeon } from "./gen/pipeline";

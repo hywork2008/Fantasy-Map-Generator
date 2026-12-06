@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
-import type { BuildingLot } from "../buildingLots.types";
-import { createGridDocument } from "../document";
-import { polygonCentroid } from "../geom";
-import { facePoints } from "../mesh";
-import { preparePopulationGeneration } from "../populationGeneration";
-import { defaultPopulationSettings, planPopulation } from "../populationPlan";
-import { synthSite } from "../site/synthSite";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { preparePopulationGeneration } from "@/city-editor/generators/populationGeneration";
+import { defaultPopulationSettings, planPopulation } from "@/city-editor/generators/populationPlan";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
 import { nextHousingAreaScale } from "./heightArea";
 import { prepareRun } from "./prepareRun";
 import { defaultGenerationSettings } from "./settings";

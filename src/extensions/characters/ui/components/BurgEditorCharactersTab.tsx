@@ -1,11 +1,11 @@
 import type { FC } from "react";
 import { useState } from "react";
-import { openDialog, useBurgEditorState, useOptionsState } from "../../../hostUi";
-import { generateBurgResidents } from "../../characterPopulation";
-import { getCharacters } from "../../charactersContext";
-import type { Character } from "../../characterTypes";
-import { getCharacterRoleLabel, getCharacterTitleLabel } from "../../utils/characterLabels";
-import { useCharactersUiState } from "../charactersUiState";
+import { generateBurgResidents } from "@/extensions/characters/characterPopulation";
+import { getCharacters, getMapCulturesSet } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { getCharacterRoleLabel, getCharacterTitleLabel } from "@/extensions/characters/utils/characterLabels";
+import { openDialog, useBurgEditorState } from "@/extensions/hostUi";
 
 /** Lists living characters whose current location is the burg open in Edit Burg. */
 export function getBurgResidents(characters: readonly Character[], burgId: number | undefined): Character[] {
@@ -27,7 +27,7 @@ function getOccupation(character: Character): string {
 /** Character roster for the burg currently open in the host's Edit Burg dialog. */
 export const BurgEditorCharactersTab: FC = () => {
   const burgId = useBurgEditorState(state => state.burgData?.id);
-  const culturesSet = useOptionsState(state => state.culturesSet);
+  const culturesSet = getMapCulturesSet();
   const [count, setCount] = useState(5);
   // Characters mutate in place during simulation; this subscription keeps the tab current.
   useCharactersUiState(state => state.refreshToken);

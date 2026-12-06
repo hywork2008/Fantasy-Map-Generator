@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simulationContext } from "../../../context/simulationContext";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getPortWarehouses, initEconomyContext, setCaravans } from "../economyContext";
+import { simulationContext } from "@/context/simulationContext";
+import {
+  clearEconomyContext,
+  getPortWarehouses,
+  initEconomyContext,
+  setCaravans
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import type { Caravan } from "./marketTypes";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
 import {

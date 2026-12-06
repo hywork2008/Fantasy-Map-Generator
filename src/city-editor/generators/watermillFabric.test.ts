@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import i18n from "../../i18n/index";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { BurgSiteEconomy } from "../types/contracts/burgSiteEconomy";
-import type { CityDocument, Id, Point, RiverGroup } from "../types/document";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { BurgSiteEconomy } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { CityDocument, Id, Point, RiverGroup } from "@/city-editor/types/document";
+import i18n from "@/i18n/index";
 import { createDocument } from "./document";
 import { polygonOverlaps } from "./fortifications";
 import { polygonArea } from "./geom";

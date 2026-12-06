@@ -1,4 +1,4 @@
-import { getWorldContext } from "../charactersContext";
+import { getWorldContext } from "@/extensions/characters/charactersContext";
 import { invalidateRosterIndex } from "./model";
 import { clockYear, putOrganization, putRole } from "./runtime";
 import type { RosterRole, WorldRoster } from "./types";

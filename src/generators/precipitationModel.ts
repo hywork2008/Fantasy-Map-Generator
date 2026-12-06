@@ -73,21 +73,14 @@ export function generateAnnualPrecipitation(input: PrecipitationModelInput): Pre
   const precipitation = new Float32Array(cellCount);
   const moistureMultiplier = Math.max(0, precipitationPercent) / 100;
   const safeResolutionModifier = Math.max(resolutionModifier, Number.EPSILON);
-  const westerly: PrecipitationWindSource[] = [];
-  const easterly: PrecipitationWindSource[] = [];
-  let northerlyCount = 0;
-  let southerlyCount = 0;
-
-  for (let firstCell = 0, row = 0; firstCell < cellCount; firstCell += cellsX, row++) {
-    const latitude = latN - (row / cellsY) * latT;
-    const windTier = Math.floor(Math.abs(latitude - 89) / 30);
-    const { isWest, isEast, isNorth, isSouth } = getWindDirections(winds[windTier] ?? 0);
-
-    if (isWest) westerly.push({ cellId: firstCell, windTier });
-    if (isEast) easterly.push({ cellId: firstCell + cellsX - 1, windTier });
-    if (isNorth) northerlyCount++;
-    if (isSouth) southerlyCount++;
-  }
+  const { westerly, easterly, northerlyCount, southerlyCount } = scanWindSources(
+    cellCount,
+    cellsX,
+    cellsY,
+    latN,
+    latT,
+    winds
+  );
 
   const baseHorizontalHumidity = 120 * safeResolutionModifier * moistureMultiplier;
   const sourceHumidityCap = MAX_PRECIPITATION_PROXY * moistureMultiplier;
@@ -131,7 +124,7 @@ export function generateAnnualPrecipitation(input: PrecipitationModelInput): Pre
   return {
     precipitation: saturatedPrecipitation,
     precipitationHalf,
-    windDirections: { westerly, easterly, northerly: northerlyCount > 0, southerly: southerlyCount > 0 }
+    windDirections: toWindDirections(westerly, easterly, northerlyCount, southerlyCount)
   };
 
   function getLatitudeForCell(cellId: number): number {
@@ -185,9 +178,72 @@ export function generateAnnualPrecipitation(input: PrecipitationModelInput): Pre
   function getRainfall(humidity: number, current: number, nextCell: number): number {
     const normalLoss = Math.max(humidity / (10 * safeResolutionModifier), 1);
     const elevationDifference = Math.max((elevations[nextCell] ?? 0) - (elevations[current] ?? 0), 0);
-    const terrainModifier = ((elevations[nextCell] ?? 0) / 70) ** 2;
+    const terrainRise = (elevations[nextCell] ?? 0) / 70;
+    const terrainModifier = terrainRise * terrainRise;
     return clamp(normalLoss + elevationDifference * terrainModifier, 1, humidity);
   }
+}
+
+export interface PrecipitationWindInput {
+  /** Grid cells, as `elevations.length` in the model. */
+  readonly cellCount: number;
+  readonly cellsX: number;
+  readonly cellsY: number;
+  readonly latN: number;
+  readonly latT: number;
+  readonly winds: readonly number[];
+}
+
+/**
+ * The rows and edges the prevailing winds enter the map through. Free of randomness and of the
+ * precipitation itself, so the renderer can draw the wind arrows without running the model.
+ */
+export function getPrecipitationWindDirections(input: PrecipitationWindInput): PrecipitationWindDirections {
+  const { cellCount, cellsX, cellsY, latN, latT, winds } = input;
+  const { westerly, easterly, northerlyCount, southerlyCount } = scanWindSources(
+    cellCount,
+    cellsX,
+    cellsY,
+    latN,
+    latT,
+    winds
+  );
+  return toWindDirections(westerly, easterly, northerlyCount, southerlyCount);
+}
+
+function scanWindSources(
+  cellCount: number,
+  cellsX: number,
+  cellsY: number,
+  latN: number,
+  latT: number,
+  winds: readonly number[]
+) {
+  const westerly: PrecipitationWindSource[] = [];
+  const easterly: PrecipitationWindSource[] = [];
+  let northerlyCount = 0;
+  let southerlyCount = 0;
+
+  for (let firstCell = 0, row = 0; firstCell < cellCount; firstCell += cellsX, row++) {
+    const latitude = latN - (row / cellsY) * latT;
+    const windTier = Math.floor(Math.abs(latitude - 89) / 30);
+    const { isWest, isEast, isNorth, isSouth } = getWindDirections(winds[windTier] ?? 0);
+
+    if (isWest) westerly.push({ cellId: firstCell, windTier });
+    if (isEast) easterly.push({ cellId: firstCell + cellsX - 1, windTier });
+    if (isNorth) northerlyCount++;
+    if (isSouth) southerlyCount++;
+  }
+  return { westerly, easterly, northerlyCount, southerlyCount };
+}
+
+function toWindDirections(
+  westerly: readonly PrecipitationWindSource[],
+  easterly: readonly PrecipitationWindSource[],
+  northerlyCount: number,
+  southerlyCount: number
+): PrecipitationWindDirections {
+  return { westerly, easterly, northerly: northerlyCount > 0, southerly: southerlyCount > 0 };
 }
 
 function getLatitudeModifier(latitude: number): number {

@@ -1,20 +1,20 @@
 import Alea from "alea";
 import { median, polygonArea } from "d3";
-import type { AppServices } from "../context/appServices";
-import { appServices } from "../context/appServices";
-import type { ViewContext } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { worldContext } from "../context/worldContext";
+import type { AppServices } from "@/context/appServices";
+import { appServices } from "@/context/appServices";
+import type { ViewContext } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { worldContext } from "@/context/worldContext";
 import {
   FeatureSizeRatio,
   HeightmapConstants,
   HeightThreshold,
   OceanCurrentConstants,
   TemperatureThreshold
-} from "../data/constants";
-import { optionsStore } from "../state/optionsStore";
-import type { GridFeature, PackedGraphFeature } from "../types/models";
+} from "@/data/constants";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { GridFeature, PackedGraphFeature } from "@/types/models";
 import {
   clipPoly,
   connectVertices,
@@ -25,9 +25,9 @@ import {
   rn,
   TYPED_ARRAY_MAX_VALUES,
   unique
-} from "../utils";
-import { TIME } from "../utils/debug";
-import { isLand } from "../utils/graphUtils";
+} from "@/utils";
+import { TIME } from "@/utils/debug";
+import { isLand } from "@/utils/graphUtils";
 import { Lakes } from "./lakes";
 import { indexLakeVolcanism } from "./volcanicTerrain";
 
@@ -45,7 +45,7 @@ class FeatureModule {
   private ENCLOSURE_BFS_RADIUS = 6;
   /**
    * Water cells larger than the map's typical (median) cell area by this factor are skipped
-   * by calculateEnclosure() and left at 0. reGraph() (main.ts) drops most sample points beyond
+   * by calculateEnclosure() and left at 0. reGraph() (pack-generator.ts) drops most sample points beyond
    * the immediate coastline, so open-ocean cells far from any shore balloon in size — a few BFS
    * hops through cells that large can span enough real distance to spuriously reach land.
    */
@@ -416,7 +416,7 @@ class FeatureModule {
    * "Enclosure calculation" select so switching modes updates the map without a full regenerate.
    */
   applyOceanCurrentEnclosure(): void {
-    const mode = optionsStore.getState().enclosureCalculationMode;
+    const mode = mapSetting("enclosureCalculationMode", this.worldContext);
     if (mode !== "oceanCurrents" && mode !== "oceanCurrentsAmbient") return;
 
     const { pack, grid } = this.worldContext;
@@ -520,4 +520,4 @@ class FeatureModule {
 
 export const Features = new FeatureModule();
 
-export { NON_NAVIGABLE_LAKE_GROUPS } from "../data/waterNavigation";
+export { NON_NAVIGABLE_LAKE_GROUPS } from "@/data/waterNavigation";

@@ -1,5 +1,5 @@
-import type { Forest3dQuality } from "../../city3d/three/forestMeshes";
-import type { ForestQualityPreference } from "../types/contracts/forest";
+import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
+import type { Forest3dQuality } from "@/city3d/three/forestMeshes";
 
 const LEVELS: Forest3dQuality[] = ["light", "standard", "high"];
 

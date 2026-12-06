@@ -1,4 +1,4 @@
-import { pow } from "../../../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { CROP_RESIDUE_POLICY, type CropResidueForecast } from "./cropResidues";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { getLivestockBodyProfile } from "./livestockBodyPolicy";

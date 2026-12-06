@@ -1,5 +1,5 @@
-import type { Point } from "../primitives";
-import type { ShipType } from "../ships";
+import type { Point } from "@/city-editor/types/primitives";
+import type { ShipType } from "@/city-editor/types/ships";
 
 export interface CargoQuay {
   id: string;

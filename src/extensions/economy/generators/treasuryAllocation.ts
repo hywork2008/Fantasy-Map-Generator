@@ -1,16 +1,19 @@
-import { simEvents } from "../../../simulation/events";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { stateHasEnemy } from "../../hostCore";
-import type { MilitaryRegiment, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { CENTRAL_OFFICES } from "../../nobility/data/titleTable";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { stateHasEnemy } from "@/extensions/hostCore";
+import type { MilitaryRegiment, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
 import {
   getRegimentCommander,
   regimentQualifiesForDedicatedOfficer
-} from "../../nobility/generators/officerAssignment";
-import { getRulerId } from "../../nobility/nobilityContext";
+} from "@/extensions/nobility/generators/officerAssignment";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import { simEvents } from "@/simulation/events";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import {
   postCharacterCash,
   postDepartmentCash,

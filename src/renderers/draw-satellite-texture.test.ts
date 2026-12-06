@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { worldContext } from "../context/worldContext";
-import type { BiomesData } from "../types/WorldState";
+import { worldContext } from "@/context/worldContext";
+import type { BiomesData } from "@/types/WorldState";
 import { getSatelliteBiomeData } from "./draw-satellite-texture";
 
 /** First custom slot after the standard 26-biome catalog (codes 0..25). */

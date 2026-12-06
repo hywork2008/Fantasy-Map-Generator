@@ -15,7 +15,7 @@
  * Kept in its own module so tests can read the order without importing the extension entry point
  * and its whole renderer/UI graph.
  */
-import type { DataTopic } from "../../runtime/worldRuntime";
+import type { DataTopic } from "@/runtime/worldRuntime";
 
 export const NOBILITY_TICK_SYSTEM_IDS = [
   /** Health, aging, annual pruning, resignations/successions, court corruption. */

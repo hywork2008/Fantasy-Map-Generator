@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import { createGridDocument } from "./document";
 import type { EdgeGraph } from "./edgeGraph";
 import { generateCityOnDocument } from "./generation/generateCity";

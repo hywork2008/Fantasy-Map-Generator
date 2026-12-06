@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import input from "../data/fixtures/aute-20261009.json";
-import { cityEditorDocument, cityEditorSettings } from "../services/analysis/housingReport";
-import { parseIncomingPayload } from "../services/io/incomingCity";
+import input from "@/city-editor/data/fixtures/aute-20261009.json";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/analysis/housingReport";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { generateCityOnDocument } from "./generation/generateCity";
 
 // Aute: an FMG fort hamlet with a citadel (see auteTinyCastle.test.ts).

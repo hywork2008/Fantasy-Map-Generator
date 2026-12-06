@@ -1,13 +1,13 @@
 import * as THREE from "three";
-import type { ModularBridgeSpec } from "../../buildings/bridges/modularBridge";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
-import { BRIDGE_VARIANTS } from "../../buildings/siteVariants";
-import type { CityTerrain } from "../../city-editor/generators/terrainElevation";
-import { type BridgeSite, collectBridgeSites } from "../../city-editor/renderers/bridgeSites";
-import type { CityDocument, Point } from "../../city-editor/types/document";
-import { adopt, markVariant } from "../adoption";
-import { ROAD_TOP_Y } from "../core/roadGeometry";
-import { ribbonSidePoints } from "../core/structureGeometry";
+import type { ModularBridgeSpec } from "@/buildings/bridges/modularBridge";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
+import { BRIDGE_VARIANTS } from "@/buildings/siteVariants";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { type BridgeSite, collectBridgeSites } from "@/city-editor/renderers/bridgeSites";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { adopt, markVariant } from "@/city3d/adoption";
+import { ROAD_TOP_Y } from "@/city3d/core/roadGeometry";
+import { ribbonSidePoints } from "@/city3d/core/structureGeometry";
 import type { CityStructureMeshes } from "./structureMeshes";
 
 /** Raise the last metres of the saved dry approach onto the deck, following its existing plan. */

@@ -1,5 +1,5 @@
-import type { LandmarkModel } from "../architectureKit";
-import { NotreDameKit } from "../notreDame/details";
+import type { LandmarkModel } from "@/buildings/landmarks/architectureKit";
+import { NotreDameKit } from "@/buildings/landmarks/notreDame/details";
 
 /** Shared exterior craftsmanship applied to each landmark's own plan and elevations. */
 export class GothicDetailKit extends NotreDameKit {

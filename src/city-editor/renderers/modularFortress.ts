@@ -1,8 +1,8 @@
-import { fortressMassing } from "../../city3d/core/fortressMassing";
-import { fortressPlacement, modularCastleForWall } from "../generators/fortressPlacement";
-import { type CityTerrain, cityTerrain } from "../generators/terrainElevation";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { CastlePlan, CityDocument, CityGate } from "../types/document";
+import { fortressPlacement, modularCastleForWall } from "@/city-editor/generators/fortressPlacement";
+import { type CityTerrain, cityTerrain } from "@/city-editor/generators/terrainElevation";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CastlePlan, CityDocument, CityGate } from "@/city-editor/types/document";
+import { fortressMassing } from "@/city3d/core/fortressMassing";
 
 export function modularFortressStructures(
   document: CityDocument,

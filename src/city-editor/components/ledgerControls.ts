@@ -1,9 +1,9 @@
-import { editorText } from "../../i18n/editorMessages";
-import { zoneKindOf } from "../controllers/tools/ledgerTool";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { InteractionState } from "../state/editorSession";
-import type { LandZone } from "../types/freeformCity";
-import type { TerrainRiverCorridor } from "../types/terrain";
+import { zoneKindOf } from "@/city-editor/controllers/tools/ledgerTool";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { LandZone } from "@/city-editor/types/freeformCity";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
+import { editorText } from "@/i18n/editorMessages";
 import { div } from "./editorControls";
 
 export function buildLedgerControls(

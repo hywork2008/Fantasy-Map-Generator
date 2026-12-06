@@ -1,5 +1,5 @@
-import type { WorldContext } from "../context/worldContext";
-import type { Burg } from "../types/models";
+import type { WorldContext } from "@/context/worldContext";
+import type { Burg } from "@/types/models";
 
 /** Share the cell's surveyed cultivation between its rural and urban inhabitants. */
 export function burgFarmlandAreaHectares(world: WorldContext, burg: Burg): number | undefined {

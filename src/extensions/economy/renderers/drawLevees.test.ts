@@ -1,8 +1,14 @@
 import { select } from "d3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { bindEconomyView, clearEconomyContext, initEconomyContext, setLeveeSites, setLevees } from "../economyContext";
+import {
+  bindEconomyView,
+  clearEconomyContext,
+  initEconomyContext,
+  setLeveeSites,
+  setLevees
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { drawLevees } from "./drawLevees";
 
 describe("drawLevees", () => {

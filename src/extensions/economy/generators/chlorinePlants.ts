@@ -5,9 +5,6 @@
  * Design: docs/plan/chlorine-production-vertical-slice.md §3.6.
  */
 
-import { getTechnologyProgressEntries, getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getChemistryTrials,
@@ -17,7 +14,10 @@ import {
   setChemistryTrials,
   setChlorinePlants,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyProgressEntries, getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import type { ChemistryTrial } from "./chemistryTypes";
 import {
   addNamedStock,

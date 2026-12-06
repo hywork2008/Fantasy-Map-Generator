@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import type { CityDocument, Point } from "../types/document";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { buildBlockFabric } from "./blockInfill";
 import { buildCityBuildings } from "./buildingLots";
 import { createGridDocument } from "./document";

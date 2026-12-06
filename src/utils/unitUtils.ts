@@ -1,4 +1,3 @@
-import { optionsStore } from "../state/optionsStore";
 import { type CurrencyRates, DEFAULT_CURRENCY_RATES, normalizeCurrencyRates } from "./currency";
 import { rn } from "./numberUtils";
 
@@ -147,14 +146,4 @@ export function formatCoinage(silverAmount: number, rates: CurrencyRates = DEFAU
   if (copper > 0) parts.push(`🟤${copper}`);
 
   return parts.join(" ");
-}
-
-/**
- * Display-only currency formatting — never use for CSV/data exports; write the
- * raw numeric value instead. Existing callers retain their API while following
- * the live denomination settings.
- */
-export function formatPrice(value: number): string {
-  const { goldToSilverRate, silverToCopperRate } = optionsStore.getState();
-  return formatCoinage(value, { goldToSilverRate, silverToCopperRate });
 }

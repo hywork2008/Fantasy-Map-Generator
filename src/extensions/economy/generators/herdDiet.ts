@@ -8,7 +8,7 @@
  * (a known overlap with the market, small next to the grain it replaces).
  */
 
-import { LIVESTOCK_TIER_PROFILES } from "../../../utils/livestockHusbandryPolicy";
+import { LIVESTOCK_TIER_PROFILES } from "@/utils/livestockHusbandryPolicy";
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
 import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { getLivestockBodyProfile } from "./livestockBodyPolicy";

@@ -1,3 +1,8 @@
+import { bridgeDecks, riverRibbons } from "@/city-editor/generators/bridgeDeck";
+import { nearestOnPolyline, segmentSegmentHit } from "@/city-editor/generators/geom";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import type { BurgSiteRiver } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import {
   BRIDGE_SKEW_MAX_DEGREES,
   type BridgeStructure,
@@ -5,12 +10,7 @@ import {
   bridgeStructureForRouteGroup,
   resolveBridgeSkewLimit,
   withinBridgeSkewLimit
-} from "../../utils/bridgeSkewPolicy";
-import { bridgeDecks, riverRibbons } from "../generators/bridgeDeck";
-import { nearestOnPolyline, segmentSegmentHit } from "../generators/geom";
-import { defaultRoadWidthMeters, townExtentMeters } from "../generators/settlementExtent";
-import type { BurgSiteRiver } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument, Point } from "../types/document";
+} from "@/utils/bridgeSkewPolicy";
 import { fixedDocumentGeometry } from "./fixedDocumentGeometry";
 
 export interface BridgeSite {

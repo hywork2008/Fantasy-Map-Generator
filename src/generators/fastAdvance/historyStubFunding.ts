@@ -28,8 +28,8 @@
  * eats a realm's treasury and eventually stops its expansion, without any separate "collapse"
  * rule needing to exist.
  */
-import { setBurgCash, setStateCash } from "../../extensions/economy/generators/accounts";
-import type { PackedGraph } from "../../types/PackedGraph";
+import { setBurgCash, setStateCash } from "@/extensions/economy/generators/accounts";
+import type { PackedGraph } from "@/types/PackedGraph";
 import type { StubFundingConfig } from "./historyModeProfiles";
 
 /** Per-state totals accumulated in one pass over the pack. */

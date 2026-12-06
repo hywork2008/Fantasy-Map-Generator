@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Character } from "../../characters/characterTypes";
-import { clearEconomyContext, initEconomyContext } from "../../economy/economyContext";
-import { CaravanMovement } from "../../economy/generators/caravanMovement";
-import { TradeAnimation } from "../../economy/generators/trade-animation";
-import { worldContext } from "../../hostCore";
-import * as hostServices from "../../hostServices";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import * as hostUi from "../../hostUi";
-import { clearNobilityContext, initNobilityContext } from "../nobilityContext";
-import { usePlayerCharacterState } from "../store/playerCharacterState";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
+import { CaravanMovement } from "@/extensions/economy/generators/caravanMovement";
+import { TradeAnimation } from "@/extensions/economy/generators/trade-animation";
+import { worldContext } from "@/extensions/hostCore";
+import * as hostServices from "@/extensions/hostServices";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import * as hostUi from "@/extensions/hostUi";
+import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import { usePlayerCharacterState } from "@/extensions/nobility/store/playerCharacterState";
 import {
   applyCharacterArrival,
   beginPlayerTravel,

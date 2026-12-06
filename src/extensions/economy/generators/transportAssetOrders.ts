@@ -1,5 +1,3 @@
-import { simEvents } from "../../../simulation/events";
-import { rn } from "../../hostUtils";
 import {
   getCraftDomainEmploymentRecords,
   getGoods,
@@ -11,8 +9,10 @@ import {
   getWorldContext,
   setNextTransportAssetOrderId,
   setTransportAssetOrders
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import { postMarketCash, setTradeCapital } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";

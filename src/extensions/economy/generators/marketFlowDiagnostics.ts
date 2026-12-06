@@ -8,7 +8,7 @@
  * @see docs/plan/market-goods-flow-budget.md
  */
 
-import { getCadencePhase, setCadencePhase } from "../context/cadencePhases";
+import { getCadencePhase, setCadencePhase } from "@/extensions/economy/context/cadencePhases";
 import {
   getCaravans,
   getDeals,
@@ -20,7 +20,7 @@ import {
   getSimulationYear,
   getWorldContext,
   setFlowCycleHistory
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { DEMAND_PRIORITY, DEMAND_TARGET_FACTORS, type DemandCategory, Goods, isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 import {

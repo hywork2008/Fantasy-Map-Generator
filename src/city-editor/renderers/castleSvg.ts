@@ -1,7 +1,7 @@
-import { editorText } from "../../i18n/editorMessages";
-import { circuitRing } from "../generators/fortifications";
-import { polygonCentroid } from "../generators/geom";
-import type { CastlePlan, CityDocument, Point } from "../types/document";
+import { circuitRing } from "@/city-editor/generators/fortifications";
+import { polygonCentroid } from "@/city-editor/generators/geom";
+import type { CastlePlan, CityDocument, Point } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { buildFortressPlan, type FortressPlan } from "./castleLayoutBuilder";
 import { type CastleStyleProfile, resolveCastleStyle } from "./castlePatterns";
 import { renderModularFortress } from "./modularFortress";

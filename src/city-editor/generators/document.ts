@@ -1,10 +1,10 @@
-import { BUILDING_APPEARANCE_VERSION } from "../../buildings/appearance/types";
-import { editorText } from "../../i18n/editorMessages";
-import { populationWindowMeters, type RequiredSiteBounds, requiredSiteExtent } from "../../utils/requiredSiteBounds";
-import type { GridKind } from "../types/contracts/document";
-import type { PatchParams } from "../types/contracts/patches";
-import type { CityDocument } from "../types/document";
-import type { Cell, CityGeography, CityParams, Point } from "../types/geometry";
+import { BUILDING_APPEARANCE_VERSION } from "@/buildings/appearance/types";
+import type { GridKind } from "@/city-editor/types/contracts/document";
+import type { PatchParams } from "@/city-editor/types/contracts/patches";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Cell, CityGeography, CityParams, Point } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
+import { populationWindowMeters, type RequiredSiteBounds, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { polygonArea, polylineSquareDistance } from "./geom";
 import { buildGrid } from "./grid";
 import { buildHexGrid, DEFAULT_HEX_SIZE_METERS } from "./hexGrid";
@@ -103,7 +103,7 @@ export interface CreateGridOptions {
   /** Explicit evolution block width. Ignored for a hex grid, which uses its side length. */
   blockSizeMeters?: number;
   /** Regional biome information derived from FMG world cell. */
-  biome?: import("../types/contracts/burgSiteDescriptor").BurgSiteBiome;
+  biome?: import("@/city-editor/types/contracts/burgSiteDescriptor").BurgSiteBiome;
 }
 
 export function isCitySizePreset(value: unknown): value is CitySizePreset {

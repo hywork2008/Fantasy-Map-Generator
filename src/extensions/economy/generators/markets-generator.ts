@@ -1,20 +1,7 @@
 import Alea from "alea";
 import { quadtree } from "d3-quadtree";
 import FlatQueue from "flatqueue";
-import { deliverConversionTimber } from "../../../generators/landUse";
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { getMarketGenerationSpacing, getMarketSettings } from "../../../simulation/marketSettings";
-import { optionsStore } from "../../hostCore";
-import type { Burg, ShipGoodName, ShipGoodStock } from "../../hostTypes";
-import {
-  SHIPBUILDING_MATERIAL_IDS,
-  type ShipbuildingMaterialRequestResult,
-  type ShipbuildingMaterialShortage,
-  type ShipbuildingMaterials
-} from "../../hostTypes";
-import { getColors, getRandomColor, minmax, rn, TIME } from "../../hostUtils";
-import { getLivestockDispatchTable } from "../context/cellTables";
+import { getLivestockDispatchTable } from "@/extensions/economy/context/cellTables";
 import {
   getColdStorageDepots,
   getDeals,
@@ -37,8 +24,21 @@ import {
   setMarketCellColumn,
   setMarkets,
   setStrategicLaborMarkets
-} from "../economyContext";
-import { getEconomyCalibrationState } from "../state/economyCalibrationStore";
+} from "@/extensions/economy/economyContext";
+import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { mapSetting } from "@/extensions/hostCore";
+import type { Burg, ShipGoodName, ShipGoodStock } from "@/extensions/hostTypes";
+import {
+  SHIPBUILDING_MATERIAL_IDS,
+  type ShipbuildingMaterialRequestResult,
+  type ShipbuildingMaterialShortage,
+  type ShipbuildingMaterials
+} from "@/extensions/hostTypes";
+import { getColors, getRandomColor, minmax, rn, TIME } from "@/extensions/hostUtils";
+import { deliverConversionTimber } from "@/generators/landUse";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { getMarketGenerationSpacing, getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, setBurgCash, setMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
@@ -4083,7 +4083,7 @@ export class MarketsModule {
     return [
       distanceScale,
       JSON.stringify(CaravanMovement.getOptions()),
-      optionsStore.getState().heightExponent,
+      mapSetting("heightExponent"),
       this.usesStateBoundedTerritories(),
       marketCentres,
       routeGeometry,
@@ -4105,6 +4105,14 @@ export class MarketsModule {
   private invalidateTradeRouteCache(): void {
     this.tradeRouteCache = null;
     this.frozenTradeRoutes = null;
+  }
+
+  /**
+   * Drops the cached market-to-market routes (world teardown). Their key does not cover the roads' paving, so routes
+   * cached for another world with the same road geometry would carry its paved shares.
+   */
+  clearTradeRouteCache(): void {
+    this.invalidateTradeRouteCache();
   }
 
   /**

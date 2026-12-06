@@ -1,15 +1,15 @@
-import { measureProcessing, type ProcessingProfiler } from "../../../../utils/processingProfiler";
-import type { CityDocument } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { CityGeography } from "../../../types/geometry";
-import { connectAutomaticFixedApproaches } from "../../automaticFixedApproaches";
+import { connectAutomaticFixedApproaches } from "@/city-editor/generators/automaticFixedApproaches";
 import {
   straightenBridgeGateLinks,
   straightenFrameRoadJunctions,
   straightenThroughStreets
-} from "../../frameRoadJunction";
-import type { GenerationObserver } from "../../generationDiagnostics";
-import { installRegionalRoadGates } from "../../regionalRoadGates";
+} from "@/city-editor/generators/frameRoadJunction";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import { installRegionalRoadGates } from "@/city-editor/generators/regionalRoadGates";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { CityGeography } from "@/city-editor/types/geometry";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import { frameRoadAttachedToTown, repairFrameRoadTownConnections } from "./frameRoadConnection";
 /** Finishes town-side fixed crossing approaches and frame attachments on the candidate, emitting the existing diagnostics after geometry finishing. */
 export function finishFixedConnections(

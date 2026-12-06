@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { STAPLE_CROP_PROFILES } from "../../../data/stapleCrops";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getGoods, getMarkets, initEconomyContext, setMarkets } from "../economyContext";
+import { STAPLE_CROP_PROFILES } from "@/data/stapleCrops";
+import {
+  clearEconomyContext,
+  getGoods,
+  getMarkets,
+  initEconomyContext,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
 import { MarketsModule } from "./markets-generator";
 import type { Market } from "./marketTypes";

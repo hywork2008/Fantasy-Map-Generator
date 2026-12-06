@@ -1,32 +1,36 @@
-import { MODEL_QUALITIES, type ModelQuality } from "../../../buildings/modelQuality";
-import { FOREST_3D_BUDGET } from "../../../city3d/forestBudget";
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { assertVectorDocument } from "../../generators/vector/validation/document";
-import { vectorUrbanStages } from "../../generators/vector/validation/urban";
-import { createFogControls, readFogSettings } from "../../renderers/fogControls";
-import { createSceneryControls, readScenerySettings } from "../../renderers/sceneryControls";
-import { createSeasonControls, DEFAULT_SEASON_SETTINGS, type SeasonSettings } from "../../renderers/seasonControls";
-import { createSunControls } from "../../renderers/sunControls";
-import { readSunSettings, writeSunSettings } from "../../renderers/sunLighting";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import { vectorRenderData } from "../../renderers/vector/renderData";
-import type { mountVector3d, VectorLighting, VectorPlanView } from "../../renderers/vector/view3d";
+import { MODEL_QUALITIES, type ModelQuality } from "@/buildings/modelQuality";
+import { mountPerformancePanel } from "@/city-editor/components/performancePanel";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
+import { createFogControls, readFogSettings } from "@/city-editor/renderers/fogControls";
+import { createSceneryControls, readScenerySettings } from "@/city-editor/renderers/sceneryControls";
+import {
+  createSeasonControls,
+  DEFAULT_SEASON_SETTINGS,
+  type SeasonSettings
+} from "@/city-editor/renderers/seasonControls";
+import { createSunControls } from "@/city-editor/renderers/sunControls";
+import { readSunSettings, writeSunSettings } from "@/city-editor/renderers/sunLighting";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import type { mountVector3d, VectorLighting, VectorPlanView } from "@/city-editor/renderers/vector/view3d";
 import {
   readModelQualityPreference,
   readSimplificationPreferences,
   writeModelQualityPreference,
   writeSimplificationPreferences
-} from "../../services/browserPreferences";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { readForestViewPreferences, writeForestViewPreferences } from "../../services/forestViewPreferences";
-import { downloadVectorBlob, serializeVectorSvg, vectorGlb, vectorPng } from "../../services/io/vector/exports";
-import { type VectorRecipe, vectorRecipe, vectorShareUrl } from "../../services/io/vector/share";
-import { landUseShown } from "../../services/landUseViewPreferences";
-import type { ForestQualityPreference } from "../../types/contracts/forest";
-import type { SimplificationPreference } from "../../types/contracts/simplification";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorStage } from "../../types/vector/urban";
-import { mountPerformancePanel } from "../performancePanel";
+} from "@/city-editor/services/browserPreferences";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { readForestViewPreferences, writeForestViewPreferences } from "@/city-editor/services/forestViewPreferences";
+import { downloadVectorBlob, serializeVectorSvg, vectorGlb, vectorPng } from "@/city-editor/services/io/vector/exports";
+import { type VectorRecipe, vectorRecipe, vectorShareUrl } from "@/city-editor/services/io/vector/share";
+import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
+import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
+import type { SimplificationPreference } from "@/city-editor/types/contracts/simplification";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { FOREST_3D_BUDGET } from "@/city3d/forestBudget";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 /** The 2D map's north-up view, read from its SVG viewBox (plan +y is SVG -y). */
 function readPlanView(map: HTMLElement): VectorPlanView | null {
@@ -297,7 +301,7 @@ export function createVectorPresentationPanel(
     status.textContent = text("loading");
     let mounted: ReturnType<typeof mountVector3d> | undefined;
     try {
-      const { mountVector3d } = await import("../../renderers/vector/view3d");
+      const { mountVector3d } = await import("@/city-editor/renderers/vector/view3d");
       if (!current()) return;
       // Model quality, simplification and forest quality are the editor's shared preferences, set in the mesh
       // editor (High, automatic LOD and automatic forest unless changed there).

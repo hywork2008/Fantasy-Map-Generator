@@ -1,4 +1,4 @@
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
 import type { Market } from "./marketTypes";
 
 /**

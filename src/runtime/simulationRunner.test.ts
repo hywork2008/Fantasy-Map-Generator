@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appServices, initRng } from "../context/appServices";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { advanceTime, registerSimulationSystem } from "../generators/timeEngine";
-import { useOptionsState } from "../store/optionsState";
+import { appServices, initRng } from "@/context/appServices";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { advanceTime, registerSimulationSystem } from "@/generators/timeEngine";
+import { setTestSettings, testSettings } from "@/test-support/settings";
 import { exportLiveSimulationRng, installSimulationRng } from "./simulationRng";
 import {
   advance,
@@ -41,7 +41,7 @@ function installMinimalWorld(): void {
 
   // Disable core subsystems that need a full generated map; this suite is about
   // the runner / RNG / commit seam, not demographics or manpower.
-  useOptionsState.setState({
+  setTestSettings({
     simDemographics: false,
     simManpower: false,
     simMilitaryRecovery: false,
@@ -242,7 +242,7 @@ describe("SimulationRunner (headless)", () => {
     worldContext.options.year = 1000;
     worldContext.options.month = 1;
     worldContext.options.day = 1;
-    useOptionsState.setState({ year: 1000 });
+    setTestSettings({ year: 1000 });
 
     advance({ days: 40 }, { notify: false });
 
@@ -254,7 +254,7 @@ describe("SimulationRunner (headless)", () => {
     expect(worldContext.options.year).toBe(1000);
     expect(worldContext.options.month).toBe(1);
     expect(worldContext.options.day).toBe(1);
-    expect(useOptionsState.getState().year).toBe(1000);
+    expect(testSettings().year).toBe(1000);
   });
 
   it("perf: a multi-day run clones the pack once for the whole batch, not once per day", () => {

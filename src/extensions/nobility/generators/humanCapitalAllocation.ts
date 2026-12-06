@@ -1,13 +1,13 @@
-import { getCultureKnowledgeValue } from "../../../utils/cultureKnowledgeValue";
-import type { Character, CharacterRole, TitleHolding } from "../../characters/characterTypes";
-import type { State } from "../../hostTypes";
+import type { Character, CharacterRole, TitleHolding } from "@/extensions/characters/characterTypes";
+import type { State } from "@/extensions/hostTypes";
 import {
   getCurrentYear,
   getRulerId,
   getTalentAllocationLastSettledYear,
   getWorldContext,
   setTalentAllocationLastSettledYear
-} from "../nobilityContext";
+} from "@/extensions/nobility/nobilityContext";
+import { getCultureKnowledgeValue } from "@/utils/cultureKnowledgeValue";
 import { getRegimentCommander, regimentQualifiesForDedicatedOfficer } from "./officerAssignment";
 
 /** A practical floor: a policy that is merely average must not homogenize the roster. */

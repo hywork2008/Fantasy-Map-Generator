@@ -4,8 +4,8 @@ import {
   placementFootprint,
   placementHeight,
   placementQualities
-} from "../../buildings/placementModels";
-import type { LandmarkAsset, Point } from "../types/document";
+} from "@/buildings/placementModels";
+import type { LandmarkAsset, Point } from "@/city-editor/types/document";
 
 /** Measure the selected BV geometry once, in authored meters, with its actual entrance coordinates. */
 export function bvFacilityAsset(

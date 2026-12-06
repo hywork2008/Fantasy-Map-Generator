@@ -1,4 +1,4 @@
-import { editorHtml, editorOptionText, editorText } from "../../i18n/editorMessages";
+import { editorHtml, editorOptionText, editorText } from "@/i18n/editorMessages";
 import {
   addLandmark,
   addSettlement,
@@ -23,11 +23,11 @@ import {
   updateContourInterval,
   updateLandmark,
   updateSettlement
-} from "../core/commands";
-import { generateStandaloneRegion } from "../core/gen/pipeline";
-import { generateVoronoiSandbox, MAX_SANDBOX_CELLS, SANDBOX_BIOMES } from "../core/gen/voronoiSandbox";
-import { pointInPolygon } from "../core/geometry";
-import { RegionHistory } from "../core/history";
+} from "@/region-editor/core/commands";
+import { generateStandaloneRegion } from "@/region-editor/core/gen/pipeline";
+import { generateVoronoiSandbox, MAX_SANDBOX_CELLS, SANDBOX_BIOMES } from "@/region-editor/core/gen/voronoiSandbox";
+import { pointInPolygon } from "@/region-editor/core/geometry";
+import { RegionHistory } from "@/region-editor/core/history";
 import {
   type BiomeKind,
   DEFAULT_REGION_SETTINGS,
@@ -41,12 +41,12 @@ import {
   type RegionSettlement,
   type RegionTheme,
   type SymbolType
-} from "../core/types";
-import { exportRegionJson, exportRegionSvg, readRegionFile } from "../io/regionEditorFile";
-import { clearRegionSite } from "../io/siteStore";
-import { DEFAULT_RENDER_QUALITY, type RenderQuality } from "../render/biomeArt";
-import { describeCell } from "../render/cellInfo";
-import { ILLUSTRATED_PALETTES } from "../render/styles/themes";
+} from "@/region-editor/core/types";
+import { exportRegionJson, exportRegionSvg, readRegionFile } from "@/region-editor/io/regionEditorFile";
+import { clearRegionSite } from "@/region-editor/io/siteStore";
+import { DEFAULT_RENDER_QUALITY, type RenderQuality } from "@/region-editor/render/biomeArt";
+import { describeCell } from "@/region-editor/render/cellInfo";
+import { ILLUSTRATED_PALETTES } from "@/region-editor/render/styles/themes";
 import {
   applyCultivationVisibility,
   applyDetailInPlace,
@@ -58,7 +58,7 @@ import {
   lastRenderPhases,
   renderRegionSvg,
   renderStatsOfRenderedDoc
-} from "../render/svg";
+} from "@/region-editor/render/svg";
 import { ZoomPerfRecorder } from "./zoomPerf";
 
 /** FMG burgs-generator.ts の getDefaultGroups に準拠した都市種別（+ 旧 metropolis） */

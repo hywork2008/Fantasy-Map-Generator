@@ -1,25 +1,27 @@
-import basilicaRecord from "../../buildings/catalogue/basilica-temple.json";
-import { BASILICA_NAVE_METERS } from "../../buildings/temples/basilicaDimensions";
-import { validateBuildingRecord } from "../../buildings/validate";
-import { catalogueMassing } from "../../city3d/core/catalogueMassing";
-import { withinBridgeSkewLimit } from "../../utils/bridgeSkewPolicy";
-import { fortressOwnsTownWall } from "../generators/bastionedTown/reserve";
-import { bridgeDecks, documentBridgeSkewLimit, riverRibbons } from "../generators/bridgeDeck";
-import type { BuildingLot } from "../generators/buildingLots.types";
-import { featureGroupVertices } from "../generators/features";
-import { boundaryEdges, boundaryRings, castleWallIds } from "../generators/fortifications";
-import { nearestOnPolyline, polygonArea } from "../generators/geom";
-import { templeFootprintMeters } from "../generators/housing";
-import { transformLandmarkPolygons } from "../generators/landmarks";
-import { edgeEnd } from "../generators/mesh";
+import basilicaRecord from "@/buildings/catalogue/basilica-temple.json";
+import { BASILICA_NAVE_METERS } from "@/buildings/temples/basilicaDimensions";
+import { validateBuildingRecord } from "@/buildings/validate";
+import { fortressOwnsTownWall } from "@/city-editor/generators/bastionedTown/reserve";
+import { bridgeDecks, documentBridgeSkewLimit, riverRibbons } from "@/city-editor/generators/bridgeDeck";
+import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import { boundaryEdges, boundaryRings, castleWallIds } from "@/city-editor/generators/fortifications";
+import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
+import { templeFootprintMeters } from "@/city-editor/generators/housing";
+import { transformLandmarkPolygons } from "@/city-editor/generators/landmarks";
+import { edgeEnd } from "@/city-editor/generators/mesh";
 import {
   GATE_TOWER_SCALE,
   type GateCrossingFrame,
   gateCrossingFrame,
   gateRoadDeviationDegrees
-} from "../generators/passages";
-import { defaultRoadWidthMeters, townExtentMeters } from "../generators/settlementExtent";
-import type { StructureMassing, StructureMaterial, StructureRoof } from "../types/contracts/structureMassing";
+} from "@/city-editor/generators/passages";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import type {
+  StructureMassing,
+  StructureMaterial,
+  StructureRoof
+} from "@/city-editor/types/contracts/structureMassing";
 import type {
   CastlePart,
   CityDocument,
@@ -28,7 +30,9 @@ import type {
   Id,
   LandmarkPolygon,
   Point
-} from "../types/document";
+} from "@/city-editor/types/document";
+import { catalogueMassing } from "@/city3d/core/catalogueMassing";
+import { withinBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { bastionedTownStructures } from "./bastionedTownMassing";
 import { buildFortressPlan, createRotatedRect, type TowerGeometry } from "./castleLayoutBuilder";
 import { resolveCastleStyle } from "./castlePatterns";

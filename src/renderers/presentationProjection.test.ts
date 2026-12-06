@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPresentationData } from "../runtime/presentationData";
+import { createPresentationData } from "@/runtime/presentationData";
 import { projectPresentationToSvg } from "./presentationProjection";
 
 describe("projectPresentationToSvg", () => {

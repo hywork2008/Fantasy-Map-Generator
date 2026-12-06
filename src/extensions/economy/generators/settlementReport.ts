@@ -23,8 +23,7 @@
  * Not recording, closeSettlementPeriod() does nothing.
  */
 
-import { addTickStepObserver } from "../../hostUtils";
-import { listNavyWagesOwed } from "../context/navyWages";
+import { listNavyWagesOwed } from "@/extensions/economy/context/navyWages";
 import {
   getGoods,
   getMarkets,
@@ -33,8 +32,9 @@ import {
   getSimulationMonth,
   getSimulationYear,
   getWorldContext
-} from "../economyContext";
-import type { SettlementRequest } from "../monthlySettlement";
+} from "@/extensions/economy/economyContext";
+import type { SettlementRequest } from "@/extensions/economy/monthlySettlement";
+import { addTickStepObserver } from "@/extensions/hostUtils";
 import { type AccountKind, addMoneyLedger } from "./accounts";
 import { currentStocks, granaryGoodIds, restartGoodsBalanceInterval } from "./goodsBalanceLedger";
 import { type MoneyBalances, readMoneyBalances } from "./moneyBalances";
@@ -197,7 +197,13 @@ interface Recorder {
 let recorder: Recorder | null = null;
 
 function readOpening(): Opening {
-  return { point: readPoint(), money: readMoneyBalances(), claims: readClaimTotals(), stocks: currentStocks() };
+  // An observation: recording must not change the world it records (docs/plan/dom-free-generation.md §9).
+  return {
+    point: readPoint(),
+    money: readMoneyBalances({ observe: true }),
+    claims: readClaimTotals(),
+    stocks: currentStocks()
+  };
 }
 
 function nested<K, V>(map: Map<K, V>, key: K, make: () => V): V {

@@ -12,9 +12,9 @@ import {
   getCoastalHabitatKey,
   getNearshoreHabitatDefinition,
   isSandyBeach
-} from "../data/coastalHabitatCatalog";
-import { HeightThreshold } from "../data/constants";
-import type { PackedGraph } from "../types/PackedGraph";
+} from "@/data/coastalHabitatCatalog";
+import { HeightThreshold } from "@/data/constants";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 export type ShoreActivity = "shoreFishing" | "shellfishGathering" | "shoreForaging";
 

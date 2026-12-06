@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-12-05T07:57:18.455Z",
+  "gitHead": "946d534a92924ebbded9419ad2948ddf51e15b0a",
+  "gitDirty": false,
+  "browser": "chromium 159.0.8154.6",
+  "server": "preview",
+  "seed": "100000001",
+  "repeat": 10,
+  "extensions": [],
+  "localStorage": {
+    "culturesSet": "european",
+    "initialSettlementPattern": "standard"
+  },
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "settleMs": 3000,
+  "pageErrors": [],
+  "rows": [
+    {
+      "run": 0,
+      "status": "generated",
+      "usedHeapMB": 332.3370780944824,
+      "totalHeapMB": 337.46875,
+      "embedderHeapMB": 24.368850708007812,
+      "backingStorageMB": 30.29625701904297,
+      "domNodes": 33282,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8504,
+      "elements": 9987,
+      "svgElements": 5442,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard"
+    },
+    {
+      "run": 1,
+      "status": "generated",
+      "usedHeapMB": 333.4090118408203,
+      "totalHeapMB": 343.96875,
+      "embedderHeapMB": 23.767044067382812,
+      "backingStorageMB": 30.296273231506348,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 11662.22425
+    },
+    {
+      "run": 2,
+      "status": "generated",
+      "usedHeapMB": 334.17519760131836,
+      "totalHeapMB": 339.71875,
+      "embedderHeapMB": 23.78070831298828,
+      "backingStorageMB": 30.2962703704834,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 22088.774166999996
+    },
+    {
+      "run": 3,
+      "status": "generated",
+      "usedHeapMB": 334.31750869750977,
+      "totalHeapMB": 339.46875,
+      "embedderHeapMB": 23.762451171875,
+      "backingStorageMB": 30.29627799987793,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 21734.70704200001
+    },
+    {
+      "run": 4,
+      "status": "generated",
+      "usedHeapMB": 334.7118682861328,
+      "totalHeapMB": 339.96875,
+      "embedderHeapMB": 23.794998168945312,
+      "backingStorageMB": 30.29628562927246,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 21412.136
+    },
+    {
+      "run": 5,
+      "status": "generated",
+      "usedHeapMB": 335.15875244140625,
+      "totalHeapMB": 345.71875,
+      "embedderHeapMB": 23.871009826660156,
+      "backingStorageMB": 30.29628562927246,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 20409.85875
+    },
+    {
+      "run": 6,
+      "status": "generated",
+      "usedHeapMB": 336.23669052124023,
+      "totalHeapMB": 341.21875,
+      "embedderHeapMB": 23.889511108398438,
+      "backingStorageMB": 30.296293258666992,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 21558.102207999997
+    },
+    {
+      "run": 7,
+      "status": "generated",
+      "usedHeapMB": 336.25295639038086,
+      "totalHeapMB": 338.21875,
+      "embedderHeapMB": 23.844558715820312,
+      "backingStorageMB": 30.296300888061523,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 20183.698082999996
+    },
+    {
+      "run": 8,
+      "status": "generated",
+      "usedHeapMB": 337.1509246826172,
+      "totalHeapMB": 338.96875,
+      "embedderHeapMB": 23.899612426757812,
+      "backingStorageMB": 30.296308517456055,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 20632.712249999982
+    },
+    {
+      "run": 9,
+      "status": "generated",
+      "usedHeapMB": 337.0976371765137,
+      "totalHeapMB": 338.96875,
+      "embedderHeapMB": 23.845115661621094,
+      "backingStorageMB": 30.296308517456055,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 20112.820584
+    },
+    {
+      "run": 10,
+      "status": "generated",
+      "usedHeapMB": 337.2076759338379,
+      "totalHeapMB": 339.21875,
+      "embedderHeapMB": 23.833724975585938,
+      "backingStorageMB": 30.296316146850586,
+      "domNodes": 32570,
+      "documents": 2,
+      "jsEventListeners": 2178,
+      "layoutObjects": 8148,
+      "elements": 9709,
+      "svgElements": 5164,
+      "canvases": 4,
+      "packCells": 4605,
+      "burgs": 636,
+      "settlementPattern": "standard",
+      "wallMs": 20810.487792
+    }
+  ],
+  "summary": {
+    "usedHeapMB": {
+      "run0": 332.3370780944824,
+      "run1": 333.4090118408203,
+      "last": 337.2076759338379,
+      "growthRun1ToLast": 3.798664093017578,
+      "slopePerRun": 0.451595976858428
+    },
+    "backingStorageMB": {
+      "run0": 30.29625701904297,
+      "run1": 30.296273231506348,
+      "last": 30.296316146850586,
+      "growthRun1ToLast": 0.00004291534423828125,
+      "slopePerRun": 0.000005207639752012311
+    },
+    "embedderHeapMB": {
+      "run0": 24.368850708007812,
+      "run1": 23.767044067382812,
+      "last": 23.833724975585938,
+      "growthRun1ToLast": 0.066680908203125,
+      "slopePerRun": 0.011539204915364584
+    },
+    "domNodes": {
+      "run0": 33282,
+      "run1": 32570,
+      "last": 32570,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    },
+    "jsEventListeners": {
+      "run0": 2178,
+      "run1": 2178,
+      "last": 2178,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    },
+    "elements": {
+      "run0": 9987,
+      "run1": 9709,
+      "last": 9709,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    },
+    "layoutObjects": {
+      "run0": 8504,
+      "run1": 8148,
+      "last": 8148,
+      "growthRun1ToLast": 0,
+      "slopePerRun": 0
+    }
+  },
+  "snapshotDiff": {
+    "run1VsLast": [
+      {
+        "name": "(code)",
+        "countDelta": 11444,
+        "sizeDeltaMB": 3.532176971435547,
+        "countAfter": 232726
+      },
+      {
+        "name": "system / WeakArrayList",
+        "countDelta": 490,
+        "sizeDeltaMB": 0.13335037231445312,
+        "countAfter": 2326
+      },
+      {
+        "name": "Object",
+        "countDelta": 1752,
+        "sizeDeltaMB": 0.040187835693359375,
+        "countAfter": 3050162
+      },
+      {
+        "name": "PerformanceLongAnimationFrameTiming",
+        "countDelta": 181,
+        "sizeDeltaMB": 0.0303802490234375,
+        "countAfter": 200
+      },
+      {
+        "name": "(object shape)",
+        "countDelta": 591,
+        "sizeDeltaMB": 0.027149200439453125,
+        "countAfter": 45861
+      },
+      {
+        "name": "blink::ScriptTimingInfo",
+        "countDelta": 179,
+        "sizeDeltaMB": 0.02321624755859375,
+        "countAfter": 198
+      },
+      {
+        "name": "(concatenated string)",
+        "countDelta": 1153,
+        "sizeDeltaMB": 0.021991729736328125,
+        "countAfter": 12824
+      },
+      {
+        "name": "TaskAttributionTiming",
+        "countDelta": 186,
+        "sizeDeltaMB": 0.0212860107421875,
+        "countAfter": 200
+      },
+      {
+        "name": "PerformanceScriptTiming",
+        "countDelta": 179,
+        "sizeDeltaMB": 0.02048492431640625,
+        "countAfter": 198
+      },
+      {
+        "name": "PerformanceLongTaskTiming",
+        "countDelta": 186,
+        "sizeDeltaMB": 0.0184478759765625,
+        "countAfter": 200
+      },
+      {
+        "name": "(array)",
+        "countDelta": 559,
+        "sizeDeltaMB": 0.013431549072265625,
+        "countAfter": 2296900
+      },
+      {
+        "name": "SVGPathElement",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.01116943359375,
+        "countAfter": 2487
+      },
+      {
+        "name": "Text",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.00970458984375,
+        "countAfter": 10197
+      },
+      {
+        "name": "Array",
+        "countDelta": 585,
+        "sizeDeltaMB": 0.0089263916015625,
+        "countAfter": 2308712
+      },
+      {
+        "name": "blink::HeapVectorBacking<cppgc::internal::BasicMember<blink::TaskAttributionTiming, cppgc::internal::StrongMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>",
+        "countDelta": 186,
+        "sizeDeltaMB": 0.0042572021484375,
+        "countAfter": 200
+      },
+      {
+        "name": "blink::HeapVectorBacking<cppgc::internal::BasicMember<blink::PerformanceScriptTiming, cppgc::internal::StrongMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>",
+        "countDelta": 172,
+        "sizeDeltaMB": 0.003936767578125,
+        "countAfter": 185
+      },
+      {
+        "name": "system / ProtectedFixedArray",
+        "countDelta": 194,
+        "sizeDeltaMB": 0.00335693359375,
+        "countAfter": 863
+      },
+      {
+        "name": "blink::HeapVectorBacking<cppgc::internal::BasicMember<blink::PerformanceEntry, cppgc::internal::StrongMemberTag, cppgc::internal::DijkstraWriteBarrierPolicy>>",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.00167083740234375,
+        "countAfter": 6
+      },
+      {
+        "name": "(number)",
+        "countDelta": 181,
+        "sizeDeltaMB": 0.001613616943359375,
+        "countAfter": 6983600
+      },
+      {
+        "name": "system / SharedFunctionInfoWrapper",
+        "countDelta": 194,
+        "sizeDeltaMB": 0.0014801025390625,
+        "countAfter": 862
+      },
+      {
+        "name": "LayoutShift",
+        "countDelta": 9,
+        "sizeDeltaMB": 0.00130462646484375,
+        "countAfter": 12
+      },
+      {
+        "name": "DOMRectReadOnly",
+        "countDelta": 18,
+        "sizeDeltaMB": 0.0009613037109375,
+        "countAfter": 26
+      },
+      {
+        "name": "(closure)",
+        "countDelta": 27,
+        "sizeDeltaMB": 0.000698089599609375,
+        "countAfter": 64751
+      },
+      {
+        "name": "system / UninitializedHeapNumber",
+        "countDelta": 43,
+        "sizeDeltaMB": 0.000492095947265625,
+        "countAfter": 427
+      },
+      {
+        "name": "LayoutShiftAttribution",
+        "countDelta": 9,
+        "sizeDeltaMB": 0.00034332275390625,
+        "countAfter": 13
+      },
+      {
+        "name": "SVGTSpanElement",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.0003204345703125,
+        "countAfter": 43
+      },
+      {
+        "name": "SVGGElement",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.0002899169921875,
+        "countAfter": 377
+      },
+      {
+        "name": "SVGUseElement",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.000213623046875,
+        "countAfter": 1624
+      },
+      {
+        "name": "system / WeakFixedArray",
+        "countDelta": 4,
+        "sizeDeltaMB": 0.0001983642578125,
+        "countAfter": 153
+      },
+      {
+        "name": "v8::internal::ExternalStringResourceWrapper",
+        "countDelta": 13,
+        "sizeDeltaMB": 0.0001983642578125,
+        "countAfter": 4929
+      },
+      {
+        "name": "SVGTextElement",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.0001678466796875,
+        "countAfter": 1314
+      },
+      {
+        "name": "SVGTextPathElement",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.0001678466796875,
+        "countAfter": 23
+      },
+      {
+        "name": "system / WeakHomomorphicFixedArray",
+        "countDelta": 3,
+        "sizeDeltaMB": 0.00011444091796875,
+        "countAfter": 61
+      },
+      {
+        "name": "system / PropertyArray",
+        "countDelta": 3,
+        "sizeDeltaMB": 0.00009918212890625,
+        "countAfter": 30519
+      },
+      {
+        "name": "CSSStyleDeclaration",
+        "countDelta": 0,
+        "sizeDeltaMB": 0.000091552734375,
+        "countAfter": 651
+      },
+      {
+        "name": "system / Context / scope @11499615",
+        "countDelta": 1,
+        "sizeDeltaMB": 0.000080108642578125,
+        "countAfter": 3
+      },
+      {
+        "name": "system / Context / scope @11212193",
+        "countDelta": 1,
+        "sizeDeltaMB": 0.00006866455078125,
+        "countAfter": 376
+      },
+      {
+        "name": "system / Context / scope @11211709",
+        "countDelta": 2,
+        "sizeDeltaMB": 0.0000457763671875,
+        "countAfter": 338
+      },
+      {
+        "name": "system / Context / scope @11499245",
+        "countDelta": 1,
+        "sizeDeltaMB": 0.0000457763671875,
+        "countAfter": 21
+      },
+      {
+        "name": "system / RegExpDataWrapper",
+        "countDelta": 5,
+        "sizeDeltaMB": 0.00003814697265625,
+        "countAfter": 256
+      }
+    ]
+  }
+}

@@ -1,10 +1,10 @@
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import { Rivers } from "../generators/river-generator";
-import { cutRiverAtCoast } from "../services/riverCoastCut";
-import { TIME } from "../utils/debug";
-import { riverDrawZoom } from "../utils/riverShape";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import { Rivers } from "@/generators/river-generator";
+import { cutRiverAtCoast } from "@/services/riverCoastCut";
+import { TIME } from "@/utils/debug";
+import { riverDrawZoom } from "@/utils/riverShape";
 import { isCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

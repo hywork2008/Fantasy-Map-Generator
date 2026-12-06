@@ -2,7 +2,7 @@
 // Deliberately isolated from src/main.ts / src/app.ts — the world map bundle and
 // this one share no module graph. See docs/city-generator/design.md.
 
-import { mountCityGenerator } from "../city-generator/ui/CityGeneratorPage";
+import { mountCityGenerator } from "@/city-generator/ui/CityGeneratorPage";
 
 const root = document.getElementById("city-generator-root");
 

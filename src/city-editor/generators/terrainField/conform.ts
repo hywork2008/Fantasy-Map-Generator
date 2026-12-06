@@ -1,6 +1,6 @@
-import type { Point } from "../../types/primitives";
-import type { TerrainField, TerrainFieldPart } from "../../types/terrain";
-import { pointInPolygon } from "../geom";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainField, TerrainFieldPart } from "@/city-editor/types/terrain";
 import { applyParts } from "./parts";
 import { fieldGrid, fieldIndex, fieldPoint, sampleGrid } from "./sample";
 

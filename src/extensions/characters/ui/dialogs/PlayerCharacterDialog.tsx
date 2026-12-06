@@ -1,20 +1,21 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useDialogState, useOptionsState } from "../../../hostUi";
-import { createPlayerCharacter } from "../../characterPopulation";
+import { createPlayerCharacter } from "@/extensions/characters/characterPopulation";
 import {
   filterAllowedCharacterRaces,
   getCharacters,
+  getMapCulturesSet,
   getSelectedAbilityPreset,
   getWorldContext
-} from "../../charactersContext";
-import type { Gender } from "../../characterTypes";
-import { setInitialPlayerCharacter } from "../../controllers/playerCharacter";
-import { resolvePersonGender } from "../../personFactory";
-import { rollDefaultAdultAge } from "../../raceAge";
-import { usePlayerCharacterState } from "../../store/playerCharacterState";
-import { useCharactersUiState } from "../charactersUiState";
+} from "@/extensions/characters/charactersContext";
+import type { Gender } from "@/extensions/characters/characterTypes";
+import { setInitialPlayerCharacter } from "@/extensions/characters/controllers/playerCharacter";
+import { resolvePersonGender } from "@/extensions/characters/personFactory";
+import { rollDefaultAdultAge } from "@/extensions/characters/raceAge";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 
 function randomItem<T>(items: readonly T[]): T | undefined {
   if (!items.length) return undefined;
@@ -43,7 +44,7 @@ function normalizedSkill(value: number): number {
 export const PlayerCharacterDialog: React.FC = () => {
   const { t } = useTranslation();
   const isOpen = useDialogState(state => state.openDialogs.has("playerCharacter"));
-  const culturesSet = useOptionsState(state => state.culturesSet);
+  const culturesSet = getMapCulturesSet();
   const openCharacterDetails = useCharactersUiState(state => state.openCharacterDetails);
   const playerCharacterId = usePlayerCharacterState(state => state.playerCharacterId);
   const [name, setName] = useState("");

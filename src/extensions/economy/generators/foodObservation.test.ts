@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../../../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import { observeFoodSystem } from "./foodObservation";
 import type { Good } from "./goodsGeneratorTypes";
 import type { Market } from "./marketTypes";

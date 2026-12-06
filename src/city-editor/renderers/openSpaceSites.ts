@@ -1,9 +1,9 @@
-import type { CemeteryPropKind } from "../../buildings/landscape/cemeteryProps";
-import type { TreeSpecies } from "../../buildings/landscape/trees";
-import { cemeteryPlots } from "../generators/cemeteryPlots";
-import { cemeteryGroundColor } from "../generators/cultureCemeteryLayout";
-import type { ParkLawn } from "../generators/parkFabric";
-import type { CemeteryPart, CemeteryPlan, CityDocument, Point } from "../types/document";
+import type { CemeteryPropKind } from "@/buildings/landscape/cemeteryProps";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
+import { cemeteryPlots } from "@/city-editor/generators/cemeteryPlots";
+import { cemeteryGroundColor } from "@/city-editor/generators/cultureCemeteryLayout";
+import type { ParkLawn } from "@/city-editor/generators/parkFabric";
+import type { CemeteryPart, CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
 
 import { landscapeTreeSpecies } from "./landscapeTreeSpecies";
 

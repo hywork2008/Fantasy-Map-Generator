@@ -1,7 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { selectStyleElement } from "../../../../controllers/style";
-import { useStyleState } from "../../../../store/styleState";
+import { selectStyleElement } from "@/controllers/style";
+import { useStyleState } from "@/store/styleState";
 import { StyleElementControls } from "./StyleElementControls";
 import { SETTLEMENTS_ELEMENTS } from "./styleElementGroups";
 

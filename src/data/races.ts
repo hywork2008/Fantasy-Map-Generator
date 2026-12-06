@@ -30,7 +30,7 @@ import type {
   RaceCharacterAppearance,
   RaceFertility,
   RaceKey
-} from "../types/models";
+} from "@/types/models";
 import { raceCatalog } from "./raceCatalog";
 import type { RaceDefinition } from "./raceDefinition";
 import { supernaturalForRaceKey } from "./raceSupernatural";

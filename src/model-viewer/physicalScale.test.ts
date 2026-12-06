@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { createPostMill } from "../buildings/mills/postMill";
-import { createLowBankWaterMill, LOW_BANK_WATER_MILLS } from "../buildings/mills/waterMill";
+import { createPostMill } from "@/buildings/mills/postMill";
+import { createLowBankWaterMill, LOW_BANK_WATER_MILLS } from "@/buildings/mills/waterMill";
 import {
   createReferencePerson,
   fitStudyCamera,

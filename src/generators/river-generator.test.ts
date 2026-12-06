@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { MIN_NAVIGABLE_FLUX, Rivers } from "./river-generator";
 
 describe("RiverModule helpers", () => {

@@ -1,5 +1,5 @@
-import type { FaceRoutePreview } from "../types/contracts/features";
-import type { WallMaterialChoice } from "../types/contracts/siteConfig";
+import type { FaceRoutePreview } from "@/city-editor/types/contracts/features";
+import type { WallMaterialChoice } from "@/city-editor/types/contracts/siteConfig";
 import type {
   CityDocument,
   EdgeFeatureGroup,
@@ -11,7 +11,7 @@ import type {
   Point,
   RiverGroup,
   WallMaterial
-} from "../types/document";
+} from "@/city-editor/types/document";
 import { settleRiverGrades } from "./elevationPreset";
 import { castleWallIds, refreshTownWallReferences } from "./fortifications";
 import {
@@ -742,7 +742,7 @@ export function resolveWallMaterial(
   options?: {
     choice?: WallMaterialChoice;
     population?: number;
-    descriptor?: import("../types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
+    descriptor?: import("@/city-editor/types/contracts/burgSiteDescriptor").BurgSiteDescriptor;
   }
 ): WallMaterial {
   if (options?.choice === "stone") return "stone";

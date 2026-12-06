@@ -1,8 +1,8 @@
 import RBush from "rbush";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import { pointInPolygon, polygonArea, segmentsIntersect } from "../../geom";
-import { vectorOccupiedSites } from "../occupancy";
+import { pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { samplePath, simplifyFreehand } from "./sampling";
 import { pathSurface, simpleContour } from "./surfaces";
 

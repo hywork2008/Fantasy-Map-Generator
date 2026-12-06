@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { pointInPolygon } from "../../geom";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { regionArea, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionArea, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorInputFromEditor } from "./editorInput";
 import { CIVIC_PLAZA_ID, HARBOR_MARKET_ID } from "./market";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

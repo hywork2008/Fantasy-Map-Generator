@@ -1,8 +1,8 @@
-import type { FocusScope } from "../context/viewContext";
-import { viewContext } from "../context/viewContext";
-import { worldContext } from "../context/worldContext";
-import { getFocusViewState } from "../store/focusViewState";
-import type { Province, State } from "../types/models";
+import type { FocusScope } from "@/context/viewContext";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { getFocusViewState } from "@/store/focusViewState";
+import type { Province, State } from "@/types/models";
 import { highlightElement } from "./editors";
 import { drawLayers } from "./layers";
 

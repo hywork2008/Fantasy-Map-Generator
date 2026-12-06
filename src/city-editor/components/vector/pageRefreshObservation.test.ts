@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, it, vi } from "vitest";
-import { detachFabricHouse } from "../../generators/vector/editing/fabricHouses";
-import { VectorDocumentHistory } from "../../generators/vector/history";
-import { parseVectorDocument } from "../../services/io/vector/documentCodec";
-import { EditorLanguageLifetime } from "../languagePanel";
+import { EditorLanguageLifetime } from "@/city-editor/components/languagePanel";
+import { detachFabricHouse } from "@/city-editor/generators/vector/editing/fabricHouses";
+import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { parseVectorDocument } from "@/city-editor/services/io/vector/documentCodec";
 import { mountVectorCityEditor } from "./VectorEditorPage";
 
 const output = process.env.CE_MESHLESS_REFRESH_OUT;

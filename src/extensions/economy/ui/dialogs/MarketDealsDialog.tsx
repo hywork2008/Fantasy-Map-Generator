@@ -1,15 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { applySorting, closeDialog, Dialog, useDialogState, VirtualTableBody } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-
 import {
   downloadDealsCsv,
   refreshMarketDeals,
   setActiveMarketDealsFilter
-} from "../../controllers/market-deals-overview";
-import { type MarketDealRow, useMarketDealsState } from "../../store/marketDealsState";
-import { GoodIcon } from "../components/GoodIcon";
+} from "@/extensions/economy/controllers/market-deals-overview";
+import { type MarketDealRow, useMarketDealsState } from "@/extensions/economy/store/marketDealsState";
+import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
+import { applySorting, closeDialog, Dialog, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 export const MarketDealsDialog: React.FC = () => {
   const { t } = useTranslation();

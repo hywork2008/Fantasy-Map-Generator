@@ -1,7 +1,7 @@
-import type { TechnologyStage } from "../../generators/technologyTypes";
-import type { OptionsState } from "../../state/optionsStore";
-import type { WorldLanguages } from "../../types/worldLanguages";
-import { getCultureKnowledgeValue } from "../../utils/cultureKnowledgeValue";
+import type { TechnologyStage } from "@/generators/technologyTypes";
+import type { HistoricalPeriod as HistoricalPeriodName } from "@/types/historicalPeriod";
+import type { WorldLanguages } from "@/types/worldLanguages";
+import { getCultureKnowledgeValue } from "@/utils/cultureKnowledgeValue";
 import { getApi, getWorldContext, hasCharactersContext } from "./charactersContext";
 import type { Character, CharacterOrigin, EstateStatus, RaisedIn, SocialStratum } from "./characterTypes";
 import type { FormPackId } from "./cultureFormPacks";
@@ -9,7 +9,7 @@ import { resolveFormPackId } from "./cultureFormPacks";
 
 const clampLiteracy = (value: number) => Math.max(0, Math.min(100, Math.round(value * 100) / 100));
 
-export type HistoricalPeriod = OptionsState["historicalPeriod"];
+export type HistoricalPeriod = HistoricalPeriodName;
 
 export const EDUCATED_UPBRINGINGS: ReadonlySet<RaisedIn> = new Set([
   "capital_court",

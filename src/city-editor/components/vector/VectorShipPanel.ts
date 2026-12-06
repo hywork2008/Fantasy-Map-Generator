@@ -1,9 +1,9 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import { addVectorShip, removeVectorShip, setVectorShip } from "../../generators/vector/editing/ships";
-import { SHIP_SPECS } from "../../renderers/shipSpecifications";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import type { ShipDisplayState, ShipType } from "../../types/ships";
-import type { VectorCityDocument } from "../../types/vector/document";
+import { addVectorShip, removeVectorShip, setVectorShip } from "@/city-editor/generators/vector/editing/ships";
+import { SHIP_SPECS } from "@/city-editor/renderers/shipSpecifications";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { ShipDisplayState, ShipType } from "@/city-editor/types/ships";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.ships.${key}` as EditorMessageKey);
 

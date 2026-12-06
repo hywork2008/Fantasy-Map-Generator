@@ -1,19 +1,31 @@
-import { editorText } from "../../../../i18n/editorMessages";
-import type { CityDocument, Id, Point } from "../../../types/document";
-import type { CityProgram } from "../../../types/geometry";
-import { finishCityGeometry } from "../../finishCityGeometry";
-import { boundaryEdges, reservedCastleFaces, townGates } from "../../fortifications";
-import { pointInPolygon, polygonCentroid, segmentSegmentHit } from "../../geom";
-import { edgeBetween, facePoints, faceVertices, insertEdgeVertex, mergeFaces, splitFace } from "../../mesh";
-import { kindEdgeIds, minGateSpacingMeters, openBarrierPassage, throughEdgesAt } from "../../passages";
-import { enclosedTownFaces, repairRiverWalls } from "../../riverWallRouting";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../settlementExtent";
-import { clipSurveyedRiverWalls } from "../../surveyedRiverWalls";
-import { lineHitsDocumentWater } from "../../waterGeometry";
-import { GEN_PREFIX } from "../constants";
-import type { Plan } from "../contracts";
-import { isInteriorRiverLanding } from "../routing/dryApproaches";
-import { openWallRiverMouths } from "../routing/gateApproaches";
+import { finishCityGeometry } from "@/city-editor/generators/finishCityGeometry";
+import { boundaryEdges, reservedCastleFaces, townGates } from "@/city-editor/generators/fortifications";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { isInteriorRiverLanding } from "@/city-editor/generators/generation/routing/dryApproaches";
+import { openWallRiverMouths } from "@/city-editor/generators/generation/routing/gateApproaches";
+import { pointInPolygon, polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
+import {
+  edgeBetween,
+  facePoints,
+  faceVertices,
+  insertEdgeVertex,
+  mergeFaces,
+  splitFace
+} from "@/city-editor/generators/mesh";
+import {
+  kindEdgeIds,
+  minGateSpacingMeters,
+  openBarrierPassage,
+  throughEdgesAt
+} from "@/city-editor/generators/passages";
+import { enclosedTownFaces, repairRiverWalls } from "@/city-editor/generators/riverWallRouting";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { clipSurveyedRiverWalls } from "@/city-editor/generators/surveyedRiverWalls";
+import { lineHitsDocumentWater } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import type { CityProgram } from "@/city-editor/types/geometry";
+import { editorText } from "@/i18n/editorMessages";
 import type { AssemblyCheckpoint, AssemblyMark, AssemblyReject } from "./contracts";
 import { faceFor, settingsLegacy } from "./documentProperties";
 import { applyLandmarks } from "./landmarks";
@@ -23,8 +35,8 @@ export interface ApplyGatesInput {
   stageStep: number;
   next: CityDocument;
   faceIdOf: string[];
-  nearest: import("../planning/meshLookup").NearestVertex;
-  mesh: import("../../../types/document").Mesh;
+  nearest: import("@/city-editor/generators/generation/planning/meshLookup").NearestVertex;
+  mesh: import("@/city-editor/types/document").Mesh;
   firstWallId: string | undefined;
   urbanRegions: Point[][];
   mark: AssemblyMark;

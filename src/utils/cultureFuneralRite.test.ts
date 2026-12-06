@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FUNERAL_RITE, FUNERAL_RITES } from "../data/funeralRites";
+import { DEFAULT_FUNERAL_RITE, FUNERAL_RITES } from "@/data/funeralRites";
 import { defaultFuneralRiteForType, getCultureFuneralRite, rollCultureFuneralRite } from "./cultureFuneralRite";
 
 describe("cultureFuneralRite", () => {

@@ -1,6 +1,6 @@
-import { simulationContext } from "../context/simulationContext";
-import type { RootLayers, ViewState } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
+import { simulationContext } from "@/context/simulationContext";
+import type { RootLayers, ViewState } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
 
 /**
  * Renders the always-visible in-world calendar readout ("1432 Hebriwavon Era") as a

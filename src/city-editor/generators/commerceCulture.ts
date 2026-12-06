@@ -3,7 +3,7 @@
  * A placement switch only: it does not generate a new street form.
  */
 
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 
 export type CommerceSeat = "european" | "islamic" | "japanese";
 

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import fixture from "../data/fixtures/gate-spoke-20261002.json";
-import type { GenerationDebugPreview } from "../types/contracts/generationDebug";
-import type { CityDocument, Point } from "../types/document";
+import fixture from "@/city-editor/data/fixtures/gate-spoke-20261002.json";
+import type { GenerationDebugPreview } from "@/city-editor/types/contracts/generationDebug";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { generateCityAttempt } from "./generation/generateCity";
 import { defaultGenerationSettings } from "./generation/settings";
 import { polygonCentroid } from "./geom";

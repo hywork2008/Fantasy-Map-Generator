@@ -1,7 +1,7 @@
 import type React from "react";
 import { useRef } from "react";
-import { emblemEditorActions } from "../../controllers/emblems-editor";
-import { useEmblemEditorState } from "../../store/emblemEditorState";
+import { emblemEditorActions } from "@/controllers/emblems-editor";
+import { useEmblemEditorState } from "@/store/emblemEditorState";
 export const EmblemEditorContent: React.FC = () => {
   const {
     targetId,

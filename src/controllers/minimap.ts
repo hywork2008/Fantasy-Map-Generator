@@ -1,9 +1,9 @@
-import { worldContext } from "../context/worldContext";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { dialogStore } from "../store/dialogState";
-import { setMinimapState } from "../store/minimapState";
-import { closeDialogs, openDialog } from "../ui/dialogs/dialogService";
-import { rn } from "../utils";
+import { worldContext } from "@/context/worldContext";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { dialogStore } from "@/store/dialogState";
+import { setMinimapState } from "@/store/minimapState";
+import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
+import { rn } from "@/utils";
 
 export function openMinimapDialog(): void {
   closeDialogs("#minimap, .stable");

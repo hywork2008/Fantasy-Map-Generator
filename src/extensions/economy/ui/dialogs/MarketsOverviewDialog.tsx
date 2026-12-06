@@ -1,6 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { useCharactersUiState } from "../../../characters/ui/charactersUiState";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import {
+  closeMarketsOverview,
+  marketsOverviewActions,
+  open as openMarketsOverview
+} from "@/extensions/economy/controllers/markets-overview";
+import { useMarketsOverviewState } from "@/extensions/economy/store/marketsOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -10,15 +16,8 @@ import {
   openDialog,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-import { formatPrice, si } from "../../../hostUtils";
-
-import {
-  closeMarketsOverview,
-  marketsOverviewActions,
-  open as openMarketsOverview
-} from "../../controllers/markets-overview";
-import { useMarketsOverviewState } from "../../store/marketsOverviewState";
+} from "@/extensions/hostUi";
+import { formatPrice, si } from "@/extensions/hostUtils";
 
 export const MarketsOverviewDialog: React.FC = () => {
   const { t } = useTranslation();

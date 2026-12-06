@@ -3,9 +3,9 @@
  * Spec: docs/plan/characters/appearance-and-reproduction.md §3
  */
 
-import type { RaceFertility } from "../../types/models";
-import { getDefaultRaceFertility, getRaceFertility } from "../hostRaces";
-import { gauss, rand } from "../hostUtils";
+import { getDefaultRaceFertility, getRaceFertility } from "@/extensions/hostRaces";
+import { gauss, rand } from "@/extensions/hostUtils";
+import type { RaceFertility } from "@/types/models";
 import { getWorldContext, hasCharactersContext } from "./charactersContext";
 
 export function resolveFertilityForRace(raceId: number | undefined): RaceFertility {

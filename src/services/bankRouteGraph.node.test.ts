@@ -7,11 +7,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { appServices } from "../context/appServices";
-import { Routes } from "../generators/routes-generator";
-import { createNodeSimulationHost } from "../simulation/adapters/node";
-import { optionsStore } from "../state/optionsStore";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+import { appServices } from "@/context/appServices";
+import { Routes } from "@/generators/routes-generator";
+import { createNodeSimulationHost } from "@/simulation/adapters/node";
+import { testSettings } from "@/test-support/settings";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { BankRouteGraph, segmentsCross } from "./bankRouteGraph";
 import { harbourDiagnostics } from "./harbourDiagnostics";
 
@@ -26,7 +26,7 @@ it("keeps river banks apart and joins them only by straight crossings", async ()
   const host = await loadFixture();
   const world = host.world;
   const { pack } = world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = testSettings().distanceUnit;
   world.options.harbourModel = true;
   const bank = new BankRouteGraph(world, unit);
   expect(bank.record.splitCells).toBeGreaterThan(0);
@@ -57,7 +57,7 @@ it("lays harbour-model roads that cross rivers only on their crossings and meet 
   const host = await loadFixture();
   const world = host.world;
   const { pack, grid, seed, options, nameBases, biomesData, notes } = world;
-  const unit = optionsStore.getState().distanceUnit;
+  const unit = testSettings().distanceUnit;
   options.harbourModel = true;
   // Every town reserves a circle its roads meet (§4.1); the fixture predates the reservation.
   for (const burg of pack.burgs) if (burg?.i && !burg.removed) burg.siteRadiusMeters ??= 300;

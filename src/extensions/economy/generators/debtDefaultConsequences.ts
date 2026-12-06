@@ -1,7 +1,10 @@
-import { simEvents } from "../../../simulation/events";
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
 import { setCharacterCash } from "./accounts";
 import { peekCreditPoolBalance } from "./creditPool";
 import type { DebtServiceUpdate } from "./debtDefault";

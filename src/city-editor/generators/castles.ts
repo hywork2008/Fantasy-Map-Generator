@@ -1,5 +1,5 @@
-import type { CastlePlan, CityDocument, DefenseCircuit, EdgeRef } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { CastlePlan, CityDocument, DefenseCircuit, EdgeRef } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import { layoutCastle, refreshCastleLayouts } from "./castleLayout";
 import type { CastleSite } from "./castlePlacement.types";
 import { outerWallRing } from "./concealStreets";

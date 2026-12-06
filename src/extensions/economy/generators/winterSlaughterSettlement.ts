@@ -1,6 +1,9 @@
-import { getCropResidueState } from "../context/cropResidues";
-import { getEconomySlice } from "../context/economyApi";
-import { getWinterSlaughterState, isWinterSlaughterExperimentEnabled } from "../context/winterSlaughter";
+import { getCropResidueState } from "@/extensions/economy/context/cropResidues";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import {
+  getWinterSlaughterState,
+  isWinterSlaughterExperimentEnabled
+} from "@/extensions/economy/context/winterSlaughter";
 import {
   getGoods,
   getHusbandryWorkers,
@@ -9,7 +12,7 @@ import {
   getOrCreateFaunaStockTable,
   getOrCreateLivestockFeedTable,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
 import { postMarketCash, setRuralHouseholdCash } from "./accounts";
 import { getCropResidueForecast } from "./cropResidues";
 import type { FaunaCohorts } from "./faunaPopulationTypes";

@@ -1,9 +1,9 @@
-import type { RolePurpose } from "../../characters/roster/presetTypes";
-import { putOrganization, putRole } from "../../characters/roster/runtime";
-import type { RosterRole, WorldRoster } from "../../characters/roster/types";
-import { analyzeFrontiers, getProvinceThreats } from "../../hostCore";
-import { CENTRAL_OFFICES, resolveProvinceLordTitle, resolveRulerTitle } from "../data/titleTable";
-import { getCurrentYear, getHoldingsLedger, getWorldContext } from "../nobilityContext";
+import type { RolePurpose } from "@/extensions/characters/roster/presetTypes";
+import { putOrganization, putRole } from "@/extensions/characters/roster/runtime";
+import type { RosterRole, WorldRoster } from "@/extensions/characters/roster/types";
+import { analyzeFrontiers, getProvinceThreats } from "@/extensions/hostCore";
+import { CENTRAL_OFFICES, resolveProvinceLordTitle, resolveRulerTitle } from "@/extensions/nobility/data/titleTable";
+import { getCurrentYear, getHoldingsLedger, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { regimeForState } from "./assignGaelicHoldings";
 import { refreshStateHoldings } from "./ledgerRefresh";
 import { gaelicTitles } from "./titles";

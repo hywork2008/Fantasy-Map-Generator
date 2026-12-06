@@ -4,7 +4,7 @@
  * Tiles leave the GPU (`geometry.dispose()`) once unused for `DISPOSE_AFTER_MS`.
  */
 import * as THREE from "three";
-import { loadEarthRasterBytes } from "../../generators/earthRegionHeightmap";
+import { loadEarthRasterBytes } from "@/generators/earthRegionHeightmap";
 import { buildTileMesh, JAPAN_TILE_PALETTE, type TilePalette, TILE_WATER_COLOR as WATER } from "./tileMesh";
 import {
   parentTile,

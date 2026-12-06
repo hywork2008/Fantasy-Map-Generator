@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { syncDocumentCemeteries } from "../generators/cemeteryLayout";
-import { createDocument } from "../generators/document";
-import { faceNeighbors, faceVertices, meshFromCells } from "../generators/mesh";
-import { polygonHitsWater } from "../generators/waterGeometry";
-import type { CityDocument, LandmarkAsset, Point } from "../types/document";
+import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
+import { createDocument } from "@/city-editor/generators/document";
+import { faceNeighbors, faceVertices, meshFromCells } from "@/city-editor/generators/mesh";
+import { polygonHitsWater } from "@/city-editor/generators/waterGeometry";
+import type { CityDocument, LandmarkAsset, Point } from "@/city-editor/types/document";
 import { renderCemeteries } from "./cemeterySvg";
 import { renderEditorSvg } from "./editorSvg";
 import { selectionLabelFontSize, vertexHandleRadius } from "./labelLayout";
@@ -430,9 +430,9 @@ describe("Ward landmarks", () => {
   });
 
   it("prevents duplicate harbor anchor marks on cells that already render ward landmarks when showBlockMesh is ON", async () => {
-    const { createGridDocument } = await import("../generators/document");
-    const { defaultGenerationSettings } = await import("../generators/generation/settings");
-    const { generateCityOnDocument } = await import("../generators/generation/generateCity");
+    const { createGridDocument } = await import("@/city-editor/generators/document");
+    const { defaultGenerationSettings } = await import("@/city-editor/generators/generation/settings");
+    const { generateCityOnDocument } = await import("@/city-editor/generators/generation/generateCity");
     const input = createGridDocument({
       size: "tiny",
       grid: "evolution",
@@ -1219,7 +1219,7 @@ describe("harbor piers", () => {
   });
 
   it("renders harbor cranes, cargo piles, and wide loading yards for ageOfExploration town harbors", async () => {
-    const { buildBlockFabric } = await import("../generators/blockInfill");
+    const { buildBlockFabric } = await import("@/city-editor/generators/blockInfill");
     const rect = (x: number, w: number): Point[] => [
       [x, 0],
       [x + w, 0],

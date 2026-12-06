@@ -17,15 +17,8 @@
  * mill as far as its teams are kept.
  */
 
-import { RiverConstants } from "../../../data/constants";
-import { HISTORICAL_TOWN_FULL_GRAIN_NEED_KG } from "../../../generators/grainRation";
-import { type RiverWidthPoint, riverWidthNear, riverWidthProfile } from "../../../services/riverWidth";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { watermillStreamCapacity } from "../../../utils/watermillStreamCapacity";
-import { getDailyWindStats } from "../../hostCore";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getEconomySlice, peekEconomySlice } from "../context/economyApi";
+import { RiverConstants } from "@/data/constants";
+import { getEconomySlice, peekEconomySlice } from "@/extensions/economy/context/economyApi";
 import {
   getDamSites,
   getEconomicMonth,
@@ -36,7 +29,14 @@ import {
   getOrCreateMarketGoodProductionTotals,
   getSimulationMonth,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { getDailyWindStats } from "@/extensions/hostCore";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { HISTORICAL_TOWN_FULL_GRAIN_NEED_KG } from "@/generators/grainRation";
+import { type RiverWidthPoint, riverWidthNear, riverWidthProfile } from "@/services/riverWidth";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { watermillStreamCapacity } from "@/utils/watermillStreamCapacity";
 import { postMarketCash } from "./accounts";
 import type { DamSite } from "./damTypes";
 import { getCellFaunaHeadcounts, getRuralEcosystemDetail } from "./faunaPopulation";

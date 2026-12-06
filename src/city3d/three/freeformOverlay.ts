@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { polygonArea } from "../../city-editor/generators/geom";
-import type { CityTerrain } from "../../city-editor/generators/terrainElevation";
-import { TOWN_WATER_COLOR } from "../../city-editor/generators/townWater";
-import type { CityDocument } from "../../city-editor/types/document";
-import type { LandZone } from "../../city-editor/types/freeformCity";
-import type { Point } from "../../city-editor/types/primitives";
-import type { TerrainRiverCorridor } from "../../city-editor/types/terrain";
-import { LAND_Y } from "../core/waterGeometry";
+import { polygonArea } from "@/city-editor/generators/geom";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { TOWN_WATER_COLOR } from "@/city-editor/generators/townWater";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { LandZone } from "@/city-editor/types/freeformCity";
+import type { Point } from "@/city-editor/types/primitives";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
+import { LAND_Y } from "@/city3d/core/waterGeometry";
 
 const ZONE_COLOR: Record<LandZone["kind"], number> = {
   forest: 0x3d6b45,

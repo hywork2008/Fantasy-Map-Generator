@@ -1,10 +1,10 @@
 import { curveCatmullRom, line } from "d3";
-import { getCoastalHabitatDefinition } from "../../data/coastalHabitatCatalog";
-import { editorHtml, editorText } from "../../i18n/editorMessages";
-import { resolveSettlementLabelPlacements } from "../core/gen/labelPlacement";
-import { isForestBiome } from "../core/gen/landscapeBiomes";
-import { generatePerpendicularBridges } from "../core/gen/perpendicularBridges";
-import { pointInPolygon } from "../core/geometry";
+import { getCoastalHabitatDefinition } from "@/data/coastalHabitatCatalog";
+import { editorHtml, editorText } from "@/i18n/editorMessages";
+import { resolveSettlementLabelPlacements } from "@/region-editor/core/gen/labelPlacement";
+import { isForestBiome } from "@/region-editor/core/gen/landscapeBiomes";
+import { generatePerpendicularBridges } from "@/region-editor/core/gen/perpendicularBridges";
+import { pointInPolygon } from "@/region-editor/core/geometry";
 import {
   DEFAULT_FOREST_DENSITY_THRESHOLD,
   DEFAULT_FOREST_TREE_DENSITY,
@@ -14,7 +14,7 @@ import {
   type Point,
   type RegionDocument,
   WETLAND_LEVELS
-} from "../core/types";
+} from "@/region-editor/core/types";
 import {
   DEFAULT_RENDER_QUALITY,
   forestCrownPattern,

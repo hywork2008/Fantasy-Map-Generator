@@ -1,10 +1,11 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { statesEditorActions } from "../../controllers/states-editor";
-import { useStatesEditorState } from "../../store/statesEditorState";
-import { FillBox } from "../components/FillBox";
+import { statesEditorActions } from "@/controllers/states-editor";
+import { useStatesEditorState } from "@/store/statesEditorState";
+import { FillBox } from "@/ui/components/FillBox";
 import { Dialog } from "./Dialog";
+import { useDialogStoreEntry } from "./useDialogStoreEntry";
 
 export const StateMergeDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -35,6 +36,7 @@ export const StateMergeDialog: React.FC = () => {
   const handleClose = useCallback(() => {
     statesEditorActions.closeMergeDialog();
   }, []);
+  useDialogStoreEntry("stateMerge", !!mergeDialog, handleClose);
 
   if (!mergeDialog) return null;
 

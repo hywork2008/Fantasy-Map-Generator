@@ -1,6 +1,6 @@
 import type React from "react";
 import { Fragment } from "react";
-import type { MarkdownBlock, MarkdownInline } from "../../encyclopedia/markdown";
+import type { MarkdownBlock, MarkdownInline } from "@/encyclopedia/markdown";
 
 export interface EncyclopediaLinkContext {
   /** Title of an existing entry in the current language, or null if no such entry exists. */

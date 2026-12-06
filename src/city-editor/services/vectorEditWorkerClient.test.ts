@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createVectorDocument } from "../generators/vector/document";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { startVectorEdit, type VectorEditReply, type VectorEditRequest } from "./vectorEditWorkerClient";
 
 class FakeWorker {

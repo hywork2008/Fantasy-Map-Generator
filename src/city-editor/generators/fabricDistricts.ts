@@ -6,7 +6,7 @@ import type {
   FabricPlan,
   Face,
   Id
-} from "../types/document";
+} from "@/city-editor/types/document";
 import { validBuildingHeightLimit } from "./buildingHeightLimits";
 import { validBuildingHeightPolicy, validHousingAreaSettings } from "./buildingHeightPolicy";
 import { dwellingLotArea } from "./housing";
@@ -213,7 +213,7 @@ export function setDistrictParameters(
 /** Undoable display/generation choice. No mesh, road or ward edits are made. */
 export function setBuildingPattern(
   document: CityDocument,
-  pattern: import("../types/document").BuildingPattern
+  pattern: import("@/city-editor/types/document").BuildingPattern
 ): CityDocument {
   const next = clone(document);
   next.buildingPattern = pattern;

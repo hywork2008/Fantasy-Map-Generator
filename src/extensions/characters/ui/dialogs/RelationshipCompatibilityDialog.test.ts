@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
   openCharacterDetails: vi.fn()
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../../../hostUi", () => ({
+vi.mock("@/extensions/hostUi", () => ({
   useDialogState: (selector: (s: { openDialogs: Set<string> }) => unknown) =>
     selector({ openDialogs: new Set(state.open ? ["relationshipCompatibility"] : []) }),
   openDialog: state.openDialog,
@@ -23,15 +23,15 @@ vi.mock("../../../hostUi", () => ({
   Dialog: ({ children, onClose }: { children: ReactNode; onClose: () => void }) =>
     createElement("div", null, children, createElement("button", { type: "button", onClick: onClose }, "Close"))
 }));
-vi.mock("../../charactersContext", () => ({
+vi.mock("@/extensions/characters/charactersContext", () => ({
   getCharacters: () => state.people,
   getWorldContext: () => ({ pack: { cultures: [] } })
 }));
-vi.mock("../charactersUiState", () => ({
+vi.mock("@/extensions/characters/ui/charactersUiState", () => ({
   useCharactersUiState: (selector: (s: object) => unknown) =>
     selector({ selectedCharacterId: 2, refreshToken: 0, openCharacterDetails: state.openCharacterDetails })
 }));
-vi.mock("../components/RelationshipCompatibilityPanel", () => ({
+vi.mock("@/extensions/characters/ui/components/RelationshipCompatibilityPanel", () => ({
   RelationshipCompatibilityPanel: ({
     character,
     onOpenCharacter

@@ -29,7 +29,7 @@
  *     was asked for this session.
  */
 
-import { getEconomicMonth, getOrCreateFaunaStockTable } from "../economyContext";
+import { getEconomicMonth, getOrCreateFaunaStockTable } from "@/extensions/economy/economyContext";
 import { ANNUAL_LITERS_PER_LACTATING_FEMALE, LACTATING_SHARE_OF_BREEDING_COHORT } from "./dairyProductionPolicy";
 import { LITERS_PER_MILK_LOT } from "./foodLots";
 import { getHusbandryCareFactor } from "./husbandry";

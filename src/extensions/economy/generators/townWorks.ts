@@ -1,6 +1,6 @@
-import { getGrainRation } from "../../../generators/grainRation";
-import { rn } from "../../hostUtils";
-import { getMarkets, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getMarkets, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getGrainRation } from "@/generators/grainRation";
 import { postBurgCash } from "./accounts";
 import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import { getTownNeedLots } from "./foodConstants";

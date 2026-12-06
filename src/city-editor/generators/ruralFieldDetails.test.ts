@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { isSimplePolygon, polygonArea } from "./geom";
 import { convexInfillParts } from "./lotGeometry";
 import { corridor, intersectConvex } from "./parcelGeometry";

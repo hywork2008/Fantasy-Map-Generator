@@ -1,14 +1,5 @@
+import { appPreferencesStore } from "@/state/appPreferencesStore";
 import { heightmapTemplates } from "./data";
-import {
-  computeMapCoordinates,
-  EARTH_AXIAL_TILT_DEG,
-  EARTH_DEFAULT_MAP_SIZE,
-  EARTH_TEMPERATURE_PRESET,
-  getEarthMapLatitudeSpan,
-  getTemperateLatitudeBound
-} from "./data/earthConfig";
-import { getEarthRegion, getTemplateDistanceScale, getTemplateLatitudeSpan } from "./data/earthRegions";
-import { isFantasyCulturesSet } from "./data/raceCivicStance";
 import {
   beginGenerationProfile,
   markGenerationProfile,
@@ -16,86 +7,41 @@ import {
   measureGenerationStepAsync
 } from "./generators/generationProfiler";
 import { createViewLayers, populateSizeRects, reinitializeMapLayers } from "./initViewLayers";
-import { settlementGeometrySession } from "./services/settlementGeometrySession";
 import { generationErrorDialogStore } from "./store/generationErrorDialogState";
 import { closeDialogs, openAlert } from "./ui/dialogs/dialogService";
-import { DEBUG, ERROR, INFO, TIME, WARN } from "./utils/debug";
+import { ERROR, INFO, WARN } from "./utils/debug";
 
 // Azgaar (azgaar.fmg@yandex.com). Minsk, 2017-2023. MIT License
 // https://github.com/Azgaar/Fantasy-Map-Generator
 
 // jQuery setup: globals must be in a separate module so they are evaluated
 
-import Alea from "alea";
 import * as d3 from "d3";
+import { layerIsOn } from "@/store/layerUtils";
+import { captureSnapshotData, debugSnapshotsEnabled } from "@/ui/helpers/aiDebugExporter";
+import { locked } from "@/ui/helpers/domUtils";
 import { fitScopedMapToView, getWorldState, resetZoom, zoomTo } from "./actions";
-import { appServices, initRng } from "./context/appServices";
-import {
-  createEmptyFrontierSimulationState,
-  createEmptyWildernessEcologyState,
-  simulationContext
-} from "./context/simulationContext";
+import { appServices } from "./context/appServices";
+import { simulationContext } from "./context/simulationContext";
 import { viewContext } from "./context/viewContext";
 import { worldContext } from "./context/worldContext";
 import { applyLayersPreset, drawLayers, scheduleWebglUpdate } from "./controllers/layers";
 import { resetRulers } from "./controllers/measurers";
 import { updateMinimap } from "./controllers/minimap";
-import {
-  applyGraphSize,
-  applyMapScope,
-  applyStoredOptions,
-  fitMapToScreen,
-  randomizeOptions
-} from "./controllers/options";
+import { applyStoredOptions, fitMapToScreen, resizeGraphRects } from "./controllers/options";
 import { applyStyleOnLoad } from "./controllers/style";
-import { applyLabTerrain } from "./debug/riverPortLab/labOptions";
 import { Biomes } from "./generators/biomes";
-import { Burgs } from "./generators/burgs-generator";
-import { generateCaveSystems } from "./generators/caveSystems";
-import { buildClimateVariabilityOptions } from "./generators/climateVariabilityOptions";
-import { Cultures } from "./generators/cultures-generator";
-import { dangerSuitabilityMultiplier } from "./generators/dangerExpandPolicy";
-import { spawnDeepWorms } from "./generators/deepWormEcology";
-import { applyHistoricalWarScars } from "./generators/demography-simulator";
-import { Dungeons } from "./generators/dungeons-generator";
 import { Features } from "./generators/features";
-import { initializeForestStock } from "./generators/forestStock";
-import { FrontierForts } from "./generators/frontierFortsGenerator";
-import { getPreferredDispersedFrontierStarts } from "./generators/frontierStartPlacement";
-import { ensureFuneralRemainsSeeded } from "./generators/funeralRites";
-import { HeightmapGenerator } from "./generators/heightmap-generator";
-import { Ice } from "./generators/ice";
-import { Lakes } from "./generators/lakes";
-import { beginInitialLandUse, initializeSettlementLandUse } from "./generators/landUse";
-import { LavaFlows } from "./generators/lavaFlows";
-import { Markers } from "./generators/markers-generator";
-import { Military } from "./generators/military-generator";
-import { Names } from "./generators/names-generator";
-import {
-  buildOceanCurrentClimateOptions,
-  computeOceanCurrentAnnualOffset,
-  getOceanCurrentClimateStatus,
-  preloadOceanCurrentClimate
-} from "./generators/oceanCurrentClimateCorrection";
-import { normalizeOceanCurrentDynamics } from "./generators/oceanCurrentDynamics";
+import { createInitialWorldValues, prepareGeneration, writeStoredWorldRequests } from "./generators/generationPrepare";
+import { createGenerationRunContext, GENERATION_STAGES, runGenerationStage } from "./generators/generationSteps";
+import { calculateMapCoordinates, currentMapExtent, type MapExtent } from "./generators/mapCoordinates";
+import { getOceanCurrentClimateStatus } from "./generators/oceanCurrentClimateCorrection";
 import { OceanCurrents } from "./generators/oceanCurrents";
-import { generateAnnualPrecipitation } from "./generators/precipitationModel";
-import { Provinces } from "./generators/provinces-generator";
-import { Religions } from "./generators/religions-generator";
-import { Rivers } from "./generators/river-generator";
-import { Routes } from "./generators/routes-generator";
+import { reGraph } from "./generators/pack-generator";
+import { generatePrecipitation } from "./generators/precipitation-generator";
 import { advanceSeasonalClimate } from "./generators/seasonalClimate";
-import { seedDwarfHoldOikoumene, withDwarfMountainRegion } from "./generators/seedDwarfHoldOikoumene";
-import { applyInitialSettlementPattern } from "./generators/settlementPattern";
-import { scoreCellSite } from "./generators/siteSuitability";
-import { States } from "./generators/states-generator";
-import { generateSubsistenceCapacity, refreshEstimatedSubsistenceCapacity } from "./generators/subsistenceCapacity";
-import { computeWorldTerrainAspect } from "./generators/terrainAspect";
-import { Threats } from "./generators/threats-generator";
-import { initSimulationClock } from "./generators/timeEngine";
-import { establishVassalage } from "./generators/vassalage";
-import { assignWildLandTags } from "./generators/wildLandTags";
-import { Zones } from "./generators/zones-generator";
+import { refreshEstimatedSubsistenceCapacity } from "./generators/subsistenceCapacity";
+import { calculateTemperatures } from "./generators/temperature-generator";
 import i18n from "./i18n";
 import { ldb } from "./io/ldb";
 import { loadMapFromURL, showUploadErrorMessage, uploadMap } from "./io/load";
@@ -113,7 +59,6 @@ import {
   CoordinatesRenderer,
   CulturesRenderer,
   drawCalendar,
-  drawPrecipitationWindDirections,
   drawScaleBar,
   FeaturesRenderer,
   fitScaleBar,
@@ -121,20 +66,17 @@ import {
   ProvincesRenderer,
   RiversRenderer,
   RoutesRenderer,
+  redrawPrecipitationWindDirections,
   StateLabelsRenderer,
   StatesRenderer,
   TemperatureLayerRenderer
 } from "./renderers/index";
+import { eraseMapLayers } from "./renderers/layers";
 import { OceanLayers } from "./renderers/ocean-layers";
 import { ThreeDRenderer } from "./renderers/three-d-renderer";
 import { DeckGlRenderer } from "./renderers/webgl/deckRenderer";
 import { WATERFRONT_CHECK_FAILED_EVENT } from "./runtime/dualPortPlacementTask";
-import { bindExtensionStateSlices, resetExtensionStateSlices } from "./runtime/extensionStateSlices";
 import { cancelMapReadyTasks, startMapReadyTasks } from "./runtime/mapReadyTaskCoordinator";
-import { bindSimulationBurgState, resetSimulationBurgState } from "./runtime/simulationBurgState";
-import { bindSimulationCellColumns } from "./runtime/simulationCellColumns";
-import { bindSimulationMilitaryState, resetSimulationMilitaryState } from "./runtime/simulationMilitaryState";
-import { bindSimulationStateState, resetSimulationStateState } from "./runtime/simulationStateState";
 import {
   dispatchWorldGenerate,
   type GenerateRequest,
@@ -143,45 +85,23 @@ import {
 } from "./runtime/worldRuntime";
 import { clearMainTip, tip } from "./services/tooltipService";
 import { UITour } from "./services/ui-tour";
+import { recordGeneratedMap } from "./simulation/generatedWorld";
+import { mapSetting } from "./simulation/mapOptions";
+import { fixedGenerationValues, generationRequestStore } from "./state/generationRequestStore";
+import { DEFAULT_UI_OPTIONS } from "./state/optionDefaults";
 import { useDebugSnapshotState } from "./store/debugSnapshotState";
 import { dialogStore } from "./store/dialogState";
 import { useExtensionState } from "./store/extensionState";
 import { type GenerationReviewLayerId, generationProgressStore } from "./store/generationProgressState";
-import { DEFAULT_UI_OPTIONS, type OptionsState, useOptionsState } from "./store/optionsState";
 import type { Grid } from "./types/Grid";
 import type { Burg, BurgGroup } from "./types/models";
-import {
-  TYPED_ARRAY_MAX_VALUES as _TMP,
-  calculateVoronoi,
-  createTypedArray,
-  debounce,
-  gauss,
-  generateGrid,
-  generateSeed,
-  getPackPolygon,
-  minmax,
-  normalize,
-  P,
-  parseError,
-  rand,
-  rn,
-  safeParseJSON,
-  shouldRegenerateGrid
-} from "./utils";
-import { captureSnapshotData, debugSnapshotsEnabled } from "./utils/aiDebugExporter";
-import { normalizeConflictAutonomy } from "./utils/conflictAutonomy";
-import { locked } from "./utils/domUtils";
+import { showGenerationReports } from "./ui/helpers/generationReports";
+import { debounce, generateSeed, parseError, rn } from "./utils";
 import { EditorBus } from "./utils/editorBus";
-import { defaultGunpowderEraEnabled } from "./utils/gunpowderEra";
 import { dampenBurgLabelSize, dampenStateLabelSize } from "./utils/labelZoomScale";
-import { layerIsOn } from "./utils/layerUtils";
-import { scopedMapSize, scopedStatesNumber } from "./utils/mapScope";
 import { getElementById } from "./utils/nodeUtils";
 import { riverDrawZoom } from "./utils/riverShape";
-import { seaLevelTemperatureC } from "./utils/seaLevelTemperature";
 import { cleanupData } from "./versioning";
-
-const UINT16_MAX = _TMP.UINT16_MAX;
 
 // ─── Debug / feature flags ────────────────────────────────────────────────────
 
@@ -244,46 +164,15 @@ export function fitMapView(): void {
 
 // ─── Main data variables ──────────────────────────────────────────────────────
 
-const mapHistory: Array<{ seed: string; width: number; height: number; template: string; created: number }> = [];
-
 viewContext.customization = 0;
 
-const options = {
-  pinNotes: false,
-  winds: [225, 45, 225, 315, 135, 315],
-  temperatureEquator: EARTH_TEMPERATURE_PRESET.equator,
-  temperatureNorthPole: EARTH_TEMPERATURE_PRESET.northPole,
-  temperatureSouthPole: EARTH_TEMPERATURE_PRESET.southPole,
-  axialTilt: EARTH_AXIAL_TILT_DEG,
-  stateLabelsMode: "auto",
-  showBurgPreview: true,
-  // Phase 0 compatibility baseline. Phase 1 makes this drive settlement placement.
-  initialSettlementPattern: "standard" as const,
-  biomeRegionProfile: "global" as const,
-  volcanicSoilStrength: 50,
-  ruralEcosystemDetail: "detailed" as const,
-  winterLivestockSlaughter: "off" as const,
-  ironDepositsPerState: 0.4,
-  burgs: {
-    groups: (safeParseJSON(localStorage.getItem("burg-groups") ?? "") as BurgGroup[] | null) || Burgs.getDefaultGroups()
-  }
-};
-
-const style = { burgLabels: {}, burgIcons: {}, anchors: {} };
-
-const biomesData = Biomes.getDefault();
-const nameBases = Names.getNameBases();
+const initialWorldValues = createInitialWorldValues();
+const { mapHistory } = initialWorldValues;
 const lineGen = d3.line().curve(d3.curveBasis);
 
 // ─── Populate worldContext singleton (initial values) ─────────────────────────
 
-Object.assign(worldContext, {
-  mapHistory,
-  options,
-  style,
-  biomesData,
-  nameBases
-});
+Object.assign(worldContext, initialWorldValues);
 
 Object.assign(viewContext, {
   lineGen
@@ -395,7 +284,7 @@ const {
   urbanDensity,
   mapWidth: graphWidth,
   mapHeight: graphHeight
-} = useOptionsState.getState();
+} = generationRequestStore.getState();
 const svgWidth = graphWidth;
 const svgHeight = graphHeight;
 
@@ -479,20 +368,10 @@ export async function initMain(drawMap: boolean = true): Promise<void> {
     if (viewContext.renderMap) drawLayers();
   });
   document.addEventListener("fmg:map-ready-tasks-completed", () =>
-    measureGenerationStep("map-ready-completed", () => {
-      // Economy publishes its own result; OFF uses the independently calibrated host estimate.
-      if (pendingInitialLandUse) {
-        measureGenerationStep("initializeSettlementLandUse", () =>
-          initializeSettlementLandUse(worldContext, useOptionsState.getState().year)
-        );
-        pendingInitialLandUse = false;
-      }
-      if (!useExtensionState.getState().enabledExtensions.economy)
-        measureGenerationStep("refreshEstimatedSubsistenceCapacity", () =>
-          refreshEstimatedSubsistenceCapacity(worldContext)
-        );
+    // The world's own work for this event is in simulation/generatedWorld.ts.
+    {
       if (viewContext.renderMap) measureGenerationStep("drawLayers", drawLayers);
-    })
+    }
   );
   useExtensionState.subscribe((state, previous) => {
     if (previous.enabledExtensions.economy && !state.enabledExtensions.economy) {
@@ -520,11 +399,14 @@ function registerWorldRecalculateHandler(): void {
         biomes?: boolean;
         /** Derived monthly climate only (e.g. climate-variability option edits). */
         climate?: boolean;
+        /** With `coords`: the extent a World Configurator edit asks for (the map's own when absent). */
+        extent?: MapExtent;
       }>
     ).detail;
-    const { coords, currents, climate } = detail;
+    const { coords, currents, climate, extent } = detail;
     let { temps, prec, biomes } = detail;
-    if (coords) calculateMapCoordinates();
+    // Without an asked-for extent the map keeps its coordinates (docs/plan/options-three-sections.md K5b).
+    if (coords && extent) calculateMapCoordinates(extent);
     // Currents read no temperature and temperatures may read currents (docs/plan/
     // ocean-current-gyre-climate.md §5.2): solve the flow first, advect waterTemp after prec.
     // Live recompute (not a full generation): use the lower iteration tier for responsiveness
@@ -541,7 +423,10 @@ function registerWorldRecalculateHandler(): void {
       if (viewContext.renderMap && viewContext.renderMode === "svg" && layerIsOn("toggleTemperature"))
         TemperatureLayerRenderer.render(worldContext, viewContext, appServices);
     }
-    if (prec) generatePrecipitation();
+    if (prec) {
+      generatePrecipitation();
+      if (viewContext.renderMap) redrawPrecipitationWindDirections(worldContext, viewContext);
+    }
     if (currents) {
       OceanCurrents.advectWaterTemp(worldContext, getWorldState());
       Features.applyOceanCurrentEnclosure();
@@ -550,7 +435,7 @@ function registerWorldRecalculateHandler(): void {
       // Generation Settings stays available during the Landscape outline review, before
       // temperature and precipitation are created. Keep the option snapshot current for the
       // upcoming Climate stage, but defer biome assignment until its climate inputs exist.
-      const liveOptions = useOptionsState.getState();
+      const liveOptions = generationRequestStore.getState();
       worldContext.options.biomeRegionProfile = liveOptions.biomeRegionProfile;
       worldContext.options.volcanicSoilStrength = liveOptions.volcanicSoilStrength;
       if (!worldContext.grid.cells.temp || !worldContext.grid.cells.prec) return;
@@ -634,7 +519,7 @@ async function checkLoadParameters(drawMap: boolean) {
     return;
   }
 
-  if (useOptionsState.getState().onloadBehavior === "lastSaved") {
+  if (appPreferencesStore.getState().onloadBehavior === "lastSaved") {
     try {
       const blob = await ldb.get("lastMap");
       if (blob) {
@@ -817,7 +702,7 @@ const LABEL_GROUP_EXCLUSIONS: Readonly<Record<string, readonly string[]>> = {
 const STATE_EMBLEM_HIDE_SCALE = 7;
 
 export function invokeActiveZooming() {
-  const isOptimized = useOptionsState.getState().shapeRendering === "optimizeSpeed";
+  const isOptimized = appPreferencesStore.getState().shapeRendering === "optimizeSpeed";
 
   if (
     viewContext.coastline.select("#sea_island").size() &&
@@ -891,9 +776,9 @@ export function invokeActiveZooming() {
 
       const desired = +(this.getAttribute("data-size") || 0);
       const relative = dampenStateLabelSize(desired, scale);
-      if (useOptionsState.getState().rescaleLabels) this.setAttribute("font-size", String(relative));
+      if (appPreferencesStore.getState().rescaleLabels) this.setAttribute("font-size", String(relative));
 
-      const hidden = useOptionsState.getState().hideLabels && (relative * scale < 6 || relative * scale > 60);
+      const hidden = appPreferencesStore.getState().hideLabels && (relative * scale < 6 || relative * scale > 60);
       if (hidden) this.classList.add("hidden");
       else this.classList.remove("hidden");
     });
@@ -1035,7 +920,7 @@ export function invokeActiveZooming() {
 
 /** Refresh visible labels after zooming ends without rebuilding the fixed-density contour geometry. */
 function refreshLabeledContourLabelsAfterZoom(): void {
-  const { heightmapRenderingMode } = useOptionsState.getState();
+  const { heightmapRenderingMode } = appPreferencesStore.getState();
   if (
     !viewContext.renderMap ||
     viewContext.renderMode !== "svg" ||
@@ -1122,16 +1007,23 @@ async function runGeneratePipeline(request: GenerateRequest): Promise<void> {
   let activeRequest = request;
   let restartAt = 0;
   INFO && console.group("Generated Map");
+  // Once per request: edits made in the World Configurator while reviewing a stage survive its restarts.
+  writeStoredWorldRequests();
 
   while (true) {
     const preparedRequest = activeRequest;
     activeRequest = measureGenerationStep("prepare", () => prepareGenerationStage(preparedRequest));
-    const stages = getGenerationStages();
+    const redrawLocked = new URL(window.location.href).searchParams.get("options") === "default";
+    const context = createGenerationRunContext({ fixed: () => fixedGenerationValues(redrawLocked) });
     let shouldRestart = false;
 
-    for (let stageIndex = 0; stageIndex < stages.length; stageIndex++) {
+    for (let stageIndex = 0; stageIndex < GENERATION_STAGES.length; stageIndex++) {
+      const stage = GENERATION_STAGES[stageIndex];
       if (canReviewStages) generationProgressStore.getState().beginStage(stageIndex, isInitialGeneration);
-      await measureGenerationStepAsync(GENERATION_STAGE_PROFILE_NAMES[stageIndex], stages[stageIndex]);
+      await measureGenerationStepAsync(stage, () => runGenerationStage(stage, context));
+      // The generators draw nothing; the wind arrows belong to the precipitation layer.
+      if (stage === "climate-and-waterways" && viewContext.renderMap)
+        redrawPrecipitationWindDirections(worldContext, viewContext);
       if (!canReviewStages || stageIndex < restartAt) continue;
       if (!generationProgressStore.getState().autoRun) {
         measureGenerationStep("review-preview", () =>
@@ -1174,285 +1066,21 @@ class MapLoadRequestedError extends Error {
 }
 
 function prepareGenerationStage(request: GenerateRequest): GenerateRequest {
-  const { seed: precreatedSeed, graph: precreatedGraph } = request;
   invokeActiveZooming();
-  setSeed(precreatedSeed);
-
-  applyGraphSize();
-  randomizeOptions();
-  // After randomizeOptions(): an unlocked scope/density resets there before it shrinks the canvas.
-  const scopedGrid = precreatedGraph ? null : applyMapScope();
-  // An unset switch (the Military Options dialog stores it once the user changes it) follows the period.
-  if (localStorage.getItem("gunpowderEraEnabled") === null)
-    useOptionsState
-      .getState()
-      .setOption("gunpowderEraEnabled", defaultGunpowderEraEnabled(useOptionsState.getState().historicalPeriod));
-  worldContext.options.gunpowderEraEnabled = useOptionsState.getState().gunpowderEraEnabled;
-  worldContext.options.initialFirearmsUnstocked = useOptionsState.getState().initialFirearmsUnstocked;
-  worldContext.options.historicalPeriod = useOptionsState.getState().historicalPeriod;
-  worldContext.options.forceIndustrialCultures = useOptionsState.getState().forceIndustrialCultures;
-  worldContext.options.conflictAutonomy = normalizeConflictAutonomy(useOptionsState.getState().conflictAutonomy);
-  worldContext.options.initialSettlementPattern = useOptionsState.getState().initialSettlementPattern;
-  worldContext.options.initialPolityRealmSize = useOptionsState.getState().initialPolityRealmSize;
-  worldContext.options.frontierStartMode = useOptionsState.getState().frontierStartMode;
-  worldContext.options.frontierPolitySpacing = useOptionsState.getState().frontierPolitySpacing;
-  worldContext.options.portCoastPlacement = useOptionsState.getState().portCoastPlacement;
-  worldContext.options.harbourQuayScope = useOptionsState.getState().harbourQuayScope;
-  worldContext.options.riverMouthAtCoast = true;
-  worldContext.options.harbourModel = true;
-  worldContext.options.biomeRegionProfile = useOptionsState.getState().biomeRegionProfile;
-  worldContext.options.volcanicSoilStrength = useOptionsState.getState().volcanicSoilStrength;
-  worldContext.options.climateVariability = buildClimateVariabilityOptions(
-    useOptionsState.getState(),
-    useOptionsState.getState().year
-  );
-  worldContext.options.oceanCurrentClimate = buildOceanCurrentClimateOptions(
-    useOptionsState.getState().oceanCurrentClimateMode,
-    useOptionsState.getState().oceanCurrentClimateStrength,
-    useOptionsState.getState().template
-  );
-  worldContext.options.oceanCurrentDynamics = normalizeOceanCurrentDynamics(
-    useOptionsState.getState().oceanCurrentDynamics
-  );
-  worldContext.options.ruralEcosystemDetail = useOptionsState.getState().ruralEcosystemDetail;
-  worldContext.options.winterLivestockSlaughter = useOptionsState.getState().winterLivestockSlaughter;
-  worldContext.options.economyStartMode = useOptionsState.getState().economyStartMode;
-  worldContext.options.moneyScaleBase = useOptionsState.getState().moneyScaleBase;
-  worldContext.options.startMoneyScale = useOptionsState.getState().startMoneyScale;
-  worldContext.options.ironDepositsPerState = useOptionsState.getState().ironDepositsPerState;
-
-  if (
-    shouldRegenerateGrid(
-      worldContext.grid,
-      worldContext.seed,
-      worldContext.graphWidth,
-      worldContext.graphHeight,
-      scopedGrid
-    )
-  ) {
-    Object.keys(worldContext.grid).forEach(k => {
-      delete (worldContext.grid as unknown as Record<string, unknown>)[k];
-    });
-    Object.assign(
-      worldContext.grid,
-      precreatedGraph || generateGrid(worldContext.seed, worldContext.graphWidth, worldContext.graphHeight, scopedGrid)
-    );
-  } else delete (worldContext.grid.cells as { h?: unknown }).h;
-
-  Object.keys(worldContext.pack).forEach(k => {
-    delete (worldContext.pack as unknown as Record<string, unknown>)[k];
-  });
-  Object.assign(worldContext.pack, {} as typeof worldContext.pack);
-  // Clear project-bearing simulation slices immediately. Pack wipe leaves React
-  // panels (e.g. FrontierStatusPanel) able to re-render before the late
-  // initSimulationClock() at the end of generation; stale cull/frontier projects
-  // would then index pack.states that no longer exist.
-  delete simulationContext.landUse;
-  pendingInitialLandUse = true;
-  beginInitialLandUse(worldContext);
-  simulationContext.frontier = createEmptyFrontierSimulationState();
-  simulationContext.wilderness = createEmptyWildernessEcologyState();
-  resetExtensionStateSlices(simulationContext);
-  resetSimulationBurgState(simulationContext);
-  resetSimulationStateState(simulationContext);
-  resetSimulationMilitaryState(simulationContext);
-  if (viewContext.renderMap) undraw();
-  return { ...request, seed: worldContext.seed };
-}
-
-const GENERATION_STAGE_PROFILE_NAMES = [
-  "landscape-outline",
-  "climate-and-waterways",
-  "cultures-and-settlements",
-  "realms-and-routes",
-  "finish-the-world"
-] as const;
-
-function getGenerationStages(): Array<() => Promise<void>> {
-  const geometrySession = settlementGeometrySession(worldContext);
-  const step = measureGenerationStep;
-  return [
-    async () => {
-      worldContext.grid.cells.h = await measureGenerationStepAsync("HeightmapGenerator.generate", () =>
-        HeightmapGenerator.generate(worldContext, viewContext, appServices, worldContext.grid)
-      );
-      // River-Port Lab (docs/plan/river-port-lab.md): sea border, drainage basin, inland lakes.
-      applyLabTerrain(worldContext.grid, worldContext.grid.cells.h as Uint8Array);
-      step("Features.markupGrid", () => Features.markupGrid());
-      step("addLakesInDeepDepressions", addLakesInDeepDepressions);
-      step("openNearSeaLakes", openNearSeaLakes);
-      step("reGraph", reGraph);
-      step("Features.markupPack", () => Features.markupPack());
-      step("resetRulers", resetRulers);
-    },
-    async () => {
-      if (viewContext.renderMap) step("OceanLayers", () => OceanLayers());
-      step("defineMapSize", defineMapSize);
-      step("calculateMapCoordinates", calculateMapCoordinates);
-      const state = getWorldState();
-      // Ocean currents read no temperature; solving them first lets calculateTemperatures() use
-      // them (docs/plan/ocean-current-gyre-climate.md §5.1). waterTemp is advected afterwards.
-      step("OceanCurrents.solveFlow", () => OceanCurrents.solveFlow(worldContext, viewContext, appServices, state));
-      // calculateTemperatures() reads the ocean-current raster synchronously.
-      await preloadOceanCurrentClimate(worldContext.options);
-      step("calculateTemperatures", calculateTemperatures);
-      step("generatePrecipitation", generatePrecipitation);
-      step("OceanCurrents.advectWaterTemp", () => OceanCurrents.advectWaterTemp(worldContext, state));
-      // Options → Generation "Enclosure calculation" may prefer the current-speed-based score
-      // over the fixed-radius heuristic markupPack() already assigned; Rivers/Biomes/Features
-      // below read pack.cells.enclosure, so this must run before them.
-      step("Features.applyOceanCurrentEnclosure", () => Features.applyOceanCurrentEnclosure());
-      step("Rivers.generate", () => Rivers.generate(worldContext, viewContext, appServices, state));
-      step("LavaFlows.generate", () => LavaFlows.generate(worldContext, viewContext, appServices, state));
-      step("Biomes.define", () => Biomes.define(state));
-      step("Features.defineGroups", () => Features.defineGroups());
-      step("Ice.generate", () => Ice.generate(worldContext, viewContext, appServices, state));
-    },
-    async () => {
-      // Generation Settings stays editable while earlier stages are paused for review, so the
-      // snapshot `prepareGenerationStage` took can be stale (e.g. Frontier picked by randomization,
-      // then switched back to Standard). Settlement options are first consumed from here on.
-      const liveOptions = useOptionsState.getState();
-      worldContext.options.initialSettlementPattern = liveOptions.initialSettlementPattern;
-      worldContext.options.initialPolityRealmSize = liveOptions.initialPolityRealmSize;
-      worldContext.options.frontierStartMode = liveOptions.frontierStartMode;
-      worldContext.options.frontierPolitySpacing = liveOptions.frontierPolitySpacing;
-      const state = getWorldState();
-      step("Threats.generate", () => Threats.generate(worldContext, viewContext, appServices, state));
-      step("rankCells", rankCells);
-      step("generateSubsistenceCapacity", () => generateSubsistenceCapacity(worldContext));
-      // Underground realm Phase 1 (docs/plan/underground-realm-and-supernatural-areas.md §3.1,
-      // §3.3): cave systems must exist before Cultures.generate/expand so a Dwarf culture's
-      // territory can be moved into one below, and non-Fantasy maps skip it entirely (empty
-      // domains ⇒ every downstream reader treats it like a legacy save).
-      const subterraneanDomains = isFantasyCulturesSet(useOptionsState.getState().culturesSet)
-        ? step("generateCaveSystems", () =>
-            generateCaveSystems(worldContext.seed, worldContext.pack.cells, worldContext.biomesData)
-          )
-        : [];
-      worldContext.pack.subterraneanDomains = subterraneanDomains;
-      // Phase 4 (docs §4.3a): Deep Worms are ordinary Monsters confined to underground domain
-      // cells, so the generic danger field + player/threat-cull-job pipeline picks them up with
-      // no further wiring. Spawned right after cave systems exist, before anything (Cultures'
-      // expansion cost, Settlement Foundation's danger suitability) reads `cells.danger`.
-      step("Threats.appendMonstersAndRebuildDanger", () =>
-        Threats.appendMonstersAndRebuildDanger(
-          worldContext,
-          spawnDeepWorms(subterraneanDomains, (worldContext.pack.monsters?.length ?? 0) + 1)
-        )
-      );
-      step("Cultures.generate", () => Cultures.generate(worldContext, viewContext, appServices, state));
-      step("Cultures.expand", () => Cultures.expand(state));
-      const optionsSnap = useOptionsState.getState();
-      // Phase 2 (docs §3.4): claims the best cave system for the Dwarf culture and computes its
-      // underground food-web capacity, before Settlement Foundation runs below. `dwarfHold` is
-      // spliced into the Foundation plan after it is built (§7.3 — must not wait until
-      // Burgs.generate the way the Giant precedent does, or frontier/marches get a one-cell
-      // Dwarf enclave with no capital).
-      const dwarfHold = step("seedDwarfHoldOikoumene", () =>
-        seedDwarfHoldOikoumene(worldContext, optionsSnap.culturesSet, optionsSnap.initialPopulationSaturation / 100)
-      );
-      const preferredFrontierStarts =
-        optionsSnap.initialSettlementPattern === "frontier" && optionsSnap.frontierPolitySpacing === "dispersed"
-          ? step("getPreferredDispersedFrontierStarts", () =>
-              getPreferredDispersedFrontierStarts({
-                pack: worldContext.pack,
-                realmSize: optionsSnap.initialPolityRealmSize,
-                polityCount: scopedStatesNumber(worldContext.grid, optionsSnap.statesNumber),
-                startMode: optionsSnap.frontierStartMode,
-                climate: { temperature: worldContext.grid.cells.temp, precipitation: worldContext.grid.cells.prec }
-              })
-            )
-          : undefined;
-      const settlementPattern = step("applyInitialSettlementPattern", () =>
-        applyInitialSettlementPattern(
-          worldContext.pack.cells,
-          worldContext.options.initialSettlementPattern,
-          optionsSnap.initialPopulationSaturation / 100,
-          Math.random,
-          {
-            temperature: worldContext.grid.cells.temp,
-            precipitation: worldContext.grid.cells.prec,
-            features: worldContext.pack.features
-          },
-          scopedStatesNumber(worldContext.grid, optionsSnap.statesNumber),
-          optionsSnap.oikoumeneLandShare,
-          optionsSnap.frontierPolitySpacing,
-          optionsSnap.frontierStartMode,
-          preferredFrontierStarts?.cells,
-          preferredFrontierStarts?.landmassOrder
-        )
-      );
-      if (settlementPattern.plan)
-        worldContext.pack.settlementFoundation = withDwarfMountainRegion(settlementPattern.plan, dwarfHold);
-      else delete worldContext.pack.settlementFoundation;
-      step("Burgs.generate", () => Burgs.generate(worldContext, viewContext, appServices, state, { deferShift: true }));
-      await measureGenerationStepAsync("Burgs.shiftAsync", () => Burgs.shiftAsync({ geometrySession }));
-    },
-    async () => {
-      const state = getWorldState();
-      const generateRoutes = () =>
-        step("Routes.generate", () => Routes.generate(worldContext, viewContext, appServices, state));
-      const generateStates = () =>
-        step("States.generate", () => States.generate(worldContext, viewContext, appServices, state));
-      const shiftConnected = () =>
-        measureGenerationStepAsync("Burgs.shiftAsync(connected)", () =>
-          Burgs.shiftAsync({ connectStateLandmasses: true, geometrySession })
-        );
-      if (worldContext.options.initialSettlementPattern !== "standard") {
-        generateRoutes();
-        generateStates();
-        await shiftConnected();
-        generateRoutes();
-      } else {
-        generateStates();
-        await shiftConnected();
-        generateRoutes();
-      }
-      step("Religions.generate", () => Religions.generate(worldContext, viewContext, appServices, state));
-      step("Burgs.specify", () => Burgs.specify(worldContext, viewContext, appServices, state));
-      step("States.collectStatistics", () => States.collectStatistics(state));
-      step("States.defineStateForms", () => States.defineStateForms(state));
-      // Phase 3: classify unclaimed land after politics are painted.
-      step("assignWildLandTags", () => assignWildLandTags(worldContext.pack.cells));
-      step("Provinces.generate", () => Provinces.generate(worldContext, viewContext, appServices, state));
-      step("Provinces.getPoles", () => Provinces.getPoles(state));
-      step("Rivers.specify", () => Rivers.specify(worldContext, viewContext, appServices, state));
-      step("Lakes.defineNames", () => Lakes.defineNames(state));
-    },
-    async () => {
-      const state = getWorldState();
-      step("Military.generate", () => Military.generate(worldContext, viewContext, appServices, state));
-      step("establishVassalage", () => establishVassalage(worldContext.pack, worldContext.populationRate));
-      step("FrontierForts.generate", () => FrontierForts.generate(worldContext, viewContext, appServices, state));
-      step("Markers.generate", () => Markers.generate(worldContext, viewContext, appServices, state));
-      // High Fantasy dungeon sites (boss + treasure); after markers so icons share the layer.
-      step("Dungeons.generate", () => Dungeons.generate(worldContext, { year: useOptionsState.getState().year }));
-      step("Zones.generate", () => Zones.generate(worldContext, viewContext, appServices, state));
-      // The graph's compatibility adapters are already installed by reGraph().
-      // Seed the simulation-owned timber stock only after Biomes has assigned
-      // each cell's static forest capacity and settlement generation has finished.
-      step("initializeForestStock", () => initializeForestStock(worldContext.pack.cells));
-      step("initSimulationClock", initSimulationClock);
-      step("ensureFuneralRemainsSeeded", ensureFuneralRemainsSeeded);
-      step("advanceSeasonalClimate", () =>
-        advanceSeasonalClimate({ world: worldContext, simulation: simulationContext })
-      );
-      step("bindSimulationState", () => {
-        bindSimulationBurgState(worldContext, simulationContext);
-        bindSimulationStateState(worldContext, simulationContext);
-        bindSimulationMilitaryState(worldContext, simulationContext);
-        bindExtensionStateSlices(worldContext, simulationContext);
-      });
-      step("applyHistoricalWarScars", applyHistoricalWarScars);
-      step("Threats.appendCasualtyNotes", () => Threats.appendCasualtyNotes(worldContext));
-      step("Names.getMapName", () => Names.getMapName(false));
-      if (!worldContext.mapId) worldContext.mapId = Date.now();
+  const prepared = prepareGeneration(
+    { ...request, seed: request.seed ?? browserSeed() },
+    {
+      defaultCanvasSize: { mapWidth: window.innerWidth, mapHeight: window.innerHeight },
+      randomizeLocked: new URL(window.location.href).searchParams.get("options") === "default"
     }
-  ];
+  );
+  const seedInput = getElementById<HTMLInputElement>("optionsSeed");
+  if (seedInput) seedInput.value = prepared.seed;
+  resizeGraphRects();
+  if (viewContext.renderMap) undraw();
+  resetRulers();
+  return prepared;
 }
-
-let pendingInitialLandUse = false;
 
 const GENERATION_REVIEW_SVG_LAYER_IDS = [
   "oceanLayers",
@@ -1559,6 +1187,7 @@ async function runGeneration(opts?: { seed?: string; graph?: Grid | null }): Pro
     INFO && console.groupEnd();
     document.body.classList.remove("fmg-generation-review-preview");
     generationProgressStore.getState().finish();
+    showGenerationReports();
     return true;
   } catch (error) {
     if (error instanceof MapLoadRequestedError) {
@@ -1600,419 +1229,18 @@ async function runGenerationProfiled(opts?: { seed?: string; graph?: Grid | null
 
 export { getWorldState } from "./actions";
 
-function setSeed(precreatedSeed?: string) {
-  if (!precreatedSeed) {
-    const first = !mapHistory[0];
-    const params = new URL(window.location.href).searchParams;
-    const urlSeed = params.get("seed");
-    if (first && params.get("from") === "MFCG" && urlSeed && urlSeed.length === 13)
-      worldContext.seed = urlSeed.slice(0, -4);
-    else if (first && urlSeed) worldContext.seed = urlSeed;
-    else worldContext.seed = generateSeed();
-  } else {
-    worldContext.seed = precreatedSeed;
-  }
-
-  useOptionsState.getState().setOption("seed", worldContext.seed);
-  const seedInput = getElementById<HTMLInputElement>("optionsSeed");
-  if (seedInput) seedInput.value = worldContext.seed;
-  Math.random = Alea(worldContext.seed);
-  initRng(worldContext.seed);
-}
-
-// ─── Lake helpers ──────────────────────────────────────────────────────────
-
-export function addLakesInDeepDepressions() {
-  TIME && console.time("addLakesInDeepDepressions");
-  const elevationLimit = +(getElementById<HTMLOutputElement>("lakeElevationLimitOutput")?.value ?? "80");
-  if (elevationLimit === 80) return;
-
-  const { cells: gridCells, features } = worldContext.grid;
-  const { c, h, b } = gridCells;
-
-  for (const i of gridCells.i) {
-    if (b[i] || h[i] < 20) continue;
-
-    const minHeight = d3.min(c[i].map((idx: number) => h[idx])) ?? Infinity;
-    if (h[i] > minHeight) continue;
-
-    let deep = true;
-    const threshold = h[i] + elevationLimit;
-    const queue = [i];
-    const checked: boolean[] = [];
-    checked[i] = true;
-
-    while (deep && queue.length) {
-      const q = queue.pop()!;
-
-      for (const n of c[q]) {
-        if (checked[n]) continue;
-        if (h[n] >= threshold) continue;
-        if (h[n] < 20) {
-          deep = false;
-          break;
-        }
-
-        checked[n] = true;
-        queue.push(n);
-      }
-    }
-
-    if (deep) {
-      const lakeCells = [i].concat(c[i].filter((n: number) => h[n] === h[i]));
-      addLake(lakeCells);
-    }
-  }
-
-  function addLake(lakeCells: number[]) {
-    const f = features.length;
-
-    lakeCells.forEach(i => {
-      gridCells.h[i] = 19;
-      gridCells.t[i] = -1;
-      gridCells.f[i] = f;
-      c[i].forEach((n: number) => {
-        if (!lakeCells.includes(n)) gridCells.t[n] = 1;
-      });
-    });
-
-    features.push({ i: f, land: false, border: false, type: "lake" });
-  }
-
-  TIME && console.timeEnd("addLakesInDeepDepressions");
-}
-
-export function openNearSeaLakes() {
-  if (useOptionsState.getState().template === "Atoll") return;
-
-  const { cells: gridCells, features } = worldContext.grid;
-  if (!features.find(f => f.type === "lake")) return;
-  TIME && console.time("openLakes");
-  const LIMIT = 22;
-
-  for (const i of gridCells.i) {
-    const lakeFeatureId = gridCells.f[i];
-    if (features[lakeFeatureId].type !== "lake") continue;
-
-    check_neighbours: for (const c of gridCells.c[i]) {
-      if (gridCells.t[c] !== 1 || gridCells.h[c] > LIMIT) continue;
-
-      for (const n of gridCells.c[c]) {
-        const ocean = gridCells.f[n];
-        if (features[ocean].type !== "ocean") continue;
-        removeLake(c, lakeFeatureId, ocean);
-        break check_neighbours;
-      }
-    }
-  }
-
-  function removeLake(thresholdCellId: number, lakeFeatureId: number, oceanFeatureId: number) {
-    gridCells.h[thresholdCellId] = 19;
-    gridCells.t[thresholdCellId] = -1;
-    gridCells.f[thresholdCellId] = oceanFeatureId;
-    gridCells.c[thresholdCellId].forEach((c: number) => {
-      if (gridCells.h[c] >= 20) gridCells.t[c] = 1;
-    });
-
-    gridCells.i.forEach((i: number) => {
-      if (gridCells.f[i] === lakeFeatureId) gridCells.f[i] = oceanFeatureId;
-    });
-    features[lakeFeatureId].type = "ocean";
-  }
-
-  TIME && console.timeEnd("openLakes");
-}
-
-// ─── Map size and coordinates ──────────────────────────────────────────────
-
-function defineMapSize() {
-  const randomize = new URL(window.location.href).searchParams.get("options") === "default";
-  const options = useOptionsState.getState();
-  const updates: Partial<OptionsState> = {};
-  const earthRegion = getEarthRegion(options.template);
-  // A scoped (Province/Islet) canvas covers a matching share of the globe, keeping km per pixel.
-  const scope = worldContext.grid.scope;
-  if (earthRegion) {
-    const { latitude, longitude } = earthRegion.climateAnchor;
-    const mapSize = scopedMapSize(earthRegion.climateAnchor.mapSize, scope);
-    if (randomize || !locked("mapSize")) updates.mapSize = mapSize;
-    if (randomize || !locked("latitude")) updates.latitude = latitude;
-    if (randomize || !locked("longitude")) updates.longitude = longitude;
-    if (randomize || !locked("distanceScale")) {
-      const appliedMapSize = updates.mapSize ?? mapSize;
-      const distanceScale = getTemplateDistanceScale(options.template, appliedMapSize, worldContext.graphWidth);
-      updates.distanceScale = distanceScale;
-      worldContext.distanceScale = distanceScale;
-    }
-    if (Object.keys(updates).length > 0) useOptionsState.getState().setOptions(updates);
-    return;
-  }
-  if (randomize || !locked("mapSize")) updates.mapSize = scopedMapSize(EARTH_DEFAULT_MAP_SIZE, scope);
-  if (randomize || !locked("latitude")) {
-    const latT = getEarthMapLatitudeSpan(
-      updates.mapSize ?? options.mapSize,
-      worldContext.graphWidth,
-      worldContext.graphHeight
-    );
-    const maxCenterLatitude = 90 - latT / 2;
-    // Bias toward temperate latitudes rather than drawing uniformly across the full
-    // range: a uniform draw makes near-polar (icy, low-habitability) random maps
-    // disproportionately common now that the Earth-realistic pole temperatures
-    // (EARTH_TEMPERATURE_PRESET) are asymmetric and quite cold. Cap the CENTER
-    // latitude so the map's pole-ward edge (center + latT / 2) never lands past the
-    // Arctic/Antarctic Circle — the temperate/cold climate transition also used by
-    // getGeozone() (src/services/cellInfoService.ts). At the extreme of the random
-    // range the edge just reaches that line rather than drawing deep into the cold
-    // zone; the map always ends up on the warm side. This only bounds the automatic
-    // draw — unlocking "latitude" and setting it manually can still place the map
-    // in an uninhabitably cold band.
-    const hemisphereSign = P(0.5) ? 1 : -1;
-    const temperateBound = getTemperateLatitudeBound(latT, maxCenterLatitude);
-    // A scoped map spans only a degree or two, so its center latitude is its whole climate: keep it
-    // well inside the temperate band or a Province/Islet map is often entirely subpolar and empty.
-    const magnitude = scope ? gauss(35, 10, 5, Math.min(temperateBound, 50)) : gauss(40, 20, 0, temperateBound);
-    updates.latitude = rn(hemisphereSign * magnitude, 1);
-  }
-  if (randomize || !locked("longitude")) updates.longitude = rn(Math.random() * 100, 1);
-  if (randomize || !locked("distanceScale")) {
-    const mapSize = updates.mapSize ?? options.mapSize;
-    const distanceScale = getTemplateDistanceScale(options.template, mapSize, worldContext.graphWidth);
-    updates.distanceScale = distanceScale;
-    worldContext.distanceScale = distanceScale;
-  }
-  if (Object.keys(updates).length > 0) useOptionsState.getState().setOptions(updates);
-}
-
-export function calculateMapCoordinates() {
-  const options = useOptionsState.getState();
-  // Earth-region templates only seed the initial climateAnchor in defineMapSize().
-  // Live World Configurator edits must be able to move that window — e.g. put a
-  // Japan-shaped heightmap at the pole or on the equator — so coordinates always
-  // follow the current mapSize / latitude / longitude options.
-  const { graphWidth, graphHeight } = worldContext;
-  // Earth-region graphs keep their true km shape, so the span comes from the template (not lonT · h/w).
-  const latitudeSpan = getTemplateLatitudeSpan(options.template, options.mapSize, graphWidth, graphHeight);
-  worldContext.mapCoordinates = computeMapCoordinates(options, graphWidth, graphHeight, latitudeSpan);
-}
-
-// ─── Temperature model ────────────────────────────────────────────────────────
-
-export function calculateTemperatures() {
-  TIME && console.time("calculateTemperatures");
-  const { cells: gridCells } = worldContext.grid;
-  gridCells.temp = new Int8Array(gridCells.i.length);
-  // The live graph, not the startup canvas: Earth-region graphs keep their true km shape and loaded maps keep their own
-  // size, so the module-level canvas size would misplace latitude rows (the ocean current offset reads worldContext too).
-  const { graphHeight } = worldContext;
-
-  const rawExp = useOptionsState.getState().heightExponent;
-  const exponent = Number.isFinite(rawExp) && rawExp >= 1 && rawExp <= 5 ? rawExp : 1.8;
-
-  // Annual mean of the slope-aspect offset is baked in so biomes and glaciers see shaded/sunny
-  // flanks (docs/plan/wind-aspect-climate-variability.md §3.4); monthly deviation is applied in cellClimateNormals.
-  const slopeOffset = computeWorldTerrainAspect(worldContext, exponent).annualOffsetC;
-  // Warm/cold ocean currents: the Earth raster (docs/plan/ocean-current-temperature-correction.md §5.3) or the
-  // simulated flow's advected sea temperature (docs/plan/ocean-current-gyre-climate.md §3).
-  const currentOffset = computeOceanCurrentAnnualOffset(worldContext);
-
-  for (let rowCellId = 0; rowCellId < gridCells.i.length; rowCellId += worldContext.grid.cellsX) {
-    const [, y] = worldContext.grid.points[rowCellId];
-    const rowLatitude = worldContext.mapCoordinates.latN! - (y / graphHeight) * worldContext.mapCoordinates.latT!;
-    const tempSeaLevel = seaLevelTemperatureC(rowLatitude, options);
-    DEBUG.temperature && console.info(`${rn(rowLatitude)}° sea temperature: ${rn(tempSeaLevel)}°C`);
-
-    for (let cellId = rowCellId; cellId < rowCellId + worldContext.grid.cellsX; cellId++) {
-      const tempAltitudeDrop = getAltitudeTemperatureDrop(gridCells.h[cellId]);
-      const currentC = currentOffset ? currentOffset[cellId] : 0;
-      gridCells.temp[cellId] = minmax(tempSeaLevel - tempAltitudeDrop + slopeOffset[cellId] + currentC, -128, 127);
-    }
-  }
-
-  function getAltitudeTemperatureDrop(h: number) {
-    if (h < 20) return 0;
-    const height = (h - 18) ** exponent;
-    return rn((height / 1000) * 6.5);
-  }
-
-  TIME && console.timeEnd("calculateTemperatures");
-}
-
-// ─── Precipitation model ──────────────────────────────────────────────────────
-
-export function generatePrecipitation() {
-  TIME && console.time("generatePrecipitation");
-  viewContext.prec.selectAll("*").remove();
-  const { cells: gridCells, cellsX, cellsY } = worldContext.grid;
-  const { points: pointsOpt } = useOptionsState.getState();
-  const cellsNumberModifier = ((pointsOpt === 4 ? 10000 : pointsOpt * 2500) / 10000) ** 0.25;
-  const model = generateAnnualPrecipitation({
-    cellsX,
-    cellsY,
-    elevations: gridCells.h,
-    temperatures: gridCells.temp,
-    latN: worldContext.mapCoordinates.latN ?? 0,
-    latS: worldContext.mapCoordinates.latS ?? 0,
-    latT: worldContext.mapCoordinates.latT ?? 0,
-    winds: options.winds,
-    resolutionModifier: cellsNumberModifier,
-    precipitationPercent: useOptionsState.getState().prec,
-    randomInteger: rand
-  });
-  gridCells.prec = model.precipitation;
-  gridCells.precHalf = model.precipitationHalf;
-  drawPrecipitationWindDirections(worldContext, viewContext, model.windDirections);
-
-  TIME && console.timeEnd("generatePrecipitation");
-}
-
-// ─── Graph operations ─────────────────────────────────────────────────────────
-
-export function reGraph() {
-  TIME && console.time("reGraph");
-  const { cells: gridCells, points, features } = worldContext.grid;
-  const newCells: { p: [number, number][]; g: number[]; h: number[] } = { p: [], g: [], h: [] };
-  const spacing2 = worldContext.grid.spacing ** 2;
-
-  for (const i of gridCells.i) {
-    const height = gridCells.h[i];
-    const type = gridCells.t[i];
-
-    if (height < 20 && type !== -1 && type !== -2) continue;
-    if (type === -2 && (i % 4 === 0 || features[gridCells.f[i]].type === "lake")) continue;
-
-    const [x, y] = points[i];
-    addNewPoint(i, x, y, height);
-
-    if (type === 1 || type === -1) {
-      if (gridCells.b[i]) continue;
-      gridCells.c[i].forEach((e: number) => {
-        if (i > e) return;
-        if (gridCells.t[e] === type) {
-          const dist2 = (y - points[e][1]) ** 2 + (x - points[e][0]) ** 2;
-          if (dist2 < spacing2) return;
-          const x1 = rn((x + points[e][0]) / 2, 1);
-          const y1 = rn((y + points[e][1]) / 2, 1);
-          addNewPoint(i, x1, y1, height);
-        }
-      });
-    }
-  }
-
-  function addNewPoint(i: number, x: number, y: number, height: number) {
-    newCells.p.push([x, y]);
-    newCells.g.push(i);
-    newCells.h.push(height);
-  }
-
-  const { cells: packCells, vertices } = calculateVoronoi(newCells.p, worldContext.grid.boundary);
-  worldContext.pack.vertices = vertices as typeof worldContext.pack.vertices;
-  worldContext.pack.cells = packCells as typeof worldContext.pack.cells;
-  // `pack.cells` is replaced by the legacy graph builder. Reattach the
-  // compatibility adapter so dynamic columns remain simulation-owned.
-  bindSimulationCellColumns(worldContext, simulationContext);
-  bindExtensionStateSlices(worldContext, simulationContext);
-  worldContext.pack.cells.p = newCells.p;
-  worldContext.pack.cells.g = createTypedArray({
-    maxValue: worldContext.grid.points.length,
-    from: newCells.g
-  }) as typeof worldContext.pack.cells.g;
-  worldContext.pack.cells.h = createTypedArray({
-    maxValue: 100,
-    from: newCells.h
-  }) as typeof worldContext.pack.cells.h;
-  worldContext.pack.cells.area = createTypedArray({ maxValue: UINT16_MAX, length: packCells.i.length }).map(
-    (_: unknown, cellId: number) => {
-      const area = Math.abs(d3.polygonArea(getPackPolygon(cellId, worldContext.pack)));
-      return Math.min(area, UINT16_MAX);
-    }
-  );
-
-  TIME && console.timeEnd("reGraph");
-}
-
-export function isWetLand(moisture: number, temperature: number, height: number) {
-  if (moisture > 40 && temperature > -2 && height < 25) return true;
-  if (moisture > 24 && temperature > -2 && height > 24 && height < 60) return true;
-  return false;
-}
-
-/**
- * Scores every cell's suitability (`s`) and capacity. On map generation it also clears the rural population and its
- * cohorts, which the settlement pattern fills afterwards; `keepPopulation` leaves them as they are, for a Tools
- * regeneration of towns or their population on a populated map (docs/plan/economy/regeneration-balance.md §13).
- */
-export function rankCells(options: { keepPopulation?: boolean } = {}) {
-  TIME && console.time("rankCells");
-  const { cells: packCells, features } = worldContext.pack;
-  packCells.s = new Int16Array(packCells.i.length);
-  packCells.capacity = new Float32Array(packCells.i.length);
-  if (!options.keepPopulation) {
-    packCells.pop = new Float32Array(packCells.i.length);
-    packCells.children = new Float32Array(packCells.i.length);
-    packCells.maleAdults = new Float32Array(packCells.i.length);
-    packCells.femaleAdults = new Float32Array(packCells.i.length);
-    packCells.elders = new Float32Array(packCells.i.length);
-  }
-
-  const meanFlux = d3.median(packCells.fl.filter((f: number) => f)) ?? 0;
-  const maxFlux = (d3.max(packCells.fl) ?? 0) + (d3.max(packCells.conf) ?? 0);
-  const meanArea = d3.mean(packCells.area) ?? 1;
-
-  const scoreMap: Record<string, number> = {
-    estuary: 15,
-    ocean_coast: 5,
-    save_harbor: 20,
-    freshwater: 30,
-    salt: 10,
-    frozen: 1,
-    dry: -5,
-    sinkhole: -5,
-    lava: -30
-  };
-
-  const fullBonusHabitability = useOptionsState.getState().siteBonusFullHabitability;
-  const siteTerms: number[] = [];
-
-  for (const i of packCells.i) {
-    if (packCells.h[i] < 20) continue;
-    const habitability = biomesData.habitability[packCells.biomeCode[i]];
-    if (!habitability) continue;
-
-    siteTerms.length = 0;
-    // maxFlux === meanFlux (a one-cell islet) would normalize to 0/0 = NaN and zero the cell.
-    if (meanFlux && maxFlux > meanFlux)
-      siteTerms.push(normalize(packCells.fl[i] + packCells.conf[i], meanFlux, maxFlux) * 250);
-    siteTerms.push(-(packCells.h[i] - 50) / 5);
-
-    if (packCells.t[i] === 1) {
-      if (packCells.r[i]) siteTerms.push(scoreMap.estuary);
-      const feature = features[packCells.f[packCells.haven[i]]];
-      if (feature.type === "lake") {
-        siteTerms.push(scoreMap[feature.group] || 0);
-      } else {
-        siteTerms.push(scoreMap.ocean_coast);
-        if (packCells.harbor[i] === 1) siteTerms.push(scoreMap.save_harbor);
-      }
-    }
-
-    // Site terms are worth what the land around them can feed (docs/plan/low-habitability-site-bonus.md).
-    packCells.s[i] = scoreCellSite(habitability, siteTerms, fullBonusHabitability) / 5;
-
-    // Monster domains (danger ≥ SETTLEMENT_DANGER_ZERO / expand ban) zero capacity;
-    // softer rings scale linearly. See dangerSuitabilityMultiplier.
-    const danger = packCells.danger ? packCells.danger[i] : 0;
-    if (danger > 0) {
-      packCells.s[i] = Math.round(packCells.s[i] * dangerSuitabilityMultiplier(danger));
-    }
-
-    packCells.capacity[i] = packCells.s[i] > 0 ? (packCells.s[i] * packCells.area[i]) / meanArea : 0;
-  }
-
-  TIME && console.timeEnd("rankCells");
+/** The first map takes the URL's seed (`?seed`, or a Medieval Fantasy City Generator link); later ones a new seed. */
+function browserSeed(): string {
+  const first = !mapHistory[0];
+  const params = new URL(window.location.href).searchParams;
+  const urlSeed = params.get("seed");
+  if (first && params.get("from") === "MFCG" && urlSeed && urlSeed.length === 13) return urlSeed.slice(0, -4);
+  if (first && urlSeed) return urlSeed;
+  return generateSeed();
 }
 
 export function showStatistics() {
-  const heightmap = useOptionsState.getState().template;
+  const heightmap = generationRequestStore.getState().template;
   const isTemplate = heightmap in heightmapTemplates;
   const heightmapType = isTemplate ? "template" : "precreated";
   const isRandomTemplate = isTemplate && !locked("template") ? "random " : "";
@@ -2023,22 +1251,15 @@ export function showStatistics() {
     Template: ${isRandomTemplate}${heightmapType}
     Points: ${worldContext.grid.points.length}
     Cells: ${worldContext.pack.cells.i.length}
-    Map size: ${useOptionsState.getState().mapSize}%
+    Map size: ${currentMapExtent().mapSize}%
     States: ${worldContext.pack.states.length - 1}
     Provinces: ${worldContext.pack.provinces.length - 1}
     Burgs: ${worldContext.pack.burgs.length - 1}
     Religions: ${worldContext.pack.religions.length - 1}
-    Culture set: ${useOptionsState.getState().culturesSet}
+    Culture set: ${mapSetting("culturesSet")}
     Cultures: ${worldContext.pack.cultures.length - 1}`;
 
-  worldContext.mapId = Date.now();
-  mapHistory.push({
-    seed: worldContext.seed,
-    width: worldContext.graphWidth,
-    height: worldContext.graphHeight,
-    template: heightmap,
-    created: worldContext.mapId
-  });
+  recordGeneratedMap(mapHistory, heightmap);
   INFO && console.info(stats);
 
   window.dispatchEvent(
@@ -2049,7 +1270,7 @@ export function showStatistics() {
 export const regenerateMap = debounce(async (opts?: { seed?: string } | string) => {
   WARN && console.warn("Generate new random map");
 
-  const { points: pointsForLoading } = useOptionsState.getState();
+  const { points: pointsForLoading } = generationRequestStore.getState();
   const cellsDesired = pointsForLoading === 4 ? 10000 : pointsForLoading * 2500;
   const shouldShowLoading = cellsDesired > 10000;
   shouldShowLoading && showLoading();
@@ -2078,15 +1299,11 @@ export const regenerateMap = debounce(async (opts?: { seed?: string } | string) 
 }, 250);
 
 export function undraw() {
-  // SVG canvas-backed layers live inside foreignObject.fmc and are not covered
-  // by the historical shape-only selector below. Clear deck.gl as well so the
-  // old Economy Goods polygons cannot survive while a new map is being staged.
+  // Clear deck.gl as well so the old Economy Goods polygons cannot survive while
+  // a new map is being staged.
   DeckGlRenderer.clear(viewContext);
-  viewContext.viewbox
-    .selectAll(
-      "path, circle, polygon, line, text, use, foreignObject.fmc, #texture > image, #zones > g, #armies > g, #ruler > g"
-    )
-    .remove();
+  DeckGlRenderer.discardWorldData();
+  eraseMapLayers(viewContext);
   viewContext.defs
     .node()!
     .querySelectorAll("path, clipPath, svg")

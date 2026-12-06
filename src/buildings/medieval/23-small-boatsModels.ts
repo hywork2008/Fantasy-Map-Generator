@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { type MedievalModel, ModelKit, type Position } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
 import { createHighSmallBoat } from "./smallBoatDetails";

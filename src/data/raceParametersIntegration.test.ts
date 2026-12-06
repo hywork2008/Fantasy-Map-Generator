@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { bindRaceService } from "../extensions/hostRaces";
-import { raceService } from "../services/raceService";
+import { bindRaceService } from "@/extensions/hostRaces";
+import { raceService } from "@/services/raceService";
 
 const fixture = await vi.hoisted(async () => {
   vi.resetModules();
@@ -25,16 +25,16 @@ const fixture = await vi.hoisted(async () => {
   return splitRaceCatalog(parseRacesCsv(rows.map(row => row.join(",")).join("\n")));
 });
 vi.mock("./races.generated.json", () => ({ default: fixture.core }));
-vi.mock("../extensions/characters/data/races.generated.json", () => ({ default: fixture.characters }));
-vi.mock("../extensions/economy/data/races.generated.json", () => ({ default: fixture.economy }));
+vi.mock("@/extensions/characters/data/races.generated.json", () => ({ default: fixture.characters }));
+vi.mock("@/extensions/economy/data/races.generated.json", () => ({ default: fixture.economy }));
 
-import { infernalAtavismSupernaturalForRaceKey, maybeHumanInfernalAtavism } from "../extensions/characters/arcane";
-import { boundServitorSpecForHost } from "../extensions/characters/raceBoundServitors";
-import { racePersonalityBiasForKey } from "../extensions/characters/racePersonalityBias";
-import { raceSkillBiasForKey } from "../extensions/characters/raceSkillBias";
-import { skillMeanFor } from "../extensions/characters/skillGeneration";
-import { waterTechRaceBiasFor } from "../extensions/economy/generators/raceWaterTechBias";
-import { RACE_HOARD_SP_PER_ADULT_YEAR } from "../extensions/economy/generators/raceWealthBias";
+import { infernalAtavismSupernaturalForRaceKey, maybeHumanInfernalAtavism } from "@/extensions/characters/arcane";
+import { boundServitorSpecForHost } from "@/extensions/characters/raceBoundServitors";
+import { racePersonalityBiasForKey } from "@/extensions/characters/racePersonalityBias";
+import { raceSkillBiasForKey } from "@/extensions/characters/raceSkillBias";
+import { skillMeanFor } from "@/extensions/characters/skillGeneration";
+import { waterTechRaceBiasFor } from "@/extensions/economy/generators/raceWaterTechBias";
+import { RACE_HOARD_SP_PER_ADULT_YEAR } from "@/extensions/economy/generators/raceWealthBias";
 import { mixedPolityChanceForRaceKey } from "./raceCivicStance";
 import { DEFAULT_RACE_PERSON_NAME_SPHERES } from "./racePersonNameConfig";
 import { supernaturalForRaceKey } from "./raceSupernatural";

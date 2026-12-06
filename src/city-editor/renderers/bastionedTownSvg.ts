@@ -1,6 +1,6 @@
 // Paint a bastioned town from the saved plan, outside in, under the roads.
-import { TOWN_WATER_COLOR } from "../generators/townWater";
-import type { CityDocument, DefenseRegion, Point } from "../types/document";
+import { TOWN_WATER_COLOR } from "@/city-editor/generators/townWater";
+import type { CityDocument, DefenseRegion, Point } from "@/city-editor/types/document";
 import { element, line, polygon } from "./svgPrimitives";
 
 const FILL = {

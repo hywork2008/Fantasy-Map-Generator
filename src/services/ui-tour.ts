@@ -1,9 +1,9 @@
 import { driver } from "driver.js";
-import { closeDialogs } from "../ui/dialogs/dialogService";
+import { closeDialogs } from "@/ui/dialogs/dialogService";
 import "driver.js/dist/driver.css";
-import { editWorld } from "../controllers/world-configurator";
-import { viewStateStore } from "../store";
-import { EditorBus } from "../utils/editorBus";
+import { editWorld } from "@/controllers/world-configurator";
+import { viewStateStore } from "@/store";
+import { EditorBus } from "@/utils/editorBus";
 
 const byId = (id: string) => document.getElementById(id);
 

@@ -1,4 +1,4 @@
-import type { Gender } from "../../characters/characterTypes";
+import type { Gender } from "@/extensions/characters/characterTypes";
 import type { NobleHolding } from "./types";
 
 /**

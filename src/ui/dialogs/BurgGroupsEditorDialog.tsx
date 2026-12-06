@@ -1,16 +1,17 @@
 import type React from "react";
 import { useEffect, useState } from "react";
-import { appServices } from "../../context/appServices";
-import { viewContext } from "../../context/viewContext";
-import { worldContext } from "../../context/worldContext";
-import { Burgs } from "../../generators/burgs-generator";
-import { BurgIconsRenderer, BurgLabelsRenderer } from "../../renderers";
-import { tip } from "../../services/tooltipService";
-import { burgGroupSelectionStore, useBurgGroupSelectionState } from "../../store/burgGroupSelectionState";
-import { useBurgsOverviewState } from "../../store/burgsOverviewState";
-import { dialogStore, useDialogState } from "../../store/dialogState";
-import type { Burg, BurgGroup } from "../../types/models";
-import { layerIsOn } from "../../utils/layerUtils";
+import { appServices } from "@/context/appServices";
+import { viewContext } from "@/context/viewContext";
+import { worldContext } from "@/context/worldContext";
+import { Burgs } from "@/generators/burgs-generator";
+import { BurgIconsRenderer, BurgLabelsRenderer } from "@/renderers";
+import { tip } from "@/services/tooltipService";
+import { writeStoredOption } from "@/state/optionLocks";
+import { burgGroupSelectionStore, useBurgGroupSelectionState } from "@/store/burgGroupSelectionState";
+import { useBurgsOverviewState } from "@/store/burgsOverviewState";
+import { dialogStore, useDialogState } from "@/store/dialogState";
+import { layerIsOn } from "@/store/layerUtils";
+import type { Burg, BurgGroup } from "@/types/models";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 import { FeaturesSelectionDialog } from "./FeaturesSelectionDialog";
@@ -82,7 +83,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
     }
 
     worldContext.options.burgs.groups = JSON.parse(JSON.stringify(groups));
-    localStorage.setItem("burg-groups", JSON.stringify(worldContext.options.burgs.groups));
+    writeStoredOption("burg-groups", JSON.stringify(worldContext.options.burgs.groups));
 
     // put burgs to new groups
     const validBurgs = worldContext.pack.burgs.filter((b: Burg) => b.i && !b.removed);

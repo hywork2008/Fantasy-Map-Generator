@@ -1,10 +1,10 @@
-import { type PhysicalWaterPolygon, pointInWater } from "../../../services/riverPhysicalGeometry";
-import { resolveBridgeCrossingLimit } from "../../../utils/bridgeCrossingPolicy";
-import { planRiverCrossing, RIVER_CARGO_VESSEL } from "../../../utils/riverCrossing";
-import type { BurgSiteDescriptor, BurgSiteRiver } from "../../types/contracts/burgSiteDescriptor";
-import type { CityGeography, Point } from "../../types/geometry";
-import { seaPortShoreDistanceMeters, townMeshExtentMeters } from "../document";
-import { frameRoadLegs } from "../frameRoads";
+import { seaPortShoreDistanceMeters, townMeshExtentMeters } from "@/city-editor/generators/document";
+import { frameRoadLegs } from "@/city-editor/generators/frameRoads";
+import type { BurgSiteDescriptor, BurgSiteRiver } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityGeography, Point } from "@/city-editor/types/geometry";
+import { type PhysicalWaterPolygon, pointInWater } from "@/services/riverPhysicalGeometry";
+import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
+import { planRiverCrossing, RIVER_CARGO_VESSEL } from "@/utils/riverCrossing";
 
 type ImportedRoad = NonNullable<CityGeography["importedRoads"]>[number];
 

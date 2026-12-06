@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Cell, Point } from "../types/geometry";
+import type { Cell, Point } from "@/city-editor/types/geometry";
 import {
   civicOrientation,
   nudgeRectOffPolylines,

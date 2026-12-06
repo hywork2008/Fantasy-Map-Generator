@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { polygonArea, segmentsIntersect } from "../../geom";
-import { facePoints } from "../../mesh";
+import { polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
 import { buildConformingMesh } from "./conformingMesh";
 import type { SkeletonInputs } from "./contracts";
 import { clipMeshSegment, meshSegments, segmentDistance } from "./meshSegments";

@@ -1,10 +1,4 @@
-import { simEvents } from "../../simulation/events";
-import {
-  SETTLEMENTS_REBUILT_EVENT,
-  type SettlementIdMap,
-  type SettlementsRebuiltDetail
-} from "../../simulation/settlementRebuild";
-import { readReference } from "../characters/reference/model";
+import { readReference } from "@/extensions/characters/reference/model";
 import type {
   ShipbuildingHullMaterialOutlook,
   ShipbuildingMaterialRequest,
@@ -13,7 +7,7 @@ import type {
   ShipbuildingSurplusShipRequest,
   SimulationExtension,
   SimulationExtensionAPI
-} from "../hostTypes";
+} from "@/extensions/hostTypes";
 import {
   isShipbuildingMerchantHullReleaseRequest,
   isShipbuildingMerchantHullReservationRequest,
@@ -21,8 +15,14 @@ import {
   isShipbuildingStateHullAvailabilityRequest,
   isShipbuildingStateHullReleaseRequest,
   isShipbuildingStateHullReservationRequest
-} from "../hostTypes";
-import { measureGenerationStep } from "../hostUtils";
+} from "@/extensions/hostTypes";
+import { measureGenerationStep } from "@/extensions/hostUtils";
+import { simEvents } from "@/simulation/events";
+import {
+  SETTLEMENTS_REBUILT_EVENT,
+  type SettlementIdMap,
+  type SettlementsRebuiltDetail
+} from "@/simulation/settlementRebuild";
 import { checkForeignInterference } from "./generators/foreignInterference";
 import { seedInitialFleets } from "./generators/initialFleet";
 import { computePortCapacity, type PortCapacity } from "./generators/portCapacity";

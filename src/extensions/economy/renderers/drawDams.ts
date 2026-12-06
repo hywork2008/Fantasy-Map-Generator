@@ -1,5 +1,5 @@
-import { rn } from "../../hostUtils";
-import { getDamSites, getDams, getDamsLayer } from "../economyContext";
+import { getDamSites, getDams, getDamsLayer } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 
 const SIZE = 8;
 const HALF = SIZE / 2;

@@ -2,7 +2,7 @@
  * Auto-assign sparse CharacterBond labels from solidarity / favor / context (Phase E).
  */
 
-import { P, rand } from "../hostUtils";
+import { P, rand } from "@/extensions/hostUtils";
 import { getFavor, getSolidarity, inferRoleClass } from "./backstoryProfile";
 import type { Character, CharacterBond, CharacterBondKind } from "./characterTypes";
 

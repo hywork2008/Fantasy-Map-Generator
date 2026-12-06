@@ -1,10 +1,10 @@
-import type { DistrictFabric } from "../../../generators/blockInfill.types";
-import { buildForestPlan } from "../../../generators/forestPlan";
-import { landscapeClimate } from "../../../generators/landscapeVegetation";
-import { facePoints } from "../../../generators/mesh";
-import type { CityDocument } from "../../../types/document";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorLandscape } from "../../../types/vector/landscape";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import { buildForestPlan } from "@/city-editor/generators/forestPlan";
+import { landscapeClimate } from "@/city-editor/generators/landscapeVegetation";
+import { facePoints } from "@/city-editor/generators/mesh";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorLandscape } from "@/city-editor/types/vector/landscape";
 
 export function copyLegacyLandscape(
   source: CityDocument,

@@ -1,5 +1,5 @@
-import { SpatialBoundsIndex } from "../../services/spatialBoundsIndex";
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
+import { SpatialBoundsIndex } from "@/services/spatialBoundsIndex";
 
 /** Segment bounds prune distant routes without changing route priority or exact geometry tests. */
 export class NearbyPolylineIndex<T extends { points: Point[] }> {

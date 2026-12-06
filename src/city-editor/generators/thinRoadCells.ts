@@ -1,4 +1,4 @@
-import type { CityDocument, EdgeRef, Face, Id, Point } from "../types/document";
+import type { CityDocument, EdgeRef, Face, Id, Point } from "@/city-editor/types/document";
 import { castleRoadEdgeTest } from "./castles";
 import { reservedCastleFaces } from "./fortifications";
 import { normalizeGeneratedRoadOwnership } from "./generatedRoadOwnership";

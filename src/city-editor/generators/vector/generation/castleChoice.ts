@@ -1,5 +1,5 @@
-import type { GenerationSettings } from "../../../types/generation";
-import type { VectorGenerationSettings, VectorSite } from "../../../types/vector/generation";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { VectorGenerationSettings, VectorSite } from "@/city-editor/types/vector/generation";
 
 /**
  * A feature an FMG city has by its burg's flags, as the mesh editor's programme reads them (`siteToProgram`); a

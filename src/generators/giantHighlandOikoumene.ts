@@ -1,6 +1,6 @@
-import type { WorldContext } from "../context/worldContext";
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { getRaceById } from "../data/races";
+import type { WorldContext } from "@/context/worldContext";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { getRaceById } from "@/data/races";
 import { getHighestRiverSourceCell, getWatershedCellsForSource } from "./giantWaterSourceSovereignty";
 import { createInitialPopulationCohorts } from "./initialPopulationCohorts";
 

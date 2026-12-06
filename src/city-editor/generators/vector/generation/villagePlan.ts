@@ -1,22 +1,28 @@
-import { growthRandom } from "../../../../utils/urbanMorphology";
-import type { BurgagePlot, RoadsideArm, RoadsideVillagePlan } from "../../../types/contracts/burgage";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorBlock, VectorPolygon } from "../../../types/vector/generation";
-import type { VectorPark } from "../../../types/vector/urban";
-import { tidyRing } from "../../burgage/frame";
-import { VILLAGE_TOFT_PROFILE } from "../../burgage/profiles";
-import { planRoadsideBlocks } from "../../burgage/roadsideBlocks";
-import { azimuthToVec, convexHull, nearestOnPolyline, pointInPolygon, polygonCentroid } from "../../geom";
-import { makeRng } from "../../prng";
-import { joinVectorGenerationAnchors, rebuildRoadGraph } from "../editing/network";
-import { curveSource } from "../editing/paths";
-import { featureReservations } from "../environmentState";
-import { nearestRoadAnchor } from "../geometry/network";
-import { containsRegion, regionArea } from "../geometry/regions";
-import { samplePath } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import { tidyRing } from "@/city-editor/generators/burgage/frame";
+import { VILLAGE_TOFT_PROFILE } from "@/city-editor/generators/burgage/profiles";
+import { planRoadsideBlocks } from "@/city-editor/generators/burgage/roadsideBlocks";
+import {
+  azimuthToVec,
+  convexHull,
+  nearestOnPolyline,
+  pointInPolygon,
+  polygonCentroid
+} from "@/city-editor/generators/geom";
+import { makeRng } from "@/city-editor/generators/prng";
+import { joinVectorGenerationAnchors, rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { BurgagePlot, RoadsideArm, RoadsideVillagePlan } from "@/city-editor/types/contracts/burgage";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorPark } from "@/city-editor/types/vector/urban";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { roadToFerryLanding } from "./ferries";
 import type { PerimeterDistrictResult } from "./perimeter";
 

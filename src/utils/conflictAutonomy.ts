@@ -1,4 +1,4 @@
-import type { ConflictAutonomy } from "../types/WorldState";
+import type { ConflictAutonomy } from "@/types/WorldState";
 
 export const DEFAULT_CONFLICT_AUTONOMY: ConflictAutonomy = "playerDirected"; // "autonomous" | "playerDirected"
 

@@ -1,14 +1,14 @@
 import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generators/generation/settings";
-import { nearestOnPolyline, pointInPolygon } from "../../generators/geom";
-import { defaultPopulationSettings } from "../../generators/populationPlan";
-import { cellHouseRing, fabricHouseId, unpackPoints } from "../../generators/vector/fabric/pack";
-import { vectorInputFromEditor } from "../../generators/vector/generation/editorInput";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../generators/vector/generation/urban";
-import { vectorWallChoice } from "../../generators/vector/generation/wallShape";
-import type { Point } from "../../types/primitives";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { cellHouseRing, fabricHouseId, unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
+import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
+import type { Point } from "@/city-editor/types/primitives";
 import { vectorRenderData } from "./renderData";
 import { createVectorScene } from "./scene3d";
 

@@ -1,4 +1,4 @@
-import { DEFAULT_AUTHOR } from "../authors";
+import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import type { CivicHallKind } from "./civicHallDetails";
 import { assembleCivicHallParts, civicHallPartFactories, createHighCivicHall } from "./civicHallParts";
 import { assemblyHall } from "./civicParts";

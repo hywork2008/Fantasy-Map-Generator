@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import type { AerialLandmarkPlan } from "../generators/aerialLandmarks";
-import type { DomesticWaterPoint } from "../generators/domesticWater";
-import type { CityDocument } from "../types/document";
+import type { AerialLandmarkPlan } from "@/city-editor/generators/aerialLandmarks";
+import type { DomesticWaterPoint } from "@/city-editor/generators/domesticWater";
+import type { CityDocument } from "@/city-editor/types/document";
 import { renderAerialLandmarks } from "./aerialLandmarksSvg";
 import { renderCityElements } from "./cityElementsSvg";
 import type { RenderContext } from "./renderContext";

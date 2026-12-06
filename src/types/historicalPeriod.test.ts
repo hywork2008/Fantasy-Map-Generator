@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { TRADITION_PERIODS } from "../data/civilizationTraditions";
-import { windmillsAllowed } from "../extensions/economy/generators/millCapacity";
-import { waterTechCeilings } from "../extensions/economy/generators/urbanWaterTech";
-import { periodUnitModifier, periodUnitTypeModifier } from "../generators/military-generator";
-import { domesticRoadHubPolicy } from "../generators/routes-generator";
-import { bridgeCrossingLimitForPeriod } from "../utils/bridgeCrossingPolicy";
-import { bridgeSkewLimitForTier, bridgeSkewTierForPeriod } from "../utils/bridgeSkewPolicy";
-import { defaultGunpowderEraEnabled } from "../utils/gunpowderEra";
-import { riverBridgeTechnology } from "../utils/riverCrossing";
-import { residentialStoreys, supportsUrbanMorphology } from "../utils/urbanMorphology";
+import { TRADITION_PERIODS } from "@/data/civilizationTraditions";
+import { windmillsAllowed } from "@/extensions/economy/generators/millCapacity";
+import { waterTechCeilings } from "@/extensions/economy/generators/urbanWaterTech";
+import { periodUnitModifier, periodUnitTypeModifier } from "@/generators/military-generator";
+import { domesticRoadHubPolicy } from "@/generators/routes-generator";
+import { bridgeCrossingLimitForPeriod } from "@/utils/bridgeCrossingPolicy";
+import { bridgeSkewLimitForTier, bridgeSkewTierForPeriod } from "@/utils/bridgeSkewPolicy";
+import { defaultGunpowderEraEnabled } from "@/utils/gunpowderEra";
+import { riverBridgeTechnology } from "@/utils/riverCrossing";
+import { residentialStoreys, supportsUrbanMorphology } from "@/utils/urbanMorphology";
 import { HISTORICAL_PERIODS, historicalPeriodIndex, isHistoricalPeriod } from "./historicalPeriod";
 
 const ANTIQUITY = ["classicalAntiquity", "lateAntiquity"] as const;

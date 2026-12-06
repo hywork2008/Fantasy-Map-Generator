@@ -1,8 +1,8 @@
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { Cell, CityGeography } from "../../../types/geometry";
-import { terrainHeight } from "../../castlePlacement";
-import { pointInPolygon } from "../../geom";
-import { cellInsideWater } from "../../waterGeometry";
+import { terrainHeight } from "@/city-editor/generators/castlePlacement";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { cellInsideWater } from "@/city-editor/generators/waterGeometry";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { Cell, CityGeography } from "@/city-editor/types/geometry";
 export function applyWideChannels(
   cells: Cell[],
   channels: NonNullable<CityGeography["channels"]>,

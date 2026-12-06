@@ -1,4 +1,3 @@
-import { editorText } from "../../i18n/editorMessages";
 import type {
   AerialLandmarkPlan,
   Barbican,
@@ -9,11 +8,12 @@ import type {
   StorageYard,
   Tannery,
   Windmill
-} from "../generators/aerialLandmarks";
-import { featureGroupVertices } from "../generators/features";
-import type { Monastery, PrecinctBuilding } from "../generators/monasteryLayout";
-import type { QuayWarehouse } from "../generators/quayWarehousePlacement";
-import type { CityDocument, EdgeFeatureGroup, Point, Tool } from "../types/document";
+} from "@/city-editor/generators/aerialLandmarks";
+import { featureGroupVertices } from "@/city-editor/generators/features";
+import type { Monastery, PrecinctBuilding } from "@/city-editor/generators/monasteryLayout";
+import type { QuayWarehouse } from "@/city-editor/generators/quayWarehousePlacement";
+import type { CityDocument, EdgeFeatureGroup, Point, Tool } from "@/city-editor/types/document";
+import { editorText } from "@/i18n/editorMessages";
 import { renderTowerDecoration, renderWallStructure } from "./wallSvg";
 
 const NS = "http://www.w3.org/2000/svg";

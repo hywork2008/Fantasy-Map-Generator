@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canopyCode } from "../../../types/biomeAttributes";
+import { canopyCode } from "@/types/biomeAttributes";
 import { getForestTarLots, getPineShare, getTarKilnCapacity, TAR_KILN_HOUSEHOLD_SIZE } from "./forestTarKilns";
 import { TAR_WOOD_PER_LOT } from "./woodRecipeContracts";
 

@@ -1,4 +1,4 @@
-import type { HistoricalPeriod, Point } from "../primitives";
+import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
 import type { VectorGeneration, VectorSite } from "./generation";
 import type { VectorBuilding, VectorUrban } from "./urban";
 
@@ -111,8 +111,8 @@ export interface VectorPlacement {
   site: { outer: Point[]; holes: Point[][] };
   accesses: CurveAnchor[];
   appearance?: {
-    quality: import("../../../buildings/placementContract").PlacementQuality;
-    palette?: import("../../../buildings/medieval/marketAppearance").MarketPalette;
+    quality: import("@/buildings/placementContract").PlacementQuality;
+    palette?: import("@/buildings/medieval/marketAppearance").MarketPalette;
     activity?: "market-day" | "closed";
   };
   building?: VectorBuilding;
@@ -120,7 +120,7 @@ export interface VectorPlacement {
   mirrored?: boolean;
   /** A trade workhome's or a guild house's street front (docs/plan/bv-workhome-facade-variation.md §4.7, W5b); a
    * workhome saved without one keeps the Codex study it was sized on. */
-  exterior?: import("../../../buildings/medieval/streetHouses").StreetHouseExterior;
+  exterior?: import("@/buildings/medieval/streetHouses").StreetHouseExterior;
   display?: {
     kind: "housing" | "facility" | "landmark" | "object";
     heightMeters: number;
@@ -143,7 +143,7 @@ export interface VectorCityDocument {
     bridgeSkewTier?: 0 | 1 | 2;
     /** Mesh-editor generation settings the city was requested with (native v8), without the FMG descriptor,
      * which the site keeps. Kept as given, so settings meshless cannot generate yet are shown, not lost. */
-    requestedSettings?: Omit<import("../generation").GenerationSettings, "descriptor">;
+    requestedSettings?: Omit<import("@/city-editor/types/generation").GenerationSettings, "descriptor">;
   };
   paths: Record<string, VectorPath>;
   connections: {

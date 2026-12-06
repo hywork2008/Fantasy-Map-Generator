@@ -1,8 +1,8 @@
-import { harborCraneFoundationFootprint } from "../../../buildings/medieval/harborCraneDimensions";
-import { defenseAccessSurface } from "../../generators/vector/defense";
-import { vectorShipFootprint } from "../../generators/vector/harbor";
-import type { Point } from "../../types/primitives";
-import type { VectorHarborPlan } from "../../types/vector/harbor";
+import { harborCraneFoundationFootprint } from "@/buildings/medieval/harborCraneDimensions";
+import { defenseAccessSurface } from "@/city-editor/generators/vector/defense";
+import { vectorShipFootprint } from "@/city-editor/generators/vector/harbor";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorHarborPlan } from "@/city-editor/types/vector/harbor";
 import type { VectorRenderSurface } from "./renderData";
 
 export function vectorHarborSurfaces(plan: VectorHarborPlan): VectorRenderSurface[] {

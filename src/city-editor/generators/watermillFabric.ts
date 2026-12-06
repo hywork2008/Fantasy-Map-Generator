@@ -1,6 +1,6 @@
-import { WATERMILL_HOUSE_METERS } from "../../buildings/mills/millDimensions";
-import { watermillStreamCapacity } from "../../utils/watermillStreamCapacity";
-import type { CityDocument, Id, Point } from "../types/document";
+import { WATERMILL_HOUSE_METERS } from "@/buildings/mills/millDimensions";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
+import { watermillStreamCapacity } from "@/utils/watermillStreamCapacity";
 import { ferryLandingReserves } from "./ferryLanding";
 import { polygonOverlaps } from "./fortifications";
 import { nearestOnPolyline, pointInPolygon, segmentsIntersect } from "./geom";
@@ -57,7 +57,7 @@ export {
   WATERMILL_DISCHARGE,
   WATERMILL_MIN_DISCHARGE,
   watermillStreamCapacity
-} from "../../utils/watermillStreamCapacity";
+} from "@/utils/watermillStreamCapacity";
 
 type Passage = { points: Point[]; widthMeters: number };
 

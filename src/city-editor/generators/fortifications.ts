@@ -1,4 +1,4 @@
-import type { CityDocument, DefenseCircuit, EdgeRef, Id, Mesh, Point } from "../types/document";
+import type { CityDocument, DefenseCircuit, EdgeRef, Id, Mesh, Point } from "@/city-editor/types/document";
 import {
   isSimplePolygon,
   nearestOnPolyline,

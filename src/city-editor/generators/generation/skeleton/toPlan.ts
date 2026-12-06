@@ -1,18 +1,23 @@
 // K7 adapter: retain K6 topology and exact line ownership, reuse road/ward planning.
-import type { CityDocument, Point } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Gate, Precinct } from "../../../types/geometry";
-import { resolveWallMaterial } from "../../features";
-import { type GenerationObserver, generationTimer, reportGenerationFailure } from "../../generationDiagnostics";
-import { pointInPolygon, polygonArea } from "../../geom";
-import type { RoutedRiver } from "../../riverPath";
-import type { Plan } from "../contracts";
-import { cellsFromMesh } from "../meshGeometry";
-import { outerFrameRoads } from "../planning/roadGeometry";
-import { planRoads } from "../planning/roads";
-import { planWards } from "../planning/wards";
-import { prepareRun } from "../prepareRun";
-import { resolveStreetSettings, skeletonUnsupportedSettings } from "../settings";
+
+import { resolveWallMaterial } from "@/city-editor/generators/features";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import { cellsFromMesh } from "@/city-editor/generators/generation/meshGeometry";
+import { outerFrameRoads } from "@/city-editor/generators/generation/planning/roadGeometry";
+import { planRoads } from "@/city-editor/generators/generation/planning/roads";
+import { planWards } from "@/city-editor/generators/generation/planning/wards";
+import { prepareRun } from "@/city-editor/generators/generation/prepareRun";
+import { resolveStreetSettings, skeletonUnsupportedSettings } from "@/city-editor/generators/generation/settings";
+import {
+  type GenerationObserver,
+  generationTimer,
+  reportGenerationFailure
+} from "@/city-editor/generators/generationDiagnostics";
+import { pointInPolygon, polygonArea } from "@/city-editor/generators/geom";
+import type { RoutedRiver } from "@/city-editor/generators/riverPath";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Gate, Precinct } from "@/city-editor/types/geometry";
 import { buildConformingMesh } from "./conformingMesh";
 import type { Skeleton } from "./contracts";
 import { buildSkeletonInputs } from "./inputs";

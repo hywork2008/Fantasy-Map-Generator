@@ -1,4 +1,4 @@
-import { pow } from "../../../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 /** Experimental cereal residues: real harvest provenance, exclusive allocations and finite stocks. */
 export const CROP_RESIDUE_POLICY = {
   id: "temperate-cereal-residue-experiment-v1",

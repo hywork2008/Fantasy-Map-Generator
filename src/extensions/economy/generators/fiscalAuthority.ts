@@ -1,10 +1,13 @@
-import { getSimulationCharacters as getCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { stateHasEnemy } from "../../hostCore";
-import type { State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getRulerId } from "../../nobility/nobilityContext";
-import { getWorldContext } from "../economyContext";
+import {
+  getSimulationCharacters as getCharacters,
+  hasCharactersContext
+} from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { stateHasEnemy } from "@/extensions/hostCore";
+import type { State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
 import { postBurgCash, postCharacterCash, postStateCash, setStateCash, setStatePurseCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { isCouncilLineApproved } from "./councilBudget";

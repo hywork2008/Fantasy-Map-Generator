@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { ModelKit, type Surface } from "../medieval/modelKit";
-import type { ModelFacets } from "../modelFacets";
-import type { ModelPartFactory } from "../modelParts";
+import type { Author } from "@/buildings/authors";
+import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
+import type { ModelFacets } from "@/buildings/modelFacets";
+import type { ModelPartFactory } from "@/buildings/modelParts";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 export interface LandmarkModel {
   id: string;

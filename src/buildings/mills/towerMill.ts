@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { WINDMILL_HUB_HEIGHT_METERS, WINDMILL_SAIL_RADIUS_METERS } from "./millDimensions";
 
 /** An imagined stone tower mill, in meters; not a surveyed reconstruction. */

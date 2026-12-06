@@ -228,7 +228,7 @@ two (docs/plan/ocean-current-gyre-climate.md §5.4): `OceanCurrents.solveFlow()`
 
 | Call site | Trigger | Iteration tier |
 | :--- | :--- | :--- |
-| `src/main.ts`, `getGenerationStages()` stage 2 | Full map generation | `"full"` (default) |
+| `src/generators/generationSteps.ts`, `GENERATION_STEPS` stage 2 | Full map generation | `"full"` (default) |
 | `src/main.ts`, `fmg:world-recalculate` handler (new `currents` detail flag) | WorldConfigurator wind-belt clicks, temperature slider changes, latitude/longitude shifts, "Update world" button — all now also pass `currents: true` (`src/controllers/world-configurator.ts`'s `updateClimateData()`) | `"live"` |
 | `src/controllers/heightmapEditor.ts`, both heightmap-edit recompute paths | Heightmap Erase-mode edits | `"live"` |
 | `src/generators/resample.ts`, `Resampler.process()` | "Assist Mode" / resampling from another map | `"full"` (default) |

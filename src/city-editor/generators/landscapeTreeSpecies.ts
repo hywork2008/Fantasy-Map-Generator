@@ -1,7 +1,7 @@
-import type { TreeSpecies } from "../../buildings/landscape/trees";
-import { growthRandom } from "../../utils/urbanMorphology";
-import type { LandscapeClimate } from "../types/contracts/landscape";
-import type { Point } from "../types/primitives";
+import type { TreeSpecies } from "@/buildings/landscape/trees";
+import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
+import type { Point } from "@/city-editor/types/primitives";
+import { growthRandom } from "@/utils/urbanMorphology";
 import { treeBiomeForClimate } from "./landscapeVegetation";
 
 export function treeSpeciesForClimate(

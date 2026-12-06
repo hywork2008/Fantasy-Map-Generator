@@ -48,8 +48,8 @@
  * With no ledger attached (normal play) a post is only the arithmetic. A ledger (measurement, tests) receives each
  * change as `after - before` with the account kind, the channel, and the `measureTickStep` label it ran under.
  */
-import type { Burg, State } from "../../hostTypes";
-import { rn, setTickStepObserver, type TickStepObserver } from "../../hostUtils";
+import type { Burg, State } from "@/extensions/hostTypes";
+import { rn, setTickStepObserver, type TickStepObserver } from "@/extensions/hostUtils";
 import type { GuildKnowledgeStock } from "./guildKnowledgeTypes";
 import type { MarketTreasury } from "./marketTypes";
 import type { PersonalCashAccount } from "./personalCashLedger";

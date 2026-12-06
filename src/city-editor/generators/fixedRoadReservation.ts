@@ -1,9 +1,9 @@
-import { checkCorridorArc } from "../../services/approachCorridorGeometry";
-import { checkDryLandSegment } from "../../services/dryLandCorridor";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../../services/physicalWaterIndex";
-import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "../../utils/fixedBurgCrossings";
-import { requiredSiteExtent } from "../../utils/requiredSiteBounds";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { checkCorridorArc } from "@/services/approachCorridorGeometry";
+import { checkDryLandSegment } from "@/services/dryLandCorridor";
+import { FIXED_SITE_CROSSING_BUDGETS, validFixedBurgCrossings } from "@/services/fixedBurgCrossingContract";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import { requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { currentFixedCrossingApproaches } from "./fixedApproachAdoption";
 
 const emptyWater = PhysicalWaterIndex.build([], new PhysicalWaterValidationCache())!;

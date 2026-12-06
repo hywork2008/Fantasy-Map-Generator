@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { WorldContext } from "../context/worldContext";
-import { getMixingShape, getSeaBreezeShape, getSlopeWindShape, windVectorToTowardDeg } from "../utils/windClimate";
+import type { WorldContext } from "@/context/worldContext";
+import { getMixingShape, getSeaBreezeShape, getSlopeWindShape, windVectorToTowardDeg } from "@/utils/windClimate";
 import {
   ensureCellWindClimate,
   getCellDiurnalParameters,

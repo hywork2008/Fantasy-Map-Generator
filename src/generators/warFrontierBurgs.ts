@@ -1,7 +1,7 @@
-import { findNavalExpeditionRoute } from "../services/warRouteFinder";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
-import { isSeaLane } from "../utils/routeVessel";
+import { findNavalExpeditionRoute } from "@/services/warRouteFinder";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
+import { isSeaLane } from "@/utils/routeVessel";
 import { buildSeaRouteGraph, findSeaRouteDistance } from "./seaRouteGraph";
 
 export interface TacticalTargetResult {

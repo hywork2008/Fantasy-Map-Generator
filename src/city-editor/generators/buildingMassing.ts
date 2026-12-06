@@ -1,15 +1,15 @@
-import type { FaithFamily, FortificationFamily } from "../../data/civilizationTraditions";
-import { periodIndex } from "../../data/civilizationTraditions";
-import { growthRandom, residentialStoreys } from "../../utils/urbanMorphology";
 import type {
   BuildingMassing,
   FloorSpec,
   RoofForm,
   RoofMaterial,
   WallMaterial
-} from "../types/contracts/buildingMassing";
-import type { CityDocument } from "../types/document";
-import type { Point } from "../types/primitives";
+} from "@/city-editor/types/contracts/buildingMassing";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
+import type { FaithFamily, FortificationFamily } from "@/data/civilizationTraditions";
+import { periodIndex } from "@/data/civilizationTraditions";
+import { growthRandom, residentialStoreys } from "@/utils/urbanMorphology";
 import { buildingFloorSpecs } from "./buildingFloors";
 import { applyBuildingHeightLimits, effectiveHeightLimit } from "./buildingHeightLimits";
 import { hasBuildingHeightVariation } from "./buildingHeightPolicy";

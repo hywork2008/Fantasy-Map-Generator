@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { getCoastalHabitatCode } from "../data/coastalHabitatCatalog";
-import * as settlementRiverSite from "../services/settlementRiverSite";
-import type { Grid } from "../types/Grid";
-import type { Burg } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { getCoastalHabitatCode } from "@/data/coastalHabitatCatalog";
+import * as settlementRiverSite from "@/services/settlementRiverSite";
+import type { Grid } from "@/types/Grid";
+import type { Burg } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { Burgs } from "./burgs-generator";
 import type { FrontierSegment } from "./frontierAnalysis";
 import { Names } from "./names-generator";

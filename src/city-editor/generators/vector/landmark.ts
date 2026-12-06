@@ -1,6 +1,6 @@
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorPolygon } from "../../types/vector/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { regionsOverlap } from "./geometry/regions";
 import { allVectorWater } from "./geometry/water";
 

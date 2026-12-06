@@ -19,7 +19,7 @@
  * (§5.3's "生鮮Grapesは即応" is automatic, not something to build).
  */
 
-import { getGoods, getOrCreateViticultureAllocationShares } from "../economyContext";
+import { getGoods, getOrCreateViticultureAllocationShares } from "@/extensions/economy/economyContext";
 import type { Good } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";

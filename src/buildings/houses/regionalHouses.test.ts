@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createBvPrototypeCache } from "../../city3d/three/bvInstances";
-import { meshProjection } from "../meshProjection";
+import { meshProjection } from "@/buildings/meshProjection";
+import { createBvPrototypeCache } from "@/city3d/three/bvInstances";
 import {
   createRegionalHouse,
   createRegionalHouseGeometry,

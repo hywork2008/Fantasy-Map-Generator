@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { MilitaryRegiment, State } from "../types/models";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { MilitaryRegiment, State } from "@/types/models";
 import { createPresentationData } from "./presentationData";
 import { bindSimulationMilitaryRoster, bindSimulationMilitaryState } from "./simulationMilitaryState";
 import { createWorldDocument } from "./worldArchive";

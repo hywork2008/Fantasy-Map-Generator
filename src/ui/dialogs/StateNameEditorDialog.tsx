@@ -1,14 +1,16 @@
 import type React from "react";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { statesEditorActions } from "../../controllers/states-editor";
-import { useStatesEditorState } from "../../store/statesEditorState";
-import { IconButton } from "../components/IconButton";
+import { statesEditorActions } from "@/controllers/states-editor";
+import { useStatesEditorState } from "@/store/statesEditorState";
+import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
+import { useDialogStoreEntry } from "./useDialogStoreEntry";
 
 export const StateNameEditorDialog: React.FC = () => {
   const { t } = useTranslation();
   const nameEditor = useStatesEditorState(state => state.nameEditor);
+  useDialogStoreEntry("stateNameEditor", !!nameEditor, statesEditorActions.nameEditorClose);
 
   const handleAddFormClick = useCallback(() => {
     if (!nameEditor) return;

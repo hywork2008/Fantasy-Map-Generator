@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Cell, CityGeography, CityParams } from "../types/geometry";
+import type { Cell, CityGeography, CityParams } from "@/city-editor/types/geometry";
 import { classifyUrban } from "./classifyUrban";
 import { polygonArea } from "./geom";
 import { buildGrid } from "./grid";

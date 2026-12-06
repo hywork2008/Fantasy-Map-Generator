@@ -1,10 +1,10 @@
-import { fabricHouseInfo } from "../../generators/vector/fabric/houses";
-import { gateOpening } from "../../generators/vector/geometry/network";
-import { evaluatePresetPiece, presetPieces } from "../../generators/vector/geometry/presets";
-import type { VectorCityDocument, VectorPath } from "../../types/vector/document";
-import type { VectorStage } from "../../types/vector/urban";
-import { renderNormalizedLandmarkSvg } from "../landmarkSvg";
-import { element, polygon } from "../svgPrimitives";
+import { fabricHouseInfo } from "@/city-editor/generators/vector/fabric/houses";
+import { gateOpening } from "@/city-editor/generators/vector/geometry/network";
+import { evaluatePresetPiece, presetPieces } from "@/city-editor/generators/vector/geometry/presets";
+import { renderNormalizedLandmarkSvg } from "@/city-editor/renderers/landmarkSvg";
+import { element, polygon } from "@/city-editor/renderers/svgPrimitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorStage } from "@/city-editor/types/vector/urban";
 import { vectorRenderData } from "./renderData";
 
 let vectorSceneId = 0;

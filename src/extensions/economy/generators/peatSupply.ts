@@ -4,9 +4,16 @@
  * fuel buyers after, only up to the stock the market draws down, as rural Wood is
  * (markets-generator.ts `supplyRuralWood`). Resource cells keep their own Peat output besides.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { rn } from "../../hostUtils";
-import { getGoods, getMarketCellColumn, getMarkets, getSaltworks, getWorldContext } from "../economyContext";
+
+import {
+  getGoods,
+  getMarketCellColumn,
+  getMarkets,
+  getSaltworks,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { getPeatGood, PEAT_HEAT_PER_BALE, PEAT_KG_PER_BALE, SALT_BOILING_WOOD_PILES_PER_BAG } from "./peatFuel";
 
 /**

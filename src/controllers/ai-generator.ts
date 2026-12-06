@@ -1,5 +1,5 @@
-import { openDialog } from "../ui/dialogs/dialogService";
-import { ERROR } from "../utils/debug";
+import { openDialog } from "@/ui/dialogs/dialogService";
+import { ERROR } from "@/utils/debug";
 
 interface AiProviderConfig {
   keyLink: string;
@@ -196,7 +196,7 @@ async function handleStream(response: Response, getContent: (json: unknown) => v
   }
 }
 
-import { useAiGeneratorState } from "../store/aiGeneratorState";
+import { useAiGeneratorState } from "@/store/aiGeneratorState";
 
 export function generateWithAi(defaultPrompt: string, onApply: (result: string) => void): void {
   useAiGeneratorState.getState().open(defaultPrompt, onApply);

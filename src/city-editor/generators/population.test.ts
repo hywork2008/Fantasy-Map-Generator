@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createUrbanMorphology, validUrbanMorphology } from "../../utils/urbanMorphology";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
-import { cityEditorDocument } from "../services/io/shareRequest";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument } from "@/city-editor/services/io/shareRequest";
+import { createUrbanMorphology, validUrbanMorphology } from "@/utils/urbanMorphology";
 import { buildBlockFabric, type DistrictFabric } from "./blockInfill";
 import { bridgeDecks, overSkewedBridgeDecks } from "./bridgeDeck";
 import { createGridDocument } from "./document";

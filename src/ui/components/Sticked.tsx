@@ -1,9 +1,9 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { regeneratePrompt, showExportPane, showLoadPane, showSavePane } from "../../controllers/options";
-import { useDialogState } from "../../store/dialogState";
-import { useGenerationProgressState } from "../../store/generationProgressState";
-import { useMapReadyTaskState } from "../../store/mapReadyTaskState";
+import { regeneratePrompt, showExportPane, showLoadPane, showSavePane } from "@/controllers/options";
+import { useDialogState } from "@/store/dialogState";
+import { useGenerationProgressState } from "@/store/generationProgressState";
+import { useMapReadyTaskState } from "@/store/mapReadyTaskState";
 
 export const Sticked: React.FC = () => {
   const { t } = useTranslation();

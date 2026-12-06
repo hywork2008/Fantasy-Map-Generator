@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { State } from "../types/models";
+import type { State } from "@/types/models";
 import { generateWarCasusBelli } from "./warCasusBelli";
 
 describe("generateWarCasusBelli", () => {

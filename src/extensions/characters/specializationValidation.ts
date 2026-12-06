@@ -1,11 +1,5 @@
-import type { WorldLanguages } from "../../types/worldLanguages";
-import {
-  assertId,
-  assertList,
-  assertObject,
-  assertScore,
-  validateCharacterLanguages
-} from "../../utils/worldLanguages";
+import type { WorldLanguages } from "@/types/worldLanguages";
+import { assertId, assertList, assertObject, assertScore, validateCharacterLanguages } from "@/utils/worldLanguages";
 import { SPECIALIZATIONS } from "./specializationCatalog";
 import type { CharacterSpecializationProfile } from "./specializationTypes";
 

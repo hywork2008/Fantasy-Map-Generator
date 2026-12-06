@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import i18n from "../../i18n/index";
+import i18n from "@/i18n/index";
 import { mountCityEditor } from "./CityEditorPage";
 
 // jsdom has no layout engine; the History panel calls this after every commit.

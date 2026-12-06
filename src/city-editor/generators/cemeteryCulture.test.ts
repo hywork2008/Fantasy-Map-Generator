@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BURIAL_CULTURE_PRESETS } from "../../data/burialCultures";
-import type { Cell, CemeteryPlan, CityDocument, Point } from "../types/document";
+import type { Cell, CemeteryPlan, CityDocument, Point } from "@/city-editor/types/document";
+import { BURIAL_CULTURE_PRESETS } from "@/data/burialCultures";
 import { layoutCemetery } from "./cemeteryLayout";
 import { assignWards, type WardInputs } from "./wards";
 

@@ -1,11 +1,11 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../../context/worldContext";
-import { useDebugSnapshotState } from "../../../store/debugSnapshotState";
-import { useDialogState } from "../../../store/dialogState";
-import { useExtensionState } from "../../../store/extensionState";
-import { useHeightmapEditModeState } from "../../../store/heightmapDialogState";
-import { isFrontierExpansionPattern } from "../../../utils/initialSettlementPattern";
+import { worldContext } from "@/context/worldContext";
+import { useDebugSnapshotState } from "@/store/debugSnapshotState";
+import { useDialogState } from "@/store/dialogState";
+import { useExtensionState } from "@/store/extensionState";
+import { useHeightmapEditModeState } from "@/store/heightmapDialogState";
+import { isFrontierExpansionPattern } from "@/utils/initialSettlementPattern";
 
 interface StaticEditButton {
   key: string;

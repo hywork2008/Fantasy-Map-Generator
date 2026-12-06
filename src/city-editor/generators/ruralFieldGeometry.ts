@@ -1,4 +1,4 @@
-import type { Point } from "../types/document";
+import type { Point } from "@/city-editor/types/document";
 import { chord } from "./fieldChord";
 import { convexInfillParts } from "./lotGeometry";
 import { bounds } from "./parcelGeometry";

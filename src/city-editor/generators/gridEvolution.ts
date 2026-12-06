@@ -1,5 +1,5 @@
-import { editorText } from "../../i18n/editorMessages";
-import type { GridEvolutionStage } from "../types/contracts/gridEvolution";
+import type { GridEvolutionStage } from "@/city-editor/types/contracts/gridEvolution";
+import { editorText } from "@/i18n/editorMessages";
 // Step-by-step capture of `buildPatchCells` (patches.ts) for the Document
 // panel's "Grid evolution" slider — one stage per scatter point and per relax
 // pass, so the cell-shaping algorithm can be inspected "one for-loop iteration
@@ -13,8 +13,8 @@ import type { GridEvolutionStage } from "../types/contracts/gridEvolution";
 //
 // See docs/city-editor/実装計画.md Phase G1.
 
-import type { PatchParams } from "../types/contracts/patches";
-import type { Point } from "../types/geometry";
+import type { PatchParams } from "@/city-editor/types/contracts/patches";
+import type { Point } from "@/city-editor/types/geometry";
 import type { Rect } from "./geom";
 import { clipPatchCells, guardRing, relaxCentralSites, scatterPatchSites } from "./patches";
 import type { Rng } from "./prng";

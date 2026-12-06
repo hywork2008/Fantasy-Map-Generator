@@ -1,5 +1,5 @@
-import { pointInWater } from "../../../services/riverPhysicalGeometry";
-import type { BurgSiteDescriptor, BurgSiteRoadEntry } from "../../types/contracts/burgSiteDescriptor";
+import type { BurgSiteDescriptor, BurgSiteRoadEntry } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import { pointInWater } from "@/services/riverPhysicalGeometry";
 
 /** FMG can run a road into a river it never surveyed a crossing for, while
  * another road of the same town already crosses that river on a surveyed

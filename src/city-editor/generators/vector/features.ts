@@ -1,4 +1,4 @@
-import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { prepareVectorEdit } from "./editing/dependencies";
 import { rebuildRoadGraph } from "./editing/network";
 import { buildVectorFeature, type VectorFeatureDraft } from "./featureBuild";

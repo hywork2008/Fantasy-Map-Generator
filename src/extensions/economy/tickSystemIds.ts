@@ -13,7 +13,7 @@
  *
  * docs/plan/economy-coupling-audit.md T1 step 1.
  */
-import type { DataTopic } from "../../runtime/worldRuntime";
+import type { DataTopic } from "@/runtime/worldRuntime";
 
 export const ECONOMY_TICK_SYSTEM_IDS = [
   /** Incorporates last tick's political claims before this cycle's rural production. */

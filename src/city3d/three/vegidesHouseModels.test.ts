@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import input from "../../city-editor/data/fixtures/vegides-20261026.json";
-import { buildBlockFabric } from "../../city-editor/generators/blockInfill";
-import { generateCityOnDocument } from "../../city-editor/generators/generation/generateCity";
-import { parseIncomingPayload } from "../../city-editor/services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../../city-editor/services/io/shareRequest";
+import input from "@/city-editor/data/fixtures/vegides-20261026.json";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
 import { createBvPrototypeCache } from "./bvInstances";
 import { createTownRegionalHouses } from "./regionalHouseMeshes";
 

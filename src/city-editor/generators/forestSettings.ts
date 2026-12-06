@@ -1,5 +1,5 @@
-import type { ForestSettings, LandCoverOverride } from "../types/contracts/forest";
-import type { CityDocument } from "../types/document";
+import type { ForestSettings, LandCoverOverride } from "@/city-editor/types/contracts/forest";
+import type { CityDocument } from "@/city-editor/types/document";
 
 export function validForestSettings(value: unknown): value is ForestSettings | undefined {
   if (value === undefined) return true;

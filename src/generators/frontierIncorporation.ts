@@ -1,7 +1,7 @@
-import { FRONTIER_STAGE, type FrontierSimulationState, type SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import type { Province, State } from "../types/models";
-import type { WorldState } from "../types/WorldState";
+import { FRONTIER_STAGE, type FrontierSimulationState, type SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { Province, State } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
 import { Burgs } from "./burgs-generator";
 import { canStateClaimCell } from "./dangerExpandPolicy";
 import { Provinces } from "./provinces-generator";

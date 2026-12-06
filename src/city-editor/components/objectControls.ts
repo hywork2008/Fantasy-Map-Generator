@@ -1,10 +1,10 @@
-import { OBJECT_CATEGORIES, objectDrawing, placeableObject } from "../../buildings/placeableObjects";
-import { placeableObjectsFor } from "../../buildings/placeablePeriod";
-import { editorText } from "../../i18n/editorMessages";
-import type { HistoricalPeriod } from "../../types/historicalPeriod";
-import { objectScale } from "../generators/objectPlacement";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { InteractionState } from "../state/editorSession";
+import { OBJECT_CATEGORIES, objectDrawing, placeableObject } from "@/buildings/placeableObjects";
+import { placeableObjectsFor } from "@/buildings/placeablePeriod";
+import { objectScale } from "@/city-editor/generators/objectPlacement";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import { editorText } from "@/i18n/editorMessages";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { div } from "./editorControls";
 
 /**

@@ -1,15 +1,18 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isSupportedLanguage, SUPPORTED_LANGUAGES } from "../../../../i18n";
-import { COArenderer } from "../../../../renderers/emblem-renderer";
-import { useLocaleState } from "../../../../store/localeState";
-import { useOptionsState } from "../../../../store/optionsState";
-import { LockIconButton } from "../../LockIconButton";
-import { SliderInput } from "../../SliderInput";
+import { setRequestedMapSetting } from "@/controllers/simulationSettings";
+import { isSupportedLanguage, SUPPORTED_LANGUAGES } from "@/i18n";
+import { COArenderer } from "@/renderers/emblem-renderer";
+import { useAppPreferences } from "@/store/appPreferencesState";
+import { useLocaleState } from "@/store/localeState";
+import { useMapSetting } from "@/store/mapOptionsState";
+import { LockIconButton } from "@/ui/components/LockIconButton";
+import { SliderInput } from "@/ui/components/SliderInput";
 
 export const UiSettingsTab: React.FC = () => {
-  const options = useOptionsState();
+  // This browser's preferences (docs/plan/options-three-sections.md §3.1, K5c).
+  const options = useAppPreferences();
   const language = useLocaleState(state => state.language);
   const setLanguage = useLocaleState(state => state.setLanguage);
   const { t } = useTranslation();
@@ -23,7 +26,9 @@ export const UiSettingsTab: React.FC = () => {
     return () => speechSynthesis.removeEventListener("voiceschanged", loadVoices);
   }, []);
 
-  const updateOption = options.setOption;
+  const updateOption = options.setPreference;
+  // A map value since docs/plan/options-three-sections.md K4; the request follows only a locked value (§6 2.).
+  const emblemShape = useMapSetting("emblemShape");
 
   return (
     <div>
@@ -238,15 +243,15 @@ export const UiSettingsTab: React.FC = () => {
 
           <tr data-tip={t("uiSettings.emblemShapeTip")}>
             <td>
-              <LockIconButton id="emblemShape" />
+              <LockIconButton id="emblemShape" value={emblemShape} />
             </td>
             <td>{t("uiSettings.emblemShape")}</td>
             <td>
               <select
                 id="emblemShape"
-                value={options.emblemShape}
+                value={emblemShape}
                 onChange={e => {
-                  updateOption("emblemShape", e.target.value);
+                  setRequestedMapSetting("emblemShape", e.target.value);
                   document.dispatchEvent(
                     new CustomEvent("react-change-emblem-shape", { detail: { shape: e.target.value } })
                   );
@@ -310,7 +315,7 @@ export const UiSettingsTab: React.FC = () => {
             </td>
             <td>
               <svg className="emblemShapePreview" viewBox="0 0 200 210" aria-hidden="true">
-                <path d={(COArenderer?.shieldPaths as Record<string, string>)?.[options.emblemShape] || ""} />
+                <path d={(COArenderer?.shieldPaths as Record<string, string>)?.[emblemShape] || ""} />
               </svg>
             </td>
           </tr>
@@ -337,7 +342,7 @@ export const UiSettingsTab: React.FC = () => {
                 max="200"
                 value={options.zoomExtentMin}
                 onChange={e => {
-                  options.setOption("zoomExtentMin", Number(e.target.value));
+                  options.setPreference("zoomExtentMin", Number(e.target.value));
                   document.dispatchEvent(
                     new CustomEvent("react-change-zoom-extent", { detail: { value: e.target.value } })
                   );
@@ -353,7 +358,7 @@ export const UiSettingsTab: React.FC = () => {
                 max="200"
                 value={options.zoomExtentMax}
                 onChange={e => {
-                  options.setOption("zoomExtentMax", Number(e.target.value));
+                  options.setPreference("zoomExtentMax", Number(e.target.value));
                   document.dispatchEvent(
                     new CustomEvent("react-change-zoom-extent", { detail: { value: e.target.value } })
                   );
@@ -383,7 +388,7 @@ export const UiSettingsTab: React.FC = () => {
                 value={options.populationRenderingMode}
                 onChange={e => {
                   const mode = e.target.value as "original" | "contour" | "choropleth";
-                  options.setOption("populationRenderingMode", mode);
+                  options.setPreference("populationRenderingMode", mode);
                   document.dispatchEvent(new CustomEvent("react-change-population-rendering-mode"));
                 }}
               >
@@ -404,7 +409,7 @@ export const UiSettingsTab: React.FC = () => {
                 value={options.populationColorScale}
                 onChange={e => {
                   const scale = e.target.value as "capacity" | "relativeDensity";
-                  options.setOption("populationColorScale", scale);
+                  options.setPreference("populationColorScale", scale);
                   document.dispatchEvent(new CustomEvent("react-change-population-color-scale"));
                 }}
               >
@@ -424,7 +429,7 @@ export const UiSettingsTab: React.FC = () => {
                 value={options.heightmapRenderingMode}
                 onChange={e => {
                   const mode = e.target.value as "heatmap" | "contours" | "labeledContours";
-                  options.setOption("heightmapRenderingMode", mode);
+                  options.setPreference("heightmapRenderingMode", mode);
                   document.dispatchEvent(new CustomEvent("react-change-heightmap-rendering-mode"));
                 }}
               >
@@ -445,7 +450,7 @@ export const UiSettingsTab: React.FC = () => {
                 value={options.combatDeathsRenderingMode}
                 onChange={e => {
                   const mode = e.target.value as "contour" | "choropleth";
-                  options.setOption("combatDeathsRenderingMode", mode);
+                  options.setPreference("combatDeathsRenderingMode", mode);
                   document.dispatchEvent(new CustomEvent("react-change-combat-deaths-rendering-mode"));
                 }}
               >
@@ -464,7 +469,7 @@ export const UiSettingsTab: React.FC = () => {
                 id="shapeRendering"
                 value={options.shapeRendering}
                 onChange={e => {
-                  options.setOption(
+                  options.setPreference(
                     "shapeRendering",
                     e.target.value as "crispEdges" | "optimizeSpeed" | "geometricPrecision"
                   );

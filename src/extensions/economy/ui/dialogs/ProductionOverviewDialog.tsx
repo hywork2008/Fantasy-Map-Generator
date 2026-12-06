@@ -1,12 +1,16 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
-import { closeDialog, Dialog, useDialogState, VirtualTableBody } from "../../../hostUi";
-import { formatPrice } from "../../../hostUtils";
-
-import { open as openProductionOverview, refreshProductionOverview } from "../../controllers/production-overview";
-import { type ProductionOverviewRow, useProductionOverviewState } from "../../store/productionOverviewState";
-import { GoodIcon } from "../components/GoodIcon";
+import {
+  open as openProductionOverview,
+  refreshProductionOverview
+} from "@/extensions/economy/controllers/production-overview";
+import {
+  type ProductionOverviewRow,
+  useProductionOverviewState
+} from "@/extensions/economy/store/productionOverviewState";
+import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
+import { closeDialog, Dialog, useDialogState, VirtualTableBody } from "@/extensions/hostUi";
+import { formatPrice } from "@/extensions/hostUtils";
 
 const KIND_LABEL_KEY: Record<ProductionOverviewRow["kind"], string> = {
   manufactured: "extensions.productionOverview.kindMade",

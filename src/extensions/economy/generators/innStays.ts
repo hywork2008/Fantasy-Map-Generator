@@ -1,4 +1,3 @@
-import type { Burg } from "../../hostTypes";
 import {
   getInnStayLedgers,
   getMobileAdultCohorts,
@@ -7,7 +6,8 @@ import {
   getWorldContext,
   setInnStayLedgers,
   setMobileAdultCohorts
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
 import { getInnFacilitiesForBurg, getInnFacilityTotals } from "./innFacilities";
 import type { InnStayLedger, InnTemporaryLodgerCohort } from "./innFacilityTypes";
 import type { MobileAdultCohort } from "./urbanLaborIntakeTypes";

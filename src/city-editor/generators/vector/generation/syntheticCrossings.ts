@@ -1,17 +1,17 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument, VectorPath } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { planSkeletonCrossings } from "../../generation/skeleton/crossings";
-import { dryRuns } from "../../generation/skeleton/inputs";
-import { rebuildRoadGraph } from "../editing/network";
-import { curveSource, removeVectorPath } from "../editing/paths";
-import { evaluateAnchor, pathIsClosed } from "../geometry/curves";
-import { pathIntersections } from "../geometry/intersections";
-import { bridgeGeometry, distance, nearestRoadAnchor, unit } from "../geometry/network";
-import { containsRegion, regionBoolean, regionsOverlap } from "../geometry/regions";
-import { samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface } from "../geometry/surfaces";
-import { allVectorWater, vectorWaterSurfaces } from "../geometry/water";
+import { planSkeletonCrossings } from "@/city-editor/generators/generation/skeleton/crossings";
+import { dryRuns } from "@/city-editor/generators/generation/skeleton/inputs";
+import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
+import { curveSource, removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
+import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { pathIntersections } from "@/city-editor/generators/vector/geometry/intersections";
+import { bridgeGeometry, distance, nearestRoadAnchor, unit } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { vectorSkeletonInputs } from "./skeletonInputs";
 
 /**

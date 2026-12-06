@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { harborCraneFoundationFootprint } from "../../buildings/medieval/harborCraneDimensions";
-import { renderStandaloneCitySvg } from "../renderers/standaloneSvg";
-import { parseDocument } from "../services/io/documentCodec";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
-import type { CityDocument, Point, WardKind } from "../types/document";
+import { harborCraneFoundationFootprint } from "@/buildings/medieval/harborCraneDimensions";
+import { renderStandaloneCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument } from "@/city-editor/services/io/documentCodec";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
+import type { CityDocument, Point, WardKind } from "@/city-editor/types/document";
 import { buildBlockFabric, type DistrictFabric } from "./blockInfill";
 import { createGridDocument } from "./document";
 import { createFabricPlan, setBuildingPattern, setDistrictParameters } from "./fabricDistricts";

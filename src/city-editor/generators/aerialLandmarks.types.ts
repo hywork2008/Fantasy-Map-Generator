@@ -1,5 +1,5 @@
-import type { Id, Point } from "../types/primitives";
-import type { Gallows, Windmill } from "../types/vector/landmark";
+import type { Id, Point } from "@/city-editor/types/primitives";
+import type { Gallows, Windmill } from "@/city-editor/types/vector/landmark";
 import type { BuildingLot } from "./buildingLots.types";
 import type { DomesticWaterPoint } from "./domesticWater";
 import type { GateInn } from "./gateInnPlacement";

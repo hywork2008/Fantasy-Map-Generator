@@ -1,11 +1,8 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  regenerateFeatureDialogStore,
-  useRegenerateFeatureDialogState
-} from "../../store/regenerateFeatureDialogState";
-import { useUiPreferencesState } from "../../store/uiPreferencesState";
+import { regenerateFeatureDialogStore, useRegenerateFeatureDialogState } from "@/store/regenerateFeatureDialogState";
+import { useUiPreferencesState } from "@/store/uiPreferencesState";
 import { Dialog } from "./Dialog";
 
 export const RegenerateFeatureDialog: React.FC = () => {

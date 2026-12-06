@@ -1,5 +1,5 @@
-import type { CityDocument, Point } from "../types/document";
-import type { FreeformWay, TerrainPlatform, TerrainRamp, TerrainRiverCorridor } from "../types/terrain";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { FreeformWay, TerrainPlatform, TerrainRamp, TerrainRiverCorridor } from "@/city-editor/types/terrain";
 
 export type PlatformEdge = TerrainPlatform["edge"];
 

@@ -1,4 +1,4 @@
-import type { CharacterRegenerationEntropy } from "../hostUi";
+import type { CharacterRegenerationEntropy } from "@/extensions/hostUi";
 
 /**
  * Resolves the RNG seed for a manual Characters regenerate, based on the confirm-dialog choice.

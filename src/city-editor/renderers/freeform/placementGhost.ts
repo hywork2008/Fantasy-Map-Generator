@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Point } from "../../types/primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 export interface PlacementGhost {
   building: readonly Point[];

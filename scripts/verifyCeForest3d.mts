@@ -24,7 +24,7 @@ const fixtures = [
   }
 ];
 const server = await createServer({
-  configFile: false,
+  configFile: false, resolve: { tsconfigPaths: true },
   root: process.cwd(),
   server: { host: "127.0.0.1", port: 5201, strictPort: true }
 });

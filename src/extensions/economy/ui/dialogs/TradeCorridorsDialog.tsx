@@ -1,9 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { closeDialog, Dialog, useDialogState } from "../../../hostUi";
-import { rn } from "../../../hostUtils";
-
-import { liveCorridorNeeds } from "../../generators/tradeCorridorLedger";
+import { liveCorridorNeeds } from "@/extensions/economy/generators/tradeCorridorLedger";
+import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 const MODE_KEY = {
   land: "extensions.tradeCorridors.modeLand",

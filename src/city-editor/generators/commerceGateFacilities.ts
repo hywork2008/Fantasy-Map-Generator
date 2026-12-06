@@ -1,5 +1,5 @@
-import type { ApproachProfile } from "../../services/approachProfile";
-import type { CityDocument, EdgeFeatureGroup, Point } from "../types/document";
+import type { CityDocument, EdgeFeatureGroup, Point } from "@/city-editor/types/document";
+import type { ApproachProfile } from "@/services/approachProfile";
 import { externalGateRoads } from "./approachBeyond";
 import {
   type ApproachCommerceRoad,

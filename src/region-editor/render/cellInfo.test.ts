@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { setForestDensityThreshold } from "../core/commands";
-import { createEmptyRegionDocument } from "../core/document";
-import type { Point, RegionDocument } from "../core/types";
+import { setForestDensityThreshold } from "@/region-editor/core/commands";
+import { createEmptyRegionDocument } from "@/region-editor/core/document";
+import type { Point, RegionDocument } from "@/region-editor/core/types";
 import { describeCell } from "./cellInfo";
 import { buildForestMass } from "./forestMass";
 

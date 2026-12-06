@@ -31,7 +31,7 @@ mkdirSync(join(out, "cases"), { recursive: true });
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
 for (const name of ["window", "document", "Node", "Element", "HTMLElement", "SVGElement", "DOMParser", "XMLSerializer", "MutationObserver", "localStorage", "navigator", "getComputedStyle"])
   Object.defineProperty(globalThis, name, { value: dom.window[name], writable: true, configurable: true });
-const { module: { runTownWallOrderCase } } = await runnerImport(resolve("scripts/lib/townWallOrderEntry.ts"), { root: process.cwd() });
+const { module: { runTownWallOrderCase } } = await runnerImport(resolve("scripts/lib/townWallOrderEntry.ts"), { root: process.cwd(), resolve: { tsconfigPaths: true } });
 const rows = [];
 const csv = data => {
   if (!data.length) return "";

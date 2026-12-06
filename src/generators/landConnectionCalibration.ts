@@ -1,4 +1,4 @@
-import type { WorldContext } from "../context/worldContext";
+import type { WorldContext } from "@/context/worldContext";
 import type { LandConnectionAssessmentSettings } from "./landConnectionAssessment";
 import type { ConnectionCityImportance, LandConnectionCalibration } from "./landConnectionCalibration.types";
 import type { ProvisionalRiverCrossing } from "./riverCrossingCandidates";

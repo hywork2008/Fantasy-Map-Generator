@@ -1,7 +1,5 @@
-import { create } from "zustand";
+import { precipitationDisplayStore } from "@/state/precipitationDisplayStore";
+import { bindStore } from "./bindStore";
 
-/** Presentation preference only; monthly climate arrays are never serialized. */
-export const usePrecipitationDisplayState = create<{
-  mode: "annual" | "month";
-  setMode(mode: "annual" | "month"): void;
-}>(set => ({ mode: "annual", setMode: mode => set({ mode }) }));
+/** React binding of the vanilla store read by the precipitation renderers. */
+export const usePrecipitationDisplayState = bindStore(precipitationDisplayStore);

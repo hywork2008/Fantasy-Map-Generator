@@ -1,9 +1,9 @@
 import { interpolateRgb, interpolateRgbBasis, scaleSequential } from "d3";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { worldContext } from "../../context/worldContext";
-import { useDialogState } from "../../store/dialogState";
-import { toHEX } from "../../utils";
-import { drawHeights } from "../../utils/heightmapImage";
+import { worldContext } from "@/context/worldContext";
+import { useDialogState } from "@/store/dialogState";
+import { toHEX } from "@/utils";
+import { drawHeights } from "@/utils/heightmapImage";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

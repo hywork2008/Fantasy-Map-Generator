@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setTechnologyProgressForTests } from "../../../generators/technologyProgress";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, getRailwayLinks, initEconomyContext, setMarkets } from "../economyContext";
+import {
+  clearEconomyContext,
+  getRailwayLinks,
+  initEconomyContext,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { SteamIndustry } from "./steamIndustry";
 
 describe("SteamIndustryModule railways (docs/plan/steam-industrial-implementation.md §7)", () => {

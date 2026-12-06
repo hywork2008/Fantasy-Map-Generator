@@ -4,7 +4,7 @@ import {
   createGarrisonBuilding,
   DEFAULT_CARAVANSERAI,
   type GarrisonBuildingKind
-} from "../facilities/siteFacilities";
+} from "@/buildings/facilities/siteFacilities";
 import type { MedievalModel } from "./modelKit";
 
 export const models: MedievalModel[] = [

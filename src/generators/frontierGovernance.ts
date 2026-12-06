@@ -6,11 +6,11 @@ import {
   type FrontierProjectStatus,
   type FrontierStateGovernance,
   type SimulationContext
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { setStateCash } from "../extensions/economy/generators/accounts";
-import { getWorldMoneyScale } from "../utils/moneyScale";
-import type { RNGService } from "../utils/probabilityUtils";
+} from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { setStateCash } from "@/extensions/economy/generators/accounts";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { getCellPrecipitation, getCellWaterAccess, getWellCapacityBonus } from "./cellWaterAccess";
 import { getCellSubsistenceCapacity } from "./subsistenceCapacity";
 

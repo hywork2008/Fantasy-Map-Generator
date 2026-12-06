@@ -8,8 +8,8 @@
 import {
   type CharacterInventoryTransfer,
   notifyCharacterInventoryTransfers
-} from "../../simulation/characterInventoryEvents";
-import { simEvents } from "../../simulation/events";
+} from "@/simulation/characterInventoryEvents";
+import { simEvents } from "@/simulation/events";
 import type { Character, CharacterLoadout, EquipmentQuality, EquippedItem, LoadoutSlotId } from "./characterTypes";
 import { clampEquipmentQuality, normalizeCharacterLoadout } from "./loadoutSeed";
 

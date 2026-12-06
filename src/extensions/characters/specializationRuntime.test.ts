@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { SimulationSystem } from "../../generators/simulationSystem";
-import type { ExtensionCommandDefinition } from "../../runtime/worldRuntime";
-import type { ExtensionAPI } from "../../types/extension-api";
-import type { Culture, State } from "../../types/models";
-import { generateWorldLanguages } from "../../utils/worldLanguages";
+import type { SimulationSystem } from "@/generators/simulationSystem";
+import type { ExtensionCommandDefinition } from "@/runtime/worldRuntime";
+import type { ExtensionAPI } from "@/types/extension-api";
+import type { Culture, State } from "@/types/models";
+import { generateWorldLanguages } from "@/utils/worldLanguages";
 import { clearCharactersContext, initCharactersContext } from "./charactersContext";
 import type { Character } from "./characterTypes";
 import {

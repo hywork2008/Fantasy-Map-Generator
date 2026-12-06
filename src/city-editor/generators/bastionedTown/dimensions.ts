@@ -1,9 +1,10 @@
 // Artillery-sized works. These are generation calibration values, not universal historical standards.
-import { historicalPeriodIndex } from "../../../types/historicalPeriod";
-import type { HistoricalPeriod, Point } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { distanceToPolyline } from "../generation/skeleton/vector";
-import { nearestOnPolyline, segmentSegmentHit } from "../geom";
+
+import { distanceToPolyline } from "@/city-editor/generators/generation/skeleton/vector";
+import { nearestOnPolyline, segmentSegmentHit } from "@/city-editor/generators/geom";
+import type { HistoricalPeriod, Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { historicalPeriodIndex } from "@/types/historicalPeriod";
 
 export interface ArtilleryDimensions {
   profile: "renaissance" | "mature" | "rifled-era";

@@ -1,18 +1,18 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { MARKET_FOOD_IDS } from "../../../buildings/medieval/marketFoodDetails";
-import { rotationFromFacing } from "../../../buildings/placementContract";
+import { MARKET_FOOD_IDS } from "@/buildings/medieval/marketFoodDetails";
+import { rotationFromFacing } from "@/buildings/placementContract";
 import {
   placementCatalog,
   placementDefinition,
   placementFootprint,
   placementPalette
-} from "../../../buildings/placementModels";
-import { sceneVariants } from "../../../city3d/adoption";
-import { createTownObjects } from "../../../city3d/three/objectMeshes";
-import { renderObjectSvg } from "../../renderers/objectSvg";
-import { parseDocument, serializeDocument } from "../../services/io/documentCodec";
-import { createGridDocument } from "../document";
+} from "@/buildings/placementModels";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { renderObjectSvg } from "@/city-editor/renderers/objectSvg";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import { sceneVariants } from "@/city3d/adoption";
+import { createTownObjects } from "@/city3d/three/objectMeshes";
 import { commitPlacement } from "./commitPlacement";
 import { createFreeformCity, materializeFreeform, parseFreeformCity, serializeFreeform } from "./freeformCity";
 

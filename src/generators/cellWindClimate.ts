@@ -12,14 +12,15 @@
  * breeze, slope winds) from which any hour's wind and daily aggregates are evaluated.
  */
 
-import type { WorldContext } from "../context/worldContext";
-import { getEarthCoordinatesAtMapPoint } from "../data/earthConfig";
-import { pow } from "../simulation/deterministicMath";
-import { optionsStore } from "../state/optionsStore";
-import { getMonthlyMeanTemperaturesC } from "../utils/earthlikeClimate";
-import { heightToMeters, normalizeHeightExponent } from "../utils/height";
-import { precipitationProxyToMillimeters } from "../utils/precipitationUnits";
-import { getDayOfYear, getDaysInMonth } from "../utils/seasonUtils";
+import type { WorldContext } from "@/context/worldContext";
+import { getEarthCoordinatesAtMapPoint } from "@/data/earthConfig";
+import { registerWorldTeardown } from "@/runtime/worldTeardown";
+import { pow } from "@/simulation/deterministicMath";
+import { mapSetting } from "@/simulation/mapOptions";
+import { getMonthlyMeanTemperaturesC } from "@/utils/earthlikeClimate";
+import { heightToMeters, normalizeHeightExponent } from "@/utils/height";
+import { precipitationProxyToMillimeters } from "@/utils/precipitationUnits";
+import { getDayOfYear, getDaysInMonth } from "@/utils/seasonUtils";
 import {
   type DailyWindStats,
   type DiurnalWindParameters,
@@ -42,7 +43,7 @@ import {
   WIND_ROUGHNESS_LAND,
   windVectorToFromDeg,
   windVectorToTowardDeg
-} from "../utils/windClimate";
+} from "@/utils/windClimate";
 import { climateDeltaX, climateNeighbors, ensureClimateGeography, geographyKey } from "./cellClimateGeography";
 import { frozenClimateEpoch } from "./climateInputScope";
 import { computeWorldTerrainAspect, HILLSIDE_LENGTH_M } from "./terrainAspect";
@@ -82,9 +83,14 @@ export interface CellWindClimate {
   readonly coastDistanceKm: Float32Array;
 }
 
-const cache = new WeakMap<WorldContext, CellWindClimate>();
+let cache = new WeakMap<WorldContext, CellWindClimate>();
 /** Climate already validated in the frozen scope `epoch` (climateInputScope.ts); skips re-hashing. */
-const validated = new WeakMap<WorldContext, { climate: CellWindClimate; epoch: number }>();
+let validated = new WeakMap<WorldContext, { climate: CellWindClimate; epoch: number }>();
+// Keyed on the world object, which a replace keeps: drop the previous world's climate (world-teardown.md D4).
+registerWorldTeardown("cellWindClimate", () => {
+  cache = new WeakMap();
+  validated = new WeakMap();
+});
 
 function hash(values: ArrayLike<number> | undefined): number {
   let result = 2166136261;
@@ -173,7 +179,7 @@ function latitudeOf(world: WorldContext, cell: number): number {
 }
 
 export function ensureCellWindClimate(world: WorldContext): CellWindClimate {
-  const exponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+  const exponent = normalizeHeightExponent(mapSetting("heightExponent"));
   const previous = cache.get(world);
   const epoch = frozenClimateEpoch();
   const stamp = validated.get(world);

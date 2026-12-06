@@ -12,10 +12,6 @@
  * home market directly and use a treasury-funded garrison ledger rather than real map cells.
  */
 
-import { getStateMaritimeAptitude, isTechnologyAtLeast } from "../../../generators/technologyProgress";
-import { simEvents } from "../../../simulation/events";
-import { type ChronicleEvent, SHIP_CLASS_DEFINITIONS } from "../../hostTypes";
-import { rn } from "../../hostUtils";
 import {
   getDistantRealms,
   getGoods,
@@ -30,7 +26,11 @@ import {
   setNextOverseasExpeditionId,
   setOverseasExpeditions,
   setOverseasRelationLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { type ChronicleEvent, SHIP_CLASS_DEFINITIONS } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getStateMaritimeAptitude, isTechnologyAtLeast } from "@/generators/technologyProgress";
+import { simEvents } from "@/simulation/events";
 import { postStateCash, setStateCash } from "./accounts";
 import { getDefaultGoodTradeProfile, isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";

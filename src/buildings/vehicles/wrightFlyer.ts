@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { Author } from "../authors";
-import { meshProjection } from "../meshProjection";
+import type { Author } from "@/buildings/authors";
+import { meshProjection } from "@/buildings/meshProjection";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** The 1903 Wright Flyer resting on its landing skids, in meters; the forward elevator faces positive X. */
 export const WRIGHT_FLYER = {

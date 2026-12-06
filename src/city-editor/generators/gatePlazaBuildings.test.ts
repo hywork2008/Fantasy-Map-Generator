@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
 import type { BuildingLot } from "./buildingLots";
 import { polygonBitesDisk, relieveGatePlazaBuildings } from "./gatePlazaBuildings";
 import { gatePlazaRadiusMeters } from "./passages";

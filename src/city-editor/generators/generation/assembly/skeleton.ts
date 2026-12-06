@@ -1,16 +1,17 @@
 // Materialise K6's certified edge chains. No path search or passage deformation.
-import type { CityDocument, EdgeRef, Point } from "../../../types/document";
-import { marketStreetWidthMeters } from "../../approachCommerce";
-import { registerTownCircuit } from "../../castles";
-import { normalizeGeneratedRoadOwnership } from "../../generatedRoadOwnership";
-import type { GenerationObserver } from "../../generationDiagnostics";
-import { pointInPolygon, polygonArea, polygonCentroid } from "../../geom";
-import { facePoints } from "../../mesh";
-import { defaultRoadWidthMeters, townExtentMeters } from "../../settlementExtent";
-import { clipSurveyedRiverWalls } from "../../surveyedRiverWalls";
-import { GEN_PREFIX } from "../constants";
-import type { Plan } from "../contracts";
-import type { SkeletonPlanData } from "../skeleton/toPlan";
+
+import { marketStreetWidthMeters } from "@/city-editor/generators/approachCommerce";
+import { registerTownCircuit } from "@/city-editor/generators/castles";
+import { normalizeGeneratedRoadOwnership } from "@/city-editor/generators/generatedRoadOwnership";
+import { GEN_PREFIX } from "@/city-editor/generators/generation/constants";
+import type { Plan } from "@/city-editor/generators/generation/contracts";
+import type { SkeletonPlanData } from "@/city-editor/generators/generation/skeleton/toPlan";
+import type { GenerationObserver } from "@/city-editor/generators/generationDiagnostics";
+import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { facePoints } from "@/city-editor/generators/mesh";
+import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { clipSurveyedRiverWalls } from "@/city-editor/generators/surveyedRiverWalls";
+import type { CityDocument, EdgeRef, Point } from "@/city-editor/types/document";
 import { applyLandmarks } from "./landmarks";
 
 export function applySkeletonFeatures(

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import goth from "../../../data/fixtures/gothengsfeld-20261012.json";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { validateVectorForest } from "../forest";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { pathSurface } from "../geometry/surfaces";
-import { windmillSweep } from "../landmark";
+import goth from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { validateVectorForest } from "@/city-editor/generators/vector/forest";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { windmillSweep } from "@/city-editor/generators/vector/landmark";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import { unpinched } from "./forest";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";

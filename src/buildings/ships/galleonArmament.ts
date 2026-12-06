@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ModelKit, type Position } from "../medieval/modelKit";
+import { ModelKit, type Position } from "@/buildings/medieval/modelKit";
 import type { SailingShipState } from "./sailingAssembly";
 
 export interface GalleonState extends SailingShipState {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { getEarthDistanceScale } from "../data/earthConfig";
-import { getTemplateDistanceScale } from "../data/earthRegions";
-import { FOOT_SPEED_KM_PER_DAY } from "../generators/regimentMovement";
+import { getEarthDistanceScale } from "@/data/earthConfig";
+import { getTemplateDistanceScale } from "@/data/earthRegions";
+import { FOOT_SPEED_KM_PER_DAY } from "@/generators/regimentMovement";
 import {
   CAMPAIGN_FOOT_DAYS,
   CAMPAIGN_FOOT_KM_PER_DAY,

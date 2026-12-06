@@ -1,10 +1,10 @@
-import type { CityDocument, Point } from "../../types/document";
-import type { LandZone } from "../../types/freeformCity";
-import type { TerrainRiverCorridor } from "../../types/terrain";
-import { pointInPolygon, polygonArea, segmentsIntersect } from "../geom";
-import { terrainFieldForDocument } from "../terrainField/build";
-import { offsetPolyline, SLOPE_BANK_RUN_METERS } from "../terrainField/corridor";
-import { sampleField } from "../terrainField/sample";
+import { pointInPolygon, polygonArea, segmentsIntersect } from "@/city-editor/generators/geom";
+import { terrainFieldForDocument } from "@/city-editor/generators/terrainField/build";
+import { offsetPolyline, SLOPE_BANK_RUN_METERS } from "@/city-editor/generators/terrainField/corridor";
+import { sampleField } from "@/city-editor/generators/terrainField/sample";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import type { LandZone } from "@/city-editor/types/freeformCity";
+import type { TerrainRiverCorridor } from "@/city-editor/types/terrain";
 import { riverCrossing } from "./validateWay";
 import { offsetStrip } from "./wayGeometry";
 

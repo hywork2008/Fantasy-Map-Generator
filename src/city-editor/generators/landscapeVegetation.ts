@@ -1,9 +1,9 @@
-import type { LandscapeClimate } from "../types/contracts/landscape";
+import type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 
-export type { LandscapeClimate } from "../types/contracts/landscape";
+export type { LandscapeClimate } from "@/city-editor/types/contracts/landscape";
 
-import { STANDARD_BIOME_KEYS, type StandardBiomeKey } from "../../types/biome";
-import type { CityDocument } from "../types/document";
+import type { CityDocument } from "@/city-editor/types/document";
+import { STANDARD_BIOME_KEYS, type StandardBiomeKey } from "@/types/biome";
 
 export type TreeBiome =
   | "none"

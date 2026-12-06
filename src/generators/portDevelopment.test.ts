@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEmptyFrontierSimulationState, type SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+import { createEmptyFrontierSimulationState, type SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
 import { Burgs } from "./burgs-generator";
 import { advancePortDevelopment } from "./portDevelopment";
 import { Routes } from "./routes-generator";

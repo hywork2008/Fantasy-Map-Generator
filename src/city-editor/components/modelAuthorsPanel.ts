@@ -1,5 +1,5 @@
-import { MODEL_VARIANTS } from "../../buildings/variants";
-import { editorText } from "../../i18n/editorMessages";
+import { MODEL_VARIANTS } from "@/buildings/variants";
+import { editorText } from "@/i18n/editorMessages";
 
 interface Options {
   host: HTMLElement;

@@ -7,8 +7,8 @@
  * town or its flags are edited. Each harbour carries the H2/H3 verdict (valid / invalid and
  * why), measured against the same geometry City Editor draws.
  */
-import { type WorldContext, worldContext } from "../context/worldContext";
-import { worldRuntime } from "../runtime/worldRuntime";
+import { type WorldContext, worldContext } from "@/context/worldContext";
+import { worldRuntime } from "@/runtime/worldRuntime";
 import type {
   Harbour,
   HarbourFrontage,
@@ -16,12 +16,12 @@ import type {
   HarbourInvalidReason,
   HarbourKind,
   HarbourVessel
-} from "../types/harbour";
-import type { Burg } from "../types/models";
-import type { HarbourQuayScope } from "../types/WorldState";
-import type { FractalizedShape } from "../utils/coastlineFractal";
-import { harbourQuayScope } from "../utils/harbourQuayScope";
-import { mapUnitMeters } from "../utils/mapUnitMeters";
+} from "@/types/harbour";
+import type { Burg } from "@/types/models";
+import type { HarbourQuayScope } from "@/types/WorldState";
+import type { FractalizedShape } from "@/utils/coastlineFractal";
+import { harbourQuayScope } from "@/utils/harbourQuayScope";
+import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { drawnShoreNearBurg, waterfrontIssues, waterfrontRadiusMeters } from "./waterfrontSettlement";
 
 type Point = [number, number];
@@ -218,5 +218,5 @@ export function burgHarbours(world: World, unit: string, burgId: number): Harbou
   return getHarbours(world, unit).filter(h => h.burg === burgId);
 }
 
-export type { Harbour } from "../types/harbour";
+export type { Harbour } from "@/types/harbour";
 export type { HarbourInvalidReason };

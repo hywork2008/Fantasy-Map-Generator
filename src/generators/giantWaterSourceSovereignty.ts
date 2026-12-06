@@ -1,7 +1,7 @@
-import { isFantasyCulturesSet } from "../data/raceCivicStance";
-import { getRaceById } from "../data/races";
-import type { Burg, Culture, Race, State } from "../types/models";
-import type { PackedGraph } from "../types/PackedGraph";
+import { isFantasyCulturesSet } from "@/data/raceCivicStance";
+import { getRaceById } from "@/data/races";
+import type { Burg, Culture, Race, State } from "@/types/models";
+import type { PackedGraph } from "@/types/PackedGraph";
 
 type SovereigntyCells = Pick<PackedGraph["cells"], "c" | "h" | "i" | "p" | "r" | "state">;
 type GiantWatershedCells = Pick<PackedGraph["cells"], "c" | "h" | "i" | "r">;

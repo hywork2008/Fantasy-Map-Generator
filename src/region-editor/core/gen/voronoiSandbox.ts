@@ -1,10 +1,10 @@
-import { buildGrid } from "../../../city-editor/generators/grid";
-import { makeRng } from "../../../city-editor/generators/prng";
-import type { Cell, CityGeography, Point } from "../../../city-editor/types/geometry";
-import { STANDARD_BIOME_DEFINITIONS } from "../../../data/biomeCatalog";
-import { forestAttributesForKey } from "../../../generators/biomeAttributes";
-import type { RegionDocument, RegionSiteCell, RegionSiteDescriptor } from "../types";
-import { REGION_SITE_VERSION } from "../types";
+import { buildGrid } from "@/city-editor/generators/grid";
+import { makeRng } from "@/city-editor/generators/prng";
+import type { Cell, CityGeography, Point } from "@/city-editor/types/geometry";
+import { STANDARD_BIOME_DEFINITIONS } from "@/data/biomeCatalog";
+import { forestAttributesForKey } from "@/generators/biomeAttributes";
+import type { RegionDocument, RegionSiteCell, RegionSiteDescriptor } from "@/region-editor/core/types";
+import { REGION_SITE_VERSION } from "@/region-editor/core/types";
 import { generateFromFmgDescriptor } from "./pipeline";
 
 /** FMG へ行かず RE 単体で森林・バイオーム描画を確認するための、CE と同じ Voronoi グリッドの実験地図 */

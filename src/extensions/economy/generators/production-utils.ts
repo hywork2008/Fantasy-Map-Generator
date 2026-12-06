@@ -1,7 +1,5 @@
 import { sum } from "d3";
-import type { CropCalendar, PlantingCohort } from "../../../data/cropCalendars";
-import { DEFAULT_CULTURE_TYPE, type Zone } from "../../hostTypes";
-import { rn } from "../../hostUtils";
+import type { CropCalendar, PlantingCohort } from "@/data/cropCalendars";
 import {
   getCultivableArea,
   getCultivatedArea,
@@ -14,7 +12,9 @@ import {
   getMarketCellColumn,
   getMarkets,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { DEFAULT_CULTURE_TYPE, type Zone } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { getCropOutputMix } from "./agriculturalLandUse";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMilkOutput } from "./dairy";
@@ -114,7 +114,7 @@ function getCalendarForGood(good: Good, cellId: number, irrigated?: boolean): Cr
 
 /** Use the same normal climate and allocated irrigation as the annual farm calculation. */
 export function getCurrentCropMix(
-  world: Readonly<import("../../hostCore").WorldContext>,
+  world: Readonly<import("@/extensions/hostCore").WorldContext>,
   cellId: number,
   crops: readonly Good[]
 ) {

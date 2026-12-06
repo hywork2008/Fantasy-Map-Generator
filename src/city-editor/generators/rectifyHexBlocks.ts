@@ -1,4 +1,4 @@
-import type { CityDocument, Id, Point } from "../types/document";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { polygonArea, polygonCentroid, segmentSegmentHit } from "./geom";
 import { clone, facePoints, faceVertices, indexMeshEdges } from "./mesh";
 import { makeRng } from "./prng";

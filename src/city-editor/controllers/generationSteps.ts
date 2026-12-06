@@ -1,4 +1,3 @@
-import { editorText } from "../../i18n/editorMessages";
 import {
   generateCoastWalkStep,
   generateGateStep,
@@ -7,11 +6,12 @@ import {
   generateStageOnDocument,
   generateUrbanPatchStep,
   generateWardStep
-} from "../generators/generation/previews";
-import { generateSkeletonPreview } from "../generators/generation/skeleton/previews";
-import type { CityDocument, Id } from "../types/document";
-import type { StepFn, UiStepResult } from "../types/editor";
-import type { GenerationStage, GenerationStepResult } from "../types/generation";
+} from "@/city-editor/generators/generation/previews";
+import { generateSkeletonPreview } from "@/city-editor/generators/generation/skeleton/previews";
+import type { CityDocument, Id } from "@/city-editor/types/document";
+import type { StepFn, UiStepResult } from "@/city-editor/types/editor";
+import type { GenerationStage, GenerationStepResult } from "@/city-editor/types/generation";
+import { editorText } from "@/i18n/editorMessages";
 export function asUiStep(result: GenerationStepResult): UiStepResult {
   return {
     document: result.document,

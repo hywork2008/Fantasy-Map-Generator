@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
-import { buildShare, decodeShare, encodeShare } from "../services/io/incomingCity";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
+import { buildShare, decodeShare, encodeShare } from "@/city-editor/services/io/incomingCity";
 import { buildBlockFabric } from "./blockInfill";
 import { createGridDocument } from "./document";
 import { generateCityOnDocument } from "./generation/generateCity";

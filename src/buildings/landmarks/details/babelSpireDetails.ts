@@ -1,8 +1,8 @@
 import Alea from "alea";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { ArchitectureKit } from "../architectureKit";
-import type { TowerBranch } from "../babelSpire";
+import type { ArchitectureKit } from "@/buildings/landmarks/architectureKit";
+import type { TowerBranch } from "@/buildings/landmarks/babelSpire";
 import { babelEntranceCenters } from "./babelEntrances";
 
 /** Open, human-scale breastwork with alternating merlons, like W02. */

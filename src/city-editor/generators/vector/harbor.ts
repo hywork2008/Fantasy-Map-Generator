@@ -1,12 +1,21 @@
-import { harborCraneFoundationFootprint } from "../../../buildings/medieval/harborCraneDimensions";
-import { SHIP_DIMENSIONS } from "../../data/ships";
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorPolygon } from "../../types/vector/generation";
-import type { VectorHarborPlan, VectorHarborShip } from "../../types/vector/harbor";
-import { cargoShipGeometry, polygonsOverlap, shipFootprint, solveCargoBerth } from "../harborCargo";
-import { type HarborWaterField, polygonHarborWaterField, SEA_CHANNEL_HALF_WIDTH } from "../harborNavigation";
-import { validShipDisplayState } from "../shipDisplayState";
+import { harborCraneFoundationFootprint } from "@/buildings/medieval/harborCraneDimensions";
+import { SHIP_DIMENSIONS } from "@/city-editor/data/ships";
+import {
+  cargoShipGeometry,
+  polygonsOverlap,
+  shipFootprint,
+  solveCargoBerth
+} from "@/city-editor/generators/harborCargo";
+import {
+  type HarborWaterField,
+  polygonHarborWaterField,
+  SEA_CHANNEL_HALF_WIDTH
+} from "@/city-editor/generators/harborNavigation";
+import { validShipDisplayState } from "@/city-editor/generators/shipDisplayState";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorHarborPlan, VectorHarborShip } from "@/city-editor/types/vector/harbor";
 import { defenseAccessSurface } from "./defense";
 import { evaluateAnchor } from "./geometry/curves";
 import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";

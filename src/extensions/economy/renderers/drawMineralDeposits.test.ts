@@ -1,7 +1,5 @@
 import { select } from "d3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   bindEconomyView,
   clearEconomyContext,
@@ -9,7 +7,9 @@ import {
   setGoods,
   setMineOperations,
   setMineralDeposits
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { drawMineralDeposits } from "./drawMineralDeposits";
 
 describe("drawMineralDeposits", () => {

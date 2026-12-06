@@ -1,9 +1,9 @@
 // K4 — gates, bridges and water gates as exact line crossings (§4.4).
 // Bridge thresholds come only from src/utils/bridgeSkewPolicy.ts.
 
-import { BRIDGE_SKEW_PREFERRED_DEGREES, bridgeSkewDegrees } from "../../../../utils/bridgeSkewPolicy";
-import type { Point } from "../../../types/geometry";
-import { nearestOnPolyline, pointInPolygon } from "../../geom";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/geometry";
+import { BRIDGE_SKEW_PREFERRED_DEGREES, bridgeSkewDegrees } from "@/utils/bridgeSkewPolicy";
 import { waterClearance } from "./cityCore";
 import type { SkeletonBridge, SkeletonGate, SkeletonInputs, SkeletonRoute, SkeletonWall } from "./contracts";
 import {

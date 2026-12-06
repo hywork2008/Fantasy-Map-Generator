@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TECHNOLOGY_DEFINITION_BY_ID } from "../../../generators/technologyDefinitions";
+import { TECHNOLOGY_DEFINITION_BY_ID } from "@/generators/technologyDefinitions";
 import { GOODS_DATA } from "./goods-generator";
 import { GOOD_MANUFACTURE_TECHNOLOGY_MINIMUM, listGoodTechnologyUnlocks } from "./goodTechnologyUnlocks";
 

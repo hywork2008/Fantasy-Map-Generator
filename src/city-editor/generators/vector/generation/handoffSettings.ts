@@ -1,6 +1,6 @@
-import type { PlotFabric } from "../../../types/contracts/burgage";
-import type { BurgSiteDescriptor } from "../../../types/contracts/burgSiteDescriptor";
-import type { GenerationSettings } from "../../../types/generation";
+import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
 
 /** FMG burg groups opened as towns: compact plots on medium blocks. */

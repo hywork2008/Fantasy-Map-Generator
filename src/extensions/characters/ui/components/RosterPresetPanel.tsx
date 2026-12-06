@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatPrice } from "../../../hostUtils";
-import { getApi, getWorldContext } from "../../charactersContext";
-import { describeCharacterFinance } from "../../financialLifecycle";
-import { readReference } from "../../reference/model";
-import { previewPreset } from "../../roster/presets";
-import { PRESET_IDS, type PresetPreview, type PresetQuery } from "../../roster/presetTypes";
-import { clockYear } from "../../roster/runtime";
-import type { WorldRoster } from "../../roster/types";
-import { useCharactersUiState } from "../charactersUiState";
+import { getApi, getWorldContext } from "@/extensions/characters/charactersContext";
+import { describeCharacterFinance } from "@/extensions/characters/financialLifecycle";
+import { readReference } from "@/extensions/characters/reference/model";
+import { previewPreset } from "@/extensions/characters/roster/presets";
+import { PRESET_IDS, type PresetPreview, type PresetQuery } from "@/extensions/characters/roster/presetTypes";
+import { clockYear } from "@/extensions/characters/roster/runtime";
+import type { WorldRoster } from "@/extensions/characters/roster/types";
+import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { formatPrice } from "@/extensions/hostUtils";
 import { RosterInstitutionSetup } from "./RosterInstitutionSetup";
 
 interface Props {

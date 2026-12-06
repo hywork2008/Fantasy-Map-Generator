@@ -7,10 +7,10 @@
  * calibration is unchanged. docs/plan/economy-coupling-audit.md L7.
  */
 
-import { pow } from "../../../simulation/deterministicMath";
-import { worldSettings } from "../../../simulation/worldSettings";
-import { minmax } from "../../hostUtils";
-import { getMintLedgers, getWorldContext, isEconomyContextReady } from "../economyContext";
+import { getMintLedgers, getWorldContext, isEconomyContextReady } from "@/extensions/economy/economyContext";
+import { minmax } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
+import { worldSettings } from "@/simulation/worldSettings";
 import type { Good } from "./goodsGeneratorTypes";
 import { KILOGRAM_UNIT } from "./goodUnits";
 import type { Market } from "./marketTypes";

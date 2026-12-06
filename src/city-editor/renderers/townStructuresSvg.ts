@@ -1,5 +1,5 @@
-import { landscapeHasTrees } from "../generators/landscapeVegetation";
-import type { ParkTreeCanopy } from "../generators/parkFabric";
+import { landscapeHasTrees } from "@/city-editor/generators/landscapeVegetation";
+import type { ParkTreeCanopy } from "@/city-editor/generators/parkFabric";
 import { renderAerialLandmarks, renderBarbicans } from "./aerialLandmarksSvg";
 import { renderTownQuays } from "./quaySvg";
 import type { RenderContext } from "./renderContext";

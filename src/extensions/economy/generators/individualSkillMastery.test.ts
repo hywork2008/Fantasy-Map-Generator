@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { Character } from "../../characters/characterTypes";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { clearEconomyContext, getIndividualSkills, initEconomyContext, setIndividualSkills } from "../economyContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import {
+  clearEconomyContext,
+  getIndividualSkills,
+  initEconomyContext,
+  setIndividualSkills
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import {
   advanceBlacksmithingTechniqueLeads,
   ensureBlacksmithingSkill,

@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { getDryFullYieldPrecipitation } from "../../../data/stapleCrops";
-import type { WorldContext } from "../../hostCore";
+import { getDryFullYieldPrecipitation } from "@/data/stapleCrops";
+import type { WorldContext } from "@/extensions/hostCore";
 import { calculateAgriculturalLandProfile, getCropMix, getCropSuitability } from "./agriculturalLandUse";
 import { GOODS_DATA, type Good } from "./goods-generator";
 import type { AgriculturalClimateReader } from "./seasonalCropClimate";
@@ -224,7 +224,7 @@ it.skipIf(process.env.FOOD_CLIMATE_CALIBRATE !== "1")(
 it.skipIf(process.env.FOOD_CLIMATE_CALIBRATE === "1")(
   "validates the host estimate on climates and culture/cell pairings excluded from calibration",
   async () => {
-    const { estimateFoodClimateYield } = await import("../../../generators/foodClimateEstimate");
+    const { estimateFoodClimateYield } = await import("@/generators/foodClimateEstimate");
     const world = fixture();
     for (const id of world.pack.cells.i)
       world.pack.cells.culture[id] = (world.pack.cells.culture[id] + 3) % cultures.length;

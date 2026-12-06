@@ -1,8 +1,3 @@
-import { getGrainRation } from "../../../generators/grainRation";
-import { pow } from "../../../simulation/deterministicMath";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import type { Burg } from "../../hostTypes";
-import { minmax, rn } from "../../hostUtils";
 import {
   getGoods,
   getMarketCellColumn,
@@ -11,7 +6,12 @@ import {
   getRuralHouseholdFoodStock,
   getSimulationMonth,
   getWorldContext
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { minmax, rn } from "@/extensions/hostUtils";
+import { getGrainRation } from "@/generators/grainRation";
+import { pow } from "@/simulation/deterministicMath";
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { postBurgCash, postMarketCash } from "./accounts";
 import { recordCountrysideFlow } from "./approachLedger";
 import { debitHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";

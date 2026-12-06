@@ -5,19 +5,18 @@ import {
   type BuildingAppearanceClimate,
   type BuildingAppearanceProfile,
   type BuildingWallFinish
-} from "../../buildings/appearance/types";
-import { MODEL_QUALITIES, type ModelQuality } from "../../buildings/modelQuality";
-import { type EditorMessageKey, editorText } from "../../i18n/editorMessages";
-import { documentFabricFingerprint } from "../generators/blockInfill";
-import { withBuildingAppearance } from "../generators/buildingAppearance";
+} from "@/buildings/appearance/types";
+import { MODEL_QUALITIES, type ModelQuality } from "@/buildings/modelQuality";
+import { documentFabricFingerprint } from "@/city-editor/generators/blockInfill";
+import { withBuildingAppearance } from "@/city-editor/generators/buildingAppearance";
 import {
   DEFAULT_BUILDING_HEIGHT_POLICY,
   hasBuildingHeightVariation,
   heightPeriod,
   supportsBuildingHeightVariation
-} from "../generators/buildingHeightPolicy";
-import { ruralFieldOverlay, storeRuralFieldOverlay } from "../generators/ruralFieldOverlay";
-import { withBuildingHeightPolicy } from "../generators/updateBuildingHeights";
+} from "@/city-editor/generators/buildingHeightPolicy";
+import { ruralFieldOverlay, storeRuralFieldOverlay } from "@/city-editor/generators/ruralFieldOverlay";
+import { withBuildingHeightPolicy } from "@/city-editor/generators/updateBuildingHeights";
 import {
   readModelQualityPreference,
   readSimplificationPreferences,
@@ -26,10 +25,11 @@ import {
   writeModelQualityPreference,
   writeSimplificationPreferences,
   writeTerrainSpacingPreference
-} from "../services/browserPreferences";
-import type { EditorLifetime } from "../services/editorLifetime";
-import type { SimplificationPreference } from "../types/contracts/simplification";
-import type { CityDocument } from "../types/document";
+} from "@/city-editor/services/browserPreferences";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { SimplificationPreference } from "@/city-editor/types/contracts/simplification";
+import type { CityDocument } from "@/city-editor/types/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { buildingHeightLimitControls } from "./buildingHeightLimitControls";
 import { div } from "./editorControls";
 

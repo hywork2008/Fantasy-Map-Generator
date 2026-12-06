@@ -1,8 +1,4 @@
-import {
-  OVERLAY_SELECTOR_BY_ID,
-  type PresentationData,
-  type PresentationStyleValue
-} from "../runtime/presentationData";
+import { OVERLAY_SELECTOR_BY_ID, type PresentationData, type PresentationStyleValue } from "@/runtime/presentationData";
 
 function applyAttribute(element: Element, attribute: string, value: PresentationStyleValue): void {
   if (value === null) {

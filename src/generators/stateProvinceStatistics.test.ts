@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Province, State } from "../types/models";
-import type { WorldState } from "../types/WorldState";
+import type { Province, State } from "@/types/models";
+import type { WorldState } from "@/types/WorldState";
 import { Provinces } from "./provinces-generator";
 import { States } from "./states-generator";
 

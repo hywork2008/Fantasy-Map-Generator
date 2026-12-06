@@ -1,7 +1,7 @@
-import type { DistrictFabric } from "../generators/blockInfill.types";
-import { applyRuralFields } from "../generators/ruralFields";
-import type { CityDocument } from "../types/document";
-import { RuralFieldProfiler } from "../utils/ruralFieldProfiler";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import { applyRuralFields } from "@/city-editor/generators/ruralFields";
+import type { CityDocument } from "@/city-editor/types/document";
+import { RuralFieldProfiler } from "@/city-editor/utils/ruralFieldProfiler";
 
 const scope = globalThis as unknown as {
   onmessage(event: MessageEvent<{ document: CityDocument; fabric: DistrictFabric; profile?: boolean }>): void;

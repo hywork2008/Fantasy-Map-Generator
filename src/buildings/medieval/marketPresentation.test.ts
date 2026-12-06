@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import type { CityElement } from "../../city-editor/types/document";
-import { createBvInstances, createBvPrototypeCache } from "../../city3d/three/bvInstances";
-import { createTownObjects } from "../../city3d/three/objectMeshes";
-import { collectModelMetrics } from "../../model-viewer/modelMetrics";
-import { meshProjection } from "../meshProjection";
-import { modelParts } from "../modelParts";
-import { placementDefinition, placementFootprint } from "../placementModels";
+import { meshProjection } from "@/buildings/meshProjection";
+import { modelParts } from "@/buildings/modelParts";
+import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
+import type { CityElement } from "@/city-editor/types/document";
+import { createBvInstances, createBvPrototypeCache } from "@/city3d/three/bvInstances";
+import { createTownObjects } from "@/city3d/three/objectMeshes";
+import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { models } from "./06-market-stallsModels";
 
 it.each(models)("$id preserves daytime models and fits its distance silhouette inside the saved footprint", model => {

@@ -10,8 +10,8 @@
  * - initialize: the slice is emptied as at a new map; the per-State tables bound to the States keep their objects.
  */
 
-import { mapSettlementId, type SettlementIdMap } from "../../simulation/settlementRebuild";
-import type { PeopleRebuildMode } from "../characters/roster/settlementRebuild";
+import type { PeopleRebuildMode } from "@/extensions/characters/roster/settlementRebuild";
+import { mapSettlementId, type SettlementIdMap } from "@/simulation/settlementRebuild";
 import { clearVoyageIntel } from "./generators/espionage-generator";
 import type { NobleHolding } from "./holdings/types";
 import { getCurrentYear, getNobilitySlice } from "./nobilityContext";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { defaultGenerationSettings } from "../../generation/settings";
-import { defaultPopulationSettings } from "../../populationPlan";
-import { regionArea, regionBoolean } from "../geometry/regions";
-import { sampledClosedRing } from "../geometry/routing";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";

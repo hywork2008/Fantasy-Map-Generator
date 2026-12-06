@@ -1,7 +1,7 @@
-import { buildBlockFabric } from "../../generators/blockInfill";
-import { assignBuildingMassing } from "../../generators/buildingMassing";
-import type { CityDocument } from "../../types/document";
-import type { Point } from "../../types/primitives";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import { assignBuildingMassing } from "@/city-editor/generators/buildingMassing";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/primitives";
 
 const HEADERS = [
   "Building ID",

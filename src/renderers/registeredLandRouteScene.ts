@@ -1,9 +1,9 @@
-import type { LandConnectionSnapshot } from "../generators/landConnectionAdoption";
-import { exportRegisteredLandRouteSections } from "../generators/registeredLandRouteSections";
-import type { CorridorPiece } from "../services/approachCorridorGeometry";
-import { corridorDelta, corridorUnit, sameCorridorDirection } from "../services/approachCorridorGeometry";
-import type { RiverPoint } from "../services/riverGeometry";
-import { validWaterPolygon } from "../services/riverPhysicalGeometry";
+import type { LandConnectionSnapshot } from "@/generators/landConnectionAdoption";
+import { exportRegisteredLandRouteSections } from "@/generators/registeredLandRouteSections";
+import type { CorridorPiece } from "@/services/approachCorridorGeometry";
+import { corridorDelta, corridorUnit, sameCorridorDirection } from "@/services/approachCorridorGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { validWaterPolygon } from "@/services/riverPhysicalGeometry";
 import type { RegisteredRouteSceneSettings } from "./registeredLandRouteScene.types";
 
 export interface RegisteredRouteScenePath {

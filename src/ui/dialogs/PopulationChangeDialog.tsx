@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { useDialogState } from "../../store/dialogState";
-import { rn } from "../../utils/numberUtils";
+import { useDialogState } from "@/store/dialogState";
+import { rn } from "@/utils/numberUtils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 

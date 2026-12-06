@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BorderLoop, Cell, Gate, Point } from "../types/geometry";
+import type { BorderLoop, Cell, Gate, Point } from "@/city-editor/types/geometry";
 import { shiftRiverCrossingGates } from "./interior";
 
 const cells: Cell[] = [];

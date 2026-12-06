@@ -1,4 +1,4 @@
-import { bridgeSkewDegrees, bridgeSkewLimitForPeriod, withinBridgeSkewLimit } from "../utils/bridgeSkewPolicy";
+import { bridgeSkewDegrees, bridgeSkewLimitForPeriod, withinBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { buildPolylineRiverAxis, RIVER_GEOMETRY_TOLERANCE, type RiverPoint } from "./riverGeometry";
 
 export interface DiagnosticRiver {

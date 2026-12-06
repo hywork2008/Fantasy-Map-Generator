@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { useOptionsState } from "../store/optionsState";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { setTestSettings } from "@/test-support/settings";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { simulateDemographics } from "./demography-simulator";
 import { getDeathsByState, resetPopulationLossTracker } from "./populationLossTracker";
 
@@ -58,7 +58,7 @@ function makeWorld(foodSecurity: number | undefined): PackedGraph {
 
 describe("simulateDemographics food-security famine", () => {
   beforeEach(() => {
-    useOptionsState.setState({
+    setTestSettings({
       demographicBirthRate: 0,
       demographicChildMortalityRate: 0
     });
@@ -67,7 +67,7 @@ describe("simulateDemographics food-security famine", () => {
   });
 
   afterEach(() => {
-    useOptionsState.setState({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+    setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
   });
 
   it("does not reduce population when foodSecurity is unset (Economy off)", () => {
@@ -117,7 +117,7 @@ describe("simulateDemographics food-security famine", () => {
   });
 
   it("applies regardless of housing headroom — a well-housed, growing town still loses residents", () => {
-    useOptionsState.setState({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+    setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
     worldContext.pack = makeWorld(0);
     const before = worldContext.pack.burgs[1]!.population!;
     simulateDemographics(1);
@@ -125,7 +125,7 @@ describe("simulateDemographics food-security famine", () => {
   });
 
   it("cuts births before deaths: foodSecurity in the birth-only band grows slower without famine deaths", () => {
-    useOptionsState.setState({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+    setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
 
     worldContext.pack = makeWorld(1);
     simulateDemographics(1);
@@ -140,7 +140,7 @@ describe("simulateDemographics food-security famine", () => {
   });
 
   it("shrinks a megacity cut off from food over several years, while a fed city of the same size grows", () => {
-    useOptionsState.setState({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
+    setTestSettings({ demographicBirthRate: 0.25, demographicChildMortalityRate: 0 });
 
     worldContext.pack = makeWorld(1);
     const fedStart = worldContext.pack.burgs[1]!.population!;

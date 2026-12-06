@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { buildingDraft } from "../controllers/tools/buildingTool";
-import { EditorLifetime } from "../services/editorLifetime";
-import type { InteractionState } from "../state/editorSession";
-import type { CityDocument } from "../types/document";
+import { buildingDraft } from "@/city-editor/controllers/tools/buildingTool";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import type { InteractionState } from "@/city-editor/state/editorSession";
+import type { CityDocument } from "@/city-editor/types/document";
 import { buildBuildingControls } from "./buildingControls";
 
 it("selects market tiers for the placement preview and restores the edited stall's tier", () => {

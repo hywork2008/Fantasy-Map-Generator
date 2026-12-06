@@ -1,8 +1,8 @@
 import type React from "react";
 import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { editMarker } from "../../controllers/markers-editor";
+import { worldContext } from "@/context/worldContext";
+import { editMarker } from "@/controllers/markers-editor";
 import {
   exportMarkers,
   markerHighlightById,
@@ -13,14 +13,14 @@ import {
   markerZoomTo,
   removeAllUnlockedMarkers,
   removeMarkerById
-} from "../../controllers/markers-overview";
-import { configMarkersGeneration } from "../../controllers/tools";
-import { Markers } from "../../generators/markers-generator";
-import { showElementLockTip } from "../../services/tooltipService";
-import { useDialogState } from "../../store/dialogState";
-import { useMarkersOverviewState } from "../../store/markersOverviewState";
-import { IconButton } from "../components/IconButton";
-import { VirtualTableBody } from "../components/VirtualTableBody";
+} from "@/controllers/markers-overview";
+import { configMarkersGeneration } from "@/controllers/tools";
+import { Markers } from "@/generators/markers-generator";
+import { showElementLockTip } from "@/services/tooltipService";
+import { useDialogState } from "@/store/dialogState";
+import { useMarkersOverviewState } from "@/store/markersOverviewState";
+import { IconButton } from "@/ui/components/IconButton";
+import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
 import { Dialog } from "./Dialog";
 import { closeDialog, openConfirm } from "./dialogService";
 

@@ -1,12 +1,12 @@
-import type { WorldContext } from "../../context/worldContext";
-import { WorldRiverGeometryRegistry } from "../../services/worldRiverGeometry";
-import type { NetworkConnection } from "../constrainedLandNetwork";
+import type { WorldContext } from "@/context/worldContext";
+import type { NetworkConnection } from "@/generators/constrainedLandNetwork";
 import {
   evaluateWorldLandConnectionProposals,
   type WorldConnectionPair,
   type WorldProposalEnvironment,
   type WorldProposalSettings
-} from "../worldLandConnectionProposals";
+} from "@/generators/worldLandConnectionProposals";
+import { WorldRiverGeometryRegistry } from "@/services/worldRiverGeometry";
 
 /** Fixed physical crossing fixture shared by tests and the calibration runner. */
 export function createLandCalibrationWorldFixture() {

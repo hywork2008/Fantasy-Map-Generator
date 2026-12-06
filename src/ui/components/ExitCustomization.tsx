@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { HeightmapEditorActions } from "../../controllers/heightmapEditor";
+import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
 
 export const ExitCustomization: React.FC = () => {
   const { t } = useTranslation();

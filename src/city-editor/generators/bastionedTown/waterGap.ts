@@ -1,10 +1,17 @@
 // Open the main line where a river or the coast already is. Water is not moved.
 
-import { bridgeSkewDegrees, withinBridgeSkewLimit } from "../../../utils/bridgeSkewPolicy";
-import type { DefenseRegion, Point } from "../../types/document";
-import type { SkeletonInputs, SkeletonRiver } from "../generation/skeleton/contracts";
-import { add, dist, distanceToPolyline, polylineCrossings, sub, unit } from "../generation/skeleton/vector";
-import { pointInPolygon, segmentSegmentHit } from "../geom";
+import type { SkeletonInputs, SkeletonRiver } from "@/city-editor/generators/generation/skeleton/contracts";
+import {
+  add,
+  dist,
+  distanceToPolyline,
+  polylineCrossings,
+  sub,
+  unit
+} from "@/city-editor/generators/generation/skeleton/vector";
+import { pointInPolygon, segmentSegmentHit } from "@/city-editor/generators/geom";
+import type { DefenseRegion, Point } from "@/city-editor/types/document";
+import { bridgeSkewDegrees, withinBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 
 const CHANNEL_MARGIN = 0.5;
 

@@ -1,11 +1,11 @@
-import { getFormationMatchupFactor, resolveBattleFormations } from "../../../data/militaryFormations";
+import { getFormationMatchupFactor, resolveBattleFormations } from "@/data/militaryFormations";
 import {
   isFantasySupernaturalEnabled,
   mundaneIncomingCasualtyFactor,
   stateDurability,
   trySpendArcaneWarWorking
-} from "../../characters/arcane";
-import type { Character } from "../../characters/characterTypes";
+} from "@/extensions/characters/arcane";
+import type { Character } from "@/extensions/characters/characterTypes";
 import {
   applyDemographicCasualties,
   appServices,
@@ -14,10 +14,10 @@ import {
   regimentQualityMultiplier,
   type SeaRouteGraph,
   simulationContext
-} from "../../hostCore";
-import type { Burg, ChronicleEvent, MilitaryRegiment, MilitaryUnit, PackedGraph, State } from "../../hostTypes";
-import { mayAdvanceConflict } from "../conflictDirector";
-import { getCurrentDay, getCurrentMonth, getCurrentYear, getWorldContext } from "../nobilityContext";
+} from "@/extensions/hostCore";
+import type { Burg, ChronicleEvent, MilitaryRegiment, MilitaryUnit, PackedGraph, State } from "@/extensions/hostTypes";
+import { mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
+import { getCurrentDay, getCurrentMonth, getCurrentYear, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import {
   canOccupyBurg,
   captureBurg,

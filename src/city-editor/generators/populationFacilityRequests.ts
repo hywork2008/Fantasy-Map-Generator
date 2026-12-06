@@ -1,32 +1,32 @@
 import { csvParse } from "d3";
-import occupations from "../../../docs/plan/medieval-urban-calibration-targets/occupations.csv?raw";
-import { DEDICATED_COOPER } from "../../buildings/medieval/dedicatedCooperProfile";
-import { DEDICATED_TANNERY } from "../../buildings/medieval/dedicatedTanneryProfile";
-import { DETACHED_BAKEHOUSE } from "../../buildings/medieval/detachedBakehouseProfile";
-import { ENCLOSED_GUILD_HALL } from "../../buildings/medieval/enclosedGuildHall";
-import { ENCLOSED_GUILD_TRADES } from "../../buildings/medieval/enclosedGuildTrades";
-import { HORSE_MILL } from "../../buildings/medieval/horseMill";
+import { DEDICATED_COOPER } from "@/buildings/medieval/dedicatedCooperProfile";
+import { DEDICATED_TANNERY } from "@/buildings/medieval/dedicatedTanneryProfile";
+import { DETACHED_BAKEHOUSE } from "@/buildings/medieval/detachedBakehouseProfile";
+import { ENCLOSED_GUILD_HALL } from "@/buildings/medieval/enclosedGuildHall";
+import { ENCLOSED_GUILD_TRADES } from "@/buildings/medieval/enclosedGuildTrades";
+import { HORSE_MILL } from "@/buildings/medieval/horseMill";
 import {
   opusGuildHouseLayout,
   opusGuildHouseModelId,
   opusGuildHousePreset
-} from "../../buildings/medieval/opusGuildHouseProfiles";
+} from "@/buildings/medieval/opusGuildHouseProfiles";
 import {
   OPUS_BUTCHERY,
   OPUS_ROPEWALK,
   OPUS_SMITHY,
   OPUS_TOWN_TRADES,
   type OpusTownTrade
-} from "../../buildings/medieval/opusTradeProfiles";
+} from "@/buildings/medieval/opusTradeProfiles";
 import {
   type OpusWorkhomeCulture,
   opusWorkhomeLayout,
   opusWorkhomePreset
-} from "../../buildings/medieval/opusWorkhomeProfiles";
-import { WORKHOME_FORMS } from "../../buildings/medieval/workhomeFormProfiles";
-import { WORKHOME_TRADES } from "../../buildings/medieval/workhomeTradeProfiles";
-import type { BurgSiteEconomy } from "../types/contracts/burgSiteEconomy";
-import type { LandmarkAsset } from "../types/document";
+} from "@/buildings/medieval/opusWorkhomeProfiles";
+import { WORKHOME_FORMS } from "@/buildings/medieval/workhomeFormProfiles";
+import { WORKHOME_TRADES } from "@/buildings/medieval/workhomeTradeProfiles";
+import type { BurgSiteEconomy } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { LandmarkAsset } from "@/city-editor/types/document";
+import occupations from "../../../docs/plan/medieval-urban-calibration-targets/occupations.csv?raw";
 import type { BVFacilityRequest } from "./allocateBVFacilities";
 import { bvFacilityAsset } from "./bvFacilityAsset";
 import type { FacilityUse } from "./facilityUses";

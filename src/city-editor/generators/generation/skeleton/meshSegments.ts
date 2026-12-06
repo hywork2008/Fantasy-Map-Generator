@@ -1,4 +1,4 @@
-import type { Point } from "../../../types/geometry";
+import type { Point } from "@/city-editor/types/geometry";
 import type { SkeletonMeshLine } from "./contracts";
 
 export interface MeshSegment {

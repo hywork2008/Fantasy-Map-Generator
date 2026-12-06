@@ -1,23 +1,23 @@
-import type { Mesh } from "../../../types/document";
-import type { GenerationSettings } from "../../../types/generation";
-import type { Cell, CityParams, CityProgram } from "../../../types/geometry";
-import { classifyUrban } from "../../classifyUrban";
-import { sizePresetForExtent } from "../../document";
-import type { RoutedRiver } from "../../riverPath";
+import { classifyUrban } from "@/city-editor/generators/classifyUrban";
+import { sizePresetForExtent } from "@/city-editor/generators/document";
+import type { RoutedRiver } from "@/city-editor/generators/riverPath";
 import {
   evolutionWallInsetRings,
   extendCoreToCoast,
   insetWalledCore,
   outerWalledAreaShare,
   splitUrbanCore
-} from "../../settlementExtent";
+} from "@/city-editor/generators/settlementExtent";
+import type { Mesh } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Cell, CityParams, CityProgram } from "@/city-editor/types/geometry";
 
 export interface PlanUrbanInput {
   landArea?: ReadonlyMap<number, number>;
-  plannedUrban: import("../../classifyUrban").UrbanClassification | null;
+  plannedUrban: import("@/city-editor/generators/classifyUrban").UrbanClassification | null;
   cells: Cell[];
   sea: Set<number>;
-  river: import("../../classifyRiver").RiverClassification;
+  river: import("@/city-editor/generators/classifyRiver").RiverClassification;
   urbanBearings: number[];
   urbanRadius: number;
   params: CityParams;

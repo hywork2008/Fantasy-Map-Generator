@@ -1,5 +1,5 @@
-import { pointInPolygon } from "../../generators/geom";
-import type { Point } from "../../types/primitives";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import type { Point } from "@/city-editor/types/primitives";
 import { type ReliefPrism, STONE_COLOR } from "./reliefYards";
 
 /**

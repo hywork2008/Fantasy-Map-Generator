@@ -1,7 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { LIVELIHOOD_CODE, simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   getOrCreateFaunaStockTable,
@@ -14,7 +11,10 @@ import {
   setMarketCellColumn,
   setViticultureRequiredWorkers,
   setViticultureWorkers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { LIVELIHOOD_CODE, simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { WORKABLE_DAYS_PER_ADULT, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { Goods } from "./goods-generator";
 import { calculateHusbandryDemand } from "./husbandry";

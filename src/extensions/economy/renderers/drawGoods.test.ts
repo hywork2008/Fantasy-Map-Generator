@@ -1,15 +1,15 @@
 import { select } from "d3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   bindEconomyView,
   clearEconomyContext,
   initEconomyContext,
   setGoodCellColumn,
   setGoods
-} from "../economyContext";
-import { Goods } from "../generators/goods-generator";
+} from "@/extensions/economy/economyContext";
+import { Goods } from "@/extensions/economy/generators/goods-generator";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { drawGoods } from "./draw-goods";
 
 describe("drawGoods", () => {

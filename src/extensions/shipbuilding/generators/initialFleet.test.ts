@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph, State } from "../../hostTypes";
-import { clearShipbuildingContext, initShipbuildingContext } from "../shipbuildingContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { clearShipbuildingContext, initShipbuildingContext } from "@/extensions/shipbuilding/shipbuildingContext";
 import {
   allocateByWeights,
   assignHullsToPorts,

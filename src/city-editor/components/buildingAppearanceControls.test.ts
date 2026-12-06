@@ -1,9 +1,9 @@
 import { afterEach, expect, it } from "vitest";
-import { buildBlockFabric, documentFabricFingerprint } from "../generators/blockInfill";
-import { createGridDocument } from "../generators/document";
-import { ruralFieldOverlay, storeRuralFieldOverlay } from "../generators/ruralFieldOverlay";
-import { EditorLifetime } from "../services/editorLifetime";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
+import { buildBlockFabric, documentFabricFingerprint } from "@/city-editor/generators/blockInfill";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { ruralFieldOverlay, storeRuralFieldOverlay } from "@/city-editor/generators/ruralFieldOverlay";
+import { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
 import { buildBuildingAppearanceControls } from "./buildingAppearanceControls";
 import { createEditorControls } from "./editorControls";
 
@@ -179,7 +179,7 @@ it("defaults a new city to varied heights and switches to uniform while retainin
 });
 
 it("persists urban and outskirts simplification independently without editing the document", async () => {
-  const { readSimplificationPreferences } = await import("../services/browserPreferences");
+  const { readSimplificationPreferences } = await import("@/city-editor/services/browserPreferences");
   localStorage.removeItem("fmg-city-editor:simplification");
   const root = document.createElement("div");
   document.body.append(root);

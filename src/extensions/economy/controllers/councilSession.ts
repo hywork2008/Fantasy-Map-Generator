@@ -1,9 +1,9 @@
-import { openDialog } from "../../hostUi";
-import { rn } from "../../hostUtils";
-import { getWorldContext } from "../economyContext";
-import { getCouncilSessionLog } from "../generators/councilSession";
-import { getCouncilSessionSnapshots } from "../generators/councilSessionReplay";
-import { type CouncilSessionRow, setCouncilSessionState } from "../store/councilSessionState";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { getCouncilSessionLog } from "@/extensions/economy/generators/councilSession";
+import { getCouncilSessionSnapshots } from "@/extensions/economy/generators/councilSessionReplay";
+import { type CouncilSessionRow, setCouncilSessionState } from "@/extensions/economy/store/councilSessionState";
+import { openDialog } from "@/extensions/hostUi";
+import { rn } from "@/extensions/hostUtils";
 
 /** PR-13/15 council session chronicle + replay dialog. */
 export function openCouncilSession(stateId?: number): void {

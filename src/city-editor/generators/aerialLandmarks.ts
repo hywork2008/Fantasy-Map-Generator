@@ -5,11 +5,11 @@
 // permanent gallows on an approach road outside town. Watermills and harbour cranes live in
 // watermillFabric.ts / harborFabric.ts. Everything here is derived from the finished document
 // and the final building fabric; it never edits the mesh.
-import { WINDMILL_SAIL_RADIUS_METERS } from "../../buildings/mills/millDimensions";
-import { religiousHousesFor } from "../../data/civilizationTraditions";
-import { HISTORICAL_PERIODS } from "../../types/historicalPeriod";
-import type { CityDocument } from "../types/document";
-import type { HistoricalPeriod, Id, Point } from "../types/primitives";
+import { WINDMILL_SAIL_RADIUS_METERS } from "@/buildings/mills/millDimensions";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { HistoricalPeriod, Id, Point } from "@/city-editor/types/primitives";
+import { religiousHousesFor } from "@/data/civilizationTraditions";
+import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
 import type {
   AerialLandmarkInput,
   AerialLandmarkPlan,

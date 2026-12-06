@@ -1,6 +1,6 @@
-import { buildRiverDownstream } from "../../../generators/riverWaterAllocation";
-import { rn } from "../../hostUtils";
-import { getWorldContext, setLeveeSites } from "../economyContext";
+import { getWorldContext, setLeveeSites } from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { buildRiverDownstream } from "@/generators/riverWaterAllocation";
 import { computeNaturalFloodRisk } from "./floodHazard";
 import type { LeveeSite } from "./leveeTypes";
 

@@ -1,7 +1,7 @@
-import type { CargoBerthAssignment, CargoQuay } from "../contracts/harborCargo";
-import type { HarborCargoPile, HarborCrane } from "../contracts/harborFabric";
-import type { Point } from "../primitives";
-import type { ShipDisplayState, ShipType } from "../ships";
+import type { CargoBerthAssignment, CargoQuay } from "@/city-editor/types/contracts/harborCargo";
+import type { HarborCargoPile, HarborCrane } from "@/city-editor/types/contracts/harborFabric";
+import type { Point } from "@/city-editor/types/primitives";
+import type { ShipDisplayState, ShipType } from "@/city-editor/types/ships";
 import type { CurveAnchor } from "./document";
 import type { VectorPolygon } from "./generation";
 

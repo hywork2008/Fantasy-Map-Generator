@@ -1,4 +1,4 @@
-import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "../../../generators/settlementClearance";
+import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import type { Market } from "./marketTypes";
 

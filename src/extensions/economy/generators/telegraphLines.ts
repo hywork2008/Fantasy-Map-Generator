@@ -7,9 +7,6 @@
  * Design: docs/plan/electric-power-and-telegraph.md §3.9 — same shape as powerStations.ts.
  */
 
-import { getTechnologyStage } from "../../../generators/technologyProgress";
-import { isTechnologyStageAtLeast } from "../../../generators/technologyTypes";
-import { rn } from "../../hostUtils";
 import {
   ANNUAL_GATE,
   getSimulationYear,
@@ -17,7 +14,10 @@ import {
   getWorldContext,
   setTelegraphLines,
   settleAnnualOnce
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
+import { getTechnologyStage } from "@/generators/technologyProgress";
+import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import {
   consumeNamed,
   debitTreasury,

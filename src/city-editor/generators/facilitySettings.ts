@@ -1,10 +1,10 @@
-import type { GuildDomain, SiteLodging, SiteStorageYard } from "../types/contracts/burgSiteEconomy";
-import type { CityDocument } from "../types/document";
+import type { GuildDomain, SiteLodging, SiteStorageYard } from "@/city-editor/types/contracts/burgSiteEconomy";
+import type { CityDocument } from "@/city-editor/types/document";
 
-import { FACILITY_LABELS, type FacilityKind } from "../types/facilities";
+import { FACILITY_LABELS, type FacilityKind } from "@/city-editor/types/facilities";
 import type { PlannedGuildFacility } from "./guildFacilities";
 
-export { FACILITY_LABELS, type FacilityKind } from "../types/facilities";
+export { FACILITY_LABELS, type FacilityKind } from "@/city-editor/types/facilities";
 
 export const HALL_DOMAINS: GuildDomain[] = [
   "textiles",

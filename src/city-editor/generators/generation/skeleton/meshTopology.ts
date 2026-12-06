@@ -1,10 +1,11 @@
 // Assemble an exact shared topology after local subdivision. Insert all hanging
 // vertices in neighboring boundaries; metre-scale meshFromCells merging would
 // move constraints and erase narrow river bands here.
-import type { EdgeRef, Mesh } from "../../../types/document";
-import type { Point } from "../../../types/geometry";
-import { isSimplePolygon, polygonArea, polygonCentroid } from "../../geom";
-import { meshEdgesChanged } from "../../mesh";
+
+import { isSimplePolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
+import { meshEdgesChanged } from "@/city-editor/generators/mesh";
+import type { EdgeRef, Mesh } from "@/city-editor/types/document";
+import type { Point } from "@/city-editor/types/geometry";
 import type { SkeletonMeshChain, SkeletonMeshLine } from "./contracts";
 import {
   clipMeshSegment,

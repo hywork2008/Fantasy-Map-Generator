@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { HouseDetailKit } from "./houseDetailKit";
 import type { ModelKit, Position } from "./modelKit";
 import { addCraftBench, addCraftShed } from "./workshopDetailKit";

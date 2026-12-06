@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../types";
+import type { Point } from "@/region-editor/core/types";
 import { polygonArea, rectangle } from "./landUseGeometry";
 import { buildParcels, quantizeSpacing, shrinkPiecesToArea } from "./organicParcels";
 

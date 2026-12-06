@@ -3,10 +3,10 @@ import {
   createEmptyFrontierSimulationState,
   createEmptyWildernessEcologyState,
   type SimulationContext
-} from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { createDefaultRaces } from "../data/races";
-import { useOptionsState } from "../store/optionsState";
+} from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { createDefaultRaces } from "@/data/races";
+import { setTestSettings } from "@/test-support/settings";
 import { rebuildDangerFromMonsters } from "./dangerField";
 import { rarityDangerPeak } from "./monsterNature";
 import { advanceWildernessEcology } from "./wildernessEcology";
@@ -70,7 +70,7 @@ const rng = {
 
 describe("advanceWildernessEcology", () => {
   beforeEach(() => {
-    useOptionsState.setState({ culturesSet: "highFantasy", threatCalculation: "max" });
+    setTestSettings({ culturesSet: "highFantasy", threatCalculation: "max" });
   });
 
   it("starts a hunt and reduces monster power without claiming land", () => {
@@ -133,7 +133,7 @@ describe("advanceWildernessEcology", () => {
   });
 
   it("lets a meteor caster shave an extra army-year off a rarity-5 hunt", () => {
-    useOptionsState.setState({ culturesSet: "darkFantasy", threatCalculation: "max" });
+    setTestSettings({ culturesSet: "darkFantasy", threatCalculation: "max" });
     const world = createWorld();
     world.pack.races = createDefaultRaces();
     world.pack.monsters![0] = {

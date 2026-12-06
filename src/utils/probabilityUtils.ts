@@ -1,5 +1,5 @@
 import { randomNormal } from "d3";
-import { pow } from "../simulation/deterministicMath";
+import { pow } from "@/simulation/deterministicMath";
 import { minmax, rn } from "./numberUtils";
 
 export interface RNGService {

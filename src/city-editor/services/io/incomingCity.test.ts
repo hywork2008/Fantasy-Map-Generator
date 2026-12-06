@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DESCRIPTOR_VERSION } from "../../data/siteDescriptor";
-import { createGridDocument } from "../../generators/document";
-import { DEFAULT_SITE_CONFIG } from "../../generators/site/siteConfig";
-import { synthSite } from "../../generators/site/synthSite";
+import { DESCRIPTOR_VERSION } from "@/city-editor/data/siteDescriptor";
+import { createGridDocument } from "@/city-editor/generators/document";
+import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
+import { synthSite } from "@/city-editor/generators/site/synthSite";
 import {
   buildShare,
   CITY_EDITOR_SHARE_KIND,

@@ -1,5 +1,5 @@
-import type { SimulationContext } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
+import type { SimulationContext } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
 
 /** Calendar boundary snapshots, shared by normal/fast/history runners; never invent skipped years. */
 export function recordUrbanPopulationHistory(world: WorldContext, simulation: SimulationContext): boolean {

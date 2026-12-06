@@ -51,7 +51,7 @@ export interface CityTerrain {
   /** Ramps in the same local frame as heightAt. */
   ramps: Array<{ ramp: TerrainRamp; elevations: number[] }>;
   roads?: {
-    ribbons: import("../../utils/roadSurface").RoadRibbon[];
+    ribbons: import("@/utils/roadSurface").RoadRibbon[];
     /** Flights of steps on lanes and paths too steep to walk as a slope, heights in the local frame. */
     stairs: Array<{ centerline: Point[]; elevations: number[]; widthMeters: number; riserMeters?: number }>;
     /** Where a road met a cliff between levels and was stopped. */

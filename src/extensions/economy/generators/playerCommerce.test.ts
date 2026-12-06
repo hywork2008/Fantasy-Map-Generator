@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { simEvents } from "../../../simulation/events";
-import { clearCharactersContext, initCharactersContext } from "../../characters/charactersContext";
-import type { Character } from "../../characters/characterTypes";
-import { equipFromInventory } from "../../characters/loadoutEquip";
-import { worldContext } from "../../hostCore";
-import type { Burg, ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { getEconomySlice } from "../context/economyApi";
-import { getCharacterMarketSnapshot } from "../controllers/characterMarket";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { Character } from "@/extensions/characters/characterTypes";
+import { equipFromInventory } from "@/extensions/characters/loadoutEquip";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import { getCharacterMarketSnapshot } from "@/extensions/economy/controllers/characterMarket";
 import {
   clearEconomyContext,
   getBurgRetailInventories,
@@ -17,7 +14,10 @@ import {
   initEconomyContext,
   setGoods,
   setMarkets
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { simEvents } from "@/simulation/events";
 import { registerCharacterLivestockTransfers } from "./characterLivestockTransfers";
 import { getAllStockData, getTotalStock } from "./economyTotals";
 import { Goods } from "./goods-generator";

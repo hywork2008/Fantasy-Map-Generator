@@ -1,4 +1,4 @@
-import type { Race } from "../../types/models";
+import type { Race } from "@/types/models";
 import { getWorldContext, hasCharactersContext } from "./charactersContext";
 import type { Character, CharacterFlavorHook } from "./characterTypes";
 import { isLichRaceId } from "./lichPolicy";

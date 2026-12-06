@@ -1,6 +1,6 @@
-import { MODEL_QUALITIES, type ModelQuality } from "../../buildings/modelQuality";
-import { resolveMaxPatches } from "../generators/document";
-import type { SimplificationPreferences } from "../types/contracts/simplification";
+import { MODEL_QUALITIES, type ModelQuality } from "@/buildings/modelQuality";
+import { resolveMaxPatches } from "@/city-editor/generators/document";
+import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
 
 const MAX_PATCHES_KEY = "fmg-city-editor:max-patches";
 const MODEL_QUALITY_KEY = "fmg-city-editor:model-quality";

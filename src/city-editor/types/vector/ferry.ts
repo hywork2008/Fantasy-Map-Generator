@@ -1,4 +1,4 @@
-import type { Point } from "../primitives";
+import type { Point } from "@/city-editor/types/primitives";
 
 /**
  * A ferry where a road meets a river no bridge of the period can span (P5b-4): the mesh editor's figure-of-eight

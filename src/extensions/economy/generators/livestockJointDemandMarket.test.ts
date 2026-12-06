@@ -5,9 +5,14 @@ const { stock, market } = vi.hoisted(() => ({
   stock: { "0:Sheep": { young: 0, breeding: 10, old: 0 }, "1:Cattle": { young: 0, breeding: 10, old: 0 } },
   market: { i: 1, goods: { 1: { stock: 100 }, 2: { stock: 0.5 }, 3: { stock: 1 } } }
 }));
-vi.mock("../context/cellTables", () => ({ getFaunaStockTable: () => stock, getMarketCellColumn: () => [1, 2] }));
-vi.mock("../context/economyApi", () => ({ getWorldContext: () => ({ pack: { cells: { i: [0, 1], h: [30, 30] } } }) }));
-vi.mock("../context/trade", () => ({
+vi.mock("@/extensions/economy/context/cellTables", () => ({
+  getFaunaStockTable: () => stock,
+  getMarketCellColumn: () => [1, 2]
+}));
+vi.mock("@/extensions/economy/context/economyApi", () => ({
+  getWorldContext: () => ({ pack: { cells: { i: [0, 1], h: [30, 30] } } })
+}));
+vi.mock("@/extensions/economy/context/trade", () => ({
   getGoods: () => [
     { i: 1, name: "Milk" },
     { i: 2, name: "Cheese" },

@@ -1,5 +1,5 @@
 /** Crop-independent v1 climate math. Coefficients are game approximations, not calibrated observations. */
-import { EARTH_AXIAL_TILT_DEG } from "../data/earthConfig";
+import { EARTH_AXIAL_TILT_DEG } from "@/data/earthConfig";
 import { getDayOfYear, getDaysInMonth, isLeapYear } from "./seasonUtils";
 
 export const CLIMATE_MODEL_VERSION = "earthlike-seasonal-v3";

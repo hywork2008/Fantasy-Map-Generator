@@ -1,6 +1,6 @@
-import type { MilitaryRegiment, State } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import type { MilitaryRegiment, State } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
 import { getFodderBaseValue } from "./householdGoodValues";
 import { MOUNTED_FODDER_PER_HEAD } from "./militaryResourcesTypes";
 

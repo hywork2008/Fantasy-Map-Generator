@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "../../../simulation/marketSettings";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
-import { clearEconomyContext, initEconomyContext, setDamSites, setGoods, setMarkets } from "../economyContext";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setDamSites,
+  setGoods,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import type { DamSite } from "./damTypes";
 import type { Good } from "./goods-generator";
 import type { FoodLedger, Market } from "./marketTypes";
@@ -21,8 +27,8 @@ import {
 
 /** The water's width FMG draws each river at, by river id (`riverWidthProfile`). */
 const riverWidths = vi.hoisted(() => new Map<number, number>());
-vi.mock("../../../services/riverWidth", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../../services/riverWidth")>()),
+vi.mock("@/services/riverWidth", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/services/riverWidth")>()),
   riverWidthProfile: (river: { i: number }) =>
     riverWidths.has(river.i) ? [{ x: 0, y: 0, w: riverWidths.get(river.i)! }] : null
 }));

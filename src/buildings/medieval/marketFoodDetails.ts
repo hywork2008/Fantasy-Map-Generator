@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
-import { ModelPartTracker } from "../modelParts";
-import { createMedievalContainerModel } from "../props/medievalContainers";
+import { compactModel } from "@/buildings/compactModel";
+import { ModelPartTracker } from "@/buildings/modelParts";
+import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
 import { MARKET_CLOTH_COLORS, type MarketPalette } from "./marketAppearance";
 import { awning, counter, frame } from "./marketDetails";
 import { ModelKit, type Position, type Surface } from "./modelKit";

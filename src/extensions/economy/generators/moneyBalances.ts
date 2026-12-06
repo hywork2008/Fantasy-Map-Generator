@@ -8,10 +8,14 @@
  * Not accounts: a State's credit pool (the lenders' limit; the coin is the capital market's cash), capital locked in
  * cargo, claims (payables, debts), and a guild chapter's treasury (no writer but the start money scaling).
  */
-import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import { getWorldContext } from "../context/economyApi";
-import { getGuildKnowledgeStocks } from "../context/knowledge";
-import { getBurgMarketLedgers, getMarkets } from "../context/trade";
+import {
+  getSimulationCharacters,
+  hasCharactersContext,
+  peekSimulationCharacters
+} from "@/extensions/characters/charactersContext";
+import { getWorldContext } from "@/extensions/economy/context/economyApi";
+import { getGuildKnowledgeStocks } from "@/extensions/economy/context/knowledge";
+import { getBurgMarketLedgers, getMarkets } from "@/extensions/economy/context/trade";
 import type { AccountKind } from "./accounts";
 import { readPersonalCash } from "./personalCash";
 import { poolBalance } from "./personalCashLedger";
@@ -21,7 +25,11 @@ export type MoneyBalances = Record<Exclude<AccountKind, "external">, number>;
 
 const finite = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
-export function readMoneyBalances(): MoneyBalances {
+/**
+ * Money held by every account kind. `observe: true` reads without changing the world (the settlement report):
+ * Characters not yet bound to a cash account are counted by their own wealth and are not bound here.
+ */
+export function readMoneyBalances({ observe = false }: { readonly observe?: boolean } = {}): MoneyBalances {
   const out: MoneyBalances = {
     market: 0,
     burg: 0,
@@ -65,7 +73,7 @@ export function readMoneyBalances(): MoneyBalances {
   for (const pool of Object.values(personal?.pools ?? {})) cents += poolBalance(pool);
   out.character = cents / 100;
   if (hasCharactersContext())
-    for (const character of getSimulationCharacters()) {
+    for (const character of observe ? peekSimulationCharacters() : getSimulationCharacters()) {
       if (character.cashAccountId && personal?.accounts[character.cashAccountId]) continue;
       add("character", character.wealth);
     }

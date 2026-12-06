@@ -1,6 +1,6 @@
-import { pow } from "../../simulation/deterministicMath";
-import { getRaceById, HUMAN_RACE_ID } from "../hostRaces";
-import { P, rand } from "../hostUtils";
+import { getRaceById, HUMAN_RACE_ID } from "@/extensions/hostRaces";
+import { P, rand } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
 import {
   LOOKS_SOFT_DECLINE_PER_YEAR,
   LOOKS_VITALITY_DECLINE_PER_YEAR,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDefaultRaces } from "../../data/races";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { createDefaultRaces } from "@/data/races";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { clearCharactersContext, initCharactersContext } from "./charactersContext";
 import { raceUsesEpisodicPairing } from "./raceAge";
 import {

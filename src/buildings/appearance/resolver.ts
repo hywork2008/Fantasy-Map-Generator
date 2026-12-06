@@ -1,5 +1,5 @@
-import type { RoofMaterial, WallMaterial } from "../../city-editor/types/contracts/buildingMassing";
-import { growthRandom } from "../../utils/urbanMorphology";
+import type { RoofMaterial, WallMaterial } from "@/city-editor/types/contracts/buildingMassing";
+import { growthRandom } from "@/utils/urbanMorphology";
 import type { BuildingPaletteId } from "./palette";
 import {
   BUILDING_APPEARANCE_CLIMATES,

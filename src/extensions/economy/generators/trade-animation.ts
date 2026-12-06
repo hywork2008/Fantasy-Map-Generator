@@ -1,10 +1,10 @@
 import FlatQueue from "flatqueue";
-import { calculateLandTravelDays } from "../../../services/routeGrade";
-import { simulationSettings } from "../../../simulation/ports";
-import { normalizeHeightExponent } from "../../../utils/height";
-import { isSeaLane } from "../../../utils/routeVessel";
-import { buildRiverNavigationGraph, optionsStore, type Point } from "../../hostCore";
-import { getWorldContext } from "../economyContext";
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import { buildRiverNavigationGraph, mapSetting, type Point } from "@/extensions/hostCore";
+import { calculateLandTravelDays } from "@/services/routeGrade";
+import { appStoreStorage } from "@/state/optionLocks";
+import { normalizeHeightExponent } from "@/utils/height";
+import { isSeaLane } from "@/utils/routeVessel";
 import { CaravanMovement, getDraftAnimalType } from "./caravanMovement";
 import type { TradeRoutePoint } from "./marketTypes";
 import { getPortTransferPenaltyDays, getSurfaceSpeedMultiplier } from "./tradeRouteDuration";
@@ -63,7 +63,7 @@ export class TradeAnimationModule {
 
   constructor() {
     try {
-      const stored = simulationSettings.getItem("trade-animation");
+      const stored = appStoreStorage("tradeAnimation").getItem("trade-animation");
       if (stored) {
         this.options = { ...DEFAULT_OPTIONS, ...JSON.parse(stored) };
       }
@@ -362,7 +362,7 @@ export class TradeAnimationModule {
 
     if (movement.landKmPerDay <= 0) return Infinity;
     const animal = getDraftAnimalType(undefined);
-    const heightExponent = normalizeHeightExponent(optionsStore.getState().heightExponent);
+    const heightExponent = normalizeHeightExponent(mapSetting("heightExponent"));
     const days = calculateLandTravelDays(points, {
       distanceScale: world.distanceScale,
       heightExponent,

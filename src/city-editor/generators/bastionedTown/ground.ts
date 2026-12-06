@@ -1,9 +1,10 @@
 // Defense heights follow the same ground the cells will use. A flat site keeps the old zero datum.
-import type { Point } from "../../types/document";
-import type { GenerationSettings } from "../../types/generation";
-import { elevationSampler } from "../elevationPreset";
-import type { SkeletonInputs } from "../generation/skeleton/contracts";
-import { dist } from "../generation/skeleton/vector";
+
+import { elevationSampler } from "@/city-editor/generators/elevationPreset";
+import type { SkeletonInputs } from "@/city-editor/generators/generation/skeleton/contracts";
+import { dist } from "@/city-editor/generators/generation/skeleton/vector";
+import type { Point } from "@/city-editor/types/document";
+import type { GenerationSettings } from "@/city-editor/types/generation";
 
 /** A defender cannot keep a continuous walk steeper than this. */
 export const MAX_RAMPART_GRADE = 0.15;

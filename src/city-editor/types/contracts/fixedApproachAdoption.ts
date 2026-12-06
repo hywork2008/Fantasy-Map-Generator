@@ -1,5 +1,5 @@
-import type { CityDocument } from "../document";
-import type { FixedApproachInput } from "../fixedApproachInput";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { FixedApproachInput } from "@/city-editor/types/fixedApproachInput";
 import type { FixedApproachRequest } from "./savedFixedApproach";
 
 export type FixedApproachProvider = (

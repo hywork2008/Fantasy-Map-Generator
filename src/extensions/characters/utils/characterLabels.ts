@@ -1,12 +1,12 @@
-import i18n from "../../../i18n";
-import type { Character, CharacterRole, CharacterRoleClass } from "../characterTypes";
+import type { Character, CharacterRole, CharacterRoleClass } from "@/extensions/characters/characterTypes";
 import {
   characterPublicEpithetId,
   INFLECTED_IDS,
   landedSovereignTitle,
   sovereignEpithetStem,
   UNDER_REGENCY_SUFFIX
-} from "../epithetCatalog";
+} from "@/extensions/characters/epithetCatalog";
+import i18n from "@/i18n";
 
 /** Stable filter options for the Characters Overview title/role dropdown. */
 export const CHARACTER_ROLE_CLASS_FILTERS: readonly CharacterRoleClass[] = [

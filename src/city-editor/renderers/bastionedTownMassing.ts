@@ -3,11 +3,11 @@
 // keeps only its height above the bank.
 
 import * as THREE from "three";
-import { defenseRegionPieces } from "../generators/bastionedTown/ditchGeometry";
-import { nearestOnPolyline, pointInPolygon } from "../generators/geom";
-import { TOWN_WATER_COLOR } from "../generators/townWater";
-import type { StructureMassing } from "../types/contracts/structureMassing";
-import type { CityDocument, Point } from "../types/document";
+import { defenseRegionPieces } from "@/city-editor/generators/bastionedTown/ditchGeometry";
+import { nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { TOWN_WATER_COLOR } from "@/city-editor/generators/townWater";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 
 const DRY: readonly [number, number, number] = [0.45, 0.38, 0.28];
 // Vertex colors are linear. This is the town river mesh color, not a second blue.

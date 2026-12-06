@@ -1,8 +1,8 @@
-import { simEvents } from "../../../simulation/events";
-import { getSimulationCharacters, hasCharactersContext } from "../../characters/charactersContext";
-import type { State } from "../../hostTypes";
-import { getRulerId } from "../../nobility/nobilityContext";
-import { getSimulationMonth, getSimulationYear, getWorldContext } from "../economyContext";
+import { getSimulationCharacters, hasCharactersContext } from "@/extensions/characters/charactersContext";
+import { getSimulationMonth, getSimulationYear, getWorldContext } from "@/extensions/economy/economyContext";
+import type { State } from "@/extensions/hostTypes";
+import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import { simEvents } from "@/simulation/events";
 import { setStateCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { appendCouncilLog } from "./councilSession";

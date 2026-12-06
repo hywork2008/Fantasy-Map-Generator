@@ -1,8 +1,8 @@
-import { isModelShipType } from "../data/ships";
-import { BRUSH_SHIP_STATE } from "../generators/shipDisplayState";
-import { normalizeShipType } from "../generators/ships";
-import type { Point } from "../types/document";
-import type { ShipClassKey, ShipDisplayState } from "../types/ships";
+import { isModelShipType } from "@/city-editor/data/ships";
+import { BRUSH_SHIP_STATE } from "@/city-editor/generators/shipDisplayState";
+import { normalizeShipType } from "@/city-editor/generators/ships";
+import type { Point } from "@/city-editor/types/document";
+import type { ShipClassKey, ShipDisplayState } from "@/city-editor/types/ships";
 import { modelShipPlan } from "./modelShips";
 import { SHIP_SPECS } from "./shipSpecifications";
 

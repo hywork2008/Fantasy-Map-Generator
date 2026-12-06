@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import type { CityStructureMeshes } from "../city3d/three/structureMeshes";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { type Author, authorSlug } from "./authors";
 
 /** One piece of work on a variant, oldest first. */

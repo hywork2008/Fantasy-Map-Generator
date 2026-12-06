@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { ModelKit, type Position } from "./modelKit";
 
 /** Thick individual planks close the ends and preserve the open interior. */

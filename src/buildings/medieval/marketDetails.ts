@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { compactModel } from "../compactModel";
+import { compactModel } from "@/buildings/compactModel";
 import { ModelKit, type Surface } from "./modelKit";
 
 /** A draped surface with smooth normals and real folds; the grid is stable across renders. */

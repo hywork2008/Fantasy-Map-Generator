@@ -1,9 +1,9 @@
 import { gzipSync, strToU8 } from "fflate";
 import { describe, expect, it } from "vitest";
+import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
+import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import saved from "../../../../../docs/analytics/ce-meshless-m5-synthetic-20261107.json";
-import { syntheticVectorInput } from "../../../generators/vector/generation/input";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "../../../generators/vector/generation/pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "../../../generators/vector/generation/urban";
 import { parseVectorDocument } from "./documentCodec";
 import { decodeVectorShare, encodeVectorShare, vectorRecipe } from "./share";
 

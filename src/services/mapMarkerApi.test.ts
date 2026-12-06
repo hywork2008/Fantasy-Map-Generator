@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Marker } from "../types/models";
-import type { WorldNote } from "../types/WorldState";
+import type { Marker } from "@/types/models";
+import type { WorldNote } from "@/types/WorldState";
 import { applyMapMarkerPatch, markerNoteId, nextMarkerId } from "./mapMarkerApi";
 
 function marker(overrides: Partial<Marker> = {}): Marker {

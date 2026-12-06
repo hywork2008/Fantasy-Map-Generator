@@ -10,14 +10,14 @@
  * - Danger is rebuilt from living monsters + forest/mountain predators.
  * - wildLand tags are refreshed after danger changes.
  */
-import type { SimulationContext, ThreatCullProject, WildernessEcologyState } from "../context/simulationContext";
-import type { WorldContext } from "../context/worldContext";
-import { setStateCash } from "../extensions/economy/generators/accounts";
-import type { DataTopic } from "../runtime/worldRuntime";
-import { optionsStore } from "../state/optionsStore";
-import type { Monster, State } from "../types/models";
-import { getWorldMoneyScale } from "../utils/moneyScale";
-import type { RNGService } from "../utils/probabilityUtils";
+import type { SimulationContext, ThreatCullProject, WildernessEcologyState } from "@/context/simulationContext";
+import type { WorldContext } from "@/context/worldContext";
+import { setStateCash } from "@/extensions/economy/generators/accounts";
+import type { DataTopic } from "@/runtime/worldRuntime";
+import { mapSetting } from "@/simulation/mapOptions";
+import type { Monster, State } from "@/types/models";
+import { getWorldMoneyScale } from "@/utils/moneyScale";
+import type { RNGService } from "@/utils/probabilityUtils";
 import { applyArcaneHuntAssist } from "./arcaneHuntAssist";
 import { STATE_EXPAND_DANGER_BAN } from "./dangerExpandPolicy";
 import { biomePredatorScaleForMode, rebuildDangerField, type ThreatCalculationMode } from "./dangerField";
@@ -215,7 +215,7 @@ export function advanceWildernessEcology(input: WildernessEcologyInput): Wildern
   if (!cells.danger || cells.danger.length !== cells.i.length) {
     cells.danger = new Uint8Array(cells.i.length);
   }
-  const culturesSet = optionsStore.getState().culturesSet;
+  const culturesSet = mapSetting("culturesSet", world);
   const dangerSources = [...(world.pack.monsters ?? []), ...dungeonsAsDangerSources(world.pack.dungeons)];
   rebuildDangerField(cells, dangerSources, threatCalculation, {
     biomesData: world.biomesData,
@@ -241,7 +241,7 @@ export function advanceWildernessEcology(input: WildernessEcologyInput): Wildern
 }
 
 function isFantasyThreatMap(world: WorldContext): boolean {
-  const culturesSet = optionsStore.getState().culturesSet;
+  const culturesSet = mapSetting("culturesSet", world);
   if (getThreatSpawnProfile(culturesSet)) return true;
   // Also allow when monsters already exist (loaded fantasy map with unlocked culture set).
   return (world.pack.monsters?.length ?? 0) > 0;
@@ -254,7 +254,7 @@ function ensureMonsterBasePower(monsters: readonly Monster[]): void {
 }
 
 function resolveThreatCalculation(): ThreatCalculationMode {
-  return resolveThreatCalculationFromOptions(optionsStore.getState());
+  return resolveThreatCalculationFromOptions({ threatCalculation: mapSetting("threatCalculation") });
 }
 
 function countStateCulls(wilderness: WildernessEcologyState, stateId: number): number {

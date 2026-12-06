@@ -1,5 +1,5 @@
-import type { BurgSiteDescriptor } from "../types/contracts/burgSiteDescriptor";
-import type { CityDocument, EdgeRef, Id, Point } from "../types/document";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { CityDocument, EdgeRef, Id, Point } from "@/city-editor/types/document";
 import { BRIDGE_BANK_SEAT, riverRibbons } from "./bridgeDeck";
 import { featureGroupVertices } from "./features";
 import {

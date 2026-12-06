@@ -4,11 +4,12 @@
  * and the rest the soft soap (Soap). White soap the market lacks is made up with soft soap, as the
  * households still washed. Country households boiled their own soft soap and buy none.
  */
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getTownSoapKilograms } from "../../../simulation/townSoapSettings";
-import type { HistoricalPeriod } from "../../../types/historicalPeriod";
-import type { Burg } from "../../hostTypes";
-import { getWorldContext } from "../economyContext";
+
+import { getWorldContext } from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { getTownSoapKilograms } from "@/simulation/townSoapSettings";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import type { Good } from "./goodsGeneratorTypes";
 import { LUXURY_TIER_SHARES, type TownStanding, townStanding } from "./luxuryDemand";

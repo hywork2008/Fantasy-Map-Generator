@@ -1,12 +1,12 @@
-import type { Point } from "../../types/primitives";
-import type { VectorCityDocument } from "../../types/vector/document";
-import type { VectorPolygon } from "../../types/vector/generation";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import {
   VECTOR_FURLONG_COURSES,
   VECTOR_LAND_USE_CLASSES,
   VECTOR_LAND_USE_KINDS,
   type VectorLandUseKind
-} from "../../types/vector/landUse";
+} from "@/city-editor/types/vector/landUse";
 import { regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";
 import { pathSurface, simpleContour } from "./geometry/surfaces";
 import { allVectorWater } from "./geometry/water";

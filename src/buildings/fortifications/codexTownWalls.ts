@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import type { BuildingAppearanceProfile } from "../appearance/types";
+import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { townWallRoofPalette } from "./townWallRoof";
 import type { TownWallModel } from "./townWalls";
 

@@ -1,8 +1,8 @@
-import type { AppServices } from "../context/appServices";
-import type { EnvironmentLayers, FocusFields } from "../context/viewContext";
-import type { WorldContext } from "../context/worldContext";
-import type { IceElement } from "../types/models";
-import { TIME } from "../utils/debug";
+import type { AppServices } from "@/context/appServices";
+import type { EnvironmentLayers, FocusFields } from "@/context/viewContext";
+import type { WorldContext } from "@/context/worldContext";
+import type { IceElement } from "@/types/models";
+import { TIME } from "@/utils/debug";
 import { isGridCellInScope } from "./core/focusScope";
 import type { IRenderer } from "./core/IRenderer";
 

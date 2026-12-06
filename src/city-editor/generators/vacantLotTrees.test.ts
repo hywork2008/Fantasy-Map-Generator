@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { renderEditorSvg } from "../renderers/editorSvg";
-import { serializeCitySvg } from "../renderers/standaloneSvg";
-import { parseDocument, serializeDocument } from "../services/io/documentCodec";
+import { renderEditorSvg } from "@/city-editor/renderers/editorSvg";
+import { serializeCitySvg } from "@/city-editor/renderers/standaloneSvg";
+import { parseDocument, serializeDocument } from "@/city-editor/services/io/documentCodec";
 import { orientedRectCorners, templeRectForElement } from "./civicPlacement";
 import { createDocument } from "./document";
 import { nearestOnPolyline, pointInPolygon } from "./geom";

@@ -1,4 +1,11 @@
-import type { CityDocument, Id, LandmarkAsset, LandmarkInstance, LandmarkPolygon, Point } from "../types/document";
+import type {
+  CityDocument,
+  Id,
+  LandmarkAsset,
+  LandmarkInstance,
+  LandmarkPolygon,
+  Point
+} from "@/city-editor/types/document";
 import { templeRectForElement } from "./civicPlacement";
 import { nearestOnPolyline, pointInPolygon, segmentSegmentHit } from "./geom";
 import { facePoints } from "./mesh";

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../context/worldContext";
-import { OceanCurrentConstants } from "../data/constants";
-import { useOptionsState } from "../store/optionsState";
-import type { Grid } from "../types/Grid";
-import type { PackedGraph } from "../types/PackedGraph";
+import { worldContext } from "@/context/worldContext";
+import { OceanCurrentConstants } from "@/data/constants";
+import { setTestSettings, testSettings } from "@/test-support/settings";
+import type { Grid } from "@/types/Grid";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { Features } from "./features";
 
 // ---------------------------------------------------------------------------
@@ -85,17 +85,17 @@ function buildChainFixture(waterLength: number, featureType: "lake" | "ocean"): 
 describe("FeatureModule ocean-current enclosure", () => {
   const originalPack = worldContext.pack;
   const originalGrid = worldContext.grid;
-  const originalMode = useOptionsState.getState().enclosureCalculationMode;
+  const originalMode = testSettings().enclosureCalculationMode;
 
   afterEach(() => {
     worldContext.pack = originalPack;
     worldContext.grid = originalGrid;
-    useOptionsState.setState({ enclosureCalculationMode: originalMode });
+    setTestSettings({ enclosureCalculationMode: originalMode });
   });
 
   describe("applyOceanCurrentEnclosure()", () => {
     beforeEach(() => {
-      useOptionsState.setState({ enclosureCalculationMode: "oceanCurrents" });
+      setTestSettings({ enclosureCalculationMode: "oceanCurrents" });
     });
 
     it("scores ocean cells from resolved current speed: fast/open water reads as open, calm water reads as fully enclosed", () => {
@@ -140,7 +140,7 @@ describe("FeatureModule ocean-current enclosure", () => {
     });
 
     it("is a no-op when the legacy radius mode is selected", () => {
-      useOptionsState.setState({ enclosureCalculationMode: "radius" });
+      setTestSettings({ enclosureCalculationMode: "radius" });
       const { pack, grid } = buildFixture();
       pack.cells.enclosure.set([50, 50, 0, 100]);
       grid.cells.currentSpeed[10] = 160;
@@ -168,7 +168,7 @@ describe("FeatureModule ocean-current enclosure", () => {
 
   describe("applyOceanCurrentEnclosure() - oceanCurrentsAmbient mode", () => {
     beforeEach(() => {
-      useOptionsState.setState({ enclosureCalculationMode: "oceanCurrentsAmbient" });
+      setTestSettings({ enclosureCalculationMode: "oceanCurrentsAmbient" });
     });
 
     it("scores ocean cells from ambientCurrentSpeed, not currentSpeed", () => {
@@ -217,7 +217,7 @@ describe("FeatureModule ocean-current enclosure", () => {
 
   describe("lake enclosure by mode: a large lake's shore-distant interior", () => {
     it("'radius' mode: keeps the legacy shore-distance BFS unmodified — a deep-interior lake cell reads as if it were open water", () => {
-      useOptionsState.setState({ enclosureCalculationMode: "radius" });
+      setTestSettings({ enclosureCalculationMode: "radius" });
       const pack = buildChainFixture(20, "lake");
       const grid = { cells: { currentSpeed: undefined } } as unknown as Grid;
       worldContext.pack = pack;
@@ -234,7 +234,7 @@ describe("FeatureModule ocean-current enclosure", () => {
     });
 
     it("'oceanCurrents' mode: overrides every lake cell to fully enclosed (100), including the shore-distant interior", () => {
-      useOptionsState.setState({ enclosureCalculationMode: "oceanCurrents" });
+      setTestSettings({ enclosureCalculationMode: "oceanCurrents" });
       const pack = buildChainFixture(20, "lake");
       // applyOceanCurrentEnclosure() requires a populated currentSpeed array to run at all
       // (see its no-op test above) — OceanCurrentsModule never actually models lake current, so
@@ -254,7 +254,7 @@ describe("FeatureModule ocean-current enclosure", () => {
     });
 
     it("does not affect an ocean-type chain of the same shape under 'oceanCurrents' mode — its far cell has genuine current data, not a lake override", () => {
-      useOptionsState.setState({ enclosureCalculationMode: "oceanCurrents" });
+      setTestSettings({ enclosureCalculationMode: "oceanCurrents" });
       const pack = buildChainFixture(20, "ocean");
       const grid = {
         cells: { currentSpeed: new Uint8Array(22).fill(80) } // arbitrary nonzero speed everywhere
@@ -272,7 +272,7 @@ describe("FeatureModule ocean-current enclosure", () => {
 
   describe("recalculateEnclosure()", () => {
     it("rebuilds the radius baseline and layers the current overlay on top when mode is oceanCurrents", () => {
-      useOptionsState.setState({ enclosureCalculationMode: "oceanCurrents" });
+      setTestSettings({ enclosureCalculationMode: "oceanCurrents" });
       const { pack, grid } = buildFixture();
       pack.cells.enclosure.set([255, 255, 255, 255]); // stale values from a previous mode/run
       grid.cells.currentSpeed[10] = 160;
@@ -293,7 +293,7 @@ describe("FeatureModule ocean-current enclosure", () => {
     });
 
     it("restores the plain radius baseline when the user switches back to the legacy mode", () => {
-      useOptionsState.setState({ enclosureCalculationMode: "radius" });
+      setTestSettings({ enclosureCalculationMode: "radius" });
       const { pack, grid } = buildFixture();
       pack.cells.enclosure.set([255, 255, 255, 255]); // stale values from a previous oceanCurrents run
       grid.cells.currentSpeed[10] = 160;

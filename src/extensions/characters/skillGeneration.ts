@@ -6,7 +6,7 @@
  * tend high in martial/prowess. Secondary pass in applyCharacterBackstory nudges
  * means by social stratum (家業・出自) and raisedIn (成育環境).
  */
-import { gauss } from "../hostUtils";
+import { gauss } from "@/extensions/hostUtils";
 import type { Character, CharacterRoleClass, CharacterSkills, RaisedIn, SocialStratum } from "./characterTypes";
 import { raceCatalogEntry } from "./data/raceCatalog";
 import { raceSkillBiasForKey, skillStddevForRace } from "./raceSkillBias";

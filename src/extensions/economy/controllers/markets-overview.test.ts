@@ -2,25 +2,31 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const calls = vi.hoisted(() => [] as string[]);
 const clock = vi.hoisted(() => ({ started: false }));
-vi.mock("../../hostServices", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../hostServices")>()),
+vi.mock("@/extensions/hostServices", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/hostServices")>()),
   tip: () => calls.push("tip")
 }));
-vi.mock("../../hostUi", async importOriginal => ({
-  ...(await importOriginal<typeof import("../../hostUi")>()),
+vi.mock("@/extensions/hostUi", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/hostUi")>()),
   layerIsOn: () => false
 }));
-vi.mock("../economyContext", async importOriginal => ({
-  ...(await importOriginal<typeof import("../economyContext")>()),
+vi.mock("@/extensions/economy/economyContext", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/economy/economyContext")>()),
   getMarkets: () => []
 }));
-vi.mock("../generators/marketRegeneration", () => ({ regenerateMarketNetwork: () => calls.push("markets") }));
-vi.mock("../generators/production-generator", () => ({ Production: { produce: () => calls.push("production") } }));
-vi.mock("../generators/productionRegeneration", async importOriginal => ({
-  ...(await importOriginal<typeof import("../generators/productionRegeneration")>()),
+vi.mock("@/extensions/economy/generators/marketRegeneration", () => ({
+  regenerateMarketNetwork: () => calls.push("markets")
+}));
+vi.mock("@/extensions/economy/generators/production-generator", () => ({
+  Production: { produce: () => calls.push("production") }
+}));
+vi.mock("@/extensions/economy/generators/productionRegeneration", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/economy/generators/productionRegeneration")>()),
   canRegenerateProduction: () => !clock.started
 }));
-vi.mock("../generators/settlementReport", () => ({ restartSettlementPeriod: () => calls.push("restart") }));
+vi.mock("@/extensions/economy/generators/settlementReport", () => ({
+  restartSettlementPeriod: () => calls.push("restart")
+}));
 
 import { marketsOverviewActions } from "./markets-overview";
 

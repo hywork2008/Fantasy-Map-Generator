@@ -1,12 +1,4 @@
-import { getHouseholdHoneyKilograms } from "../../../simulation/householdHoneySettings";
-import { getMarketSettings } from "../../../simulation/marketSettings";
-import { getRaisinStorageLoss } from "../../../simulation/raisinStorageSettings";
-import { getTreelessTownAleWoodland } from "../../../simulation/townAleSettings";
-import { getTownMeadLiters } from "../../../simulation/townMeadSettings";
-import { getSeasonalTemperatureOffset } from "../../../utils/seasonUtils";
-import type { Burg } from "../../hostTypes";
-import { rn } from "../../hostUtils";
-import { registerContextFallbackReset } from "../context/economyApi";
+import { registerContextFallbackReset } from "@/extensions/economy/context/economyApi";
 import {
   getEconomicMonth,
   getGoods,
@@ -14,7 +6,15 @@ import {
   getUrbanWaterSystems,
   getWorldContext,
   recordCumulativeCellFoodProcessing
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import type { Burg } from "@/extensions/hostTypes";
+import { rn } from "@/extensions/hostUtils";
+import { getHouseholdHoneyKilograms } from "@/simulation/householdHoneySettings";
+import { getMarketSettings } from "@/simulation/marketSettings";
+import { getRaisinStorageLoss } from "@/simulation/raisinStorageSettings";
+import { getTreelessTownAleWoodland } from "@/simulation/townAleSettings";
+import { getTownMeadLiters } from "@/simulation/townMeadSettings";
+import { getSeasonalTemperatureOffset } from "@/utils/seasonUtils";
 import { postMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import {

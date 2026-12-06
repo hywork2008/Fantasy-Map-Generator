@@ -1,12 +1,15 @@
-import { worldContext } from "../context/worldContext";
-import { tip } from "../services/tooltipService";
-import { viewLayerService as view } from "../services/viewLayerService";
-import { useOptionsState } from "../store/optionsState";
-import { closeDialogs } from "../ui/dialogs/dialogService";
-import { createObjectURL, revokeObjectURL } from "../utils";
-import { TIME } from "../utils/debug";
-import { getFileName } from "../utils/editorHelpers";
-import { VERSION } from "../versioning";
+import { worldContext } from "@/context/worldContext";
+import { currentMapExtent } from "@/generators/mapCoordinates";
+import { getFileName } from "@/io/fileTransfer";
+import { presentationData } from "@/runtime/presentationData";
+import { tip } from "@/services/tooltipService";
+import { viewLayerService as view } from "@/services/viewLayerService";
+import { mapName, mapSetting } from "@/simulation/mapOptions";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { closeDialogs } from "@/ui/dialogs/dialogService";
+import { createObjectURL, revokeObjectURL } from "@/utils";
+import { TIME } from "@/utils/debug";
+import { VERSION } from "@/versioning";
 
 export function exportToJson(type: string): void {
   if (view.customization) {
@@ -113,7 +116,7 @@ function getMapInfo() {
     version: VERSION,
     description: "Azgaar's Fantasy Map Generator output: azgaar.github.io/Fantasy-map-generator",
     exportedAt: new Date().toISOString(),
-    mapName: useOptionsState.getState().mapName,
+    mapName: mapName(),
     width: worldContext.graphWidth,
     height: worldContext.graphHeight,
     seed: worldContext.seed,
@@ -122,25 +125,28 @@ function getMapInfo() {
 }
 
 function getSettings() {
-  const options = useOptionsState.getState();
+  // The map's extent (docs/plan/options-three-sections.md K5b), this browser's label switches and the
+  // map's style preset (§6 7., K5c).
+  const extent = currentMapExtent();
+  const preferences = appPreferencesStore.getState();
   return {
-    distanceUnit: options.distanceUnit,
+    distanceUnit: mapSetting("distanceUnit"),
     distanceScale: worldContext.distanceScale,
-    areaUnit: options.areaUnit,
-    heightUnit: options.heightUnit,
-    heightExponent: options.heightExponent,
-    temperatureScale: options.temperatureScale,
+    areaUnit: mapSetting("areaUnit"),
+    heightUnit: mapSetting("heightUnit"),
+    heightExponent: mapSetting("heightExponent"),
+    temperatureScale: mapSetting("temperatureScale"),
     populationRate: worldContext.populationRate,
     urbanization: worldContext.urbanization,
-    mapSize: options.mapSize,
-    latitude: options.latitude,
-    longitude: options.longitude,
-    prec: options.prec,
+    mapSize: extent.mapSize,
+    latitude: extent.latitude,
+    longitude: extent.longitude,
+    prec: mapSetting("prec"),
     options: worldContext.options,
-    mapName: options.mapName,
-    hideLabels: useOptionsState.getState().hideLabels,
-    stylePreset: options.stylePreset,
-    rescaleLabels: options.rescaleLabels,
+    mapName: mapName(),
+    hideLabels: preferences.hideLabels,
+    stylePreset: presentationData.stylePreset,
+    rescaleLabels: preferences.rescaleLabels,
     urbanDensity: worldContext.urbanDensity
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validate } from "../../generators/mesh";
+import { validate } from "@/city-editor/generators/mesh";
 import { importMfcgJson, importMfcgSvg } from "./mfcgImport";
 
 describe("MFCG imports", () => {

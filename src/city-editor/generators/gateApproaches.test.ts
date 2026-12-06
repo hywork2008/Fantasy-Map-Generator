@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../data/fixtures/river-gates-20260923.json";
-import type { CityDocument } from "../types/document";
+import fixture from "@/city-editor/data/fixtures/river-gates-20260923.json";
+import type { CityDocument } from "@/city-editor/types/document";
 import { generateCityAttempt } from "./generation/generateCity";
 import { generateStageOnDocument, generateWardStep } from "./generation/previews";
 import { countExternalApproachRoads } from "./generation/routing/roadCounts";

@@ -1,5 +1,5 @@
-import { snap } from "../geometry";
-import type { GenerationSettings } from "../types";
+import { snap } from "@/dungeon-editor/core/geometry";
+import type { GenerationSettings } from "@/dungeon-editor/core/types";
 import type { LayoutPlan, PlannedSpace } from "./types";
 
 /** A jittered rectangular room lattice keeps route channels clear. A random

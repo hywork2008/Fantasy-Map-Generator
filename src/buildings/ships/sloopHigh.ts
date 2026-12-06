@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { ModelKit, type Position } from "../medieval/modelKit";
-import type { ModelPartFactory } from "../modelParts";
+import { ModelKit, type Position } from "@/buildings/medieval/modelKit";
+import type { ModelPartFactory } from "@/buildings/modelParts";
 import {
   addSailBundle,
   assembleSailingParts,

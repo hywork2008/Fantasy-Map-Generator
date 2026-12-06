@@ -1,5 +1,5 @@
-import type { InfillLane } from "../types/contracts/localInfill";
-import type { CityDocument, Id, Point } from "../types/document";
+import type { InfillLane } from "@/city-editor/types/contracts/localInfill";
+import type { CityDocument, Id, Point } from "@/city-editor/types/document";
 import { nearestOnPolyline, segmentSegmentHit } from "./geom";
 import { connectedRoadEdgeIds } from "./landmarks";
 import { type Bounds, bounds, PlotIndex } from "./parcelGeometry";

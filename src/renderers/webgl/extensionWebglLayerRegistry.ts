@@ -1,4 +1,4 @@
-import type { ExtensionWebglLayer, ExtensionWebglLayerSpec } from "../../types/extension-api";
+import type { ExtensionWebglLayer, ExtensionWebglLayerSpec } from "@/types/extension-api";
 
 const extensionWebglLayerSpecs = new Map<string, ExtensionWebglLayerSpec>();
 

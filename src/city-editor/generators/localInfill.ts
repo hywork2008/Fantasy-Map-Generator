@@ -1,7 +1,7 @@
-import type { CityLayout } from "../types/contracts/siteConfig";
+import type { CityLayout } from "@/city-editor/types/contracts/siteConfig";
 // Local street/lot geometry. None of these subdivisions become mesh edges.
-import type { CityDocument, DistrictParameters, EdgeRef, Face } from "../types/document";
-import type { Id, Point } from "../types/primitives";
+import type { CityDocument, DistrictParameters, EdgeRef, Face } from "@/city-editor/types/document";
+import type { Id, Point } from "@/city-editor/types/primitives";
 import { buildCirculadeBlocks } from "./circuladeFabric";
 import { buildingHitsCivicLandmark, laneHitsCivicLandmark } from "./civicClearance";
 import { districtBoundary } from "./fabricDistricts";

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "../services/physicalWaterIndex";
-import { buildPolylineRiverAxis, type RiverPoint } from "../services/riverGeometry";
+import { PhysicalWaterIndex, PhysicalWaterValidationCache } from "@/services/physicalWaterIndex";
+import { buildPolylineRiverAxis, type RiverPoint } from "@/services/riverGeometry";
 import {
   type ApproachCorridorInput,
   type ApproachCorridorSettings,

@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { simulationContext, worldContext } from "../../hostCore";
-import type { ExtensionAPI } from "../../hostTypes";
-import { getEconomySlice } from "../context/economyApi";
-import { clearEconomyContext, initEconomyContext, setCaravans, setGoods, setMarkets } from "../economyContext";
+import { getEconomySlice } from "@/extensions/economy/context/economyApi";
+import {
+  clearEconomyContext,
+  initEconomyContext,
+  setCaravans,
+  setGoods,
+  setMarkets
+} from "@/extensions/economy/economyContext";
+import { simulationContext, worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI } from "@/extensions/hostTypes";
 import { Caravans } from "./caravans";
 import { ExportStaging } from "./exportStaging";
 import { recordGoodFlow } from "./goodsBalanceLedger";

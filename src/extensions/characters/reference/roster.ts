@@ -1,14 +1,14 @@
-import type { SimulationExtensionAPI } from "../../../types/extension-api";
-import { inferRoleClass } from "../backstoryProfile";
-import type { CharacterSkills } from "../characterTypes";
-import { emptyProtection, invalidateRosterIndex } from "../roster/model";
-import type { RolePurpose } from "../roster/presetTypes";
-import { putOrganization, putRole } from "../roster/runtime";
-import type { PersonSlot, RosterRole, WorldRoster } from "../roster/types";
+import { inferRoleClass } from "@/extensions/characters/backstoryProfile";
+import type { CharacterSkills } from "@/extensions/characters/characterTypes";
+import { emptyProtection, invalidateRosterIndex } from "@/extensions/characters/roster/model";
+import type { RolePurpose } from "@/extensions/characters/roster/presetTypes";
+import { putOrganization, putRole } from "@/extensions/characters/roster/runtime";
+import type { PersonSlot, RosterRole, WorldRoster } from "@/extensions/characters/roster/types";
+import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { readReference, referencePeople } from "./model";
 
 type TitleNames = (title: CharacterTitle, stateId: number) => { name: string; femaleName: string } | undefined;
-type CharacterTitle = import("../characterTypes").TitleHolding;
+type CharacterTitle = import("@/extensions/characters/characterTypes").TitleHolding;
 let titleNames: TitleNames | undefined;
 export function registerReferenceTitleNames(resolver: TitleNames): () => void {
   titleNames = resolver;

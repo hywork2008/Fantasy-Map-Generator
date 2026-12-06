@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { loadMapUrlDialogStore, useLoadMapUrlDialogState } from "../../store/loadMapUrlDialogState";
+import { loadMapUrlDialogStore, useLoadMapUrlDialogState } from "@/store/loadMapUrlDialogState";
 import { Dialog } from "./Dialog";
 
 const URL_PATTERN = /(ftp|http|https):\/\/(\w+:{0,1}\w*@)?(\S+)(:[0-9]+)?(\/|\/([\w#!:.?+=&%@!\-/]))?/;

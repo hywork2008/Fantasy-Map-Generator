@@ -9,7 +9,7 @@ import type { CityDocument } from "../src/city-editor/types/document";
 const output = resolve("docs/analytics/ce-forest-f4");
 mkdirSync(output, { recursive: true });
 const city: CityDocument = JSON.parse(readFileSync("docs/analytics/raw/ce-forest-f0/small-flat.json", "utf8"));
-const server = await createServer({ configFile: false, root: process.cwd(), server: { host: "127.0.0.1", port: 5202, strictPort: true } });
+const server = await createServer({ configFile: false, resolve: { tsconfigPaths: true }, root: process.cwd(), server: { host: "127.0.0.1", port: 5202, strictPort: true } });
 let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
 try {
   await server.listen();

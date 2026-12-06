@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createDefaultBiomesData, getBiomeCode } from "../data/biomeCatalog";
-import { forestConditionKey, landCoverKey } from "../types/biomeAttributes";
-import type { PackedGraph } from "../types/PackedGraph";
+import { createDefaultBiomesData, getBiomeCode } from "@/data/biomeCatalog";
+import { forestConditionKey, landCoverKey } from "@/types/biomeAttributes";
+import type { PackedGraph } from "@/types/PackedGraph";
 import { initializeBiomeAttributes } from "./biomeAttributes";
 
 describe("initializeBiomeAttributes", () => {

@@ -10,8 +10,8 @@
  * is unaffected.
  */
 
-import { withFrozenClimateInputs } from "../../../generators/climateInputScope";
-import { yieldToHost } from "../../../simulation/ports";
+import { withFrozenClimateInputs } from "@/generators/climateInputScope";
+import { yieldToHost } from "@/simulation/ports";
 
 export interface IncrementalBatchOptions {
   /** Checked once per frame; a `true` return stops the batch early without finishing `items`. */

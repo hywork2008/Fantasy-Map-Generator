@@ -2,13 +2,13 @@ import * as d3 from "d3";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { worldContext } from "../../context/worldContext";
-import { stateHighlightById, stateHighlightOff } from "../../controllers/states-editor";
-import { useDialogState } from "../../store/dialogState";
-import { useOptionsState } from "../../store/optionsState";
-import type { State } from "../../types/models";
-import { rn, si } from "../../utils";
-import { getArea, getAreaUnit } from "../../utils/domUtils";
+import { worldContext } from "@/context/worldContext";
+import { stateHighlightById, stateHighlightOff } from "@/controllers/states-editor";
+import { appPreferencesStore } from "@/state/appPreferencesStore";
+import { useDialogState } from "@/store/dialogState";
+import type { State } from "@/types/models";
+import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
+import { rn, si } from "@/utils";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
 
@@ -29,7 +29,7 @@ export const StatesChartDialog: React.FC = () => {
     const statesData = (worldContext.pack.states as State[]).filter(s => !s.removed);
     if (statesData.length < 2) return;
 
-    const uiSize = useOptionsState.getState().uiSize;
+    const uiSize = appPreferencesStore.getState().uiSize;
     const size = 150 + 200 * uiSize;
     const margin = { right: -50, left: -50 };
     const w = size - margin.left - margin.right;

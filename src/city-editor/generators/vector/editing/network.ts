@@ -1,4 +1,14 @@
-import type { Point } from "../../../types/primitives";
+import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "@/city-editor/generators/vector/geometry/curves";
+import { anchorOrder, distance, dryLandingExtent, unit } from "@/city-editor/generators/vector/geometry/network";
+import {
+  offsetRing,
+  ringInside,
+  sampledClosedRing,
+  wallGapRoute
+} from "@/city-editor/generators/vector/geometry/routing";
+import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import type { Point } from "@/city-editor/types/primitives";
 import type {
   CurveAnchor,
   VectorBridge,
@@ -6,12 +16,7 @@ import type {
   VectorGate,
   VectorNode,
   VectorRoadEdge
-} from "../../../types/vector/document";
-import { evaluateAnchor, pathIsClosed, pathSegmentIds } from "../geometry/curves";
-import { anchorOrder, distance, dryLandingExtent, unit } from "../geometry/network";
-import { offsetRing, ringInside, sampledClosedRing, wallGapRoute } from "../geometry/routing";
-import { pathSurface } from "../geometry/surfaces";
-import { assertVectorDocument } from "../validation/document";
+} from "@/city-editor/types/vector/document";
 import { curveSource, freshPathId, moveCurveVertex, replaceVectorPath } from "./paths";
 
 export function networkId(table: object, prefix: string): string {

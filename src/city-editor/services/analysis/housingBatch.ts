@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { worldContext } from "../../../context/worldContext";
-import { getBurgSiteDescriptor } from "../../../services/burgSiteDescriptor";
-import { resolveBridgeCrossingLimit } from "../../../utils/bridgeCrossingPolicy";
-import { DEFAULT_LOT_OCCUPANCY } from "../../../utils/cultureLotOccupancy";
-import { DEFAULT_PATCH_PARAMS } from "../../generators/patches";
-import { parseIncomingPayload } from "../io/incomingCity";
+import { DEFAULT_PATCH_PARAMS } from "@/city-editor/generators/patches";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { worldContext } from "@/context/worldContext";
+import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { resolveBridgeCrossingLimit } from "@/utils/bridgeCrossingPolicy";
+import { DEFAULT_LOT_OCCUPANCY } from "@/utils/cultureLotOccupancy";
 import { readCsv, writeCsv } from "./batchCsv";
 import { burgIdsForTokens, compareShareHousing, type HousingOccupancySurvey, loadArchiveWorld } from "./housingReport";
 

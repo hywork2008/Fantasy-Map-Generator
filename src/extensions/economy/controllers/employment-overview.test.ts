@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../../hostTypes";
 import {
   clearEconomyContext,
   initEconomyContext,
@@ -10,8 +8,10 @@ import {
   setMineOperations,
   setSmelterOperations,
   setStrategicLaborMarkets
-} from "../economyContext";
-import { getEmploymentOverviewState } from "../store/employmentOverviewState";
+} from "@/extensions/economy/economyContext";
+import { getEmploymentOverviewState } from "@/extensions/economy/store/employmentOverviewState";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { refreshEmploymentOverview } from "./employment-overview";
 
 describe("refreshEmploymentOverview", () => {

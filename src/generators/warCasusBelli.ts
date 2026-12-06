@@ -1,5 +1,5 @@
-import type { Burg, State } from "../types/models";
-import { getAdjective, trimVowels } from "../utils";
+import type { Burg, State } from "@/types/models";
+import { getAdjective, trimVowels } from "@/utils";
 
 export interface WarCasusBelliContext {
   attacker: State;

@@ -1,27 +1,27 @@
 import * as THREE from "three";
-import { createMeasuredFacility } from "../../buildings/facilities/measuredFacility";
-import type { CourtyardLodgingSpec, GarrisonBuildingSpec } from "../../buildings/facilities/siteFacilities";
-import { models as smithies } from "../../buildings/medieval/11-smithiesModels";
-import { models as fuel } from "../../buildings/medieval/13-fuel-storageModels";
-import { models as granaries } from "../../buildings/medieval/16-granariesModels";
-import { models as warehouses } from "../../buildings/medieval/17-warehousesModels";
-import { models as livestock } from "../../buildings/medieval/18-livestock-marketsModels";
-import { models as tanneries } from "../../buildings/medieval/22-tanneriesModels";
-import { models as granaryWorks } from "../../buildings/medieval/25-public-granariesModels";
-import { models as cloth } from "../../buildings/medieval/27-cloth-hallsModels";
-import { models as guilds } from "../../buildings/medieval/28-craft-guild-hallsModels";
-import { models as stoneYards } from "../../buildings/medieval/29-stone-yardsModels";
-import { models as kilns } from "../../buildings/medieval/30-lime-kilnsModels";
-import { models as bleaching } from "../../buildings/medieval/31-bleaching-fieldsModels";
-import { models as gallows } from "../../buildings/medieval/36-gallowsModels";
-import { models as glass } from "../../buildings/medieval/37-glassworkers-hallsModels";
-import { models as printing } from "../../buildings/medieval/38-printing-modelsModels";
-import { models as instruments } from "../../buildings/medieval/39-instrument-makers-hallsModels";
-import { models as sand } from "../../buildings/medieval/40-sand-yardsModels";
-import { MEDIEVAL_VARIANTS } from "../../buildings/medieval/medievalVariants";
-import { WATERMILL_HOUSE_METERS } from "../../buildings/mills/millDimensions";
-import { createLowBankWaterMill, LOW_BANK_WATER_MILLS } from "../../buildings/mills/waterMill";
-import { type ModelQuality, resolveModelQuality } from "../../buildings/modelQuality";
+import { createMeasuredFacility } from "@/buildings/facilities/measuredFacility";
+import type { CourtyardLodgingSpec, GarrisonBuildingSpec } from "@/buildings/facilities/siteFacilities";
+import { models as smithies } from "@/buildings/medieval/11-smithiesModels";
+import { models as fuel } from "@/buildings/medieval/13-fuel-storageModels";
+import { models as granaries } from "@/buildings/medieval/16-granariesModels";
+import { models as warehouses } from "@/buildings/medieval/17-warehousesModels";
+import { models as livestock } from "@/buildings/medieval/18-livestock-marketsModels";
+import { models as tanneries } from "@/buildings/medieval/22-tanneriesModels";
+import { models as granaryWorks } from "@/buildings/medieval/25-public-granariesModels";
+import { models as cloth } from "@/buildings/medieval/27-cloth-hallsModels";
+import { models as guilds } from "@/buildings/medieval/28-craft-guild-hallsModels";
+import { models as stoneYards } from "@/buildings/medieval/29-stone-yardsModels";
+import { models as kilns } from "@/buildings/medieval/30-lime-kilnsModels";
+import { models as bleaching } from "@/buildings/medieval/31-bleaching-fieldsModels";
+import { models as gallows } from "@/buildings/medieval/36-gallowsModels";
+import { models as glass } from "@/buildings/medieval/37-glassworkers-hallsModels";
+import { models as printing } from "@/buildings/medieval/38-printing-modelsModels";
+import { models as instruments } from "@/buildings/medieval/39-instrument-makers-hallsModels";
+import { models as sand } from "@/buildings/medieval/40-sand-yardsModels";
+import { MEDIEVAL_VARIANTS } from "@/buildings/medieval/medievalVariants";
+import { WATERMILL_HOUSE_METERS } from "@/buildings/mills/millDimensions";
+import { createLowBankWaterMill, LOW_BANK_WATER_MILLS } from "@/buildings/mills/waterMill";
+import { type ModelQuality, resolveModelQuality } from "@/buildings/modelQuality";
 import {
   GARRISON_VARIANTS,
   LODGING_VARIANTS,
@@ -29,16 +29,16 @@ import {
   RAVELIN_VARIANTS,
   WELL_VARIANTS,
   YARD_VARIANTS
-} from "../../buildings/siteVariants";
-import type { AerialLandmarkPlan } from "../../city-editor/generators/aerialLandmarks.types";
-import type { DistrictFabric } from "../../city-editor/generators/blockInfill.types";
-import type { CityTerrain } from "../../city-editor/generators/terrainElevation";
-import { buildFortressPlan } from "../../city-editor/renderers/castleLayoutBuilder";
-import { resolveCastleStyle } from "../../city-editor/renderers/castlePatterns";
-import type { StructureMassing } from "../../city-editor/types/contracts/structureMassing";
-import type { CityDocument, Point } from "../../city-editor/types/document";
-import { adopt, adoptedDefinition, medievalDefinition } from "../adoption";
-import { WATER_Y } from "../core/waterGeometry";
+} from "@/buildings/siteVariants";
+import type { AerialLandmarkPlan } from "@/city-editor/generators/aerialLandmarks.types";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import type { CityTerrain } from "@/city-editor/generators/terrainElevation";
+import { buildFortressPlan } from "@/city-editor/renderers/castleLayoutBuilder";
+import { resolveCastleStyle } from "@/city-editor/renderers/castlePatterns";
+import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
+import type { CityDocument, Point } from "@/city-editor/types/document";
+import { adopt, adoptedDefinition, medievalDefinition } from "@/city3d/adoption";
+import { WATER_Y } from "@/city3d/core/waterGeometry";
 import { type BvDefinition, type BvPlacement, type BvPrototypeCache, createBvInstances } from "./bvInstances";
 import { fitBvBuilding } from "./bvPlacement";
 

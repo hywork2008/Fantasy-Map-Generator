@@ -1,16 +1,16 @@
 import * as THREE from "three";
 import { beforeAll, expect, it } from "vitest";
-import input from "../../city-editor/data/fixtures/vegides-20261026.json";
-import { buildBlockFabric } from "../../city-editor/generators/blockInfill";
-import type { DistrictFabric } from "../../city-editor/generators/blockInfill.types";
-import { HALL_DOMAINS } from "../../city-editor/generators/facilitySettings";
-import type { GateInn } from "../../city-editor/generators/gateInnPlacement";
-import { generateCityOnDocument } from "../../city-editor/generators/generation/generateCity";
-import { pointInPolygon } from "../../city-editor/generators/geom";
-import { collectCityStructures } from "../../city-editor/renderers/structureMassing";
-import { parseIncomingPayload } from "../../city-editor/services/io/incomingCity";
-import { cityEditorDocument, cityEditorSettings } from "../../city-editor/services/io/shareRequest";
-import type { CityDocument, Point } from "../../city-editor/types/document";
+import input from "@/city-editor/data/fixtures/vegides-20261026.json";
+import { buildBlockFabric } from "@/city-editor/generators/blockInfill";
+import type { DistrictFabric } from "@/city-editor/generators/blockInfill.types";
+import { HALL_DOMAINS } from "@/city-editor/generators/facilitySettings";
+import type { GateInn } from "@/city-editor/generators/gateInnPlacement";
+import { generateCityOnDocument } from "@/city-editor/generators/generation/generateCity";
+import { pointInPolygon } from "@/city-editor/generators/geom";
+import { collectCityStructures } from "@/city-editor/renderers/structureMassing";
+import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
+import { cityEditorDocument, cityEditorSettings } from "@/city-editor/services/io/shareRequest";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { createBvPrototypeCache } from "./bvInstances";
 import { createFacilityLayer, createTownFacilities } from "./facilityMeshes";
 

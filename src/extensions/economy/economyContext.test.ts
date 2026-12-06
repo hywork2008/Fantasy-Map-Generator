@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { worldContext } from "../hostCore";
-import type { ExtensionAPI, PackedGraph } from "../hostTypes";
+import { worldContext } from "@/extensions/hostCore";
+import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { migrateLegacyAnnualGateYears } from "./archiveMigrations";
 import {
   ANNUAL_GATE,
   clearEconomyContext,
@@ -8,7 +9,6 @@ import {
   getFoodPotential,
   getMarketById,
   initEconomyContext,
-  migrateLegacyAnnualGateYears,
   setAnnualGateYear,
   setFoodPotential,
   setMarkets,

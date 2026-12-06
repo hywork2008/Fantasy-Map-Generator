@@ -1,14 +1,14 @@
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import type { BVFacilityRequest } from "../../allocateBVFacilities";
-import { facilityUseOf } from "../../facilityUses";
-import { isSimplePolygon, nearestOnPolyline, pointInPolygon } from "../../geom";
-import { evaluateAnchor } from "../geometry/curves";
-import { nearestRoadAnchor } from "../geometry/network";
-import { regionBoolean, regionsOverlap } from "../geometry/regions";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
+import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
+import { facilityUseOf } from "@/city-editor/generators/facilityUses";
+import { isSimplePolygon, nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
+import { regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { facilityLand } from "./facilityLots";
 import { vectorApproachBands } from "./suburbs";
 

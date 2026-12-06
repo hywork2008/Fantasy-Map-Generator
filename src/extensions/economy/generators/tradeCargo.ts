@@ -1,4 +1,4 @@
-import { MERCHANT_SHIP_CLASS_DEFINITIONS } from "../../hostTypes";
+import { MERCHANT_SHIP_CLASS_DEFINITIONS } from "@/extensions/hostTypes";
 import { getDraftAnimalType } from "./caravanMovement";
 import { measuredCargoSlotsPerUnit } from "./goodCargoMeasure";
 import type { Good } from "./goodsGeneratorTypes";

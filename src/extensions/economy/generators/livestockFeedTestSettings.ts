@@ -1,4 +1,4 @@
-import type { MarketSettings } from "../../../simulation/marketSettings";
+import type { MarketSettings } from "@/simulation/marketSettings";
 
 /**
  * Test fixture: whole-number yearly feeds (sheep 500, goat 600, cattle 3,000, horse 3,500, camel 6,000 kg of

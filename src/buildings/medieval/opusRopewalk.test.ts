@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import type { CityStructureMeshes } from "../../city3d/three/structureMeshes";
-import { placementDefinition, placementFootprint } from "../placementModels";
+import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
+import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createOpusRopewalk, OPUS_ROPEWALK, OPUS_ROPEWALK_LENGTHS } from "./opusRopewalk";
 import { opusRopewalkEntrance, opusRopewalkModelId } from "./opusTradeProfiles";
 

@@ -1,8 +1,8 @@
-import { DEFAULT_LOT_OCCUPANCY, isLotOccupancy } from "../../utils/cultureLotOccupancy";
-import { measureProcessing, type ProcessingProfiler } from "../../utils/processingProfiler";
-import { residentialStoreys } from "../../utils/urbanMorphology";
-import type { HousingFitStats, Zone, ZoneCounts } from "../types/contracts/fitImportedHousing";
-import type { CityDocument } from "../types/document";
+import type { HousingFitStats, Zone, ZoneCounts } from "@/city-editor/types/contracts/fitImportedHousing";
+import type { CityDocument } from "@/city-editor/types/document";
+import { DEFAULT_LOT_OCCUPANCY, isLotOccupancy } from "@/utils/cultureLotOccupancy";
+import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
+import { residentialStoreys } from "@/utils/urbanMorphology";
 import { buildBlockFabric, type DistrictFabric } from "./blockInfill";
 import { hasBuildingHeightLimits } from "./buildingHeightLimits";
 import { hasBuildingHeightVariation } from "./buildingHeightPolicy";

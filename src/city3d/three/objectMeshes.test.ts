@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { objectDrawing, PLACEABLE_OBJECTS } from "../../buildings/placeableObjects";
-import type { CityElement } from "../../city-editor/types/document";
+import { objectDrawing, PLACEABLE_OBJECTS } from "@/buildings/placeableObjects";
+import type { CityElement } from "@/city-editor/types/document";
 import { createTownObjects } from "./objectMeshes";
 
 it.each(PLACEABLE_OBJECTS)(

@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { adoptedTree } from "../../../city3d/adoption";
-import { createBvInstances, createBvPrototypeCache } from "../../../city3d/three/bvInstances";
-import { type TreeSeason, treeLookOptions } from "../../../city3d/treeSeason";
-import type { Point } from "../../types/primitives";
-import type { VectorLandscapeTree } from "../../types/vector/landscape";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorLandscapeTree } from "@/city-editor/types/vector/landscape";
+import { adoptedTree } from "@/city3d/adoption";
+import { createBvInstances, createBvPrototypeCache } from "@/city3d/three/bvInstances";
+import { type TreeSeason, treeLookOptions } from "@/city3d/treeSeason";
 
 /** Species BV geometry shares the persisted canopy radius, height, heading and ground datum. */
 export function createVectorLandscapeTrees(

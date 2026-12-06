@@ -1,5 +1,5 @@
-import { markGenerationProfile, measureGenerationStep } from "../generators/generationProfiler";
-import { useMapReadyTaskState } from "../store/mapReadyTaskState";
+import { markGenerationProfile, measureGenerationStep } from "@/generators/generationProfiler";
+import { useMapReadyTaskState } from "@/store/mapReadyTaskState";
 
 export type MapReadyTaskContext = {
   /** True only for the full post-core new-world run, not load/enable repairs. */

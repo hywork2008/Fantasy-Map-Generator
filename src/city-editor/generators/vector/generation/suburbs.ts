@@ -1,20 +1,20 @@
-import type { OpusWorkhomeCulture } from "../../../../buildings/medieval/opusWorkhomeProfiles";
-import { getUrbanDwellings } from "../../../../utils/urbanDwellings";
-import type { Point } from "../../../types/primitives";
-import type { VectorCityDocument } from "../../../types/vector/document";
-import type { VectorPolygon } from "../../../types/vector/generation";
-import { burgageLandFactor } from "../../burgage/profiles";
-import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "../../geom";
-import { buildPopulationFacilityRequests } from "../../populationFacilityRequests";
-import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "../../suburbanLanduse";
-import { featureReservations } from "../environmentState";
-import { pathIsClosed } from "../geometry/curves";
-import { gateOpening } from "../geometry/network";
-import { containsRegion, regionArea, regionBoolean } from "../geometry/regions";
-import { samplePath, simplifyFreehand } from "../geometry/sampling";
-import { pathSurface, simpleContour } from "../geometry/surfaces";
-import { allVectorWater } from "../geometry/water";
-import { townWallPaths } from "../townWalls";
+import type { OpusWorkhomeCulture } from "@/buildings/medieval/opusWorkhomeProfiles";
+import { burgageLandFactor } from "@/city-editor/generators/burgage/profiles";
+import { nearestOnPolyline, pointInPolygon, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
+import { buildPopulationFacilityRequests } from "@/city-editor/generators/populationFacilityRequests";
+import { type ApproachBand, type SuburbanLotContext, suburbanLotKept } from "@/city-editor/generators/suburbanLanduse";
+import { featureReservations } from "@/city-editor/generators/vector/environmentState";
+import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening } from "@/city-editor/generators/vector/geometry/network";
+import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import {
   descriptorRoadIndex,
   openTownRing,

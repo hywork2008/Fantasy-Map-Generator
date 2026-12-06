@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { initRng } from "../context/appServices";
-import { createEmptyFrontierSimulationState, simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { exportLiveSimulationRng } from "../runtime/simulationRng";
-import { runDaily } from "../runtime/simulationRunner";
-import { stepDaySimulation } from "../runtime/worldRuntime";
-import { useFastAdvanceState } from "../store/fastAdvanceState";
-import { useOptionsState } from "../store/optionsState";
+import { initRng } from "@/context/appServices";
+import { createEmptyFrontierSimulationState, simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { exportLiveSimulationRng } from "@/runtime/simulationRng";
+import { runDaily } from "@/runtime/simulationRunner";
+import { stepDaySimulation } from "@/runtime/worldRuntime";
+import { useFastAdvanceState } from "@/store/fastAdvanceState";
+import { setTestSettings } from "@/test-support/settings";
 import { isFastAdvanceRunActive, resetFastAdvanceRunForTests } from "./fastAdvance/fastAdvanceRun";
 import { Routes } from "./routes-generator";
 import { listRegisteredSimulationSystemIds, registerSimulationSystem, registerTimeTickHook } from "./timeEngine";
@@ -137,7 +137,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     simulationContext.frontier = createEmptyFrontierSimulationState();
     simulationContext.populationLoss = { simDay: 0, history: [] };
     initRng("annual-routes");
-    useOptionsState.setState({
+    setTestSettings({
       simDemographics: false,
       simManpower: false,
       simMilitaryRecovery: false
@@ -234,7 +234,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     simulationContext.strategicGoals = {};
     simulationContext.navalTechBonus = {};
     initRng("manpower-gate");
-    useOptionsState.setState({
+    setTestSettings({
       simDemographics: false,
       simManpower: true,
       simMilitaryRecovery: false
@@ -284,7 +284,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     simulationContext.strategicGoals = {};
     simulationContext.navalTechBonus = {};
     initRng("bulk-advance-flag");
-    useOptionsState.setState({ simDemographics: false, simManpower: false, simMilitaryRecovery: false });
+    setTestSettings({ simDemographics: false, simManpower: false, simMilitaryRecovery: false });
 
     const observed: boolean[] = [];
     const unsubscribe = registerSimulationSystem({
@@ -355,7 +355,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     simulationContext.strategicGoals = {};
     simulationContext.navalTechBonus = {};
     initRng("fast-advance-population");
-    useOptionsState.setState({ simDemographics: true, simManpower: false, simMilitaryRecovery: false });
+    setTestSettings({ simDemographics: true, simManpower: false, simMilitaryRecovery: false });
 
     // 0% growth, 0% jitter: an unmistakable "did nothing" signature for the fake path, versus the
     // real cohort-aging model which still moves cohorts even at a single day's tiny deltaYears.
@@ -447,7 +447,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     simulationContext.strategicGoals = {};
     simulationContext.navalTechBonus = {};
     initRng("fast-advance-pop-sync");
-    useOptionsState.setState({ simDemographics: true, simManpower: false, simMilitaryRecovery: false });
+    setTestSettings({ simDemographics: true, simManpower: false, simMilitaryRecovery: false });
     useFastAdvanceState.setState({
       enabled: true,
       preset: "custom",
@@ -503,7 +503,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
 
   it.each([1, 3, 31])("discards Fast-Forward population growth after a failure on tick %i", failOnTick => {
     setupFastAdvancePopulation();
-    useOptionsState.setState({ simDayRollback: true });
+    setTestSettings({ simDayRollback: true });
     const cellsBefore = structuredClone(worldContext.pack.cells);
     const burgsBefore = structuredClone(worldContext.pack.burgs);
     const rngBefore = exportLiveSimulationRng();
@@ -617,7 +617,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     initRng("fast-advance-manpower-gate");
     // simDemographics off so population (and therefore the troop target) is static — the only
     // thing that can move regiment.t is tickManpower's own draft branch on a tick it runs.
-    useOptionsState.setState({ simDemographics: false, simManpower: true, simMilitaryRecovery: false });
+    setTestSettings({ simDemographics: false, simManpower: true, simMilitaryRecovery: false });
     useFastAdvanceState.setState({ enabled: true, preset: "steady" });
 
     try {
@@ -680,7 +680,7 @@ describe("timeEngine simulation system registration (P2-7)", () => {
     simulationContext.navalTechBonus = {};
     initRng("year-end-transition");
 
-    useOptionsState.setState({
+    setTestSettings({
       simDemographics: false,
       simManpower: false,
       simMilitaryRecovery: false,

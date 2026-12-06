@@ -1,6 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-
+import {
+  open as openEmploymentOverview,
+  refreshEmploymentOverview
+} from "@/extensions/economy/controllers/employment-overview";
+import {
+  type EmploymentOverviewRow,
+  useEmploymentOverviewState
+} from "@/extensions/economy/store/employmentOverviewState";
 import {
   closeDialog,
   Dialog,
@@ -8,10 +15,7 @@ import {
   TableDialogLayout,
   useDialogState,
   VirtualTableBody
-} from "../../../hostUi";
-
-import { open as openEmploymentOverview, refreshEmploymentOverview } from "../../controllers/employment-overview";
-import { type EmploymentOverviewRow, useEmploymentOverviewState } from "../../store/employmentOverviewState";
+} from "@/extensions/hostUi";
 
 type SortField = keyof Pick<
   EmploymentOverviewRow,

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ModelKit, type Surface } from "../medieval/modelKit";
+import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
 
 /** Site-scale well: open curb and bucket, two roof planes, and a readable hand windlass. */
 export function createLowMedievalWellModel() {

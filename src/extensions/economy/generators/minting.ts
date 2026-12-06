@@ -1,5 +1,3 @@
-import { pow } from "../../../simulation/deterministicMath";
-import { measureTickStep, rn } from "../../hostUtils";
 import {
   getBurgMarketLedgers,
   getGoods,
@@ -7,7 +5,9 @@ import {
   getMintLedgers,
   getWorldContext,
   setMintLedgers
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { measureTickStep, rn } from "@/extensions/hostUtils";
+import { pow } from "@/simulation/deterministicMath";
 import { postMarketCash, postStateCash, setMarketCash, setRuralHouseholdCash, setUrbanHouseholdCash } from "./accounts";
 import {
   getCurrencySufficiency,

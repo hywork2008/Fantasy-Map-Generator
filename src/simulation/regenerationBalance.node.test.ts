@@ -16,29 +16,26 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { simulationContext } from "../context/simulationContext";
-import { worldContext } from "../context/worldContext";
-import { getCharacters as getCharacterList } from "../extensions/characters/charactersContext";
-import { playerCharacterStore } from "../extensions/characters/state/playerCharacterStore";
-import { getCaravans, getGoods, getMarkets, getWorldContext } from "../extensions/economy/economyContext";
-import { startMoneyFlowTotals } from "../extensions/economy/generators/accounts";
+import { simulationContext } from "@/context/simulationContext";
+import { worldContext } from "@/context/worldContext";
+import { getCharacters as getCharacterList } from "@/extensions/characters/charactersContext";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
+import { getCaravans, getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import { startMoneyFlowTotals } from "@/extensions/economy/generators/accounts";
 import {
   ECONOMY_INITIALIZATION_RESET,
   ECONOMY_INITIALIZATION_SEED
-} from "../extensions/economy/generators/economyInitialization";
-import type { RepartitionResult } from "../extensions/economy/generators/marketRegeneration";
-import { PRODUCTION_REGENERATION_AFTER_START } from "../extensions/economy/generators/productionRegeneration";
+} from "@/extensions/economy/generators/economyInitialization";
+import type { RepartitionResult } from "@/extensions/economy/generators/marketRegeneration";
+import { PRODUCTION_REGENERATION_AFTER_START } from "@/extensions/economy/generators/productionRegeneration";
 import {
   compareRegenerationBalance,
   type RegenerationBalance,
   readRegenerationBalance
-} from "../extensions/economy/generators/regenerationBalance";
-import {
-  type MonthlySettlementReport,
-  startSettlementReports
-} from "../extensions/economy/generators/settlementReport";
-import { getShipbuildingRuntimeState } from "../extensions/shipbuilding/shipbuildingContext";
-import { bindExtensionStateSlices } from "../runtime/extensionStateSlices";
+} from "@/extensions/economy/generators/regenerationBalance";
+import { type MonthlySettlementReport, startSettlementReports } from "@/extensions/economy/generators/settlementReport";
+import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
+import { bindExtensionStateSlices } from "@/runtime/extensionStateSlices";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "./adapters/node";
 import { simEvents } from "./events";
 import { runSettlementsRebuild, type SettlementPack } from "./settlementRebuild";

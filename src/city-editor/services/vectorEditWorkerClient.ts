@@ -1,5 +1,5 @@
-import type { VectorEditResult } from "../generators/vector/editing/dependencies";
-import type { VectorCityDocument } from "../types/vector/document";
+import type { VectorEditResult } from "@/city-editor/generators/vector/editing/dependencies";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 export interface VectorEditRequest {
   id: number;
   inputRevision: number;

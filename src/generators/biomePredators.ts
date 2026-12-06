@@ -17,8 +17,8 @@
  * doc-comment/contract (`threatCullEffects.ts`'s pest-hinterland job-posting scan calls it directly,
  * without a neighbor graph, and must keep working) — depth only ever gets computed and applied here.
  */
-import { biomeHasTag, isForestBiome, isMountainBiome } from "../data/biomeCatalog";
-import type { BiomesData } from "../types/WorldState";
+import { biomeHasTag, isForestBiome, isMountainBiome } from "@/data/biomeCatalog";
+import type { BiomesData } from "@/types/WorldState";
 
 /** Hard cap for predator-only contribution (before combining with monsters). */
 export const BIOME_PREDATOR_DANGER_CAP = 22;

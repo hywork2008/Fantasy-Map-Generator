@@ -1,5 +1,5 @@
 import type React from "react";
-import { showSupporters } from "../../../controllers/options";
+import { showSupporters } from "@/controllers/options";
 
 export const UpstreamAboutContent: React.FC = () => {
   return (

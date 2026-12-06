@@ -1,11 +1,11 @@
-import { type EditorMessageKey, editorText } from "../../../i18n/editorMessages";
-import type { VectorEditResult } from "../../generators/vector/editing/dependencies";
-import { assertVectorDocument } from "../../generators/vector/validation/document";
-import { renderVectorDocument } from "../../renderers/vector/documentSvg";
-import type { EditorLifetime } from "../../services/editorLifetime";
-import { landUseShown } from "../../services/landUseViewPreferences";
-import { startVectorEdit } from "../../services/vectorEditWorkerClient";
-import type { VectorCityDocument } from "../../types/vector/document";
+import type { VectorEditResult } from "@/city-editor/generators/vector/editing/dependencies";
+import { assertVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
+import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
+import { landUseShown } from "@/city-editor/services/landUseViewPreferences";
+import { startVectorEdit } from "@/city-editor/services/vectorEditWorkerClient";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 
 const text = (key: string) => editorText(`cityEditor.vector.dependencies.${key}` as EditorMessageKey);
 export function createVectorEditPanel(

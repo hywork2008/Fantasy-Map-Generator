@@ -1,4 +1,4 @@
-import { variantId } from "../modelVariants";
+import { variantId } from "@/buildings/modelVariants";
 import type { MedievalModel } from "./modelKit";
 import {
   createOpusRearWorks,

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { expect, it } from "vitest";
-import { modelParts } from "../modelParts";
+import { modelParts } from "@/buildings/modelParts";
 import { models } from "./54-dedicated-cooperageModels";
 import { assembleDedicatedCooper, dedicatedCooperParts } from "./dedicatedCooper";
 import { cooperFloorHeight, DEDICATED_COOPER as p } from "./dedicatedCooperProfile";

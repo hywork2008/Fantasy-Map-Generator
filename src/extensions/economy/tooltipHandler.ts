@@ -1,7 +1,7 @@
 import * as d3 from "d3";
-import { tip } from "../hostServices";
-import { useCellInfoState } from "../hostUi";
-import { formatAnnualPrecipitation, getAnnualPrecipitationProxy, rn } from "../hostUtils";
+import { tip } from "@/extensions/hostServices";
+import { useCellInfoState } from "@/extensions/hostUi";
+import { formatAnnualPrecipitation, getAnnualPrecipitationProxy, rn } from "@/extensions/hostUtils";
 import {
   getGoodCellColumn,
   getIrrigatedArea,

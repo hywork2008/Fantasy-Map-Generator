@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CityDocument, Point } from "../types/document";
+import type { CityDocument, Point } from "@/city-editor/types/document";
 import { placeDomesticWater, type WaterSite } from "./domesticWater";
 import { polygonOverlaps } from "./fortifications";
 import { NearbyPolylineIndex } from "./nearbyPolylineIndex";

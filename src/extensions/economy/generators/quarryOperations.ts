@@ -1,4 +1,3 @@
-import { rn } from "../../hostUtils";
 import {
   getGoods,
   getMarketCellColumn,
@@ -6,7 +5,8 @@ import {
   getQuarryOperations,
   getWorldContext,
   setQuarryOperations
-} from "../economyContext";
+} from "@/extensions/economy/economyContext";
+import { rn } from "@/extensions/hostUtils";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import { Markets } from "./markets-generator";

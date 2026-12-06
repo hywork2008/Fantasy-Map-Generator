@@ -6,10 +6,10 @@ import {
   corridorPositionTolerance,
   corridorUnit,
   sameCorridorDirection
-} from "../services/approachCorridorGeometry";
-import { bridgePassageFootprint } from "../services/bridgePassageGeometry";
-import type { RiverPoint } from "../services/riverGeometry";
-import { validWaterPolygon } from "../services/riverPhysicalGeometry";
+} from "@/services/approachCorridorGeometry";
+import { bridgePassageFootprint } from "@/services/bridgePassageGeometry";
+import type { RiverPoint } from "@/services/riverGeometry";
+import { validWaterPolygon } from "@/services/riverPhysicalGeometry";
 import { type ApproachCorridor, type ApproachCorridorInput, validateApproachCorridor } from "./approachCorridorSearch";
 import type { LandRouteGraphEnvironment } from "./dryLandRouteGraph";
 import {
