@@ -1,3 +1,4 @@
+import type { GeneratedNameSection } from "@/simulation/viewPort";
 import i18n from "./index";
 
 /**
@@ -6,16 +7,7 @@ import i18n from "./index";
  * display only when it equals one of them, so a name the user wrote or renamed is shown as written
  * and the saved world never changes.
  */
-export type GeneratedNameSection =
-  | "stateGroups"
-  | "state"
-  | "province"
-  | "religionTypes"
-  | "religionForms"
-  | "cultureTypes"
-  | "biomes"
-  | "burgGroups"
-  | "routeGroups";
+export type { GeneratedNameSection };
 
 const keysByEnglish = new Map<GeneratedNameSection, Map<string, string>>();
 

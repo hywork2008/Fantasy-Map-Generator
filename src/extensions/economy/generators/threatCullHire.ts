@@ -21,6 +21,7 @@ import {
 import { rn } from "@/extensions/hostUtils";
 import { HUNT_RESERVE, resolvePlayerCullEffect } from "@/generators/threatCullEffects";
 import type { DataTopic } from "@/runtime/worldRuntime";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import type { RNGService } from "@/utils/probabilityUtils";
 import { postCharacterCash, postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
@@ -119,41 +120,75 @@ function isTargetStillValid(posting: CullJobPosting): boolean {
 export function applyCharacterToCullJob(args: { characterId: number; postingId: number }): {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
   daysRemaining?: number;
 } {
   const { pack } = getWorldContext();
   const character = pack.characters?.find(c => c.i === args.characterId);
   if (!character || character.dead) {
-    return { ok: false, message: "Character not found or dead." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
   }
   if (isOnInjuryCooldown(args.characterId)) {
-    return { ok: false, message: "Still recovering from a previous hunt injury." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.recoveringFromHuntInjury",
+        "Still recovering from a previous hunt injury."
+      )
+    };
   }
   if (characterHasEmploymentCommitment(args.characterId)) {
-    return { ok: false, message: "Already committed to employment (construction, hunt, escort, or research)." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.alreadyEmployed",
+        "Already committed to employment (construction, hunt, escort, or research)."
+      )
+    };
   }
 
   const posting = getCullJobPostingById(args.postingId);
   if (!posting || posting.expiresInDays <= 0) {
-    return { ok: false, message: "Cull posting not found or expired." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.cullPostingNotFound", "Cull posting not found or expired.")
+    };
   }
   if (character.location !== posting.burgId) {
-    return { ok: false, message: "Character must be in this burg to apply." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.mustBeInBurgToApply", "Character must be in this burg to apply.")
+    };
   }
   if (getLiveOpenSeats(posting.i) <= 0) {
-    return { ok: false, message: "No open seats on this cull posting." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noSeatsOnCullPosting", "No open seats on this cull posting.")
+    };
   }
   if (!isTargetStillValid(posting)) {
-    return { ok: false, message: "Target is no longer available." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.targetNoLongerAvailable", "Target is no longer available.")
+    };
   }
 
   const state = pack.states?.[posting.stateId];
   if (!state?.i || state.removed) {
-    return { ok: false, message: "Posting state is invalid." };
+    return { ok: false, ...resultMessage("messages.economyActions.postingStateInvalid", "Posting state is invalid.") };
   }
   const minEscrow = posting.bountyPartial * 0.5;
   if ((state.treasury ?? 0) < minEscrow + HUNT_RESERVE) {
-    return { ok: false, message: "State treasury cannot fund this bounty escrow." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.treasuryCannotFundBountyEscrow",
+        "State treasury cannot fund this bounty escrow."
+      )
+    };
   }
 
   const apps = [...getCullHireApplications()];
@@ -167,37 +202,53 @@ export function applyCharacterToCullJob(args: { characterId: number; postingId: 
   setCullHireApplications(apps);
   return {
     ok: true,
-    message: `Applied for ${posting.target.label}. Decision in ${CULL_PLAYER_HIRE_LAG_DAYS} days.`,
+    ...resultMessage(
+      "messages.economyActions.appliedFor",
+      `Applied for ${posting.target.label}. Decision in ${CULL_PLAYER_HIRE_LAG_DAYS} days.`,
+      { label: posting.target.label, days: CULL_PLAYER_HIRE_LAG_DAYS }
+    ),
     daysRemaining: CULL_PLAYER_HIRE_LAG_DAYS
   };
 }
 
 /** Withdraw a pending cull application (frees the reserved board seat). */
-export function cancelCullApplication(characterId: number): { ok: boolean; message: string } {
+export function cancelCullApplication(characterId: number): { ok: boolean; message: string; text?: SimulationMessage } {
   const apps = getCullHireApplications();
   const next = apps.filter(app => app.characterId !== characterId);
   if (next.length === apps.length) {
-    return { ok: false, message: "No pending cull application." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noPendingCullApplication", "No pending cull application.")
+    };
   }
   setCullHireApplications(next);
-  return { ok: true, message: "Cull application withdrawn." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.cullApplicationWithdrawn", "Cull application withdrawn.")
+  };
 }
 
 /**
  * Resign an active named cull mission. The escrow goes back to the issuing treasury.
  */
-export function resignCullJob(characterId: number): { ok: boolean; message: string } {
+export function resignCullJob(characterId: number): { ok: boolean; message: string; text?: SimulationMessage } {
   const contracts = getCullActiveContracts();
   const mine = contracts.find(c => c.characterId === characterId);
   if (!mine) {
-    return { ok: false, message: "Not on an active hunt or pest contract." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.notOnHuntContract", "Not on an active hunt or pest contract.")
+    };
   }
   setCullActiveContracts(contracts.filter(c => c.characterId !== characterId));
   setCullHireApplications(getCullHireApplications().filter(app => app.characterId !== characterId));
   returnEscrow(mine);
   const character = getWorldContext().pack.characters?.find(c => c.i === characterId);
   if (character) removeCullRole(character);
-  return { ok: true, message: "Left hunt work. Escrow returned to the treasury." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.leftHuntWork", "Left hunt work. Escrow returned to the treasury.")
+  };
 }
 
 /**

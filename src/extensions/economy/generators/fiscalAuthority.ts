@@ -8,6 +8,7 @@ import { stateHasEnemy } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import { resultError, type SimulationMessage } from "@/simulation/viewPort";
 import { postBurgCash, postCharacterCash, postStateCash, setStateCash, setStatePurseCash } from "./accounts";
 import { getCouncilSupport } from "./councilAssembly";
 import { isCouncilLineApproved } from "./councilBudget";
@@ -134,6 +135,7 @@ export interface FiscalActionResult {
   ok: boolean;
   paid: number;
   error?: string;
+  text?: SimulationMessage;
 }
 
 /** Form-level policy for the experimental spend hooks (not full council simulation). */
@@ -409,27 +411,53 @@ export const HOUSEHOLD_DRAW_ACTION_CAP = 5;
  * Blocked by form policy (e.g. Republic) or if the character is not the living ruler.
  */
 export function drawHouseholdPurseToPersonal(state: State, characterId: number, amount: number): FiscalActionResult {
-  if (!(amount > 0)) return { ok: false, paid: 0, error: "Amount must be positive" };
-  if (!state.i) return { ok: false, paid: 0, error: "Invalid state" };
+  if (!(amount > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.amountMustBePositive", "Amount must be positive")
+    };
+  if (!state.i) return { ok: false, paid: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
 
   const policy = getFormFiscalPolicy(state.form);
   if (!policy.canDrawHouseholdToPersonal) {
     return {
       ok: false,
       paid: 0,
-      error: `${state.form || "This polity"} does not allow free household draws (council / form policy).`
+      ...resultError(
+        "messages.economyActions.formForbidsHouseholdDraw",
+        `${state.form || "This polity"} does not allow free household draws (council / form policy).`,
+        {
+          polity: state.form
+            ? { section: "stateGroups", name: state.form }
+            : { key: "messages.economyActions.thisPolity" }
+        }
+      )
     };
   }
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may draw the household purse" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError(
+        "messages.economyActions.onlyRulerDrawHousehold",
+        "Only the living ruler may draw the household purse"
+      )
+    };
   }
 
   const character = getCharacters().find(c => c.i === characterId && !c.dead);
-  if (!character) return { ok: false, paid: 0, error: "Character not found" };
+  if (!character)
+    return { ok: false, paid: 0, ...resultError("messages.economyActions.characterNotFound", "Character not found") };
 
   const purse = state.householdPurse || 0;
   const paid = rn(Math.min(amount, purse, nominal(HOUSEHOLD_DRAW_ACTION_CAP)), 2);
-  if (!(paid > 0)) return { ok: false, paid: 0, error: "Household purse is empty" };
+  if (!(paid > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.householdPurseEmpty", "Household purse is empty")
+    };
 
   setStatePurseCash(state, rn(purse - paid, 2), "fiscal.householdPurse");
   postCharacterCash(character, paid, "fiscal.householdPurse");
@@ -443,27 +471,53 @@ export const PUBLIC_SEIZE_ACTION_CAP = 5;
  * Anarchy (and other forms with canSpendPublicDirectly): move public L2 cash into personal L0.
  */
 export function seizePublicTreasuryToPersonal(state: State, characterId: number, amount: number): FiscalActionResult {
-  if (!(amount > 0)) return { ok: false, paid: 0, error: "Amount must be positive" };
-  if (!state.i) return { ok: false, paid: 0, error: "Invalid state" };
+  if (!(amount > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.amountMustBePositive", "Amount must be positive")
+    };
+  if (!state.i) return { ok: false, paid: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
 
   const policy = getFormFiscalPolicy(state.form);
   if (!policy.canSpendPublicDirectly) {
     return {
       ok: false,
       paid: 0,
-      error: `${state.form || "This polity"} does not allow direct public-treasury spending from the ruler HUD.`
+      ...resultError(
+        "messages.economyActions.formForbidsPublicSpending",
+        `${state.form || "This polity"} does not allow direct public-treasury spending from the ruler HUD.`,
+        {
+          polity: state.form
+            ? { section: "stateGroups", name: state.form }
+            : { key: "messages.economyActions.thisPolity" }
+        }
+      )
     };
   }
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may seize the public treasury" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError(
+        "messages.economyActions.onlyRulerSeizePublic",
+        "Only the living ruler may seize the public treasury"
+      )
+    };
   }
 
   const character = getCharacters().find(c => c.i === characterId && !c.dead);
-  if (!character) return { ok: false, paid: 0, error: "Character not found" };
+  if (!character)
+    return { ok: false, paid: 0, ...resultError("messages.economyActions.characterNotFound", "Character not found") };
 
   const publicBal = state.treasury || 0;
   const paid = rn(Math.min(amount, publicBal, nominal(PUBLIC_SEIZE_ACTION_CAP)), 2);
-  if (!(paid > 0)) return { ok: false, paid: 0, error: "Public treasury is empty" };
+  if (!(paid > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.publicTreasuryEmpty", "Public treasury is empty")
+    };
 
   setStateCash(state, rn(publicBal - paid, 2), "fiscal.publicSpend");
   postCharacterCash(character, paid, "fiscal.publicSpend");
@@ -478,23 +532,44 @@ export const DOMAIN_SPEND_ACTION_CAP = 5;
  * modelling domain investment / largesse without a full construction pipeline.
  */
 export function spendDomainTreasury(characterId: number, amount: number): FiscalActionResult {
-  if (!(amount > 0)) return { ok: false, paid: 0, error: "Amount must be positive" };
-  if (!hasCharactersContext()) return { ok: false, paid: 0, error: "Characters unavailable" };
+  if (!(amount > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.amountMustBePositive", "Amount must be positive")
+    };
+  if (!hasCharactersContext())
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.charactersUnavailable", "Characters unavailable")
+    };
 
   const character = getCharacters().find(c => c.i === characterId && !c.dead);
-  if (!character) return { ok: false, paid: 0, error: "Character not found" };
+  if (!character)
+    return { ok: false, paid: 0, ...resultError("messages.economyActions.characterNotFound", "Character not found") };
 
   const domain = resolveDomainTreasury(character);
   if (domain.burgId === null || domain.amount === null) {
-    return { ok: false, paid: 0, error: "Character has no provincial domain seat" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   }
 
   const { pack } = getWorldContext();
   const burg = pack.burgs?.[domain.burgId];
-  if (!burg || burg.removed) return { ok: false, paid: 0, error: "Domain burg missing" };
+  if (!burg || burg.removed)
+    return { ok: false, paid: 0, ...resultError("messages.economyActions.domainBurgMissing", "Domain burg missing") };
 
   const paid = rn(Math.min(amount, burg.treasury || 0, nominal(DOMAIN_SPEND_ACTION_CAP)), 2);
-  if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
+  if (!(paid > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.domainTreasuryEmpty", "Domain treasury is empty")
+    };
 
   postBurgCash(burg, -paid, "domain.spendAction");
   return { ok: true, paid };
@@ -508,27 +583,53 @@ export const DOMAIN_REMIT_ACTION_CAP = 5;
  * Models feudal aid / contribution without a full council pipeline (PR-6 domain policy).
  */
 export function remitDomainToStateTreasury(characterId: number, amount: number): FiscalActionResult {
-  if (!(amount > 0)) return { ok: false, paid: 0, error: "Amount must be positive" };
-  if (!hasCharactersContext()) return { ok: false, paid: 0, error: "Characters unavailable" };
+  if (!(amount > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.amountMustBePositive", "Amount must be positive")
+    };
+  if (!hasCharactersContext())
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.charactersUnavailable", "Characters unavailable")
+    };
 
   const character = getCharacters().find(c => c.i === characterId && !c.dead);
-  if (!character) return { ok: false, paid: 0, error: "Character not found" };
+  if (!character)
+    return { ok: false, paid: 0, ...resultError("messages.economyActions.characterNotFound", "Character not found") };
 
   const domain = resolveDomainTreasury(character);
   if (domain.burgId === null || domain.amount === null) {
-    return { ok: false, paid: 0, error: "Character has no provincial domain seat" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   }
 
   const { pack } = getWorldContext();
   const burg = pack.burgs?.[domain.burgId];
-  if (!burg || burg.removed) return { ok: false, paid: 0, error: "Domain burg missing" };
+  if (!burg || burg.removed)
+    return { ok: false, paid: 0, ...resultError("messages.economyActions.domainBurgMissing", "Domain burg missing") };
 
   const stateId = burg.state;
   const state = stateId ? pack.states?.[stateId] : undefined;
-  if (!state?.i) return { ok: false, paid: 0, error: "Domain has no owning state" };
+  if (!state?.i)
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.domainHasNoState", "Domain has no owning state")
+    };
 
   const paid = rn(Math.min(amount, burg.treasury || 0, nominal(DOMAIN_REMIT_ACTION_CAP)), 2);
-  if (!(paid > 0)) return { ok: false, paid: 0, error: "Domain treasury is empty" };
+  if (!(paid > 0))
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.domainTreasuryEmpty", "Domain treasury is empty")
+    };
 
   postBurgCash(burg, -paid, "domain.remitAction");
   postStateCash(state, paid, "domain.remitAction");
@@ -542,13 +643,24 @@ export function toggleWarFootingForRuler(
   state: State,
   characterId: number
 ): FiscalActionResult & { warFooting?: boolean } {
-  if (!state.i) return { ok: false, paid: 0, error: "Invalid state" };
+  if (!state.i) return { ok: false, paid: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may set war footing" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.onlyRulerWarFooting", "Only the living ruler may set war footing")
+    };
   }
   const turningOn = !isWarFootingActive(state);
   if (turningOn && !stateHasEnemy(state) && !isCouncilLineApproved(state, "warFooting")) {
-    return { ok: false, paid: 0, error: "Assembly has not approved peacetime war footing" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError(
+        "messages.economyActions.assemblyNotApprovedWarFooting",
+        "Assembly has not approved peacetime war footing"
+      )
+    };
   }
   const next = setWarFootingByPlayer(state, turningOn);
   return { ok: true, paid: 0, warFooting: next };
@@ -561,10 +673,14 @@ export function negotiateDebtRateForRuler(
   direction: 1 | -1
 ): FiscalActionResult & { rate?: number; negotiation?: number } {
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may negotiate debt terms" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.onlyRulerNegotiateDebt", "Only the living ruler may negotiate debt terms")
+    };
   }
   const result = negotiateDebtInterestRate(state, direction);
-  if (!result.ok) return { ok: false, paid: result.bribePaid || 0, error: result.error };
+  if (!result.ok) return { ok: false, paid: result.bribePaid || 0, error: result.error, text: result.text };
   return {
     ok: true,
     paid: result.bribePaid || 0,
@@ -578,7 +694,7 @@ export function negotiateDebtRateForRuler(
  */
 export function cycleDomainPolicyForLord(characterId: number): FiscalActionResult & { policy?: DomainFiscalPolicy } {
   const result = cycleDomainFiscalPolicyForCharacter(characterId);
-  if (!result.ok) return { ok: false, paid: 0, error: result.error };
+  if (!result.ok) return { ok: false, paid: 0, error: result.error, text: result.text };
   return { ok: true, paid: 0, policy: result.policy };
 }
 
@@ -588,7 +704,7 @@ export function adjustDomainLevyForLord(
   direction: 1 | -1
 ): FiscalActionResult & { levyRate?: number } {
   const result = adjustDomainLevyForCharacter(characterId, direction);
-  if (!result.ok) return { ok: false, paid: 0, error: result.error };
+  if (!result.ok) return { ok: false, paid: 0, error: result.error, text: result.text };
   return { ok: true, paid: 0, levyRate: result.levyRate };
 }
 
@@ -597,7 +713,7 @@ export function cycleDomainWorksTargetForLord(
   characterId: number
 ): FiscalActionResult & { target?: DomainWorksTarget } {
   const result = cycleDomainWorksTargetForCharacter(characterId);
-  if (!result.ok) return { ok: false, paid: 0, error: result.error };
+  if (!result.ok) return { ok: false, paid: 0, error: result.error, text: result.text };
   return { ok: true, paid: 0, target: result.target };
 }
 
@@ -607,7 +723,7 @@ export function fundDomainWorksForLord(
   amount = 5
 ): FiscalActionResult & { progress?: number; completed?: boolean; target?: DomainWorksTarget } {
   const result = fundDomainWorksForCharacter(characterId, amount);
-  if (!result.ok) return { ok: false, paid: 0, error: result.error };
+  if (!result.ok) return { ok: false, paid: 0, error: result.error, text: result.text };
   return {
     ok: true,
     paid: result.spent || 0,
@@ -624,10 +740,14 @@ export function issuePublicDebtForRuler(
   amount = nominal(PUBLIC_DEBT_PLAYER_ISSUE_AMOUNT)
 ): FiscalActionResult {
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may issue public debt" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.onlyRulerIssueDebt", "Only the living ruler may issue public debt")
+    };
   }
   const result = issuePublicDebt(state, amount);
-  return { ok: result.ok, paid: result.amount, error: result.error };
+  return { ok: result.ok, paid: result.amount, error: result.error, text: result.text };
 }
 
 /** Living ruler repays public debt from L2 (PR-8). */
@@ -637,10 +757,14 @@ export function repayPublicDebtForRuler(
   amount = nominal(PUBLIC_DEBT_PLAYER_REPAY_AMOUNT)
 ): FiscalActionResult {
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may repay public debt" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError("messages.economyActions.onlyRulerRepayDebt", "Only the living ruler may repay public debt")
+    };
   }
   const result = repayPublicDebt(state, amount);
-  return { ok: result.ok, paid: result.amount, error: result.error };
+  return { ok: result.ok, paid: result.amount, error: result.error, text: result.text };
 }
 
 /** Living ruler draws a foreign loan (外債) from an Ally/Friendly creditor (PR-13). */
@@ -650,13 +774,21 @@ export function issueForeignDebtForRuler(
   amount = nominal(FOREIGN_DEBT_ISSUE_AMOUNT)
 ): FiscalActionResult & { creditorName?: string } {
   if (!isLivingRulerOf(state, characterId)) {
-    return { ok: false, paid: 0, error: "Only the living ruler may issue foreign debt" };
+    return {
+      ok: false,
+      paid: 0,
+      ...resultError(
+        "messages.economyActions.onlyRulerIssueForeignDebt",
+        "Only the living ruler may issue foreign debt"
+      )
+    };
   }
   const result = issueForeignOrBondDebt(state, amount);
   return {
     ok: result.ok,
     paid: result.amount,
     error: result.error,
+    text: result.text,
     creditorName: result.creditorName
   };
 }

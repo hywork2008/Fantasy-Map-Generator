@@ -6,6 +6,7 @@
 import { getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { simEvents } from "@/simulation/events";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import { postCharacterCash } from "./accounts";
 import {
   ADVENTURING_KIT,
@@ -14,7 +15,7 @@ import {
   getAdventuringKitPiece
 } from "./adventuringKitContracts";
 
-export type OutfitterPurchaseResult = { ok: boolean; message: string };
+export type OutfitterPurchaseResult = { ok: boolean; message: string; text?: SimulationMessage };
 
 export interface OutfitterRow {
   id: string;
@@ -58,17 +59,31 @@ export function getOutfitterSnapshot(characterId: number | null): OutfitterSnaps
  * asks here for the message the runtime does not return.
  */
 export function quoteOutfitterPurchase(characterId: number, pieceId: string, count: number): OutfitterPurchaseResult {
-  if (!Number.isInteger(count) || count <= 0) return { ok: false, message: "Buy a whole number of pieces." };
+  if (!Number.isInteger(count) || count <= 0)
+    return { ok: false, ...resultMessage("messages.economyActions.buyWholePieces", "Buy a whole number of pieces.") };
   const piece: AdventuringKitPiece | undefined = getAdventuringKitPiece(pieceId);
-  if (!piece) return { ok: false, message: "That piece is not sold here." };
+  if (!piece)
+    return { ok: false, ...resultMessage("messages.economyActions.pieceNotSoldHere", "That piece is not sold here.") };
   const { pack } = getWorldContext();
   const character = pack.characters?.find(candidate => candidate.i === characterId && !candidate.dead);
-  if (!character) return { ok: false, message: "That character cannot buy here." };
+  if (!character)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterCannotBuyHere", "That character cannot buy here.")
+    };
   const burg = character.location === undefined ? undefined : pack.burgs[character.location];
-  if (!burg || burg.removed) return { ok: false, message: "The outfitter sells only in a living burg." };
+  if (!burg || burg.removed)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.outfitterLivingBurgOnly", "The outfitter sells only in a living burg.")
+    };
 
   const total = rn(adventuringKitValue(piece) * count, 2);
-  if ((character.wealth ?? 0) + 1e-7 < total) return { ok: false, message: "Character cannot afford this purchase." };
+  if ((character.wealth ?? 0) + 1e-7 < total)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.cannotAffordPurchase", "Character cannot afford this purchase.")
+    };
   return { ok: true, message: "" };
 }
 
@@ -79,12 +94,16 @@ export function buyOutfitterPiece(characterId: number, pieceId: string, count: n
   const piece = getAdventuringKitPiece(pieceId);
   const { pack } = getWorldContext();
   const character = pack.characters?.find(candidate => candidate.i === characterId && !candidate.dead);
-  if (!piece || !character) return { ok: false, message: "That character cannot buy here." };
+  if (!piece || !character)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterCannotBuyHere", "That character cannot buy here.")
+    };
 
   const total = rn(adventuringKitValue(piece) * count, 2);
   character.kit ??= {};
   character.kit[piece.id] = (character.kit[piece.id] ?? 0) + count;
   postCharacterCash(character, -total, "outfitter.buy");
   simEvents.dispatchEvent(new CustomEvent("fmg:character-inventory-changed", { detail: { characterId: character.i } }));
-  return { ok: true, message: "Purchase completed." };
+  return { ok: true, ...resultMessage("messages.economyActions.purchaseCompleted", "Purchase completed.") };
 }

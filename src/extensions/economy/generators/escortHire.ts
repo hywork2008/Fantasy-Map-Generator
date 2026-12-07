@@ -19,6 +19,7 @@ import {
   setEscortHireApplications
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import type { RNGService } from "@/utils/probabilityUtils";
 import { postCharacterCash, postStateCash } from "./accounts";
 import { cancelConstructionApplication, resignConstructionJob } from "./constructionHire";
@@ -103,41 +104,75 @@ function isPostingValid(posting: EscortJobPosting): boolean {
 export function applyCharacterToEscortJob(args: { characterId: number; postingId: number }): {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
   daysRemaining?: number;
 } {
   const { pack } = getWorldContext();
   const character = pack.characters?.find(c => c.i === args.characterId);
   if (!character || character.dead) {
-    return { ok: false, message: "Character not found or dead." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
   }
   if (isOnInjuryCooldown(args.characterId)) {
-    return { ok: false, message: "Still recovering from a previous escort injury." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.recoveringFromEscortInjury",
+        "Still recovering from a previous escort injury."
+      )
+    };
   }
   if (characterHasEmploymentCommitment(args.characterId)) {
-    return { ok: false, message: "Already committed to employment (construction, hunt, escort, or research)." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.alreadyEmployed",
+        "Already committed to employment (construction, hunt, escort, or research)."
+      )
+    };
   }
 
   const posting = getEscortJobPostingById(args.postingId);
   if (!posting || posting.expiresInDays <= 0) {
-    return { ok: false, message: "Escort posting not found or expired." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.escortPostingNotFound", "Escort posting not found or expired.")
+    };
   }
   if (character.location !== posting.burgId) {
-    return { ok: false, message: "Character must be in this burg to apply." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.mustBeInBurgToApply", "Character must be in this burg to apply.")
+    };
   }
   if (getLiveEscortOpenSeats(posting.i) <= 0) {
-    return { ok: false, message: "No open seats on this escort posting." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noSeatsOnEscortPosting", "No open seats on this escort posting.")
+    };
   }
   if (!isPostingValid(posting)) {
-    return { ok: false, message: "Route burgs are no longer available." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.routeBurgsUnavailable", "Route burgs are no longer available.")
+    };
   }
 
   const state = pack.states?.[posting.stateId];
   if (!state?.i || state.removed) {
-    return { ok: false, message: "Posting state is invalid." };
+    return { ok: false, ...resultMessage("messages.economyActions.postingStateInvalid", "Posting state is invalid.") };
   }
   const minEscrow = posting.feePartial * 0.5;
   if ((state.treasury ?? 0) < minEscrow + nominal(ESCORT_TREASURY_RESERVE)) {
-    return { ok: false, message: "State treasury cannot fund this escort escrow." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.treasuryCannotFundEscortEscrow",
+        "State treasury cannot fund this escort escrow."
+      )
+    };
   }
 
   const apps = [...getEscortHireApplications()];
@@ -151,36 +186,56 @@ export function applyCharacterToEscortJob(args: { characterId: number; postingId
   setEscortHireApplications(apps);
   return {
     ok: true,
-    message: `Applied for ${posting.label}. Decision in ${ESCORT_PLAYER_HIRE_LAG_DAYS} days.`,
+    ...resultMessage(
+      "messages.economyActions.appliedFor",
+      `Applied for ${posting.label}. Decision in ${ESCORT_PLAYER_HIRE_LAG_DAYS} days.`,
+      { label: posting.label, days: ESCORT_PLAYER_HIRE_LAG_DAYS }
+    ),
     daysRemaining: ESCORT_PLAYER_HIRE_LAG_DAYS
   };
 }
 
-export function cancelEscortApplication(characterId: number): { ok: boolean; message: string } {
+export function cancelEscortApplication(characterId: number): {
+  ok: boolean;
+  message: string;
+  text?: SimulationMessage;
+} {
   const apps = getEscortHireApplications();
   const next = apps.filter(app => app.characterId !== characterId);
   if (next.length === apps.length) {
-    return { ok: false, message: "No pending escort application." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noPendingEscortApplication", "No pending escort application.")
+    };
   }
   setEscortHireApplications(next);
-  return { ok: true, message: "Escort application withdrawn." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.escortApplicationWithdrawn", "Escort application withdrawn.")
+  };
 }
 
 /**
  * Resign active named escort. The escrow goes back to the issuing treasury.
  */
-export function resignEscortJob(characterId: number): { ok: boolean; message: string } {
+export function resignEscortJob(characterId: number): { ok: boolean; message: string; text?: SimulationMessage } {
   const contracts = getEscortActiveContracts();
   const mine = contracts.find(c => c.characterId === characterId);
   if (!mine) {
-    return { ok: false, message: "Not on an active escort contract." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.notOnEscortContract", "Not on an active escort contract.")
+    };
   }
   setEscortActiveContracts(contracts.filter(c => c.characterId !== characterId));
   setEscortHireApplications(getEscortHireApplications().filter(app => app.characterId !== characterId));
   returnEscrow(mine);
   const character = getWorldContext().pack.characters?.find(c => c.i === characterId);
   if (character) removeEscortRole(character);
-  return { ok: true, message: "Left escort work. Escrow returned to the treasury." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.leftEscortWork", "Left escort work. Escrow returned to the treasury.")
+  };
 }
 
 export function purgeInvalidEscortHireState(): void {

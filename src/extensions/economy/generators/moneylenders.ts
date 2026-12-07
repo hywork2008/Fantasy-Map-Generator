@@ -5,6 +5,7 @@ import {
 import type { Character, CharacterRole } from "@/extensions/characters/characterTypes";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { resultError, type SimulationMessage } from "@/simulation/viewPort";
 import { postCharacterCash, setStateCash } from "./accounts";
 import { payToCreditPool, resolveCapitalMarket } from "./creditPool";
 import { DEBT_DEFAULT_RATE_PENALTY } from "./debtDefault";
@@ -148,6 +149,7 @@ export interface RateNegotiationResult {
   negotiation?: number;
   bribePaid?: number;
   error?: string;
+  text?: SimulationMessage;
 }
 
 /**
@@ -156,17 +158,26 @@ export interface RateNegotiationResult {
  * harder when average greed is high or assembly support is weak.
  */
 export function negotiateDebtInterestRate(state: State, direction: 1 | -1): RateNegotiationResult {
-  if (!state.i) return { ok: false, error: "Invalid state" };
+  if (!state.i) return { ok: false, ...resultError("messages.economyActions.invalidState", "Invalid state") };
   if (state.debtInDefault) {
-    return { ok: false, error: "Cannot renegotiate terms while in default" };
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.cannotRenegotiateInDefault", "Cannot renegotiate terms while in default")
+    };
   }
 
   const current = state.debtRateNegotiation || 0;
   if (direction < 0 && current <= DEBT_RATE_NEGOTIATION_MIN + 0.001) {
-    return { ok: false, error: "Already at the cheapest negotiated terms" };
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.alreadyCheapestTerms", "Already at the cheapest negotiated terms")
+    };
   }
   if (direction > 0 && current >= DEBT_RATE_NEGOTIATION_MAX - 0.001) {
-    return { ok: false, error: "Already at the harshest negotiated terms" };
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.alreadyHarshestTerms", "Already at the harshest negotiated terms")
+    };
   }
 
   let bribePaid = 0;
@@ -174,7 +185,14 @@ export function negotiateDebtInterestRate(state: State, direction: 1 | -1): Rate
     // Press for lower rate: need cash + not-too-greedy syndicate.
     const cash = state.treasury || 0;
     if (cash < DEBT_RATE_NEGOTIATE_BRIBE) {
-      return { ok: false, error: `Need ${DEBT_RATE_NEGOTIATE_BRIBE} SP in the public treasury to bribe creditors` };
+      return {
+        ok: false,
+        ...resultError(
+          "messages.economyActions.needBribe",
+          `Need ${DEBT_RATE_NEGOTIATE_BRIBE} SP in the public treasury to bribe creditors`,
+          { amount: DEBT_RATE_NEGOTIATE_BRIBE }
+        )
+      };
     }
     const syndicate = resolveMoneylenderSyndicate(state);
     const support = state.councilSupport ?? 50;
@@ -186,7 +204,10 @@ export function negotiateDebtInterestRate(state: State, direction: 1 | -1): Rate
       setStateCash(state, rn(cash - failCost, 2), "moneylender.failCost");
       return {
         ok: false,
-        error: "Creditors refuse cheaper terms (high greed / weak assembly).",
+        ...resultError(
+          "messages.economyActions.creditorsRefuseCheaperTerms",
+          "Creditors refuse cheaper terms (high greed / weak assembly)."
+        ),
         bribePaid: failCost
       };
     }

@@ -14,7 +14,53 @@ export type SimulationTipType = "info" | "warn" | "error" | "success";
  */
 export interface SimulationMessage {
   key: string;
-  values?: Record<string, string | number>;
+  values?: Record<string, SimulationValue>;
+}
+
+/**
+ * A value put into a message. A value the browser has to translate too is passed as what it is, not as English
+ * (docs/plan/fmg-i18n-remaining-text.md §3 1): a fixed name as its own message (`{ key }`), a name a generator saved
+ * in English as a `SimulationGeneratedName`.
+ */
+export type SimulationValue = string | number | SimulationMessage | SimulationGeneratedName;
+
+/** Sections of the names the generators save in English (`formNames.*`, src/i18n/generatedNames.ts). */
+export type GeneratedNameSection =
+  | "stateGroups"
+  | "state"
+  | "province"
+  | "religionTypes"
+  | "religionForms"
+  | "cultureTypes"
+  | "biomes"
+  | "burgGroups"
+  | "routeGroups";
+
+/** A saved name (`State.form`); the browser translates it only when it is the generator's English. */
+export interface SimulationGeneratedName {
+  section: GeneratedNameSection;
+  name: string;
+}
+
+/**
+ * The text of an action's result (docs/plan/fmg-i18n-remaining-text.md §3 1). The English stays for logs, tests and
+ * the server API; the browser shows `text` translated (`translateActionResult`).
+ */
+export function resultMessage(
+  key: string,
+  message: string,
+  values?: Record<string, SimulationValue>
+): { message: string; text: SimulationMessage } {
+  return { message, text: values ? { key, values } : { key } };
+}
+
+/** `resultMessage` for the results that carry their text as `error`. */
+export function resultError(
+  key: string,
+  error: string,
+  values?: Record<string, SimulationValue>
+): { error: string; text: SimulationMessage } {
+  return { error, text: values ? { key, values } : { key } };
 }
 
 /** Plain text (as typed or saved) or a message the browser translates. */

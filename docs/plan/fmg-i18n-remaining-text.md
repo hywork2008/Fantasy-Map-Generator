@@ -132,3 +132,45 @@
 - **宗教の形の入力の欄**: Religions Editor の欄は `getReligionFormLabel` で訳した形を出し、書き換えて欄を離れた時だけ `changeForm()` で保存する。並び替えも訳した形で行う。
 
 次は J1（操作の結果の文）。初めに、訳しが要る埋め込みの値の渡し方（§3 の方針1）を決める。
+
+## 8. J1 の記録
+
+2026-12-08 に行った。
+
+### 8.1 訳しが要る値の渡し方（§3 の方針1）
+
+`SimulationMessage` の値（`values`）に、文字列・数のほか、次の2つを置けるようにした（型 `SimulationValue`、`src/simulation/viewPort.ts`）。画面の側の `translateSimulationText`（`src/i18n/simulationText.ts`）が、値を先に訳してから文に入れる。
+
+- **決まった名前**は、それ自身を `SimulationMessage`（`{ key }`）として渡す。例: 建設・研究の役割（`messages.economyActions.roles.*`）、国家の形が無い時の「この国」。
+- **生成器が英語で保存した名前**は `SimulationGeneratedName`（`{ section, name }`）として渡し、`translateGeneratedName` で、生成器の英語と一致した時だけ訳す。例: 国家の形（`State.form`、区画 `stateGroups`）。区画の型 `GeneratedNameSection` は `viewPort.ts` に移し、`generatedNames.ts` はそれを使う。
+
+印を付けた文字列（§3 の例）は使わなかった。型で区別できる方が、書く側の誤りを `tsc` で見つけられる。
+
+### 8.2 書く側と出す側
+
+- コアの関数 `resultMessage(key, english, values)`・`resultError(…)`（`viewPort.ts`）が、英語の `message`・`error` と `text`（`SimulationMessage`）の組を返す。書く側は、結果の object にこれを広げて（`...resultMessage(…)`）書く。結果の型には `text?: SimulationMessage` を足した。
+- 画面の関数 `translateActionResult(result)`（`simulationText.ts`）は、`text` があれば訳し、無ければ `message` か `error` の英語をそのまま返す。
+- Economy の `generators/` の13ファイル・178か所を移した。文は `messages.economyActions.*`（`messages.en.json`・`messages.ja.json`）に置いた。同じ英語の文は1つのキーにまとめた（例: "Character not found or dead." の8か所）。
+- `fiscalAuthority.ts` が下の関数の誤りをそのまま返す所（`issuePublicDebt` など8か所）は、`text` も一緒に渡す。
+- 出す側は、`PlayerCharacterPanel.tsx`（`tip(outcome.message)` の18か所、`tip(result.error || …)` の13か所）、`CharacterMarketDialog.tsx`、`OutfitterDialog.tsx`。`OutfitterDialog.tsx` に直書きされていた "Purchase failed." も `messages.economyActions.purchaseFailed` に移した。
+- 複数形は i18next の `count` で分けた（`hiredResearchers_one`・`_other`）。
+
+### 8.3 移さなかった物
+
+- **Characters の4か所**（§2.1）: `adventurerTemplates.ts` の2つは、画面が `applyPrepTemplate` の結果の文を読まない。`roster/lifecycle.ts` の2つは止まった理由（`RosterStop.message`）で、画面（`OrganizationRosterPanel.tsx`）は種類（`kind`）から訳した文を出す。どちらも画面に出ない。
+- **埋め込む値のうち、英語のまま渡す物**:
+  - 護衛の募集の名前（`EscortHirePosting.label`、`escortJobPostings.ts` の `buildLabel` が町の名前を入れて作る）。
+  - 狩りの相手の名前（`target.label`）。
+  - 品の単位（`good.unit`）。
+  - 知らない技術の識別子。
+
+  前の2つは組み合わせて作った文、または保存した名前である。HUD の状態の表示も同じ値を英語のまま出しているので、J3 か別の段で、識別子から作り直すかを決める。
+
+### 8.4 確かめたこと
+
+- 試験 `src/i18n/simulationText.test.ts` を足した。
+  - コアの `resultMessage`・`resultError` の呼び出しを全部拾い、キーが英語の一覧にあること、値の無い文はコードの英語と一覧の英語が同じことを確かめる。ログと画面の英語がずれないようにするためである。
+  - 役割と国家の形を値に持つ文が日本語で出ること、`text` の無い結果は英語のまま出ることを確かめる。
+- ブラウザでの確認（§6 の J1）はまだしていない。
+
+次は J2（`.ts` の画面の文字列、§2.2）。表から先に移す。

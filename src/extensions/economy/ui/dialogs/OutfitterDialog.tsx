@@ -7,6 +7,8 @@ import { openOutfitter } from "@/extensions/economy/ui/outfitterActions";
 import { tip } from "@/extensions/hostServices";
 import { closeDialog, Dialog, isDialogOpen, useDialogState } from "@/extensions/hostUi";
 import { formatPrice } from "@/extensions/hostUtils";
+import { translateActionResult } from "@/i18n/simulationText";
+import type { SimulationMessage } from "@/simulation/viewPort";
 
 function formatPence(pence: number): string {
   return `${pence}d`;
@@ -49,22 +51,25 @@ export const OutfitterDialog: React.FC = () => {
     if (characterId === null) return;
     const count = Number(counts[pieceId] ?? "1");
     // A refused buy changes nothing, so the runtime returns no commit and no message.
-    let result: { ok?: boolean; message?: string } | undefined;
+    let result: { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
     try {
       const commit = getApi().dispatchExtensionCommand({
         extensionId: "economy",
         name: "outfitter.buy",
         payload: { characterId, pieceId, count }
       });
-      result = commit?.result as { ok?: boolean; message?: string } | undefined;
+      result = commit?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
     } catch (error) {
-      result = { ok: false, message: error instanceof Error ? error.message : "Purchase failed." };
+      result = {
+        ok: false,
+        message: error instanceof Error ? error.message : t("messages.economyActions.purchaseFailed")
+      };
     }
     if (!result?.message) {
       const quote = quoteOutfitterPurchase(characterId, pieceId, count);
-      result = quote.ok ? { ok: false, message: "Purchase failed." } : quote;
+      result = quote.ok ? { ok: false, message: t("messages.economyActions.purchaseFailed") } : quote;
     }
-    if (result.message) tip(result.message, false, result.ok ? "success" : "error");
+    if (result.message) tip(translateActionResult(result), false, result.ok ? "success" : "error");
     refresh();
   };
 

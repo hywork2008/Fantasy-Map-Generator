@@ -17,6 +17,7 @@ import {
   setPatronageDeposits
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import { postCharacterCash, postStateCash } from "./accounts";
 import { findGood } from "./chemMedCommon";
 import { nominal } from "./moneyScale";
@@ -67,17 +68,23 @@ function debitPayer(
   },
   burgStateId: number,
   gold: number
-): { ok: boolean; message: string } {
+): { ok: boolean; message: string; text?: SimulationMessage } {
   if (!(gold > 0)) return { ok: true, message: "" };
   const ruled = landedStateIdForCharacter(character);
   if (ruled != null && ruled === burgStateId) {
     const state = getWorldContext().pack.states?.[burgStateId];
-    if (!state?.i || state.removed) return { ok: false, message: "State treasury not found." };
-    if ((state.treasury ?? 0) < gold) return { ok: false, message: "Not enough treasury." };
+    if (!state?.i || state.removed)
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.stateTreasuryNotFound", "State treasury not found.")
+      };
+    if ((state.treasury ?? 0) < gold)
+      return { ok: false, ...resultMessage("messages.economyActions.notEnoughTreasury", "Not enough treasury.") };
     postStateCash(state, -gold, "tech.patronage");
     return { ok: true, message: "" };
   }
-  if ((character.wealth ?? 0) < gold) return { ok: false, message: "Not enough personal wealth." };
+  if ((character.wealth ?? 0) < gold)
+    return { ok: false, ...resultMessage("messages.economyActions.notEnoughWealth", "Not enough personal wealth.") };
   postCharacterCash(character, -gold, "technology.patronage");
   return { ok: true, message: "" };
 }
@@ -85,10 +92,17 @@ function debitPayer(
 function requireCharacterAtBurg(
   characterId: number,
   burgId: number
-): { ok: true; character: NonNullable<ReturnType<typeof findCharacter>> } | { ok: false; message: string } {
+):
+  | { ok: true; character: NonNullable<ReturnType<typeof findCharacter>> }
+  | { ok: false; message: string; text?: SimulationMessage } {
   const character = findCharacter(characterId);
-  if (!character || character.dead) return { ok: false, message: "Character not found or dead." };
-  if (character.location !== burgId) return { ok: false, message: "Character must be in this burg." };
+  if (!character || character.dead)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
+  if (character.location !== burgId)
+    return { ok: false, ...resultMessage("messages.economyActions.mustBeInBurg", "Character must be in this burg.") };
   return { ok: true, character };
 }
 
@@ -110,6 +124,7 @@ export function patronageFundedBurgId(stateId: number, year: number): number | n
 export function fundWorkshop(args: { characterId: number; burgId: number; amount?: number }): {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
 } {
   const atBurg = requireCharacterAtBurg(args.characterId, args.burgId);
   if (!atBurg.ok) return atBurg;
@@ -133,37 +148,68 @@ export function fundWorkshop(args: { characterId: number; burgId: number; amount
     gold: rn(appliedGold, 2)
   });
   setPatronageDeposits(deposits);
-  return { ok: true, message: `Funded workshop with ${paidGold} gold.` };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.fundedWorkshop", `Funded workshop with ${paidGold} gold.`, {
+      gold: paidGold
+    })
+  };
 }
 
 export function hireResearchers(args: { characterId: number; burgId: number; count?: number }): {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
 } {
   const atBurg = requireCharacterAtBurg(args.characterId, args.burgId);
   if (!atBurg.ok) return atBurg;
   const requested = Math.max(1, Math.floor(args.count ?? 1));
   const workshop = getExperimentalWorkshops().find(entry => entry.active && entry.burgId === args.burgId);
-  if (!workshop) return { ok: false, message: "No experimental workshop in this burg." };
+  if (!workshop)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noExperimentalWorkshop", "No experimental workshop in this burg.")
+    };
 
   const room = Math.max(0, WORKSHOP_BASE_RESEARCHERS + WORKSHOP_HIRED_RESEARCHER_CAP - (workshop.researchers ?? 0));
-  if (room <= 0) return { ok: false, message: "Workshop researcher roster is full." };
+  if (room <= 0)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.workshopRosterFull", "Workshop researcher roster is full.")
+    };
 
   const efficiency = patronageEfficiency(readStewardship(atBurg.character));
   const hireCost = nominal(WORKSHOP_RESEARCHER_HIRE_COST);
   const paidGold = requested * hireCost;
   const hired = Math.min(room, Math.floor((paidGold * efficiency) / hireCost));
-  if (hired < 1) return { ok: false, message: "Stewardship is too low to hire a researcher." };
+  if (hired < 1)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.stewardshipTooLow", "Stewardship is too low to hire a researcher.")
+    };
   const charge = hired * hireCost;
   const paid = debitPayer(atBurg.character, burgState(args.burgId), charge);
   if (!paid.ok) return paid;
 
   const workshops = [...getExperimentalWorkshops()];
   const live = workshops.find(entry => entry.active && entry.burgId === args.burgId);
-  if (!live) return { ok: false, message: "No experimental workshop in this burg." };
+  if (!live)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noExperimentalWorkshop", "No experimental workshop in this burg.")
+    };
   live.researchers = (live.researchers ?? WORKSHOP_BASE_RESEARCHERS) + hired;
   setExperimentalWorkshops(workshops);
-  return { ok: true, message: `Hired ${hired} researcher${hired === 1 ? "" : "s"}.` };
+  return {
+    ok: true,
+    ...resultMessage(
+      "messages.economyActions.hiredResearchers",
+      `Hired ${hired} researcher${hired === 1 ? "" : "s"}.`,
+      {
+        count: hired
+      }
+    )
+  };
 }
 
 function marketUnitPrice(marketId: number, goodName: string): number {
@@ -175,16 +221,25 @@ function marketUnitPrice(marketId: number, goodName: string): number {
   return Number(good.value) || 0;
 }
 
-export function fuelTrial(args: { characterId: number; mineOperationId: number }): { ok: boolean; message: string } {
+export function fuelTrial(args: { characterId: number; mineOperationId: number }): {
+  ok: boolean;
+  message: string;
+  text?: SimulationMessage;
+} {
   const mine = getMineOperations().find(operation => operation.i === args.mineOperationId && operation.active);
-  if (!mine) return { ok: false, message: "Active mine not found." };
+  if (!mine)
+    return { ok: false, ...resultMessage("messages.economyActions.activeMineNotFound", "Active mine not found.") };
   const atBurg = requireCharacterAtBurg(args.characterId, mine.burgId);
   if (!atBurg.ok) return atBurg;
   const trial = getSteamPumpTrials().find(
     entry =>
       entry.mineOperationId === args.mineOperationId && (entry.status === "building" || entry.status === "running")
   );
-  if (!trial) return { ok: false, message: "No steam pump trial at this mine." };
+  if (!trial)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noSteamTrialAtMine", "No steam pump trial at this mine.")
+    };
 
   const coal = FUEL_COAL;
   const tools = FUEL_TOOLS;
@@ -215,7 +270,10 @@ export function fuelTrial(args: { characterId: number; mineOperationId: number }
     iron: iron || undefined
   });
   setPatronageDeposits(deposits);
-  return { ok: true, message: "Reserved trial fuel for the next operating year." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.reservedTrialFuel", "Reserved trial fuel for the next operating year.")
+  };
 }
 
 export function consumeFuelDepositsForMine(

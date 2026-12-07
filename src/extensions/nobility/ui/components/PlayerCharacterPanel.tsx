@@ -73,6 +73,8 @@ import {
 } from "@/extensions/nobility/controllers/playerCharacter";
 import { isSvgRenderMode, togglePlayerMoveMode } from "@/extensions/nobility/controllers/playerCharacterTravel";
 import { getApi, getViewApi, getWorldContext } from "@/extensions/nobility/nobilityContext";
+import { translateActionResult } from "@/i18n/simulationText";
+import type { SimulationMessage } from "@/simulation/viewPort";
 import "./playerCharacterPanel.css";
 import { getStateFormLabel } from "@/i18n/generatedNames";
 
@@ -270,8 +272,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.applyConstruction",
       payload: { characterId: playerCharacterId, burgId: workStatus.burgId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -283,8 +285,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.resignConstruction",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -296,8 +298,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.applyCull",
       payload: { characterId: playerCharacterId, postingId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply2"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -309,8 +311,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.cancelCullApplication",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -321,8 +323,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.resignCull",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -334,8 +336,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.applyEscort",
       payload: { characterId: playerCharacterId, postingId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply3"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -347,8 +349,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.cancelEscortApplication",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -359,8 +361,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.resignEscort",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -372,8 +374,8 @@ export const PlayerCharacterPanel: React.FC = () => {
         name: "jobs.instruct",
         payload: { characterId: playerCharacterId, burgId: workStatus.burgId, technologyIds: teachIds }
       });
-      const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-      if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+      const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+      if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
       usePlayerCharacterState.getState().bumpRefreshToken();
       return;
     }
@@ -383,8 +385,8 @@ export const PlayerCharacterPanel: React.FC = () => {
         name: "jobs.copyNotes",
         payload: { characterId: playerCharacterId, burgId: workStatus.burgId, technologyId: teachIds[0] }
       });
-      const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-      if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+      const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+      if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
       usePlayerCharacterState.getState().bumpRefreshToken();
       return;
     }
@@ -398,8 +400,8 @@ export const PlayerCharacterPanel: React.FC = () => {
         mineOperationId: workStatus.trialMineId ?? undefined
       }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply4"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -411,8 +413,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "patronage.fundWorkshop",
       payload: { characterId: playerCharacterId, burgId: workStatus.burgId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -423,8 +425,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "patronage.hireResearchers",
       payload: { characterId: playerCharacterId, burgId: workStatus.burgId, count: 1 }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -435,8 +437,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "patronage.fuelTrial",
       payload: { characterId: playerCharacterId, mineOperationId: workStatus.trialMineId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -448,8 +450,8 @@ export const PlayerCharacterPanel: React.FC = () => {
         name: "jobs.cancelInstruct",
         payload: { characterId: playerCharacterId }
       });
-      const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-      if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+      const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+      if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
       usePlayerCharacterState.getState().bumpRefreshToken();
       return;
     }
@@ -458,8 +460,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.cancelResearchApplication",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -470,8 +472,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.resignResearch",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -723,8 +725,8 @@ export const PlayerCharacterPanel: React.FC = () => {
       name: "jobs.cancelConstructionApplication",
       payload: { characterId: playerCharacterId }
     });
-    const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
-    if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
+    const outcome = result?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (outcome?.message) tip(translateActionResult(outcome), false, outcome.ok ? "success" : "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -783,7 +785,8 @@ export const PlayerCharacterPanel: React.FC = () => {
     const result = drawHouseholdPurseToPersonal(state, playerCharacterId, HOUSEHOLD_DRAW_ACTION_CAP);
     if (result.ok)
       tip(t("messages.playerCharacterPanel.drewHouseholdPurse", { paid: formatPrice(result.paid) }), false, "success");
-    else tip(result.error || t("messages.playerCharacterPanel.couldDrawHouseholdFunds"), false, "error");
+    else
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldDrawHouseholdFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -802,7 +805,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         false,
         "success"
       );
-    else tip(result.error || t("messages.playerCharacterPanel.couldSeizePublicFunds"), false, "error");
+    else tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldSeizePublicFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -811,7 +814,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     const result = spendDomainTreasury(playerCharacterId, DOMAIN_SPEND_ACTION_CAP);
     if (result.ok)
       tip(t("messages.playerCharacterPanel.spentDomainTreasury", { paid: formatPrice(result.paid) }), false, "success");
-    else tip(result.error || t("messages.playerCharacterPanel.couldSpendDomainFunds"), false, "error");
+    else tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldSpendDomainFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -824,7 +827,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         false,
         "success"
       );
-    else tip(result.error || t("messages.playerCharacterPanel.couldRemitDomainFunds"), false, "error");
+    else tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldRemitDomainFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -846,7 +849,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         "success"
       );
     } else {
-      tip(result.error || t("messages.playerCharacterPanel.couldChangeWarFooting"), false, "error");
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldChangeWarFooting"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -863,7 +866,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         "success"
       );
     } else {
-      tip(result.error || t("messages.playerCharacterPanel.couldChangeDomainPolicy"), false, "error");
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldChangeDomainPolicy"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -874,7 +877,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     if (result.ok && result.levyRate != null) {
       tip(t("messages.playerCharacterPanel.domainLevySet", { levyRate: result.levyRate }), false, "success");
     } else {
-      tip(result.error || t("messages.playerCharacterPanel.couldChangeDomainLevy"), false, "error");
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldChangeDomainLevy"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -894,7 +897,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         false,
         "success"
       );
-    else tip(result.error || t("messages.playerCharacterPanel.couldIssueDebt"), false, "error");
+    else tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldIssueDebt"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -909,7 +912,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     const result = repayPublicDebtForRuler(state, playerCharacterId);
     if (result.ok)
       tip(t("messages.playerCharacterPanel.repaidPublicDebt", { paid: formatPrice(result.paid) }), false, "success");
-    else tip(result.error || t("messages.playerCharacterPanel.couldRepayDebt"), false, "error");
+    else tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldRepayDebt"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -931,7 +934,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         "success"
       );
     } else {
-      tip(result.error || t("messages.playerCharacterPanel.couldRenegotiate"), false, "error");
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldRenegotiate"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -967,7 +970,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         "success"
       );
     } else {
-      tip(result.error || t("messages.playerCharacterPanel.couldIssueForeignDebt"), false, "error");
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldIssueForeignDebt"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -983,7 +986,8 @@ export const PlayerCharacterPanel: React.FC = () => {
         false,
         "success"
       );
-    else tip(result.error || t("messages.playerCharacterPanel.couldChangeWorksTarget"), false, "error");
+    else
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldChangeWorksTarget"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -1012,7 +1016,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         );
       }
     } else {
-      tip(result.error || t("messages.playerCharacterPanel.couldFundWorks"), false, "error");
+      tip(translateActionResult(result) || t("messages.playerCharacterPanel.couldFundWorks"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
