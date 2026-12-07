@@ -34,7 +34,8 @@ export type GeneratedNameSection =
   | "cultureTypes"
   | "biomes"
   | "burgGroups"
-  | "routeGroups";
+  | "routeGroups"
+  | "riverTypes";
 
 /** A saved name (`State.form`); the browser translates it only when it is the generator's English. */
 export interface SimulationGeneratedName {

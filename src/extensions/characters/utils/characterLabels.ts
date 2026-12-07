@@ -144,7 +144,11 @@ const ROLE_KEY_BY_KIND: Readonly<Record<string, string>> = {
   merchantOrganizationSecretary: "merchantCompanySecretary",
   merchantOrganizationBodyguard: "merchantCompanyBodyguard",
   merchantOrganizationExecutive: "merchantCompanyExecutive",
-  merchantOrganizationAgent: "merchantCompanyAgent"
+  merchantOrganizationAgent: "merchantCompanyAgent",
+  workshopResearcher: "workshopResearcher",
+  mineLaborer: "mineLaborer",
+  trialMachinist: "trialMachinist",
+  escortGuard: "escortGuard"
 };
 
 const ROLE_KEY_BY_LABEL: Readonly<Record<string, string>> = {

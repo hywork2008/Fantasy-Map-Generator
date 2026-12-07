@@ -3,6 +3,7 @@ import {
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
 import type { Character, TitleHolding } from "@/extensions/characters/characterTypes";
+import { type TitleEndReasonKey, titleEnd } from "@/extensions/characters/titleEndReasons";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getRulerId, setRulerId } from "@/extensions/nobility/nobilityContext";
@@ -74,18 +75,18 @@ export function ensurePretenderFromLastCoup(state: State): number | undefined {
   return pretender.i;
 }
 
-function stripLandedStateTitle(character: Character, stateId: number, reason: string): void {
+function stripLandedStateTitle(character: Character, stateId: number, reason: TitleEndReasonKey): void {
   character.pastTitles ??= [];
   for (let i = character.titles.length - 1; i >= 0; i--) {
     const title = character.titles[i];
     if (title?.entityType !== "state" || title.entityId !== stateId || !title.landed) continue;
-    const closed: TitleHolding = { ...title, endYear: title.startYear, reason };
+    const closed: TitleHolding = { ...title, endYear: title.startYear, ...titleEnd(reason) };
     character.pastTitles.push(closed);
     character.titles.splice(i, 1);
   }
 }
 
-function transferLandedTitle(from: Character, to: Character, stateId: number, reason: string): string {
+function transferLandedTitle(from: Character, to: Character, stateId: number, reason: TitleEndReasonKey): string {
   const landed = from.titles.find(t => t.landed && t.entityType === "state" && t.entityId === stateId);
   const titleName = landed?.title || "Ruler";
   stripLandedStateTitle(from, stateId, reason);
@@ -194,7 +195,7 @@ export function tickLegitimacyWar(state: State): LegitimacyWarTickResult {
   const ruler = rulerId !== undefined ? characters.find(c => c.i === rulerId && !c.dead) : undefined;
 
   if (pretender && ruler && pretender.i !== ruler.i) {
-    transferLandedTitle(ruler, pretender, state.i, "Restored by legitimacy war");
+    transferLandedTitle(ruler, pretender, state.i, "restoredByLegitimacyWar");
     setRulerId(state, pretender.i);
     state.lastDebtCoup = {
       oldRulerId: ruler.i,

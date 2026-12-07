@@ -7,7 +7,7 @@ import {
   ownRaceAppearanceScore,
   resolveCharacterRaceId
 } from "./appearance";
-import { diseaseDeathReason, diseaseDeathRiskFor } from "./characterHealth";
+import { diseaseDeathReasonKey, diseaseDeathRiskFor } from "./characterHealth";
 import {
   getSimulationCharacters as getCharacters,
   getCurrentYear,
@@ -31,6 +31,7 @@ import {
   initializeDemonDominionExperience
 } from "./demonExperience";
 import { getRaceMaturityAge, resolveRaceAgeProfile, scaleHumanAgeToRace } from "./raceAge";
+import { type TitleEndReasonKey, titleEnd } from "./titleEndReasons";
 
 /**
  * Slack allowed when deciding whether the age accumulator has crossed a whole year: half a day.
@@ -361,18 +362,18 @@ export function advanceCharacterAging(deltaYears: number): void {
       delete knowledge[String(character.i)];
       setPersonalTechnologyKnowledge(knowledge);
 
-      let baseReason = diseaseDeathReason(character) ?? "Deceased";
+      let baseReason: TitleEndReasonKey = diseaseDeathReasonKey(character) ?? "deceased";
       if (usesCk3Systems && character.titles.length > 0) {
         if (character.personality.sociability < 30 && P(0.005 * deltaYears)) {
-          baseReason = "Assassinated";
+          baseReason = "assassinated";
         } else if (character.personality.boldness > 80 && P(0.005 * deltaYears)) {
-          baseReason = "Slain in battle";
+          baseReason = "slainInBattle";
         }
       }
 
       for (const t of character.titles) {
         t.endYear = getCurrentYear();
-        t.reason = baseReason;
+        Object.assign(t, titleEnd(baseReason));
         character.pastTitles.push(t);
       }
       character.titles = [];

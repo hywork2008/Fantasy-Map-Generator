@@ -1214,7 +1214,11 @@
       "merchantCompanySecretary": "商会書記",
       "merchantCompanyBodyguard": "商会護衛",
       "merchantCompanyExecutive": "商会幹部",
-      "merchantCompanyAgent": "商会代理人"
+      "merchantCompanyAgent": "商会代理人",
+      "workshopResearcher": "工房の研究者",
+      "mineLaborer": "鉱山の労働者",
+      "trialMachinist": "試験の機械工",
+      "escortGuard": "護衛"
     },
     "roleClassNames": {
       "ruler": "国家元首",
@@ -1431,6 +1435,34 @@
         "army": "軍団",
         "fleet": "艦隊"
       }
+    },
+    "titleEndReasons": {
+      "deceased": "死去",
+      "assassinated": "暗殺",
+      "slainInBattle": "戦死",
+      "diedOfMercuryPoisoning": "水銀中毒で死去",
+      "diedOf": {
+        "fever": "熱病で死去",
+        "flux": "水腹で死去",
+        "cholera": "コレラで死去",
+        "pox": "発疹病で死去",
+        "plague": "疫病で死去",
+        "wasting": "消耗病で死去",
+        "greatPox": "梅毒で死去"
+      },
+      "stateDestroyed": "国家の滅亡",
+      "rulerCameOfAge": "君主の成年",
+      "deposedByRivals": "政敵による失脚",
+      "reassigned": "配置換え",
+      "holdingLedgerEstablished": "所領の台帳の設置",
+      "holdingRedistributed": "所領の再配分",
+      "holdingLedgerDissolved": "所領の台帳の廃止",
+      "deposedByDebtCoup": "債務クーデターによる廃位",
+      "elevatedByDebtCoup": "債務クーデターによる即位",
+      "restoredByLegitimacyWar": "正統性戦争による復位",
+      "deposedByMilitaryCoup": "軍事クーデターによる廃位",
+      "seizedTheThrone": "王位の簒奪",
+      "settlementsRebuilt": "町の作り直し"
     }
   },
   "economy": {
@@ -6399,7 +6431,8 @@
       "referenceChanged": "生成の参照が変わりました。プレビューを作り直して下さい。",
       "retainedIdOccupied": "残す人物のIDは既に使われています。",
       "invalidRequest": "要求を処理できませんでした（{{detail}}）"
-    }
+    },
+    "churchProfileNote": "利用者が確かめた教会の設定。信徒の数は見積もりで、戸口の調べではない。"
   },
   "formNames": {
     "stateGroups": {
@@ -6600,7 +6633,16 @@
       "trails": "小道",
       "searoutes": "海路",
       "railways": "鉄道"
-    }
+    },
+    "riverTypes": {
+      "river": "川",
+      "creek": "小川",
+      "brook": "細流",
+      "stream": "渓流",
+      "fork": "支流",
+      "branch": "分流"
+    },
+    "riverName": "{{name}}{{type}}"
   },
   "components": {
     "app": {

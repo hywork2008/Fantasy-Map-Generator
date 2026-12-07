@@ -1,6 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { riverEditorActions } from "@/controllers/rivers-editor";
+import { getRiverTypeLabel } from "@/i18n/generatedNames";
 import { useDialogState } from "@/store/dialogState";
 import { useRiverEditorState } from "@/store/riverEditorState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -62,12 +63,16 @@ export const RiverEditorDialog: React.FC = () => {
 
         <div data-tip={t("dialogs.riverEditor.typeChangeRiverType")}>
           <div className="label">{t("dialogs.riverEditor.type")}</div>
+          {/* The generator's English type is shown translated and saved only when the user changes it. */}
           <input
+            key={`${id}-${getRiverTypeLabel(type)}`}
             id="riverType"
             autoCorrect="off"
             spellCheck="false"
-            value={type}
-            onChange={e => riverEditorActions.changeType(e.target.value)}
+            defaultValue={getRiverTypeLabel(type)}
+            onBlur={e => {
+              if (e.target.value !== getRiverTypeLabel(type)) riverEditorActions.changeType(e.target.value);
+            }}
           />
         </div>
 

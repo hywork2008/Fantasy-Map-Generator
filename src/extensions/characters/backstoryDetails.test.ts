@@ -2,8 +2,14 @@ import { createInstance } from "i18next";
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en.json";
 import ja from "@/i18n/locales/ja.json";
-import { backstoryDetailRows, formatCharacterTaste, formatOfficeExitReason } from "./backstoryDetails";
+import { backstoryDetailRows, formatCharacterTaste, formatTitleEndReason } from "./backstoryDetails";
 import type { CharacterBackstory } from "./characterTypes";
+import {
+  TITLE_END_REASONS,
+  type TitleEndReasonKey,
+  titleEndReasonEnglish,
+  titleEndReasonKeyOf
+} from "./titleEndReasons";
 
 const backstory: CharacterBackstory = {
   origin: {
@@ -40,7 +46,7 @@ describe("backstory display and CSV formatting", () => {
     expect(formatCharacterTaste({ id: "gardening", polarity: "like", intensity: 90 }, t)).toContain(
       language === "ja" ? "園芸" : "Gardening"
     );
-    expect(formatOfficeExitReason("An older custom exit", t)).toBe("An older custom exit");
+    expect(formatTitleEndReason("An older custom exit", t)).toBe("An older custom exit");
     expect(
       backstoryDetailRows({ origin: backstory.origin, commitment: backstory.commitment, tastes: [] }, t, () => "")
     ).toHaveLength(2);
@@ -55,5 +61,24 @@ describe("backstory display and CSV formatting", () => {
       expect(row?.value).toBeTruthy();
       expect(row?.value).not.toContain("characters.");
     }
+  });
+
+  it("translates title end reasons from the saved key or the simulation's English", async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: "ja", resources: { en: { translation: en }, ja: { translation: ja } } });
+    const t = i18n.getFixedT("ja");
+    for (const key of [
+      ...Object.keys(TITLE_END_REASONS),
+      "resigned.health",
+      "diedOf.greatPox"
+    ] as TitleEndReasonKey[]) {
+      const english = titleEndReasonEnglish(key);
+      expect(titleEndReasonKeyOf(english), english).toBe(key);
+      // An older save has only the English; it reads the same as a save with the key.
+      expect(formatTitleEndReason(english, t)).toBe(formatTitleEndReason(english, t, key));
+      expect(formatTitleEndReason(english, t), english).not.toBe(english);
+    }
+    expect(formatTitleEndReason("Died of plague", t)).toBe("疫病で死去");
+    expect(formatTitleEndReason("Exiled by the council", t)).toBe("Exiled by the council");
   });
 });

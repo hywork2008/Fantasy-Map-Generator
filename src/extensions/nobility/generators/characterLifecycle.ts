@@ -28,6 +28,7 @@ import { isLichState } from "@/extensions/characters/lichPolicy";
 import { seedMilitaryWarRecordForPeer, seedMilitaryWarRecords } from "@/extensions/characters/militaryWarRecord";
 import {
   combineStateWarlike,
+  type OfficeExitCause,
   officeResignationReason,
   personalOfficeExitCause,
   shouldResignFromMartialEnnui
@@ -53,6 +54,7 @@ import { filterOfficesForEnemyRace, isEnemyDedicatedRaceKey } from "@/extensions
 import { isReligiousStateForm } from "@/extensions/characters/religiousForms";
 import { buildWorldRoster } from "@/extensions/characters/roster/build";
 import { EXPERTISE_TASKS, evaluateExpertise, specializationScore } from "@/extensions/characters/specializations";
+import { titleEnd } from "@/extensions/characters/titleEndReasons";
 import { calculateCharacterTraits } from "@/extensions/characters/utils/personalityUtils";
 import { isEconomyContextReady } from "@/extensions/economy/economyContext";
 import { setStateCash } from "@/extensions/economy/generators/accounts";
@@ -530,7 +532,7 @@ function processResignationsAndSuccessions(deltaYears: number): void {
           const state = pack.states[title.entityId];
           if (!state || state.removed) {
             title.endYear = getCurrentYear();
-            title.reason = "State Destroyed";
+            Object.assign(title, titleEnd("stateDestroyed"));
             character.pastTitles.push(title);
             character.titles.splice(i, 1);
             continue;
@@ -544,7 +546,7 @@ function processResignationsAndSuccessions(deltaYears: number): void {
               if (ruler && ruler.age >= 16) {
                 // Ruler has come of age, Regent must step down
                 title.endYear = getCurrentYear();
-                title.reason = "Ruler came of age";
+                Object.assign(title, titleEnd("rulerCameOfAge"));
                 character.pastTitles.push(title);
                 character.titles.splice(i, 1);
                 continue;
@@ -557,7 +559,7 @@ function processResignationsAndSuccessions(deltaYears: number): void {
             if (threat > 5 && character.skills.intrigue < 40 && character.personality.honor > 60) {
               if (P(0.015 * deltaYears)) {
                 title.endYear = getCurrentYear();
-                title.reason = "Deposed by political rivals";
+                Object.assign(title, titleEnd("deposedByRivals"));
                 character.pastTitles.push(title);
                 character.titles.splice(i, 1);
                 continue;
@@ -581,9 +583,12 @@ function processResignationsAndSuccessions(deltaYears: number): void {
               policyWarPreference: getWarPreference(ruler)
             };
 
-            const closeOffice = (reason: string): void => {
+            const closeOffice = (cause: OfficeExitCause): void => {
+              const reason = officeResignationReason(character, { ...resignationCtx, cause });
+              const reasonKey = `resigned.${cause}` as const;
               title.endYear = getCurrentYear();
               title.reason = reason;
+              title.reasonKey = reasonKey;
               character.pastTitles.push(title);
               if (character.backstory) {
                 character.backstory.lifeEvents ??= [];
@@ -592,6 +597,7 @@ function processResignationsAndSuccessions(deltaYears: number): void {
                   year: title.endYear,
                   title: title.title,
                   reason,
+                  reasonKey,
                   entityType: title.entityType,
                   entityId: title.entityId
                 });
@@ -602,14 +608,14 @@ function processResignationsAndSuccessions(deltaYears: number): void {
 
             const personalCause = personalOfficeExitCause(character, resignationCtx);
             if (personalCause && P(0.1 * deltaYears)) {
-              closeOffice(officeResignationReason(character, { ...resignationCtx, cause: personalCause }));
+              closeOffice(personalCause);
               continue;
             }
 
             // Stress: high threat + low office skill + low boldness
             const stress = threat * 10 + (100 - skillValue) * 0.5 + (100 - character.personality.boldness) * 0.5;
             if (stress > 150 && P(0.1 * deltaYears)) {
-              closeOffice(officeResignationReason(character, { ...resignationCtx, cause: "stress" }));
+              closeOffice("stress");
               continue;
             }
 
@@ -627,7 +633,7 @@ function processResignationsAndSuccessions(deltaYears: number): void {
                 )
                   continue;
               }
-              closeOffice(officeResignationReason(character, { ...resignationCtx, cause: "boredom" }));
+              closeOffice("boredom");
             }
           }
         }
@@ -885,7 +891,7 @@ function processSuccessions(): void {
 
           // Move old title to past titles
           oldTitle.endYear = getCurrentYear();
-          oldTitle.reason = "Reassigned";
+          Object.assign(oldTitle, titleEnd("reassigned"));
           bestCandidate.pastTitles.push({ ...oldTitle });
 
           // Reassign to new title

@@ -1,3 +1,4 @@
+import { type TitleEndReasonKey, titleEnd } from "@/extensions/characters/titleEndReasons";
 import { getProvinceThreats } from "@/extensions/hostCore";
 import type { PackedGraph, State } from "@/extensions/hostTypes";
 import { Characters } from "@/extensions/nobility/generators/characterLifecycle";
@@ -50,7 +51,7 @@ export function pruneStaleHoldings(gaelicStateIds: ReadonlySet<number>): void {
   const ledger = getHoldingsLedger();
   const staleIds = new Set(ledger.filter(holding => !gaelicStateIds.has(holding.stateId)).map(holding => holding.id));
   if (staleIds.size) {
-    retireHoldingTitles(staleIds, "Holding ledger dissolved");
+    retireHoldingTitles(staleIds, "holdingLedgerDissolved");
     setHoldingsLedger(ledger.filter(holding => gaelicStateIds.has(holding.stateId)));
   }
   pruneGaelicHoldingPeriods(gaelicStateIds);
@@ -213,7 +214,7 @@ function retireLegacyProvinceLords(stateId: number): void {
       const title = character.titles[index];
       if (title.entityType !== "province" || pack.provinces?.[title.entityId]?.state !== stateId) continue;
       title.endYear = year;
-      title.reason = "Holding ledger established";
+      Object.assign(title, titleEnd("holdingLedgerEstablished"));
       character.pastTitles = character.pastTitles ?? [];
       character.pastTitles.push(title);
       character.titles.splice(index, 1);
@@ -221,7 +222,10 @@ function retireLegacyProvinceLords(stateId: number): void {
   }
 }
 
-function retireHoldingTitles(holdingIds: ReadonlySet<number>, reason = "Holding redistributed"): void {
+function retireHoldingTitles(
+  holdingIds: ReadonlySet<number>,
+  reason: TitleEndReasonKey = "holdingRedistributed"
+): void {
   if (!holdingIds.size) return;
   const year = getCurrentYear();
   for (const character of getWorldContext().pack.characters ?? []) {
@@ -232,7 +236,7 @@ function retireHoldingTitles(holdingIds: ReadonlySet<number>, reason = "Holding 
       if (!title) continue;
       if (title.entityType !== "holding" || !holdingIds.has(title.entityId)) continue;
       title.endYear = year;
-      title.reason = reason;
+      Object.assign(title, titleEnd(reason));
       character.pastTitles = character.pastTitles ?? [];
       character.pastTitles.push(title);
       titles.splice(index, 1);

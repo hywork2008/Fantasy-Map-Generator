@@ -9,6 +9,7 @@ import { createRiver } from "@/controllers/rivers-creator";
 import { editRiver } from "@/controllers/rivers-editor";
 import { toggleAddRiver } from "@/controllers/tools";
 import i18n from "@/i18n";
+import { getRiverTypeLabel } from "@/i18n/generatedNames";
 import { removeRivers } from "@/renderers/draw-rivers";
 import { clearRivers, removeRiver } from "@/runtime/worldRuntime";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -107,7 +108,7 @@ export const RiversOverviewDialog: React.FC = () => {
     if (text) {
       filteredRivers = filteredRivers.filter(r => {
         const name = (r.name || "").toLowerCase();
-        const type = (r.type || "").toLowerCase();
+        const type = getRiverTypeLabel(r.type).toLowerCase();
         const basin = riversById.get(r.basin);
         const basinName = basin ? (basin.name || "").toLowerCase() : "";
         return name.includes(text) || type.includes(text) || basinName.includes(text);
@@ -121,8 +122,8 @@ export const RiversOverviewDialog: React.FC = () => {
         valA = a.name || "";
         valB = b.name || "";
       } else if (sortBy === "type") {
-        valA = a.type || "";
-        valB = b.type || "";
+        valA = getRiverTypeLabel(a.type);
+        valB = getRiverTypeLabel(b.type);
       } else if (sortBy === "discharge") {
         valA = a.discharge || 0;
         valB = b.discharge || 0;
@@ -263,7 +264,7 @@ export const RiversOverviewDialog: React.FC = () => {
                     </td>
                     <td>
                       <div data-tip={t("dialogs.riversOverview.riverTypeName")} className="riverType">
-                        {r.type}
+                        {getRiverTypeLabel(r.type)}
                       </div>
                     </td>
                     <td className="numeric">

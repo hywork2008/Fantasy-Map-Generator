@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getCharacters, getViewApi, getWorldContext } from "@/extensions/characters/charactersContext";
 import { describeCharacterFinance, previewZeroCashCorrection } from "@/extensions/characters/financialLifecycle";
 import { resolveRaceAgeProfile } from "@/extensions/characters/raceAge";
+import { CHURCH_PROFILE_NOTE } from "@/extensions/characters/roster/institutions";
 import { summarizeRoster } from "@/extensions/characters/roster/model";
 import { clockYear, readRoster } from "@/extensions/characters/roster/runtime";
 import type { PersonSlot, RosterSelection } from "@/extensions/characters/roster/types";
@@ -21,6 +22,9 @@ import { RosterPresetPanel } from "./RosterPresetPanel";
 export function OrganizationRosterPanel() {
   const { t, i18n } = useTranslation();
   const tr = (key: string, values?: Record<string, unknown>) => String(t(`roster.${key}`, values ?? {}));
+  // The church's default note is saved in English: show it translated and keep the English unless edited.
+  const noteLabel = (note: string) => (note === CHURCH_PROFILE_NOTE ? tr("churchProfileNote") : note);
+  const savedNote = (note: string) => (note === tr("churchProfileNote") ? CHURCH_PROFILE_NOTE : note);
   const [revision, refresh] = useState(0);
   const { organizationId, slotId, roleId, includeChildren } = useCharactersUiState(state => state.rosterNavigation);
   const selectionProfile = useCharactersUiState(state => state.presetQuery.profile);
@@ -91,7 +95,7 @@ export function OrganizationRosterPanel() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision refreshes records mutated in place by simulation commands.
   useEffect(() => {
     setRemoval(undefined);
-    setNotes(slot?.notes ?? organization?.notes ?? "");
+    setNotes(noteLabel(slot?.notes ?? organization?.notes ?? ""));
     setPersonName(getCharacters().find(c => c.i === slot?.characterId)?.name ?? "");
     setTags(slot?.tags.join(", ") ?? "");
     setBurgId(slot?.location?.burgId ?? organization?.burgId ?? 0);
@@ -717,7 +721,7 @@ export function OrganizationRosterPanel() {
                 action: "notes",
                 slotId,
                 organizationId,
-                notes,
+                notes: savedNote(notes),
                 tags: slot
                   ? tags
                       .split(",")

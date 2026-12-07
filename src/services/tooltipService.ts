@@ -2,7 +2,7 @@ import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
 import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
 import i18n from "@/i18n";
-import { getBiomeNameLabel, getBurgGroupLabel } from "@/i18n/generatedNames";
+import { getBiomeNameLabel, getBurgGroupLabel, getRiverNameLabel } from "@/i18n/generatedNames";
 import { getHabitatHint, getHabitatLabel } from "@/i18n/habitatNames";
 import { findFeatureUnderCoastline } from "@/services/svgHitPriority";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -157,7 +157,7 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
   if (hoverGroup === "rivers") {
     const river = +hoverTarget.id.slice(5);
     const r = worldContext.pack.rivers.find(r => r.i === river);
-    const name = r ? `${r.name} ${r.type}` : "";
+    const name = getRiverNameLabel(r);
     tip(i18n.t("messages.tooltipService.clickEdit", { name }));
     const riversOverviewEl = getVisibleDialogElement("riversOverview");
     if (riversOverviewEl) highlightEditorLine(riversOverviewEl, river, 5000);

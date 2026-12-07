@@ -1,7 +1,7 @@
 import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
 import i18n from "@/i18n";
-import { getBiomeNameLabel, getReligionTypeLabel, getRouteGroupLabel } from "@/i18n/generatedNames";
+import { getBiomeNameLabel, getReligionTypeLabel, getRiverNameLabel, getRouteGroupLabel } from "@/i18n/generatedNames";
 import { useCellInfoState } from "@/store/cellInfoState";
 import { generationProgressStore } from "@/store/generationProgressState";
 import { layerIsOn } from "@/store/layerUtils";
@@ -274,7 +274,7 @@ function formatRiverTooltip(id: string): string {
   const riverId = parseTrailingNumber(id);
   const river = riverId === null ? undefined : worldContext.pack.rivers.find(item => item.i === riverId);
   if (!river) return pickText("river");
-  return pickText("riverInspect", { name: `${river.name} ${river.type}` });
+  return pickText("riverInspect", { name: getRiverNameLabel(river) });
 }
 
 function formatRouteTooltip(id: string): string {

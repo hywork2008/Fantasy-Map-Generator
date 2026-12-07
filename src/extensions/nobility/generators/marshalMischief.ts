@@ -1,13 +1,14 @@
 import { getWarPreference } from "@/extensions/characters/characterMotivation";
 import type { Character, TitleHolding } from "@/extensions/characters/characterTypes";
 import { effectiveDemonSecretSkill } from "@/extensions/characters/demonExperience";
+import { TITLE_END_REASONS, type TitleEndReasonKey, titleEnd } from "@/extensions/characters/titleEndReasons";
 import { simulationContext } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { mayAdvanceAutonomousConflict } from "@/extensions/nobility/conflictDirector";
 import { hasNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 
-export const MILITARY_COUP_REASON = "Deposed by military coup";
-export const SEIZED_THRONE_REASON = "Seized the throne";
+export const MILITARY_COUP_REASON = TITLE_END_REASONS.deposedByMilitaryCoup;
+export const SEIZED_THRONE_REASON = TITLE_END_REASONS.seizedTheThrone;
 
 const PROVOKE_RANK: Record<string, number> = {
   Rival: 4,
@@ -16,17 +17,21 @@ const PROVOKE_RANK: Record<string, number> = {
   Unknown: 1
 };
 
-function closeStateOffice(character: Character, title: TitleHolding, reason: string): void {
-  character.pastTitles.push({ ...title, endYear: title.startYear, reason });
+function closeStateOffice(character: Character, title: TitleHolding, reason: TitleEndReasonKey): void {
+  character.pastTitles.push({ ...title, endYear: title.startYear, ...titleEnd(reason) });
   const index = character.titles.indexOf(title);
   if (index >= 0) character.titles.splice(index, 1);
 }
 
-function stripLandedStateTitle(character: Character, stateId: number, reason: string): TitleHolding | undefined {
+function stripLandedStateTitle(
+  character: Character,
+  stateId: number,
+  reason: TitleEndReasonKey
+): TitleHolding | undefined {
   for (let i = character.titles.length - 1; i >= 0; i--) {
     const title = character.titles[i];
     if (title?.entityType !== "state" || title.entityId !== stateId || !title.landed) continue;
-    character.pastTitles.push({ ...title, endYear: title.startYear, reason });
+    character.pastTitles.push({ ...title, endYear: title.startYear, ...titleEnd(reason) });
     character.titles.splice(i, 1);
     return title;
   }
@@ -44,8 +49,8 @@ export function tryMilitaryCoup(args: {
   if (!ruler || ruler.dead || ruler.i === marshal.i || !state.i) return false;
   if (!ruler.titles.some(t => t.landed && t.entityType === "state" && t.entityId === state.i)) return false;
 
-  const landed = stripLandedStateTitle(ruler, state.i, MILITARY_COUP_REASON);
-  closeStateOffice(marshal, marshalTitle, SEIZED_THRONE_REASON);
+  const landed = stripLandedStateTitle(ruler, state.i, "deposedByMilitaryCoup");
+  closeStateOffice(marshal, marshalTitle, "seizedTheThrone");
   marshal.titles.push({
     title: landed?.title || "Ruler",
     landed: true,

@@ -270,3 +270,40 @@
 - ブラウザでの確認はまだしていない。
 
 次は J3（保存・生成された英語）。
+
+## 11. J3 の記録
+
+2026-12-08 に §2.4 の物を移した。保存データの英語は変えず、表示の時に訳す。新しく書く称号の終わった理由だけ、英語の隣に識別子を足して保存する。
+
+| 物 | 直し方 | 訳語の置き場 |
+| --- | --- | --- |
+| 川の種類（`River.type`） | `generatedNames` に区画 `riverTypes` を足した。`getRiverTypeLabel` で種類を、`getRiverNameLabel` で「名前＋種類」を言語の語順で出す（英語 "Avon Creek"、日本語「Avon小川」）。使う所は次の5つ。<br>・地図の吹き出し（`tooltipService.ts`・`mapInteraction.ts`）<br>・Rivers Overview の表示・検索・並び替え<br>・River Editor の種類の欄 | `formNames.riverTypes`・`formNames.riverName` |
+| River Editor の種類の欄 | 宗教の形の欄（J0）と同じく、訳した種類を出し、書き換えて欄を離れた時だけ `changeType()` で保存する | 同上 |
+| 研究の席の名前（`CharacterRole.label`） | 人物の役割の名前は `getCharacterRoleLabel` が役割の識別子（`kind`）から引く。研究の3つ（`workshopResearcher`・`mineLaborer`・`trialMachinist`）と、同じく英語を保存していた護衛（`escortGuard`）を足した | `characters.roleNames.*` |
+| 称号の終わった理由（`TitleHolding.reason`） | 新しいファイル `src/extensions/characters/titleEndReasons.ts` に、理由の識別子（`TitleEndReasonKey`）と英語の一覧（`TITLE_END_REASONS`）を置いた。辞任の11種（`resigned.<cause>`）と病死の7種（`diedOf.<kind>`）も一覧に入る。書く所は `titleEnd(key)` で英語の `reason` と識別子の `reasonKey` を一緒に保存する。<br>書く所: `advanceAge.ts`・`characterLifecycle.ts`・`assignGaelicHoldings.ts`・`debtCoup.ts`・`legitimacyWar.ts`・`marshalMischief.ts`・`settlementRebuild.ts` | `characters.titleEndReasons.*`（辞任は既存の `characters.resignedFor`・`officeExitReasonNames`） |
+| 訳す関数 | `formatOfficeExitReason` を `formatTitleEndReason(reason, t, reasonKey)` にまとめた（`backstoryDetails.ts`）。識別子があればそれで、無ければ英語が一覧と一致した時に訳し、一致しない文はそのまま出す。人物の詳細の画面・CSV・生い立ちの出来事（`CharacterLifeEvent` にも `reasonKey` を足した）がこれを通す | 同上 |
+| 教会のメモ（`church.notes`） | 既定の文を `CHURCH_PROFILE_NOTE`（`roster/institutions.ts`）にした。Organization Roster のメモの欄は、既定の英語と一致する時に訳して出す。訳したまま保存した時は英語を保存する | `roster.churchProfileNote` |
+| 生息地の名前と説明 | J2 で `habitats.*`（`getHabitatLabel`・`getHabitatHint`）に移し済み。保存データではなくコードの一覧なので、`generatedNames` の区画にはしなかった | `habitats.*` |
+
+- **病死の理由**: 生成の側に `diseaseDeathReasonKey`（`characterHealth.ts`）を足した。既存の `diseaseDeathReason` は英語を返すまま残した。その試験が英語を見ている。
+- **英語の画面**: en の訳語は保存する英語と同じなので、表示は変わらない。辞任の理由は以前から "Resigned: Health" の形で出しており、そのまま。
+- **保存データ**: 古い地図の `reason`・`type`・`notes` は読み込んでも書き換えない。新しく書く物は、英語の `reason` に加えて `reasonKey` を持つ。
+
+### 11.1 移さなかった物
+
+- **外交の年代記**: 決めること2により訳さない。
+- **マーカーの説明の中の川の名前**（`markers-generator.ts` の `${river.name} ${river.type}`）: 組み合わせた文として保存するので訳さない（前の計画の決めること1）。
+- **メモの題**（`rivers-editor.ts` の `editNotes`）: 保存する文。
+- **生い立ちの出来事の称号**（`CharacterLifeEvent.title`）: 理由だけ訳し、称号は英語のまま出している。§2.4 の範囲の外。
+
+### 11.2 確かめたこと
+
+- `npm run lint`（`lint:i18n`・`lint:sim-boundary` を含む）と `tsc` で、誤りが無いことを確かめた。
+- 関係する試験はすべて通った。
+  - `src/i18n`（`generatedNames.test.ts` に川の名前を足した）
+  - `backstoryDetails.test.ts`: 理由の一覧のどの英語も識別子に戻り、識別子の無い古い保存と同じ訳になることを足した。
+  - `characterHealth.test.ts`・`officeResignation.test.ts`
+  - 称号を閉じる所: `characterLifecycle.test.ts`・`provinceLordGenerator.test.ts`・`marshalMischief.test.ts`・`debtCoup.test.ts`・`legitimacyWar.test.ts`・`src/extensions/nobility/holdings`・`src/extensions/characters/roster`・`advanceAge`
+- ブラウザでの確認と、§6 の古い地図を読み込んで保存し直す確認は、まだしていない。
+
+次は J4（`lint:i18n` を広げる）。

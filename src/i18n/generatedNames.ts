@@ -47,3 +47,12 @@ export const getBiomeNameLabel = (name: string | undefined | null) => translateG
 export const getBurgGroupLabel = (group: string | undefined | null) => translateGeneratedName("burgGroups", group);
 /** Route group (`Route.group`, "searoutes"). */
 export const getRouteGroupLabel = (group: string | undefined | null) => translateGeneratedName("routeGroups", group);
+/** River type (`River.type`, "Creek"). */
+export const getRiverTypeLabel = (type: string | undefined | null) => translateGeneratedName("riverTypes", type);
+/** A river's name with its type ("Avon Creek"), in the display language's order. */
+export function getRiverNameLabel(river: { name?: string; type?: string } | undefined | null): string {
+  if (!river) return "";
+  const type = getRiverTypeLabel(river.type);
+  if (!type) return river.name ?? "";
+  return i18n.t("formNames.riverName", { name: river.name ?? "", type });
+}

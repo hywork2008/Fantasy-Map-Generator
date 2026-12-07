@@ -1214,7 +1214,11 @@
       "merchantCompanySecretary": "Merchant Company Secretary",
       "merchantCompanyBodyguard": "Merchant Company Bodyguard",
       "merchantCompanyExecutive": "Merchant Company Executive",
-      "merchantCompanyAgent": "Merchant Company Agent"
+      "merchantCompanyAgent": "Merchant Company Agent",
+      "workshopResearcher": "Workshop researcher",
+      "mineLaborer": "Mine laborer",
+      "trialMachinist": "Trial machinist",
+      "escortGuard": "Escort"
     },
     "roleClassNames": {
       "ruler": "State Ruler",
@@ -1431,6 +1435,34 @@
         "army": "Army",
         "fleet": "Fleet"
       }
+    },
+    "titleEndReasons": {
+      "deceased": "Deceased",
+      "assassinated": "Assassinated",
+      "slainInBattle": "Slain in battle",
+      "diedOfMercuryPoisoning": "Died of mercury poisoning",
+      "diedOf": {
+        "fever": "Died of fever",
+        "flux": "Died of flux",
+        "cholera": "Died of cholera",
+        "pox": "Died of pox",
+        "plague": "Died of plague",
+        "wasting": "Died of wasting sickness",
+        "greatPox": "Died of great pox"
+      },
+      "stateDestroyed": "State Destroyed",
+      "rulerCameOfAge": "Ruler came of age",
+      "deposedByRivals": "Deposed by political rivals",
+      "reassigned": "Reassigned",
+      "holdingLedgerEstablished": "Holding ledger established",
+      "holdingRedistributed": "Holding redistributed",
+      "holdingLedgerDissolved": "Holding ledger dissolved",
+      "deposedByDebtCoup": "Deposed by debt coup",
+      "elevatedByDebtCoup": "Elevated by debt coup",
+      "restoredByLegitimacyWar": "Restored by legitimacy war",
+      "deposedByMilitaryCoup": "Deposed by military coup",
+      "seizedTheThrone": "Seized the throne",
+      "settlementsRebuilt": "Settlements rebuilt"
     }
   },
   "economy": {
@@ -6399,7 +6431,8 @@
       "referenceChanged": "Generation reference changed. Create a new preview.",
       "retainedIdOccupied": "Retained character id is already occupied",
       "invalidRequest": "The request could not be processed ({{detail}})"
-    }
+    },
+    "churchProfileNote": "User-confirmed church profile. Adherent population is an estimate; this is not a census."
   },
   "formNames": {
     "stateGroups": {
@@ -6600,7 +6633,16 @@
       "trails": "trails",
       "searoutes": "searoutes",
       "railways": "railways"
-    }
+    },
+    "riverTypes": {
+      "river": "River",
+      "creek": "Creek",
+      "brook": "Brook",
+      "stream": "Stream",
+      "fork": "Fork",
+      "branch": "Branch"
+    },
+    "riverName": "{{name}} {{type}}"
   },
   "components": {
     "app": {

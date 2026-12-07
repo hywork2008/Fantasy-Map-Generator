@@ -3,6 +3,7 @@ import {
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
 import type { Character, TitleHolding } from "@/extensions/characters/characterTypes";
+import { type TitleEndReasonKey, titleEnd } from "@/extensions/characters/titleEndReasons";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
@@ -46,7 +47,7 @@ export interface DebtCoupResult {
 
 const COUP_CANDIDATE_TITLES = ["Marshal", "Minister of War", "Steward", "Chancellor", "Prime Minister"] as const;
 
-function stripLandedStateTitle(character: Character, stateId: number, reason: string): void {
+function stripLandedStateTitle(character: Character, stateId: number, reason: TitleEndReasonKey): void {
   character.pastTitles ??= [];
   for (let i = character.titles.length - 1; i >= 0; i--) {
     const title = character.titles[i];
@@ -54,7 +55,7 @@ function stripLandedStateTitle(character: Character, stateId: number, reason: st
     const closed: TitleHolding = {
       ...title,
       endYear: title.startYear,
-      reason
+      ...titleEnd(reason)
     };
     character.pastTitles.push(closed);
     character.titles.splice(i, 1);
@@ -64,13 +65,13 @@ function stripLandedStateTitle(character: Character, stateId: number, reason: st
 function transferLandedTitle(from: Character, to: Character, stateId: number): string {
   const landed = from.titles.find(t => t.landed && t.entityType === "state" && t.entityId === stateId);
   const titleName = landed?.title || "Ruler";
-  stripLandedStateTitle(from, stateId, "Deposed by debt coup");
+  stripLandedStateTitle(from, stateId, "deposedByDebtCoup");
   // Remove any prior non-landed office of the usurper for this state to avoid dual office clutter.
   for (let i = to.titles.length - 1; i >= 0; i--) {
     const t = to.titles[i];
     if (t && t.entityType === "state" && t.entityId === stateId && !t.landed) {
       to.pastTitles = to.pastTitles || [];
-      to.pastTitles.push({ ...t, reason: "Elevated by debt coup", endYear: t.startYear });
+      to.pastTitles.push({ ...t, ...titleEnd("elevatedByDebtCoup"), endYear: t.startYear });
       to.titles.splice(i, 1);
     }
   }
