@@ -1,0 +1,190 @@
+# FMG の画面に直書きした英語の多言語化
+
+2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9））
+
+## 1. 目的と範囲
+
+表示言語（`fmg-language`、新しい環境の既定は `en`）を日本語にしても、FMG の多くの画面・通知・地図の上の文字が英語のまま出る。この文書は、その英語を調べた結果と、訳語の一覧（`src/i18n/locales/en.json`・`ja.json`）へ移す方針と段を決める。
+
+- 対象は FMG（`src/app.ts` 起点）の画面と、組み込みの拡張（Characters・Economy・Nobility・Shipbuilding など）。
+- CE・RE・DE・MV は対象外（`editors.*.json` に英語と同じ値の項目が315あり、大半は CE。別の文書で扱う）。
+- 2026-12-08 に先に直した物（§2.3）はこの文書の段に含めない。
+
+## 2. 今の仕組み
+
+### 2.1 訳語の一覧と切り替え
+
+- i18next（`src/i18n/index.ts`）。訳語の一覧は言語ごとに `en.json`・`ja.json`（FMG）、`dialogs.en.json`・`dialogs.ja.json`（FMG のダイアログ、`dialogs.*`）、`editors.en.json`・`editors.ja.json`（CE など）で、`CATALOG_FILES` に並べて1つの名前空間 `translation` に合わせて読む。`fallbackLng` は `en`。ファイルは最上位の区画ごとに分け、同じ区画を2つのファイルに置かない（決めること7。`src/i18n/index.test.ts` が検査する）。
+- React の部品は `useTranslation()` の `t`、React の外は `i18n.t()` を使う。言語を変えると React の部品は描き直されるが、React の外でモジュールを読んだ時や呼んだ時に作った文字列は変わらない。
+- 開いたまま残るダイアログの題は、React の部品が `t("dialogs.titles.…")` で出しているので、言語の切り替えに追従する。
+- シミュレーションのコアは `src/i18n/` を読めない。`lint:sim-boundary`（`scripts/lint-sim-boundary.ts` の `FORBIDDEN_MODULES`）が `src/i18n/`・`src/io/`・`src/controllers/` と `src/services/tooltipService.ts` を禁じている。層の検査（`lint:architecture`）では `i18n` は土台（foundation）の層で、モデルの層から読んでも通るので、守るのは `lint:sim-boundary` の方である。
+- 検査（`src/i18n/index.test.ts`）:
+  - 英語と日本語の一覧が同じキーを持つこと（既存）。
+  - 英語と同じ値の日本語が無いこと。ただし、利用者がそのまま打つ識別子・書式の例として7項目を除く（2026-12-08 に追加）。
+
+### 2.2 保存データの英語を表示の時に訳す関数
+
+生成器が世界に英語の文字列を書き、それを画面に出す所では、保存データを変えずに表示の時に訳す関数を使っている。
+
+| 関数 | 置き場 | 訳す物 |
+| --- | --- | --- |
+| `getCharacterTitleLabel` | `src/extensions/characters/utils/characterLabels.ts` | 人物の称号（`TitleHolding.title`） |
+| `getCharacterRoleLabel` | 同上 | 人物の役割（`CharacterRole.label`） |
+| `getRosterRoleLabel` | 同上 | 人物の台帳の役職名（`RosterRole.name`） |
+| `getRosterOrganizationLabel`・`getRosterReasonLabel`・`getRosterOccupationLabel`・`getRosterErrorLabel` | `src/extensions/characters/utils/rosterLabels.ts` | 台帳の組織名・人員の根拠・職業・台帳の操作のエラー |
+| `getCraftDomainLabel` | `src/i18n/craftDomainNames.ts` | ギルドの業種（`CraftKnowledgeDomain`） |
+
+どれも、生成器が書いた形と一致した時だけ訳し、利用者が書いた・名前を変えた文字列はそのまま出す。台帳の操作のエラーは、シミュレーションの側が英語の文で投げ、画面の側で訳している。
+
+### 2.3 2026-12-08 に直した物
+
+- 人物の概要（Characters Overview）の Organizations & families タブ: 役職名・組織名・人員の根拠・職業・操作のエラー。
+- Guild overview と Burg Editor のギルドのタブの業種。
+- 日本語が英語のままだった項目: Craft Calibration（`extensions.calibrationOverview.*`）、`extensions.guildOverview.workersTipCalibrated`、異名 `characters.epithetNames.foolish_king` / `wise_king`、`dialogs.burgEditor.preview`。
+
+## 3. 調べた結果
+
+数は、文字列の形から拾った概算（2026-12-08）。誤検出を少し含む。
+
+### 3.1 React の部品に直書きした英語
+
+`src/ui`・`src/extensions` の `.tsx` で、次の英語を数えた。
+
+| 種類 | ファイル | か所 |
+| --- | --- | --- |
+| JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label` の属性 | 103 | 約1,000 |
+| 説明の吹き出し `data-tip` の属性 | 78 | 約1,025 |
+| ボタンの一覧（`buttons`）の `label: "…"` | — | 約56 |
+
+属性と JSX の文字の分け方（`data-tip` を除く）:
+
+| 場所 | ファイル数 | か所 |
+| --- | --- | --- |
+| `src/ui/dialogs` | 77 | 約650 |
+| `src/ui/components` | 10 | 約230 |
+| `src/extensions/nobility` | 2 | 約46 |
+| `src/extensions/economy` | 6 | 約45 |
+| `src/extensions/characters` | 6 | 約17 |
+| `src/extensions/shipbuilding` | 2 | 約10 |
+
+`data-tip` の多いファイル: Style のタブ（`StyleElementControls.tsx`、88）、ReligionsEditor（39）、StatesEditor（36）、TemplateEditor（35）、CulturesEditor（34）、BurgGroupsEditor（34）、NamesbaseEditor（33）、Nobility の `PlayerCharacterPanel.tsx`（31）。
+
+- 翻訳を一度も使っていないダイアログが20個（`src/ui/dialogs` の103個のうち）: BiomesEditor、BurgGroupsEditor、CoastlineSettingsEditor、CoastlineEditor、ElevationProfile、EmblemEditor、DiplomacyEditor、HeightmapSelection、ImageConverter、PopulationChange、NotesEditor、HeightmapScheme、Preview3d、RouteGroupsEditor、MilitaryOptions、RouteEditor、RouteCreator、ZonesEditor、RouteJoin、Selection。
+- 翻訳を使っているのに直書きが多い物: Style のタブ（`StyleElementControls.tsx`、約160か所）、StateNameEditor（約70）、ProvinceNameEditor（約40）、UI 設定のタブ（約35）、Nobility の `PlayerCharacterPanel.tsx`（約60）、UnitsEditor（約30）、Options3d（約30）。
+- 共有の部品: `Toast`（"Click to dismiss"）、`PopulationPyramid`（Male / Female）、`ZoomLevelIndicator`・`MapReadyTaskStatus` の `aria-label`、`CustomizationMenu`。
+- 人物・経済: Burg Editor の Characters・Treasury・Guilds・Inns・Goods の各タブ、`StateFiscalReportTab`、`StatesEditorPersonalityTab`、`CharactersStatsTable` の "No characters found"。
+- upstream 由来: `UpstreamAboutContent.tsx`（188行。Azgaar の紹介・支援の案内・コミュニティへのリンク）。
+
+### 3.2 React の外の通知・確認
+
+| 種類 | か所 | 主な場所 |
+| --- | --- | --- |
+| 通知 `tip("…")` | 約330 | `src/controllers` 176、`src/extensions` 65、`src/ui` 32、`src/io` 26、`src/services` 25、`src/main.ts` 3 |
+| 確認・警告・入力のダイアログ | 約80 | `openConfirm` 36、`confirmationDialog` 24、`openAlert` 11、`openPrompt` 8、`openRichDialog` 1。本文と `title` |
+| トースト `addToast("…")` | 3 | `DebugSnapshotDialog.tsx` |
+| 画面の案内 | 約22 | `src/services/ui-tour.ts` の題と本文 |
+| 画面に出る `throw Error("…")` | 約19 | `src/ui`・`src/controllers` |
+
+- `src/controllers` の84ファイルは、どれも i18n を使っていない。
+- 操作のコードがダイアログを開く時に渡す題（`openDialog(id, { title: "Rivers Overview" })` など、約47か所）は、ほとんど使われていない。ダイアログの部品が `t("dialogs.titles.…")` で自分の題を出しているからで、`config.title` を読むのは `AlertDialog`（確認・警告）と `PopulationChangeDialog` だけである。
+- `tip()` と確認のダイアログは `src/services/tooltipService.ts`・`src/ui/dialogs/dialogService.ts` を通り、どちらもシミュレーションのコアからは呼べない（§2.1）。`src/services` のうちコアから届くモジュールは `npm run lint:sim-boundary -- --list` で確かめられる。
+
+### 3.3 生成器が世界に書く英語
+
+保存データの中の英語で、画面と地図の上にそのまま出る物。どれも利用者が編集できる。
+
+- バイオーム名、国と州の形（`form`・`formName`、"Kingdom"・"County" など）、文化と宗教の型、道のグループ、町のグループ。
+- 名前を組み合わせて作る物: 連隊の名前、マーカーの名前。
+- マーカーの説明（`notes[].legend`、`src/generators/markers-generator.ts`）: 説明の文は69通りあり、乱数で選ぶ語（`ra()`）や川の名前を埋め込んだ HTML である。区域の生成（`src/generators/zones-generator.ts`）が後から "Active volcano" を "Erupting volcano" に置き換えるなど、文の形を後から変える所もある。
+- 凡例（`EditorBus.drawLegend()`）: 題と、国・文化・宗教・区域の名前（保存データ）。
+- 目盛り（`src/renderers/draw-scalebar.ts`）: 数と単位と、利用者が付けた名前（`data-label`）だけ。
+- 人物・経済: 称号の終わった理由（"Elevated by debt coup"、"Settlements rebuilt"）、教会のメモ（`church.notes`）、研究の席の名前（`researchRoleLabel`）、御用契約の分野（`c.domain`）、Craft Calibration の職種（`OccupationalPool`）。
+
+### 3.4 英語のままでよい物
+
+- 利用者がそのまま打つ識別子と書式の例（Goods Distribution の式の引数、`Culture.knowledgeValue`）。`src/i18n/index.test.ts` の `typedAsWritten` に載せてある。
+- 略語・単位・書式だけの値（OK、UI、URL、ID、km、`{{shown}} / {{total}}`）。
+- 技術的な識別子・AI のモデル名・ファイルの道（`temp/debug/` など）。
+- 開発者向けのログ（`console.*`）と、コードの誤りだけで起きる例外。
+
+## 4. 方針
+
+1. **画面の文字列は訳語の一覧に置く。** React の部品は `t()`、React の外は呼ぶ時に `i18n.t()` を使う。モジュールを読んだ時に文字列を作って持たない。
+2. **言語の切り替えに追従する範囲。** 開いたまま残る画面（ダイアログの本体と題）は React の部品なので追従する。すぐ消える物（`tip()`、トースト、確認・警告・入力のダイアログ、画面の案内）は呼んだ時の言語で出し、開いている間に言語を変えても出し直さない。言語の切り替えは設定のタブで行い、その時にこれらが開いていることはほぼ無いからである。
+3. **保存データの英語は変えない。** 保存した地図・種からの再現・シミュレーションの結果を言語で変えないため。表示する所で §2.2 と同じ形の関数を通して訳し、生成器が書いた形と一致しない文字列（利用者が書いた物）はそのまま出す。
+4. **新しく保存する物には、英語の文ではなく識別子を書く。** 例: 理由は `reasonKey` とその引数、役割は `kind`。表示の時に訳語を引く。
+5. **シミュレーションのコアは i18n を読まない。** 結果が言語で変わらないこと。`lint:sim-boundary` の境界を変えない。コアから届くモジュールが画面に出す文を作る時は、キーかエラーの識別子と引数を返し、画面の側で訳す（台帳の操作のエラーと同じ）。
+6. **キーの置き場:** ダイアログは `dialogs.<ダイアログ>.*`、拡張は既存の `extensions.<拡張>.*`・`characters.*`・`roster.*`、React の外の通知は `messages.<領域>.*`（新設）。同じ語は既存の `common.*` を使う。訳語のファイルの分け方は決めること7。
+7. **使われていない文字列は訳さずに消す。** 例: 操作のコードがダイアログを開く時に渡す題のうち、部品が読まない物（§3.2）。
+8. **訳語:** 日本語の呼び名は `docs/glossary.md` に従い、無い語は識別子を確かめてから足す。
+
+## 5. 段
+
+| 段 | 中身 | 終わりの条件 |
+| --- | --- | --- |
+| I0（済） | 直書きの英語を拾う検査（`lint:i18n`）を足し、今ある物を許可リストに載せる。許可リストは減る方向にしか変えられない（`scripts/layer-allowlist.json` と同じ）。拾う物は `.tsx` の JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip` の属性と、ボタンの一覧の `label`。訳語のファイルの分け方（決めること7）もここで決める | `npm run lint` に入り、新しい直書きで落ちる |
+| I1 | 翻訳を一度も使っていない20ダイアログ（§3.1） | 許可リストからその20ファイルが消える |
+| I2 | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
+| I3 | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
+| I4 | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
+| I5 | 生成器が書く英語（§3.3）を、表示の時に訳す関数で訳す。決めること1・2による | 決めた対象が日本語で出る |
+
+- 一つの段は、ダイアログか領域のまとまりごとに分けて進め、1回の変更を確かめられる大きさに保つ。
+- 各段で `src/i18n/index.test.ts`（キーの一致、未訳の検査）と `npm run lint`（`lint:sim-boundary` を含む）を通す。
+- `lint:i18n` は `scripts/architecture/layers.ts` と同じく `@typescript/typescript6` で構文木を読む（決めること3）。
+
+## 6. 決めること
+
+各項の「推奨」は、Gemini のレビュー（2026-12-08）の推奨を確かめた物（§8）。2026-12-08、1〜6は推奨案で決めた。7は推奨が無かったので、案Bを選んで決めた（下の「決定」）。
+
+1. **生成器が書く名前（バイオーム名・国と州の形・文化と宗教の型・道と町のグループなど）を訳すか。**
+   - 案A: 表示の時に、既定の英語と一致した時だけ訳す（§2.2 と同じ）。保存データは変えない。
+   - 案B: 保存を識別子に移す。移行（`worldArchiveMigrations.ts` の版の区画）が要る。
+   - 案C: 訳さない。利用者の地図のデータとして扱う。
+   - 推奨（決定）: 案A。対象は決まった既定の一覧（バイオーム名、`form`・`formName`、文化と宗教の型、既定の道と町のグループ、職種・御用契約の分野）に限り、連隊の名前・マーカーの名前のように名前を組み合わせて作る物は訳さない。
+2. **地図の上の文字と、書き出す SVG・PNG を表示言語で変えるか。**
+   - 推奨（決定）: 物ごとに分ける。
+     - マーカーの説明（`notes[].legend`）は訳さない。文が69通りあり、語を乱数で選んで HTML に埋め込み、区域の生成が後から文を置き換えるので、文の形で訳すと壊れやすい。
+     - 目盛りは訳さない。数・単位と利用者が付けた名前だけである。
+     - 凡例は描く時に表示言語で訳す。保存データは変えず、画面と書き出した絵が同じになる。項目の名前は決めること1に従う。
+3. **`lint:i18n` の拾い方。**
+   - 案A: 今回の調べと同じく文字列の形で拾う（軽いが誤検出がある）。
+   - 案B: TypeScript の構文木で JSX の文字と属性を拾う（正確だが作るのに手間がかかる）。
+   - 推奨（決定）: 案B。`scripts/architecture/layers.ts` が既に構文木を読んで減る方向だけの許可リストを持つので、同じ作りにできる。I0 では JSX と属性だけを拾い、I4 で関数の引数を足す2段にする（§5）。
+4. **開発・診断用の画面（Craft Calibration、Debug Snapshot、AI Generator）を訳すか。** Craft Calibration は 2026-12-08 に訳した。
+   - 推奨（決定）: 訳す。技術的な識別子・AI のモデル名・ファイルの道だけ英語のままにする（§3.4）。Debug Snapshot（117行）と AI Generator（168行）は小さく、`lint:i18n` に例外を足すより訳す方が規則が簡単である。
+5. **upstream 由来の文（`UpstreamAboutContent.tsx`）を訳すか。**
+   - 推奨（決定）: 訳さない。Azgaar 本人の紹介・支援の案内・英語のコミュニティへのリンクで、原文のままが帰属の表示として適切である。`lint:i18n` で名前を挙げて除く。
+6. **地方の役職名の仮訳**（シュッセルマン・イシュパーン・ポデスタ・統治官・執政官など、`characters.titleNames`）を見直して `docs/glossary.md` に載せるか。
+   - 推奨（決定）: この計画の外とし、今の訳を保つ。用語集は「呼び名がゆれやすい語」だけを載せる決まりなので、全部は載せず、ゆれやすい区別（`rector` の統治官と `parishRector` の主任司祭など）だけを必要な時に足す。
+7. **訳語のファイルを分けるか。** `en.json`・`ja.json` は各6,612行あり、この計画で約2,500か所を足すと大きく増える。
+   - 案A: 1つのファイルのまま。
+   - 案B: `editors.*.json` と同じく、`dialogs.*.json`・`messages.*.json` などに分け、`src/i18n/index.ts` で同じ名前空間に合わせる。キーは変えない。
+   - 決定: 案B。最上位の区画ごとにファイルを分け、キーは変えない。I0 で `dialogs.*`（約960項目）を `dialogs.en.json`・`dialogs.ja.json` へ移した。I4 で足す `messages.*` は `messages.en.json`・`messages.ja.json` に置く。ほかの区画は、その区画を大きく直す段で分けるかを決める。
+
+## 7. 確かめ方
+
+- 各段で、表示言語を `ja` にして対象の画面を開き、英語が残っていないことを見る。言語を切り替えて、開いたままの画面が描き直されることも見る。
+- 保存データが変わらないこと: 段の前と後で同じ種の地図を作り、`.fmg` が同じであること（I5）。
+- 検査: `src/i18n/index.test.ts`、`lint:i18n`（I0 以後）、`lint:sim-boundary`。
+
+## 8. レビューの反映（2026-12-08）
+
+Gemini のレビューの指摘を、コードで確かめて反映した。
+
+| 指摘 | 確かめた結果 | 反映 |
+| --- | --- | --- |
+| I4 と `lint:sim-boundary` がぶつかる恐れ | 正しい。`src/i18n/` はコアから禁じられている。ただし `tip()`（`tooltipService.ts`）と確認のダイアログ（`src/ui/`）も禁じられているので、今の通知の呼び出し元はコアの外にある | §2.1、§3.2、§4 の5、§5 の各段の確かめ |
+| `data-tip`・`buttons`・`addToast` も拾う | 正しい。`data-tip` は78ファイル・約1,025か所あり、最初の調べで抜けていた。ボタンの一覧の `label` は約56、`addToast` の文字列は3 | §3.1、§3.2、§5 の I0・I2・I4 |
+| 開いたまま言語を切り替えた時 | 開いたまま残るダイアログの題は、既に部品が `t()` で出しているので追従する。操作のコードが渡す題はほとんど使われていない（読むのは `AlertDialog` と `PopulationChangeDialog` だけ）。`ui-tour.ts` は案内の間だけ出る | §2.1、§3.2、§4 の2・7 |
+| 訳語のファイルが大きくなる | 正しい（各6,612行）。`editors.*.json` を合わせる作りが既にある | §6 の7 |
+| §3.1 で EmblemEditor が重なっている | 正しい。翻訳を使っていないので、直書きの多い物の一覧から外した | §3.1、§5 の I2 |
+| 決めること1〜6の推奨 | 2の理由（説明の文の乱数と置き換え、目盛りの中身）、3の前提（`layers.ts` が構文木を読む）、4の大きさ、5の中身をコードで確かめた | §6 に推奨として記録 |
+
+## 9. I0 の結果（2026-12-08）
+
+- `scripts/lint-i18n.ts`（`npm run lint:i18n`、`lint:legacy` に入れた）。`@typescript/typescript6` で `.tsx` の構文木を読み、JSX の文字、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip` の属性の文字列、`buttons` の属性の `label: "…"` を拾う。`${…}` を除いて3文字続く英字がある物を数える。
+- 対象は `src/ui`・`src/extensions`・`src/store` の `.tsx`（テストを除く215ファイル）。`UpstreamAboutContent.tsx` は名前を挙げて除いた（決めること5）。技術的な識別子など英語のまま残す文字列は、同じ行か前の行に `i18n-ignore` を書く（決めること4）。
+- 許可リスト `scripts/i18n-allowlist.json`（ファイル → 数）に、今ある 2,484 か所・112 ファイルを載せた。数が増えると落ち、減ったのに許可リストが古いままでも落ちる。直した後は `npm run lint:i18n -- --update` で縮める。`--list [file]` で拾った物の行と文字列を出せる。
+- 訳語のファイルを分けた（決めること7）。`dialogs.*` を移した後も、合わせた一覧の中身が前と同じであることを確かめた。
+- 次の段は I1（翻訳を一度も使っていない20ダイアログ）。

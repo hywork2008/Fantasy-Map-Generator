@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TECHNOLOGY_DEFINITIONS } from "@/generators/technologyDefinitions";
-import en from "./locales/en.json";
-import ja from "./locales/ja.json";
+import en from "./locales/dialogs.en.json";
+import ja from "./locales/dialogs.ja.json";
 
 // docs/plan/technology-tree-and-erroneous-knowledge.md §3.13: the tree dialog's one-line effect
 // summary, keyed by technology id. Numbers stay in the code, never in the summary.

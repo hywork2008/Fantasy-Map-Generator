@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import i18n, { changeLanguage, LANGUAGE_STORAGE_KEY } from "./index";
-import en from "./locales/en.json";
-import ja from "./locales/ja.json";
+import i18n, { CATALOG_FILES, changeLanguage, LANGUAGE_STORAGE_KEY } from "./index";
 
 afterEach(async () => {
   localStorage.clear();
@@ -70,12 +68,19 @@ describe("internationalization", () => {
             flatten(nested, prefix ? `${prefix}.${key}` : key)
           )
         : [[prefix, value]];
-    const japanese = new Map(flatten(ja));
-    const untranslated = flatten(en)
+    const japanese = new Map(flatten({ ...CATALOG_FILES.ja.fmg, ...CATALOG_FILES.ja.dialogs }));
+    const untranslated = flatten({ ...CATALOG_FILES.en.fmg, ...CATALOG_FILES.en.dialogs })
       .filter(([key, value]) => typeof value === "string" && japanese.get(key) === value && !typedAsWritten.has(key))
       .filter(([, value]) => /[A-Za-z]{4,}/.test((value as string).replace(/\{\{[^}]*\}\}/g, "")))
       .map(([key]) => key);
     expect(untranslated).toEqual([]);
+  });
+
+  it("keeps each top-level section in one catalog file", () => {
+    for (const files of Object.values(CATALOG_FILES)) {
+      const sections = Object.values(files).flatMap(file => Object.keys(file));
+      expect(sections.filter((section, index) => sections.indexOf(section) !== index)).toEqual([]);
+    }
   });
 
   it("uses the requested default value for an untranslated key", () => {
