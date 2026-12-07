@@ -125,6 +125,32 @@ export function getLotDispatchObserver(): LotDispatchObserver | null {
   return lotDispatchObserver;
 }
 
+/**
+ * Sea cargo in trade matching (docs/plan/shipbuilding-viability.md §4.1): `shortfall` is what no
+ * hull could take this cycle (the slots `recordSeaHullShortfall()` adds), `booked` what was booked
+ * for a hull. Freight is per cargo slot, before hired carts; `seaFreightPerSlot` is its sea legs'
+ * share.
+ */
+export interface SeaFreightEvent {
+  readonly kind: "shortfall" | "booked";
+  readonly goodId: number;
+  readonly exporterId: number;
+  readonly importerId: number;
+  readonly portBurgId?: number;
+  readonly cargoSlots: number;
+  readonly freightPerSlot: number;
+  readonly seaFreightPerSlot: number;
+  /** `booked`: the export-warehouse lot the cargo waits in. */
+  readonly lotId?: number;
+}
+let seaFreightObserver: ((event: SeaFreightEvent) => void) | null = null;
+export function setSeaFreightObserver(next: typeof seaFreightObserver): void {
+  seaFreightObserver = next;
+}
+export function getSeaFreightObserver(): typeof seaFreightObserver {
+  return seaFreightObserver;
+}
+
 /** A physical departure, including unreserved droves; transshipment counts once per leg. */
 export interface CargoDepartureEvent {
   readonly payload: readonly {

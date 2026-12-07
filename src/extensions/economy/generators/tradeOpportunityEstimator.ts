@@ -177,6 +177,25 @@ export function getRouteFreightModeFactor(
   return length > 0 ? weighted / length : 1;
 }
 
+/**
+ * Share of the route's freight earned on its sea legs: each leg weighs by its length and the rate
+ * of its way, as in `getRouteFreightModeFactor`. 0 without a sea leg or a path
+ * (docs/plan/shipbuilding-viability.md §4.1).
+ */
+export function getSeaFreightShare(
+  routeSegments: readonly (Pick<TradeRouteSegment, "type"> & Partial<Pick<TradeRouteSegment, "points">>)[]
+): number {
+  let weighted = 0;
+  let sea = 0;
+  for (const segment of routeSegments) {
+    const legLength = segment.points?.length ? getSegmentDistanceMapUnits({ points: segment.points }) : 0;
+    const legFreight = legLength * FREIGHT_MODE_FACTOR[segment.type];
+    weighted += legFreight;
+    if (segment.type === "sea" || segment.type === "water") sea += legFreight;
+  }
+  return weighted > 0 ? sea / weighted : 0;
+}
+
 /** The same factor from the lengths of a path's road, river and sea legs. */
 export function getFreightModeFactorFromLengths(land: number, river: number, sea: number): number {
   const length = land + river + sea;

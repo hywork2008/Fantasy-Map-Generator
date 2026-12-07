@@ -222,6 +222,7 @@ import {
   getLocalTradePriceMultiplier,
   getNetTradeProfit,
   getRouteMaxTemperatureC,
+  getSeaFreightShare,
   getTradeAccountingPeriodDays,
   getTransportCost,
   isGoodTradePermittedForShipment,
@@ -231,7 +232,7 @@ import { choosePaymentTerms } from "./tradePaymentTerms";
 import { calculateRouteDurationDays, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 import { maxWaitDaysForRoute } from "./tradeSailSchedule";
-import { getTradeStageObserver } from "./tradeStageObserver";
+import { getSeaFreightObserver, getTradeStageObserver } from "./tradeStageObserver";
 import {
   buildTransportRoom,
   ownLandRoomSlots,
@@ -385,6 +386,11 @@ interface MarketTradeOpportunity {
  */
 function tradeRouteKey(exporterId: number, importerId: number): string {
   return `${exporterId}-${importerId}`;
+}
+
+/** Freight per cargo slot on a route, and its sea legs' share, for the sea-freight observer. */
+function seaFreightOf(freightPerSlot: number, routeSegments: readonly TradeRouteSegment[]) {
+  return { freightPerSlot, seaFreightPerSlot: freightPerSlot * getSeaFreightShare(routeSegments) };
 }
 
 /** Shared setup computed once per runGlobalTrade()/runGlobalTradeIncrementally() pass. */
@@ -3563,6 +3569,7 @@ export class MarketsModule {
     const minUnit = getMarketTradeMinimumUnits(good);
     const importerStockAdjustments = new Map<number, number>();
     const observe = getTradeStageObserver();
+    const seaFreight = getSeaFreightObserver();
 
     for (const opportunity of opportunities) {
       const leg = {
@@ -3668,12 +3675,20 @@ export class MarketsModule {
           opportunity.routeSegments,
           opportunity.durationDays
         );
-        if (seaSlots + 0.000001 < units * slotsPerUnit)
-          MerchantTransportAssets.recordSeaHullShortfall(
-            opportunity.exporter.i,
-            units * slotsPerUnit - seaSlots,
-            seaDeparturePortBurgId(opportunity.routeSegments)
-          );
+        if (seaSlots + 0.000001 < units * slotsPerUnit) {
+          const cargoSlots = units * slotsPerUnit - seaSlots;
+          const portBurgId = seaDeparturePortBurgId(opportunity.routeSegments);
+          MerchantTransportAssets.recordSeaHullShortfall(opportunity.exporter.i, cargoSlots, portBurgId);
+          seaFreight?.({
+            kind: "shortfall",
+            ...seaFreightOf(opportunity.transportCost / slotsPerUnit, opportunity.routeSegments),
+            goodId: good.i,
+            exporterId: opportunity.exporter.i,
+            importerId: opportunity.importer.i,
+            portBurgId,
+            cargoSlots
+          });
+        }
         units = Math.min(units, floorToRetailLot(carriable / slotsPerUnit, getRetailLotSize(good)));
         if (units < minUnit) {
           observe?.({ stage: "noTransport", ...leg, transportLimit: seaSlots <= carriable ? "sea" : "land" });
@@ -3773,6 +3788,20 @@ export class MarketsModule {
         opportunity.durationDays,
         Math.max(0, stockBeforeBooking - exporterGood.stock) * slotsPerUnit
       );
+      if (seaFreight && slotsPerUnit > 0) {
+        const portBurgId = seaDeparturePortBurgId(opportunity.routeSegments);
+        if (portBurgId !== undefined)
+          seaFreight({
+            kind: "booked",
+            ...seaFreightOf(opportunity.transportCost / slotsPerUnit, opportunity.routeSegments),
+            goodId: good.i,
+            exporterId: opportunity.exporter.i,
+            importerId: opportunity.importer.i,
+            portBurgId,
+            cargoSlots: Math.max(0, stockBeforeBooking - exporterGood.stock) * slotsPerUnit,
+            lotId: lot.id
+          });
+      }
       if (isLongDistanceTradeEnabled()) {
         // Capital may clamp the booking; the deal's taxes are what the house actually paid for.
         const booked = rn(Math.max(0, stockBeforeBooking - exporterGood.stock), 2);

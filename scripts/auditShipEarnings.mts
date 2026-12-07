@@ -1,0 +1,339 @@
+/**
+ * Merchant hull earnings and sea cargo left for want of hulls (docs/plan/shipbuilding-viability.md
+ * §4.1, Phase V2). Advances a world one day at a time and writes one JSON line a month:
+ * - `hulls`: per merchant hull, days by state (lying free, reserved, sailing with cargo, sailing in
+ *   ballast, under repair), voyages with cargo and in ballast, slots loaded against capacity, the
+ *   sea-leg freight of its cargo split by own market's cargo and chartered cargo, lost voyages.
+ * - `shortfall` / `booked`: sea cargo slots and their freight by exporter, importer, good and the
+ *   port burg the sea leg leaves from, as trade matching saw them (`setSeaFreightObserver`).
+ * - `ports`: free hulls lying at each port burg and their idle days; `markets`: price level.
+ * - `yardCost`: each merchant yard market's material prices and the material cost of each merchant
+ *   ship class, with the timber at the market price and at 0 (§2.3).
+ * - `shipbuildingMoney`: household money posted while a shipbuilding tick step ran, by channel.
+ * The first line holds the classes and every port burg's berth capacity. Only observers are
+ * attached; the simulation runs unchanged.
+ * Usage: tsx scripts/auditShipEarnings.mts <archive.fmg> <output.jsonl> [months=36]
+ * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 and
+ * caravan raids are off, as in the shipyard material measurements (docs/analytics/yard-price-20261207.md).
+ */
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { getWorldContext } from "../src/extensions/economy/context/economyApi";
+import { getGoods, getMarkets, getMerchantTransportLedgers } from "../src/extensions/economy/context/trade";
+import { setMoneyLedger } from "../src/extensions/economy/generators/accounts";
+import { getMarketPriceLevel } from "../src/extensions/economy/generators/currencySufficiency";
+import { Markets } from "../src/extensions/economy/generators/markets-generator";
+import { MerchantYardMaterials } from "../src/extensions/economy/generators/merchantYardMaterials";
+import { nominal } from "../src/extensions/economy/generators/moneyScale";
+import { setCargoDepartureObserver, setSeaFreightObserver } from "../src/extensions/economy/generators/tradeStageObserver";
+import { computePortCapacity } from "../src/extensions/shipbuilding/generators/portCapacity";
+import { MATERIALS_PER_TEN_BUILD_POINTS, SHIP_CLASSES } from "../src/extensions/shipbuilding/generators/shipClasses";
+import { getShipbuildingRuntimeState } from "../src/extensions/shipbuilding/shipbuildingContext";
+import { setTickStepObserver } from "../src/generators/tickProfiler";
+import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
+import { simEvents } from "../src/simulation/events";
+import { setMarketSettings } from "../src/simulation/marketSettings";
+import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
+
+const [input, output, length = "36"] = process.argv.slice(2);
+const months = Number(length);
+if (!input || !output || !Number.isSafeInteger(months) || months < 1)
+  throw new Error("Usage: auditShipEarnings.mts <archive.fmg> <output.jsonl> [months=36]");
+const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
+
+const host = createNodeSimulationHost();
+const bytes = readFileSync(input);
+await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+(host.simulation as any).worldSettings = { ...(host.simulation as any).worldSettings, "fmg-caravan-raids": "off" };
+applyConflictAutonomyFromEnv();
+setMarketSettings({ harvestVariability: 0 });
+
+const world = () => getWorldContext() as any;
+const MERCHANT_CLASSES = SHIP_CLASSES.filter(shipClass => shipClass.role !== "warship");
+const capacityOf = (classId: string) => SHIP_CLASSES.find(c => c.id === classId)?.cargoCapacitySlots ?? 0;
+
+// --- Static: classes and berths -------------------------------------------------------------
+const portBurgs = (world().pack.burgs ?? []).filter((burg: any) => burg?.i && !burg.removed && burg.port);
+const berths = computePortCapacity(portBurgs.map((burg: any) => ({ burgId: burg.i })) as any);
+writeFileSync(
+  output,
+  `${JSON.stringify({
+    header: true,
+    file: input,
+    moneyScale: nominal(1),
+    classes: MERCHANT_CLASSES.map(c => ({
+      id: c.id,
+      tier: c.tier,
+      buildPoints: c.buildPointsRequired,
+      cargoSlots: c.cargoCapacitySlots
+    })),
+    materialsPerTenPoints: MATERIALS_PER_TEN_BUILD_POINTS,
+    ports: portBurgs.map((burg: any) => ({
+      burgId: burg.i,
+      marketId: burg.market,
+      population: round(burg.population ?? 0, 2),
+      berths: berths.get(burg.i)
+    }))
+  })}\n`
+);
+
+// --- Sea freight in trade matching ----------------------------------------------------------
+type FreightRow = { slots: number; freight: number; seaFreight: number };
+let shortfall = new Map<string, FreightRow>();
+let booked = new Map<string, FreightRow>();
+const lotFreight = new Map<number, { seaPerSlot: number; port?: number }>();
+const addFreight = (rows: Map<string, FreightRow>, key: string, slots: number, perSlot: number, seaPerSlot: number) => {
+  const row = rows.get(key) ?? { slots: 0, freight: 0, seaFreight: 0 };
+  row.slots += slots;
+  row.freight += slots * perSlot;
+  row.seaFreight += slots * seaPerSlot;
+  rows.set(key, row);
+};
+setSeaFreightObserver(event => {
+  const key = `${event.exporterId}|${event.importerId}|${event.goodId}|${event.portBurgId ?? ""}`;
+  if (event.kind === "shortfall")
+    addFreight(shortfall, key, event.cargoSlots, event.freightPerSlot, event.seaFreightPerSlot);
+  else {
+    addFreight(booked, key, event.cargoSlots, event.freightPerSlot, event.seaFreightPerSlot);
+    if (event.lotId !== undefined)
+      lotFreight.set(event.lotId, { seaPerSlot: event.seaFreightPerSlot, port: event.portBurgId });
+  }
+});
+
+// --- Hulls ----------------------------------------------------------------------------------
+type HullMonth = {
+  days: Record<string, number>;
+  voyages: number;
+  ballastVoyages: number;
+  usedSlots: number;
+  capacitySlots: number;
+  ownSeaFreight: number;
+  charterSeaFreight: number;
+  /** Cargo slots from lots booked before the run, whose freight is not known. */
+  unknownSlots: number;
+  lost: number;
+  /** Reservations with no cargo departure (overseas expeditions). */
+  otherReservations: number;
+  /** Sea-leg freight by the port burg the cargo's sea leg left from. */
+  fromPorts: Record<number, number>;
+};
+const newHullMonth = (): HullMonth => ({
+  days: {},
+  voyages: 0,
+  ballastVoyages: 0,
+  usedSlots: 0,
+  capacitySlots: 0,
+  ownSeaFreight: 0,
+  charterSeaFreight: 0,
+  unknownSlots: 0,
+  lost: 0,
+  otherReservations: 0,
+  fromPorts: {}
+});
+let hullMonths = new Map<number, HullMonth>();
+const hullMonth = (hullId: number) => {
+  let row = hullMonths.get(hullId);
+  if (!row) hullMonths.set(hullId, (row = newHullMonth()));
+  return row;
+};
+const ownerOf = new Map<number, number>();
+const indexOwners = () => {
+  for (const ledger of getMerchantTransportLedgers())
+    for (const asset of ledger.waterAssets ?? []) ownerOf.set(asset.shipHullId, ledger.marketId);
+};
+setCargoDepartureObserver(event => {
+  const caravan = event as any;
+  const water = (caravan.transportAllocations ?? []).filter((a: any) => a.mode === "water" && a.shipHullIds?.length);
+  if (!water.length) return;
+  indexOwners();
+  const dispatcher = caravan.transportDispatcherMarketId;
+  let sea = 0;
+  let unknown = 0;
+  const seaByPort = new Map<number, number>();
+  for (const item of caravan.payload ?? []) {
+    const slots = (item.units ?? 0) * (item.cargoSlotsPerUnit ?? 0);
+    const lot = item.stagingLotId === undefined ? undefined : lotFreight.get(item.stagingLotId);
+    if (!lot) {
+      unknown += slots;
+      continue;
+    }
+    sea += slots * lot.seaPerSlot;
+    const port = lot.port ?? -1;
+    seaByPort.set(port, (seaByPort.get(port) ?? 0) + slots * lot.seaPerSlot);
+  }
+  const used = water.reduce((sum: number, a: any) => sum + (a.usedSlots ?? 0), 0);
+  for (const allocation of water)
+    for (const hullId of allocation.shipHullIds) {
+      pendingReservations.delete(hullId);
+      const row = hullMonth(hullId);
+      const share = used > 0 ? (allocation.usedSlots ?? 0) / used / allocation.shipHullIds.length : 0;
+      row.voyages++;
+      row.usedSlots += (allocation.usedSlots ?? 0) / allocation.shipHullIds.length;
+      row.capacitySlots += allocation.capacitySlots ?? capacityOf(allocation.transportId);
+      if (ownerOf.get(hullId) === dispatcher) row.ownSeaFreight += sea * share;
+      else row.charterSeaFreight += sea * share;
+      row.unknownSlots += unknown * share;
+      for (const [port, freight] of seaByPort) row.fromPorts[port] = (row.fromPorts[port] ?? 0) + freight * share;
+    }
+});
+// A cargo caravan reserves its hulls and then departs; a reservation no departure follows the same
+// day is an overseas expedition's.
+const pendingReservations = new Set<number>();
+simEvents.addEventListener("fmg:shipbuilding-merchant-hull-reservation-request", event => {
+  for (const id of (event as CustomEvent<any>).detail.hullIds) pendingReservations.add(id);
+});
+simEvents.addEventListener("fmg:shipbuilding-merchant-hull-release-request", event => {
+  const detail = (event as CustomEvent<any>).detail;
+  if (detail.outcome === "lost") for (const id of detail.hullIds) hullMonth(id).lost++;
+});
+
+const inBallast = new Set<number>();
+const sampleDay = () => {
+  for (const id of pendingReservations) hullMonth(id).otherReservations++;
+  pendingReservations.clear();
+  const runtime = getShipbuildingRuntimeState();
+  for (const ledger of getMerchantTransportLedgers())
+    for (const asset of ledger.waterAssets ?? []) {
+      ownerOf.set(asset.shipHullId, ledger.marketId);
+      const status = runtime.hulls[asset.shipHullId]?.status;
+      const state =
+        status === "maintenance" || asset.state === "maintenance"
+          ? "repair"
+          : asset.ballast
+            ? "ballast"
+            : asset.state === "inTransit"
+              ? "cargo"
+              : asset.state === "reserved"
+                ? "reserved"
+                : "free";
+      const row = hullMonth(asset.shipHullId);
+      row.days[state] = (row.days[state] ?? 0) + 1;
+      if (asset.ballast && !inBallast.has(asset.shipHullId)) row.ballastVoyages++;
+      if (asset.ballast) inBallast.add(asset.shipHullId);
+      else inBallast.delete(asset.shipHullId);
+    }
+};
+
+// --- Household money in the shipbuilding step -----------------------------------------------
+const stack: string[] = [];
+setTickStepObserver({
+  enter: label => stack.push(label),
+  exit: () => stack.pop()
+});
+let shipbuildingMoney = new Map<string, number>();
+setMoneyLedger({
+  post(kind, channel, delta) {
+    if (!delta || !stack.some(label => /ship/i.test(label))) return;
+    const key = `${stack.findLast(label => /ship/i.test(label))}|${kind}|${channel}`;
+    shipbuildingMoney.set(key, (shipbuildingMoney.get(key) ?? 0) + delta);
+  }
+});
+
+// --- Monthly snapshot -----------------------------------------------------------------------
+const goodsByName = () => new Map(getGoods().map(good => [good.name, good]));
+const snapshot = () => {
+  const burgs = world().pack.burgs ?? [];
+  const ports = new Map<number, { own: number; other: number; ownSlots: number; otherSlots: number; idle: number }>();
+  const hulls: Record<string, unknown>[] = [];
+  for (const ledger of getMerchantTransportLedgers())
+    for (const asset of ledger.waterAssets ?? []) {
+      const row = hullMonths.get(asset.shipHullId) ?? newHullMonth();
+      hulls.push({
+        id: asset.shipHullId,
+        cls: asset.shipClassId,
+        owner: ledger.marketId,
+        home: asset.homeBurgId,
+        berth: asset.berthBurgId,
+        idleDays: asset.idleDays,
+        ...row,
+        usedSlots: round(row.usedSlots, 2),
+        ownSeaFreight: round(row.ownSeaFreight),
+        charterSeaFreight: round(row.charterSeaFreight),
+        unknownSlots: round(row.unknownSlots, 2),
+        fromPorts: Object.fromEntries(Object.entries(row.fromPorts).map(([port, freight]) => [port, round(freight)]))
+      });
+      if (asset.state !== "available" || asset.ballast || asset.berthBurgId === undefined) continue;
+      const port = ports.get(asset.berthBurgId) ?? { own: 0, other: 0, ownSlots: 0, otherSlots: 0, idle: 0 };
+      const own = burgs[asset.berthBurgId]?.market === ledger.marketId;
+      port[own ? "own" : "other"]++;
+      port[own ? "ownSlots" : "otherSlots"] += capacityOf(asset.shipClassId);
+      port.idle += asset.idleDays ?? 0;
+      ports.set(asset.berthBurgId, port);
+    }
+  const freightRows = (rows: Map<string, FreightRow>) =>
+    [...rows].map(([key, row]) => {
+      const [exporter, importer, good, port] = key.split("|");
+      return {
+        exporter: Number(exporter),
+        importer: Number(importer),
+        good: Number(good),
+        port: port === "" ? null : Number(port),
+        slots: round(row.slots, 2),
+        freight: round(row.freight),
+        seaFreight: round(row.seaFreight)
+      };
+    });
+  const byName = goodsByName();
+  const yardCost = MerchantYardMaterials.getMarketIds().flatMap(marketId => {
+    const market = getMarkets().find(entry => entry.i === marketId);
+    if (!market) return [];
+    const prices: Record<string, number> = {};
+    for (const name of Object.keys(MATERIALS_PER_TEN_BUILD_POINTS)) {
+      const good = byName.get(name);
+      if (good) prices[name] = round(Markets.quoteMarket(market, good.i).buyPrice);
+    }
+    const perTen = (withWood: boolean) =>
+      Object.entries(MATERIALS_PER_TEN_BUILD_POINTS).reduce(
+        (sum, [name, amount]) => sum + (name === "Wood" && !withWood ? 0 : amount * (prices[name] ?? 0)),
+        0
+      );
+    return [
+      {
+        market: marketId,
+        prices,
+        cost: Object.fromEntries(
+          MERCHANT_CLASSES.map(c => [
+            c.id,
+            { wood: round((perTen(true) * c.buildPointsRequired) / 10), noWood: round((perTen(false) * c.buildPointsRequired) / 10) }
+          ])
+        )
+      }
+    ];
+  });
+  return {
+    hulls,
+    shortfall: freightRows(shortfall),
+    booked: freightRows(booked),
+    ports: [...ports].map(([burgId, port]) => ({ burgId, ...port })),
+    markets: getMarkets()
+      .filter(Boolean)
+      .map(market => ({ market: market.i, priceLevel: round(getMarketPriceLevel(market), 4) })),
+    moneyScale: nominal(1),
+    yardCost,
+    shipbuildingMoney: Object.fromEntries([...shipbuildingMoney].map(([key, value]) => [key, round(value, 2)]))
+  };
+};
+
+const sim = host.simulation as any;
+for (let month = 1; month <= months; month++) {
+  const startMonth = sim.currentMonth;
+  let days = 0;
+  do {
+    await advanceWorld(host, { days: 1 });
+    sampleDay();
+    days++;
+  } while (sim.currentMonth === startMonth && days < 40);
+  appendFileSync(
+    output,
+    `${JSON.stringify({ month, date: [sim.currentYear, sim.currentMonth, sim.currentDay], days, ...snapshot() })}\n`
+  );
+  console.error(`[ship-earnings] month ${month} (${days} days)`);
+  shortfall = new Map();
+  booked = new Map();
+  hullMonths = new Map();
+  shipbuildingMoney = new Map();
+}
+setSeaFreightObserver(null);
+setCargoDepartureObserver(null);
+setTickStepObserver(null);
+setMoneyLedger(null);
+process.exit(0);
