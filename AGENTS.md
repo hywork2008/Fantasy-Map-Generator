@@ -61,6 +61,13 @@ FMG・RE・CEにおいて、河川を通過する橋は河川の進行方向と�
 川と平行に近い橋、川の上で折れ曲がる橋はどの時代でも禁止。上限を守れない地点には橋を架けず、道を曲げて直角に入るか別の地点・渡し船とする。
 基準値と判定は src/utils/bridgeSkewPolicy.ts に一本化する（根拠: docs/plan/bridge-skew-policy.md）。
 
+### MV の3Dモデル作製
+
+- MV（Model Viewer）の3Dモデルを新規作製、または既存モデルの別AI版を追加する時は、`author`（MV上の `Created by`）に**実際にそのモデルを作製した AI モデルの名称**を設定する。名称は `src/buildings/authors.ts` の `AUTHORS` に従い、未登録の AI モデルであれば `AUTHORS` に追記してから使う（省略すると `DEFAULT_AUTHOR` 扱いになるため省略しない）。
+- 既存モデルに別AI版を追加する時は、登録方法や選択メニュー（`presentation`、`Quality` 等）は既存を踏襲しつつ、**他の AI モデルが `Created by` に設定されている3Dモデルの形状や構造は参照・模倣せず**、対象物の仕様・史料から独自に設計・作製する。
+- 同一 `family`・`level` に複数 AI のバリアントが並ぶ場合は、明示的な依頼が無い限り `src/city3d/adoption.ts` の `CE_ADOPTION` に既存採用を明記して CE 側の採用を維持する。
+- 座標系（`Y=0` 接地・`+Z` 正面）、登録先、テストなどの詳しい手順は [docs/model-viewer-authoring.md](docs/model-viewer-authoring.md) に従う。
+
 ### lint の確認
 
 - ファイルを修正した後は `npm run lint` を実行し、出てきた報告（Biome の指摘と、`lint:legacy` に含まれる各検査の失敗）を直して、コミットできる状態にしてから作業を終える。
