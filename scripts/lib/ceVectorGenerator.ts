@@ -72,7 +72,7 @@ const PERIODS: readonly HistoricalPeriod[] = [
 const WALLS: readonly WallOption[] = ["none", "ellipse", "rectangle", "polygon", "bastioned"];
 const RIVER_PRESETS: readonly RiverKind[][] = [[], ["through"], ["bend"], ["fork"]];
 const COASTS: readonly CoastKind[] = ["none", "none", "bay", "straight"];
-const LAYOUTS: readonly LayoutOption[] = ["organic", "organic", "circulade", "classic"];
+const LAYOUTS: readonly LayoutOption[] = ["organic"];
 const PLOT_FABRICS: readonly PlotFabric[] = ["compact", "compact-medium", "burgage"];
 
 function makeSeededRng(seedStr: string): () => number {
@@ -113,7 +113,9 @@ export function resolveCeMeshlessParams(options: CeMeshlessGenerateOptions = {})
   const plaza = options.plaza ?? true;
   const temple = options.temple ?? true;
   const shanty = options.shanty ?? rand() < 0.5;
-  const layout = options.layout ?? pick(LAYOUTS, rand);
+  // classic, bram, and circulade are blacklisted; keep RNG draw count stable and always use organic.
+  if (!options.layout) pick(LAYOUTS, rand);
+  const layout: LayoutOption = "organic";
   const plotFabric = options.plotFabric ?? pick(PLOT_FABRICS, rand);
   const facilityLayout = options.facilityLayout ?? "population";
   const lotOccupancy =

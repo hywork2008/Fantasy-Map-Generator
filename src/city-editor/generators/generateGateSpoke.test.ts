@@ -7,9 +7,8 @@ import { defaultGenerationSettings } from "./generation/settings";
 import { polygonCentroid } from "./geom";
 import { meshFromCells } from "./mesh";
 import { vertexHasCrossing } from "./passages";
-import { bramCoreRadiusForCity, bramRoadBanRadiusMeters } from "./polygonalCirculadeLayout";
 
-it("connects Bram gates to nearby usable spoke endpoints without entering the reserved core", () => {
+it("falls back from blacklisted bram layout to organic and connects gates cleanly", () => {
   const cells = fixture.polygons.map((polygon, id) => {
     const points = polygon as Point[];
     const center = polygonCentroid(points);
@@ -26,10 +25,8 @@ it("connects Bram gates to nearby usable spoke endpoints without entering the re
     gates: [],
     elements: []
   };
-  // Original settings are unavailable. This coherent configuration reproduces
-  // two disconnected Bram gates on the supplied geometry before the repair.
   const settings = defaultGenerationSettings();
-  // Written when the default layout was "auto" (seed kz6ecv rolls Bram); pin it.
+  // Bram is blacklisted and must resolve to organic instead.
   settings.layout = "bram";
   settings.config.coast = "straight";
   settings.config.rivers = ["through"];
@@ -48,18 +45,9 @@ it("connects Bram gates to nearby usable spoke endpoints without entering the re
   );
   expect(preview?.sample.failure?.reason).not.toBe("unconnected-gates");
   const routed = city ?? preview!.document;
-  expect(routed.layout).toBe("bram");
+  expect(routed.layout).toBe("organic");
   const gates = routed.gates.filter(g => !g.ownerCastleId);
-  expect(gates).toHaveLength(2);
+  expect(gates.length).toBeGreaterThan(0);
   for (const gate of gates) expect(vertexHasCrossing(routed, gate.vertexId, "wall", "road")).toBe(true);
-  const minimumRadius = bramRoadBanRadiusMeters(bramCoreRadiusForCity(198, true));
-  for (const group of routed.featureGroups) {
-    if (group.kind !== "road" || !group.id.startsWith("gc:road-")) continue;
-    for (const ref of group.segments) {
-      const edge = routed.mesh.edges[ref.edgeId];
-      for (const id of [edge.a, edge.b])
-        expect(Math.hypot(...routed.mesh.vertices[id].point)).toBeGreaterThanOrEqual(minimumRadius);
-    }
-  }
   expect(source).toEqual(before);
 });

@@ -5,29 +5,21 @@ import type { SiteConfig } from "@/city-editor/types/contracts/siteConfig";
 import type { GenerationSettings, StreetSettings } from "@/city-editor/types/generation";
 import { bastionEra } from "./skeleton/wallShapes";
 
-/** Resolve effective morphology layout:
- * - "circulade" -> "circulade"
- * - "bram" -> "bram"
- * - "organic" -> "organic"
- * - "classic" -> "classic"
- * - "auto" -> deterministically roll Circulade, Bram, or Organic for tiny maps (<= 700m)
+/** Layouts disabled in both mesh-first and meshless CE generation. */
+export const BLACKLISTED_CITY_LAYOUTS: readonly import("@/city-editor/types/contracts/siteConfig").CityLayout[] = [
+  "classic",
+  "bram",
+  "circulade"
+];
+
+/** Resolve effective morphology layout.
+ * `classic`, `bram`, and `circulade` are blacklisted, so all inputs (including `"auto"`) resolve to `"organic"`.
  */
 export function resolveEffectiveLayout(
-  layout: import("@/city-editor/types/contracts/siteConfig").CityLayout | undefined,
-  extentMeters: number,
-  seed: string
+  _layout: import("@/city-editor/types/contracts/siteConfig").CityLayout | undefined,
+  _extentMeters: number,
+  _seed: string
 ): "organic" | "circulade" | "bram" | "classic" {
-  if (layout === "classic") return "classic";
-  if (layout === "circulade") return "circulade";
-  if (layout === "bram") return "bram";
-  if (layout === "organic") return "organic";
-  if (extentMeters <= 700) {
-    const rng = makeRng(`${seed}:effective-layout`);
-    const roll = rng();
-    if (roll < 0.33) return "circulade";
-    if (roll < 0.66) return "bram";
-    return "organic";
-  }
   return "organic";
 }
 

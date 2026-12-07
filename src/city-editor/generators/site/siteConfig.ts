@@ -29,7 +29,7 @@ import { presetPopulation } from "./presets";
 // `through` (a gentle meander), `meander` (pronounced), `greatBend` (one ~90°
 // elbow at the town).
 
-export const CITY_LAYOUTS: CityLayout[] = ["auto", "organic", "circulade", "bram", "classic"];
+export const CITY_LAYOUTS: CityLayout[] = ["auto", "organic"];
 
 export const DEFAULT_WALL_CHOICE: WallChoice = { envelope: "auto", coast: "auto", line: "auto", material: "auto" };
 

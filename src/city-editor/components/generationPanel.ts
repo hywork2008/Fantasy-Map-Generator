@@ -327,23 +327,13 @@ export function buildGenerationPanel(ctx: GenerationPanelContext) {
     ctx.gridEvoControls
   );
   ctx.syncGridEvoUi();
-  const layoutSelect = ctx.select(
-    CITY_LAYOUTS,
-    ctx.generation.generateSettings.layout ?? ctx.generation.generateSettings.config.layout ?? "auto"
-  );
+  const rawLayout = ctx.generation.generateSettings.layout ?? ctx.generation.generateSettings.config.layout ?? "auto";
+  const layoutSelect = ctx.select(CITY_LAYOUTS, CITY_LAYOUTS.includes(rawLayout) ? rawLayout : "organic");
   bindPanelEvents(events, "layoutSelect:change");
   layoutSelect.className = "ce-generate-layout";
   for (const option of [...layoutSelect.options]) {
     option.textContent =
-      option.value === "auto"
-        ? editorText("cityEditor.messages.auto")
-        : option.value === "organic"
-          ? editorText("cityEditor.messages.organic")
-          : option.value === "circulade"
-            ? editorText("cityEditor.messages.circulade")
-            : option.value === "bram"
-              ? editorText("cityEditor.messages.bram")
-              : editorText("cityEditor.messages.classic");
+      option.value === "auto" ? editorText("cityEditor.messages.auto") : editorText("cityEditor.messages.organic");
   }
   const buildingPatternSelect = ctx.select(
     ["legacy", "medieval", "medieval-facilities"],

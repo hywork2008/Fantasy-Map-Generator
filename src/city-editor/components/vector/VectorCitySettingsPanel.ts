@@ -561,8 +561,11 @@ export function createVectorCitySettingsPanel(
   add(
     select(
       "layout",
-      ["auto", "organic", "circulade", "bram", "classic"] as const,
-      () => s().layout ?? s().config.layout ?? "auto",
+      ["auto", "organic"] as const,
+      () => {
+        const current = s().layout ?? s().config.layout ?? "auto";
+        return current === "auto" || current === "organic" ? current : "organic";
+      },
       v => {
         s().layout = v;
         s().config = { ...s().config, layout: v };
