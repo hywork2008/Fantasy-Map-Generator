@@ -27,7 +27,14 @@ import {
   type SimulationState,
   type WallPreset
 } from "../core/types";
-import { type EditorTool, renderCitySimulator, screenToWorld, type ViewportTransform } from "../render/canvasRenderer";
+import {
+  type CameraState,
+  computeViewport,
+  type EditorTool,
+  renderCitySimulator,
+  screenToWorld,
+  type ViewportTransform
+} from "../render/canvasRenderer";
 
 const WALL_PRESETS: ReadonlyArray<{ id: WallPreset; label: string }> = [
   { id: "circle", label: "O Circle" },
@@ -85,12 +92,14 @@ function CitySimulatorApp() {
   );
   const nextShopIdRef = useRef<number>(100);
 
-  // Reset shops and road edits when baseLayout preset, seed, or importedCity changes
+  // Reset shops, road edits, and camera when baseLayout preset, seed, or importedCity changes
   const prevBaseLayoutRef = useRef(baseLayout);
   useEffect(() => {
     if (prevBaseLayoutRef.current !== baseLayout) {
       prevBaseLayoutRef.current = baseLayout;
       setRoadEdits({});
+      cameraRef.current = { zoom: 1, panX: 0, panY: 0 };
+      setZoomDisplay(1);
       if (importedCity) {
         setShops(importedCity.shops);
         nextShopIdRef.current = Math.max(nextShopIdRef.current, importedCity.shops.length + 10);
@@ -134,9 +143,48 @@ function CitySimulatorApp() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<ViewportTransform>({ cx: 400, cy: 300, scale: 1 });
+  const cameraRef = useRef<CameraState>({ zoom: 1, panX: 0, panY: 0 });
+  const [zoomDisplay, setZoomDisplay] = useState<number>(1);
+  const dragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+  }>({ active: false, moved: false, startX: 0, startY: 0, startPanX: 0, startPanY: 0 });
+  const suppressNextClickRef = useRef<boolean>(false);
   const hoverWorldRef = useRef<Point2D | null>(null);
   const hoverSnappedRef = useRef<number | null>(null);
   const hoverEdgeRef = useRef<number | null>(null);
+
+  // Non-passive wheel listener for smooth cursor-centered zoom
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const cam = cameraRef.current;
+      const beforeVp = computeViewport(rect.width, rect.height, simDepsRef.current.layout.radiusMeters, cam);
+      const worldBefore = screenToWorld(sx, sy, beforeVp);
+
+      const factor = Math.exp(-e.deltaY * 0.0018);
+      const nextZoom = Math.max(0.5, Math.min(12, cam.zoom * factor));
+      const nextCam: CameraState = { zoom: nextZoom, panX: cam.panX, panY: cam.panY };
+      const afterVp = computeViewport(rect.width, rect.height, simDepsRef.current.layout.radiusMeters, nextCam);
+      const worldAfter = screenToWorld(sx, sy, afterVp);
+
+      nextCam.panX += worldAfter.x - worldBefore.x;
+      nextCam.panY += worldAfter.y - worldBefore.y;
+      cameraRef.current = nextCam;
+      setZoomDisplay(nextZoom);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", onWheel);
+  }, []);
 
   const renderOptionsRef = useRef({
     showComfort,
@@ -189,19 +237,29 @@ function CitySimulatorApp() {
           ctx.save();
           ctx.scale(dpr, dpr);
           const opts = renderOptionsRef.current;
-          viewportRef.current = renderCitySimulator(ctx, w, h, deps.layout, deps.shops, deps.coverage, simRef.current, {
-            showComfort: opts.showComfort,
-            showTraffic: opts.showTraffic,
-            showAgents: opts.showAgents,
-            showCarts: opts.showCarts,
-            showShopRadii: opts.showShopRadii,
-            activeTool: opts.activeTool,
-            hoverWorld: hoverWorldRef.current,
-            hoverSnappedNodeId: hoverSnappedRef.current,
-            hoverEdgeId: hoverEdgeRef.current,
-            selectedShopId: null,
-            shopSpecs: opts.shopSpecs
-          });
+          viewportRef.current = renderCitySimulator(
+            ctx,
+            w,
+            h,
+            deps.layout,
+            deps.shops,
+            deps.coverage,
+            simRef.current,
+            {
+              showComfort: opts.showComfort,
+              showTraffic: opts.showTraffic,
+              showAgents: opts.showAgents,
+              showCarts: opts.showCarts,
+              showShopRadii: opts.showShopRadii,
+              activeTool: opts.activeTool,
+              hoverWorld: hoverWorldRef.current,
+              hoverSnappedNodeId: hoverSnappedRef.current,
+              hoverEdgeId: hoverEdgeRef.current,
+              selectedShopId: null,
+              shopSpecs: opts.shopSpecs
+            },
+            cameraRef.current
+          );
           ctx.restore();
         }
       }
@@ -245,20 +303,57 @@ function CitySimulatorApp() {
     return screenToWorld(e.clientX - rect.left, e.clientY - rect.top, viewportRef.current);
   }, []);
 
+  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    if (e.button === 1) e.preventDefault();
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      startPanX: cameraRef.current.panX,
+      startPanY: cameraRef.current.panY
+    };
+  }, []);
+
+  const handleMouseUp = useCallback(() => {
+    if (dragRef.current.active && dragRef.current.moved) {
+      suppressNextClickRef.current = true;
+    }
+    dragRef.current.active = false;
+  }, []);
+
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (dragRef.current.active) {
+        const dx = e.clientX - dragRef.current.startX;
+        const dy = e.clientY - dragRef.current.startY;
+        if (Math.hypot(dx, dy) > 5) {
+          dragRef.current.moved = true;
+        }
+        if (dragRef.current.moved) {
+          const scale = viewportRef.current.scale || 1;
+          cameraRef.current = {
+            ...cameraRef.current,
+            panX: dragRef.current.startPanX + dx / scale,
+            panY: dragRef.current.startPanY + dy / scale
+          };
+          return;
+        }
+      }
       const world = getWorldFromMouse(e);
       if (!world) return;
       hoverWorldRef.current = world;
       const snap = findNearestRoadNode(layout, world);
       hoverSnappedRef.current = snap ? snap.id : null;
-      const edge = findNearestRoadEdge(layout, world, 22);
+      const edge = findNearestRoadEdge(layout, world, 22 / Math.max(0.5, cameraRef.current.zoom));
       hoverEdgeRef.current = edge ? edge.id : null;
     },
     [getWorldFromMouse, layout]
   );
 
   const handleMouseLeave = useCallback(() => {
+    dragRef.current.active = false;
     hoverWorldRef.current = null;
     hoverSnappedRef.current = null;
     hoverEdgeRef.current = null;
@@ -282,11 +377,16 @@ function CitySimulatorApp() {
 
   const handleCanvasClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false;
+        return;
+      }
       const world = getWorldFromMouse(e);
       if (!world) return;
 
+      const hitTolerance = 22 / Math.max(0.5, cameraRef.current.zoom);
       if (activeTool === "roadWidth" || activeTool === "roadOneWay" || activeTool === "roadClose") {
-        const edge = findNearestRoadEdge(layout, world, 22);
+        const edge = findNearestRoadEdge(layout, world, hitTolerance);
         if (!edge) return;
         setRoadEdits(prev => {
           const current = prev[edge.id] ?? edge;
@@ -302,7 +402,7 @@ function CitySimulatorApp() {
       }
 
       if (activeTool === "erase") {
-        removeNearestShop(world, 28);
+        removeNearestShop(world, 28 / Math.max(0.5, cameraRef.current.zoom));
         return;
       }
 
@@ -385,6 +485,17 @@ function CitySimulatorApp() {
     setImportedCity(null);
     setImportError(null);
     setPreset(nextPreset);
+  };
+
+  const adjustZoom = (factor: number) => {
+    const nextZoom = Math.max(0.5, Math.min(12, cameraRef.current.zoom * factor));
+    cameraRef.current = { ...cameraRef.current, zoom: nextZoom };
+    setZoomDisplay(nextZoom);
+  };
+
+  const resetCamera = () => {
+    cameraRef.current = { zoom: 1, panX: 0, panY: 0 };
+    setZoomDisplay(1);
   };
 
   const activeSpec = shopSpecs[paramType];
@@ -703,11 +814,24 @@ function CitySimulatorApp() {
         <canvas
           ref={canvasRef}
           className="cs-canvas"
+          onMouseDown={handleMouseDown}
+          onMouseUp={handleMouseUp}
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onClick={handleCanvasClick}
           onContextMenu={handleContextMenu}
         />
+        <div className="cs-zoom-controls">
+          <button type="button" className="cs-btn cs-btn-sm" onClick={() => adjustZoom(1.35)}>
+            +
+          </button>
+          <button type="button" className="cs-btn cs-btn-sm" onClick={resetCamera}>
+            {Math.round(zoomDisplay * 100)}%
+          </button>
+          <button type="button" className="cs-btn cs-btn-sm" onClick={() => adjustZoom(1 / 1.35)}>
+            -
+          </button>
+        </div>
         <div className="cs-legend">
           <span>
             <i className="cs-swatch" style={{ background: "#22c55e" }} /> High Comfort

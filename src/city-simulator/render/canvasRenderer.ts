@@ -24,17 +24,33 @@ export interface RenderOptions {
   shopSpecs: Record<ShopTypeId, ShopSpec>;
 }
 
+export interface CameraState {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
 export interface ViewportTransform {
   cx: number;
   cy: number;
   scale: number;
 }
 
-export function computeViewport(width: number, height: number, radiusMeters: number): ViewportTransform {
+export function computeViewport(
+  width: number,
+  height: number,
+  radiusMeters: number,
+  camera: CameraState = { zoom: 1, panX: 0, panY: 0 }
+): ViewportTransform {
   const pad = 42;
   const usable = Math.max(100, Math.min(width, height) - pad * 2);
-  const scale = usable / (radiusMeters * 2.25);
-  return { cx: width * 0.5, cy: height * 0.5, scale };
+  const baseScale = usable / (radiusMeters * 2.25);
+  const scale = baseScale * camera.zoom;
+  return {
+    cx: width * 0.5 + camera.panX * scale,
+    cy: height * 0.5 + camera.panY * scale,
+    scale
+  };
 }
 
 export function screenToWorld(sx: number, sy: number, vp: ViewportTransform): Point2D {
@@ -100,9 +116,10 @@ export function renderCitySimulator(
   shops: readonly ShopDot[],
   coverage: CoverageReport,
   sim: SimulationState,
-  options: RenderOptions
+  options: RenderOptions,
+  camera: CameraState = { zoom: 1, panX: 0, panY: 0 }
 ): ViewportTransform {
-  const vp = computeViewport(width, height, layout.radiusMeters);
+  const vp = computeViewport(width, height, layout.radiusMeters, camera);
   const specs = options.shopSpecs;
 
   ctx.save();
@@ -139,6 +156,17 @@ export function renderCitySimulator(
     ctx.lineWidth = Math.max(4, 3.2 / vp.scale);
     ctx.lineJoin = "round";
     ctx.stroke();
+  }
+
+  // Houses drawn beneath roads so road surfaces and traffic remain clearly visible in dense centers
+  const houseRadius = Math.min(4.0, Math.max(1.4, 2.5 / vp.scale));
+  for (let i = 0; i < layout.houses.length; i++) {
+    const house = layout.houses[i];
+    const cov = coverage.houses[i];
+    ctx.beginPath();
+    ctx.arc(house.x, house.y, houseRadius, 0, Math.PI * 2);
+    ctx.fillStyle = options.showComfort ? comfortColor(cov?.comfort ?? 0) : "#64748b";
+    ctx.fill();
   }
 
   // Roads (wider than resident dots)
@@ -260,20 +288,9 @@ export function renderCitySimulator(
     }
   }
 
-  // Houses (pixel-like dots colored by comfort)
-  const houseRadius = Math.max(2.8, 3.2 / vp.scale);
-  for (let i = 0; i < layout.houses.length; i++) {
-    const house = layout.houses[i];
-    const cov = coverage.houses[i];
-    ctx.beginPath();
-    ctx.arc(house.x, house.y, houseRadius, 0, Math.PI * 2);
-    ctx.fillStyle = options.showComfort ? comfortColor(cov?.comfort ?? 0) : "#64748b";
-    ctx.fill();
-  }
-
   // Resident moving dots
   if (options.showAgents) {
-    const dotRadius = Math.max(1.8, 2.0 / vp.scale);
+    const dotRadius = Math.min(2.6, Math.max(1.0, 2.1 / vp.scale));
     for (const agent of sim.agents) {
       if (agent.phase === "idle" || agent.phase === "atShop") continue;
       let px: number;
@@ -312,8 +329,8 @@ export function renderCitySimulator(
 
   // Logistics cart dots (larger rectangular oriented icons)
   if (options.showCarts) {
-    const cartLen = Math.max(5.4, 5.8 / vp.scale);
-    const cartWid = Math.max(3.2, 3.4 / vp.scale);
+    const cartLen = Math.min(7.5, Math.max(3.2, 5.5 / vp.scale));
+    const cartWid = Math.min(4.2, Math.max(1.8, 3.2 / vp.scale));
     for (const cart of sim.carts) {
       if (cart.phase === "idle" || cart.phase === "unloading") continue;
       let px: number;
@@ -351,9 +368,9 @@ export function renderCitySimulator(
     }
   }
 
-  // Shops (larger colored dots with capacity utilization arc)
+  // Shops (larger colored dots with capacity utilization arc, capped so dense centers stay legible)
   const loadByShop = new Map(coverage.shops.map(s => [s.shopId, s]));
-  const shopRadius = Math.max(5.8, 6.2 / vp.scale);
+  const shopRadius = Math.min(7.5, Math.max(3.2, 5.0 / vp.scale));
   for (const shop of shops) {
     const spec = specs[shop.type];
     const load = loadByShop.get(shop.id);
@@ -361,9 +378,9 @@ export function renderCitySimulator(
 
     if (util > 0) {
       ctx.beginPath();
-      ctx.arc(shop.x, shop.y, shopRadius + 2.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, util));
+      ctx.arc(shop.x, shop.y, shopRadius + 1.8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, util));
       ctx.strokeStyle = util >= 0.95 ? "#ef4444" : "#f8fafc";
-      ctx.lineWidth = 2.0;
+      ctx.lineWidth = Math.min(2.0, Math.max(1.0, 1.6 / vp.scale));
       ctx.stroke();
     }
 
@@ -372,7 +389,7 @@ export function renderCitySimulator(
     ctx.fillStyle = spec.color;
     ctx.fill();
     ctx.strokeStyle = shop.id === options.selectedShopId ? "#ffffff" : "#0f172a";
-    ctx.lineWidth = shop.id === options.selectedShopId ? 2.4 : 1.5;
+    ctx.lineWidth = Math.min(2.0, (shop.id === options.selectedShopId ? 2.2 : 1.3) / vp.scale);
     ctx.stroke();
   }
 

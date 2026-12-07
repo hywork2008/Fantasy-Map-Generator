@@ -274,6 +274,10 @@ describe("CE import adapter", () => {
     expect(imported.layout.edges.length).toBeGreaterThanOrEqual(2);
     expect(imported.layout.houses.length).toBe(3); // 2 fabric houses + 1 housing placement
     expect(imported.shops.map(s => s.type).sort()).toEqual(["bakery", "well"]);
+    // CE is Y-up (bakery y=60 > well y=45), so in Canvas Y-down bakery must have smaller y (further north/up)
+    const bakery = imported.shops.find(s => s.type === "bakery")!;
+    const well = imported.shops.find(s => s.type === "well")!;
+    expect(bakery.y).toBeLessThan(well.y);
     expect(coverage.averageComfort).toBeGreaterThan(0.4);
   });
 

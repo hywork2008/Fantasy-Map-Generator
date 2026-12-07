@@ -267,11 +267,12 @@ function finalizeImportedLayout(params: {
     cy /= anchorPts.length;
   }
 
-  const shift = (p: Point2D): Point2D => ({ x: p.x - cx, y: p.y - cy });
+  // CE uses Y-up (north = +Y) while Canvas 2D uses Y-down (north = -Y); flip Y to match CE's view orientation.
+  const shift = (p: Point2D): Point2D => ({ x: p.x - cx, y: -(p.y - cy) });
 
   for (const node of gb.nodes) {
     node.x -= cx;
-    node.y -= cy;
+    node.y = -(node.y - cy);
   }
   for (const edge of gb.edges) {
     const a = gb.nodes[edge.a];
