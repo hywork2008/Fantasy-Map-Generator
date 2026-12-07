@@ -349,6 +349,37 @@ export interface ShipbuildingSurplusShipRequest {
   result?: "fulfilled" | "noMarket" | "missingGood";
 }
 
+/**
+ * A merchant keel being laid, for Economy to weigh its cost against what one more hull would earn
+ * at its port (docs/plan/shipbuilding-viability.md §9.2). Observation only: the keel is laid either way.
+ */
+export interface ShipbuildingKeelViabilityRequest {
+  /** A market's hull order, a merchant yard's own queue, or a surplus ship for the market's stock. */
+  source: "order" | "own" | "surplus";
+  yardBurgId: number;
+  /** Market whose prices the materials are bought at. */
+  marketId: number;
+  /** Home port of the new hull: where its earnings are measured. */
+  portBurgId: number;
+  shipClassId: string;
+  /** Merchant classes the yard could build that the port can berth, with each one's whole bill of materials. */
+  classes: { id: string; cargoSlots: number; materials: ShipbuildingMaterials }[];
+  /** Cargo slots of other hulls on the slip or ordered for this port. */
+  pendingSlots: number;
+}
+
+export function isShipbuildingKeelViabilityRequest(value: unknown): value is ShipbuildingKeelViabilityRequest {
+  if (!value || typeof value !== "object") return false;
+  const request = value as Partial<ShipbuildingKeelViabilityRequest>;
+  return (
+    typeof request.portBurgId === "number" &&
+    typeof request.marketId === "number" &&
+    typeof request.shipClassId === "string" &&
+    Array.isArray(request.classes) &&
+    typeof request.pendingSlots === "number"
+  );
+}
+
 export function isShipbuildingShipGoodStockRequest(value: unknown): value is ShipbuildingShipGoodStockRequest {
   if (!value || typeof value !== "object") return false;
   const request = value as Partial<ShipbuildingShipGoodStockRequest>;

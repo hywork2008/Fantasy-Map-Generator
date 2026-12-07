@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Burg, State } from "@/extensions/hostTypes";
+import type { Burg, ShipbuildingKeelViabilityRequest, State } from "@/extensions/hostTypes";
 import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
 import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
 import { DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR } from "@/simulation/shipyardBuildSettings";
@@ -167,6 +167,38 @@ describe("shipyardQueue", () => {
     expect(homes.filter(home => home === 3)).toHaveLength(1);
     expect(homes.filter(home => home === 1)).toHaveLength(1);
     expect(homes.filter(home => home === 2)).toHaveLength(2);
+  });
+
+  it("tells Economy of each merchant keel once, as it is laid, with its home port (shipbuilding-viability.md §9.2)", () => {
+    const burgs = makeBurgs([
+      { i: 1, state: 0, x: 0, y: 0 },
+      { i: 2, state: 0, x: 500, y: 0 },
+      { i: 3, state: 0, x: 100, y: 0, market: 7 }
+    ]);
+    const candidates: ShipyardCandidate[] = [
+      { burgId: 1, forestRatio: 0.5 },
+      { burgId: 2, forestRatio: 0.5 }
+    ];
+    const keels: ShipbuildingKeelViabilityRequest[] = [];
+    const tick = (years: number) =>
+      runShipyardTick(candidates, burgs, [], years, noSkill, undefined, undefined, undefined, new Map(), request =>
+        keels.push(request)
+      );
+    orderMerchantHull(7, 3);
+    tick(yearsFor(4));
+    expect(keels.map(keel => [keel.source, keel.yardBurgId, keel.portBurgId])).toEqual([
+      ["order", 1, 3],
+      ["own", 2, 2]
+    ]);
+    // The ordered hull is the only one for port 3, so no other hull stands to take its cargo.
+    expect(keels[0].pendingSlots).toBe(0);
+    expect(keels[0].classes.map(shipClass => shipClass.id)).toEqual(["sloop"]);
+    // The order and yard 2's hull go on without a new notice; yard 1's own keel and yard 2's next one are laid.
+    tick(yearsFor(16));
+    expect(keels.slice(2).map(keel => [keel.source, keel.yardBurgId, keel.portBurgId])).toEqual([
+      ["own", 1, 1],
+      ["own", 2, 2]
+    ]);
   });
 
   it("drains every hull completed within a single large tick, not just one", () => {

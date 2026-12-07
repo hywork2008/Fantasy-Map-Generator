@@ -16,11 +16,13 @@
  *   population and household money.
  * - `portHullWaits`: per port burg, the last ended month of the saved hull-wait record
  *   (`portHullWaits.ts`, §9.2): trade cargo and town cargo that waited for a hull, slots and sea freight.
+ * - `keels`: each merchant keel laid in the month with its cost and one more hull's year of freight by
+ *   class (`shipViability.ts`, §9.2 4); the keels are laid whatever the estimate says.
  * The first line holds the classes and every port burg's berth capacity. Only observers are
  * attached; the simulation runs unchanged.
  * Usage: tsx scripts/auditShipEarnings.mts <archive.fmg> <output.jsonl> [months=36]
  * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 (FMG_HARVEST_VARIABILITY to change) and
- * caravan raids are off, as in the shipyard material measurements (docs/analytics/yard-price-20261207.md).
+ * caravan raids are off (FMG_CARAVAN_RAIDS=on to turn them on), as in the shipyard material measurements (docs/analytics/yard-price-20261207.md).
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
@@ -31,6 +33,7 @@ import { Markets } from "../src/extensions/economy/generators/markets-generator"
 import { MerchantYardMaterials } from "../src/extensions/economy/generators/merchantYardMaterials";
 import { nominal } from "../src/extensions/economy/generators/moneyScale";
 import { getPortHullWaitHistory, getPortHullWaitPortIds } from "../src/extensions/economy/generators/portHullWaits";
+import { type ShipViabilityEstimate, setShipViabilityObserver } from "../src/extensions/economy/generators/shipViability";
 import {
   setCargoDepartureObserver,
   setSeaFreightObserver,
@@ -54,7 +57,9 @@ const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 
 const host = createNodeSimulationHost();
 const bytes = readFileSync(input);
 await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-(host.simulation as any).worldSettings = { ...(host.simulation as any).worldSettings, "fmg-caravan-raids": "off" };
+// FMG_CARAVAN_RAIDS=on measures lost voyages and repairs (shipbuilding-viability.md §8.5 3).
+const raids = process.env.FMG_CARAVAN_RAIDS === "on" ? "on" : "off";
+(host.simulation as any).worldSettings = { ...(host.simulation as any).worldSettings, "fmg-caravan-raids": raids };
 applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
 
@@ -424,6 +429,27 @@ const snapshot = () => {
   };
 };
 
+let keels: Record<string, unknown>[] = [];
+const roundStats = (stats: ShipViabilityEstimate["classes"][number]["annual"]["trade"]) => ({
+  mean: round(stats.mean),
+  median: round(stats.median),
+  p25: round(stats.p25)
+});
+setShipViabilityObserver(estimate => {
+  keels.push({
+    ...estimate,
+    classes: estimate.classes.map(entry => ({
+      id: entry.id,
+      cargoSlots: entry.cargoSlots,
+      cost: round(entry.cost, 2),
+      trade: roundStats(entry.annual.trade),
+      withTown: roundStats(entry.annual.withTown),
+      withTownFirst: roundStats(entry.annual.withTownFirst)
+    })),
+    day: [sim.currentYear, sim.currentMonth, sim.currentDay]
+  });
+});
+
 const sim = host.simulation as any;
 for (let month = 1; month <= months; month++) {
   const startMonth = sim.currentMonth;
@@ -435,8 +461,9 @@ for (let month = 1; month <= months; month++) {
   } while (sim.currentMonth === startMonth && days < 40);
   appendFileSync(
     output,
-    `${JSON.stringify({ month, date: [sim.currentYear, sim.currentMonth, sim.currentDay], days, ...snapshot() })}\n`
+    `${JSON.stringify({ month, date: [sim.currentYear, sim.currentMonth, sim.currentDay], days, ...snapshot(), keels })}\n`
   );
+  keels = [];
   console.error(`[ship-earnings] month ${month} (${days} days)`);
   shortfall = new Map();
   booked = new Map();
@@ -449,6 +476,7 @@ for (let month = 1; month <= months; month++) {
   departuresByWay = new Map();
 }
 setSeaFreightObserver(null);
+setShipViabilityObserver(null);
 setCargoDepartureObserver(null);
 setTradeStageObserver(null);
 setTickStepObserver(null);

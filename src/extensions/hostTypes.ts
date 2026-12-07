@@ -27,6 +27,7 @@ export type { PackedGraph } from "@/types/PackedGraph";
 export {
   isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
+  isShipbuildingKeelViabilityRequest,
   isShipbuildingMaterialRequest,
   isShipbuildingMerchantHullReleaseRequest,
   isShipbuildingMerchantHullReservationRequest,
@@ -44,6 +45,7 @@ export {
   type ShipbuildingHullMaterialOutlook,
   type ShipbuildingHullOutlook,
   type ShipbuildingInitialStockRequest,
+  type ShipbuildingKeelViabilityRequest,
   type ShipbuildingMaterialBlockedReason,
   type ShipbuildingMaterialId,
   type ShipbuildingMaterialRequest,

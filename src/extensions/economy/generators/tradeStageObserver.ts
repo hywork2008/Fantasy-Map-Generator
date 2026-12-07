@@ -160,6 +160,30 @@ export interface CargoDepartureEvent {
     readonly cargoSlotsPerUnit?: number;
   }[];
 }
+/**
+ * Town cargo counted as waiting in port for a hull (shipbuilding-viability.md §9.7 4): what the port
+ * had free at that moment, to tell a want of hulls from other reasons the cargo could not sail.
+ */
+export type TownHullWaitEvent = {
+  caravanId: number;
+  portBurgId: number | undefined;
+  /** Market whose hulls the sea leg may take (`seaDepartureMarketId`). */
+  portMarketId: number | undefined;
+  usedSlots: number;
+  /** No reservation at all: a land or river allocation failed too, or the dispatcher has no ledger. */
+  reservationFailed: boolean;
+  hasLandAllocation: boolean;
+  freeAtBurg: { count: number; slots: number; largest: number };
+  freeAtMarket: { count: number; slots: number; largest: number };
+};
+let townHullWaitObserver: ((event: TownHullWaitEvent) => void) | null = null;
+export function setTownHullWaitObserver(next: typeof townHullWaitObserver): void {
+  townHullWaitObserver = next;
+}
+export function getTownHullWaitObserver(): typeof townHullWaitObserver {
+  return townHullWaitObserver;
+}
+
 let cargoDepartureObserver: ((event: CargoDepartureEvent) => void) | null = null;
 export function setCargoDepartureObserver(next: typeof cargoDepartureObserver): void {
   cargoDepartureObserver = next;

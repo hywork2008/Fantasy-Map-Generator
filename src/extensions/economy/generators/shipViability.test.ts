@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ShipbuildingKeelViabilityRequest } from "@/extensions/hostTypes";
+import type { PortHullWaitMonth } from "./portHullWaits";
+import { estimateShipViability, NO_RECORD_ANNUAL_INCREMENT } from "./shipViability";
+
+const state = vi.hoisted(() => ({ history: [] as PortHullWaitMonth[], ballast: 0 }));
+
+vi.mock("../context/trade", () => ({
+  getMarkets: () => [{ i: 4 }],
+  getGoods: () => [
+    { i: 1, name: "Wood" },
+    { i: 2, name: "Sails" }
+  ]
+}));
+vi.mock("./markets-generator", () => ({
+  Markets: { quoteMarket: (_market: unknown, goodId: number) => ({ buyPrice: goodId === 1 ? 1 : 10 }) }
+}));
+vi.mock("./merchantTransportAssets", () => ({
+  MerchantTransportAssets: { ballastInboundSlotsToBurg: () => state.ballast }
+}));
+vi.mock("./portHullWaits", () => ({
+  getPortHullWaitHistory: () => state.history,
+  getPortHullWaitOpenMonth: () => undefined,
+  notePortHullWaitClock: () => {}
+}));
+
+function month(trade: [number, number], town: [number, number] = [0, 0], townFirst: [number, number] = town) {
+  return {
+    monthKey: 0,
+    tradeSlots: trade[0],
+    tradeSeaFreight: trade[1],
+    townSlots: town[0],
+    townSeaFreight: town[1],
+    townFirstSlots: townFirst[0],
+    townFirstSeaFreight: townFirst[1]
+  };
+}
+
+const request: ShipbuildingKeelViabilityRequest = {
+  source: "own",
+  yardBurgId: 9,
+  marketId: 4,
+  portBurgId: 9,
+  shipClassId: "caravel",
+  classes: [
+    { id: "sloop", cargoSlots: 100, materials: { Wood: 10, Sails: 1, Ropes: 0, Tar: 0 } },
+    { id: "caravel", cargoSlots: 300, materials: { Wood: 31, Sails: 3, Ropes: 0, Tar: 0 } }
+  ],
+  pendingSlots: 50
+};
+
+describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
+  beforeEach(() => {
+    state.history = [];
+    state.ballast = 0;
+  });
+
+  it("prices each class's materials at the yard market and counts only the waiting cargo no other hull will take", () => {
+    state.ballast = 50;
+    // 400 slots waited at 0.1 a slot; 100 are taken by the hull on the slip and the one coming in ballast.
+    state.history = [month([200, 20], [200, 20]), month([0, 0]), month([0, 0]), month([0, 0])];
+    const estimate = estimateShipViability(request);
+    const [sloop, caravel] = estimate.classes;
+    expect([sloop.cost, caravel.cost]).toEqual([20, 61]);
+    expect(estimate.months).toBe(4);
+    // A sloop carries 100 of the 300 left in a month, a caravel all 300.
+    expect(sloop.annual.withTown.mean).toBeCloseTo((10 / 4) * 12, 10);
+    expect(caravel.annual.withTown.mean).toBeCloseTo((30 / 4) * 12, 10);
+    // Trade cargo alone: 200 waited, 100 left.
+    expect(caravel.annual.trade.mean).toBeCloseTo((10 / 4) * 12, 10);
+    // Three quiet months in four: the lower quartile is nothing, so nothing is worth laying down.
+    expect(caravel.annual.withTown.p25).toBe(0);
+    expect(estimate.fastestClassId).toBeUndefined();
+    expect(estimate.viable).toBe(false);
+  });
+
+  it("picks the class that pays back soonest and judges the one being laid down", () => {
+    state.history = [month([1000, 100]), month([1000, 100]), month([1000, 100]), month([1000, 100])];
+    const estimate = estimateShipViability(request);
+    // Sloop: 100 slots a month at 0.1 = 120 a year for 20; caravel: 300 a month = 360 a year for 61.
+    expect(estimate.classes.map(entry => entry.annual.withTown.p25)).toEqual([
+      expect.closeTo(120, 10),
+      expect.closeTo(360, 10)
+    ]);
+    expect(estimate.fastestClassId).toBe("sloop");
+    expect(estimate.viable).toBe(true);
+  });
+
+  it("stands the no-record statistic in for a port with no past", () => {
+    const estimate = estimateShipViability(request);
+    expect(estimate.months).toBe(0);
+    expect(estimate.classes[0].annual.withTown).toEqual({
+      mean: NO_RECORD_ANNUAL_INCREMENT,
+      median: NO_RECORD_ANNUAL_INCREMENT,
+      p25: NO_RECORD_ANNUAL_INCREMENT
+    });
+  });
+});

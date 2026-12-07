@@ -107,7 +107,12 @@ import {
   sailDecisionFromReason
 } from "./tradeSailSchedule";
 import { TradeSecurity } from "./tradeSecurity";
-import { getCargoDepartureObserver, getLotDispatchObserver, type LotDispatchOutcome } from "./tradeStageObserver";
+import {
+  getCargoDepartureObserver,
+  getLotDispatchObserver,
+  getTownHullWaitObserver,
+  type LotDispatchOutcome
+} from "./tradeStageObserver";
 import { TransportAssetOrders } from "./transportAssetOrders";
 
 export type CaravanTravelLeg = { endKm: number; speedKmPerDay: number };
@@ -684,7 +689,11 @@ function waitForTransport(caravan: Caravan): "waiting" | "cancelled" {
  * it is counted here, once a month, with the freight its sea legs would charge
  * (shipbuilding-viability.md §8.5, §9.2).
  */
-function recordTownCargoHullWait(caravan: Caravan): void {
+function recordTownCargoHullWait(
+  caravan: Caravan,
+  reservationFailed: boolean,
+  allocations: readonly TransportAllocation[]
+): void {
   if (!caravan.loading || (caravan.sellerType !== "burg" && caravan.buyerType !== "burg")) return;
   const monthKey = getPortHullWaitMonthKey();
   if (caravan.loading.hullWaitMonthKey === monthKey) return;
@@ -697,7 +706,22 @@ function recordTownCargoHullWait(caravan: Caravan): void {
     const good = getGoods().find(candidate => candidate.i === item.goodId);
     if (good) seaFreight += getTransportCost(routeKm, good, caravan.routeSegments) * item.units * seaShare;
   }
-  recordPortHullWait("town", waitingPortBurgId(caravan), payloadUsedSlots(caravan), seaFreight, first);
+  const portBurgId = waitingPortBurgId(caravan);
+  recordPortHullWait("town", portBurgId, payloadUsedSlots(caravan), seaFreight, first);
+  const observe = getTownHullWaitObserver();
+  if (observe) {
+    // The same port market the reservation looked in (`reservationItinerary`).
+    const portMarketId = seaDepartureMarketId(caravan.routeSegments) ?? undefined;
+    observe({
+      caravanId: caravan.i,
+      portBurgId,
+      portMarketId,
+      usedSlots: payloadUsedSlots(caravan),
+      reservationFailed,
+      hasLandAllocation: allocations.some(allocation => allocation.mode === "land" && allocation.unitCount > 0),
+      ...MerchantTransportAssets.describeFreeHulls(portBurgId, portMarketId)
+    });
+  }
 }
 
 function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "cancelled" {
@@ -786,7 +810,8 @@ function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "ca
     reservationItinerary(caravan, caravan.routeSegments)
   );
   if (!canDepartWithTransportAssets(allocations, reservation, segments)) {
-    if (routeNeedsSeaHulls(segments) && !reservationHasShipHulls(reservation)) recordTownCargoHullWait(caravan);
+    if (routeNeedsSeaHulls(segments) && !reservationHasShipHulls(reservation))
+      recordTownCargoHullWait(caravan, reservation === null, allocations);
     return waitForTransport(caravan);
   }
 

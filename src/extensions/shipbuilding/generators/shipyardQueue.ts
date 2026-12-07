@@ -3,6 +3,7 @@ import {
   type Burg,
   SHIPBUILDING_MATERIAL_IDS,
   type ShipbuildingHullOutlook,
+  type ShipbuildingKeelViabilityRequest,
   type ShipbuildingMaterialId,
   type ShipbuildingMaterialRequest,
   type ShipbuildingMaterialRequestResult,
@@ -70,7 +71,11 @@ export type RequestShipGoodStockFn = (marketId: number) => ShipGoodStock | undef
 export type NotifySurplusShipCompletedFn = (burgId: number, marketId: number, shipClassId: string) => boolean;
 
 const allowMaterialsForUnitTests: RequestShipbuildingMaterialsFn = () => ({ status: "fulfilled" });
+/** Told of each merchant keel as it is laid (docs/plan/shipbuilding-viability.md §9.2). */
+export type NotifyKeelLaidFn = (request: ShipbuildingKeelViabilityRequest) => void;
+
 const noShipGoodStock: RequestShipGoodStockFn = () => undefined;
+const noKeelNotice: NotifyKeelLaidFn = () => {};
 const doNotAddSurplusShip: NotifySurplusShipCompletedFn = () => false;
 
 /** True if the state has an active "Enemy" diplomacy relation with anyone — same idiom Economy's own tick hook already uses (`economy/index.tsx`) to decide wartime behavior, replicated here rather than imported since it's a plain read of `pack.states`. */
@@ -719,29 +724,39 @@ function advanceMerchantHullOrder(
   burgs: readonly Burg[],
   earnedWorkPoints: number,
   requestMaterials: RequestShipbuildingMaterialsFn,
-  states: readonly State[]
+  states: readonly State[],
+  onKeelLaid: (portBurgId: number, shipClass: ShipClass) => void = () => {}
 ): number {
   const order = findMerchantHullOrder(yard, orderYards, burgs);
   const shipClass = getShipClass("sloop");
   if (!order || !shipClass) return earnedWorkPoints;
   order.build ??= { shipClassId: shipClass.id, owner: "market", progress: 0, pendingWorkPoints: 0 };
   order.build.yardBurgId = yard.i;
-  return advanceQueueWithMaterials(order.build, yard, shipClass, earnedWorkPoints, requestMaterials, () => {
-    registerCompletedHull({
-      burg: yard,
-      owner: "market",
-      shipClassId: shipClass.id,
-      states,
-      homeBurgId: order.homeBurgId
-    });
-    order.remaining -= 1;
-    order.build = undefined;
-    const orders = getShipbuildingRuntimeState().merchantHullOrders;
-    if (order.remaining <= 0 && orders) {
-      for (const key of Object.keys(orders)) if (orders[Number(key)] === order) delete orders[Number(key)];
-    }
-    return false;
-  });
+  const laid = () => onKeelLaid(order.homeBurgId, shipClass);
+  return advanceQueueWithMaterials(
+    order.build,
+    yard,
+    shipClass,
+    earnedWorkPoints,
+    requestMaterials,
+    () => {
+      registerCompletedHull({
+        burg: yard,
+        owner: "market",
+        shipClassId: shipClass.id,
+        states,
+        homeBurgId: order.homeBurgId
+      });
+      order.remaining -= 1;
+      order.build = undefined;
+      const orders = getShipbuildingRuntimeState().merchantHullOrders;
+      if (order.remaining <= 0 && orders) {
+        for (const key of Object.keys(orders)) if (orders[Number(key)] === order) delete orders[Number(key)];
+      }
+      return false;
+    },
+    laid
+  );
 }
 
 /**
@@ -868,7 +883,8 @@ export function runShipyardTick(
   requestMaterials: RequestShipbuildingMaterialsFn = allowMaterialsForUnitTests,
   requestShipGoodStock: RequestShipGoodStockFn = noShipGoodStock,
   notifySurplusShipCompleted: NotifySurplusShipCompletedFn = doNotAddSurplusShip,
-  portCapacityByBurg: ReadonlyMap<number, PortCapacity> = new Map()
+  portCapacityByBurg: ReadonlyMap<number, PortCapacity> = new Map(),
+  notifyKeelLaid: NotifyKeelLaidFn = noKeelNotice
 ): void {
   if (candidates.length === 0 || deltaYears <= 0) return;
 
@@ -912,13 +928,19 @@ export function runShipyardTick(
     const classDef = getShipClass(entry.shipClassId) ?? unlockedClass;
     // An order the yard laid down is finished first, even by a State yard whose fleet has since
     // fallen short (§5.1).
+    const keelNotice =
+      (source: ShipbuildingKeelViabilityRequest["source"]) => (portBurgId: number, shipClass: ShipClass) =>
+        notifyKeelLaid(
+          buildKeelViabilityRequest(source, burg, portBurgId, shipClass, techPoints, maxTechTier, portCapacityByBurg)
+        );
     let workPoints = advanceMerchantHullOrder(
       burg,
       orderYards,
       burgs,
       buildPointsPerYear * deltaYears,
       requestMaterials,
-      states
+      states,
+      keelNotice("order")
     );
     // A State yard lays a hull down while its State is short of its fleet; a merchant yard while its
     // port has a berth for it, counting its ships at sea (§5.1, §5.2). A hull laid down is finished.
@@ -929,10 +951,19 @@ export function runShipyardTick(
           (!portCapacity ||
             hasFreePortBerth(burgId, classDef, requestShipGoodStock(burg.market ?? 0) ?? NO_SHIPS, portCapacity));
     if (workPoints > EPSILON && (isLaid(entry) || mayLayDown())) {
-      workPoints = advanceQueueWithMaterials(entry, burg, classDef, workPoints, requestMaterials, () => {
-        completeHull(burg, entry.owner, classDef.id, states);
-        return mayLayDown();
-      });
+      const ownKeel = owner === "market" ? keelNotice("own") : undefined;
+      workPoints = advanceQueueWithMaterials(
+        entry,
+        burg,
+        classDef,
+        workPoints,
+        requestMaterials,
+        () => {
+          completeHull(burg, entry.owner, classDef.id, states);
+          return mayLayDown();
+        },
+        ownKeel && (() => ownKeel(burgId, classDef))
+      );
     }
     // A merchant yard's spare work, and a State yard's once its State has its fleet, build surplus
     // ships (§5.1). Work with nowhere to go is not kept.
@@ -945,7 +976,8 @@ export function runShipyardTick(
         requestMaterials,
         requestShipGoodStock,
         notifySurplusShipCompleted,
-        portCapacity
+        portCapacity,
+        keelNotice("surplus")
       );
     }
     // The class is fixed when the keel is laid: a hull that has drawn materials keeps its class to
@@ -956,6 +988,56 @@ export function runShipyardTick(
 }
 
 const NO_SHIPS: ShipGoodStock = { Sloop: 0, Caravel: 0, Galleon: 0 };
+
+/**
+ * What Economy needs to weigh a merchant keel (docs/plan/shipbuilding-viability.md §9.2): every
+ * merchant class the yard's State has unlocked that the home port can berth, the built one always
+ * among them, and the cargo slots of the other hulls on the slip or ordered for that port.
+ */
+function buildKeelViabilityRequest(
+  source: ShipbuildingKeelViabilityRequest["source"],
+  yard: Burg,
+  portBurgId: number,
+  shipClass: ShipClass,
+  techPoints: number,
+  maxTechTier: number,
+  portCapacityByBurg: ReadonlyMap<number, PortCapacity>
+): ShipbuildingKeelViabilityRequest {
+  const unlockedTier = getHighestUnlockedShipClass(techPoints, maxTechTier).tier;
+  const capacity = portCapacityByBurg.get(portBurgId);
+  const classes = SHIP_CLASSES.filter(
+    candidate =>
+      candidate.id === shipClass.id ||
+      (candidate.role !== "warship" &&
+        candidate.tier <= unlockedTier &&
+        (!capacity || capacity[getShipSizeTier(candidate)] > 0))
+  ).map(candidate => ({
+    id: candidate.id,
+    cargoSlots: candidate.cargoCapacitySlots,
+    materials: getMaterialsForWork(candidate, candidate.buildPointsRequired)
+  }));
+  return {
+    source,
+    yardBurgId: yard.i!,
+    marketId: yard.market ?? 0,
+    portBurgId,
+    shipClassId: shipClass.id,
+    classes,
+    pendingSlots: getPendingHullSlots(portBurgId) - (source === "order" ? shipClass.cargoCapacitySlots : 0)
+  };
+}
+
+/** Cargo slots of merchant hulls on a slip at `portBurgId`'s yard or ordered with it as their home port. */
+function getPendingHullSlots(portBurgId: number): number {
+  const runtimeState = getShipbuildingRuntimeState();
+  let slots = 0;
+  const own = runtimeState.queues[portBurgId];
+  if (own?.owner === "market" && isLaid(own)) slots += getShipClass(own.shipClassId)?.cargoCapacitySlots ?? 0;
+  const sloopSlots = getShipClass("sloop")?.cargoCapacitySlots ?? 0;
+  for (const order of Object.values(runtimeState.merchantHullOrders ?? {}))
+    if (order.homeBurgId === portBurgId) slots += order.remaining * sloopSlots;
+  return Math.max(0, slots);
+}
 
 /**
  * The largest sailing class up to `shipClass` that the port can berth: a shallow port
@@ -988,7 +1070,8 @@ function advanceQueueWithMaterials(
   shipClass: ShipClass,
   earnedWorkPoints: number,
   requestMaterials: RequestShipbuildingMaterialsFn,
-  onComplete: () => boolean
+  onComplete: () => boolean,
+  onKeelLaid?: () => void
 ): number {
   let availableWorkPoints = entry.pendingWorkPoints + earnedWorkPoints;
   entry.pendingWorkPoints = 0;
@@ -1030,6 +1113,7 @@ function advanceQueueWithMaterials(
 
     entry.blockedReason = undefined;
     entry.missingMaterials = undefined;
+    if (entry.progress <= EPSILON) onKeelLaid?.();
     entry.progress += requestedWorkPoints;
     availableWorkPoints -= requestedWorkPoints;
 
@@ -1054,7 +1138,8 @@ function advanceSurplusQueue(
   requestMaterials: RequestShipbuildingMaterialsFn,
   requestShipGoodStock: RequestShipGoodStockFn,
   notifySurplusShipCompleted: NotifySurplusShipCompletedFn,
-  portCapacity: PortCapacity | undefined
+  portCapacity: PortCapacity | undefined,
+  onKeelLaid: (portBurgId: number, shipClass: ShipClass) => void = () => {}
 ): void {
   if (!burg.market || !burg.i || !portCapacity) return;
 
@@ -1108,6 +1193,7 @@ function advanceSurplusQueue(
 
     entry.blockedReason = undefined;
     entry.missingMaterials = undefined;
+    if (entry.progress <= EPSILON) onKeelLaid(burg.i, shipClass);
     entry.progress += requested;
     workPoints -= requested;
     if (entry.progress + EPSILON < shipClass.buildPointsRequired) continue;

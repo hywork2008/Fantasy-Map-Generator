@@ -1,6 +1,7 @@
 import { readReference } from "@/extensions/characters/reference/model";
 import type {
   ShipbuildingHullMaterialOutlook,
+  ShipbuildingKeelViabilityRequest,
   ShipbuildingMaterialRequest,
   ShipbuildingMaterialRequestResult,
   ShipbuildingShipGoodStockRequest,
@@ -150,6 +151,11 @@ function requestShipGoodStock(marketId: number) {
   const detail: ShipbuildingShipGoodStockRequest = { marketId };
   simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-ship-good-stock-request", { detail }));
   return detail.result;
+}
+
+/** Economy weighs each merchant keel against its port's record; nothing comes back yet (shipbuilding-viability.md §9.2). */
+function notifyKeelLaid(detail: ShipbuildingKeelViabilityRequest): void {
+  simEvents.dispatchEvent(new CustomEvent("fmg:shipbuilding-keel-viability", { detail }));
 }
 
 function notifySurplusShipCompleted(burgId: number, marketId: number, shipClassId: string): boolean {
@@ -468,7 +474,8 @@ function register(api: SimulationExtensionAPI): () => void {
         requestShipbuildingMaterials,
         requestShipGoodStock,
         notifySurplusShipCompleted,
-        _portCapacity
+        _portCapacity,
+        notifyKeelLaid
       );
       // Once per calendar month, however many months a Fast-Forward step crossed.
       if ((context.calendarMonthsCrossed ?? 0) > 0) notifyHullMaterialOutlook();

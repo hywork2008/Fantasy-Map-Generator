@@ -31,6 +31,8 @@ export type PortHullWaitMonth = {
 export type PortHullWaitRecord = { months: PortHullWaitMonth[] };
 
 const SLICE_FIELD = "portHullWaits";
+/** First month the record was kept in: a port with no row since then had nothing waiting. */
+const SINCE_FIELD = "portHullWaitsSince";
 
 function emptyMonth(monthKey: number): PortHullWaitMonth {
   return {
@@ -64,6 +66,12 @@ function getTable(create: boolean): Record<number, PortHullWaitRecord> | null {
   return table;
 }
 
+/** Marks the month the record starts in, once. Called by whatever records or reads it. */
+export function notePortHullWaitClock(): void {
+  const slice = getEconomySlice();
+  if (slice && typeof slice[SINCE_FIELD] !== "number") slice[SINCE_FIELD] = getPortHullWaitMonthKey();
+}
+
 /** The month row for `monthKey`, opening it (and dropping the oldest) when the month is new. */
 function openMonth(record: PortHullWaitRecord, monthKey: number): PortHullWaitMonth {
   const last = record.months[record.months.length - 1];
@@ -89,6 +97,7 @@ export function recordPortHullWait(
   first = false
 ): void {
   if (portBurgId === undefined || !(cargoSlots > 0)) return;
+  notePortHullWaitClock();
   const table = getTable(true);
   if (!table) return;
   table[portBurgId] ??= { months: [] };
@@ -109,19 +118,27 @@ export function recordPortHullWait(
 }
 
 /**
- * The port's ended months before the current one, oldest first, up to `months` of them. A month
- * with nothing waiting is a row of zeros, so the result always covers the whole span from the
- * port's first record on.
+ * The port's ended months before the current one, oldest first, up to `months` of them, from the
+ * month the record started in (`notePortHullWaitClock`). A month with nothing waiting is a row of
+ * zeros, a port that never waited included. Empty before a month of record has ended: the port then
+ * has no past to go by (shipbuilding-viability.md §8.5).
  */
 export function getPortHullWaitHistory(portBurgId: number, months = PORT_HULL_WAIT_MONTHS - 1): PortHullWaitMonth[] {
+  const since = getEconomySlice()?.[SINCE_FIELD];
+  if (typeof since !== "number") return [];
   const record = getTable(false)?.[portBurgId];
-  if (!record?.months.length) return [];
   const current = getPortHullWaitMonthKey();
-  const byKey = new Map(record.months.map(row => [row.monthKey, row]));
-  const firstKey = Math.max(record.months[0].monthKey, current - months);
+  const byKey = new Map((record?.months ?? []).map(row => [row.monthKey, row]));
+  const firstKey = Math.max(since, current - months);
   const history: PortHullWaitMonth[] = [];
   for (let key = firstKey; key < current; key++) history.push(byKey.get(key) ?? emptyMonth(key));
   return history;
+}
+
+/** The port's row for the month still open, if anything waited in it yet. */
+export function getPortHullWaitOpenMonth(portBurgId: number): PortHullWaitMonth | undefined {
+  const last = getTable(false)?.[portBurgId]?.months.at(-1);
+  return last?.monthKey === getPortHullWaitMonthKey() ? last : undefined;
 }
 
 /** Every port town with a record. */

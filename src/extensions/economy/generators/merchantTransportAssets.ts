@@ -394,6 +394,12 @@ function hasRiverAllocation(allocations: readonly TransportAllocation[]): boolea
   return allocations.some(allocation => allocation.mode === "river" && allocation.unitCount > 0);
 }
 
+/**
+ * Cargo slots are sums of units times slots per unit, so a load two sloops carry can come to
+ * 560.0000000000001: hulls take a load within this much of their room (shipbuilding-viability.md §9.7 4).
+ */
+const HOLD_SLOT_TOLERANCE = 1e-6;
+
 function takeWaterConvoy<T extends { definition: { cargoCapacitySlots: number } }>(
   available: readonly T[],
   neededSlots: number
@@ -405,7 +411,7 @@ function takeWaterConvoy<T extends { definition: { cargoCapacitySlots: number } 
   )) {
     selected.push(entry);
     capacity += entry.definition.cargoCapacitySlots;
-    if (capacity >= neededSlots) return selected;
+    if (capacity + HOLD_SLOT_TOLERANCE >= neededSlots) return selected;
   }
   return [];
 }
@@ -660,7 +666,7 @@ export class MerchantTransportAssetsModule {
     const resolved: TransportAllocation[] = [];
     const pick = (pool: Entry[], neededSlots: number): Entry[] => {
       const single = pool
-        .filter(entry => entry.definition.cargoCapacitySlots >= neededSlots)
+        .filter(entry => entry.definition.cargoCapacitySlots + HOLD_SLOT_TOLERANCE >= neededSlots)
         .sort((left, right) => left.definition.cargoCapacitySlots - right.definition.cargoCapacitySlots)[0];
       return single ? [single] : takeWaterConvoy(pool, neededSlots);
     };
@@ -1278,6 +1284,39 @@ export class MerchantTransportAssetsModule {
       }
     }
     return departures;
+  }
+
+  /**
+   * Free hulls, of any owner, lying at the port town `burgId` and at any port of `portMarketId`
+   * (where the sea leg may take them, `isFreeAt`). For the hull-wait diagnosis (shipbuilding-viability.md §9.7 4).
+   */
+  describeFreeHulls(
+    burgId: number | undefined,
+    portMarketId: number | undefined
+  ): Record<"freeAtBurg" | "freeAtMarket", { count: number; slots: number; largest: number }> {
+    const freeAtBurg = { count: 0, slots: 0, largest: 0 };
+    const freeAtMarket = { count: 0, slots: 0, largest: 0 };
+    const add = (entry: typeof freeAtBurg, slots: number) => {
+      entry.count++;
+      entry.slots += slots;
+      entry.largest = Math.max(entry.largest, slots);
+    };
+    for (const ledger of getMerchantTransportLedgers())
+      for (const asset of ledger.waterAssets ?? []) {
+        const slots = getShipDefinition(asset.shipClassId)?.cargoCapacitySlots ?? 0;
+        if (asset.state === "available" && !asset.ballast && asset.berthBurgId === burgId) add(freeAtBurg, slots);
+        if (portMarketId !== undefined && isFreeAt(asset, portMarketId)) add(freeAtMarket, slots);
+      }
+    return { freeAtBurg, freeAtMarket };
+  }
+
+  /** Cargo slots of hulls sailing in ballast to the port town `burgId` (shipbuilding-viability.md §3). */
+  ballastInboundSlotsToBurg(burgId: number): number {
+    let slots = 0;
+    for (const ledger of getMerchantTransportLedgers())
+      for (const asset of ledger.waterAssets ?? [])
+        if (asset.ballast?.toBurgId === burgId) slots += getShipDefinition(asset.shipClassId)?.cargoCapacitySlots ?? 0;
+    return slots;
   }
 
   /** Cargo slots of hulls already sailing in ballast to this market's ports. */
