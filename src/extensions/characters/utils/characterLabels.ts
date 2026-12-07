@@ -104,7 +104,34 @@ const TITLE_KEY_BY_ENGLISH: Readonly<Record<string, string>> = {
   Knight: "knight",
   Admiral: "admiral",
   Regent: "regent",
-  Patrician: "patrician"
+  Patrician: "patrician",
+  // Roster role names written by the roster providers (characters/roster, nobility/holdings).
+  Khagan: "khagan",
+  Mayor: "mayor",
+  Castellan: "castellan",
+  Cleric: "cleric",
+  Merchant: "merchant",
+  "Company Head": "companyHead",
+  Secretary: "secretary",
+  Bodyguard: "bodyguard",
+  "Religious Head": "religiousHead",
+  Bishop: "bishop",
+  "Parish Rector": "parishRector",
+  "Parish Priest": "parishPriest",
+  Sysselman: "sysselman",
+  Ispan: "ispan",
+  Podesta: "podesta",
+  Consul: "consul",
+  Burgrave: "burgrave",
+  "Order Master": "orderMaster",
+  Abbot: "abbot",
+  Abbess: "abbess",
+  "Knight Banneret": "knightBanneret",
+  Magnate: "magnate",
+  Rector: "rector",
+  Soldier: "soldier",
+  Sailor: "sailor",
+  "Household Knight": "householdKnight"
 };
 
 const ROLE_KEY_BY_KIND: Readonly<Record<string, string>> = {
@@ -152,6 +179,12 @@ export function getCharacterRoleLabel(role: Pick<CharacterRole, "kind" | "label"
   const titleKey = TITLE_KEY_BY_ENGLISH[role.label];
   if (titleKey) return i18n.t(`characters.titleNames.${titleKey}`);
   return role.label;
+}
+
+/** Resolves the English role name saved in a world roster; custom names stay as written. */
+export function getRosterRoleLabel(name: string): string {
+  const roleKey = ROLE_KEY_BY_LABEL[name];
+  return roleKey ? i18n.t(`characters.roleNames.${roleKey}`) : getCharacterTitleLabel(name);
 }
 
 /**

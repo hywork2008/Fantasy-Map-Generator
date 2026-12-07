@@ -5,7 +5,8 @@ import {
   getCharacterOverviewRoleFilterLabel,
   getCharacterRoleClassLabel,
   getCharacterRoleLabel,
-  getCharacterTitleLabel
+  getCharacterTitleLabel,
+  getRosterRoleLabel
 } from "./characterLabels";
 
 afterEach(async () => {
@@ -31,6 +32,16 @@ describe("character labels", () => {
     expect(getCharacterRoleLabel({ kind: "customRole", label: "Court Astrologer" })).toBe("Court Astrologer");
     expect(getCharacterRoleLabel({ kind: "officer", label: "Commander" })).toBe("指揮官");
     expect(i18n.t("characters.officer")).toBe("武官");
+  });
+
+  it("localizes roster role names written by the roster providers", async () => {
+    await i18n.changeLanguage("ja");
+
+    expect(getRosterRoleLabel("Mayor")).toBe("市長");
+    expect(getRosterRoleLabel("Market Manager")).toBe("市場管理人");
+    expect(getRosterRoleLabel("Parish Priest")).toBe("教区司祭");
+    expect(getRosterRoleLabel("Household Knight")).toBe("家中騎士");
+    expect(getRosterRoleLabel("Court Astrologer")).toBe("Court Astrologer");
   });
 
   it("localizes semantic role class filter labels", async () => {

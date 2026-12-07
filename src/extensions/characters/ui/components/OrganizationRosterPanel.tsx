@@ -8,6 +8,7 @@ import { clockYear, readRoster } from "@/extensions/characters/roster/runtime";
 import type { PersonSlot, RosterSelection } from "@/extensions/characters/roster/types";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import { groupOrganizations, organizationPath } from "@/extensions/characters/ui/organizationRosterNavigation";
+import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
 import { formatPrice } from "@/extensions/hostUtils";
 import { RosterPresetPanel } from "./RosterPresetPanel";
 
@@ -106,9 +107,13 @@ export function OrganizationRosterPanel() {
     mode: simulate ? "simulation" : "memo"
   };
   const summary = summarizeRoster(roster, { organizationId, descendants: true });
+  const roleLabel = (roleId: string | undefined) => {
+    const name = roster.roles.find(r => r.id === roleId)?.name;
+    return name ? getRosterRoleLabel(name) : tr("child");
+  };
   const label = (s: PersonSlot) =>
     getCharacters().find(c => c.i === s.characterId)?.name ??
-    `${roster.roles.find(r => r.id === s.roleId)?.name ?? tr("child")} ${s.ordinal !== undefined ? s.ordinal + 1 : ""} (${Math.max(0, Math.floor((s.deathYear ?? clockYear()) - s.birthYear))})`;
+    `${roleLabel(s.roleId)} ${s.ordinal !== undefined ? s.ordinal + 1 : ""} (${Math.max(0, Math.floor((s.deathYear ?? clockYear()) - s.birthYear))})`;
   const openSlot = (s: PersonSlot) => {
     setSlotId(s.id);
     setOrganizationId(s.organizationId);
@@ -309,7 +314,7 @@ export function OrganizationRosterPanel() {
                     <td>
                       <label>
                         <input type="radio" checked={roleId === r.id} onChange={() => setRoleId(r.id)} />
-                        {r.name}
+                        {getRosterRoleLabel(r.name)}
                       </label>
                     </td>
                     <td title={r.reason}>{r.count}</td>

@@ -4,6 +4,7 @@ import { getWorldContext } from "@/extensions/characters/charactersContext";
 import { religiousSiteCandidates } from "@/extensions/characters/roster/institutions";
 import { ROLE_PURPOSES, type RolePurpose } from "@/extensions/characters/roster/presetTypes";
 import type { WorldRoster } from "@/extensions/characters/roster/types";
+import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
 
 export function RosterInstitutionSetup({
   roster,
@@ -231,7 +232,7 @@ export function RosterInstitutionSetup({
             <option value="">{tr("choose")}</option>
             {supplierRoles.map(r => (
               <option key={r.id} value={r.id}>
-                {r.name}
+                {getRosterRoleLabel(r.name)}
               </option>
             ))}
           </select>
@@ -297,7 +298,7 @@ export function RosterInstitutionSetup({
           <option value="">{tr("choose")}</option>
           {roster.roles.map(r => (
             <option key={r.id} value={r.id}>
-              {organizations.find(o => o.id === r.organizationId)?.name} / {r.name}
+              {organizations.find(o => o.id === r.organizationId)?.name} / {getRosterRoleLabel(r.name)}
             </option>
           ))}
         </select>
@@ -351,7 +352,7 @@ export function RosterInstitutionSetup({
               .filter(r => r.count > 0)
               .map(r => (
                 <option key={r.id} value={r.id}>
-                  {organizations.find(o => o.id === r.organizationId)?.name} / {r.name}
+                  {organizations.find(o => o.id === r.organizationId)?.name} / {getRosterRoleLabel(r.name)}
                 </option>
               ))}
           </select>
@@ -378,7 +379,7 @@ export function RosterInstitutionSetup({
               .filter(r => r.count > 0)
               .map(r => (
                 <option key={r.id} value={r.id}>
-                  {organizations.find(o => o.id === r.organizationId)?.name} / {r.name}
+                  {organizations.find(o => o.id === r.organizationId)?.name} / {getRosterRoleLabel(r.name)}
                 </option>
               ))}
           </select>

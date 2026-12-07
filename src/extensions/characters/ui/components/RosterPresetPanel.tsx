@@ -8,6 +8,7 @@ import { PRESET_IDS, type PresetPreview, type PresetQuery } from "@/extensions/c
 import { clockYear } from "@/extensions/characters/roster/runtime";
 import type { WorldRoster } from "@/extensions/characters/roster/types";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
+import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
 import { formatPrice } from "@/extensions/hostUtils";
 import { RosterInstitutionSetup } from "./RosterInstitutionSetup";
 
@@ -313,7 +314,7 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
                             {org.name}
                           </button>
                         </td>
-                        <td>{role.name}</td>
+                        <td>{getRosterRoleLabel(role.name)}</td>
                         <td>{role.occupation ?? "—"}</td>
                         <td>{seats.length}</td>
                         <td>{seats.filter(s => s.status === "existing").length}</td>
@@ -327,8 +328,10 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
                                 ...new Set(
                                   roster.appointments
                                     .filter(a => a.roleId !== role.id && a.endYear === undefined && ids.has(a.slotId))
-                                    .map(a => roster.roles.find(r => r.id === a.roleId)?.name)
-                                    .filter(Boolean)
+                                    .flatMap(a => {
+                                      const name = roster.roles.find(r => r.id === a.roleId)?.name;
+                                      return name ? [getRosterRoleLabel(name)] : [];
+                                    })
                                 )
                               ];
                               return shared.length ? <p>{tr("sharedOffices", { roles: shared.join(", ") })}</p> : null;
