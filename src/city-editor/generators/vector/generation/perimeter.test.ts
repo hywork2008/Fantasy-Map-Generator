@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { fabricLineSurface } from "@/city-editor/generators/vector/editing/fabricLineSurface";
+import { packLines, unpackLine } from "@/city-editor/generators/vector/fabric/pack";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { syntheticVectorInput } from "./input";
-import { perimeterJobs, planVectorPerimeter } from "./perimeter";
+import { perimeterJobs, planVectorPerimeter, recordableLinePoints } from "./perimeter";
 import { DEFAULT_VECTOR_GENERATION, deriveVectorBlocks, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN } from "./urban";
 
@@ -66,5 +68,36 @@ describe("vector perimeter districts", () => {
         )
       );
     expect(alongSlit).toHaveLength(1);
+  });
+  it("drops sub-centimetre lines and deduplicates adjacent vertices that collapse on packing", () => {
+    const origin: [number, number] = [-44, 15];
+    expect(
+      recordableLinePoints(
+        [
+          [-44.3982, 15.2064],
+          [-44.4, 15.2109]
+        ],
+        origin
+      )
+    ).toBeUndefined();
+
+    const cleaned = recordableLinePoints(
+      [
+        [0, 0],
+        [5.001, 0.001],
+        [5.004, 0.002],
+        [10.001, 0],
+        [10.004, 0.001]
+      ],
+      [0, 0]
+    );
+    expect(cleaned).toEqual([
+      [0, 0],
+      [5.001, 0.001],
+      [10.004, 0.001]
+    ]);
+    const packed = packLines([{ points: cleaned!, widthMeters: 3 }], [0, 0]);
+    const unpacked = unpackLine(packed, 0, [0, 0]);
+    expect(() => fabricLineSurface({ points: unpacked, widthMeters: 3 })).not.toThrow();
   });
 });

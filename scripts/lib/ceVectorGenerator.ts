@@ -67,8 +67,7 @@ const PERIODS: readonly HistoricalPeriod[] = [
   "earlyMedieval",
   "highMedieval",
   "lateMedieval",
-  "ageOfExploration",
-  "enlightenment"
+  "ageOfExploration"
 ];
 const WALLS: readonly WallOption[] = ["none", "ellipse", "rectangle", "polygon", "bastioned"];
 const RIVER_PRESETS: readonly RiverKind[][] = [[], ["through"], ["bend"], ["fork"]];

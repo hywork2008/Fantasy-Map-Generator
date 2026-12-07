@@ -43,11 +43,11 @@ export function buildPerimeterBlocks(
   const spanLimit = intramuralBlockSpan(target, width);
   const internalLanes: InfillLane[] = [];
   const lane = (points: Point[]) => {
-    if (distance(points[0], points[1]) > 1e-6) internalLanes.push({ faceId: face.id, points, widthMeters: width });
+    if (distance(points[0], points[1]) > 0.02) internalLanes.push({ faceId: face.id, points, widthMeters: width });
   };
   const boundaryLanes: InfillLane[] = [];
   for (const edge of boundaries) {
-    if (distance(edge.a, edge.b) > 1e-6 && !edge.feature && !edge.barrier) {
+    if (distance(edge.a, edge.b) > 0.02 && !edge.feature && !edge.barrier) {
       boundaryLanes.push({ faceId: face.id, points: [edge.a, edge.b], widthMeters: width });
     }
   }

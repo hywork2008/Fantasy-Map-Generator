@@ -734,7 +734,7 @@ export function planPerimeterStreets(context: PerimeterPlanContext, job: Perimet
     boundaries,
     // The CE street plan lists some streets twice (in the fixed inputs, 61 of 355 at 1,000 people). The mesh
     // editor never noticed; saved records would store, draw and measure them twice.
-    streets: withoutRepeatedStreets(plan.streets),
+    streets: recordableFabricLines(withoutRepeatedStreets(plan.streets), roundedOrigin(outline)),
     cells: plan.cells
   };
   keepStreetPlan(context, key, result);
@@ -796,7 +796,10 @@ function computePerimeterCell(context: PerimeterPlanContext, job: PerimeterCellJ
           ceContext(context),
           nearby.map(n => n.street)
         );
-  const lanes = local.lanes.map(l => ({ points: l.points, widthMeters: l.widthMeters }));
+  const lanes = recordableFabricLines(
+    local.lanes.map(l => ({ points: l.points, widthMeters: l.widthMeters })),
+    roundedOrigin(cell.ring)
+  );
   const attachments: CellPlan["attachments"] = [];
   lanes.forEach((lane, laneIndex) => {
     for (const end of [0, 1] as const) {
@@ -857,8 +860,9 @@ function computeBurgageCell(
       context.laneWidthMeters,
       nearby.map(n => n.street)
     );
+  const lanes = recordableFabricLines(local.lanes, roundedOrigin(cell.ring));
   const attachments: CellPlan["attachments"] = [];
-  local.lanes.forEach((lane, laneIndex) => {
+  lanes.forEach((lane, laneIndex) => {
     for (const end of [0, 1] as const) {
       const p = end === 0 ? lane.points[0] : lane.points.at(-1)!;
       const street = nearby.find(n => nearestOnPolyline(p, n.street.points).dist <= 1e-4);
@@ -884,7 +888,7 @@ function computeBurgageCell(
       id: cell.id,
       districtId,
       ring: cell.ring,
-      lanes: local.lanes,
+      lanes,
       attachments,
       mouths: [],
       plots: local.plots,
@@ -1067,14 +1071,19 @@ export function joinPerimeterPlan(
     }
     return { target, nodeId: joiner.ensure(anchor) };
   };
-  const join = (lines: FabricLine[], add: (index: number, end: 0 | 1, nodeId: string) => void) => {
+  const join = (lines: FabricLine[], origin: Point, add: (index: number, end: 0 | 1, nodeId: string) => void) => {
     const count = lines.length;
     for (let i = 0; i < count; i++)
       for (const end of [0, 1] as const) {
         const p = end === 0 ? lines[i].points[0] : lines[i].points.at(-1)!,
           joined = mouth(p);
         if (!joined) continue;
-        if (Math.hypot(joined.target[0] - p[0], joined.target[1] - p[1]) < 1e-6) add(i, end, joined.nodeId);
+        // Skip a connector whose endpoints collapse to the same centimetre quantum when packed.
+        if (
+          Math.hypot(joined.target[0] - p[0], joined.target[1] - p[1]) < 1e-6 ||
+          !recordableLinePoints([p, joined.target], origin)
+        )
+          add(i, end, joined.nodeId);
         else {
           lines.push({ points: [p, joined.target], widthMeters: settings.laneWidthMeters });
           add(lines.length - 1, 1, joined.nodeId);
@@ -1082,8 +1091,11 @@ export function joinPerimeterPlan(
       }
   };
   for (const district of result.districts) {
-    join(district.streets, (street, end, nodeId) => district.mouths.push({ street, end, nodeId }));
-    for (const cell of district.cells) join(cell.lanes, (lane, end, nodeId) => cell.mouths.push({ lane, end, nodeId }));
+    join(district.streets, roundedOrigin(district.outline), (street, end, nodeId) =>
+      district.mouths.push({ street, end, nodeId })
+    );
+    for (const cell of district.cells)
+      join(cell.lanes, roundedOrigin(cell.ring), (lane, end, nodeId) => cell.mouths.push({ lane, end, nodeId }));
   }
   return result;
 }
@@ -1123,6 +1135,37 @@ const roundedOrigin = (points: Point[]): Point => {
   const c = polygonCentroid(points);
   return [Math.round(c[0]) || 0, Math.round(c[1]) || 0];
 };
+/**
+ * Polyline keeping original float endpoints while dropping vertices that collapse onto the previous vertex when
+ * quantized to centimetres relative to `origin`. Returns undefined when fewer than 2 distinct quantized vertices remain.
+ */
+export function recordableLinePoints(points: Point[], origin: Point): Point[] | undefined {
+  if (points.length < 2) return undefined;
+  const packed = packPoints(points, origin),
+    keptPoints: Point[] = [],
+    keptPacked: [number, number][] = [];
+  for (let i = 0; i < points.length; i++) {
+    const qx = packed[2 * i],
+      qy = packed[2 * i + 1],
+      prev = keptPacked.at(-1);
+    if (prev && prev[0] === qx && prev[1] === qy) {
+      // Preserve the exact final endpoint coordinates when the last vertex collapses into the penultimate one.
+      if (i === points.length - 1 && keptPoints.length >= 2) keptPoints[keptPoints.length - 1] = points[i];
+      continue;
+    }
+    keptPoints.push(points[i]);
+    keptPacked.push([qx, qy]);
+  }
+  return keptPoints.length >= 2 ? keptPoints : undefined;
+}
+function recordableFabricLines<T extends { points: Point[] }>(lines: T[], origin: Point): T[] {
+  const out: T[] = [];
+  for (const line of lines) {
+    const points = recordableLinePoints(line.points, origin);
+    if (points) out.push({ ...line, points });
+  }
+  return out;
+}
 /** Packed ring without repeated points, or undefined when rounding to centimetres breaks it. */
 function packedRing(points: Point[], origin: Point): number[] | undefined {
   const packed = packPoints(points, origin),
@@ -1143,11 +1186,12 @@ function packedPlots(
   origin: Point,
   drains: CellPlan["drains"]
 ): NonNullable<VectorFabricCell["plots"]> {
+  const venelles = drains?.length ? recordableFabricLines(drains, origin) : [];
   const out: NonNullable<VectorFabricCell["plots"]> = {
     offsets: [],
     coords: [],
     fronts: [],
-    ...(drains?.length ? { venelles: packLines(drains, origin) } : {})
+    ...(venelles.length ? { venelles: packLines(venelles, origin) } : {})
   };
   for (const plot of plots) {
     const ring = packedRing(plot.ring, origin);
