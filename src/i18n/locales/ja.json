@@ -3946,7 +3946,38 @@
       "dockedPortCapacitySize": "大きさの段ごとの、停泊数 / 港の収容数",
       "atSea": "航海中",
       "hullsOutTradeTraining": "交易・訓練の航海に出ていて、停泊所を使っていない船体",
-      "clickZoomShipyard": "クリックで造船所を拡大して見る"
+      "clickZoomShipyard": "クリックで造船所を拡大して見る",
+      "values": {
+        "supplied": "足りている",
+        "waitingEconomyDisabled": "待機：Economy が無効",
+        "waitingNoMarket": "待機：市場が無い",
+        "waitingMissingGood": "待機：資材の産物が無い",
+        "waitingFor": "待機：{{materials}}",
+        "waitingMaterials": "待機：資材",
+        "portSize": {
+          "small": "小 {{docked}}/{{capacity}}",
+          "medium": "中 {{docked}}/{{capacity}}",
+          "large": "大 {{docked}}/{{capacity}}"
+        },
+        "unavailable": "使えない",
+        "unknownState": "不明な国家",
+        "inTransitShort": "+{{amount}} 輸送中",
+        "merchantQueue": "商人の造船列",
+        "inTransit": "{{material}} {{amount}} 輸送中",
+        "blocked": "止まっている：{{reasons}}",
+        "noActiveOrder": "注文なし",
+        "blockedReasons": {
+          "noDomesticSupply": "国内に供給が無い",
+          "foreignPolicy": "外交の方針",
+          "noRoute": "道筋が無い",
+          "noRiverBarge": "川船が無い",
+          "belowRiverCargoMinimum": "川の積み荷の最低量に足りない",
+          "insufficientTreasury": "国庫が足りない"
+        },
+        "unnamedState": "名の無い国家",
+        "merchantOwner": "{{burg}}（商人）",
+        "burgId": "都市 #{{id}}"
+      }
     },
     "vessels": {
       "note": "1 行が 1 隻の船体です。所在と次港は有限艦隊の行程から来ます。市場の船体産物は別の販売在庫です。",
@@ -3964,7 +3995,29 @@
       "currentPortSeaProgress": "今の港、または次の港へ向かう航海の進み",
       "nextPort": "次の港",
       "cargoCaravan": "積み荷・隊商",
-      "navalCrew2": "海軍の乗員"
+      "navalCrew2": "海軍の乗員",
+      "values": {
+        "burgId": "都市 #{{id}}",
+        "status": {
+          "maintenance": "整備",
+          "overseasEscort": "海外の護衛",
+          "loading": "積み込み",
+          "atSea": "航海中",
+          "patrol": "哨戒",
+          "idle": "待機"
+        },
+        "repairingAt": "{{port}}で修理中",
+        "destination": "行き先",
+        "atSeaProgress": "航海中（{{percent}}% → {{destination}}）",
+        "escortingOverseas": "海外遠征を護衛中",
+        "onPatrol": "哨戒中",
+        "unnamedState": "名の無い国家",
+        "unnamedMarket": "名の無い市場",
+        "stateNavy": "国家の海軍",
+        "marketMerchantFleet": "市場の商船隊",
+        "caravanId": "隊商 #{{id}}",
+        "unknownPort": "不明な港"
+      }
     },
     "marketsOverview": {
       "market": "市場",
@@ -4714,7 +4767,19 @@
       "modeSea": "海路",
       "modeRiver": "下流河川",
       "partyBurg": "都市",
-      "partyMarket": "市場"
+      "partyMarket": "市場",
+      "values": {
+        "hullLoading": "船体 #{{id}} · {{origin}}で積み込み中",
+        "hullAtSea": "船体 #{{id}} · 航海中 {{percent}}% · {{destination}}行き",
+        "hull": "船体 #{{id}}",
+        "origin": "出発地",
+        "destination": "行き先",
+        "marketId": "市場 {{id}}",
+        "transfersTo": "{{destination}}で積み替え",
+        "abstractAllocationNoHull": "抽象の割り当て（Shipbuilding の船体なし）",
+        "abstractAllocation": "抽象の割り当て",
+        "loadingReserved": "積み込み中 — 出発時に輸送手段を確保"
+      }
     },
     "greatLibrary": {
       "projects": "計画",
@@ -4793,7 +4858,13 @@
       "rateUp": "利率 +",
       "rateUpTip": "より厳しい信用条件を受け入れる（利率が上がる／賄賂なし）",
       "refreshTip": "更新",
-      "refreshAria": "債務交渉を更新"
+      "refreshAria": "債務交渉を更新",
+      "notes": {
+        "inDefault": "債務不履行のため、利子を払い終えるまで条件を話し直せない。",
+        "coupRisk": "クーデターの危険があり、議会の支持が下がる。",
+        "noPublicDebt": "残っている国債は無い（利率は今後の条件の見込みを示す）。",
+        "stateId": "国家 {{id}}"
+      }
     },
     "councilSession": {
       "state": "国家",
@@ -5797,6 +5868,41 @@
       "publicWorks2": "公共事業",
       "combinedTreasuryAllStates": "すべての国家の国庫の合計",
       "totalTreasury": "国庫の合計："
+    },
+    "waterWorks": {
+      "burgId": "都市 {{id}}",
+      "status": {
+        "idle": "休止",
+        "active": "稼働中",
+        "trial": "試験",
+        "service": "運用"
+      },
+      "dam": "ダム — {{status}}、洪水の防ぎ {{protection}}%",
+      "damElectrified": "ダム — {{status}}、洪水の防ぎ {{protection}}%、発電 {{generation}}",
+      "levee": "堤防 — {{status}}、{{cells}}セルの洪水の防ぎ {{protection}}%",
+      "tiers": {
+        "slowSandFiltration": "緩速ろ過",
+        "rapidFiltration": "急速ろ過・凝集",
+        "controlledChlorination": "管理した塩素消毒"
+      },
+      "tier": "段階 {{tier}}",
+      "drinkingTreatment": "{{burg}}：飲み水の処理 — {{treatment}}（資金 {{funded}}%）",
+      "protectedIntake": "{{burg}}：守られた取水口（水源の保護 {{protection}}%、浄水場はまだ無い）",
+      "regionalScheme": "広域の水道計画 #{{id}}（{{status}}） → {{burg}}",
+      "schemeStatus": {
+        "proposed": "提案",
+        "surveying": "測量中",
+        "negotiating": "交渉中",
+        "funded": "資金あり・着工待ち",
+        "building": "建設中",
+        "commissioning": "試運転",
+        "operating": "運用中",
+        "suspended": "中断"
+      },
+      "romanIntake": "守られたローマの水源の取水口 → {{burg}}",
+      "romanIntakeWithCistern": "守られたローマの水源の取水口（覆いのある冬の水路と貯水槽） → {{burg}}",
+      "romanBranch": "ローマの水道の支線 → {{burg}}",
+      "romanBranchWithCistern": "ローマの水道の支線（覆いのある冬の水路と貯水槽） → {{burg}}"
     }
   },
   "militaryFormations": {
@@ -6612,6 +6718,40 @@
         "atWar": "戦争中",
         "treasuryReserve": "国庫の余力 {{budget}} / {{required}}"
       }
+    }
+  },
+  "habitats": {
+    "none": {
+      "label": "なし",
+      "hint": "特別な生息地は無い"
+    },
+    "sandyBeach": {
+      "label": "砂浜",
+      "hint": "ウミガメの産卵、スナガニ、水辺の鳥、岸からの釣り（港としては使わない）"
+    },
+    "rockyIntertidal": {
+      "label": "岩礁潮間帯",
+      "hint": "潮だまり、カニ、フジツボ、貝、ヒトデ、海藻"
+    },
+    "tidalFlat": {
+      "label": "干潟",
+      "hint": "貝の床、渡り鳥、製塩、泥のカニ"
+    },
+    "coastalDune": {
+      "label": "沿岸砂丘",
+      "hint": "長い浜の後ろの乾いた砂。巣作りとまばらな植物"
+    },
+    "rockyReef": {
+      "label": "岩礁",
+      "hint": "漁場、航海の危険、岩場の魚のすみか"
+    },
+    "coralReef": {
+      "label": "サンゴ礁",
+      "hint": "暖かい海の漁場、産卵場、航海の危険"
+    },
+    "seagrassMeadow": {
+      "label": "海草藻場",
+      "hint": "稚魚の育つ場、貝、沿岸の漁"
     }
   }
 }

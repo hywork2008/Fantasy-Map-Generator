@@ -1,5 +1,6 @@
 import { getLeveeSites, getLevees, getLeveesLayer, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 
 const STROKE_WIDTH = 3;
 const INACTIVE_OPACITY = 0.45;
@@ -37,8 +38,11 @@ function buildLeveesContent(): string {
     if (coords.length < 2) continue;
 
     const opacity = !levee.active ? INACTIVE_OPACITY : 1;
-    const status = !levee.active ? "idle" : "active";
-    const title = `Levee — ${status}, ${rn(levee.protectionRating * 100, 0)}% flood protection over ${site.cells.length} cells`;
+    const title = i18n.t("extensions.waterWorks.levee", {
+      status: i18n.t(`extensions.waterWorks.status.${!levee.active ? "idle" : "active"}`),
+      protection: rn(levee.protectionRating * 100, 0),
+      cells: site.cells.length
+    });
     const pointsAttr = coords.map(([x, y]) => `${x},${y}`).join(" ");
 
     html +=

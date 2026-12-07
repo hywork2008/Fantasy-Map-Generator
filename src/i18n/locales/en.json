@@ -3946,7 +3946,38 @@
       "dockedPortCapacitySize": "Docked / port capacity, by size tier",
       "atSea": "At sea",
       "hullsOutTradeTraining": "Hulls out on a trade/training voyage, not occupying a berth",
-      "clickZoomShipyard": "Click to zoom to shipyard"
+      "clickZoomShipyard": "Click to zoom to shipyard",
+      "values": {
+        "supplied": "Supplied",
+        "waitingEconomyDisabled": "Waiting: Economy disabled",
+        "waitingNoMarket": "Waiting: no market",
+        "waitingMissingGood": "Waiting: material Good unavailable",
+        "waitingFor": "Waiting: {{materials}}",
+        "waitingMaterials": "Waiting: materials",
+        "portSize": {
+          "small": "{{docked}}/{{capacity}} small",
+          "medium": "{{docked}}/{{capacity}} medium",
+          "large": "{{docked}}/{{capacity}} large"
+        },
+        "unavailable": "Unavailable",
+        "unknownState": "Unknown state",
+        "inTransitShort": "+{{amount}} transit",
+        "merchantQueue": "Merchant queue",
+        "inTransit": "{{material}} {{amount}} in transit",
+        "blocked": "Blocked: {{reasons}}",
+        "noActiveOrder": "No active order",
+        "blockedReasons": {
+          "noDomesticSupply": "no domestic supply",
+          "foreignPolicy": "foreign policy",
+          "noRoute": "no route",
+          "noRiverBarge": "no river barge",
+          "belowRiverCargoMinimum": "below the river cargo minimum",
+          "insufficientTreasury": "insufficient treasury"
+        },
+        "unnamedState": "Unnamed state",
+        "merchantOwner": "{{burg}} (merchant)",
+        "burgId": "Burg #{{id}}"
+      }
     },
     "vessels": {
       "note": "One row per physical hull. Location and next port come from finite-fleet itineraries; market ship Goods are separate saleable inventory.",
@@ -3964,7 +3995,29 @@
       "currentPortSeaProgress": "Current port, or sea progress toward the next port",
       "nextPort": "Next port",
       "cargoCaravan": "Cargo / Caravan",
-      "navalCrew2": "Naval crew"
+      "navalCrew2": "Naval crew",
+      "values": {
+        "burgId": "Burg #{{id}}",
+        "status": {
+          "maintenance": "Maintenance",
+          "overseasEscort": "Overseas escort",
+          "loading": "Loading",
+          "atSea": "At sea",
+          "patrol": "Patrol",
+          "idle": "Idle"
+        },
+        "repairingAt": "Repairing at {{port}}",
+        "destination": "destination",
+        "atSeaProgress": "At sea ({{percent}}% → {{destination}})",
+        "escortingOverseas": "Escorting an overseas expedition",
+        "onPatrol": "On patrol",
+        "unnamedState": "Unnamed state",
+        "unnamedMarket": "Unnamed market",
+        "stateNavy": "State navy",
+        "marketMerchantFleet": "Market merchant fleet",
+        "caravanId": "Caravan #{{id}}",
+        "unknownPort": "Unknown port"
+      }
     },
     "marketsOverview": {
       "market": "Market",
@@ -4714,7 +4767,19 @@
       "modeSea": "Sea",
       "modeRiver": "Downstream river",
       "partyBurg": "burg",
-      "partyMarket": "market"
+      "partyMarket": "market",
+      "values": {
+        "hullLoading": "Hull #{{id}} · loading at {{origin}}",
+        "hullAtSea": "Hull #{{id}} · at sea {{percent}}% · bound for {{destination}}",
+        "hull": "Hull #{{id}}",
+        "origin": "origin",
+        "destination": "destination",
+        "marketId": "Market {{id}}",
+        "transfersTo": "Transfers to {{destination}}",
+        "abstractAllocationNoHull": "Abstract allocation (no Shipbuilding hull)",
+        "abstractAllocation": "Abstract allocation",
+        "loadingReserved": "Loading — assets reserved at departure"
+      }
     },
     "greatLibrary": {
       "projects": "Projects",
@@ -4793,7 +4858,13 @@
       "rateUp": "Rate +",
       "rateUpTip": "Accept harsher credit terms (raises interest; no bribe)",
       "refreshTip": "Refresh",
-      "refreshAria": "Refresh debt negotiation"
+      "refreshAria": "Refresh debt negotiation",
+      "notes": {
+        "inDefault": "In default — renegotiation blocked until interest is current.",
+        "coupRisk": "Coup risk active — assembly support is penalized.",
+        "noPublicDebt": "No outstanding public debt (rate still previews future terms).",
+        "stateId": "State {{id}}"
+      }
     },
     "councilSession": {
       "state": "State",
@@ -5797,6 +5868,41 @@
       "publicWorks2": "Public works",
       "combinedTreasuryAllStates": "Combined treasury of all states",
       "totalTreasury": "Total Treasury:"
+    },
+    "waterWorks": {
+      "burgId": "Burg {{id}}",
+      "status": {
+        "idle": "idle",
+        "active": "active",
+        "trial": "trial",
+        "service": "service"
+      },
+      "dam": "Dam — {{status}}, {{protection}}% flood protection",
+      "damElectrified": "Dam — {{status}}, {{protection}}% flood protection, {{generation}} generation",
+      "levee": "Levee — {{status}}, {{protection}}% flood protection over {{cells}} cells",
+      "tiers": {
+        "slowSandFiltration": "slow sand filtration",
+        "rapidFiltration": "rapid filtration / coagulation",
+        "controlledChlorination": "controlled chlorination"
+      },
+      "tier": "Tier {{tier}}",
+      "drinkingTreatment": "{{burg}}: drinking water treatment — {{treatment}} ({{funded}}% funded)",
+      "protectedIntake": "{{burg}}: protected intake (source protection {{protection}}%, no treatment plant yet)",
+      "regionalScheme": "Regional water scheme #{{id}} ({{status}}) → {{burg}}",
+      "schemeStatus": {
+        "proposed": "proposed",
+        "surveying": "surveying",
+        "negotiating": "negotiating",
+        "funded": "funded, awaiting construction",
+        "building": "under construction",
+        "commissioning": "commissioning / trial run",
+        "operating": "operating",
+        "suspended": "suspended"
+      },
+      "romanIntake": "Protected Roman headwater intake → {{burg}}",
+      "romanIntakeWithCistern": "Protected Roman headwater intake (covered winter conduit and cistern) → {{burg}}",
+      "romanBranch": "Roman aqueduct branch → {{burg}}",
+      "romanBranchWithCistern": "Roman aqueduct branch (covered winter conduit and cistern) → {{burg}}"
     }
   },
   "militaryFormations": {
@@ -6612,6 +6718,40 @@
         "atWar": "At war",
         "treasuryReserve": "Treasury reserve {{budget}} / {{required}}"
       }
+    }
+  },
+  "habitats": {
+    "none": {
+      "label": "None",
+      "hint": "No special habitat"
+    },
+    "sandyBeach": {
+      "label": "Sandy beach",
+      "hint": "Sea turtle nesting, sand crabs, shorebirds, shore fishing (not formal harbors)"
+    },
+    "rockyIntertidal": {
+      "label": "Rocky intertidal",
+      "hint": "Tide pools, crabs, barnacles, shellfish, starfish, seaweed"
+    },
+    "tidalFlat": {
+      "label": "Tidal flat",
+      "hint": "Shellfish beds, migratory birds, salt works, mud crabs"
+    },
+    "coastalDune": {
+      "label": "Coastal dune",
+      "hint": "Dry sand behind long beaches; nesting and sparse vegetation"
+    },
+    "rockyReef": {
+      "label": "Rocky reef",
+      "hint": "Fishing grounds, navigation hazard, rocky fish habitat"
+    },
+    "coralReef": {
+      "label": "Coral reef",
+      "hint": "Warm-water fishery, spawning grounds, navigation hazard"
+    },
+    "seagrassMeadow": {
+      "label": "Seagrass meadow",
+      "hint": "Nursery grounds, shellfish, coastal fishery"
     }
   }
 }

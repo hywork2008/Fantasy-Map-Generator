@@ -12,6 +12,7 @@ import { type DebtNegotiationView, setDebtNegotiationState } from "@/extensions/
 import { openDialog } from "@/extensions/hostUi";
 import { rn } from "@/extensions/hostUtils";
 import { getRulerId } from "@/extensions/nobility/nobilityContext";
+import i18n from "@/i18n";
 
 /**
  * PR-12 debt negotiation dialog — named Banker + syndicate terms for one state.
@@ -49,13 +50,13 @@ export function refreshDebtNegotiation(stateId?: number): void {
 
   const shares = state.councilFactionShares ?? getCouncilFactionShares(state);
   const notes: string[] = [];
-  if (state.debtInDefault) notes.push("In default — renegotiation blocked until interest is current.");
-  if (state.debtCoupRisk) notes.push("Coup risk active — assembly support is penalized.");
-  if ((state.publicDebt || 0) <= 0) notes.push("No outstanding public debt (rate still previews future terms).");
+  if (state.debtInDefault) notes.push(i18n.t("extensions.debtNegotiation.notes.inDefault"));
+  if (state.debtCoupRisk) notes.push(i18n.t("extensions.debtNegotiation.notes.coupRisk"));
+  if ((state.publicDebt || 0) <= 0) notes.push(i18n.t("extensions.debtNegotiation.notes.noPublicDebt"));
 
   const view: DebtNegotiationView = {
     stateId: state.i,
-    stateName: state.name || `State ${state.i}`,
+    stateName: state.name || i18n.t("extensions.debtNegotiation.notes.stateId", { id: state.i }),
     form: state.form || "—",
     publicDebt: rn(state.publicDebt || 0, 2),
     creditPoolBalance: peekCreditPoolBalance(state),

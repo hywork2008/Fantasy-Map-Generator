@@ -5,6 +5,7 @@ import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
 import { toggleCells } from "@/controllers/layers";
 import { getCellClimateNormals } from "@/generators/cellClimateNormals";
+import i18n from "@/i18n";
 import { worldRuntime } from "@/runtime/worldRuntime";
 import { getDisplayedPrecipitation } from "@/services/cellInfoService";
 import { useCellInfoState } from "@/store/cellInfoState";
@@ -31,7 +32,8 @@ export const CellInfoDialog: React.FC = () => {
       const gridCell = worldContext.pack.cells.g[cell];
       state.updateInfo({
         climateNormals: getCellClimateNormals(worldContext, gridCell, simulationContext.currentYear),
-        prec: worldContext.pack.cells.h[cell] >= 20 ? getDisplayedPrecipitation(cell) : "n/a"
+        prec:
+          worldContext.pack.cells.h[cell] >= 20 ? getDisplayedPrecipitation(cell) : i18n.t("dialogs.cellInfo.values.na")
       });
     };
     const stopRuntime = worldRuntime.subscribe(commit => {
@@ -235,7 +237,7 @@ export const CellInfoDialog: React.FC = () => {
             </th>
             <td>
               {info.funeralRite === "n/a"
-                ? "n/a"
+                ? t("dialogs.cellInfo.values.na")
                 : t(`funeralRites.${info.funeralRite}`, { defaultValue: info.funeralRite })}
             </td>
           </tr>
@@ -340,7 +342,7 @@ export const CellInfoDialog: React.FC = () => {
             <tr key={row.id}>
               <th scope="row">{t(`extensions.cellInfo.${row.id}`, { defaultValue: row.label })}</th>
               <td>
-                {info.extra[row.id] ?? "n/a"}
+                {info.extra[row.id] ?? t("dialogs.cellInfo.values.na")}
                 {row.action && (
                   <button
                     type="button"

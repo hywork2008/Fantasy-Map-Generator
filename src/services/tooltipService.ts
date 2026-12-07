@@ -3,6 +3,7 @@ import { worldContext } from "@/context/worldContext";
 import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
 import i18n from "@/i18n";
 import { getBiomeNameLabel, getBurgGroupLabel } from "@/i18n/generatedNames";
+import { getHabitatHint, getHabitatLabel } from "@/i18n/habitatNames";
 import { findFeatureUnderCoastline } from "@/services/svgHitPriority";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { appPreferencesStore } from "@/state/appPreferencesStore";
@@ -319,8 +320,8 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
       const def = isLand ? getCoastalHabitatDefinition(code) : getNearshoreHabitatDefinition(code);
       tip(
         i18n.t(isLand ? "messages.tooltipService.coastalHabitat" : "messages.tooltipService.nearshoreHabitat", {
-          label: def.label,
-          hint: def.contentHint
+          label: getHabitatLabel(def),
+          hint: getHabitatHint(def)
         })
       );
     } else {

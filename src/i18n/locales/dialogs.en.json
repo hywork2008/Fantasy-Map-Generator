@@ -388,7 +388,79 @@
       "danger": "Danger",
       "mmYear": "mm/year ·",
       "mmMonth": "mm/month",
-      "invalidAnnualPrecipitation": "Invalid annual precipitation"
+      "invalidAnnualPrecipitation": "Invalid annual precipitation",
+      "values": {
+        "na": "n/a",
+        "no": "no",
+        "none": "none",
+        "neutralLands": "neutral lands",
+        "legacyMap": "legacy map",
+        "unavailable": "unavailable",
+        "notForested": "not forested",
+        "livelihood": {
+          "none": "none",
+          "agriculture": "agriculture",
+          "fishing": "fishing",
+          "pastoral": "pastoral",
+          "foraging": "foraging",
+          "mixed": "mixed"
+        },
+        "featureGroups": {
+          "continent": "continent",
+          "island": "island",
+          "isle": "isle",
+          "lake_island": "lake island",
+          "ocean": "ocean",
+          "sea": "sea",
+          "gulf": "gulf",
+          "freshwater": "freshwater",
+          "salt": "salt",
+          "frozen": "frozen",
+          "lava": "lava",
+          "dry": "dry",
+          "sinkhole": "sinkhole"
+        },
+        "fireSpiritsControlled": "controlled by elves",
+        "fireSpiritsActive": "active ({{reason}} - explosive hazard!)",
+        "fireSpiritReasons": {
+          "estuary": "estuary",
+          "lava": "lava",
+          "population": "population",
+          "none": "none"
+        },
+        "gremlinsWarded": "warded (secret arcane art)",
+        "gremlinsPartiallyWarded": "infested ({{level}}% - partially warded)",
+        "gremlinsInfested": "infested ({{level}}% - disruptive)",
+        "stateId": "State {{id}}",
+        "provinceId": "Province {{id}}",
+        "geozones": {
+          "arctic": "Arctic",
+          "temperateNorth": "Temperate North",
+          "subtropicalNorth": "Subtropical North",
+          "tropicalNorth": "Tropical North",
+          "equatorial": "Equatorial",
+          "tropicalSouth": "Tropical South",
+          "subtropicalSouth": "Subtropical South",
+          "temperateSouth": "Temperate South",
+          "antarctic": "Antarctic"
+        },
+        "wind": {
+          "calm": "calm (Beaufort 0)",
+          "speed": "{{direction}} {{speed}} m/s (Beaufort {{force}})",
+          "foehnProneLee": "foehn-prone lee",
+          "leeSide": "lee side",
+          "seaBreeze": "afternoon sea breeze {{speed}} m/s",
+          "valleyWinds": "valley winds {{speed}} m/s",
+          "windmill": "windmill {{percent}}% of the day"
+        },
+        "annualPrecipitation": "Annual precipitation: {{value}}",
+        "monthlyPrecipitation": "Month {{month}}: {{value}} mm/month",
+        "population": "{{total}} ({{rural}} rural, urban {{urban}})",
+        "subsistenceCapacity": "{{capacity}} (rural {{rural}} / {{capacity}})",
+        "populationTip": "Cell population: {{total}}; Rural: {{rural}}; Urban: {{urban}}. Local food capacity applies to the rural figure only.",
+        "combatDeathsNone": "Combat deaths (last {{days}}d): none",
+        "combatDeaths": "Combat deaths (last {{days}}d): {{deaths}}"
+      }
     },
     "culturesEditor": {
       "funeral": "Funeral",
@@ -2628,7 +2700,51 @@
       "columnsDisplay": "Columns to display",
       "columns": "Columns",
       "openGoodsBalanceEvery": "Open Goods Balance: every good's supply and uses over the last twelve months",
-      "goodsBalance": "Goods balance"
+      "goodsBalance": "Goods balance",
+      "by": "by",
+      "entities": {
+        "states": "State",
+        "cultures": "Culture",
+        "religions": "Religion",
+        "provinces": "Province",
+        "biomes": "Biome",
+        "burgs": "Burg"
+      },
+      "entitiesPlural": {
+        "states": "States",
+        "cultures": "Cultures",
+        "religions": "Religions",
+        "provinces": "Provinces",
+        "biomes": "Biomes",
+        "burgs": "Burgs"
+      },
+      "plots": {
+        "total_population": "Total population",
+        "urban_population": "Urban population",
+        "rural_population": "Rural population",
+        "area": "Land area",
+        "cells": "Number of cells",
+        "burgs_number": "Number of burgs",
+        "average_elevation": "Average elevation",
+        "max_elevation": "Maximum mean elevation",
+        "min_elevation": "Minimum mean elevation",
+        "average_temperature": "Annual mean temperature",
+        "max_temperature": "Mean annual maximum temperature",
+        "min_temperature": "Mean annual minimum temperature",
+        "average_precipitation": "Annual mean precipitation",
+        "max_precipitation": "Mean annual maximum precipitation",
+        "min_precipitation": "Mean annual minimum precipitation",
+        "coastal_cells": "Number of coastal cells",
+        "river_cells": "Number of river cells",
+        "trade_price": "Trade volume (price)",
+        "trade_weight": "Trade volume (weight, kg)",
+        "trade_tags": "Trade volume (trade heading)"
+      },
+      "emptyName": "no",
+      "burgId": "Burg {{id}}",
+      "chartTitle": "{{entities}} by {{plot}}",
+      "chartTitleGrouped": "{{entities}} by {{plot}} grouped by {{group}}",
+      "tooltipLine": "{{label}}: {{value}}"
     },
     "routesEditor": {
       "name": "Name:",

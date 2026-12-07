@@ -10,6 +10,8 @@ import {
   CHART_PLOT_WIDTH,
   CHART_VISIBLE_ROWS,
   type ChartDataPoint,
+  chartEntityLabel,
+  chartPlotLabel,
   isTradePlot,
   TRADE_PLOT_OPTIONS
 } from "@/controllers/charts-overview";
@@ -19,32 +21,26 @@ import { useExtensionState } from "@/store/extensionState";
 import { Dialog } from "./Dialog";
 import { closeDialog, openDialog } from "./dialogService";
 
-const ENTITY_OPTIONS = [
-  { value: "states", label: "State" },
-  { value: "cultures", label: "Culture" },
-  { value: "religions", label: "Religion" },
-  { value: "provinces", label: "Province" },
-  { value: "biomes", label: "Biome" }
-];
+const ENTITY_OPTIONS: string[] = ["states", "cultures", "religions", "provinces", "biomes"];
 
-const PLOT_BY_OPTIONS = [
-  { value: "total_population", label: "Total population" },
-  { value: "urban_population", label: "Urban population" },
-  { value: "rural_population", label: "Rural population" },
-  { value: "area", label: "Land area" },
-  { value: "cells", label: "Number of cells" },
-  { value: "burgs_number", label: "Number of burgs" },
-  { value: "average_elevation", label: "Average elevation" },
-  { value: "max_elevation", label: "Maximum mean elevation" },
-  { value: "min_elevation", label: "Minimum mean elevation" },
-  { value: "average_temperature", label: "Annual mean temperature" },
-  { value: "max_temperature", label: "Mean annual maximum temperature" },
-  { value: "min_temperature", label: "Mean annual minimum temperature" },
-  { value: "average_precipitation", label: "Annual mean precipitation" },
-  { value: "max_precipitation", label: "Mean annual maximum precipitation" },
-  { value: "min_precipitation", label: "Mean annual minimum precipitation" },
-  { value: "coastal_cells", label: "Number of coastal cells" },
-  { value: "river_cells", label: "Number of river cells" }
+const PLOT_BY_OPTIONS: string[] = [
+  "total_population",
+  "urban_population",
+  "rural_population",
+  "area",
+  "cells",
+  "burgs_number",
+  "average_elevation",
+  "max_elevation",
+  "min_elevation",
+  "average_temperature",
+  "max_temperature",
+  "min_temperature",
+  "average_precipitation",
+  "max_precipitation",
+  "min_precipitation",
+  "coastal_cells",
+  "river_cells"
 ];
 
 interface ChartItem extends BuiltChart {
@@ -285,22 +281,22 @@ export const ChartsOverviewDialog: React.FC = () => {
               value={entity}
               onChange={e => setEntity(e.target.value)}
             >
-              {entityOptions.map(o => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
+              {entityOptions.map(value => (
+                <option key={value} value={value}>
+                  {chartEntityLabel(value)}
                 </option>
               ))}
             </select>
             <label className="d-flex">
-              by
+              {t("dialogs.chartsOverview.by")}
               <select
                 data-tip={t("dialogs.chartsOverview.selectValuePlotX")}
                 value={plotBy}
                 onChange={e => setPlotBy(e.target.value)}
               >
-                {plotOptions.map(o => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
+                {plotOptions.map(value => (
+                  <option key={value} value={value}>
+                    {chartPlotLabel(value)}
                   </option>
                 ))}
               </select>
@@ -320,9 +316,9 @@ export const ChartsOverviewDialog: React.FC = () => {
                 {tradeByTag ? (
                   <option value="tags">{t("dialogs.chartsOverview.tradeHeading")}</option>
                 ) : (
-                  ENTITY_OPTIONS.map(o => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
+                  ENTITY_OPTIONS.map(value => (
+                    <option key={value} value={value}>
+                      {chartEntityLabel(value)}
                     </option>
                   ))
                 )}

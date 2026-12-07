@@ -388,7 +388,79 @@
       "danger": "危険度",
       "mmYear": "mm/年 ·",
       "mmMonth": "mm/月",
-      "invalidAnnualPrecipitation": "年間の降水量の値が正しくない"
+      "invalidAnnualPrecipitation": "年間の降水量の値が正しくない",
+      "values": {
+        "na": "該当なし",
+        "no": "なし",
+        "none": "なし",
+        "neutralLands": "中立の土地",
+        "legacyMap": "古い地図",
+        "unavailable": "データなし",
+        "notForested": "森林なし",
+        "livelihood": {
+          "none": "なし",
+          "agriculture": "農耕",
+          "fishing": "漁労",
+          "pastoral": "牧畜",
+          "foraging": "採集",
+          "mixed": "混合"
+        },
+        "featureGroups": {
+          "continent": "大陸",
+          "island": "島",
+          "isle": "小島",
+          "lake_island": "湖の島",
+          "ocean": "大洋",
+          "sea": "海",
+          "gulf": "湾",
+          "freshwater": "淡水湖",
+          "salt": "塩湖",
+          "frozen": "凍った湖",
+          "lava": "溶岩湖",
+          "dry": "干上がった湖",
+          "sinkhole": "陥没穴"
+        },
+        "fireSpiritsControlled": "エルフが抑えている",
+        "fireSpiritsActive": "活動中（{{reason}}・爆発の危険！）",
+        "fireSpiritReasons": {
+          "estuary": "河口",
+          "lava": "溶岩",
+          "population": "人口",
+          "none": "なし"
+        },
+        "gremlinsWarded": "守られている（秘密の魔術）",
+        "gremlinsPartiallyWarded": "はびこっている（{{level}}%・一部は守られている）",
+        "gremlinsInfested": "はびこっている（{{level}}%・障害あり）",
+        "stateId": "国家 {{id}}",
+        "provinceId": "州 {{id}}",
+        "geozones": {
+          "arctic": "北極圏",
+          "temperateNorth": "北の温帯",
+          "subtropicalNorth": "北の亜熱帯",
+          "tropicalNorth": "北の熱帯",
+          "equatorial": "赤道",
+          "tropicalSouth": "南の熱帯",
+          "subtropicalSouth": "南の亜熱帯",
+          "temperateSouth": "南の温帯",
+          "antarctic": "南極圏"
+        },
+        "wind": {
+          "calm": "無風（ビューフォート 0）",
+          "speed": "{{direction}} {{speed}} m/s（ビューフォート {{force}}）",
+          "foehnProneLee": "フェーンの起きやすい風下",
+          "leeSide": "風下",
+          "seaBreeze": "午後の海風 {{speed}} m/s",
+          "valleyWinds": "谷風 {{speed}} m/s",
+          "windmill": "風車は1日の{{percent}}%回る"
+        },
+        "annualPrecipitation": "年降水量：{{value}}",
+        "monthlyPrecipitation": "{{month}}月：{{value}} mm/月",
+        "population": "{{total}}（農村 {{rural}}、都市 {{urban}}）",
+        "subsistenceCapacity": "{{capacity}}（農村 {{rural}} / {{capacity}}）",
+        "populationTip": "セルの人口：{{total}}。農村：{{rural}}。都市：{{urban}}。土地の食料の容量は農村の数にだけ当てはまる。",
+        "combatDeathsNone": "戦死者（直近{{days}}日）：なし",
+        "combatDeaths": "戦死者（直近{{days}}日）：{{deaths}}"
+      }
     },
     "culturesEditor": {
       "funeral": "葬儀",
@@ -2628,7 +2700,51 @@
       "columnsDisplay": "表示する列の数",
       "columns": "列",
       "openGoodsBalanceEvery": "品物の収支を開く：直近12か月の品物ごとの供給と使い道",
-      "goodsBalance": "品物の収支"
+      "goodsBalance": "品物の収支",
+      "by": "の",
+      "entities": {
+        "states": "国家",
+        "cultures": "文化",
+        "religions": "宗教",
+        "provinces": "州",
+        "biomes": "バイオーム",
+        "burgs": "都市"
+      },
+      "entitiesPlural": {
+        "states": "国家",
+        "cultures": "文化",
+        "religions": "宗教",
+        "provinces": "州",
+        "biomes": "バイオーム",
+        "burgs": "都市"
+      },
+      "plots": {
+        "total_population": "総人口",
+        "urban_population": "都市の人口",
+        "rural_population": "農村の人口",
+        "area": "陸の面積",
+        "cells": "セルの数",
+        "burgs_number": "都市の数",
+        "average_elevation": "平均の標高",
+        "max_elevation": "平均の標高の最大",
+        "min_elevation": "平均の標高の最小",
+        "average_temperature": "年平均の気温",
+        "max_temperature": "年最高気温の平均",
+        "min_temperature": "年最低気温の平均",
+        "average_precipitation": "年平均の降水量",
+        "max_precipitation": "年最大降水量の平均",
+        "min_precipitation": "年最小降水量の平均",
+        "coastal_cells": "沿岸のセルの数",
+        "river_cells": "川のセルの数",
+        "trade_price": "交易量（価格）",
+        "trade_weight": "交易量（重さ、kg）",
+        "trade_tags": "交易量（交易の見出し）"
+      },
+      "emptyName": "なし",
+      "burgId": "都市 {{id}}",
+      "chartTitle": "{{entities}}ごとの{{plot}}",
+      "chartTitleGrouped": "{{entities}}ごとの{{plot}}（{{group}}で分ける）",
+      "tooltipLine": "{{label}}：{{value}}"
     },
     "routesEditor": {
       "name": "名前：",

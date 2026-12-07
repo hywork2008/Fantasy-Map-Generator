@@ -174,3 +174,51 @@
 - ブラウザでの確認（§6 の J1）はまだしていない。
 
 次は J2（`.ts` の画面の文字列、§2.2）。表から先に移す。
+
+## 9. J2 の記録
+
+2026-12-08 に §2.2 の表の物を移した。どれも React の外で文を作るので、文を作る時に `i18n.t()` で訳す。
+
+| 場所 | 中身 | 訳語の置き場 |
+| --- | --- | --- |
+| `cellInfoService.ts`・`CellInfoDialog.tsx` | Cell Info の値（"n/a"・"no"、地帯、生業、地物の区分、森の開け方、風、降水量、人口、火の精・グレムリン）、降水量・人口・戦死者のレイヤーの吹き出し、国家・州の番号の名前 | `dialogs.cellInfo.values.*` |
+| 同上 | バイオームの名前を `getBiomeNameLabel` で訳す | 既存の `formNames.biomes` |
+| `src/i18n/habitatNames.ts`（新規） | 海岸・浅海の生息地の名前と説明（`getHabitatLabel`・`getHabitatHint`）。Cell Info と生息地のレイヤーの吹き出し（`tooltipService.ts`）で使う | 新しい最上位の区画 `habitats.*` |
+| `vessel-assets-overview.ts` | 船の状態・所在・持ち主・運び手・隊商 | `extensions.vessels.values.*` |
+| `shipyards-overview.ts` | 資材の状態、港の停泊数、調達の状態と止まった理由、資材の名前（`economy.goods.names.*` を使う） | `extensions.shipyards.values.*` |
+| `charts-overview.ts`・`ChartsOverviewDialog.tsx` | 実体と指標の名前、図の題、吹き出しの行、名前の無い物、選択欄の "by" | `dialogs.chartsOverview.entities`・`plots`・`chartTitle` など |
+| `drawDams.ts`・`drawLevees.ts`・`drawWaterSupply.ts` | 地図の上の水利の吹き出し（SVG の `title`） | `extensions.waterWorks.*` |
+| `trade-details.ts` | 輸送の割り当ての説明（船体・積み替え・抽象の割り当て） | `extensions.tradeDetails.values.*` |
+| `debtNegotiation.ts` | 借金の交渉の注意書き | `extensions.debtNegotiation.notes.*` |
+
+- **生成の識別子を値に持つ物**: 識別子をキーにした。例: 地帯（`getGeozoneKey`）、生業（`LivelihoodKind`）、ダムの役割、水道計画の状態、調達の止まった理由（`ShipbuildingProcurementBlockedReason`）。
+  - 調達の止まった理由は、これまで英語の画面でも識別子（`noDomesticSupply` など）のまま出ていた。英語の名前も書いた。
+- **地物の区分**（`PackedGraphFeature.group`）: 生成器の区分と一致する時だけ訳す。湖の区分は利用者が変えられるので、一致しない物はそのまま出す。
+- **Charts Overview**: 指標・実体の表から `label` を除き、識別子だけを持たせた。名前は `chartEntityLabel`・`chartPlotLabel` で引く。`TRADE_PLOT_OPTIONS`・`BURG_ENTITY_OPTION` は識別子の一覧になった。図の題は描いた時の言語で残り、CSV・SVG のファイル名にも使う。
+- **地図の上の水利の吹き出し**: 前の計画の決めること2の凡例と同じく、描く時の表示言語で書く。言語を変えても、描き直すまでは前の言語のまま残る。
+- **Cell Info の火の精・グレムリン**: 該当しない時の値を "n/a" から空にした。画面は空の時に行を出さない。葬儀の作法（`funeralRite`）は、画面が識別子から訳すので "n/a" を印として残した。
+
+### 9.1 移さなかった物
+
+- **Goods Distribution の式の説明と生息地の名前**（`goodsDistributionExpression.ts`）: 画面（`GoodsDistributionEditorDialog.tsx`）が `extensions.goodsDistribution.*` の `defaultValue` として既に訳していた。§2.2 の調べが誤っていた。
+- **川の名前の種類**（`getRiverInfo` の `River.type`）: J3 で `generatedNames` に区画を足す。
+- **船の級の名前**（`shipClass.name`）: 識別子に近い固有の名前として、英語のまま残した。
+
+### 9.2 J2 に残した物
+
+§2.2 の表の外で、英語の文に見える文字列がまだ残っている所:
+
+- `src/services/mapInteraction.ts`: WebGL の吹き出しと選択の一覧（"State border: …"、"Height: …"、"Click to inspect" など）。
+- `src/renderers/layers.ts`。
+- `src/controllers/biomes-editor.ts`・`layers.ts`・`diplomacy-editor.ts`（外交の年代記は決めること2により訳さない）。
+- `src/io/export.ts`。
+- `formatSailDecisionReason`（交易の詳細の出航の理由、`tradeSailSchedule.ts`）。
+- 各1〜3か所の物。
+
+### 9.3 確かめたこと
+
+- `npm run lint`（`lint:i18n` を含む）と `tsc` で、新しい誤りが無いことを確かめた。
+- 関係する試験はすべて通った: `src/i18n`、Charts Overview の交易の図、水利の描画、Shipbuilding。図の題は英語の画面では以前と同じ文になる。
+- ブラウザでの確認はまだしていない。
+
+次は J2 の残り（§9.2）。初めに `mapInteraction.ts` を移す。そのあと J3 に進む。
