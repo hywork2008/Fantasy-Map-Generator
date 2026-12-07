@@ -77,6 +77,23 @@ F1 の後で、塩の流通（`getSaltRoute()`）と照合の運び賃（`Market
 - 商人の穀物の運びはさらに減り、前の1/3〜1/20になった。
 - 人口・物価・値段の開き（全品）は変わらない。
 
+## F3: 川の係数 0.5 → 0.2（after3）
+
+`riverFreightFactor` を0.2 にして測り直した（[設計 F3](../plan/freight-per-km.md)）。値は月平均で「F2b → F3」。
+
+| 項目 | 2101 | 2103 | 2104 | 2106 |
+| --- | --- | --- | --- | --- |
+| 川の出発 | 0.06 → 0.06 | 10.6 → 11.4 | 57.7 → 60.9 | 48.0 → 53.5 |
+| 川で運んだ枠 | 8 → 8 | 723 → 825 | 5,977 → 6,424 | 4,763 → 5,718 |
+| 照合の取引の値 | 6,283 → 6,283 | 2,823 → 3,004 | 7,833 → 8,090 | 7,243 → 7,038 |
+| 照合の運び賃 | 434 → 434 | 287 → 283 | 435 → 422 | 262 → 403 |
+| 船を待った海の荷（枠） | 4,103 → 4,103 | 59 → 26 | 112 → 101 | 71 → 30 |
+| 塩の卸の運び賃 | 1,981 → 1,981 | 11,736 → 11,835 | 9,611 → 9,656 | 13,687 → 13,956 |
+
+- 2101 は川の道がほとんど無く、出力が F2b と同じだった（SHA-256 が同じ）。
+- 川を使う3枚では、川の出発が5〜11%、川で運んだ枠が7〜20%増えた。塩・人口・物価・値段の開きはほとんど変わらない。
+- 2106 の照合の運び賃が増えたのは、川沿いの取引が増えたためで、運び賃の率は下がっている。
+
 ## 生の出力
 
 docs/analytics/raw/freight-per-km-20261207/（Git 管理外、52 MB）
@@ -95,9 +112,15 @@ docs/analytics/raw/freight-per-km-20261207/（Git 管理外、52 MB）
 | after2-2103.jsonl | 4945296c67217a852e5f269ebdab77187d2195264b15cf86c48cf5dca253ca6d |
 | after2-2104.jsonl | 9bfc87ad917fb80febf321c7c4bca481d1cd4aa8eebfd31a30a3138aedbc7f80 |
 | after2-2106.jsonl | 2badfef7c75e81650af6984a9a7201091db0ec0ae48d70f2a42793e2f40a992b |
+| after3-2101.jsonl | c7fd3b331e52cfaa44ff99f0c99b0dabef202ef53f1b3003f0548f7326058e92 |
+| after3-2103.jsonl | 86f879a1b991601906c605eb6fc5f9e4fef5c593a0b658c70a0b0a7fa03ba180 |
+| after3-2104.jsonl | 491bdb312adef986c84cccc908e34495b31316353e6542d4149993321c5979e5 |
+| after3-2106.jsonl | 4bea4c6d1aa54de4124d49209ccbab5e533eb3e619a26c84dc340d674b8efd69 |
 | compare.py | e16307602b11c0248f7610c8a3bbd814a1e8129ee40249b188d1205c2b65f578 |
 | compare.json（前と後） | fb3f20ef731d43ad5daae68a41ab6cce976c87d25c7e46d675028136a0622705 |
 | compare-after2.json（前と F2b） | a9825442d4a2ce2f2401ad88b2116012341d61370ec8d232eaac2b70e9fbe83a |
 | compare-after-after2.json（後と F2b） | 58c6f65d24a34150b650903b03ebda1baecef3a4adeed586730ab8b6ba4acd6b |
+| compare-after3.json（前と F3） | 76ab9eb7d553fe60da5681cadecf92bf599e235946b6a8c20d33cb6fa7e10806 |
+| compare-after2-after3.json（F2b と F3） | 4d9677a8dca2f3b8fe88286580376818dd85040532ab82135e125e5c7cbb8898 |
 
 `compare.py` は、お金の変化の上位25件の並びが同じ値の時に実行ごとに変わっていたので、項目名でも並べるように直した（表の数値は変わらない）。`compare.json` は直した後に作り直した。

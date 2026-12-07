@@ -107,7 +107,7 @@ describe("getTransportCost", () => {
     expect(getTransportCost(100, wood) / getTransportCost(100, grain)).toBeCloseTo(60 / 3.13, 1);
   });
 
-  it("charges a sea leg a twentieth and a river leg half of the road over the same path", () => {
+  it("charges a sea leg a twentieth and a river leg a fifth of the road over the same path", () => {
     const leg = (type: "land" | "river" | "sea", from: number, to: number) => ({
       type,
       points: [
@@ -120,7 +120,7 @@ describe("getTransportCost", () => {
 
     expect(getTransportCost(100, good, [leg("sea", 0, 100)])).toBeCloseTo(road * 0.05, 10);
     expect(getRouteFreightModeFactor([leg("land", 0, 20), leg("river", 20, 60), leg("sea", 60, 100)])).toBeCloseTo(
-      0.2 + 0.4 * 0.5 + 0.4 * 0.05,
+      0.2 + 0.4 * 0.2 + 0.4 * 0.05,
       10
     );
     expect(getTransportCost(100, good)).toBeCloseTo(road, 10);

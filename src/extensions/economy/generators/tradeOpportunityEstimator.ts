@@ -117,16 +117,14 @@ const GRAIN_WAIN_FREIGHT_LOAD = 8;
 const FREIGHT_LOAD_PER_SLOT = GRAIN_WAIN_FREIGHT_LOAD / WAIN_FREIGHT_SLOTS;
 
 /**
- * River freight for the same load over the same distance, against the road: Masschaele's purveyance
- * accounts put road, river and sea at about 8 : 4 : 1 (goods-physical-units.md §16). The sea rate
- * is the setting `seaFreightFactor`, set by long sea hauls (docs/plan/freight-per-km.md §2).
+ * Freight for the same load over the same distance by this way, against the road: the settings
+ * `seaFreightFactor` (long sea hauls) and `riverFreightFactor` (the 1665 salt granaries), see
+ * docs/plan/freight-per-km.md §2 and F3.
  */
-const RIVER_FREIGHT_FACTOR = 0.5;
-
-/** Freight for the same load over the same distance by this way, against the road. */
 export function getFreightModeFactor(type: TradeRouteSegment["type"]): number {
-  if (type === "sea" || type === "water") return getMarketSettings().seaFreightFactor;
-  return type === "river" ? RIVER_FREIGHT_FACTOR : 1;
+  const settings = getMarketSettings();
+  if (type === "sea" || type === "water") return settings.seaFreightFactor;
+  return type === "river" ? settings.riverFreightFactor : 1;
 }
 
 /**

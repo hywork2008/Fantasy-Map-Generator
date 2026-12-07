@@ -352,6 +352,12 @@ export type MarketSettings = {
    * Baltic grain) paid a fifteenth to a fiftieth of the road a kilometre (freight-per-km.md §2).
    */
   seaFreightFactor: number;
+  /**
+   * Freight by river against the road for the same load and distance. The 1665 salt granaries of the
+   * grandes gabelles paid a fifth (the Seine, upstream and with its tolls) to a tenth (the Loire) of
+   * the road a kilometre (freight-per-km.md F3); Masschaele's English accounts put it at a half.
+   */
+  riverFreightFactor: number;
   ruralTownSpending: RuralTownSpendingMode;
   /** Months of their monthly need farm families keep in their purse (one quarter-day term). */
   ruralPurseMonths: number;
@@ -841,6 +847,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   grainTransitLossPerYear: 0.1,
   landFreightPercentPerKm: 0.25,
   seaFreightFactor: 0.05,
+  riverFreightFactor: 0.2,
   ruralTownSpending: "need",
   ruralPurseMonths: 3,
   ruralSpendElasticityAbove: 1,
@@ -1111,6 +1118,7 @@ export const MARKET_SETTING_LIMITS = {
   grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
   landFreightPercentPerKm: { min: 0.02, max: 1, step: 0.01 },
   seaFreightFactor: { min: 0.01, max: 0.5, step: 0.01 },
+  riverFreightFactor: { min: 0.05, max: 1, step: 0.01 },
   localHouseMaxTradeDays: { min: 4, max: 40, step: 1 },
   regionalHouseMaxTradeDays: { min: 8, max: 80, step: 1 },
   majorHouseMaxTradeDays: { min: 20, max: 150, step: 5 },
@@ -1535,6 +1543,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     grainTransitLossPerYear: clamp("grainTransitLossPerYear", parsed.grainTransitLossPerYear),
     landFreightPercentPerKm: clamp("landFreightPercentPerKm", parsed.landFreightPercentPerKm),
     seaFreightFactor: clamp("seaFreightFactor", parsed.seaFreightFactor),
+    riverFreightFactor: clamp("riverFreightFactor", parsed.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", parsed.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
@@ -1754,6 +1763,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     grainTransitLossPerYear: clamp("grainTransitLossPerYear", next.grainTransitLossPerYear),
     landFreightPercentPerKm: clamp("landFreightPercentPerKm", next.landFreightPercentPerKm),
     seaFreightFactor: clamp("seaFreightFactor", next.seaFreightFactor),
+    riverFreightFactor: clamp("riverFreightFactor", next.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", next.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
