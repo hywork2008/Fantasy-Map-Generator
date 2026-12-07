@@ -239,7 +239,8 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
       "vector-urban-v65",
       "vector-urban-v66",
       "vector-urban-v67",
-      "vector-urban-v68"
+      "vector-urban-v68",
+      "vector-urban-v69"
     ].includes(u.algorithm) ||
     !nonnegative(u.inputRevision) ||
     !keys(
@@ -272,6 +273,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
         "compact-medium",
         "compact-v2",
         "compact-medium-v2",
+        "subdivided",
         "burgage",
         "burgage-dense",
         "burgage-village"

@@ -3,6 +3,7 @@ import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vecto
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
+import { type VectorObjectHint, vectorObjectInfo } from "./vectorObjectInfo";
 
 const text = (key: string, values?: Record<string, string>) =>
   editorText(`cityEditor.vector.fabricHouse.${key}` as EditorMessageKey, values);
@@ -70,7 +71,9 @@ export function createVectorFabricHousePanel(
   parent.append(box);
   scope.own(() => box.remove());
   let shown = "",
-    shownLine = "";
+    shownLine = "",
+    shownObject = "",
+    shownObjectHint: VectorObjectHint | undefined;
   const row = (key: string, label: string, value: string) => {
     const dt = document.createElement("dt"),
       dd = document.createElement("dd");
@@ -83,6 +86,8 @@ export function createVectorFabricHousePanel(
   const clear = () => {
     shown = "";
     shownLine = "";
+    shownObject = "";
+    shownObjectHint = undefined;
     box.hidden = true;
     list.replaceChildren();
   };
@@ -95,6 +100,8 @@ export function createVectorFabricHousePanel(
     }
     shown = id;
     shownLine = "";
+    shownObject = "";
+    shownObjectHint = undefined;
     legend.textContent = text("title");
     note.hidden = action.hidden = remove.hidden = false;
     action.hidden = !detach;
@@ -122,6 +129,8 @@ export function createVectorFabricHousePanel(
     }
     shown = "";
     shownLine = id;
+    shownObject = "";
+    shownObjectHint = undefined;
     legend.textContent = text("lineTitle");
     note.hidden = action.hidden = remove.hidden = true;
     toPath.hidden = !detachLine;
@@ -135,14 +144,49 @@ export function createVectorFabricHousePanel(
     box.hidden = false;
     return true;
   };
+  /** Shows a non-house map object (facility, plaza, church, monastery, park, bridge, region, etc.). */
+  const selectObject = (id: string, hint?: VectorObjectHint): boolean => {
+    const info = vectorObjectInfo(peek(), id, hint);
+    if (!info) {
+      clear();
+      return false;
+    }
+    shown = "";
+    shownLine = "";
+    shownObject = id;
+    shownObjectHint = hint;
+    legend.textContent = text("objectTitle");
+    note.hidden = action.hidden = remove.hidden = toPath.hidden = true;
+    status.textContent = "";
+    list.replaceChildren();
+    row("id", text("id"), info.id);
+    if (info.label) row("name", text("objectName"), info.label);
+    if (info.kind) row("kind", text("objectKind"), info.kind);
+    if (info.role) row("role", text("objectRole"), info.role);
+    if (info.parentId) row("parent", text("objectParent"), info.parentId);
+    if (info.modelId) row("model", text("objectModel"), info.modelId);
+    if (info.storeys) row("storeys", text("storeys"), String(info.storeys));
+    if (info.heightMeters) row("height", text("objectHeight"), `${info.heightMeters.toFixed(1)} m`);
+    if (info.areaMeters2) row("area", "", text("objectArea", { value0: info.areaMeters2.toFixed(1) }));
+    if (info.position)
+      row(
+        "position",
+        "",
+        text("objectPosition", { value0: info.position[0].toFixed(2), value1: info.position[1].toFixed(2) })
+      );
+    box.hidden = false;
+    return true;
+  };
   return {
     select,
     selectLine,
+    selectObject,
     clear,
-    /** After a document change: keeps the house while it still exists. */
+    /** After a document change: keeps the house, line or object while it still exists. */
     refresh() {
       if (shown && !select(shown)) clear();
       else if (shownLine && !selectLine(shownLine)) clear();
+      else if (shownObject && !selectObject(shownObject, shownObjectHint)) clear();
     }
   };
 }

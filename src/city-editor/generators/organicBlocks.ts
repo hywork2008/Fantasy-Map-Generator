@@ -17,6 +17,7 @@ import { civicSizeForExtent, dwellingLotArea } from "./housing";
 import { convexInfillParts, insetConvexKernel } from "./lotGeometry";
 import { makeRng, type Rng } from "./prng";
 import { type BlockBoundary, cleanStreetRing, type PerimeterFabric, streetChords } from "./streetBlockGeometry";
+import { subdivideBlockIntoBuildings } from "./subdividedBlocks";
 
 export interface OrganicBlockContext {
   hub: Point;
@@ -36,6 +37,8 @@ export interface OrganicBlockContext {
   /** Experimental compact-v2 improvements (docs/plan/ce-meshless-compact-block-improvements.md). Absent on legacy
    * `compact`, `compact-medium` and mesh-first. */
   compactV2?: { reach: number };
+  /** Experimental gapless line-subdivision plot pattern (2D prototype). Absent on all other patterns. */
+  subdivided?: { reach: number };
   /**
    * The ground's fall at a point: downhill, its length the grade (meshless natural relief,
    * docs/plan/ce-meshless-natural-relief.md §6.6). On a slope, streets run along the contours or straight up it.
@@ -204,8 +207,9 @@ export function buildOrganicStreetCell(
   layout.connectDistrict(cell.ring, 0, scope);
   const clearance = [...nearby, ...layout.roads];
   for (const parcel of scope.parcels) layout.fill(parcel, scope.boundaries, clearance);
-  // On compact-v2, never emit orphaned internal lanes inside an unbuildable sliver cell that holds zero buildings.
-  layout.fabric.lanes = context.compactV2 && layout.fabric.buildings.length === 0 ? [] : layout.roads;
+  // On compact-v2 / subdivided, never emit orphaned internal lanes inside an unbuildable sliver cell that holds zero buildings.
+  layout.fabric.lanes =
+    (context.compactV2 || context.subdivided) && layout.fabric.buildings.length === 0 ? [] : layout.roads;
   return layout.fabric;
 }
 
@@ -305,7 +309,7 @@ function organicLayout(
         undefined,
         undefined,
         sliver,
-        Boolean(context?.compactV2)
+        Boolean(context?.compactV2 || context?.subdivided)
       );
       if (split) {
         const street = lane ? width : (context?.streetWidthMeters ?? width);
@@ -373,7 +377,7 @@ function organicLayout(
     const long = frame.hi - frame.lo;
     // Back-to-back rows and courts share the same house depth. Their size
     // distribution belongs to each parcel, never to a district-wide strip.
-    const courtyard = rng() < (context?.compactV2 ? 0.25 : 0.32);
+    const courtyard = context?.subdivided ? false : rng() < (context?.compactV2 ? 0.25 : 0.32);
     // Keep real house depths and lane widths. A smaller town has shorter
     // frontages and smaller courts, not houses scaled down with the map.
     const shortLimit =
@@ -381,7 +385,7 @@ function organicLayout(
       blockScale;
     const longLimit =
       pairedSpan *
-      (context?.compactV2
+      (context?.compactV2 || context?.subdivided
         ? rng.range(micro ? 1.5 : 2.0, micro ? 2.2 : 3.1)
         : rng.range(micro ? 1.4 : 1.65, micro ? 2 : 2.6)) *
       blockScale;
@@ -446,6 +450,78 @@ function organicLayout(
         sides.map(s => s.setback)
       )
     );
+    if (context?.subdivided) {
+      const sign = -Math.sign(polygonArea(poly));
+      const polyArea = area(poly);
+      const kernelArea = area(
+        insetConvexKernel(
+          poly,
+          poly.map(() => 0)
+        )
+      );
+      const needsDecomp =
+        polyArea >= 100 && (block.length < 3 || area(block) < lotArea * 0.45 || kernelArea < polyArea * 0.85);
+      const subRings: Point[][] = [];
+      if (needsDecomp) {
+        const polyEdges = poly.map((p, j) => {
+          const q = poly[(j + 1) % poly.length];
+          return { p, q, side: sides[j] };
+        });
+        for (const part of convexInfillParts(poly)) {
+          if (part.length < 3 || area(part) < 25) continue;
+          const partSetbacks = part.map((a, i) => {
+            const b = part[(i + 1) % part.length],
+              mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+            const host = polyEdges.find(
+              e =>
+                nearestOnPolyline(mid, [e.p, e.q]).dist < 0.08 &&
+                nearestOnPolyline(a, [e.p, e.q]).dist < 0.08 &&
+                nearestOnPolyline(b, [e.p, e.q]).dist < 0.08
+            );
+            // Internal seam between convex parts uses zero setback so subdivided lots meet edge-to-edge.
+            return host ? host.side.setback : 0;
+          });
+          const inset = cleanStreetRing(insetConvexKernel(part, partSetbacks));
+          if (inset.length >= 3 && area(inset) >= 18) subRings.push(inset);
+        }
+      } else if (block.length >= 3 && area(block) >= 18) {
+        subRings.push(block);
+      }
+      if (!subRings.length) return;
+      const clearOf = (p: Point[]) =>
+        p.length >= 3 &&
+        area(p) >= 14 &&
+        p.every(point =>
+          clearance.every(
+            lane =>
+              nearestOnPolyline(point, lane.points).dist >= lane.widthMeters / 2 + ORGANIC_LANE_FACADE_CLEARANCE / 7
+          )
+        );
+      for (const ring of subRings) {
+        fabric.blocks.push(ring);
+        const buildings = subdivideBlockIntoBuildings(
+          ring,
+          {
+            hub,
+            reach: context.subdivided.reach,
+            lotArea,
+            rowDepth: houseDepth
+          },
+          makeRng(`${seed}:subdivided-houses:${face.id}:${JSON.stringify(ring)}`)
+        );
+        for (const b of buildings) {
+          if (!clearOf(b.polygon)) continue;
+          fabric.buildings.push({
+            faceId: face.id,
+            polygon: b.polygon,
+            landmark: false,
+            occupancyDraw: b.draw
+          });
+        }
+      }
+      void sign;
+      return;
+    }
     if (context?.compactV2) {
       const sign = -Math.sign(polygonArea(poly));
       const polyArea = area(poly);

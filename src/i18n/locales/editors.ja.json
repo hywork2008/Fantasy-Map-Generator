@@ -348,6 +348,7 @@
           "compact-medium": "コンパクト・中型街区（コンパクトと建て詰まった短冊形区画の中間）",
           "compact-v2": "コンパクト v2（中世街区改善・検証用）",
           "compact-medium-v2": "コンパクト・中型街区 v2（中世街区改善・検証用）",
+          "subdivided": "街区線分割（隙間なし2D試作）",
           "burgage": "裏庭つきの短冊形区画（村落〜小さな町）",
           "burgage-dense": "建て詰まった短冊形区画（市壁のある都市）",
           "burgage-village": "街道沿いの村、2,000人まで（1階建ての屋敷地、市壁なし）"
@@ -686,7 +687,16 @@
         "lineTitle": "生成された街路・小路",
         "lineWidth": "幅 {{value0}} m、長さ {{value1}} m",
         "detachLine": "道として切り出す",
-        "lineDetached": "切り出しました。道として編集でき、元に戻すと記録へ戻ります。"
+        "lineDetached": "切り出しました。道として編集でき、元に戻すと記録へ戻ります。",
+        "objectTitle": "選択されたオブジェクト",
+        "objectName": "名称",
+        "objectKind": "種別",
+        "objectRole": "役割",
+        "objectParent": "所属",
+        "objectModel": "モデル",
+        "objectHeight": "高さ",
+        "objectArea": "面積 {{value0}} m²",
+        "objectPosition": "位置（東, 北） {{value0}}, {{value1}}"
       },
       "release": {
         "preview": "メッシュなし・試験運用。採用時は人口不足の集計と元文書の変換報告を確認してください。"

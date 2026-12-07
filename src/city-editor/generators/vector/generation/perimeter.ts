@@ -10,7 +10,7 @@ import {
   burgageStreetCellMeters
 } from "@/city-editor/generators/burgage/perimeterCell";
 import { burgageProfileFor, isBurgageFabric } from "@/city-editor/generators/burgage/profiles";
-import { compactBlockScale, isCompactV2Fabric } from "@/city-editor/generators/compactBlocks";
+import { compactBlockScale, isCompactV2Fabric, isSubdividedFabric } from "@/city-editor/generators/compactBlocks";
 import { withoutHolesNatural } from "@/city-editor/generators/compactV2";
 import {
   isSimplePolygon,
@@ -105,8 +105,9 @@ export interface VectorPerimeterPlan {
   laneWidthMeters: number;
   /** Street blocks laid out as burgage plots (v19). */
   plotFabric?: "burgage" | "burgage-dense" | "burgage-village";
-  /** Compact street blocks with larger lane-bounded blocks (v61) or experimental v2 compact patterns (v67/v68). */
-  compactFabric?: "compact-medium" | "compact-v2" | "compact-medium-v2";
+  /** Compact street blocks with larger lane-bounded blocks (v61), experimental v2 compact patterns (v67/v68),
+   * or gapless line-subdivided blocks (v69). */
+  compactFabric?: "compact-medium" | "compact-v2" | "compact-medium-v2" | "subdivided";
   /** A village of single-storey houses, one household each (roadside village plan §14.2). */
   village?: true;
 }
@@ -146,6 +147,8 @@ export interface PerimeterPlanContext {
   blockScale?: number;
   /** Experimental compact-v2 improvements (docs/plan/ce-meshless-compact-block-improvements.md). */
   compactV2?: { reach: number };
+  /** Experimental gapless line-subdivision plot pattern (2D prototype). */
+  subdivided?: { reach: number };
   /**
    * The ground's heights on a grid over the town, rivers' valleys included: streets follow its contours
    * (docs/plan/ce-meshless-natural-relief.md §6.6). Plain data, so the context still crosses to the district workers.
@@ -375,7 +378,8 @@ export function perimeterJobs(
       return points.slice(1).map((b, i): [Point, Point] => [points[i], b]);
     });
   const compactV2 = isCompactV2Fabric(settings.plotFabric);
-  const splitHoles = compactV2 ? withoutHolesNatural : withoutHoles;
+  const subdivided = isSubdividedFabric(settings.plotFabric);
+  const splitHoles = compactV2 || subdivided ? withoutHolesNatural : withoutHoles;
   const jobs: PerimeterDistrictJob[] = [],
     districtIds = new Set<string>();
   const claimId = (block: Pick<VectorBlock, "outer" | "holes" | "frontage">) => {
@@ -417,9 +421,10 @@ export function perimeterJobs(
     ...harborFrontages(doc)
   ];
   const hub = doc.site!.center;
-  const compactV2Reach = compactV2
-    ? Math.max(100, ...blocks.flatMap(b => b.outer.map(p => Math.hypot(p[0] - hub[0], p[1] - hub[1]))))
-    : 0;
+  const blockReach =
+    compactV2 || subdivided
+      ? Math.max(100, ...blocks.flatMap(b => b.outer.map(p => Math.hypot(p[0] - hub[0], p[1] - hub[1]))))
+      : 0;
   return {
     context: {
       roads,
@@ -435,7 +440,8 @@ export function perimeterJobs(
           ? { burgage: burgagePlanContext(doc, settings.plotFabric === "burgage-dense") }
           : {
               ...(compactBlockScale(settings) !== 1 ? { blockScale: compactBlockScale(settings) } : {}),
-              ...(compactV2 ? { compactV2: { reach: compactV2Reach } } : {})
+              ...(compactV2 ? { compactV2: { reach: blockReach } } : {}),
+              ...(subdivided ? { subdivided: { reach: blockReach } } : {})
             }),
       ...(doc.environment?.relief ? { ground: groundGrid(doc, blocks) } : {})
     },
@@ -489,6 +495,7 @@ const ceContext = (context: PerimeterPlanContext) => ({
   noSliverCuts: true,
   ...(context.blockScale ? { blockScale: context.blockScale } : {}),
   ...(context.compactV2 ? { compactV2: context.compactV2 } : {}),
+  ...(context.subdivided ? { subdivided: context.subdivided } : {}),
   ...(context.ground ? { fall: groundFall(context.ground) } : {})
 });
 
@@ -563,6 +570,7 @@ function planKey(context: PerimeterPlanContext): string {
       context.burgage ?? null,
       context.blockScale ?? 1,
       context.compactV2 ?? null,
+      context.subdivided ?? null,
       context.ground ?? null
     ]);
     planKeys.set(context, key);
@@ -1018,7 +1026,9 @@ export function joinPerimeterPlan(
     blocks: districts.flatMap(d => d.blocks),
     laneWidthMeters: settings.laneWidthMeters,
     ...(isBurgageFabric(settings.plotFabric) ? { plotFabric: settings.plotFabric } : {}),
-    ...(settings.plotFabric === "compact-medium" || isCompactV2Fabric(settings.plotFabric)
+    ...(settings.plotFabric === "compact-medium" ||
+    isCompactV2Fabric(settings.plotFabric) ||
+    isSubdividedFabric(settings.plotFabric)
       ? { compactFabric: settings.plotFabric }
       : {})
   };
@@ -1648,7 +1658,8 @@ export function placeVectorPerimeterHouses(
         house.outbuilding ? 0 : plan.village ? 1 : perimeterHouseDwellings(area, storeys),
       dwellings = dwellingsOf(regionArea(site));
     // A near-rectangular lot is squared (v17) when that costs it no dwelling and touches nothing it did not.
-    const square = squaredLot(polygon);
+    // On `subdivided`, lots keep their exact line-cut polygonal shapes so adjacent buildings meet without gaps.
+    const square = plan.compactFabric === "subdivided" ? polygon : squaredLot(polygon);
     if (square !== polygon) {
       const squareRing = packedRing(square, origin),
         squarePolygon = squareRing && unpackPoints(squareRing, origin),
@@ -1674,16 +1685,20 @@ export function placeVectorPerimeterHouses(
       plotsOf.get(house.cellId),
       lineIndex
     );
-    const lines = best ? [] : lineIndex.search(boxOf(polygon, 12)).map(item => item.points);
-    for (let i = 0; i < polygon.length; i++) {
-      const a = polygon[i],
-        b = polygon[(i + 1) % polygon.length],
-        mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      for (const points of lines) {
-        const hit = nearestOnPolyline(mid, points);
-        if (!best || hit.dist < best.distance) best = { from: mid, to: hit.point, distance: hit.dist };
+    const findNearestLine = (reach: number) => {
+      const candidates = lineIndex.search(boxOf(polygon, reach)).map(item => item.points);
+      for (let i = 0; i < polygon.length; i++) {
+        const a = polygon[i],
+          b = polygon[(i + 1) % polygon.length],
+          mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        for (const points of candidates) {
+          const hit = nearestOnPolyline(mid, points);
+          if (!best || hit.dist < best.distance) best = { from: mid, to: hit.point, distance: hit.dist };
+        }
       }
-    }
+    };
+    if (!best) findNearestLine(12);
+    if (!best && plan.compactFabric === "subdivided") findNearestLine(32);
     if (!best) return;
     // On relief a lot whose house would stand too high downhill, or on too steep ground, stays unbuilt (P8c).
     if (relief && !relief.buildable(polygon, best.to)) return;

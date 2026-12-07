@@ -56,6 +56,8 @@ export const VECTOR_URBAN_COMPACT_MEDIUM_ALGORITHM: VectorUrbanAlgorithm = "vect
 export const VECTOR_URBAN_COMPACT_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v67";
 /** Experimental improved medium-block compact lots (`compactBlockScale`). */
 export const VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v68";
+/** Experimental gapless line-subdivided street blocks (2D prototype). */
+export const VECTOR_URBAN_SUBDIVIDED_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v69";
 
 /** The algorithm that generates with these settings. */
 export function vectorUrbanAlgorithm(
@@ -73,7 +75,9 @@ export function vectorUrbanAlgorithm(
             ? VECTOR_URBAN_COMPACT_V2_ALGORITHM
             : settings?.plotFabric === "compact-medium-v2"
               ? VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM
-              : VECTOR_URBAN_ALGORITHM;
+              : settings?.plotFabric === "subdivided"
+                ? VECTOR_URBAN_SUBDIVIDED_ALGORITHM
+                : VECTOR_URBAN_ALGORITHM;
 }
 
 /** The requested settings without the housing culture, which changes how houses look, not what was generated: it
