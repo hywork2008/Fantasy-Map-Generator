@@ -11,6 +11,8 @@
  * - carrier: a hull's home port town; the dispatching market for its own carts and barges.
  * One JSON line a month: totals by kind and way, the town payers and the carriers by burg or market,
  * and money posted on the channels that frame them (towns' sales and purchases, trade freight).
+ * Since F2 the carriage is paid (`carrierFreight.ts`): `paid` holds what each kind of payer owed and
+ * paid by way, from `setCarrierFreightObserver`, and the payment channels are among the watched ones.
  * Usage: tsx scripts/auditCarrierFreight.mts <archive.fmg> <output.jsonl> [months=36]
  * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 and
  * caravan raids are off, as in scripts/auditShipEarnings.mts.
@@ -19,6 +21,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getGoods, getMarkets } from "../src/extensions/economy/context/trade";
 import { setMoneyLedger } from "../src/extensions/economy/generators/accounts";
+import { setCarrierFreightObserver } from "../src/extensions/economy/generators/carrierFreight";
 import type { Caravan, TradeRouteSegment } from "../src/extensions/economy/generators/marketTypes";
 import { nominal } from "../src/extensions/economy/generators/moneyScale";
 import { stageSegments } from "../src/extensions/economy/generators/seaRoutePorts";
@@ -155,8 +158,27 @@ setCargoDepartureObserver(event => {
   }
 });
 
+let paid = new Map<string, { due: number; paid: number; byWay: Record<string, number> }>();
+setCarrierFreightObserver(event => {
+  const row = paid.get(event.kind) ?? { due: 0, paid: 0, byWay: {} };
+  row.due += event.due;
+  row.paid += event.paid;
+  for (const [way, amount] of Object.entries(event.byWay)) row.byWay[way] = (row.byWay[way] ?? 0) + amount;
+  paid.set(event.kind, row);
+});
+
 let channels = new Map<string, number>();
-const WATCHED = new Set(["market.burgSale", "market.burgPurchase", "trade.freight", "craft.consignmentSettle"]);
+const WATCHED = new Set([
+  "market.burgSale",
+  "market.burgPurchase",
+  "trade.freight",
+  "craft.consignmentSettle",
+  "trade.seaFreightHeld",
+  "trade.seaFreight",
+  "freight.townCargo",
+  "freight.coLoad",
+  "shipbuilding.materials"
+]);
 setMoneyLedger({
   post(kind, channel, delta) {
     if (!delta || !WATCHED.has(channel)) return;
@@ -199,6 +221,16 @@ for (let month = 1; month <= months; month++) {
     ),
     tradeSeaMoves: { sameTown: round(tradeSeaMoves.sameTown), otherTown: round(tradeSeaMoves.otherTown) },
     channels: Object.fromEntries([...channels].map(([key, value]) => [key, round(value, 2)])),
+    paid: Object.fromEntries(
+      [...paid].map(([kind, row]) => [
+        kind,
+        {
+          due: round(row.due),
+          paid: round(row.paid),
+          byWay: Object.fromEntries(Object.entries(row.byWay).map(([way, amount]) => [way, round(amount)]))
+        }
+      ])
+    ),
     towns: burgMoney()
   };
   appendFileSync(output, `${JSON.stringify(line)}\n`);
@@ -208,7 +240,9 @@ for (let month = 1; month <= months; month++) {
   carriers = new Map();
   tradeSeaMoves = { sameTown: 0, otherTown: 0 };
   channels = new Map();
+  paid = new Map();
 }
 setCargoDepartureObserver(null);
+setCarrierFreightObserver(null);
 setMoneyLedger(null);
 process.exit(0);

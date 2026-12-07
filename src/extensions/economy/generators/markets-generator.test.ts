@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import {
   clearEconomyContext,
+  getBurgMarketLedgers,
   getBurgWholesaleInventories,
   getCaravans,
   getDeals,
@@ -2001,6 +2002,28 @@ describe("MarketsModule shipbuilding material consumption", () => {
     expect(market.goods[1].stock).toBe(8);
     // 100 ha at the default 150 m³/ha hold 1,500 Wood units.
     expect(worldContext.pack.cells.forestStock![0]).toBeCloseTo(1 - 2 / 1500, 6);
+  });
+
+  it("has the hull's owners pay the market for the materials, or draws nothing (carrier-freight-payment.md §8.3)", () => {
+    market.marketTreasury = { balance: 0 };
+    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1 }]);
+    const before = structuredClone(market.goods);
+    expect(
+      marketsModule.tryConsumeShipbuildingMaterials(1, { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 }, undefined, 1)
+    ).toEqual({ status: "insufficientFunds" });
+    expect(market.goods).toEqual(before);
+
+    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1000 }]);
+    const bill =
+      2 * marketsModule.customerBuyPrice(4, 1, 0) +
+      2 * marketsModule.customerBuyPrice(8, 1, 1) +
+      2 * marketsModule.customerBuyPrice(6, 1, 2) +
+      marketsModule.customerBuyPrice(3, 1, 3);
+    expect(
+      marketsModule.tryConsumeShipbuildingMaterials(1, { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 }, undefined, 1)
+    ).toEqual({ status: "fulfilled" });
+    expect(market.marketTreasury.balance).toBeCloseTo(bill, 2);
+    expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(1000 - bill, 2);
   });
 
   it("does not consume any material when one required stock is insufficient", () => {

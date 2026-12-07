@@ -751,7 +751,8 @@ function advanceMerchantHullOrder(
     yard,
     getShipClass(build.shipClassId) ?? sloop,
     earnedWorkPoints,
-    requestMaterials,
+    // The ordering port's households own the hull and pay for its materials (carrier-freight-payment.md §8.3).
+    request => requestMaterials({ ...request, payerBurgId: order.homeBurgId }),
     () => {
       registerCompletedHull({
         burg: yard,
@@ -988,7 +989,8 @@ export function runShipyardTick(
         burg,
         classDef,
         workPoints,
-        requestMaterials,
+        // A merchant yard's own hull is owned by its town's households, who pay for the materials (§8.3).
+        owner === "market" ? request => requestMaterials({ ...request, payerBurgId: burgId }) : requestMaterials,
         () => {
           completeHull(burg, entry.owner, entry.shipClassId, states);
           return mayLayDown();

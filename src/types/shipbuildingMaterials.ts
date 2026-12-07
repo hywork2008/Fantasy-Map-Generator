@@ -11,7 +11,9 @@ export type ShipbuildingMaterialBlockedReason =
   | "economyUnavailable"
   | "noMarket"
   | "missingGood"
-  | "insufficientMaterials";
+  | "insufficientMaterials"
+  /** The hull's owner cannot pay the yard market for the materials (carrier-freight-payment.md §8.3). */
+  | "insufficientFunds";
 
 export type ShipbuildingOwner = "state" | "market" | "shipyard";
 
@@ -124,6 +126,11 @@ export interface ShipbuildingMaterialRequest {
   materials: ShipbuildingMaterials;
   /** Woodland cell the shipyard fells for its own timber; its Wood is cut there before buying. */
   timberCellId?: number;
+  /**
+   * Town whose households own the hull and pay the yard market for the materials it buys (a merchant
+   * hull's home port, carrier-freight-payment.md §8.3). Absent: nobody pays (State and surplus hulls).
+   */
+  payerBurgId?: number;
   result?: ShipbuildingMaterialRequestResult;
 }
 
@@ -233,7 +240,8 @@ export function isShipbuildingMaterialRequest(value: unknown): value is Shipbuil
     !Number.isFinite(request.workPoints) ||
     request.workPoints <= 0 ||
     !request.materials ||
-    typeof request.materials !== "object"
+    typeof request.materials !== "object" ||
+    (request.payerBurgId !== undefined && !Number.isInteger(request.payerBurgId))
   ) {
     return false;
   }

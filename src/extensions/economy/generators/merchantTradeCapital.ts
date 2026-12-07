@@ -37,6 +37,11 @@ export type TradeBookingPayments = {
   goods: number;
   /** Carriage, paid as wages to the households of the exporting market's centre town. */
   freight: number;
+  /**
+   * The sea part of `freight`: held in the exporting market's cash until the cargo sails, then paid
+   * to the hulls' owners (docs/plan/carrier-freight-payment.md §7 4).
+   */
+  seaFreight?: number;
 };
 
 /** Running totals of inter-market cargo settlement (§7.2), read and reset by diagnostics. */
@@ -504,7 +509,9 @@ export class MerchantTradeCapitalModule {
     const goods = rn(Math.min(amount, Math.max(0, payments?.goods ?? amount)), 2);
     const freight = rn(Math.min(amount - goods, Math.max(0, payments?.freight ?? 0)), 2);
     postMarketCash(treasury, goods, "trade.goodsReturn");
-    payFreight(market, treasury, freight);
+    const seaFreight = rn(Math.min(freight, Math.max(0, payments?.seaFreight ?? 0)), 2);
+    postMarketCash(treasury, seaFreight, "trade.seaFreightHeld");
+    payFreight(market, treasury, rn(freight - seaFreight, 2));
     return true;
   }
 

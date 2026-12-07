@@ -2036,7 +2036,12 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingMaterialRequest(detail)) return;
-    detail.result = Markets.tryConsumeShipbuildingMaterials(detail.marketId, detail.materials, detail.timberCellId);
+    detail.result = Markets.tryConsumeShipbuildingMaterials(
+      detail.marketId,
+      detail.materials,
+      detail.timberCellId,
+      detail.payerBurgId
+    );
   });
 
   on("fmg:shipbuilding-ship-good-stock-request", e => {

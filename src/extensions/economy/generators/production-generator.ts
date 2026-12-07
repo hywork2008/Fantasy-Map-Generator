@@ -3537,7 +3537,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
       },
       {
         id: "Caravans.spawnFromDeals",
-        moves: ["granary", "goods", "tradeCapital", "urbanHousehold"],
+        // Departing cargo pays its carriers: towns and importing or exporting markets (carrier-freight-payment.md F2).
+        moves: ["granary", "goods", "tradeCapital", "urbanHousehold", "market", "burg"],
         tick: "production:spawnCaravans",
         when: c => !c.skipGlobalTrade,
         run: () => Caravans.spawnFromDeals(getDeals()),

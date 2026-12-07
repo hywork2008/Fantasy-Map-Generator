@@ -762,6 +762,12 @@ export type ExportStagingLot = {
   taxPerUnit?: number;
   /** Exporter price paid to the origin market per unit (part of `unitCost`). */
   goodsUnitCost?: number;
+  /**
+   * Sea carriage per unit inside the freight, held in the exporting market's cash from booking and
+   * paid to the hulls' owners when the cargo sails (docs/plan/carrier-freight-payment.md §7 4).
+   * Cleared once paid; absent on cargo whose carriage was not paid at booking.
+   */
+  seaFreightUnitCost?: number;
   /** Price per unit the house expected at the destination; what the importer pays on arrival. */
   saleUnitPrice?: number;
   paymentTerms?: TradePaymentTerms;
@@ -1052,6 +1058,13 @@ export interface Caravan {
     lockedCapital?: number;
     /** Exporter price per unit paid to the origin market (refunded if the load is cancelled). */
     goodsUnitCost?: number;
+    /**
+     * Sea carriage per unit inside the freight, held in the exporting market's cash from booking and
+     * paid to the hulls' owners when the cargo sails (docs/plan/carrier-freight-payment.md §7 4).
+     * Cleared once paid; absent on cargo whose carriage was not paid at booking.
+     */
+    seaFreightUnitCost?: number;
+
     /** Price per unit the importer pays on arrival. */
     saleUnitPrice?: number;
     paymentTerms?: TradePaymentTerms;

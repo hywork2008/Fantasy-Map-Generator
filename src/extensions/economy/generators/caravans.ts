@@ -28,6 +28,7 @@ import {
   DEFAULT_DRAFT_ANIMAL_ID,
   getDraftAnimalType
 } from "./caravanMovement";
+import { payDepartureFreight } from "./carrierFreight";
 import { ExportStaging, getStaleLotDays, mergeUnitPrice } from "./exportStaging";
 import {
   restoreFoodCoLoadToOrigin,
@@ -196,6 +197,7 @@ function appendPayloadFromManifest(
     let units = item.units;
     let lockedCapital = 0;
     let goodsUnitCost: number | undefined;
+    let seaFreightUnitCost: number | undefined;
     let saleUnitPrice: number | undefined;
     let paymentTerms: TradePaymentTerms | undefined;
     let escrowAmount = 0;
@@ -211,6 +213,7 @@ function appendPayloadFromManifest(
       units = taken.units;
       lockedCapital = taken.lockedCapital;
       goodsUnitCost = taken.goodsUnitCost;
+      seaFreightUnitCost = taken.seaFreightUnitCost;
       saleUnitPrice = taken.saleUnitPrice;
       paymentTerms = taken.paymentTerms;
       escrowAmount = taken.escrowAmount ?? 0;
@@ -236,6 +239,13 @@ function appendPayloadFromManifest(
       if (livestockCargoIds?.length)
         existing.livestockCargoIds = [...(existing.livestockCargoIds ?? []), ...livestockCargoIds];
       existing.goodsUnitCost = mergeUnitPrice(existing.goodsUnitCost, existing.units, goodsUnitCost, units);
+      if (seaFreightUnitCost !== undefined || existing.seaFreightUnitCost !== undefined)
+        existing.seaFreightUnitCost = mergeUnitPrice(
+          existing.seaFreightUnitCost ?? 0,
+          existing.units,
+          seaFreightUnitCost ?? 0,
+          units
+        );
       existing.saleUnitPrice = mergeUnitPrice(existing.saleUnitPrice, existing.units, saleUnitPrice, units);
       if (escrowAmount > 0) existing.escrowAmount = rn((existing.escrowAmount ?? 0) + escrowAmount, 2);
       existing.units += units;
@@ -256,6 +266,7 @@ function appendPayloadFromManifest(
         stagingLotId: item.deal.stagingLotId,
         lockedCapital: lockedCapital > UNIT_EPSILON ? lockedCapital : undefined,
         goodsUnitCost,
+        seaFreightUnitCost,
         saleUnitPrice,
         paymentTerms,
         escrowAmount: escrowAmount > 0 ? escrowAmount : undefined,
@@ -834,6 +845,7 @@ function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "ca
   if (atOrigin) recordCaravanCorridor(caravan);
   if (routeNeedsSeaHulls(segments)) recordSeaDeparture(caravan, caravan.transportDispatcherMarketId);
   caravan.loading = undefined;
+  payDepartureFreight(caravan);
   getCargoDepartureObserver()?.(caravan);
   if (reservation) MerchantTransportAssets.depart(reservation.reservation.id);
   return "departed";

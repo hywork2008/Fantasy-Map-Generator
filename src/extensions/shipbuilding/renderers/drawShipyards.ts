@@ -20,7 +20,8 @@ const BLOCKED_REASON_LABELS: Record<ShipbuildingMaterialBlockedReason, string> =
   economyUnavailable: "economy extension disabled",
   noMarket: "no local market",
   missingGood: "goods catalogue missing entry",
-  insufficientMaterials: "insufficient materials"
+  insufficientMaterials: "insufficient materials",
+  insufficientFunds: "owner cannot pay for materials"
 };
 
 function buildTooltip(burgId: number, forestRatio: number, entry: ShipyardQueueEntry | undefined): string {

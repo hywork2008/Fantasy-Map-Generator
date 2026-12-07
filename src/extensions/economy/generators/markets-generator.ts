@@ -41,7 +41,12 @@ import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { getMarketGenerationSpacing, getMarketSettings } from "@/simulation/marketSettings";
 import { postMarketCash, setBurgCash, setMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
-import { getBurgMarketLedger, syncBurgMarketLedgers } from "./burgMarketLedgers";
+import {
+  debitHouseholdWealth,
+  getBurgMarketLedger,
+  getHouseholdWealth,
+  syncBurgMarketLedgers
+} from "./burgMarketLedgers";
 import { getWoolBarterExportDemand, getWoolBarterPortRoom } from "./byproductExport";
 import { CaravanMovement } from "./caravanMovement";
 import { getChilledFreshFoodExportUnits, planCellFoodRescue } from "./cellFoodRescue";
@@ -2856,18 +2861,18 @@ export class MarketsModule {
   }
 
   /**
-   * Atomically consumes construction materials from one market for Shipbuilding.
-   * Unlike buy(), Phase 8 intentionally does not create a Deal or charge an owner;
-   * it only models the physical inventory draw and resulting market price pressure.
-   */
-  /**
+   * Atomically consumes construction materials from one market for Shipbuilding. No Deal is made.
    * `timberCellId` is the woodland the shipyard fells for its own timber: Wood is cut there first
    * and only the rest is bought from the market (docs/plan/farm-labour-calibration.md §21).
+   * `payerBurgId` is the town whose households own the hull: they pay the market its buying price for
+   * what is bought, or nothing is drawn (docs/plan/carrier-freight-payment.md §8.3). Without one
+   * (State and surplus hulls) the materials are drawn unpaid, as before.
    */
   tryConsumeShipbuildingMaterials(
     marketId: number,
     materials: ShipbuildingMaterials,
-    timberCellId?: number
+    timberCellId?: number,
+    payerBurgId?: number
   ): ShipbuildingMaterialRequestResult {
     // `marketById` is populated during generation; saved maps can reach this path
     // before an explicit `Markets.sync()`, so retain a canonical pack fallback.
@@ -2901,6 +2906,19 @@ export class MarketsModule {
 
     // Validate every material before touching a single stock row.
     if (Object.keys(missing).length) return { status: "insufficientMaterials", missing };
+    const bill = rn(
+      required.reduce(
+        (sum, { good, amount, stock }) => sum + amount * this.customerBuyPrice(stock.price, payerBurgId, good.i),
+        0
+      ),
+      2
+    );
+    if (payerBurgId !== undefined && bill > 0) {
+      if (getHouseholdWealth(payerBurgId) + 0.000001 < bill) return { status: "insufficientFunds" };
+      const paid = debitHouseholdWealth(payerBurgId, bill, "shipbuilding.materials");
+      market.marketTreasury ??= { balance: 0 };
+      postMarketCash(market.marketTreasury, paid, "shipbuilding.materials");
+    }
 
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);
     let tarUsed = 0;
@@ -3760,6 +3778,8 @@ export class MarketsModule {
         taxPerUnit: opportunity.exporterTaxPerUnit,
         goodsUnitCost: exporterGood.price,
         freightUnitCost,
+        // Its sea part goes to the hulls that carry it, when they sail (carrier-freight-payment.md §7 4).
+        seaFreightUnitCost: opportunity.transportCost * getSeaFreightShare(opportunity.routeSegments),
         saleUnitPrice: quotedSalePrice,
         paymentTerms:
           purchaseRoom && !opportunity.stateProcurement
