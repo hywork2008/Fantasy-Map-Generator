@@ -1,13 +1,14 @@
-import type {
-  CityLayout,
-  HouseDot,
-  Point2D,
-  RoadEdge,
-  RoadKind,
-  RoadNode,
-  ShopDot,
-  ShopTypeId,
-  WallPreset
+import {
+  type CityLayout,
+  type HouseDot,
+  type Point2D,
+  type RoadEdge,
+  type RoadKind,
+  type RoadNode,
+  SHOP_SPECS,
+  type ShopDot,
+  type ShopTypeId,
+  type WallPreset
 } from "./types";
 
 function mulberry32(seed: number): () => number {
@@ -456,18 +457,21 @@ export function buildSpreadShops(layout: CityLayout, startId = 1): ShopDot[] {
   let nextId = startId;
 
   for (const [type, count] of counts) {
+    const spec = SHOP_SPECS[type];
+    const preferOuter = spec.role === "nuisance" || type === "mill" || type === "warehouse";
+    const preferCenter = type === "market" || type === "church" || type === "guild";
     const chosen: RoadNode[] = [];
     for (let i = 0; i < count; i++) {
       let bestNode = candidates[0];
       let bestScore = -1;
       for (const node of candidates) {
-        if (type === "market" && i === 0 && node.isCenter) {
+        if (preferCenter && i === 0 && node.isCenter) {
           bestNode = node;
           bestScore = Number.POSITIVE_INFINITY;
           break;
         }
-        if (type === "smithy") {
-          // Prefer outer nodes for noisy/smoky smithies
+        if (preferOuter) {
+          // Prefer outer nodes for smoky/smelly nuisance facilities and outskirts mills/warehouses
           const edgeScore = Math.hypot(node.x, node.y);
           const minChosen =
             chosen.length === 0 ? edgeScore : Math.min(...chosen.map(c => dist(node, c))) * 0.7 + edgeScore * 0.3;
@@ -502,10 +506,19 @@ export function buildSpreadShops(layout: CityLayout, startId = 1): ShopDot[] {
 
 export function recommendedShopCounts(totalPopulation: number): Array<[ShopTypeId, number]> {
   return [
-    ["bakery", Math.max(1, Math.ceil(totalPopulation / 320))],
-    ["well", Math.max(1, Math.ceil(totalPopulation / 260))],
-    ["market", Math.max(1, Math.ceil(totalPopulation / 950))],
-    ["tavern", Math.max(1, Math.ceil(totalPopulation / 420))],
-    ["smithy", Math.max(1, Math.ceil(totalPopulation / 600))]
+    ["bakery", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.bakery.capacityPeople))],
+    ["butcher", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.butcher.capacityPeople))],
+    ["well", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.well.capacityPeople))],
+    ["market", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.market.capacityPeople))],
+    ["tavern", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.tavern.capacityPeople))],
+    ["craft", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.craft.capacityPeople))],
+    ["church", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.church.capacityPeople))],
+    ["park", Math.max(1, Math.ceil(totalPopulation / SHOP_SPECS.park.capacityPeople))],
+    ["guild", 1],
+    ["mill", 1],
+    ["warehouse", 1],
+    ["smithy", Math.max(1, Math.ceil(totalPopulation / 800))],
+    ["tannery", Math.max(1, Math.ceil(totalPopulation / 900))],
+    ["kiln", Math.max(1, Math.ceil(totalPopulation / 1200))]
   ];
 }

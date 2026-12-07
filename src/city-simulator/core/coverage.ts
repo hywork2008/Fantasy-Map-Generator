@@ -133,9 +133,10 @@ export function evaluateCoverage(
     servedPeopleByShop.set(shop.id, 0);
   }
 
-  // Greedy nearest-first capacity assignment per shop type
+  // Greedy nearest-first capacity assignment per service shop type
   for (const type of SHOP_TYPE_ORDER) {
     const spec = shopSpecs[type];
+    if (spec.role !== "service" || spec.serviceRadiusMeters <= 0 || spec.capacityPeople <= 0) continue;
     const typeShops = shops.filter(s => s.type === type);
     if (typeShops.length === 0) continue;
 
@@ -177,6 +178,8 @@ export function evaluateCoverage(
   // Compute comfort score and disamenity per house
   const totalComfortWeight = SHOP_TYPE_ORDER.reduce((sum, t) => sum + shopSpecs[t].comfortWeight, 0) || 1;
   const disamenityShops = shops.filter(s => shopSpecs[s.type].disamenityRadiusMeters > 0);
+  const affectedPeopleByType = {} as Record<ShopTypeId, number>;
+  for (const type of SHOP_TYPE_ORDER) affectedPeopleByType[type] = 0;
 
   let comfortWeightedPopulation = 0;
   for (let hi = 0; hi < layout.houses.length; hi++) {
@@ -195,16 +198,24 @@ export function evaluateCoverage(
     }
 
     let penalty = 0;
+    let affectedTypes: Set<ShopTypeId> | null = null;
     for (const shop of disamenityShops) {
       const spec = shopSpecs[shop.type];
       const euclid = Math.hypot(house.x - shop.x, house.y - shop.y);
       if (euclid < spec.disamenityRadiusMeters) {
         const closeness = 1 - euclid / spec.disamenityRadiusMeters;
         penalty += spec.disamenityPenalty * closeness;
+        if (!affectedTypes) affectedTypes = new Set<ShopTypeId>();
+        affectedTypes.add(shop.type);
+      }
+    }
+    if (affectedTypes) {
+      for (const t of affectedTypes) {
+        affectedPeopleByType[t] += house.population;
       }
     }
 
-    res.disamenity = Math.min(0.5, penalty);
+    res.disamenity = Math.min(0.65, penalty);
     res.comfort = Math.max(0, Math.min(1, score - res.disamenity));
     comfortWeightedPopulation += res.comfort * house.population;
   }
@@ -228,13 +239,15 @@ export function evaluateCoverage(
     const coveredPeople = typeLoads.reduce((sum, s) => sum + s.servedPeople, 0);
     const averageUtilization =
       typeLoads.length > 0 ? typeLoads.reduce((sum, s) => sum + s.utilization, 0) / typeLoads.length : 0;
+    const isService = spec.role === "service" && spec.capacityPeople > 0;
     byType[type] = {
       type,
       count: typeLoads.length,
-      recommendedCount: Math.max(1, Math.ceil(layout.totalPopulation / Math.max(1, spec.capacityPeople))),
+      recommendedCount: isService ? Math.max(1, Math.ceil(layout.totalPopulation / spec.capacityPeople)) : 0,
       coveredPeople,
-      coverageRatio: layout.totalPopulation > 0 ? coveredPeople / layout.totalPopulation : 0,
-      averageUtilization
+      coverageRatio: isService && layout.totalPopulation > 0 ? coveredPeople / layout.totalPopulation : 0,
+      averageUtilization,
+      affectedPeople: affectedPeopleByType[type]
     };
   }
 

@@ -129,4 +129,44 @@ describe("City Simulator core", () => {
     expect(sim.tripsCompleted).toBeGreaterThan(0);
     expect(sim.deliveriesCompleted).toBeGreaterThan(0);
   });
+
+  it("lowers nearby comfort for tanneries and keeps non-public nuisance facilities free of resident foot traffic", () => {
+    const layout = generateCityLayout("circle", 1, 320);
+    const centerNode = layout.nodes.find(n => n.isCenter) ?? layout.nodes[0];
+    const baseShops = [
+      { id: 1, type: "bakery" as const, x: centerNode.x, y: centerNode.y, roadNodeId: centerNode.id },
+      { id: 2, type: "well" as const, x: centerNode.x + 10, y: centerNode.y, roadNodeId: centerNode.id }
+    ];
+    const withTannery = [
+      ...baseShops,
+      { id: 3, type: "tannery" as const, x: centerNode.x, y: centerNode.y, roadNodeId: centerNode.id }
+    ];
+
+    const baseReport = evaluateCoverage(layout, baseShops);
+    const tanneryReport = evaluateCoverage(layout, withTannery);
+
+    expect(tanneryReport.averageComfort).toBeLessThan(baseReport.averageComfort);
+    expect(tanneryReport.byType.tannery.affectedPeople).toBeGreaterThan(0);
+    expect(tanneryReport.byType.tannery.coveredPeople).toBe(0);
+
+    // Residents must never pick tannery as a destination even when only tannery + kiln exist
+    const nuisanceOnly = [
+      { id: 10, type: "tannery" as const, x: centerNode.x, y: centerNode.y, roadNodeId: centerNode.id },
+      { id: 11, type: "kiln" as const, x: centerNode.x + 15, y: centerNode.y, roadNodeId: centerNode.id }
+    ];
+    const nuisanceCov = evaluateCoverage(layout, nuisanceOnly);
+    const allNextHops = computeAllNodeNextHops(layout);
+    const edgeLookup = buildEdgeLookup(layout);
+    const sim = createSimulationState(layout, nuisanceOnly, nuisanceCov, 120, 24, 9);
+
+    for (let i = 0; i < 80; i++) {
+      stepSimulation(sim, layout, nuisanceOnly, nuisanceCov, allNextHops, edgeLookup, 0.1);
+    }
+
+    for (const agent of sim.agents) {
+      expect(agent.targetShopId).toBeNull();
+    }
+    // Logistics carts still deliver to tanneries and kilns
+    expect(sim.carts.some(c => c.targetShopId === 10 || c.targetShopId === 11)).toBe(true);
+  });
 });

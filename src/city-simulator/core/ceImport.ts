@@ -39,23 +39,111 @@ export interface CeImportResult {
 const MAX_IMPORTED_HOUSES = 600;
 const PEOPLE_PER_DWELLING = 5;
 
+const CE_POOL_TO_SHOP_TYPE: Readonly<Record<string, ShopTypeId>> = {
+  baking: "bakery",
+  butchery: "butcher",
+  fishmongery: "butcher",
+  brewing: "tavern",
+  tanning: "tannery",
+  smithing: "smithy",
+  milling: "mill",
+  limeandtile: "kiln",
+  pottery: "kiln",
+  glazing: "kiln",
+  chandlery: "kiln",
+  ropemaking: "kiln",
+  tailoring: "craft",
+  weaving: "craft",
+  shoemaking: "craft",
+  furriery: "craft",
+  leathergoods: "craft",
+  saddlery: "craft",
+  goldsmithing: "craft",
+  cooperage: "craft",
+  joinery: "craft",
+  bowyery: "craft",
+  cutlery: "craft",
+  metalwares: "craft",
+  booktrades: "craft",
+  printing: "craft",
+  instrumentmaking: "craft"
+};
+
 export function mapCeFacilityToShopType(hint: {
   pool?: string;
   label?: string;
   modelId?: string;
   id?: string;
 }): ShopTypeId | null {
-  const combined = `${hint.pool ?? ""} ${hint.label ?? ""} ${hint.modelId ?? ""} ${hint.id ?? ""}`.toLowerCase();
-  if (/(bak|bread|oven|mill|flour|butcher|fish|grocer|food)/.test(combined)) return "bakery";
-  if (/(well|fountain|cistern|water-point|waterpoint|pump|bath)/.test(combined)) return "well";
-  if (/(market|plaza|stall|guild|merchant|warehous|exchange|cloth|tailor|shoe|weaver|shop)/.test(combined)) {
-    return "market";
+  if (hint.pool) {
+    const exact = CE_POOL_TO_SHOP_TYPE[hint.pool.trim().toLowerCase()];
+    if (exact) return exact;
   }
-  if (/(tavern|inn|ale|brew|wine|pub|hostel|caravanserai)/.test(combined)) return "tavern";
-  if (/(smith|forge|anvil|iron|metal|tanner|kiln|foundry|potter|smelt|carpenter|armour|armor)/.test(combined)) {
-    return "smithy";
+
+  const combined = `${hint.pool ?? ""} ${hint.label ?? ""} ${hint.modelId ?? ""} ${hint.id ?? ""}`.toLowerCase();
+
+  // Check nuisance/industrial facilities first so "trade-workshop.dedicated-wet-tannery" etc. never match retail/market.
+  if (/(tanner|tanning|tanyard|tanners-row)/.test(combined)) return "tannery";
+  if (
+    /(kiln|lime-tile|limetile|potter|glazier|glasswork|chandler|soap|ropewalk|ropemak|timber-yard|timberyard|stone-yard|stoneyard|sand-yard|sandyard|bleach)/.test(
+      combined
+    )
+  ) {
+    return "kiln";
+  }
+  if (/(smith|forge|anvil|armour|armor|smelt|foundry)/.test(combined)) return "smithy";
+  if (/(guild|zunft)/.test(combined)) return "guild";
+  if (/(church|cathedral|chapel|temple|basilica|monaster|abbey|priory|friary|mosque|shrine)/.test(combined)) {
+    return "church";
+  }
+  if (/(granary|warehous|storehouse|dock-store)/.test(combined)) return "warehouse";
+  if (/(\bmill\b|windmill|watermill|horse-mill|horsemill|gristmill|fulling|flour)/.test(combined)) return "mill";
+  if (/(butcher|shambles|slaughter|fishmonger|fish-market)/.test(combined)) return "butcher";
+  if (/(bak|bread|oven)/.test(combined)) return "bakery";
+  if (/(well|fountain|cistern|water-point|waterpoint|publicbasin|public-basin|pump|spring|bath)/.test(combined)) {
+    return "well";
+  }
+  if (/(tavern|\binn\b|ale|brew|wine|\bpub\b|hostel|caravanserai)/.test(combined)) return "tavern";
+  if (/(\bpark\b|garden|lawn)/.test(combined)) return "park";
+  if (/(market|plaza|exchange|\bfair\b)/.test(combined)) return "market";
+  if (
+    /(workhome|tailor|weav|shoe|cordwainer|furrier|leather-good|saddl|goldsmith|cooper|joiner|carpenter|bowyer|cutler|metalware|book-trade|print|instrument|cloth-hall|clothhall)/.test(
+      combined
+    )
+  ) {
+    return "craft";
   }
   return null;
+}
+
+function polygonCentroid2D(pts: readonly Point[]): Point2D | null {
+  if (!pts || pts.length === 0) return null;
+  let sx = 0;
+  let sy = 0;
+  for (const p of pts) {
+    sx += p[0];
+    sy += p[1];
+  }
+  return { x: sx / pts.length, y: sy / pts.length };
+}
+
+function pushShopUnique(
+  list: Array<{ type: ShopTypeId; x: number; y: number }>,
+  type: ShopTypeId,
+  x: number,
+  y: number,
+  dedupeMeters = 0
+): boolean {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  if (dedupeMeters > 0) {
+    for (const existing of list) {
+      if (existing.type === type && Math.hypot(existing.x - x, existing.y - y) <= dedupeMeters) {
+        return false;
+      }
+    }
+  }
+  list.push({ type, x, y });
+  return true;
 }
 
 function classifyRoadWidth(widthMeters: number): RoadKind {
@@ -484,6 +572,11 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
       continue;
     }
     if (placement.building?.annexOf) continue;
+    if (placement.id === "civic:plaza-guildhall") {
+      originalFacilities += 1;
+      pushShopUnique(rawShops, "guild", placement.position[0], placement.position[1], 12);
+      continue;
+    }
     if (kind === "facility" || kind === "landmark") {
       originalFacilities += 1;
       const mapped = mapCeFacilityToShopType({
@@ -493,8 +586,109 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
         id: placement.id
       });
       if (mapped) {
-        rawShops.push({ type: mapped, x: placement.position[0], y: placement.position[1] });
+        pushShopUnique(rawShops, mapped, placement.position[0], placement.position[1]);
       }
+    }
+  }
+
+  // 6. Urban water points (wells, public basins, cisterns, springs) and park wards
+  for (const wp of doc.urban?.wells ?? []) {
+    if (wp.use === "service" && wp.kind === "pond") continue;
+    originalFacilities += 1;
+    pushShopUnique(rawShops, "well", wp.center[0], wp.center[1], 10);
+  }
+  for (const park of doc.urban?.parks ?? []) {
+    const pt = polygonCentroid2D(park.lawns[0] ?? []);
+    if (pt) {
+      originalFacilities += 1;
+      pushShopUnique(rawShops, "park", pt.x, pt.y, 18);
+    }
+  }
+
+  // 7. Environment features, monasteries, guilds, inns, commerce, watermills, windmills
+  const env = doc.environment;
+  if (env) {
+    for (const feat of Object.values(env.features ?? {})) {
+      const pt = polygonCentroid2D(feat.boundary.outer);
+      if (!pt) continue;
+      if (feat.kind === "market") {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "market", pt.x, pt.y, 20);
+      } else if (feat.kind === "temple") {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "church", pt.x, pt.y, 28);
+      } else if (feat.kind === "park") {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "park", pt.x, pt.y, 20);
+      }
+    }
+
+    for (const park of env.landscape?.parks ?? []) {
+      const pt = polygonCentroid2D(park.lawns[0]?.outer ?? []);
+      if (pt) {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "park", pt.x, pt.y, 20);
+      }
+    }
+
+    for (const mon of Object.values(env.monasteries ?? {})) {
+      const pt = polygonCentroid2D(mon.precinct);
+      if (pt) {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "church", pt.x, pt.y, 20);
+      }
+    }
+
+    for (const hall of env.guilds?.halls ?? []) {
+      const pt = polygonCentroid2D(hall.footprint);
+      if (pt) {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "guild", pt.x, pt.y, 12);
+      }
+    }
+    for (const yard of env.guilds?.yards ?? []) {
+      const pt = polygonCentroid2D(yard.polygon);
+      if (pt) {
+        originalFacilities += 1;
+        const type: ShopTypeId = yard.kind === "smithyYard" ? "smithy" : "kiln";
+        pushShopUnique(rawShops, type, pt.x, pt.y, 12);
+      }
+    }
+
+    for (const inn of env.inns ?? []) {
+      const pt = polygonCentroid2D(inn.footprint);
+      if (pt) {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "tavern", pt.x, pt.y, 12);
+      }
+    }
+
+    for (const yard of env.commerce?.yards ?? []) {
+      const pt = polygonCentroid2D(yard.polygon);
+      if (pt) {
+        originalFacilities += 1;
+        const type: ShopTypeId = yard.form === "granary" ? "warehouse" : "market";
+        pushShopUnique(rawShops, type, pt.x, pt.y, 15);
+      }
+    }
+    for (const wh of env.commerce?.warehouses ?? []) {
+      const pt = polygonCentroid2D(wh.footprint);
+      if (pt) {
+        originalFacilities += 1;
+        pushShopUnique(rawShops, "warehouse", pt.x, pt.y, 12);
+      }
+    }
+
+    for (const wm of env.watermills ?? []) {
+      const pt = polygonCentroid2D(wm.millhousePolygon) ?? { x: wm.wheel.center[0], y: wm.wheel.center[1] };
+      originalFacilities += 1;
+      const type: ShopTypeId = wm.kind === "forge" ? "smithy" : "mill";
+      pushShopUnique(rawShops, type, pt.x, pt.y, 10);
+    }
+
+    for (const wind of env.landmarks?.windmills ?? []) {
+      originalFacilities += 1;
+      pushShopUnique(rawShops, "mill", wind.center[0], wind.center[1], 10);
     }
   }
 

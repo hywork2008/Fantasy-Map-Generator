@@ -17,6 +17,7 @@ import {
 import { buildEdgeLookup, createSimulationState, stepSimulation } from "../core/simulation";
 import {
   cloneShopSpecs,
+  type FacilityRole,
   type Point2D,
   type RoadEdge,
   SHOP_SPECS,
@@ -40,6 +41,12 @@ const WALL_PRESETS: ReadonlyArray<{ id: WallPreset; label: string }> = [
   { id: "circle", label: "O Circle" },
   { id: "square", label: "[] Square" },
   { id: "star", label: "* Star" }
+];
+
+const FACILITY_ROLE_GROUPS: ReadonlyArray<{ role: FacilityRole; label: string }> = [
+  { role: "service", label: "Civic & Retail Services" },
+  { role: "industry", label: "Production & Logistics" },
+  { role: "nuisance", label: "Disamenity (Odor / Smoke)" }
 ];
 
 function formatPercent(ratio: number): string {
@@ -561,35 +568,53 @@ function CitySimulatorApp() {
         </section>
 
         <section className="cs-section">
-          <h2>Place Shop (Click / Right-Click Erase)</h2>
-          <div className="cs-shop-grid">
-            {SHOP_TYPE_ORDER.map(type => {
-              const spec = shopSpecs[type];
-              return (
-                <button
-                  key={type}
-                  type="button"
-                  className={`cs-shop-btn ${activeTool === type ? "is-active" : ""}`}
-                  onClick={() => selectShopTool(type)}
-                >
-                  <span className="cs-dot" style={{ backgroundColor: spec.color }} />
-                  <span className="cs-shop-name">{spec.label}</span>
-                  <span className="cs-shop-meta">
-                    {spec.serviceRadiusMeters}m / {spec.capacityPeople}p
-                  </span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              className={`cs-shop-btn ${activeTool === "erase" ? "is-active" : ""}`}
-              onClick={() => setActiveTool("erase")}
-            >
-              <span className="cs-dot cs-dot-erase" />
-              <span className="cs-shop-name">Erase</span>
-              <span className="cs-shop-meta">Remove shop</span>
-            </button>
-          </div>
+          <h2>Place Facility (Click / Right-Click Erase)</h2>
+          {FACILITY_ROLE_GROUPS.map(group => {
+            const types = SHOP_TYPE_ORDER.filter(t => shopSpecs[t].role === group.role);
+            return (
+              <div key={group.role} className="cs-role-group">
+                <span className="cs-role-heading">{group.label}</span>
+                <div className="cs-shop-grid">
+                  {types.map(type => {
+                    const spec = shopSpecs[type];
+                    const dotClass =
+                      spec.role === "nuisance"
+                        ? "cs-dot cs-dot-diamond"
+                        : spec.role === "industry"
+                          ? "cs-dot cs-dot-square"
+                          : "cs-dot";
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        className={`cs-shop-btn ${activeTool === type ? "is-active" : ""}`}
+                        onClick={() => selectShopTool(type)}
+                      >
+                        <span className={dotClass} style={{ backgroundColor: spec.color }} />
+                        <span className="cs-shop-name">{spec.label}</span>
+                        <span className="cs-shop-meta">
+                          {spec.role === "service"
+                            ? `${spec.serviceRadiusMeters}m / ${spec.capacityPeople}p`
+                            : spec.role === "nuisance"
+                              ? `Disamenity ${spec.disamenityRadiusMeters}m`
+                              : "Logistics / Staff"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            className={`cs-shop-btn ${activeTool === "erase" ? "is-active" : ""}`}
+            onClick={() => setActiveTool("erase")}
+          >
+            <span className="cs-dot cs-dot-erase" />
+            <span className="cs-shop-name">Erase</span>
+            <span className="cs-shop-meta">Remove facility</span>
+          </button>
           <div className="cs-btn-row">
             <button type="button" className="cs-btn cs-btn-sm" onClick={applyClusteredLayout}>
               Cluster at Edge
@@ -657,34 +682,38 @@ function CitySimulatorApp() {
             ))}
             <span className="cs-param-title">{activeSpec.label}</span>
           </div>
-          <label className="cs-slider-row">
-            <span>Walk Radius: {activeSpec.serviceRadiusMeters} m</span>
-            <input
-              type="range"
-              min={60}
-              max={500}
-              step={10}
-              value={activeSpec.serviceRadiusMeters}
-              onChange={e => updateShopParam(paramType, "serviceRadiusMeters", Number(e.target.value))}
-            />
-          </label>
-          <label className="cs-slider-row">
-            <span>Capacity: {activeSpec.capacityPeople} people</span>
-            <input
-              type="range"
-              min={80}
-              max={1500}
-              step={20}
-              value={activeSpec.capacityPeople}
-              onChange={e => updateShopParam(paramType, "capacityPeople", Number(e.target.value))}
-            />
-          </label>
+          {activeSpec.role === "service" && (
+            <>
+              <label className="cs-slider-row">
+                <span>Walk Radius: {activeSpec.serviceRadiusMeters} m</span>
+                <input
+                  type="range"
+                  min={60}
+                  max={500}
+                  step={10}
+                  value={activeSpec.serviceRadiusMeters}
+                  onChange={e => updateShopParam(paramType, "serviceRadiusMeters", Number(e.target.value))}
+                />
+              </label>
+              <label className="cs-slider-row">
+                <span>Capacity: {activeSpec.capacityPeople} people</span>
+                <input
+                  type="range"
+                  min={80}
+                  max={1500}
+                  step={20}
+                  value={activeSpec.capacityPeople}
+                  onChange={e => updateShopParam(paramType, "capacityPeople", Number(e.target.value))}
+                />
+              </label>
+            </>
+          )}
           <label className="cs-slider-row">
             <span>Disamenity Radius: {activeSpec.disamenityRadiusMeters} m</span>
             <input
               type="range"
               min={0}
-              max={180}
+              max={220}
               step={5}
               value={activeSpec.disamenityRadiusMeters}
               onChange={e => updateShopParam(paramType, "disamenityRadiusMeters", Number(e.target.value))}
@@ -781,9 +810,9 @@ function CitySimulatorApp() {
           <table className="cs-table">
             <thead>
               <tr>
-                <th>Shop</th>
+                <th>Facility</th>
                 <th>Count</th>
-                <th>Cover</th>
+                <th>Cover / Impact</th>
                 <th>Load</th>
               </tr>
             </thead>
@@ -791,17 +820,35 @@ function CitySimulatorApp() {
               {SHOP_TYPE_ORDER.map(type => {
                 const s = coverage.byType[type];
                 const spec = shopSpecs[type];
+                const dotClass =
+                  spec.role === "nuisance"
+                    ? "cs-dot cs-dot-inline cs-dot-diamond"
+                    : spec.role === "industry"
+                      ? "cs-dot cs-dot-inline cs-dot-square"
+                      : "cs-dot cs-dot-inline";
                 return (
                   <tr key={type}>
                     <td>
-                      <span className="cs-dot cs-dot-inline" style={{ backgroundColor: spec.color }} />
+                      <span className={dotClass} style={{ backgroundColor: spec.color }} />
                       {spec.label}
                     </td>
-                    <td>
-                      {s.count}/{s.recommendedCount}
+                    <td>{spec.role === "service" ? `${s.count}/${s.recommendedCount}` : s.count}</td>
+                    <td className={spec.role === "nuisance" && s.affectedPeople > 0 ? "cs-text-danger" : undefined}>
+                      {spec.role === "service"
+                        ? formatPercent(s.coverageRatio)
+                        : spec.role === "nuisance"
+                          ? s.affectedPeople > 0
+                            ? `-${s.affectedPeople}p`
+                            : "0p"
+                          : "—"}
                     </td>
-                    <td>{formatPercent(s.coverageRatio)}</td>
-                    <td>{formatPercent(s.averageUtilization)}</td>
+                    <td>
+                      {spec.role === "service"
+                        ? formatPercent(s.averageUtilization)
+                        : spec.role === "nuisance"
+                          ? `-${Math.round(spec.disamenityPenalty * 100)}%`
+                          : "Carts"}
+                    </td>
                   </tr>
                 );
               })}

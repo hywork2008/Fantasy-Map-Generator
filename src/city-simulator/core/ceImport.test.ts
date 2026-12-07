@@ -257,10 +257,28 @@ function makeMinimalMeshDoc(): CityDocument {
 describe("CE import adapter", () => {
   it("maps CE facility hints to City Simulator shop types", () => {
     expect(mapCeFacilityToShopType({ pool: "baking" })).toBe("bakery");
+    expect(mapCeFacilityToShopType({ pool: "butchery" })).toBe("butcher");
+    expect(mapCeFacilityToShopType({ pool: "fishmongery" })).toBe("butcher");
     expect(mapCeFacilityToShopType({ modelId: "village-well" })).toBe("well");
-    expect(mapCeFacilityToShopType({ label: "Guild Market Hall" })).toBe("market");
+    expect(mapCeFacilityToShopType({ label: "Market Plaza" })).toBe("market");
+    expect(mapCeFacilityToShopType({ label: "Guild Market Hall" })).toBe("guild");
     expect(mapCeFacilityToShopType({ label: "Coaching Inn" })).toBe("tavern");
+    expect(mapCeFacilityToShopType({ pool: "tailoring" })).toBe("craft");
+    expect(mapCeFacilityToShopType({ id: "civic:church", modelId: "parish-church" })).toBe("church");
+    expect(mapCeFacilityToShopType({ pool: "milling" })).toBe("mill");
+    expect(mapCeFacilityToShopType({ label: "Port Warehouse" })).toBe("warehouse");
     expect(mapCeFacilityToShopType({ pool: "blacksmithing" })).toBe("smithy");
+    // Tannery with "trade-workshop" in modelId must map to tannery, never market
+    expect(
+      mapCeFacilityToShopType({
+        id: "urban:population-facility:workshop:tanning:0",
+        modelId: "trade-workshop.dedicated-wet-tannery",
+        label: "Wet Tannery"
+      })
+    ).toBe("tannery");
+    expect(mapCeFacilityToShopType({ pool: "limeAndTile", modelId: "trade-workshop.dedicated-lime-tile-yard" })).toBe(
+      "kiln"
+    );
     expect(mapCeFacilityToShopType({ label: "Empty Monument" })).toBeNull();
   });
 
@@ -278,7 +296,184 @@ describe("CE import adapter", () => {
     const bakery = imported.shops.find(s => s.type === "bakery")!;
     const well = imported.shops.find(s => s.type === "well")!;
     expect(bakery.y).toBeLessThan(well.y);
-    expect(coverage.averageComfort).toBeGreaterThan(0.4);
+    expect(coverage.averageComfort).toBeGreaterThan(0.25);
+  });
+
+  it("extracts urban wells and environment facilities (tannery, guild, inn, mill, warehouse, church, market)", () => {
+    const doc = makeMinimalVectorDoc();
+    doc.placements.pTannery = {
+      id: "urban:population-facility:workshop:tanning:0",
+      modelId: "trade-workshop.dedicated-wet-tannery",
+      position: [260, 40],
+      facingDegrees: 0,
+      origin: "automatic",
+      editPolicy: "editable",
+      site: { outer: [], holes: [] },
+      accesses: [],
+      building: {
+        kind: "facility",
+        label: "Wet Tannery",
+        districtId: "tanners-row",
+        provenance: "bv",
+        dimensionSource: "bv",
+        footprint: [],
+        reserved: [],
+        entrances: [],
+        dwellings: 0,
+        floorFootprintMeters2: 80,
+        storeys: 1,
+        residentialShare: 0
+      }
+    };
+    doc.urban = {
+      wells: [
+        {
+          id: "w1",
+          kind: "well",
+          name: "Square Well",
+          center: [140, 55],
+          radius: 2,
+          footprint: [],
+          access: [],
+          placement: "neighborhood",
+          use: "domestic"
+        }
+      ]
+    } as unknown as VectorCityDocument["urban"];
+    doc.environment = {
+      features: {
+        "feature:civic-plaza": {
+          id: "feature:civic-plaza",
+          kind: "market",
+          boundary: {
+            outer: [
+              [90, 40],
+              [110, 40],
+              [110, 60],
+              [90, 60]
+            ],
+            holes: []
+          },
+          access: { pathId: "road1", segmentId: "s1", t: 0.5 },
+          entrance: [100, 50],
+          connector: [],
+          pathIds: [],
+          placementIds: [],
+          pieces: [],
+          settings: { density: 1, heightMeters: 4, activity: "market-day", culture: "stone", moatWidthMeters: 0 },
+          editPolicy: "editable"
+        }
+      },
+      guilds: {
+        halls: [
+          {
+            id: "gh1",
+            domain: "textiles",
+            name: "Weavers Hall",
+            practitioners: 10,
+            year: 1300,
+            footprint: [
+              [80, 50],
+              [90, 50],
+              [90, 60],
+              [80, 60]
+            ],
+            ridge: [
+              [80, 55],
+              [90, 55]
+            ]
+          }
+        ],
+        yards: [
+          {
+            id: "gy1",
+            domain: "masonry",
+            kind: "limeKiln",
+            name: "Lime Kiln",
+            practitioners: 4,
+            year: 1300,
+            polygon: [
+              [250, 70],
+              [260, 70],
+              [260, 80],
+              [250, 80]
+            ]
+          }
+        ]
+      },
+      inns: [
+        {
+          id: "inn1",
+          kind: "inn",
+          name: "Gate Inn",
+          stableSpaces: 12,
+          count: 1,
+          year: 1300,
+          footprint: [
+            [-60, 45],
+            [-50, 45],
+            [-50, 55],
+            [-60, 55]
+          ],
+          court: [],
+          entrance: [
+            [-55, 45],
+            [-55, 50]
+          ],
+          stalls: []
+        }
+      ],
+      commerce: {
+        yards: [],
+        warehouses: [
+          {
+            id: "wh1",
+            layout: "quayRow",
+            name: "Quay Store",
+            footprint: [
+              [220, 40],
+              [230, 40],
+              [230, 50],
+              [220, 50]
+            ],
+            areaM2: 100,
+            storeys: 2,
+            mainGoods: [],
+            queuedSlots: 2,
+            year: 1300
+          }
+        ]
+      },
+      landmarks: {
+        windmills: [
+          {
+            id: "wm1",
+            kind: "post",
+            name: "Hill Mill",
+            center: [240, 90],
+            baseRadius: 5,
+            facing: 0,
+            sailAngle: 0,
+            sailLength: 8
+          }
+        ],
+        gallows: []
+      },
+      hidden: []
+    };
+
+    const res = importVectorCityDocument(doc);
+    const types = res.shops.map(s => s.type);
+    expect(types).toContain("tannery");
+    expect(types).toContain("kiln");
+    expect(types).toContain("guild");
+    expect(types).toContain("tavern");
+    expect(types).toContain("market");
+    expect(types).toContain("warehouse");
+    expect(types).toContain("mill");
+    expect(types.filter(t => t === "well").length).toBe(2);
+    // Tannery must not be miscounted as market
+    expect(types.filter(t => t === "market").length).toBe(1);
   });
 
   it("imports mesh CityDocument via both direct call and JSON parser", () => {

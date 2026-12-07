@@ -31,11 +31,17 @@ export function buildEdgeLookup(layout: CityLayout): Map<string, number> {
   return map;
 }
 
-function pickWeightedShopType(shopSpecs: Record<ShopTypeId, ShopSpec>, rand: () => number): ShopTypeId {
-  const total = SHOP_TYPE_ORDER.reduce((sum, t) => sum + shopSpecs[t].visitWeight, 0);
+function pickWeightedShopType(shopSpecs: Record<ShopTypeId, ShopSpec>, rand: () => number): ShopTypeId | null {
+  let total = 0;
+  for (const type of SHOP_TYPE_ORDER) {
+    if (shopSpecs[type].visitWeight > 0) total += shopSpecs[type].visitWeight;
+  }
+  if (total <= 0) return null;
   let r = rand() * total;
   for (const type of SHOP_TYPE_ORDER) {
-    r -= shopSpecs[type].visitWeight;
+    const w = shopSpecs[type].visitWeight;
+    if (w <= 0) continue;
+    r -= w;
     if (r <= 0) return type;
   }
   return "bakery";
@@ -49,6 +55,13 @@ function pickTripForAgent(
   rand: () => number
 ): void {
   const desiredType = pickWeightedShopType(shopSpecs, rand);
+  if (!desiredType) {
+    agent.targetShopId = null;
+    agent.satisfied = false;
+    agent.phase = "idle";
+    agent.waitSeconds = 1.5 + rand() * 2.5;
+    return;
+  }
   agent.targetType = desiredType;
 
   const houseCov = coverage.houses[agent.homeHouseId];
@@ -60,9 +73,11 @@ function pickTripForAgent(
     return;
   }
 
-  // Fallback: walk to the nearest reachable shop of that type (or any shop), marked unsatisfied
-  const sameType = shops.filter(s => s.type === desiredType);
-  const pool = sameType.length > 0 ? sameType : shops;
+  // Fallback: walk to the nearest reachable public-access shop of that type (or any public shop),
+  // never routing residents to non-public industrial/nuisance facilities (visitWeight === 0).
+  const publicShops = shops.filter(s => shopSpecs[s.type].visitWeight > 0);
+  const sameType = publicShops.filter(s => s.type === desiredType);
+  const pool = sameType.length > 0 ? sameType : publicShops;
   if (pool.length === 0) {
     agent.targetShopId = null;
     agent.satisfied = false;
@@ -81,7 +96,8 @@ function pickTripForAgent(
     }
   }
   agent.targetShopId = bestShop.id;
-  agent.satisfied = false;
+  agent.targetType = bestShop.type;
+  agent.satisfied = shopSpecs[bestShop.type].role !== "service";
   agent.phase = "toShop";
   if (!Number.isFinite(bestD)) {
     agent.phase = "idle";
@@ -111,15 +127,15 @@ function pickDeliveryForCart(
     return;
   }
 
-  const markets = reachable.filter(s => s.type === "market");
-  const retail = reachable.filter(s => s.type !== "market");
+  const hubs = reachable.filter(s => shopSpecs[s.type].isLogisticsHub);
+  const destinations = reachable.filter(s => !shopSpecs[s.type].isLogisticsHub);
 
-  // 50% two-leg delivery (Gate -> Market -> Shop -> Gate) when both exist
-  if (markets.length > 0 && retail.length > 0 && rand() < 0.5) {
-    const market = markets[Math.floor(rand() * markets.length)];
-    const shop = retail[Math.floor(rand() * retail.length)];
-    cart.targetShopId = market.id;
-    cart.secondaryShopId = shop.id;
+  // 50% two-leg delivery (Gate -> Market/Warehouse -> Shop/Workshop -> Gate) when both exist
+  if (hubs.length > 0 && destinations.length > 0 && rand() < 0.5) {
+    const hub = hubs[Math.floor(rand() * hubs.length)];
+    const dest = destinations[Math.floor(rand() * destinations.length)];
+    cart.targetShopId = hub.id;
+    cart.secondaryShopId = dest.id;
   } else {
     const target = reachable[Math.floor(rand() * reachable.length)];
     cart.targetShopId = target.id;

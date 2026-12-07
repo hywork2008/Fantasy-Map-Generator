@@ -2,7 +2,23 @@ export type WallPreset = "circle" | "square" | "star";
 
 export type RoadKind = "arterial" | "street" | "lane";
 
-export type ShopTypeId = "bakery" | "well" | "market" | "tavern" | "smithy";
+export type FacilityRole = "service" | "industry" | "nuisance";
+
+export type ShopTypeId =
+  | "bakery"
+  | "butcher"
+  | "well"
+  | "market"
+  | "tavern"
+  | "craft"
+  | "church"
+  | "park"
+  | "guild"
+  | "mill"
+  | "warehouse"
+  | "smithy"
+  | "tannery"
+  | "kiln";
 
 /** 0 = bidirectional, 1 = a -> b only, -1 = b -> a only */
 export type OneWayDirection = 0 | 1 | -1;
@@ -50,6 +66,7 @@ export interface ShopDot {
 
 export interface ShopSpec {
   id: ShopTypeId;
+  role: FacilityRole;
   label: string;
   color: string;
   serviceRadiusMeters: number;
@@ -59,81 +76,219 @@ export interface ShopSpec {
   disamenityPenalty: number;
   visitWeight: number;
   needsCartDelivery: boolean;
+  isLogisticsHub?: boolean;
 }
 
 export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
   bakery: {
     id: "bakery",
+    role: "service",
     label: "Bakery",
     color: "#f59e0b",
     serviceRadiusMeters: 210,
     capacityPeople: 320,
-    comfortWeight: 0.35,
+    comfortWeight: 0.22,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
-    visitWeight: 0.36,
+    visitWeight: 0.24,
+    needsCartDelivery: true
+  },
+  butcher: {
+    id: "butcher",
+    role: "service",
+    label: "Butcher & Fish",
+    color: "#ef4444",
+    serviceRadiusMeters: 230,
+    capacityPeople: 380,
+    comfortWeight: 0.14,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0.16,
     needsCartDelivery: true
   },
   well: {
     id: "well",
+    role: "service",
     label: "Well",
     color: "#38bdf8",
     serviceRadiusMeters: 155,
     capacityPeople: 260,
-    comfortWeight: 0.3,
+    comfortWeight: 0.22,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
-    visitWeight: 0.3,
+    visitWeight: 0.22,
     needsCartDelivery: false
   },
   market: {
     id: "market",
+    role: "service",
     label: "Market",
     color: "#a855f7",
     serviceRadiusMeters: 380,
     capacityPeople: 950,
-    comfortWeight: 0.2,
-    disamenityRadiusMeters: 0,
-    disamenityPenalty: 0,
-    visitWeight: 0.2,
-    needsCartDelivery: true
-  },
-  tavern: {
-    id: "tavern",
-    label: "Tavern",
-    color: "#fb7185",
-    serviceRadiusMeters: 260,
-    capacityPeople: 420,
-    comfortWeight: 0.15,
+    comfortWeight: 0.14,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
     visitWeight: 0.14,
+    needsCartDelivery: true,
+    isLogisticsHub: true
+  },
+  tavern: {
+    id: "tavern",
+    role: "service",
+    label: "Tavern & Inn",
+    color: "#fb7185",
+    serviceRadiusMeters: 260,
+    capacityPeople: 420,
+    comfortWeight: 0.09,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0.09,
     needsCartDelivery: true
+  },
+  craft: {
+    id: "craft",
+    role: "service",
+    label: "Craft Shop",
+    color: "#14b8a6",
+    serviceRadiusMeters: 280,
+    capacityPeople: 450,
+    comfortWeight: 0.07,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0.07,
+    needsCartDelivery: true
+  },
+  church: {
+    id: "church",
+    role: "service",
+    label: "Church",
+    color: "#e2e8f0",
+    serviceRadiusMeters: 360,
+    capacityPeople: 900,
+    comfortWeight: 0.08,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0.05,
+    needsCartDelivery: false
+  },
+  park: {
+    id: "park",
+    role: "service",
+    label: "Park",
+    color: "#22c55e",
+    serviceRadiusMeters: 240,
+    capacityPeople: 500,
+    comfortWeight: 0.04,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0.03,
+    needsCartDelivery: false
+  },
+  guild: {
+    id: "guild",
+    role: "industry",
+    label: "Guild Hall",
+    color: "#6366f1",
+    serviceRadiusMeters: 0,
+    capacityPeople: 0,
+    comfortWeight: 0,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0.02,
+    needsCartDelivery: true
+  },
+  mill: {
+    id: "mill",
+    role: "industry",
+    label: "Mill",
+    color: "#eab308",
+    serviceRadiusMeters: 0,
+    capacityPeople: 0,
+    comfortWeight: 0,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0,
+    needsCartDelivery: true
+  },
+  warehouse: {
+    id: "warehouse",
+    role: "industry",
+    label: "Warehouse",
+    color: "#64748b",
+    serviceRadiusMeters: 0,
+    capacityPeople: 0,
+    comfortWeight: 0,
+    disamenityRadiusMeters: 0,
+    disamenityPenalty: 0,
+    visitWeight: 0,
+    needsCartDelivery: true,
+    isLogisticsHub: true
   },
   smithy: {
     id: "smithy",
+    role: "nuisance",
     label: "Smithy",
     color: "#94a3b8",
-    serviceRadiusMeters: 340,
-    capacityPeople: 600,
+    serviceRadiusMeters: 0,
+    capacityPeople: 0,
     comfortWeight: 0,
-    disamenityRadiusMeters: 75,
-    disamenityPenalty: 0.22,
-    visitWeight: 0.06,
+    disamenityRadiusMeters: 80,
+    disamenityPenalty: 0.2,
+    visitWeight: 0.01,
+    needsCartDelivery: true
+  },
+  tannery: {
+    id: "tannery",
+    role: "nuisance",
+    label: "Tannery",
+    color: "#92400e",
+    serviceRadiusMeters: 0,
+    capacityPeople: 0,
+    comfortWeight: 0,
+    disamenityRadiusMeters: 135,
+    disamenityPenalty: 0.35,
+    visitWeight: 0,
+    needsCartDelivery: true
+  },
+  kiln: {
+    id: "kiln",
+    role: "nuisance",
+    label: "Kiln & Yard",
+    color: "#c2410c",
+    serviceRadiusMeters: 0,
+    capacityPeople: 0,
+    comfortWeight: 0,
+    disamenityRadiusMeters: 105,
+    disamenityPenalty: 0.26,
+    visitWeight: 0,
     needsCartDelivery: true
   }
 };
 
-export const SHOP_TYPE_ORDER: readonly ShopTypeId[] = ["bakery", "well", "market", "tavern", "smithy"];
+export const SHOP_TYPE_ORDER: readonly ShopTypeId[] = [
+  "bakery",
+  "butcher",
+  "well",
+  "market",
+  "tavern",
+  "craft",
+  "church",
+  "park",
+  "guild",
+  "mill",
+  "warehouse",
+  "smithy",
+  "tannery",
+  "kiln"
+];
 
 export function cloneShopSpecs(source: Record<ShopTypeId, ShopSpec> = SHOP_SPECS): Record<ShopTypeId, ShopSpec> {
-  return {
-    bakery: { ...source.bakery },
-    well: { ...source.well },
-    market: { ...source.market },
-    tavern: { ...source.tavern },
-    smithy: { ...source.smithy }
-  };
+  const copy = {} as Record<ShopTypeId, ShopSpec>;
+  for (const type of SHOP_TYPE_ORDER) {
+    copy[type] = { ...source[type] };
+  }
+  return copy;
 }
 
 export interface CityLayout {
@@ -171,6 +326,7 @@ export interface ShopTypeSummary {
   coveredPeople: number;
   coverageRatio: number;
   averageUtilization: number;
+  affectedPeople: number;
 }
 
 export interface CoverageReport {

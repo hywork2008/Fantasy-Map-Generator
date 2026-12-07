@@ -169,6 +169,34 @@ body,
   display: inline-block;
 }
 
+.cs-dot-square {
+  border-radius: 1px;
+}
+
+.cs-dot-diamond {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.cs-role-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cs-role-heading {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cs-text-danger {
+  color: #f87171;
+  font-weight: 600;
+}
+
 .cs-dot-erase {
   background: transparent;
   border: 1.5px solid #ef4444;
@@ -296,6 +324,7 @@ body,
 .cs-param-tabs {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
 }
 

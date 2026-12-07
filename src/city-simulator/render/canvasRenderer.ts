@@ -264,24 +264,28 @@ export function renderCitySimulator(
     ctx.stroke();
   }
 
-  // Optional shop service radius rings
+  // Optional shop service / disamenity radius rings
   if (options.showShopRadii) {
     for (const shop of shops) {
       const spec = specs[shop.type];
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(shop.x, shop.y, spec.serviceRadiusMeters, 0, Math.PI * 2);
-      ctx.strokeStyle = `${spec.color}44`;
-      ctx.lineWidth = 1.6 / vp.scale;
-      ctx.setLineDash([6 / vp.scale, 5 / vp.scale]);
-      ctx.stroke();
+      if (spec.serviceRadiusMeters > 0) {
+        ctx.beginPath();
+        ctx.arc(shop.x, shop.y, spec.serviceRadiusMeters, 0, Math.PI * 2);
+        ctx.strokeStyle = `${spec.color}44`;
+        ctx.lineWidth = 1.6 / vp.scale;
+        ctx.setLineDash([6 / vp.scale, 5 / vp.scale]);
+        ctx.stroke();
+      }
 
       if (spec.disamenityRadiusMeters > 0) {
         ctx.beginPath();
         ctx.arc(shop.x, shop.y, spec.disamenityRadiusMeters, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(239, 68, 68, 0.08)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.48)";
+        ctx.lineWidth = 1.6 / vp.scale;
+        ctx.setLineDash([6 / vp.scale, 5 / vp.scale]);
         ctx.stroke();
       }
       ctx.restore();
@@ -368,7 +372,7 @@ export function renderCitySimulator(
     }
   }
 
-  // Shops (larger colored dots with capacity utilization arc, capped so dense centers stay legible)
+  // Shops / facilities (circle = service, square = industry/logistics, diamond = nuisance)
   const loadByShop = new Map(coverage.shops.map(s => [s.shopId, s]));
   const shopRadius = Math.min(7.5, Math.max(3.2, 5.0 / vp.scale));
   for (const shop of shops) {
@@ -376,7 +380,7 @@ export function renderCitySimulator(
     const load = loadByShop.get(shop.id);
     const util = load?.utilization ?? 0;
 
-    if (util > 0) {
+    if (spec.role === "service" && util > 0) {
       ctx.beginPath();
       ctx.arc(shop.x, shop.y, shopRadius + 1.8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, util));
       ctx.strokeStyle = util >= 0.95 ? "#ef4444" : "#f8fafc";
@@ -385,10 +389,22 @@ export function renderCitySimulator(
     }
 
     ctx.beginPath();
-    ctx.arc(shop.x, shop.y, shopRadius, 0, Math.PI * 2);
+    if (spec.role === "nuisance") {
+      const r = shopRadius * 1.15;
+      ctx.moveTo(shop.x, shop.y - r);
+      ctx.lineTo(shop.x + r, shop.y);
+      ctx.lineTo(shop.x, shop.y + r);
+      ctx.lineTo(shop.x - r, shop.y);
+      ctx.closePath();
+    } else if (spec.role === "industry") {
+      const r = shopRadius * 0.9;
+      ctx.rect(shop.x - r, shop.y - r, r * 2, r * 2);
+    } else {
+      ctx.arc(shop.x, shop.y, shopRadius, 0, Math.PI * 2);
+    }
     ctx.fillStyle = spec.color;
     ctx.fill();
-    ctx.strokeStyle = shop.id === options.selectedShopId ? "#ffffff" : "#0f172a";
+    ctx.strokeStyle = shop.id === options.selectedShopId ? "#ffffff" : spec.role === "nuisance" ? "#fca5a5" : "#0f172a";
     ctx.lineWidth = Math.min(2.0, (shop.id === options.selectedShopId ? 2.2 : 1.3) / vp.scale);
     ctx.stroke();
   }
@@ -398,14 +414,16 @@ export function renderCitySimulator(
     const spec = specs[options.activeTool];
     const snapNode = options.hoverSnappedNodeId != null ? layout.nodes[options.hoverSnappedNodeId] : null;
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(options.hoverWorld.x, options.hoverWorld.y, spec.serviceRadiusMeters, 0, Math.PI * 2);
-    ctx.fillStyle = `${spec.color}14`;
-    ctx.fill();
-    ctx.strokeStyle = `${spec.color}aa`;
-    ctx.lineWidth = 1.6 / vp.scale;
-    ctx.setLineDash([5 / vp.scale, 4 / vp.scale]);
-    ctx.stroke();
+    if (spec.serviceRadiusMeters > 0) {
+      ctx.beginPath();
+      ctx.arc(options.hoverWorld.x, options.hoverWorld.y, spec.serviceRadiusMeters, 0, Math.PI * 2);
+      ctx.fillStyle = `${spec.color}14`;
+      ctx.fill();
+      ctx.strokeStyle = `${spec.color}aa`;
+      ctx.lineWidth = 1.6 / vp.scale;
+      ctx.setLineDash([5 / vp.scale, 4 / vp.scale]);
+      ctx.stroke();
+    }
 
     if (spec.disamenityRadiusMeters > 0) {
       ctx.beginPath();
@@ -413,6 +431,8 @@ export function renderCitySimulator(
       ctx.fillStyle = "rgba(239, 68, 68, 0.14)";
       ctx.fill();
       ctx.strokeStyle = "rgba(239, 68, 68, 0.8)";
+      ctx.lineWidth = 1.6 / vp.scale;
+      ctx.setLineDash([5 / vp.scale, 4 / vp.scale]);
       ctx.stroke();
     }
 
