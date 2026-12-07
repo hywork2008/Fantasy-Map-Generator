@@ -497,4 +497,76 @@ describe("CE import adapter", () => {
     expect(res?.summary.sourceFormat).toBe("vector-city");
     expect(importVectorCityDocument(doc).layout.totalPopulation).toBe(res?.layout.totalPopulation);
   });
+
+  it("excludes non-road water gate nodes, preserves nearest-node snapping, and connects T-junctions", () => {
+    const doc = makeMinimalVectorDoc();
+    // Add an isolated water gate node in the river (not referenced by connections.edges)
+    doc.connections.nodes.nWaterGate = { id: "nWaterGate", position: [200, 120], anchors: [] };
+    doc.connections.gates.gWater = {
+      id: "gWater",
+      wallPathId: "wall1",
+      nodeId: "nWaterGate",
+      anchor: { pathId: "wall1", segmentId: "s0", t: 0.25 },
+      widthMeters: 10,
+      kind: "water"
+    };
+    // Add two riverbank streets 11m and 13m away from the water gate (must NOT merge across the river)
+    // plus a T-junction street touching road1 at [150, 50] (interior of edge n1[100,50] -> n2[280,50])
+    doc.fabric!.districts = {
+      dBank: {
+        id: "dBank",
+        origin: [0, 0],
+        streets: {
+          widths: [3, 3, 3],
+          offsets: [0, 2, 4],
+          coords: [
+            // West bank ending 11m from nWaterGate(200,120)
+            17000, 12000, 18900, 12000,
+            // East bank ending 13m from nWaterGate(200,120)
+            21300, 12000, 23000, 12000,
+            // T-junction touching road1 at (150, 50) going north to (150, 90)
+            15000, 5000, 15000, 9000
+          ]
+        }
+      }
+    };
+
+    const res = importVectorCityDocument(doc);
+    // West bank and east bank must remain disconnected (no phantom bridge through water gate)
+    const adj = new Map<number, number[]>();
+    for (const n of res.layout.nodes) adj.set(n.id, []);
+    for (const e of res.layout.edges) {
+      adj.get(e.a)!.push(e.b);
+      adj.get(e.b)!.push(e.a);
+    }
+    const shiftX = (x: number) => x - 100;
+    const findNode = (wx: number, wy: number) =>
+      res.layout.nodes.find(n => Math.hypot(n.x - shiftX(wx), n.y - -(wy - 50)) < 2);
+
+    const westBank = findNode(189, 120);
+    const eastBank = findNode(213, 120);
+    expect(westBank).toBeDefined();
+    expect(eastBank).toBeDefined();
+
+    // BFS from westBank must not reach eastBank
+    const visited = new Set<number>([westBank!.id]);
+    const queue = [westBank!.id];
+    while (queue.length > 0) {
+      const u = queue.pop()!;
+      for (const v of adj.get(u) ?? []) {
+        if (!visited.has(v)) {
+          visited.add(v);
+          queue.push(v);
+        }
+      }
+    }
+    expect(visited.has(eastBank!.id)).toBe(false);
+
+    // T-junction node at (150, 50) must be connected to road1's n1 (100, 50) via split edge
+    const tBase = findNode(150, 50);
+    const roadN1 = findNode(100, 50);
+    expect(tBase).toBeDefined();
+    expect(roadN1).toBeDefined();
+    expect(adj.get(tBase!.id)).toContain(roadN1!.id);
+  });
 });

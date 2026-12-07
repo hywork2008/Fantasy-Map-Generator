@@ -211,13 +211,20 @@ class ImportedGraphBuilder {
   readonly edges: RoadEdge[] = [];
   private readonly edgeKeys = new Map<string, number>();
 
-  addNode(x: number, y: number, flags?: { isGate?: boolean; isCenter?: boolean }, mergeMeters = 10): number {
+  addNode(x: number, y: number, flags?: { isGate?: boolean; isCenter?: boolean }, mergeMeters = 1.5): number {
+    let best: RoadNode | null = null;
+    let bestD = mergeMeters;
     for (const existing of this.nodes) {
-      if (Math.hypot(existing.x - x, existing.y - y) <= mergeMeters) {
-        if (flags?.isGate) existing.isGate = true;
-        if (flags?.isCenter) existing.isCenter = true;
-        return existing.id;
+      const d = Math.hypot(existing.x - x, existing.y - y);
+      if (d <= bestD) {
+        bestD = d;
+        best = existing;
       }
+    }
+    if (best) {
+      if (flags?.isGate) best.isGate = true;
+      if (flags?.isCenter) best.isCenter = true;
+      return best.id;
     }
     const id = this.nodes.length;
     this.nodes.push({ id, x, y, ...flags });
@@ -242,7 +249,7 @@ class ImportedGraphBuilder {
     const na = this.nodes[lo];
     const nb = this.nodes[hi];
     const len = Math.hypot(na.x - nb.x, na.y - nb.y);
-    if (len < 1) return;
+    if (len < 0.25) return;
     const id = this.edges.length;
     this.edgeKeys.set(key, id);
     this.edges.push({
@@ -255,7 +262,7 @@ class ImportedGraphBuilder {
     });
   }
 
-  addPolyline(points: readonly Point2D[], widthMeters: number, mergeMeters = 12): void {
+  addPolyline(points: readonly Point2D[], widthMeters: number, mergeMeters = 1.5): void {
     if (points.length < 2) return;
     let prev = this.addNode(points[0].x, points[0].y, undefined, mergeMeters);
     for (let i = 1; i < points.length; i++) {
@@ -263,6 +270,56 @@ class ImportedGraphBuilder {
       if (curr !== prev) {
         this.addEdge(prev, curr, widthMeters);
         prev = curr;
+      }
+    }
+  }
+
+  /** Splits road edges where another road node touches the interior of a segment (T-junctions). */
+  splitEdgesAtTJunctions(toleranceMeters = 0.8): void {
+    const originalEdges = this.edges.slice();
+    this.edges.length = 0;
+    this.edgeKeys.clear();
+
+    for (const edge of originalEdges) {
+      const a = this.nodes[edge.a];
+      const b = this.nodes[edge.b];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq < 1e-6) continue;
+
+      const minX = Math.min(a.x, b.x) - toleranceMeters;
+      const maxX = Math.max(a.x, b.x) + toleranceMeters;
+      const minY = Math.min(a.y, b.y) - toleranceMeters;
+      const maxY = Math.max(a.y, b.y) + toleranceMeters;
+
+      const splits: Array<{ nodeId: number; t: number }> = [];
+      for (const n of this.nodes) {
+        if (n.id === edge.a || n.id === edge.b) continue;
+        if (n.x < minX || n.x > maxX || n.y < minY || n.y > maxY) continue;
+        const t = ((n.x - a.x) * dx + (n.y - a.y) * dy) / lenSq;
+        if (t <= 0.01 || t >= 0.99) continue;
+        const px = a.x + dx * t;
+        const py = a.y + dy * t;
+        if (Math.hypot(n.x - px, n.y - py) <= toleranceMeters) {
+          splits.push({ nodeId: n.id, t });
+        }
+      }
+
+      if (splits.length === 0) {
+        this.addEdge(edge.a, edge.b, edge.widthMeters);
+      } else {
+        splits.sort((u, v) => u.t - v.t);
+        let prev = edge.a;
+        for (const s of splits) {
+          if (s.nodeId !== prev) {
+            this.addEdge(prev, s.nodeId, edge.widthMeters);
+            prev = s.nodeId;
+          }
+        }
+        if (prev !== edge.b) {
+          this.addEdge(prev, edge.b, edge.widthMeters);
+        }
       }
     }
   }
@@ -476,12 +533,20 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
     if (node) rawGates.push({ x: node.position[0], y: node.position[1] });
   }
 
+  const roadConnectionNodeIds = new Set<string>();
+  for (const edge of Object.values(doc.connections.edges)) {
+    roadConnectionNodeIds.add(edge.fromNodeId);
+    roadConnectionNodeIds.add(edge.toNodeId);
+  }
+
   for (const node of Object.values(doc.connections.nodes)) {
+    // Skip non-road nodes such as river water gates so adjacent riverbank streets never snap across water
+    if (roadConnectionNodeIds.size > 0 && !roadConnectionNodeIds.has(node.id)) continue;
     const id = gb.addNode(
       node.position[0],
       node.position[1],
       gateNodeIds.has(node.id) ? { isGate: true } : undefined,
-      8
+      0.5
     );
     nodeIdMap.set(node.id, id);
   }
@@ -500,23 +565,25 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
     for (const path of Object.values(doc.paths)) {
       if (path.role !== "road") continue;
       const pts = sampleVectorPath(path);
-      gb.addPolyline(pts, path.width.leftMeters + path.width.rightMeters, 14);
+      gb.addPolyline(pts, path.width.leftMeters + path.width.rightMeters, 1.5);
     }
   }
 
   // 2. Fabric streets and lanes (if present)
   if (doc.fabric) {
     for (const district of Object.values(doc.fabric.districts)) {
-      addFabricLinesToGraph(gb, district.origin, district.streets, 14);
+      addFabricLinesToGraph(gb, district.origin, district.streets, 1.5);
     }
     // Include lanes only when graph is still relatively compact
     if (gb.nodes.length < 320) {
       for (const cell of Object.values(doc.fabric.cells)) {
-        addFabricLinesToGraph(gb, cell.origin, cell.lanes, 16);
+        addFabricLinesToGraph(gb, cell.origin, cell.lanes, 1.5);
         if (gb.nodes.length >= 420) break;
       }
     }
   }
+
+  gb.splitEdgesAtTJunctions(0.8);
 
   // 3. Outer wall circuit polygon
   let rawWall: Point2D[] = [];
