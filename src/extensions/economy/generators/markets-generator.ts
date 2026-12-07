@@ -229,7 +229,7 @@ import {
   MIN_TRADE_PROFIT
 } from "./tradeOpportunityEstimator";
 import { choosePaymentTerms } from "./tradePaymentTerms";
-import { calculateRouteDurationDays, getRouteDistanceMapUnits } from "./tradeRouteDuration";
+import { calculateRouteDurationDays, getRouteDistanceKm, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 import { maxWaitDaysForRoute } from "./tradeSailSchedule";
 import { getSeaFreightObserver, getTradeStageObserver } from "./tradeStageObserver";
@@ -302,8 +302,11 @@ export function getCommercialRecipeByproducts(
 }
 
 interface MarketTradeRoute {
+  /** Octile distance between the market centres, map units and km: speculation premium, dispatch and loading wait. */
   distance: number;
   distanceKm: number;
+  /** Length of the route's legs in km: what freight is charged on (docs/plan/freight-per-km.md §3). */
+  freightKm: number;
   durationDays: number;
   segments: TradeRouteSegment[];
   /** Hottest cell temperature (°C) the route passes through; see getRouteMaxTemperatureC. */
@@ -3389,7 +3392,7 @@ export class MarketsModule {
           const importerCenter = this.worldContext.pack.burgs[importer.market.centerBurgId];
           const exporterTaxPerUnit = this.getTradeExportTax(exporterCenter, importerCenter) * exporterGood.price;
           const importerDutyPerUnit = this.getImportDuty(exporterCenter, importerCenter) * importerGood.price;
-          const transportCost = getTransportCost(route.distanceKm, good, route.segments);
+          const transportCost = getTransportCost(route.freightKm, good, route.segments);
           const hearOfPriceGap = () => {
             const landedCost =
               this.getTradeQuotedPrice(exporter.market, good, exporterGood.price) +
@@ -3968,7 +3971,7 @@ export class MarketsModule {
           sourcePopulation: populationByMarket[exporter.i] || 0,
           targetPopulation: populationByMarket[importer.i] || 0,
           distance: route.distance,
-          distanceKm: route.distanceKm,
+          distanceKm: route.freightKm,
           mapDiagonal,
           routeSegments: route.segments,
           distanceScale: this.worldContext.distanceScale,
@@ -4040,9 +4043,8 @@ export class MarketsModule {
     const routeDistance = getRouteDistanceMapUnits(segments);
     if (routeDistance <= 0) return null;
 
-    // Keep the existing distance-based transport-price model intact. Step 1 only changes
-    // eligibility and fixed maintenance to route travel days; sea-priority and route-cost
-    // pricing remain deferred to the next routing phase.
+    // The octile distance between the centres still sets the speculation premium, local dispatch
+    // and loading waits; freight is charged on the legs' own length (`freightKm`).
     const distance = getMarketDistanceMapUnits(source, target);
     const distanceKm = distance * this.worldContext.distanceScale;
     if (distance <= 0 || distanceKm <= 0) return null;
@@ -4050,6 +4052,7 @@ export class MarketsModule {
     return {
       distance,
       distanceKm,
+      freightKm: getRouteDistanceKm(segments, this.worldContext.distanceScale),
       durationDays: calculateRouteDurationDays(segments, this.worldContext.distanceScale),
       segments,
       maxTemperatureC: getRouteMaxTemperatureC(
@@ -4250,7 +4253,7 @@ export class MarketsModule {
     const exporterCenter = this.worldContext.pack.burgs[exporter.centerBurgId];
     const importerCenter = this.worldContext.pack.burgs[importer.centerBurgId];
     const costPerUnit =
-      getTransportCost(route.distanceKm, cargo, route.segments) +
+      getTransportCost(route.freightKm, cargo, route.segments) +
       expectedPortStorageUnitCost(
         route.segments,
         getGoodCargoSlotsPerUnit(cargo),
@@ -4488,7 +4491,7 @@ export class MarketsModule {
         if (!known) continue;
         const landed =
           cost +
-          getTransportCost(route.distanceKm, good, route.segments) +
+          getTransportCost(route.freightKm, good, route.segments) +
           expectedPortStorageUnitCost(
             route.segments,
             getGoodCargoSlotsPerUnit(good),

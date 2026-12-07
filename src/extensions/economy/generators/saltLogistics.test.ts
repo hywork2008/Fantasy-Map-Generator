@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import {
   clearEconomyContext,
   getApi,
+  getGoods,
   getMarkets,
   getOrCreateCumulativeMarketIntake,
   getOrCreateFaunaStockTable,
@@ -35,7 +36,7 @@ import { buyMarketGoods } from "./marketPurchases";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
-import { buyHouseholdSalt, priceSalt, saltCreditRoom, saltPayable } from "./saltFinance";
+import { buyHouseholdSalt, priceSalt, saltCreditRoom, saltFreightPerBag, saltPayable } from "./saltFinance";
 import {
   auditSaltPopulationCoverage,
   SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR,
@@ -54,6 +55,8 @@ import {
 } from "./saltOwnership";
 import { configureSaltPolicy, shouldAdoptSaltMonopoly, updateSaltPolicies } from "./saltPolicy";
 import { createSaltProductionBudget, SALT_PRODUCTION_POLICY, saltSolarWeights } from "./saltProduction";
+import { getTransportCost } from "./tradeOpportunityEstimator";
+import { TradeRoutePlanner } from "./tradeRoutePlanner";
 import { setCargoDepartureObserver, setLotDispatchObserver, setTradeStageObserver } from "./tradeStageObserver";
 import { WOOD_KG_PER_LOT } from "./woodRecipeContracts";
 
@@ -131,6 +134,43 @@ describe("SaltLogisticsModule", () => {
     setLotDispatchObserver(null);
     setTradeStageObserver(null);
     clearEconomyContext();
+    vi.restoreAllMocks();
+  });
+
+  it("charges Salt the freight of the way it travels, the sea a twentieth of the road", () => {
+    worldContext.distanceScale = 1;
+    const salt = getGoods()[0];
+    const [north, south] = getMarkets();
+    const track = [
+      {
+        type: "land" as const,
+        points: [
+          [0, 0, 0],
+          [80, 0, 1]
+        ] as [number, number, number][]
+      }
+    ];
+    // No route graph: a straight overland track between the centres.
+    const road = saltFreightPerBag(north, south, salt);
+    expect(road).toBeCloseTo(getTransportCost(80, salt, track), 10);
+
+    // A sea lane twice as long still costs a tenth of the road.
+    worldContext.pack.cells.routes = { 0: { 1: 1 } } as unknown as PackedGraph["cells"]["routes"];
+    worldContext.options = { ...worldContext.options, month: (worldContext.options?.month ?? 0) + 1 };
+    vi.spyOn(TradeRoutePlanner, "findRoutePath").mockReturnValue({
+      points: [],
+      segments: [
+        {
+          type: "sea",
+          points: [
+            [0, 0, 0],
+            [40, 69.282, 2],
+            [80, 0, 1]
+          ]
+        }
+      ]
+    } as unknown as ReturnType<typeof TradeRoutePlanner.findRoutePath>);
+    expect(saltFreightPerBag(north, south, salt)).toBeCloseTo(road * 2 * 0.05, 4);
   });
 
   function cash(): number {
