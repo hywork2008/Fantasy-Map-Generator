@@ -1,4 +1,10 @@
 import { variantId } from "@/buildings/modelVariants";
+import {
+  createGeminiVillageLonghouse,
+  GEMINI_VILLAGE_LONGHOUSE_AUTHOR as GEMINI_AUTHOR,
+  type GeminiLonghouseProfile,
+  type GeminiLonghouseSpec
+} from "./geminiVillageLonghouse";
 import type { MedievalModel } from "./modelKit";
 import {
   VILLAGE_HOUSE_AUTHOR as AUTHOR,
@@ -73,18 +79,44 @@ function specOf(kind: VillageHouseKind, values: Readonly<Record<string, string>>
   };
 }
 
+function geminiSpecOf(values: Readonly<Record<string, string>> = {}): GeminiLonghouseSpec {
+  const preset = VILLAGE_HOUSE_PRESETS.longhouse;
+  return {
+    profile: (values.profile as GeminiLonghouseProfile | undefined) ?? "atlantic",
+    length: values.length ? Number(values.length) : preset.length,
+    width: values.width ? Number(values.width) : preset.width,
+    homeEnd: values.end === "left" ? "left" : "right",
+    entrance: values.entrance === "gable" ? "gable" : "eave"
+  };
+}
+
 export const models: MedievalModel[] = KINDS.map(({ kind, name, size, lengths, widths, note }) => {
   const id = `village-house.${kind}`,
     family = `medieval.${id}`,
     preset = VILLAGE_HOUSE_PRESETS[kind],
-    variants = (["low", "high"] as const).map(quality => ({
-      id: variantId(family, quality, AUTHOR),
-      family,
-      author: AUTHOR,
-      level: quality,
-      label: quality === "low" ? "Low" : "High",
-      create: () => createOpusVillageHouse(specOf(kind), quality)
-    }));
+    geminiVariants =
+      kind === "longhouse"
+        ? (["low", "high"] as const).map(quality => ({
+            id: variantId(family, quality, GEMINI_AUTHOR),
+            family,
+            author: GEMINI_AUTHOR,
+            level: quality,
+            label: quality === "low" ? "Low" : "High",
+            create: () => createGeminiVillageLonghouse(geminiSpecOf(), quality)
+          }))
+        : [],
+    geminiIds = new Set(geminiVariants.map(v => v.id)),
+    variants = [
+      ...(["low", "high"] as const).map(quality => ({
+        id: variantId(family, quality, AUTHOR),
+        family,
+        author: AUTHOR,
+        level: quality,
+        label: quality === "low" ? "Low" : "High",
+        create: () => createOpusVillageHouse(specOf(kind), quality)
+      })),
+      ...geminiVariants
+    ];
   return {
     id,
     task: 62,
@@ -143,8 +175,12 @@ export const models: MedievalModel[] = KINDS.map(({ kind, name, size, lengths, w
         }
       ],
       applies: variant => variants.some(v => v.id === variant),
-      create: (variant, values) =>
-        createOpusVillageHouse(specOf(kind, values), variant.includes("@high#") ? "high" : "low")
+      create: (variant, values) => {
+        const quality = variant.includes("@high#") ? "high" : "low";
+        return geminiIds.has(variant)
+          ? createGeminiVillageLonghouse(geminiSpecOf(values), quality)
+          : createOpusVillageHouse(specOf(kind, values), quality);
+      }
     }
   };
 });
