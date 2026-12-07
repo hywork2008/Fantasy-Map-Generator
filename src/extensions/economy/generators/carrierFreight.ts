@@ -15,7 +15,9 @@
  * Hulls are paid to their home port's households, the market's own carts and barges to its centre
  * town's, hired carts to the households of the town the stage sets off from. Livestock walking in a
  * drove with no cart pays its drovers, the households of the town it leaves (unpaid-payments.md
- * §3.3). A payer short of cash pays what it has, shared out the same way; the rest is not owed.
+ * §3.3); so does its road carriage when it walks beside carts that hold no room for it
+ * (`getRouteCargoSlotsPerUnit()` is 0, docs/plan/payment-verification-scenarios.md §4.2). A payer
+ * short of cash pays what it has, shared out the same way; the rest is not owed.
  */
 
 import { getWorldContext } from "../context/economyApi";
@@ -24,6 +26,7 @@ import { postBurgCash, postMarketCash, postStateCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { Caravan, TradeRouteSegment } from "./marketTypes";
 import { stageSegments } from "./seaRoutePorts";
+import { getRouteCargoSlotsPerUnit, walksOverland } from "./tradeCargo";
 import { getFreightModeFactor, getTransportCost } from "./tradeOpportunityEstimator";
 import { getRouteDistanceKm, getSegmentDistanceMapUnits } from "./tradeRouteDuration";
 
@@ -130,10 +133,15 @@ export function payDepartureFreight(caravan: Caravan, strategic?: StrategicFreig
   const town = caravan.sellerType === "burg" || caravan.buyerType === "burg";
   const goods = new Map(getGoods().map(good => [good.i, good]));
   let distanceKm: number | undefined;
-  const chargeAll = (payer: Payer, freight: number) => {
+  /** Whether the item walks the road in a drove, taking no cart room (goods-physical-units.md §5.4.5). */
+  const walks = (goodId: number) => {
+    const good = goods.get(goodId);
+    return good !== undefined && walksOverland(good) && getRouteCargoSlotsPerUnit(good, caravan.routeSegments) === 0;
+  };
+  const chargeAll = (payer: Payer, freight: number, walking: boolean) => {
     chargeSea(payer, freight * shares.sea);
     charge(payer, "river", dispatcherCentre, freight * shares.river);
-    if (drove) charge(payer, "drove", origin, freight * shares.land);
+    if (drove || walking) charge(payer, "drove", origin, freight * shares.land);
     else {
       charge(payer, "land", dispatcherCentre, freight * shares.land * (1 - hiredShare));
       charge(payer, "hiredLand", origin, freight * shares.land * hiredShare);
@@ -142,7 +150,11 @@ export function payDepartureFreight(caravan: Caravan, strategic?: StrategicFreig
   for (const item of caravan.payload) {
     if (!(item.units > 0)) continue;
     if (strategic && item.strategicProcurementOrderId !== undefined) {
-      chargeAll({ kind: "strategic", state: strategic.stateId }, strategic.freightUnitCost * item.units);
+      chargeAll(
+        { kind: "strategic", state: strategic.stateId },
+        strategic.freightUnitCost * item.units,
+        walks(item.goodId)
+      );
       continue;
     }
     if (!item.isFoodCoLoad && !town) {
@@ -161,7 +173,7 @@ export function payDepartureFreight(caravan: Caravan, strategic?: StrategicFreig
       : { kind: "town", burg: caravan.sellerType === "burg" ? caravan.seller : caravan.buyer };
     if (payer.market === undefined && payer.burg === undefined) continue;
     distanceKm ??= getRouteDistanceKm(caravan.routeSegments, getWorldContext().distanceScale);
-    chargeAll(payer, getTransportCost(distanceKm, good, caravan.routeSegments) * item.units);
+    chargeAll(payer, getTransportCost(distanceKm, good, caravan.routeSegments) * item.units, walks(good.i));
   }
   for (const bill of bills.values()) settle(bill);
 }

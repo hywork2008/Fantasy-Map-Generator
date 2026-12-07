@@ -43,6 +43,8 @@
 
 `payDepartureFreight()` で、陸の区間に車の割り当てが無い荷（群れ）は、陸の分を荷の出る町の家に払う（`byWay` の `drove`）。`departDrove()` が出る時に呼ぶ。払う者は町の荷なら町、国の調達なら国。交易の荷は予約の時に払い済みなので払わない。
 
+車と一緒の荷でも、車の枠を取らずに歩く家畜（陸だけの経路）の陸の分は、同じく出る町の家に払う（[payment-verification-scenarios.md](payment-verification-scenarios.md) §9、2026-12-08）。
+
 ### 3.4 国の船の材料
 
 - Shipbuilding は国の船体の材料の要求に `payerStateId`（造船所の町の国）を付ける（`ShipbuildingMaterialRequest`）。

@@ -14,7 +14,10 @@ vi.mock("../context/economyApi", async importOriginal => ({
   getWorldContext: () => ({ distanceScale: 1, pack: { burgs: state.burgs, states: state.states } })
 }));
 vi.mock("../context/trade", () => ({
-  getGoods: () => [{ i: 1, name: "Cloth" }],
+  getGoods: () => [
+    { i: 1, name: "Cloth", tags: [] },
+    { i: 2, name: "Cattle", tags: ["liveAnimal"] }
+  ],
   getMarkets: () => state.markets,
   getMerchantTransportLedgers: () => [
     {
@@ -159,6 +162,33 @@ describe("carriage paid to the carriers (carrier-freight-payment.md F2)", () => 
     // 10 km of road × 0.01 × 100 units, all to the selling town's own households.
     expect([...state.credited]).toEqual([[3, 10]]);
     expect(state.burgs[3].treasury).toBe(990);
+  });
+
+  it("pays the drovers for livestock walking beside the carts (payment-verification-scenarios.md §4.2)", () => {
+    const road = caravan({}, false).routeSegments[0];
+    payDepartureFreight(
+      caravan(
+        {
+          routeSegments: [road],
+          portTransfer: undefined,
+          payload: [
+            { goodId: 1, dealId: 0, units: 100, value: 0 },
+            { goodId: 2, dealId: 0, units: 50, value: 0 }
+          ]
+        },
+        false
+      )
+    );
+    // Cloth's 10: three carts of four are the market's (7.5), one hired from the selling town (2.5).
+    // The cattle take no cart room: their 5 goes to the selling town's households, the drovers.
+    expect(state.credited.get(2)).toBeCloseTo(7.5, 2);
+    expect(state.credited.get(3)).toBeCloseTo(7.5, 2);
+  });
+
+  it("charges livestock shipped by sea to the carts on its road, as it takes their room", () => {
+    payDepartureFreight(caravan({ payload: [{ goodId: 2, dealId: 0, units: 100, value: 0 }] }, false));
+    expect(state.credited.get(2)).toBeCloseTo(55, 2);
+    expect(state.credited.get(3)).toBeCloseTo(18.33, 2);
   });
 
   it("has a State pay its procurement's carriage at the rate it was priced with (§3.2)", () => {
