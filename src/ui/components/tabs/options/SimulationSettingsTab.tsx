@@ -1393,6 +1393,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.landFreightPercentPerKmTip")}>
+            <td />
+            <td>{t("simulation.landFreightPercentPerKm")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="landFreightPercentPerKm"
+                min={MARKET_SETTING_LIMITS.landFreightPercentPerKm.min}
+                max={MARKET_SETTING_LIMITS.landFreightPercentPerKm.max}
+                step={MARKET_SETTING_LIMITS.landFreightPercentPerKm.step}
+                value={marketSettings.landFreightPercentPerKm}
+                onChange={v => updateMarketSetting("landFreightPercentPerKm", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.seaFreightFactorTip")}>
+            <td />
+            <td>{t("simulation.seaFreightFactor")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="seaFreightFactor"
+                min={MARKET_SETTING_LIMITS.seaFreightFactor.min}
+                max={MARKET_SETTING_LIMITS.seaFreightFactor.max}
+                step={MARKET_SETTING_LIMITS.seaFreightFactor.step}
+                value={marketSettings.seaFreightFactor}
+                onChange={v => updateMarketSetting("seaFreightFactor", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.householdGoodsPaymentTip")}>
             <td />
             <td>

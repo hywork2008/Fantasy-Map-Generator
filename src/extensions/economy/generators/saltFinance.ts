@@ -85,7 +85,7 @@ export function saltFreightPerBag(from: Market, to: Market, salt: Good): number 
   const a = world.pack.burgs[from.centerBurgId];
   const b = world.pack.burgs[to.centerBurgId];
   const distance = Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0));
-  return getTransportCost(distance, Math.max(1, Math.hypot(world.graphWidth || 1000, world.graphHeight || 1000)), salt);
+  return getTransportCost(distance * world.distanceScale, salt);
 }
 
 /** Cash-funded wholesale only. Legacy market stock belongs to that market, not to the works. */

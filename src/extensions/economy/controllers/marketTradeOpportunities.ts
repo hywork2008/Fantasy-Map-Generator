@@ -157,7 +157,7 @@ export function refresh(): void {
         continue;
 
       const transportCost =
-        getTransportCost(distance.total, mapDiagonal, good, routeSegments) *
+        getTransportCost(distance.total * world.distanceScale, good, routeSegments) *
         getFreightModeFactorFromLengths(distance.land, distance.river, distance.sea);
       const unitProfit = rn(sellPrice - buyPrice - transportCost, 2);
       if (unitProfit <= 0) {
@@ -170,6 +170,11 @@ export function refresh(): void {
           sourcePopulation: getMarketPopulation(source.i),
           targetPopulation: getMarketPopulation(target.i),
           distance: distance.total,
+          // The segments carry no points, so the estimate weighs no way: give it the weighted length.
+          distanceKm:
+            distance.total *
+            world.distanceScale *
+            getFreightModeFactorFromLengths(distance.land, distance.river, distance.sea),
           mapDiagonal,
           routeSegments: routeSegments.map(segment => ({ ...segment, points: [] as [number, number][] })),
           durationDays,

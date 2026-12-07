@@ -642,7 +642,6 @@ export class StrategicProcurementModule {
 
   private buildCandidates(destination: Market, good: Good, policy: StrategicGoodsPolicy): CandidateWithRoute[] {
     const { pack } = this.worldContext;
-    const mapDiagonal = Math.hypot(this.worldContext.graphWidth, this.worldContext.graphHeight) || 1;
     const candidates: CandidateWithRoute[] = [];
 
     // A market winding down to be dissolved takes no new trade (market-founding-viability.md §3.2).
@@ -659,7 +658,7 @@ export class StrategicProcurementModule {
 
       const sourceBurg = pack.burgs[source.centerBurgId];
       const salesTax = sourceBurg?.state ? (pack.states[sourceBurg.state]?.salesTax ?? 0) : 0;
-      const freightPerUnit = getTransportCost(route.distance, mapDiagonal, good, route.segments);
+      const freightPerUnit = getTransportCost(route.distance * this.worldContext.distanceScale, good, route.segments);
       const landedUnitPrice = sourceGood.price + sourceGood.price * salesTax + freightPerUnit;
       candidates.push({
         sourceMarketId: source.i,

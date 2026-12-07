@@ -3389,7 +3389,7 @@ export class MarketsModule {
           const importerCenter = this.worldContext.pack.burgs[importer.market.centerBurgId];
           const exporterTaxPerUnit = this.getTradeExportTax(exporterCenter, importerCenter) * exporterGood.price;
           const importerDutyPerUnit = this.getImportDuty(exporterCenter, importerCenter) * importerGood.price;
-          const transportCost = getTransportCost(route.distance, mapDiagonal, good, route.segments);
+          const transportCost = getTransportCost(route.distanceKm, good, route.segments);
           const hearOfPriceGap = () => {
             const landedCost =
               this.getTradeQuotedPrice(exporter.market, good, exporterGood.price) +
@@ -3968,6 +3968,7 @@ export class MarketsModule {
           sourcePopulation: populationByMarket[exporter.i] || 0,
           targetPopulation: populationByMarket[importer.i] || 0,
           distance: route.distance,
+          distanceKm: route.distanceKm,
           mapDiagonal,
           routeSegments: route.segments,
           distanceScale: this.worldContext.distanceScale,
@@ -4246,11 +4247,10 @@ export class MarketsModule {
     if (!isMarketTradePermitted(exporter, importer, route.durationDays, { grain: true })) return null;
     const known = this.knownTradePrices(exporter, importer, staple, exporterPrice, importerPrice, routes);
     if (!known) return null;
-    const mapDiagonal = Math.hypot(this.worldContext.graphWidth, this.worldContext.graphHeight) || 1;
     const exporterCenter = this.worldContext.pack.burgs[exporter.centerBurgId];
     const importerCenter = this.worldContext.pack.burgs[importer.centerBurgId];
     const costPerUnit =
-      getTransportCost(route.distance, mapDiagonal, cargo, route.segments) +
+      getTransportCost(route.distanceKm, cargo, route.segments) +
       expectedPortStorageUnitCost(
         route.segments,
         getGoodCargoSlotsPerUnit(cargo),
@@ -4488,7 +4488,7 @@ export class MarketsModule {
         if (!known) continue;
         const landed =
           cost +
-          getTransportCost(route.distance, ctx.mapDiagonal, good, route.segments) +
+          getTransportCost(route.distanceKm, good, route.segments) +
           expectedPortStorageUnitCost(
             route.segments,
             getGoodCargoSlotsPerUnit(good),

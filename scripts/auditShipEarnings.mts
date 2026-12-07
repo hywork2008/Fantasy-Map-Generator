@@ -10,10 +10,14 @@
  * - `yardCost`: each merchant yard market's material prices and the material cost of each merchant
  *   ship class, with the timber at the market price and at 0 (§2.3).
  * - `shipbuildingMoney`: household money posted while a shipbuilding tick step ran, by channel.
+ * - `economy`: economy-wide measures to compare code changes (docs/plan/freight-per-km.md F2): trade
+ *   matching's gate counts and struck deals, cargo departures by way (land, river, sea), money posted
+ *   by account kind and channel, the merchants' grain runs, the spread of ln price across markets,
+ *   population and household money.
  * The first line holds the classes and every port burg's berth capacity. Only observers are
  * attached; the simulation runs unchanged.
  * Usage: tsx scripts/auditShipEarnings.mts <archive.fmg> <output.jsonl> [months=36]
- * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 and
+ * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 (FMG_HARVEST_VARIABILITY to change) and
  * caravan raids are off, as in the shipyard material measurements (docs/analytics/yard-price-20261207.md).
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,7 +28,11 @@ import { getMarketPriceLevel } from "../src/extensions/economy/generators/curren
 import { Markets } from "../src/extensions/economy/generators/markets-generator";
 import { MerchantYardMaterials } from "../src/extensions/economy/generators/merchantYardMaterials";
 import { nominal } from "../src/extensions/economy/generators/moneyScale";
-import { setCargoDepartureObserver, setSeaFreightObserver } from "../src/extensions/economy/generators/tradeStageObserver";
+import {
+  setCargoDepartureObserver,
+  setSeaFreightObserver,
+  setTradeStageObserver
+} from "../src/extensions/economy/generators/tradeStageObserver";
 import { computePortCapacity } from "../src/extensions/shipbuilding/generators/portCapacity";
 import { MATERIALS_PER_TEN_BUILD_POINTS, SHIP_CLASSES } from "../src/extensions/shipbuilding/generators/shipClasses";
 import { getShipbuildingRuntimeState } from "../src/extensions/shipbuilding/shipbuildingContext";
@@ -45,7 +53,7 @@ const bytes = readFileSync(input);
 await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
 (host.simulation as any).worldSettings = { ...(host.simulation as any).worldSettings, "fmg-caravan-raids": "off" };
 applyConflictAutonomyFromEnv();
-setMarketSettings({ harvestVariability: 0 });
+setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
 
 const world = () => getWorldContext() as any;
 const MERCHANT_CLASSES = SHIP_CLASSES.filter(shipClass => shipClass.role !== "warship");
@@ -140,8 +148,22 @@ const indexOwners = () => {
   for (const ledger of getMerchantTransportLedgers())
     for (const asset of ledger.waterAssets ?? []) ownerOf.set(asset.shipHullId, ledger.marketId);
 };
+type WayRow = { departures: number; slots: number; value: number };
+let departuresByWay = new Map<string, WayRow>();
+const wayOf = (segments: readonly { type: string }[] | undefined) => {
+  const types = new Set((segments ?? []).map(segment => (segment.type === "water" ? "sea" : segment.type)));
+  return types.has("sea") ? "sea" : types.has("river") ? "river" : "land";
+};
 setCargoDepartureObserver(event => {
   const caravan = event as any;
+  const way = wayOf(caravan.routeSegments);
+  const row = departuresByWay.get(way) ?? { departures: 0, slots: 0, value: 0 };
+  row.departures++;
+  for (const item of caravan.payload ?? []) {
+    row.slots += (item.units ?? 0) * (item.cargoSlotsPerUnit ?? 0);
+    row.value += item.value ?? 0;
+  }
+  departuresByWay.set(way, row);
   const water = (caravan.transportAllocations ?? []).filter((a: any) => a.mode === "water" && a.shipHullIds?.length);
   if (!water.length) return;
   indexOwners();
@@ -220,13 +242,82 @@ setTickStepObserver({
   exit: () => stack.pop()
 });
 let shipbuildingMoney = new Map<string, number>();
+let moneyChannels = new Map<string, number>();
 setMoneyLedger({
   post(kind, channel, delta) {
+    if (delta) moneyChannels.set(`${kind}|${channel}`, (moneyChannels.get(`${kind}|${channel}`) ?? 0) + delta);
     if (!delta || !stack.some(label => /ship/i.test(label))) return;
     const key = `${stack.findLast(label => /ship/i.test(label))}|${kind}|${channel}`;
     shipbuildingMoney.set(key, (shipbuildingMoney.get(key) ?? 0) + delta);
   }
 });
+
+// --- Trade matching and the merchants' grain runs -------------------------------------------
+let stages = new Map<string, number>();
+let deals = { count: 0, units: 0, value: 0, km: 0, days: 0 };
+setTradeStageObserver(event => {
+  stages.set(event.stage, (stages.get(event.stage) ?? 0) + 1);
+  if (event.stage !== "deal") return;
+  deals.count++;
+  deals.units += event.units ?? 0;
+  deals.value += event.value ?? 0;
+  deals.km += event.distanceKm ?? 0;
+  deals.days += event.durationDays ?? 0;
+});
+let grainRuns = { runs: 0, loaded: 0, delivered: 0, cost: 0, value: 0 };
+const MP = Object.getPrototypeOf(Markets) as any;
+const settleGrain = MP.settleGrainArbitrage;
+MP.settleGrainArbitrage = function (...args: unknown[]) {
+  const flows = settleGrain.apply(this, args);
+  for (const flow of flows ?? []) {
+    grainRuns.runs++;
+    grainRuns.loaded += flow.loaded;
+    grainRuns.delivered += flow.delivered;
+    grainRuns.cost += flow.loaded * flow.costPerUnit;
+    grainRuns.value += flow.loaded * flow.exporterPrice;
+  }
+  return flows;
+};
+
+/** Standard deviation of ln price across markets holding the good, by good. */
+const priceSpread = () => {
+  const markets = getMarkets().filter(Boolean);
+  const out: { all: number[]; crops: number[] } = { all: [], crops: [] };
+  for (const good of getGoods()) {
+    const logs = markets
+      .map(market => market.goods[good.i]?.price)
+      .filter((price): price is number => typeof price === "number" && price > 0)
+      .map(price => Math.log(price));
+    if (logs.length < 5) continue;
+    const mean = logs.reduce((a, b) => a + b, 0) / logs.length;
+    const sd = Math.sqrt(logs.reduce((a, b) => a + (b - mean) ** 2, 0) / logs.length);
+    out.all.push(sd);
+    if (good.tags?.includes("stapleCrop")) out.crops.push(sd);
+  }
+  const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
+  return { goods: out.all.length, meanSd: mean(out.all), cropMeanSd: mean(out.crops) };
+};
+
+const economySnapshot = () => {
+  const pack = world().pack;
+  const burgs = (pack.burgs ?? []).filter((burg: any) => burg?.i && !burg.removed);
+  let rural = 0;
+  for (const value of pack.cells.pop ?? []) rural += value;
+  const urban = burgs.reduce((sum: number, burg: any) => sum + (burg.population ?? 0), 0);
+  const spread = priceSpread();
+  return {
+    population: round(urban + rural, 1),
+    urbanPopulation: round(urban, 1),
+    stages: Object.fromEntries(stages),
+    deals: { ...deals, units: round(deals.units, 1), value: round(deals.value, 1), km: round(deals.km), days: round(deals.days) },
+    departures: Object.fromEntries(
+      [...departuresByWay].map(([way, row]) => [way, { ...row, slots: round(row.slots, 1), value: round(row.value, 1) }])
+    ),
+    grainRuns: Object.fromEntries(Object.entries(grainRuns).map(([key, value]) => [key, round(value, 2)])),
+    priceSpread: { goods: spread.goods, meanSd: round(spread.meanSd ?? 0, 4), cropMeanSd: round(spread.cropMeanSd ?? 0, 4) },
+    money: Object.fromEntries([...moneyChannels].map(([key, value]) => [key, round(value, 2)]))
+  };
+};
 
 // --- Monthly snapshot -----------------------------------------------------------------------
 const goodsByName = () => new Map(getGoods().map(good => [good.name, good]));
@@ -309,7 +400,8 @@ const snapshot = () => {
       .map(market => ({ market: market.i, priceLevel: round(getMarketPriceLevel(market), 4) })),
     moneyScale: nominal(1),
     yardCost,
-    shipbuildingMoney: Object.fromEntries([...shipbuildingMoney].map(([key, value]) => [key, round(value, 2)]))
+    shipbuildingMoney: Object.fromEntries([...shipbuildingMoney].map(([key, value]) => [key, round(value, 2)])),
+    economy: economySnapshot()
   };
 };
 
@@ -331,9 +423,15 @@ for (let month = 1; month <= months; month++) {
   booked = new Map();
   hullMonths = new Map();
   shipbuildingMoney = new Map();
+  moneyChannels = new Map();
+  stages = new Map();
+  deals = { count: 0, units: 0, value: 0, km: 0, days: 0 };
+  grainRuns = { runs: 0, loaded: 0, delivered: 0, cost: 0, value: 0 };
+  departuresByWay = new Map();
 }
 setSeaFreightObserver(null);
 setCargoDepartureObserver(null);
+setTradeStageObserver(null);
 setTickStepObserver(null);
 setMoneyLedger(null);
 process.exit(0);

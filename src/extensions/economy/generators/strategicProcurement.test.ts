@@ -144,9 +144,9 @@ describe("StrategicProcurementModule", () => {
     // The state pays the landed price: supplier price plus the route's transport cost.
     // Transport cost follows the slots the cargo fills (goods-physical-units.md §15): 10 m³ of Wood
     // fills 60 slots at 8 / 3.13 freight per slot (a wain of grain's weight 4 + bulk 4 over its
-    // 3.13 slots): landed = 10 + (10/141.4214) * 0.5 * 153.4 ≈ 15.42; spend on 0.4 units ≈ 6.17;
-    // treasury 100 − 6.17 ≈ 93.83.
-    expect(worldContext.pack.states[1].treasury).toBeCloseTo(93.83, 2);
+    // 3.13 slots), 0.25% of a wain of grain's value a kilometre over 10 km:
+    // landed = 10 + 10 * (0.0025 / 8) * 153.4 ≈ 10.48; spend on 0.4 units ≈ 4.19; treasury ≈ 95.81.
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(95.81, 2);
     expect(worldContext.pack.burgs[2].treasury).toBe(4);
     expect(getMarkets()[1].goods[1].stock).toBe(0.6);
     expect(getMarkets()[0].goods[1].stock).toBe(0);
@@ -318,6 +318,8 @@ describe("StrategicProcurementModule", () => {
 
   it("raises a river shipment to the barge minimum out of what the hull on the slip still draws", () => {
     setupWorld({ treasury: 100000 });
+    // A longer river leg (freight is per km), so the hull's one Wood can pay the barge.
+    worldContext.distanceScale = 10;
     getMarkets()[1].goods[1].stock = 1000;
     mockLandRiverRoute();
     const shortfall = vi.spyOn(MerchantTransportAssets, "recordStrategicRiverShortfall");

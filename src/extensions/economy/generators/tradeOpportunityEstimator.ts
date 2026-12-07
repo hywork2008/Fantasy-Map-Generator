@@ -1,3 +1,4 @@
+import { getMarketSettings } from "@/simulation/marketSettings";
 import { measuredCargoSlotsPerUnit, WAIN_FREIGHT_SLOTS } from "./goodCargoMeasure";
 import { type Good, type GoodTradeProfile, getDefaultGoodTradeProfile, isFreshFoodGood } from "./goods-generator";
 import { getMarketTradeMinimumUnits } from "./goodsTradeLots";
@@ -5,7 +6,6 @@ import type { TradeRoutePoint, TradeRouteSegment } from "./marketTypes";
 import { getRouteCargoSlotsPerUnit } from "./tradeCargo";
 import { calculateRouteDurationDays, getSegmentDistanceMapUnits } from "./tradeRouteDuration";
 
-const DISTANCE_COST_FACTOR = 0.5;
 export const MIN_TRADE_PROFIT = 1;
 export const CARAVAN_DAILY_MAINTENANCE_COST = 0.5;
 export const VALUE_DENSITY_BASE_MAX_DAYS = 12;
@@ -62,7 +62,9 @@ export interface SpeculativeTradeInput {
   targetGood: MarketGoodState;
   sourcePopulation: number;
   targetPopulation: number;
+  /** Map units; with `mapDiagonal`, the distance premium. */
   distance: number;
+  distanceKm: number;
   mapDiagonal: number;
   routeSegments?: readonly TradeRouteSegment[];
   distanceScale?: number;
@@ -100,17 +102,10 @@ const DEFAULT_TRADE_PROFILE: GoodTradeProfile = {
 };
 
 /**
- * Freight rate per (weight+bulk) point per unit of distance/mapDiagonal, calibrated against the
- * real Goods catalog rather than picked arbitrarily. Across the 190-good catalog, a good's own
- * `value / (weight + bulk)` ratio has a **median** of 1 (bulk staples — Grain, Wood, Stone — sit
- * at 0.1-0.2; precious goods — Gold/Silver Ingot — sit at 7-13; the mean is pulled to ~3 only by a
- * handful of high-value vehicles like Steamship/Galleon, which is why median is the right central
- * tendency here, not mean). FREIGHT_RATE = 1 keeps a median-ratio good's transport cost
- * numerically unchanged from the old value-proportional formula, so most goods see only a modest
- * shift while the two tails move in the intended direction (bulk goods costlier to haul relative
- * to their price, precious goods cheaper). docs/plan/economy-coupling-audit.md L6.
+ * Freight load of a wain of grain (value 1), the yardstick of the land rate: carting it one
+ * kilometre costs `landFreightPercentPerKm` per cent of its value (docs/plan/freight-per-km.md §3).
  */
-const FREIGHT_RATE = 1;
+const GRAIN_WAIN_FREIGHT_LOAD = 8;
 
 /**
  * Freight load per cargo slot for goods whose slots are measured from weight and bulk
@@ -119,50 +114,44 @@ const FREIGHT_RATE = 1;
  * of firewood fill 60 slots and pay seventeen times what they did; a tonne of iron bars a little
  * under three times (goods-physical-units.md §15).
  */
-const FREIGHT_LOAD_PER_SLOT = 8 / WAIN_FREIGHT_SLOTS;
+const FREIGHT_LOAD_PER_SLOT = GRAIN_WAIN_FREIGHT_LOAD / WAIN_FREIGHT_SLOTS;
 
 /**
- * Freight for the same load over the same distance, by the way it travels, against the road. In
- * medieval England carriage by road cost about twice carriage by river (Masschaele, from the
- * sheriffs' accounts) and ten times or more carriage by sea; Diocletian's edict and the Roman
- * studies put the road at some ten times the river and twenty-eight times the sea. The values take
- * the medieval end (goods-physical-units.md §16).
+ * River freight for the same load over the same distance, against the road: Masschaele's purveyance
+ * accounts put road, river and sea at about 8 : 4 : 1 (goods-physical-units.md §16). The sea rate
+ * is the setting `seaFreightFactor`, set by long sea hauls (docs/plan/freight-per-km.md §2).
  */
-export const FREIGHT_MODE_FACTOR: Readonly<Record<TradeRouteSegment["type"], number>> = {
-  land: 1,
-  river: 0.5,
-  sea: 0.1,
-  water: 0.1
-};
+const RIVER_FREIGHT_FACTOR = 0.5;
+
+/** Freight for the same load over the same distance by this way, against the road. */
+export function getFreightModeFactor(type: TradeRouteSegment["type"]): number {
+  if (type === "sea" || type === "water") return getMarketSettings().seaFreightFactor;
+  return type === "river" ? RIVER_FREIGHT_FACTOR : 1;
+}
 
 /**
- * Per-unit transport cost for one map-unit-scaled distance. Proportional to the good's physical
- * bulk (`weight + bulk` from its trade profile), not its price — a wagon or hold's capacity is
- * set by volume and weight, not value, so hauling a low-value bulky good (Grain, Wood, Stone)
- * costs more per unit of *value* than hauling something light and expensive (Gold Ingot, Silk).
- * Before this, transport cost was `distanceFactor * good.value`, which made the identical trip
- * ~50x more expensive for Gold than for Grain purely because gold is worth more — backwards from
- * how freight actually prices, and it left `GoodTradeProfile.weight`/`.bulk` used only for
- * caravan cargo-slot capacity (`tradeCargo.ts`), never for cost. docs/plan/economy-coupling-audit.md L6.
+ * Per-unit freight for `distanceKm` kilometres of the route. Proportional to the good's physical
+ * bulk (its cargo slots, or `weight + bulk` from its trade profile), not its price — a wagon or
+ * hold's capacity is set by volume and weight, not value (docs/plan/economy-coupling-audit.md L6).
+ * A wain of grain pays `landFreightPercentPerKm` per cent of its value a kilometre by road; river
+ * and sea legs pay their share of it (docs/plan/freight-per-km.md §3).
  */
 export function getTransportCost(
-  distance: number,
-  mapDiagonal: number,
+  distanceKm: number,
   good: Good,
   routeSegments: readonly (Pick<TradeRouteSegment, "type"> & Partial<Pick<TradeRouteSegment, "points">>)[] = []
 ): number {
   return (
-    (distance / mapDiagonal) *
-    DISTANCE_COST_FACTOR *
+    distanceKm *
+    (getMarketSettings().landFreightPercentPerKm / 100 / GRAIN_WAIN_FREIGHT_LOAD) *
     getFreightLoad(good, routeSegments) *
-    getRouteFreightModeFactor(routeSegments) *
-    FREIGHT_RATE
+    getRouteFreightModeFactor(routeSegments)
   );
 }
 
 /**
  * The route's freight against an all-road trip of the same length: each leg weighs by its share of
- * the path and the rate of its way (`FREIGHT_MODE_FACTOR`). 1 without a path.
+ * the path and the rate of its way (`getFreightModeFactor`). 1 without a path.
  */
 export function getRouteFreightModeFactor(
   routeSegments: readonly (Pick<TradeRouteSegment, "type"> & Partial<Pick<TradeRouteSegment, "points">>)[]
@@ -172,7 +161,7 @@ export function getRouteFreightModeFactor(
   for (const segment of routeSegments) {
     const legLength = segment.points?.length ? getSegmentDistanceMapUnits({ points: segment.points }) : 0;
     length += legLength;
-    weighted += legLength * FREIGHT_MODE_FACTOR[segment.type];
+    weighted += legLength * getFreightModeFactor(segment.type);
   }
   return length > 0 ? weighted / length : 1;
 }
@@ -189,7 +178,7 @@ export function getSeaFreightShare(
   let sea = 0;
   for (const segment of routeSegments) {
     const legLength = segment.points?.length ? getSegmentDistanceMapUnits({ points: segment.points }) : 0;
-    const legFreight = legLength * FREIGHT_MODE_FACTOR[segment.type];
+    const legFreight = legLength * getFreightModeFactor(segment.type);
     weighted += legFreight;
     if (segment.type === "sea" || segment.type === "water") sea += legFreight;
   }
@@ -200,7 +189,10 @@ export function getSeaFreightShare(
 export function getFreightModeFactorFromLengths(land: number, river: number, sea: number): number {
   const length = land + river + sea;
   if (!(length > 0)) return 1;
-  return (land * FREIGHT_MODE_FACTOR.land + river * FREIGHT_MODE_FACTOR.river + sea * FREIGHT_MODE_FACTOR.sea) / length;
+  return (
+    (land * getFreightModeFactor("land") + river * getFreightModeFactor("river") + sea * getFreightModeFactor("sea")) /
+    length
+  );
 }
 
 /**
@@ -272,8 +264,8 @@ export function getGoodMaxTradeDurationDays(
   refrigeratedTransport?: boolean
 ): number {
   const trade = good.trade ?? getDefaultGoodTradeProfile(good);
-  // Worth the freight: a cheap bulky load goes as far by water as its cost of carriage allows, ten
-  // times the road's reach by sea (goods-physical-units.md §16).
+  // Worth the freight: a cheap bulky load goes as far by water as its cost of carriage allows, the
+  // road's reach over the way's freight factor (goods-physical-units.md §16, freight-per-km.md §3).
   const densityLimit = Math.max(
     1,
     (VALUE_DENSITY_BASE_MAX_DAYS * getGoodValueDensity(good) * VALUE_DENSITY_MULTIPLIER) /
@@ -366,6 +358,7 @@ export function estimateSpeculativeTrade(input: SpeculativeTradeInput): Speculat
     sourcePopulation,
     targetPopulation,
     distance,
+    distanceKm,
     mapDiagonal,
     routeSegments,
     distanceScale,
@@ -382,7 +375,7 @@ export function estimateSpeculativeTrade(input: SpeculativeTradeInput): Speculat
       : Infinity);
   if (!isGoodTradePermitted(good, durationDays, routeSegments, routeMaxTemperatureC)) return null;
 
-  const transportCost = getTransportCost(distance, mapDiagonal, good, routeSegments);
+  const transportCost = getTransportCost(distanceKm, good, routeSegments);
   const demandWeight = getDemandWeight(good);
   const sourceReserve = Math.max(1, sourcePopulation * demandWeight);
   const targetReserve = Math.max(1, targetPopulation * demandWeight);
