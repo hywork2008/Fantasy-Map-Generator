@@ -5,6 +5,7 @@ import {
 import { getWorldContext } from "@/extensions/economy/economyContext";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { resultError, type SimulationMessage } from "@/simulation/viewPort";
 import { postCharacterCash, postStateCash, setBurgCash } from "./accounts";
 import { applyFortificationQualityOnWorks } from "./fortificationMastery";
 
@@ -293,9 +294,13 @@ export function resolveDomainBurgForCharacter(characterId: number): Burg | null 
 export function setDomainFiscalPolicyForCharacter(
   characterId: number,
   policy: DomainFiscalPolicy
-): { ok: boolean; policy?: DomainFiscalPolicy; error?: string } {
+): { ok: boolean; policy?: DomainFiscalPolicy; error?: string; text?: SimulationMessage } {
   const burg = resolveDomainBurgForCharacter(characterId);
-  if (!burg) return { ok: false, error: "Character has no provincial domain seat" };
+  if (!burg)
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   burg.domainFiscalPolicy = policy;
   return { ok: true, policy };
 }
@@ -304,9 +309,14 @@ export function cycleDomainFiscalPolicyForCharacter(characterId: number): {
   ok: boolean;
   policy?: DomainFiscalPolicy;
   error?: string;
+  text?: SimulationMessage;
 } {
   const burg = resolveDomainBurgForCharacter(characterId);
-  if (!burg) return { ok: false, error: "Character has no provincial domain seat" };
+  if (!burg)
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   const next = cycleDomainFiscalPolicy(burg.domainFiscalPolicy);
   burg.domainFiscalPolicy = next;
   return { ok: true, policy: next };
@@ -315,9 +325,13 @@ export function cycleDomainFiscalPolicyForCharacter(characterId: number): {
 export function adjustDomainLevyForCharacter(
   characterId: number,
   direction: 1 | -1
-): { ok: boolean; levyRate?: number; error?: string } {
+): { ok: boolean; levyRate?: number; error?: string; text?: SimulationMessage } {
   const burg = resolveDomainBurgForCharacter(characterId);
-  if (!burg) return { ok: false, error: "Character has no provincial domain seat" };
+  if (!burg)
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   const next = cycleDomainLevyRate(burg.domainLevyRate, direction);
   burg.domainLevyRate = next;
   return { ok: true, levyRate: next };
@@ -328,9 +342,14 @@ export function cycleDomainWorksTargetForCharacter(characterId: number): {
   ok: boolean;
   target?: DomainWorksTarget;
   error?: string;
+  text?: SimulationMessage;
 } {
   const burg = resolveDomainBurgForCharacter(characterId);
-  if (!burg) return { ok: false, error: "Character has no provincial domain seat" };
+  if (!burg)
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   const next = cycleDomainWorksTarget(burg.domainWorksTarget);
   burg.domainWorksTarget = next;
   return { ok: true, target: next };
@@ -343,13 +362,26 @@ export function cycleDomainWorksTargetForCharacter(characterId: number): {
 export function fundDomainWorksForCharacter(
   characterId: number,
   amount = 5
-): { ok: boolean; spent?: number; progress?: number; completed?: boolean; target?: DomainWorksTarget; error?: string } {
+): {
+  ok: boolean;
+  spent?: number;
+  progress?: number;
+  completed?: boolean;
+  target?: DomainWorksTarget;
+  error?: string;
+  text?: SimulationMessage;
+} {
   const burg = resolveDomainBurgForCharacter(characterId);
-  if (!burg) return { ok: false, error: "Character has no provincial domain seat" };
+  if (!burg)
+    return {
+      ok: false,
+      ...resultError("messages.economyActions.noDomainSeat", "Character has no provincial domain seat")
+    };
   const want = Math.max(0, amount);
   const cash = burg.treasury || 0;
   const spent = rn(Math.min(want, cash), 2);
-  if (!(spent > 0)) return { ok: false, error: "Domain treasury is empty" };
+  if (!(spent > 0))
+    return { ok: false, ...resultError("messages.economyActions.domainTreasuryEmpty", "Domain treasury is empty") };
 
   setBurgCash(burg, rn(cash - spent, 2), "domain.works");
   // Progress scales with spend (5 SP ≈ one fortify-cycle worth of progress).

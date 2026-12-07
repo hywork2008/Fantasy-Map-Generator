@@ -6,6 +6,7 @@
  * The connection ends on `disconnectSimChannel()`, and by itself when this tab loads another map
  * or starts generating one (§15) — otherwise the next revision would overwrite that map.
  */
+import i18n from "@/i18n";
 import { tip } from "@/services/tooltipService";
 import { generationProgressStore } from "@/store/generationProgressState";
 import { onMapUpload, uploadMap } from "./load";
@@ -58,7 +59,8 @@ function loadChannel(id: string): Promise<void> {
   return loading;
 }
 
-function endConnection(reason?: string): void {
+/** `reason` is a key of `messages.simChannel.*`; the message names the channel. */
+function endConnection(reason?: "deleted" | "otherMapLoaded" | "newMapGenerating"): void {
   if (!connected) return;
   const { id, stop } = connected;
   stop();
@@ -66,7 +68,7 @@ function endConnection(reason?: string): void {
   pendingReload = false;
   channelBlob = null;
   notify();
-  if (reason) tip(reason.replace("{id}", id), true, "warning" as never, 8000);
+  if (reason) tip(i18n.t(`messages.simChannel.${reason}`, { id }), true, "warning" as never, 8000);
 }
 
 export function connectSimChannel(id: string): Promise<void> {
@@ -75,14 +77,13 @@ export function connectSimChannel(id: string): Promise<void> {
     onRevision: () => {
       if (connected?.id === id) void loadChannel(id);
     },
-    onDeleted: () => endConnection("Channel {id} was deleted on the server. This map is now a local copy.")
+    onDeleted: () => endConnection("deleted")
   });
   const unUpload = onMapUpload(file => {
-    if (file !== channelBlob) endConnection("Disconnected from channel {id}: another map was loaded.");
+    if (file !== channelBlob) endConnection("otherMapLoaded");
   });
   const unGeneration = generationProgressStore.subscribe((state, previous) => {
-    if (state.isOpen && !previous.isOpen)
-      endConnection("Disconnected from channel {id}: a new map is being generated.");
+    if (state.isOpen && !previous.isOpen) endConnection("newMapGenerating");
   });
   connected = {
     id,

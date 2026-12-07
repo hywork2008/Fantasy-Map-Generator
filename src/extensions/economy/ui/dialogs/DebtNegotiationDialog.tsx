@@ -6,6 +6,7 @@ import { negotiateDebtInterestRate } from "@/extensions/economy/generators/money
 import { useDebtNegotiationState } from "@/extensions/economy/store/debtNegotiationState";
 import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 import { formatPrice } from "@/extensions/hostUtils";
+import { getStateFormLabel } from "@/i18n/generatedNames";
 
 /**
  * PR-12 — interest-rate negotiation panel for the named Banker syndicate.
@@ -39,7 +40,7 @@ export const DebtNegotiationDialog: React.FC = () => {
       ) : (
         <div className="debt-negotiation" style={{ padding: "0.5rem 0.75rem", minWidth: 320 }}>
           <div style={{ marginBottom: "0.5rem" }}>
-            <strong>{view.stateName}</strong> · {view.form}
+            <strong>{view.stateName}</strong> · {getStateFormLabel(view.form)}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.35rem 1rem", fontSize: "0.9em" }}>
             <span data-tip={t("extensions.debtNegotiation.bankerTip")}>

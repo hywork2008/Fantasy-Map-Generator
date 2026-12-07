@@ -1,6 +1,7 @@
 import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { ThreeDRenderer } from "@/renderers/three-d-renderer";
 import { DeckGlRenderer } from "@/renderers/webgl/deckRenderer";
 import { tip } from "@/services/tooltipService";
@@ -177,7 +178,7 @@ async function enter3dView(type: string): Promise<void> {
 
   canvas.style.display = "block";
   canvas.onmouseenter = () => {
-    const help = "Drag to pan • Scroll to zoom • Right-click drag to rotate • <b>O</b> to toggle options";
+    const help = i18n.t("messages.viewMode.threeDHelp");
     +(canvas.dataset.hovered ?? 0) > 2 ? tip("") : tip(help);
     canvas.dataset.hovered = String((+(canvas.dataset.hovered ?? 0) | 0) + 1);
   };
@@ -185,8 +186,6 @@ async function enter3dView(type: string): Promise<void> {
   if (type === "heightmap3DView") {
     getRequiredElementById<HTMLElement>("preview3d").appendChild(canvas);
     openDialog("preview3d", {
-      title: "3D Preview",
-
       position: { my: "left bottom", at: "left+10 bottom-20", of: "svg" },
       resizeStop: resize3d,
       onClose: enterStandardView
@@ -220,8 +219,6 @@ export function toggle3dOptions(): void {
     return;
   }
   openDialog("options3d", {
-    title: "3D mode settings",
-
     width: fitContent(),
     position: { my: "right top", at: "right-30 top+10", of: "svg", collision: "fit" }
   });

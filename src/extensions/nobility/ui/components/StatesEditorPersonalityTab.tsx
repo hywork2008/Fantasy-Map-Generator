@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type React from "react";
 import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { SortableHeader } from "@/extensions/hostUi";
 import { getWorldContext } from "@/extensions/nobility/nobilityContext";
 
@@ -19,6 +20,7 @@ function SortHeader({
   sortOrder: "asc" | "desc";
   handleSort: (field: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <SortableHeader
       field={field}
@@ -27,7 +29,7 @@ function SortHeader({
       sortOrder={sortOrder}
       onSort={handleSort}
       numeric
-      tip={`Click to sort by ${tip}`}
+      tip={t("extensions.statesEditorPersonalityTab.clickSort", { tip })}
       // Matches the color-coded, center-aligned stat <td> below (a dense abbreviated-label
       // grid, not a left/right value table) — without this, the shared .sortable numeric CSS
       // rule would right-align the header while the data stays centered.
@@ -47,6 +49,7 @@ const getPersonalityColor = (val: number): string | undefined => {
 };
 
 export const StatesEditorPersonalityTab: React.FC = () => {
+  const { t } = useTranslation();
   const worldContext = getWorldContext();
   const pack = worldContext.pack;
   const states = pack.states.filter(s => s.i && !s.removed);
@@ -178,11 +181,11 @@ export const StatesEditorPersonalityTab: React.FC = () => {
           <tr>
             <SortableHeader
               field="name"
-              label="State"
+              label={t("extensions.statesEditorPersonalityTab.state")}
               sortBy={sortBy}
               sortOrder={sortOrder}
               onSort={handleSort}
-              tip="Click to sort by name"
+              tip={t("extensions.statesEditorPersonalityTab.clickSortName")}
               style={{ width: "3em", minWidth: "3em" }}
             />
             <SortHeader
@@ -190,103 +193,103 @@ export const StatesEditorPersonalityTab: React.FC = () => {
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="boldness"
-              label="Bold"
-              tip="Boldness"
+              label={t("extensions.statesEditorPersonalityTab.bold")}
+              tip={t("extensions.statesEditorPersonalityTab.boldness")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="compassion"
-              label="Comp"
-              tip="Compassion"
+              label={t("extensions.statesEditorPersonalityTab.comp")}
+              tip={t("extensions.statesEditorPersonalityTab.compassion")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="confidence"
-              label="Conf"
-              tip="Confidence"
+              label={t("extensions.statesEditorPersonalityTab.conf")}
+              tip={t("extensions.statesEditorPersonalityTab.confidence")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="energy"
-              label="Econ"
-              tip="Energy (Economic Archetype)"
+              label={t("extensions.statesEditorPersonalityTab.econ")}
+              tip={t("extensions.statesEditorPersonalityTab.energyEconomicArchetype")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="greed"
-              label="Grd"
-              tip="Greed"
+              label={t("extensions.statesEditorPersonalityTab.grd")}
+              tip={t("extensions.statesEditorPersonalityTab.greed")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="guile"
-              label="Guil"
-              tip="Guile"
+              label={t("extensions.statesEditorPersonalityTab.guil")}
+              tip={t("extensions.statesEditorPersonalityTab.guile")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="honor"
-              label="Hnr"
-              tip="Honor"
+              label={t("extensions.statesEditorPersonalityTab.hnr")}
+              tip={t("extensions.statesEditorPersonalityTab.honor")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="piety"
-              label="Piet"
-              tip="Piety"
+              label={t("extensions.statesEditorPersonalityTab.piet")}
+              tip={t("extensions.statesEditorPersonalityTab.piety")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="rationality"
-              label="Rati"
-              tip="Rationality"
+              label={t("extensions.statesEditorPersonalityTab.rati")}
+              tip={t("extensions.statesEditorPersonalityTab.rationality")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="sociability"
-              label="Soci"
-              tip="Sociability"
+              label={t("extensions.statesEditorPersonalityTab.soci")}
+              tip={t("extensions.statesEditorPersonalityTab.sociability")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="vengefulness"
-              label="Veng"
-              tip="Vengefulness"
+              label={t("extensions.statesEditorPersonalityTab.veng")}
+              tip={t("extensions.statesEditorPersonalityTab.vengefulness")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="zeal"
-              label="Zeal"
-              tip="Zeal"
+              label={t("extensions.statesEditorPersonalityTab.zeal")}
+              tip={t("extensions.statesEditorPersonalityTab.zeal")}
             />
           </tr>
         </thead>
         <tbody>
           {sortedRows.length === 0 ? (
             <tr>
-              <td colSpan={colSpan}>No states found</td>
+              <td colSpan={colSpan}>{t("extensions.statesEditorPersonalityTab.noStatesFound")}</td>
             </tr>
           ) : (
             <>

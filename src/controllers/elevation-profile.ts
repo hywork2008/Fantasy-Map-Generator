@@ -1,4 +1,5 @@
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import type { ChartData } from "@/renderers/elevation-profile-renderer";
 import { getHeight } from "@/services/heightFormat";
 import { buildRouteGradeProfile, type RouteGradeProfile } from "@/services/routeGrade";
@@ -123,7 +124,7 @@ export function buildGradeProfileForCells(cells: number[]): RouteGradeProfile | 
 export function openElevationProfile(cells: number[], routeLen: number, isRiver: boolean): void {
   const built = buildElevationChartData(cells, isRiver);
   if (!built) {
-    tip("Elevation profile: no data", true, "error");
+    tip(i18n.t("messages.elevationProfile.elevationProfileNoData"), true, "error");
     return;
   }
   const { chartData, totalAscent, totalDescent } = built;

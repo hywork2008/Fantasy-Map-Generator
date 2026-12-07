@@ -48,7 +48,7 @@ export const GoodsStockDialog: React.FC = () => {
                 renderRow={s => (
                   <tr
                     key={`${s.type}-${s.id}`}
-                    data-tip="Click to zoom to location"
+                    data-tip={t("extensions.goodsStock.clickZoomLocation")}
                     className="states pointer"
                     onClick={() => onZoom(s.x, s.y)}
                   >

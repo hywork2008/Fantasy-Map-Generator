@@ -2,7 +2,7 @@ import type * as d3 from "d3";
 import { drag, pointer, select } from "d3";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
-
+import i18n from "@/i18n";
 import { removeRoute } from "@/renderers/draw-routes";
 import { createRouteCommand, patchRoute, removeRouteCommand, replaceRoutePoints } from "@/runtime/worldRuntime";
 import { GenerationPipeline } from "@/services/generationPipeline";
@@ -58,10 +58,7 @@ export function editRoute(id: string): void {
 
   setElSelected(select<SVGPathElement, unknown>(`#${id}`).on("click", addControlPoint) as typeof elSelected);
 
-  tip(
-    "Drag control points to change the route. Click on point to remove it. Click on the route to add additional control point. For major changes please create a new route instead",
-    true
-  );
+  tip(i18n.t("messages.routesEditor.dragControlPointsChange"), true);
   view.debug.append("g").attr("id", "controlCells");
   view.debug.append("g").attr("id", "controlPoints");
 
@@ -328,7 +325,7 @@ export function createRoute(defaultGroup?: string): void {
   routeCreatorCellsForced = !layerIsOn("toggleCells");
   if (routeCreatorCellsForced) toggleCells();
 
-  tip("Click to add route point, click again to remove", true);
+  tip(i18n.t("messages.routesEditor.clickAddRoutePoint"), true);
   view.debug.append("g").attr("id", "controlCells");
   view.debug.append("g").attr("id", "controlPoints");
   view.viewbox.style("cursor", "crosshair");
@@ -495,11 +492,11 @@ export const routesEditorActions = {
           drawRouteCells(route.points);
           updateRouteData(route);
 
-          tip("GenerationPipeline.Routes joined", false, "success", 5000);
+          tip(i18n.t("messages.routesEditor.routesJoined"), false, "success", 5000);
         }
       });
     } else {
-      tip("No routes to join with. Route must start or end at current route's start or end cell", false, "error", 4000);
+      tip(i18n.t("messages.routesEditor.noRoutesJoinRoute"), false, "error", 4000);
     }
   },
 
@@ -530,9 +527,9 @@ export const routesEditorActions = {
 
   removeRoute(): void {
     confirmationDialog({
-      title: "Remove route",
-      message: "Are you sure you want to remove the route? <br>This action cannot be reverted",
-      confirm: "Remove",
+      title: i18n.t("messages.routesEditor.removeRoute"),
+      message: i18n.t("messages.routesEditor.sureWantRemoveRoute"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => {
         const route = getRoute();
         if (!removeRouteCommand({ routeId: route.i })) return;
@@ -557,7 +554,7 @@ export const routesEditorActions = {
   completeCreation(): void {
     const pts = _createRoutePoints.map(p => [p.x, p.y, p.cellId] as [number, number, number]);
     if (pts.length < 2) {
-      tip("Add at least 2 points", false, "error");
+      tip(i18n.t("messages.routesEditor.addLeast2Points"), false, "error");
       return;
     }
 

@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import { tip } from "@/extensions/hostServices";
 import { useCellInfoState } from "@/extensions/hostUi";
 import { formatAnnualPrecipitation, getAnnualPrecipitationProxy, rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 import {
   getGoodCellColumn,
   getIrrigatedArea,
@@ -32,7 +33,7 @@ export function showEconomyTooltip(
       const market = Markets.get(+marketEl.dataset.id!);
       const centerBurg = market && getWorldContext().pack.burgs[market.centerBurgId];
       if (!centerBurg) return true;
-      tip(`${centerBurg.name} market. Click to view`);
+      tip(i18n.t("messages.tooltipHandler.marketClickView", { name: centerBurg.name }));
       return true;
     }
   }
@@ -50,7 +51,7 @@ export function showEconomyTooltip(
     if (el.closest("#goodsIcons")) {
       const iconEl = el.closest("[data-i]") as HTMLElement | null;
       const good = iconEl ? Goods.get(+iconEl.dataset.i!) : undefined;
-      tip(`${good?.name} bonus resource. Click to open Goods Editor and select displayed goods`);
+      tip(i18n.t("messages.tooltipHandler.bonusResourceClickOpen", { name: good?.name }));
       return true;
     }
 
@@ -58,9 +59,7 @@ export function showEconomyTooltip(
       // preview: true — a tooltip hover must stay read-only, not cull fauna stock (see
       // getRuralProductionContributions()'s doc-comment in production-utils.ts).
       const produced = getCellProduction(i, Goods.getBiomesProduction(), { preview: true });
-      tip(
-        `Cell rural production: ${formatProduct(produced).join(", ")}. Click to select displayed goods in Goods Editor`
-      );
+      tip(i18n.t("messages.tooltipHandler.cellRuralProductionClick", { produced: formatProduct(produced).join(", ") }));
       return true;
     }
 
@@ -71,7 +70,12 @@ export function showEconomyTooltip(
       if (!burg || burg.removed) return true;
       d3.select(burgEl).raise();
       const produced = Production.getBurgProduction(burg);
-      tip(`${burg.name} urban production: ${formatProduct(produced).join(", ")}. Click to view`);
+      tip(
+        i18n.t("messages.tooltipHandler.urbanProductionClickView", {
+          name: burg.name,
+          produced: formatProduct(produced).join(", ")
+        })
+      );
       return true;
     }
 

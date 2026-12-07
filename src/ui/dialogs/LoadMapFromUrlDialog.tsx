@@ -44,6 +44,7 @@ export const LoadMapFromUrlDialog: React.FC = () => {
             type="url"
             value={url}
             onChange={e => setUrl(e.target.value)}
+            // i18n-ignore: example URL
             placeholder="https://e-cloud.com/test.map"
           />
         </label>

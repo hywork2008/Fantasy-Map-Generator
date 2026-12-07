@@ -188,14 +188,14 @@ const CropDetail: React.FC<{
         metric="temperature"
         domain={temperatureDomain}
         cellValue={cellTemperature}
-        label={`${good.name} temperature`}
+        label={t("extensions.cropClimate.temperature2", { name: good.name })}
       />
       <ClimateMetricPanel
         crop={crop}
         metric="precipitation"
         domain={precipitationDomain}
         cellValue={cellPrecipitation}
-        label={`${good.name} precipitation`}
+        label={t("extensions.cropClimate.precipitation2", { name: good.name })}
       />
       <div className="crop-climate-legend">
         <span>

@@ -38,7 +38,7 @@ export const UnitsEditorDialog: React.FC = () => {
   const handleWeightUnitChange = (value: string) => {
     if (value === "custom_name") {
       openPrompt({
-        message: "Provide a custom name for a weight unit",
+        message: t("messages.unitsEditorDialog.provideCustomNameWeight"),
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
@@ -55,7 +55,7 @@ export const UnitsEditorDialog: React.FC = () => {
   const handleDistanceUnitChange = (value: string) => {
     if (value === "custom_name") {
       openPrompt({
-        message: "Provide a custom name for a distance unit",
+        message: t("messages.unitsEditorDialog.provideCustomNameDistance"),
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
@@ -72,7 +72,7 @@ export const UnitsEditorDialog: React.FC = () => {
   const handleHeightUnitChange = (value: string) => {
     if (value === "custom_name") {
       openPrompt({
-        message: "Provide a custom name for a height unit",
+        message: t("messages.unitsEditorDialog.provideCustomNameHeight"),
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
@@ -96,9 +96,9 @@ export const UnitsEditorDialog: React.FC = () => {
         <div>
           <table id="unitsBody">
             <tbody>
-              <tr data-tip="Switch temperature, distance, altitude and weight units at once">
+              <tr data-tip={t("dialogs.unitsEditor.switchTemperatureDistanceAltitude")}>
                 <th scope="row">
-                  <label htmlFor="unitSystem">Unit system:</label>
+                  <label htmlFor="unitSystem">{t("dialogs.unitsEditor.unitSystem")}</label>
                 </th>
                 <td>
                   <select
@@ -111,20 +111,20 @@ export const UnitsEditorDialog: React.FC = () => {
                         {preset.label}
                       </option>
                     ))}
-                    {unitSystem === "custom" && <option value="custom">Custom</option>}
+                    {unitSystem === "custom" && <option value="custom">{t("dialogs.unitsEditor.custom")}</option>}
                   </select>
                 </td>
               </tr>
               <tr className="unitsHeader">
                 <td colSpan={2}>
                   <span className="icon-map-signs" />
-                  <span>Distance:</span>
+                  <span>{t("dialogs.unitsEditor.distance")}</span>
                 </td>
               </tr>
-              <tr data-tip="Select a distance unit or provide a custom name">
+              <tr data-tip={t("dialogs.unitsEditor.selectDistanceUnitProvide")}>
                 <th scope="row">
                   <LockIconButton id="distanceUnit" value={distanceUnit} />
-                  <label htmlFor="distanceUnitInput">Distance unit:</label>
+                  <label htmlFor="distanceUnitInput">{t("dialogs.unitsEditor.distanceUnit")}</label>
                 </th>
                 <td>
                   <select
@@ -132,21 +132,21 @@ export const UnitsEditorDialog: React.FC = () => {
                     value={distanceUnit}
                     onChange={e => handleDistanceUnitChange(e.currentTarget.value)}
                   >
-                    <option value="mi">Mile (mi)</option>
-                    <option value="km">Kilometer (km)</option>
-                    <option value="lg">League (lg)</option>
-                    <option value="vr">Versta (vr)</option>
-                    <option value="nmi">Nautical mile (nmi)</option>
-                    <option value="nlg">Nautical league (nlg)</option>
+                    <option value="mi">{t("dialogs.unitsEditor.mileMi")}</option>
+                    <option value="km">{t("dialogs.unitsEditor.kilometerKm")}</option>
+                    <option value="lg">{t("dialogs.unitsEditor.leagueLg")}</option>
+                    <option value="vr">{t("dialogs.unitsEditor.verstaVr")}</option>
+                    <option value="nmi">{t("dialogs.unitsEditor.nauticalMileNmi")}</option>
+                    <option value="nlg">{t("dialogs.unitsEditor.nauticalLeagueNlg")}</option>
                     {isCustomDistance && <option value={distanceUnit}>{distanceUnit}</option>}
-                    <option value="custom_name">Custom name</option>
+                    <option value="custom_name">{t("dialogs.unitsEditor.customName")}</option>
                   </select>
                 </td>
               </tr>
-              <tr data-tip="Select how many distance units are in one pixel">
+              <tr data-tip={t("dialogs.unitsEditor.selectHowManyDistance")}>
                 <th scope="row">
                   <LockIconButton id="distanceScale" />
-                  <label htmlFor="distanceScaleInput">1 map pixel:</label>
+                  <label htmlFor="distanceScaleInput">{t("dialogs.unitsEditor.n1MapPixel")}</label>
                 </th>
                 <td>
                   <SliderInput
@@ -162,10 +162,10 @@ export const UnitsEditorDialog: React.FC = () => {
                   />
                 </td>
               </tr>
-              <tr data-tip="Area unit name, type &quot;square&quot; to add ² to the distance unit">
+              <tr data-tip={t("dialogs.unitsEditor.areaUnitNameType")}>
                 <th scope="row">
                   <LockIconButton id="areaUnit" value={areaUnit} />
-                  <label htmlFor="areaUnit">Area unit:</label>
+                  <label htmlFor="areaUnit">{t("dialogs.unitsEditor.areaUnit")}</label>
                 </th>
                 <td>
                   <input
@@ -181,13 +181,13 @@ export const UnitsEditorDialog: React.FC = () => {
               <tr className="unitsHeader">
                 <td colSpan={2}>
                   <span className="icon-signal" />
-                  <span>Altitude:</span>
+                  <span>{t("dialogs.unitsEditor.altitude")}</span>
                 </td>
               </tr>
-              <tr data-tip="Select an altitude unit or provide a custom name">
+              <tr data-tip={t("dialogs.unitsEditor.selectAltitudeUnitProvide")}>
                 <th scope="row">
                   <LockIconButton id="heightUnit" value={heightUnit} />
-                  <label htmlFor="heightUnit">Height unit:</label>
+                  <label htmlFor="heightUnit">{t("dialogs.unitsEditor.heightUnit")}</label>
                 </th>
                 <td>
                   <select
@@ -195,18 +195,18 @@ export const UnitsEditorDialog: React.FC = () => {
                     value={heightUnit}
                     onChange={e => handleHeightUnitChange(e.currentTarget.value)}
                   >
-                    <option value="ft">Feet (ft)</option>
-                    <option value="m">Meters (m)</option>
-                    <option value="f">Fathoms (f)</option>
+                    <option value="ft">{t("dialogs.unitsEditor.feetFt")}</option>
+                    <option value="m">{t("dialogs.unitsEditor.metersM")}</option>
+                    <option value="f">{t("dialogs.unitsEditor.fathomsF")}</option>
                     {isCustomHeight && <option value={heightUnit}>{heightUnit}</option>}
-                    <option value="custom_name">Custom name</option>
+                    <option value="custom_name">{t("dialogs.unitsEditor.customName")}</option>
                   </select>
                 </td>
               </tr>
-              <tr data-tip="Set height exponent, i.e. a value for altitude change sharpness. Altitude affects temperature and hence biomes">
+              <tr data-tip={t("dialogs.unitsEditor.setHeightExponentI")}>
                 <th scope="row">
                   <LockIconButton id="heightExponent" value={String(heightExponent)} />
-                  <label htmlFor="heightExponentInput">Exponent:</label>
+                  <label htmlFor="heightExponentInput">{t("dialogs.unitsEditor.exponent")}</label>
                 </th>
                 <td>
                   <SliderInput
@@ -222,16 +222,16 @@ export const UnitsEditorDialog: React.FC = () => {
                   />
                 </td>
               </tr>
-              <tr className="unitsHeader" data-tip="Select Temperature scale">
+              <tr className="unitsHeader" data-tip={t("dialogs.unitsEditor.selectTemperatureScale")}>
                 <td colSpan={2}>
                   <span className="icon-temperature-high" />
-                  <span>Temperature:</span>
+                  <span>{t("dialogs.unitsEditor.temperature")}</span>
                 </td>
               </tr>
               <tr>
                 <th scope="row">
                   <LockIconButton id="temperatureScale" value={temperatureScale} />
-                  <label htmlFor="temperatureScale">Temperature scale:</label>
+                  <label htmlFor="temperatureScale">{t("dialogs.unitsEditor.temperatureScale")}</label>
                 </th>
                 <td>
                   <select
@@ -242,27 +242,27 @@ export const UnitsEditorDialog: React.FC = () => {
                       unitsEditorActions.changeTemperatureScale();
                     }}
                   >
-                    <option value="°C">degree Celsius (°C)</option>
-                    <option value="°F">degree Fahrenheit (°F)</option>
-                    <option value="K">Kelvin (K)</option>
-                    <option value="°R">degree Rankine (°R)</option>
-                    <option value="°De">degree Delisle (°De)</option>
-                    <option value="°N">degree Newton (°N)</option>
-                    <option value="°Ré">degree Réaumur (°Ré)</option>
-                    <option value="°Rø">degree Rømer (°Rø)</option>
+                    <option value="°C">{t("dialogs.unitsEditor.degreeCelsiusC")}</option>
+                    <option value="°F">{t("dialogs.unitsEditor.degreeFahrenheitF")}</option>
+                    <option value="K">{t("dialogs.unitsEditor.kelvinK")}</option>
+                    <option value="°R">{t("dialogs.unitsEditor.degreeRankineR")}</option>
+                    <option value="°De">{t("dialogs.unitsEditor.degreeDelisleDe")}</option>
+                    <option value="°N">{t("dialogs.unitsEditor.degreeNewtonN")}</option>
+                    <option value="°Ré">{t("dialogs.unitsEditor.degreeRAumurR")}</option>
+                    <option value="°Rø">{t("dialogs.unitsEditor.degreeRMerR")}</option>
                   </select>
                 </td>
               </tr>
-              <tr className="unitsHeader" data-tip="Select Weight unit">
+              <tr className="unitsHeader" data-tip={t("dialogs.unitsEditor.selectWeightUnit")}>
                 <td colSpan={2}>
                   <span className="icon-balance-scale" />
-                  <span>Weight:</span>
+                  <span>{t("dialogs.unitsEditor.weight")}</span>
                 </td>
               </tr>
-              <tr data-tip="Select a weight unit or provide a custom name">
+              <tr data-tip={t("dialogs.unitsEditor.selectWeightUnitProvide")}>
                 <th scope="row">
                   <LockIconButton id="weightUnit" value={weightUnit} />
-                  <label htmlFor="weightUnit">Weight unit:</label>
+                  <label htmlFor="weightUnit">{t("dialogs.unitsEditor.weightUnit")}</label>
                 </th>
                 <td>
                   <select
@@ -270,22 +270,22 @@ export const UnitsEditorDialog: React.FC = () => {
                     value={weightUnit}
                     onChange={e => handleWeightUnitChange(e.currentTarget.value)}
                   >
-                    <option value="kg">Kilogram (kg)</option>
-                    <option value="lb">Pound (lb)</option>
+                    <option value="kg">{t("dialogs.unitsEditor.kilogramKg")}</option>
+                    <option value="lb">{t("dialogs.unitsEditor.poundLb")}</option>
                     {isCustomWeight && <option value={weightUnit}>{weightUnit}</option>}
-                    <option value="custom_name">Custom name</option>
+                    <option value="custom_name">{t("dialogs.unitsEditor.customName")}</option>
                   </select>
                 </td>
               </tr>
               <tr className="unitsHeader">
                 <td colSpan={2}>
                   <span className="icon-male" />
-                  <span>Population:</span>
+                  <span>{t("dialogs.unitsEditor.population")}</span>
                 </td>
               </tr>
-              <tr data-tip="Set how many people are in one population point">
+              <tr data-tip={t("dialogs.unitsEditor.setHowManyPeople")}>
                 <th scope="row">
-                  <label htmlFor="populationRateInput">1 population point:</label>
+                  <label htmlFor="populationRateInput">{t("dialogs.unitsEditor.n1PopulationPoint")}</label>
                 </th>
                 <td>
                   <SliderInput
@@ -301,9 +301,9 @@ export const UnitsEditorDialog: React.FC = () => {
                   />
                 </td>
               </tr>
-              <tr data-tip="Set urban population modifier. Change to increase or descrese burgs population">
+              <tr data-tip={t("dialogs.unitsEditor.setUrbanPopulationModifier")}>
                 <th scope="row">
-                  <label htmlFor="urbanizationInput">Urbanization rate:</label>
+                  <label htmlFor="urbanizationInput">{t("dialogs.unitsEditor.urbanizationRate")}</label>
                 </th>
                 <td>
                   <SliderInput
@@ -319,9 +319,9 @@ export const UnitsEditorDialog: React.FC = () => {
                   />
                 </td>
               </tr>
-              <tr data-tip="Set urban density: average population per building in Medieval Fantasy City Generator">
+              <tr data-tip={t("dialogs.unitsEditor.setUrbanDensityAverage")}>
                 <th scope="row">
-                  <label htmlFor="urbanDensityInput">Urban density:</label>
+                  <label htmlFor="urbanDensityInput">{t("dialogs.unitsEditor.urbanDensity")}</label>
                 </th>
                 <td>
                   <SliderInput
@@ -342,19 +342,19 @@ export const UnitsEditorDialog: React.FC = () => {
           <div id="unitsFooter">
             <button
               type="button"
-              data-tip="Click to place a linear measurer (ruler)"
+              data-tip={t("dialogs.unitsEditor.clickPlaceLinearMeasurer")}
               className="icon-ruler"
               onClick={unitsEditorActions.addRuler}
             />
             <button
               type="button"
-              data-tip="Drag to measure a curve length (opisometer)"
+              data-tip={t("dialogs.unitsEditor.dragMeasureCurveLength")}
               className={`icon-drafting-compass ${rulerMode === "opisometer" ? "pressed" : ""}`}
               onClick={unitsEditorActions.toggleOpisometerMode}
             />
             <button
               type="button"
-              data-tip="Drag to measure a curve length that sticks to routes (route opisometer)"
+              data-tip={t("dialogs.unitsEditor.dragMeasureCurveLength2")}
               className={rulerMode === "routeOpisometer" ? "pressed" : undefined}
               onClick={unitsEditorActions.toggleRouteOpisometerMode}
             >
@@ -364,19 +364,19 @@ export const UnitsEditorDialog: React.FC = () => {
             </button>
             <button
               type="button"
-              data-tip="Drag to measure a polygon area (planimeter)"
+              data-tip={t("dialogs.unitsEditor.dragMeasurePolygonArea")}
               className={`icon-draw-polygon ${rulerMode === "planimeter" ? "pressed" : ""}`}
               onClick={unitsEditorActions.togglePlanimeterMode}
             />
             <button
               type="button"
-              data-tip="Remove all rulers from the map. Click on ruler label to remove a ruler separately"
+              data-tip={t("dialogs.unitsEditor.removeAllRulersMap")}
               className="icon-trash"
               onClick={unitsEditorActions.removeAllRulers}
             />
             <button
               type="button"
-              data-tip="Restore default units settings"
+              data-tip={t("dialogs.unitsEditor.restoreDefaultUnitsSettings")}
               className="icon-ccw"
               onClick={unitsEditorActions.restoreDefaultUnits}
             />

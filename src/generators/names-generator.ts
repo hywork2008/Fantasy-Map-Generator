@@ -94,7 +94,7 @@ class NamesGenerator {
 
     const data = this.chains[base];
     if (!data || data[""] === undefined) {
-      simulationView.tip(`Namesbase ${base} is incorrect. Please check in namesbase editor`, false, "error");
+      simulationView.tip({ key: "messages.namesGenerator.namesbaseIncorrect", values: { base } }, false, "error");
       ERROR && console.error(`Namebase ${base} is incorrect!`);
       return "ERROR";
     }
@@ -294,7 +294,7 @@ class NamesGenerator {
     const { nameBases } = this.worldContext;
     const base = P(0.7) ? 2 : P(0.5) ? rand(0, 6) : rand(0, 31);
     if (!nameBases[base]) {
-      simulationView.tip("Namebase is not found", false, "error");
+      simulationView.tip({ key: "messages.namesGenerator.namesbaseNotFound" }, false, "error");
       return undefined;
     }
     const min = nameBases[base].min - 1;

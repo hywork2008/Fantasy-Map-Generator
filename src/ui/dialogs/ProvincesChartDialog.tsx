@@ -184,14 +184,14 @@ export const ProvincesChartDialog: React.FC = () => {
       isOpen={true}
       title={t("dialogs.titles.provincesChart")}
       onClose={handleClose}
-      buttons={[{ label: "Close", onClick: handleClose }]}
+      buttons={[{ label: t("common.close"), onClick: handleClose }]}
     >
       <div>
         <select value={chartType} onChange={e => setChartType(e.target.value as ChartType)} className="d-block">
-          <option value="area">Area</option>
-          <option value="population">Total population</option>
-          <option value="rural">Rural population</option>
-          <option value="urban">Urban population</option>
+          <option value="area">{t("dialogs.provincesChart.area")}</option>
+          <option value="population">{t("dialogs.provincesChart.totalPopulation")}</option>
+          <option value="rural">{t("dialogs.provincesChart.ruralPopulation")}</option>
+          <option value="urban">{t("dialogs.provincesChart.urbanPopulation")}</option>
         </select>
         <div ref={infoRef} className="chartInfo">
           &#8205;

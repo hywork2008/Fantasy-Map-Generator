@@ -2,6 +2,7 @@ import { pointer } from "d3";
 import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { drawRegiment } from "@/renderers/index";
 import { GenerationPipeline } from "@/services/generationPipeline";
@@ -37,7 +38,7 @@ export function regimentHighlightOff(stateId: number, regimentId: number): void 
 
 export function addRegimentOnMap(filterStateId: number, onDone: () => void): void {
   if (filterStateId === -1) {
-    tip("Please select state from the list", false, "error");
+    tip(i18n.t("messages.regimentsOverview.selectStateList"), false, "error");
     return;
   }
 
@@ -70,7 +71,7 @@ export function addRegimentOnMap(filterStateId: number, onDone: () => void): voi
     clearAddRegimentClickHandler();
     onDone();
   });
-  tip("Click on map to create new regiment or fleet", true);
+  tip(i18n.t("messages.regimentsOverview.clickMapCreateNew"), true);
 }
 
 export function clearAddRegimentClickHandler(): void {

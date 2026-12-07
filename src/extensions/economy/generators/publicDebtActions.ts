@@ -1,5 +1,6 @@
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { resultError, type SimulationMessage } from "@/simulation/viewPort";
 import { postStateCash, setStateCash } from "./accounts";
 import { isCouncilLineApproved } from "./councilBudget";
 import { getCreditPoolBalance, lendFromCreditPool, payCreditorsWithSyndicate } from "./creditPool";
@@ -20,6 +21,7 @@ export interface PublicDebtActionResult {
   ok: boolean;
   amount: number;
   error?: string;
+  text?: SimulationMessage;
   publicDebt?: number;
   treasury?: number;
   creditPool?: number;
@@ -33,35 +35,68 @@ export function issuePublicDebt(
   state: State,
   amount = nominal(PUBLIC_DEBT_PLAYER_ISSUE_AMOUNT)
 ): PublicDebtActionResult {
-  if (!state.i) return { ok: false, amount: 0, error: "Invalid state" };
+  if (!state.i)
+    return { ok: false, amount: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
   const form = state.form || "Monarchy";
   if (form === "Anarchy" || form === "Theocracy") {
-    return { ok: false, amount: 0, error: `${form} does not float ordinary public debt from this HUD` };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError(
+        "messages.economyActions.formForbidsPublicDebt",
+        `${form} does not float ordinary public debt from this HUD`,
+        { form: { section: "stateGroups", name: form } }
+      )
+    };
   }
   if (!isCouncilLineApproved(state, "debtIssue")) {
     return {
       ok: false,
       amount: 0,
-      error: "Assembly has not approved the debt-issue budget line"
+      ...resultError(
+        "messages.economyActions.assemblyNotApprovedDebtIssue",
+        "Assembly has not approved the debt-issue budget line"
+      )
     };
   }
   if (!canIssueDebtWhileNotInDefault(state)) {
-    return { ok: false, amount: 0, error: "In default — creditors refuse new loans until interest is current" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError(
+        "messages.economyActions.inDefaultCreditorsRefuse",
+        "In default — creditors refuse new loans until interest is current"
+      )
+    };
   }
   const room = rn(nominal(PUBLIC_DEBT_CAP) - (state.publicDebt || 0), 2);
-  if (!(room > 0)) return { ok: false, amount: 0, error: "Public debt is at the cap" };
+  if (!(room > 0))
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.publicDebtAtCap", "Public debt is at the cap")
+    };
 
   const want = rn(Math.min(amount, room, nominal(PUBLIC_DEBT_PLAYER_ISSUE_AMOUNT)), 2);
-  if (!(want > 0)) return { ok: false, amount: 0, error: "Nothing to issue" };
+  if (!(want > 0))
+    return { ok: false, amount: 0, ...resultError("messages.economyActions.nothingToIssue", "Nothing to issue") };
 
   const poolAvail = getCreditPoolBalance(state);
   if (!(poolAvail > 0)) {
-    return { ok: false, amount: 0, error: "Credit pool is empty — moneylenders will not lend" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.creditPoolEmpty", "Credit pool is empty — moneylenders will not lend")
+    };
   }
 
   const { lent } = lendFromCreditPool(state, want);
   if (!(lent > 0)) {
-    return { ok: false, amount: 0, error: "Credit pool could not fund this issue" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.creditPoolCannotFund", "Credit pool could not fund this issue")
+    };
   }
 
   state.publicDebt = rn((state.publicDebt || 0) + lent, 2);
@@ -82,14 +117,26 @@ export function repayPublicDebt(
   state: State,
   amount = nominal(PUBLIC_DEBT_PLAYER_REPAY_AMOUNT)
 ): PublicDebtActionResult {
-  if (!state.i) return { ok: false, amount: 0, error: "Invalid state" };
+  if (!state.i)
+    return { ok: false, amount: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
   const debt = state.publicDebt || 0;
-  if (!(debt > 0)) return { ok: false, amount: 0, error: "No public debt to repay" };
+  if (!(debt > 0))
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.noPublicDebtToRepay", "No public debt to repay")
+    };
   const cash = state.treasury || 0;
-  if (!(cash > 0)) return { ok: false, amount: 0, error: "Public treasury is empty" };
+  if (!(cash > 0))
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.publicTreasuryEmpty", "Public treasury is empty")
+    };
 
   const paid = rn(Math.min(amount, debt, cash, nominal(PUBLIC_DEBT_PLAYER_REPAY_AMOUNT)), 2);
-  if (!(paid > 0)) return { ok: false, amount: 0, error: "Nothing to repay" };
+  if (!(paid > 0))
+    return { ok: false, amount: 0, ...resultError("messages.economyActions.nothingToRepay", "Nothing to repay") };
 
   state.publicDebt = rn(debt - paid, 2);
   setStateCash(state, rn(cash - paid, 2), "debt.repay");

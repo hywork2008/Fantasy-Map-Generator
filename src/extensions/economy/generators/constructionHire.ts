@@ -9,6 +9,7 @@ import {
   setConstructionNamedSeats
 } from "@/extensions/economy/economyContext";
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import type { ConstructionHireApplication, ConstructionHireRole, ConstructionNamedSeat } from "./constructionHireTypes";
 import { getConstructionJobPosting } from "./constructionJobPostings";
 import { peopleToPoints } from "./craftScale";
@@ -120,35 +121,60 @@ export function applyCharacterToConstructionJob(args: {
   characterId: number;
   burgId: number;
   role?: ConstructionHireRole;
-}): { ok: boolean; message: string; daysRemaining?: number } {
+}): { ok: boolean; message: string; text?: SimulationMessage; daysRemaining?: number } {
   const { pack } = getWorldContext();
   const character = pack.characters?.find(c => c.i === args.characterId);
   if (!character || character.dead) {
-    return { ok: false, message: "Character not found or dead." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
   }
   if (character.location !== args.burgId) {
-    return { ok: false, message: "Character must be in this burg to apply." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.mustBeInBurgToApply", "Character must be in this burg to apply.")
+    };
   }
   // Construction xor cull (and block double construction seat/app) — K10.
   if (characterHasEmploymentCommitment(args.characterId)) {
-    return { ok: false, message: "Already committed to employment (construction, hunt, escort, or research)." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.alreadyEmployed",
+        "Already committed to employment (construction, hunt, escort, or research)."
+      )
+    };
   }
 
   const posting = getConstructionJobPosting(args.burgId);
   if (!posting || posting.openSeats <= 0) {
-    return { ok: false, message: "No construction openings on the hire board." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noConstructionOpenings", "No construction openings on the hire board.")
+    };
   }
 
   let role = args.role;
   if (!role) {
     role = pickRole(posting.openMason, posting.openCarpenter) ?? undefined;
   }
-  if (!role) return { ok: false, message: "No construction openings on the hire board." };
+  if (!role)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noConstructionOpenings", "No construction openings on the hire board.")
+    };
   if (role === "mason" && posting.openMason <= 0) {
-    return { ok: false, message: "No mason openings; try carpenter." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noMasonOpenings", "No mason openings; try carpenter.")
+    };
   }
   if (role === "carpenter" && posting.openCarpenter <= 0) {
-    return { ok: false, message: "No carpenter openings; try mason." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noCarpenterOpenings", "No carpenter openings; try mason.")
+    };
   }
 
   const apps = [...getConstructionHireApplications()];
@@ -162,34 +188,54 @@ export function applyCharacterToConstructionJob(args: {
   setConstructionHireApplications(apps);
   return {
     ok: true,
-    message: `Applied as ${role}. Decision in ${PLAYER_HIRE_LAG_DAYS} days.`,
+    ...resultMessage(
+      "messages.economyActions.appliedAs",
+      `Applied as ${role}. Decision in ${PLAYER_HIRE_LAG_DAYS} days.`,
+      { role: { key: `messages.economyActions.roles.${role}` }, days: PLAYER_HIRE_LAG_DAYS }
+    ),
     daysRemaining: PLAYER_HIRE_LAG_DAYS
   };
 }
 
 /** Leave a named construction seat (immediate). */
-export function resignConstructionJob(characterId: number): { ok: boolean; message: string } {
+export function resignConstructionJob(characterId: number): { ok: boolean; message: string; text?: SimulationMessage } {
   const seats = getConstructionNamedSeats().filter(seat => seat.characterId !== characterId);
   if (seats.length === getConstructionNamedSeats().length) {
-    return { ok: false, message: "Not employed in construction." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.notEmployedInConstruction", "Not employed in construction.")
+    };
   }
   setConstructionNamedSeats(seats);
   // Cancel pending apps
   setConstructionHireApplications(getConstructionHireApplications().filter(app => app.characterId !== characterId));
   const character = getWorldContext().pack.characters?.find(c => c.i === characterId);
   if (character) removeConstructionRole(character);
-  return { ok: true, message: "Left construction work." };
+  return { ok: true, ...resultMessage("messages.economyActions.leftConstructionWork", "Left construction work.") };
 }
 
 /** Withdraw a pending application (frees the reserved board seat). */
-export function cancelConstructionApplication(characterId: number): { ok: boolean; message: string } {
+export function cancelConstructionApplication(characterId: number): {
+  ok: boolean;
+  message: string;
+  text?: SimulationMessage;
+} {
   const apps = getConstructionHireApplications();
   const next = apps.filter(app => app.characterId !== characterId);
   if (next.length === apps.length) {
-    return { ok: false, message: "No pending construction application." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.noPendingConstructionApplication",
+        "No pending construction application."
+      )
+    };
   }
   setConstructionHireApplications(next);
-  return { ok: true, message: "Construction application withdrawn." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.constructionApplicationWithdrawn", "Construction application withdrawn.")
+  };
 }
 
 /**

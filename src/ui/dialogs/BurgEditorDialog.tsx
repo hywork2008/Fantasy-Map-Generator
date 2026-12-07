@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { burgEditorActions } from "@/controllers/burg-editor";
+import { getBurgGroupLabel } from "@/i18n/generatedNames";
 import { showElementLockTip } from "@/services/tooltipService";
 import { useBurgEditorState } from "@/store/burgEditorState";
 import { useDialogState } from "@/store/dialogState";
@@ -181,7 +182,7 @@ export const BurgEditorDialog: React.FC = () => {
                       >
                         {groups.map(g => (
                           <option key={g} value={g}>
-                            {g}
+                            {getBurgGroupLabel(g)}
                           </option>
                         ))}
                       </select>
@@ -464,8 +465,12 @@ export const BurgEditorDialog: React.FC = () => {
                         <IconButton
                           key={feature}
                           id={feature === "seaPort" ? "burgSeaPort" : "burgRiverPort"}
-                          data-tip={feature === "seaPort" ? "Sea port / 海港" : "River port / 河川港"}
-                          aria-label={feature === "seaPort" ? "Sea port" : "River port"}
+                          data-tip={
+                            feature === "seaPort" ? t("dialogs.burgEditor.seaPort") : t("dialogs.burgEditor.riverPort")
+                          }
+                          aria-label={
+                            feature === "seaPort" ? t("dialogs.burgEditor.seaPort") : t("dialogs.burgEditor.riverPort")
+                          }
                           className={`burgFeature icon-anchor pointer ${!burgData[feature] ? "inactive" : ""}`}
                           onClick={() => burgEditorActions.toggleFeature(feature)}
                         >
@@ -546,21 +551,21 @@ export const BurgEditorDialog: React.FC = () => {
             <button
               type="button"
               id="burgStyleHide"
-              data-tip="Hide style edit section"
+              data-tip={t("dialogs.burgEditor.hideStyleEditSection")}
               className="icon-brush"
               onClick={() => burgEditorActions.hideStyleSection()}
             ></button>
             <button
               type="button"
               id="burgEditLabelStyle"
-              data-tip="Edit label style for burg group in Style Editor"
+              data-tip={t("dialogs.burgEditor.editLabelStyleBurg")}
               className="icon-font"
               onClick={() => burgEditorActions.editGroupLabelStyle()}
             ></button>
             <button
               type="button"
               id="burgEditIconStyle"
-              data-tip="Edit icon style for burg group in Style Editor"
+              data-tip={t("dialogs.burgEditor.editIconStyleBurg")}
               className="icon-dot-circled"
               onClick={() => burgEditorActions.editGroupIconStyle()}
             ></button>
@@ -568,7 +573,7 @@ export const BurgEditorDialog: React.FC = () => {
               <button
                 type="button"
                 id="burgEditAnchorStyle"
-                data-tip="Edit port icon (anchor) style for burg group in Style Editor"
+                data-tip={t("dialogs.burgEditor.editPortIconAnchor")}
                 className="icon-anchor"
                 onClick={() => burgEditorActions.editGroupAnchorStyle()}
               ></button>
@@ -579,7 +584,7 @@ export const BurgEditorDialog: React.FC = () => {
             <button
               type="button"
               id="burgStyleShow"
-              data-tip="Show style edit section"
+              data-tip={t("dialogs.burgEditor.showStyleEditSection")}
               className="icon-brush"
               onClick={() => burgEditorActions.showStyleSection()}
             ></button>
@@ -587,49 +592,49 @@ export const BurgEditorDialog: React.FC = () => {
             <button
               type="button"
               id="burgEditEmblem"
-              data-tip="Edit emblem"
+              data-tip={t("dialogs.burgEditor.editEmblem")}
               className="icon-shield-alt"
               onClick={() => burgEditorActions.openEmblemEdit()}
             ></button>
             <button
               type="button"
               id="burgSetPreviewLink"
-              data-tip="Set custom burg map URL"
+              data-tip={t("dialogs.burgEditor.setCustomBurgMap")}
               className="icon-map-o"
               onClick={() => burgEditorActions.setCustomPreview()}
             ></button>
             <button
               type="button"
               id="burgCopySiteDescriptor"
-              data-tip="Copy the City Generator site input (local terrain, river course, road entries) as JSON"
+              data-tip={t("dialogs.burgEditor.copyCityGeneratorSite")}
               className="icon-docs"
               onClick={() => burgEditorActions.copyCityGeneratorInput()}
             ></button>
             <button
               type="button"
               id="burgOpenCityGenerator"
-              data-tip="Open the City Generator page for this burg (hands off its local site descriptor)"
+              data-tip={t("dialogs.burgEditor.openCityGeneratorPage")}
               className="icon-sitemap"
               onClick={() => burgEditorActions.openCityGenerator()}
             ></button>
             <button
               type="button"
               id="burgOpenCityEditor"
-              data-tip="Open the City Editor for this burg (hands off its local site descriptor: shape, roads, rivers)"
+              data-tip={t("dialogs.burgEditor.openCityEditorBurg")}
               className="icon-pencil"
               onClick={() => burgEditorActions.openCityEditor()}
             ></button>
             <button
               type="button"
               id="burgLocate"
-              data-tip="Zoom map and center view in the burg"
+              data-tip={t("dialogs.burgEditor.zoomMapCenterView")}
               className="icon-target"
               onClick={() => burgEditorActions.zoomIntoBurg()}
             ></button>
             <button
               type="button"
               id="burgProductionOverview"
-              data-tip="Show production overview for this burg"
+              data-tip={t("dialogs.burgEditor.showProductionOverviewBurg")}
               className="icon-chart-bar"
               onClick={() =>
                 document.dispatchEvent(
@@ -642,8 +647,8 @@ export const BurgEditorDialog: React.FC = () => {
             <button
               type="button"
               id="burgTravelHere"
-              data-tip="Travel the player character to this burg"
-              aria-label="Travel player character here"
+              data-tip={t("dialogs.burgEditor.travelPlayerCharacterBurg")}
+              aria-label={t("dialogs.burgEditor.travelPlayerCharacterHere")}
               className="burg-footer-emoji"
               onClick={() =>
                 document.dispatchEvent(
@@ -658,14 +663,14 @@ export const BurgEditorDialog: React.FC = () => {
             <button
               type="button"
               id="burgRelocate"
-              data-tip="Relocate burg. Click on map to move the burg"
+              data-tip={t("dialogs.burgEditor.relocateBurgClickMap")}
               className={`icon-map-pin ${isRelocateMode ? "pressed" : ""}`}
               onClick={() => burgEditorActions.toggleRelocateBurg()}
             ></button>
             <button
               type="button"
               id="burglLegend"
-              data-tip="Edit free text notes (legend) for this burg"
+              data-tip={t("dialogs.burgEditor.editFreeTextNotes")}
               className="icon-edit"
               onClick={() => burgEditorActions.editBurgLegend()}
             ></button>
@@ -679,7 +684,7 @@ export const BurgEditorDialog: React.FC = () => {
             <button
               type="button"
               id="burgRemove"
-              data-tip="Remove non-capital burg"
+              data-tip={t("dialogs.burgEditor.removeNonCapitalBurg")}
               data-shortcut="Delete"
               className="icon-trash fastDelete"
               onClick={() => burgEditorActions.removeSelectedBurg()}

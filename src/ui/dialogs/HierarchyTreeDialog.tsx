@@ -37,6 +37,7 @@ interface OriginSelectorProps {
 }
 
 const OriginSelector: React.FC<OriginSelectorProps> = ({ selectedNode, elements, isOpen, onSelect, onCancel }) => {
+  const { t } = useTranslation();
   const [primary, setPrimary] = useState(selectedNode.origins[0] || 0);
   const [secondary, setSecondary] = useState<number[]>(
     selectedNode.origins.slice(1).filter((v): v is number => v !== null)
@@ -46,7 +47,7 @@ const OriginSelector: React.FC<OriginSelectorProps> = ({ selectedNode, elements,
 
   return (
     <div className="hierarchyTree_originSelector" style={{ display: isOpen ? "block" : "none" }}>
-      <h4>Select origins</h4>
+      <h4>{t("dialogs.hierarchyTree.selectOrigins")}</h4>
       <form>
         {selectableElements.map(({ i, name, code, color }) => {
           const isPrimary = primary === i;
@@ -55,8 +56,8 @@ const OriginSelector: React.FC<OriginSelectorProps> = ({ selectedNode, elements,
           if (i === 0) {
             return (
               <div key={i} data-checked={isChecked}>
-                <input type="radio" name="primary" value={i} checked={isPrimary} onChange={() => setPrimary(i)} /> Top
-                level
+                <input type="radio" name="primary" value={i} checked={isPrimary} onChange={() => setPrimary(i)} />{" "}
+                {t("dialogs.hierarchyTree.topLevel")}
               </div>
             );
           }
@@ -88,10 +89,10 @@ const OriginSelector: React.FC<OriginSelectorProps> = ({ selectedNode, elements,
             onSelect([primary, ...secondary.filter(s => s !== primary)]);
           }}
         >
-          Select
+          {t("dialogs.hierarchyTree.select")}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </div>
@@ -135,7 +136,9 @@ export const HierarchyTreeDialog: React.FC = () => {
       <style>{localStyle}</style>
       <div className="hierarchyTree_container">
         <svg ref={svgRef}>
-          <title>{props.type} tree</title>
+          <title>
+            {props.type} {t("dialogs.hierarchyTree.tree")}
+          </title>
           <g id="hierarchyTree_viewbox">
             <g transform="translate(10, -45)">
               <g id="hierarchyTree_links" fill="none" stroke="#aaa">
@@ -159,7 +162,7 @@ export const HierarchyTreeDialog: React.FC = () => {
                 <span id="hierarchyTree_selectedName">{selectedNode.name}</span>.{" "}
               </span>
               <span data-name="Type short name (abbreviation)">
-                Abbreviation:
+                {t("dialogs.hierarchyTree.abbreviation")}
                 <input
                   type="text"
                   maxLength={3}
@@ -167,8 +170,9 @@ export const HierarchyTreeDialog: React.FC = () => {
                   value={selectedNode.code ?? ""}
                   onChange={e => {
                     if (e.target.value.length > 3)
-                      return tip("Abbreviation must be 3 characters or less", false, "error", 3000);
-                    if (!e.target.value.length) return tip("Abbreviation cannot be empty", false, "error", 3000);
+                      return tip(t("messages.hierarchyTreeDialog.abbreviationMust3Characters"), false, "error", 3000);
+                    if (!e.target.value.length)
+                      return tip(t("messages.hierarchyTreeDialog.abbreviationCannotEmpty"), false, "error", 3000);
                     updateElementCode(selectedNode.i, e.target.value);
                     // Force text update in D3 node immediately
                     if (svgRef.current) {
@@ -178,7 +182,7 @@ export const HierarchyTreeDialog: React.FC = () => {
                 />
               </span>
               <span>
-                Origins:
+                {t("dialogs.hierarchyTree.origins")}
                 <span className="hierarchyTree_selectedOrigins">
                   {selectedNode.origins
                     .filter(o => o !== null)
@@ -206,15 +210,15 @@ export const HierarchyTreeDialog: React.FC = () => {
               </span>
               <button
                 type="button"
-                data-tip="Edit this node's origins"
+                data-tip={t("dialogs.hierarchyTree.editNodeSOrigins")}
                 className="hierarchyTree_selectedButton"
                 onClick={() => setOriginSelectorOpen(!originSelectorOpen)}
               >
-                Edit
+                {t("dialogs.hierarchyTree.edit")}
               </button>
               <button
                 type="button"
-                data-tip="Unselect this node"
+                data-tip={t("dialogs.hierarchyTree.unselectNode")}
                 className="hierarchyTree_selectedButton"
                 onClick={() => {
                   setSelectedElementId(null);
@@ -223,7 +227,7 @@ export const HierarchyTreeDialog: React.FC = () => {
                   }
                 }}
               >
-                Unselect
+                {t("dialogs.hierarchyTree.unselect")}
               </button>
             </div>
           )}

@@ -16,14 +16,14 @@ export const RegimentEditorDialog: React.FC = () => {
   const handleCopyIds = () => {
     const codeSnippet = `\`window.fmg.world.pack.states[${stateId}].military.find(r => r.i === ${regimentId})\``;
     navigator.clipboard.writeText(codeSnippet);
-    tip("Copied to clipboard", true, "success", 2000);
+    tip(t("messages.regimentEditorDialog.copiedClipboard"), true, "success", 2000);
   };
 
   if (!isOpen) return null;
 
   const isExternal = icon.startsWith("http") || icon.startsWith("data:image");
   const emblemContent = isExternal ? (
-    <img src={icon} alt="emblem" />
+    <img src={icon} alt={t("dialogs.regimentEditor.emblem")} />
   ) : (
     // biome-ignore lint/security/noDangerouslySetInnerHtml: Trusted SVG content for regiment emblem
     <span dangerouslySetInnerHTML={{ __html: icon }} />
@@ -45,30 +45,28 @@ export const RegimentEditorDialog: React.FC = () => {
             onClick={() => setActiveTab("general")}
             className={activeTab === "general" ? "pressed" : ""}
           >
-            General
+            {t("dialogs.regimentEditor.general")}
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("strategic")}
             className={activeTab === "strategic" ? "pressed" : ""}
           >
-            Strategic Goals
+            {t("dialogs.regimentEditor.strategicGoals")}
           </button>
         </div>
 
         {activeTab === "general" && (
           <div id="regimentBody" className="table" style={{ padding: "8px" }}>
             <div
-              data-tip="Internal IDs to find in window.fmg.world.pack.states[stateId].military"
+              data-tip={t("dialogs.regimentEditor.internalIdsFindWindow")}
               className="d-flex"
               style={{ fontSize: "0.8em", color: "gray", marginTop: "4px", marginBottom: "4px" }}
             >
-              <div className="label">IDs:</div>
-              <div>
-                State: {stateId}, Regiment: {regimentId}
-              </div>
+              <div className="label">{t("dialogs.regimentEditor.ids")}</div>
+              <div>{t("dialogs.regimentEditor.idsValue", { stateId, regimentId })}</div>
               <i
-                data-tip="Copy the path to this regiment to clipboard (for AI)"
+                data-tip={t("dialogs.regimentEditor.copyPathRegimentClipboard")}
                 className="icon-docs pointer"
                 style={{ marginLeft: "6px" }}
                 onClick={handleCopyIds}
@@ -79,38 +77,42 @@ export const RegimentEditorDialog: React.FC = () => {
               <button
                 type="button"
                 className={isNaval ? "icon-anchor" : "icon-users"}
-                data-tip="Regiment type (land or naval). Click to change"
+                data-tip={t("dialogs.regimentEditor.regimentTypeLandNaval")}
                 onClick={regimentEditorActions.changeType}
               />
               <input
                 id="regimentName"
                 value={name}
-                data-tip="Type to rename the regiment"
+                data-tip={t("dialogs.regimentEditor.typeRenameRegiment")}
                 autoCorrect="off"
                 spellCheck={false}
                 onChange={e => regimentEditorActions.changeName(e.currentTarget.value)}
               />
-              <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+              <span data-tip={t("dialogs.regimentEditor.speakNameChangeVoice")} className="speaker">
                 🔊
               </span>
               <i
-                data-tip="Click to restore regiment's default name"
+                data-tip={t("dialogs.regimentEditor.clickRestoreRegimentS")}
                 className="icon-ccw pointer"
                 onClick={regimentEditorActions.restoreName}
               />
             </div>
 
-            <div data-tip="Regiment emblem" className="d-flex">
-              <div className="label">Emblem:</div>
+            <div data-tip={t("dialogs.regimentEditor.regimentEmblem")} className="d-flex">
+              <div className="label">{t("dialogs.regimentEditor.emblem2")}</div>
               <div id="regimentEmblem">{emblemContent}</div>
               <button type="button" onClick={regimentEditorActions.changeEmblem}>
-                change
+                {t("dialogs.regimentEditor.change")}
               </button>
             </div>
 
             <div id="regimentComposition" style={{ marginTop: "8px" }}>
               {units.map(({ name: unitName, type, count }) => (
-                <div key={unitName} data-tip={`${capitalize(unitName)} number. Input to change`} className="d-flex">
+                <div
+                  key={unitName}
+                  data-tip={t("dialogs.regimentEditor.numberInputChange", { unitName: capitalize(unitName) })}
+                  className="d-flex"
+                >
                   <div className="label">{capitalize(unitName)}:</div>
                   <input
                     type="number"
@@ -131,18 +133,18 @@ export const RegimentEditorDialog: React.FC = () => {
             <table className="fmg-table">
               <thead>
                 <tr>
-                  <th>Target State</th>
-                  <th>Target Burg</th>
-                  <th>Type</th>
-                  <th>Tension</th>
-                  <th>Casualties</th>
+                  <th>{t("dialogs.regimentEditor.targetState")}</th>
+                  <th>{t("dialogs.regimentEditor.targetBurg")}</th>
+                  <th>{t("dialogs.regimentEditor.type")}</th>
+                  <th>{t("dialogs.regimentEditor.tension")}</th>
+                  <th>{t("dialogs.regimentEditor.casualties")}</th>
                 </tr>
               </thead>
               <tbody>
                 {strategicGoals.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ textAlign: "center", padding: "8px" }}>
-                      No strategic goals
+                      {t("dialogs.regimentEditor.noStrategicGoals")}
                     </td>
                   </tr>
                 ) : (
@@ -174,42 +176,42 @@ export const RegimentEditorDialog: React.FC = () => {
           </button>
           <button
             type="button"
-            data-tip="Attack foreign regiment"
+            data-tip={t("dialogs.regimentEditor.attackForeignRegiment")}
             className={`icon-target ${mode === "attacking" ? "pressed" : ""}`}
             onClick={regimentEditorActions.toggleAttack}
           />
           <button
             type="button"
-            data-tip="Create a new regiment or fleet"
+            data-tip={t("dialogs.regimentEditor.createNewRegimentFleet")}
             className={`icon-user-plus ${mode === "adding" ? "pressed" : ""}`}
             onClick={regimentEditorActions.toggleAdd}
           />
           <button
             type="button"
-            data-tip="Split regiment into 2 separate ones"
+            data-tip={t("dialogs.regimentEditor.splitRegimentInto2")}
             className="icon-half"
             onClick={regimentEditorActions.splitRegiment}
           />
           <button
-            data-tip="Attach regiment to another one (include this regiment to another one)"
+            data-tip={t("dialogs.regimentEditor.attachRegimentAnotherOne")}
             className={`icon-attach ${mode === "attaching" ? "pressed" : ""}`}
             type="button"
             onClick={regimentEditorActions.toggleAttach}
           />
           <button
-            data-tip="Regenerate legend for this regiment"
+            data-tip={t("dialogs.regimentEditor.regenerateLegendRegiment")}
             className="icon-retweet"
             type="button"
             onClick={regimentEditorActions.regenerateLegend}
           />
           <button
-            data-tip="Edit free text notes (legend) for this regiment"
+            data-tip={t("dialogs.regimentEditor.editFreeTextNotes")}
             className="icon-edit"
             type="button"
             onClick={regimentEditorActions.editLegend}
           />
           <button
-            data-tip="Remove regiment"
+            data-tip={t("dialogs.regimentEditor.removeRegiment")}
             data-shortcut="Delete"
             className="icon-trash fastDelete"
             type="button"

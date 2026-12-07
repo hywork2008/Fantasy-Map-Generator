@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { notesEditorActions } from "@/controllers/notes-editor";
 import { useNotesEditorState } from "@/store/notesEditorState";
 
@@ -9,6 +10,7 @@ declare const tinymce: any;
 
 export const NotesEditorContent: React.FC = () => {
   const { selectedId, noteName, legend, availableNotes, isPinned } = useNotesEditorState();
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const legendRef = useRef<HTMLDivElement>(null);
 
@@ -31,10 +33,10 @@ export const NotesEditorContent: React.FC = () => {
     <div id="notesEditorContainer">
       <div className="notes-editor__content">
         <div className="notes-editor__fields">
-          <strong>Element: </strong>
+          <strong>{t("dialogs.notesEditor.element")} </strong>
           <select
             id="notesSelect"
-            data-tip="Select element id"
+            data-tip={t("dialogs.notesEditor.selectTip")}
             value={selectedId}
             onChange={e => notesEditorActions.changeElement(e.target.value)}
           >
@@ -44,16 +46,16 @@ export const NotesEditorContent: React.FC = () => {
               </option>
             ))}
           </select>
-          <strong>Element name: </strong>
+          <strong>{t("dialogs.notesEditor.elementName")} </strong>
           <input
             id="notesName"
-            data-tip="Set element name"
+            data-tip={t("dialogs.notesEditor.nameTip")}
             autoCorrect="off"
             spellCheck="false"
             value={noteName}
             onChange={e => notesEditorActions.changeName(e.target.value)}
           />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <span data-tip={t("dialogs.notesEditor.speak")} className="speaker">
             🔊
           </span>
         </div>
@@ -65,35 +67,35 @@ export const NotesEditorContent: React.FC = () => {
           <button
             type="button"
             id="notesFocus"
-            data-tip="Focus on selected object"
+            data-tip={t("dialogs.notesEditor.focus")}
             className="icon-target"
             onClick={notesEditorActions.validateHighlightElement}
           />
           <button
             type="button"
             id="notesGenerateWithAi"
-            data-tip="Generate note with AI"
+            data-tip={t("dialogs.notesEditor.ai")}
             className="icon-robot"
             onClick={notesEditorActions.openAiGenerator}
           />
           <button
             type="button"
             id="notesPin"
-            data-tip="Toggle notes box dispay: hide or do not hide the box on mouse move"
+            data-tip={t("dialogs.notesEditor.pin")}
             className={`icon-pin ${isPinned ? "pressed" : ""}`}
             onClick={notesEditorActions.toggleNotesPin}
           />
           <button
             type="button"
             id="notesDownload"
-            data-tip="Download notes to PC"
+            data-tip={t("dialogs.notesEditor.download")}
             className="icon-download"
             onClick={notesEditorActions.downloadLegends}
           />
           <button
             type="button"
             id="notesUpload"
-            data-tip="Upload notes from PC"
+            data-tip={t("dialogs.notesEditor.upload")}
             className="icon-upload"
             onClick={() => fileInputRef.current?.click()}
           />
@@ -107,7 +109,7 @@ export const NotesEditorContent: React.FC = () => {
           <button
             type="button"
             id="notesRemove"
-            data-tip="Remove this note"
+            data-tip={t("dialogs.notesEditor.remove")}
             className="icon-trash fastDelete"
             onClick={notesEditorActions.triggerNotesRemove}
           />

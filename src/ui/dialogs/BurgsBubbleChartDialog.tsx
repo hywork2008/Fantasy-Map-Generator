@@ -157,7 +157,7 @@ export const BurgsBubbleChartDialog: React.FC = () => {
           infoRef.current.textContent = `${d.data.name}. ${d.parent?.data.name}. Population: ${population}`;
         }
         if (d.data.i != null) burgHighlightOn(d.data.i);
-        tip("Click to zoom into view");
+        tip(t("messages.burgsBubbleChartDialog.clickZoomIntoView"));
       })
       .on("mouseleave", (event: MouseEvent) => {
         burgHighlightOff();
@@ -174,7 +174,7 @@ export const BurgsBubbleChartDialog: React.FC = () => {
       svgRef.current = null;
       nodeRef.current = null;
     };
-  }, [config, w, h, width, height, getBaseData]);
+  }, [config, w, h, width, height, getBaseData, t]);
 
   // Update chart when grouping changes (after initial render)
   useEffect(() => {
@@ -216,14 +216,14 @@ export const BurgsBubbleChartDialog: React.FC = () => {
       isOpen={true}
       title={t("dialogs.titles.burgsChart")}
       onClose={handleClose}
-      buttons={[{ label: "Close", onClick: handleClose }]}
+      buttons={[{ label: t("common.close"), onClick: handleClose }]}
     >
       <div>
         <select value={grouping} onChange={e => setGrouping(e.target.value as GroupingType)} className="d-block">
-          <option value="states">Group by state</option>
-          <option value="cultures">Group by culture</option>
-          <option value="parent">Group by province and state</option>
-          <option value="provinces">Group by province</option>
+          <option value="states">{t("dialogs.burgsBubbleChart.groupState")}</option>
+          <option value="cultures">{t("dialogs.burgsBubbleChart.groupCulture")}</option>
+          <option value="parent">{t("dialogs.burgsBubbleChart.groupProvinceState")}</option>
+          <option value="provinces">{t("dialogs.burgsBubbleChart.groupProvince")}</option>
         </select>
         <div ref={infoRef} className="chartInfo">
           &#8205;

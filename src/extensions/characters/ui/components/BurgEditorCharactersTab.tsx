@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { generateBurgResidents } from "@/extensions/characters/characterPopulation";
 import { getCharacters, getMapCulturesSet } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
@@ -26,6 +27,7 @@ function getOccupation(character: Character): string {
 
 /** Character roster for the burg currently open in the host's Edit Burg dialog. */
 export const BurgEditorCharactersTab: FC = () => {
+  const { t } = useTranslation();
   const burgId = useBurgEditorState(state => state.burgData?.id);
   const culturesSet = getMapCulturesSet();
   const [count, setCount] = useState(5);
@@ -53,7 +55,7 @@ export const BurgEditorCharactersTab: FC = () => {
     <div id="burgCharactersTab">
       <div style={{ alignItems: "end", display: "flex", gap: 8, marginBottom: 8 }}>
         <label htmlFor="burgResidentCount">
-          Generate residents
+          {t("extensions.burgEditorCharactersTab.generateResidents")}
           <input
             id="burgResidentCount"
             type="number"
@@ -65,15 +67,15 @@ export const BurgEditorCharactersTab: FC = () => {
           />
         </label>
         <button type="button" onClick={handleGenerateResidents} disabled={burgId === undefined}>
-          Generate
+          {t("extensions.burgEditorCharactersTab.generate")}
         </button>
       </div>
       {residents.length ? (
         <table id="burgCharactersTable" className="fmg-table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Occupation</th>
+              <th scope="col">{t("extensions.burgEditorCharactersTab.name")}</th>
+              <th scope="col">{t("extensions.burgEditorCharactersTab.occupation")}</th>
             </tr>
           </thead>
           <tbody>
@@ -83,7 +85,7 @@ export const BurgEditorCharactersTab: FC = () => {
                   <button
                     type="button"
                     className="link"
-                    data-tip="Open Character Details"
+                    data-tip={t("extensions.burgEditorCharactersTab.openCharacterDetails")}
                     onClick={() => handleCharacterClick(character.i)}
                   >
                     {character.name}
@@ -95,7 +97,7 @@ export const BurgEditorCharactersTab: FC = () => {
           </tbody>
         </table>
       ) : (
-        <div role="status">No characters are currently staying in this burg.</div>
+        <div role="status">{t("extensions.burgEditorCharactersTab.noCharactersCurrentlyStaying")}</div>
       )}
     </div>
   );

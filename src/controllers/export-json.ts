@@ -1,5 +1,6 @@
 import { worldContext } from "@/context/worldContext";
 import { currentMapExtent } from "@/generators/mapCoordinates";
+import i18n from "@/i18n";
 import { getFileName } from "@/io/fileTransfer";
 import { presentationData } from "@/runtime/presentationData";
 import { tip } from "@/services/tooltipService";
@@ -13,7 +14,7 @@ import { VERSION } from "@/versioning";
 
 export function exportToJson(type: string): void {
   if (view.customization) {
-    tip("Data cannot be exported when edit mode is active, please exit the mode and retry", false, "error");
+    tip(i18n.t("messages.exportJson.dataCannotExportedWhen"), false, "error");
     return;
   }
   closeDialogs("#alert");
@@ -33,7 +34,7 @@ export function exportToJson(type: string): void {
   link.download = `${getFileName(type)}.json`;
   link.href = URL;
   link.click();
-  tip(`${link.download} is saved. Open "Downloads" screen (CTRL + J) to check`, true, "success", 7000);
+  tip(i18n.t("messages.exportJson.savedOpenDownloadsScreen", { download: link.download }), true, "success", 7000);
   revokeObjectURL(URL);
   TIME && console.timeEnd("exportToJson");
 }

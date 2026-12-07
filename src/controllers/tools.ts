@@ -13,6 +13,7 @@ import { getPreferredDispersedFrontierStarts } from "@/generators/frontierStartP
 import { refreshRiverHydrology } from "@/generators/riverHydrology";
 import { applyInitialSettlementPattern } from "@/generators/settlementPattern";
 import { assignWildLandTags } from "@/generators/wildLandTags";
+import i18n from "@/i18n";
 import {
   BordersRenderer,
   BurgIconsRenderer,
@@ -196,12 +197,12 @@ document.addEventListener("react-tool-action", e => {
         editHeightmap();
       }
     } else {
-      tip("Please exit the customization mode first", false, "error");
+      tip(i18n.t("messages.tools.exitCustomizationModeFirst"), false, "error");
     }
     return;
   }
 
-  if (view.customization) return tip("Please exit the customization mode first", false, "error");
+  if (view.customization) return tip(i18n.t("messages.tools.exitCustomizationModeFirst"), false, "error");
 
   if (button === "editBiomesButton") toggleEditor("biomesEditor", "toggleBiomes", EditorBus.editBiomes);
   else if (button === "editStatesButton") toggleEditor("statesEditor", "toggleStates", EditorBus.editStates);
@@ -360,7 +361,7 @@ export async function openEmblemEditor(): Promise<void> {
     id = `burgCOA${firstBurg.i}`;
     el = firstBurg;
   } else {
-    tip("No emblems to edit, please generate states and burgs first", false, "error");
+    tip(i18n.t("messages.tools.noEmblemsEditGenerate"), false, "error");
     return;
   }
 
@@ -491,22 +492,18 @@ function recreateStates(): State[] | null {
 
   const statesCount = scopedStatesNumber(worldContext.grid, generationRequestStore.getState().statesNumber);
   if (!statesCount) {
-    tip(`<i>GenerationPipeline.States Number</i> option value is zero. No counties are generated`, false, "error");
+    tip(i18n.t("messages.tools.statesNumberOption"), false, "error");
     return null;
   }
 
   const validBurgs = worldContext.pack.burgs.filter((b: Burg) => b.i && !b.removed);
   if (!validBurgs.length) {
-    tip("There are no any burgs to generate states. Please create burgs first", false, "error");
+    tip(i18n.t("messages.tools.thereNoAnyBurgs"), false, "error");
     return null;
   }
 
   if (validBurgs.length < statesCount) {
-    tip(
-      `Not enough burgs to generate ${statesCount} states. Will generate only ${validBurgs.length} states`,
-      false,
-      "warn"
-    );
+    tip(i18n.t("messages.tools.enoughBurgsGenerateStates", { statesCount, length: validBurgs.length }), false, "warn");
   }
 
   const validStates = worldContext.pack.states.filter((s: State) => s.i && !s.removed);
@@ -515,7 +512,7 @@ function recreateStates(): State[] | null {
   const lockedStatesCapitals = lockedStates.map((s: State) => s.capital);
 
   if (validStates.length && lockedStates.length === validStates.length) {
-    tip("Unable to regenerate as all states are locked", false, "error");
+    tip(i18n.t("messages.tools.unableRegenerateAllStates"), false, "error");
     return null;
   }
 
@@ -1072,7 +1069,7 @@ export function regenerateMarkers(): void {
 function regenerateZones(event: MouseEvent | null): void {
   if (event && isCtrlClick(event)) {
     openPrompt({
-      message: "Please provide zones number multiplier",
+      message: i18n.t("messages.tools.provideZonesNumberMultiplier"),
       default: 1,
       step: 0.01,
       min: 0,
@@ -1123,7 +1120,7 @@ export function toggleAddLabel(): void {
   closeDialogs(".stable");
   view.viewbox.style("cursor", "crosshair");
   interactionManager.setClickHandler(addLabelOnClick);
-  tip("Click on map to place label. Hold Shift to add multiple", true);
+  tip(i18n.t("messages.tools.clickMapPlaceLabel"), true);
   if (!layerIsOn("toggleLabels")) toggleLabels();
 }
 
@@ -1209,7 +1206,7 @@ export function toggleAddRiver(): void {
   closeDialogs(".stable");
   view.viewbox.style("cursor", "crosshair");
   interactionManager.setClickHandler(addRiverOnClick);
-  tip("Click on map to place new river or extend an existing one. Hold Shift to place multiple rivers", true, "warn");
+  tip(i18n.t("messages.tools.clickMapPlaceNew"), true, "warn");
   if (!layerIsOn("toggleRivers")) toggleRivers();
 }
 
@@ -1219,11 +1216,11 @@ function addRiverOnClick(event: MouseEvent): void {
   let i = findCell(point[0], point[1]);
 
   if (cells.r[i]) {
-    tip("There is already a river here", false, "error");
+    tip(i18n.t("messages.tools.thereAlreadyRiverHere"), false, "error");
     return;
   }
   if (cells.h[i] < 20) {
-    tip("Cannot create river in water cell", false, "error");
+    tip(i18n.t("messages.tools.cannotCreateRiverWater"), false, "error");
     return;
   }
   if (cells.b[i]) return;
@@ -1249,7 +1246,7 @@ function addRiverOnClick(event: MouseEvent): void {
       riverCells.forEach(ci => {
         if (cells.r[ci] === riverId) cells.r[ci] = 0;
       });
-      tip(`Cell ${i} is depressed, river cannot flow further`, false, "error");
+      tip(i18n.t("messages.tools.cellDepressedRiverCannot", { i }), false, "error");
       return;
     }
 
@@ -1402,7 +1399,7 @@ export function toggleAddMarker(): void {
 
   view.viewbox.style("cursor", "crosshair");
   interactionManager.setClickHandler(addMarkerOnClick);
-  tip("Click on map to add a marker. Hold Shift to add multiple", true);
+  tip(i18n.t("messages.tools.clickMapAddMarker"), true);
   if (!layerIsOn("toggleMarkers")) toggleMarkers();
 }
 
@@ -1451,7 +1448,6 @@ export function viewCellDetails(): void {
   openDialog("cellInfo", {
     resizable: false,
     width: "22em",
-    title: "Cell Details",
     position: { my: "right top", at: "right-10 top+10", of: "svg", collision: "fit" }
   });
 }

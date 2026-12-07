@@ -1,9 +1,11 @@
 import type React from "react";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { zoomIntoBurg } from "@/actions";
 import { editBurg } from "@/controllers/burg-editor";
 import { burgHighlightOff, burgHighlightOn } from "@/controllers/burg-highlight";
 import type { BurgRowData } from "@/controllers/burgs-overview";
+import { getBurgGroupLabel } from "@/i18n/generatedNames";
 import { showElementLockTip } from "@/services/tooltipService";
 import { useExtensionState } from "@/store/extensionState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -41,6 +43,7 @@ export const BurgsTable: React.FC<BurgsTableProps> = ({
   showProvinceColumn = true,
   showCultureColumn = true
 }) => {
+  const { t } = useTranslation();
   const overviewColumns = useExtensionState(state => state.burgOverviewColumns);
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +55,7 @@ export const BurgsTable: React.FC<BurgsTableProps> = ({
       sortOrder={sortOrder}
       onSort={onSort}
       numeric={numeric}
-      tip={`Click to sort by ${label.toLowerCase()}`}
+      tip={t("components.burgsTable.clickSort", { labelLower: label.toLowerCase() })}
       style={{ width, minWidth: width }}
     />
   );
@@ -86,13 +89,17 @@ export const BurgsTable: React.FC<BurgsTableProps> = ({
                 key={feature.id}
                 field={feature.id}
                 label={
-                  feature.id === "seaPort" ? "Sea" : feature.id === "riverPort" ? "Riv" : feature.label.slice(0, 3)
+                  feature.id === "seaPort"
+                    ? t("components.burgsTable.sea")
+                    : feature.id === "riverPort"
+                      ? t("components.burgsTable.riv")
+                      : feature.label.slice(0, 3)
                 }
                 sortBy={sortBy}
                 sortOrder={sortOrder}
                 onSort={onSort}
                 numeric
-                tip={`Click to sort by ${feature.label.toLowerCase()} presence`}
+                tip={t("components.burgsTable.clickSortPresence", { labelLower: feature.label.toLowerCase() })}
                 style={{ width: "1%", paddingInline: "0.25em", textAlign: "center" }}
               />
             ))}
@@ -121,33 +128,54 @@ export const BurgsTable: React.FC<BurgsTableProps> = ({
                 <td>
                   <div className="d-flex">
                     <IconButton
-                      data-tip="Click to zoom into view"
+                      data-tip={t("components.burgsTable.clickZoomIntoView")}
                       className="icon-dot-circled pointer"
                       onClick={() => zoomIntoBurg(b.i!)}
                     />
-                    <input data-tip="Burg name" className="burgName" value={b.name ?? ""} disabled readOnly />
+                    <input
+                      data-tip={t("components.burgsTable.burgName")}
+                      className="burgName"
+                      value={b.name ?? ""}
+                      disabled
+                      readOnly
+                    />
                   </div>
                 </td>
                 {showProvinceColumn && (
                   <td>
-                    <input data-tip="Burg province" value={province} disabled readOnly />
+                    <input data-tip={t("components.burgsTable.burgProvince")} value={province} disabled readOnly />
                   </td>
                 )}
                 <td>
-                  <input data-tip="Burg state" value={stateName} disabled readOnly />
+                  <input data-tip={t("components.burgsTable.burgState")} value={stateName} disabled readOnly />
                 </td>
                 {showCultureColumn && (
                   <td>
-                    <input data-tip="Dominant culture" value={cultureName} disabled readOnly />
+                    <input
+                      data-tip={t("components.burgsTable.dominantCulture")}
+                      value={cultureName}
+                      disabled
+                      readOnly
+                    />
                   </td>
                 )}
                 <td>
-                  <input data-tip="Burg group" value={b.group ?? ""} disabled readOnly />
+                  <input
+                    data-tip={t("components.burgsTable.burgGroup")}
+                    value={getBurgGroupLabel(b.group)}
+                    disabled
+                    readOnly
+                  />
                 </td>
                 <td className="numeric">
                   <div className="d-flex">
-                    <span data-tip="Burg population" className="icon-male" />
-                    <input data-tip="Burg population" value={si(population)} disabled readOnly />
+                    <span data-tip={t("components.burgsTable.burgPopulation")} className="icon-male" />
+                    <input
+                      data-tip={t("components.burgsTable.burgPopulation")}
+                      value={si(population)}
+                      disabled
+                      readOnly
+                    />
                   </div>
                 </td>
                 {overviewColumns.map(column => (
@@ -172,14 +200,18 @@ export const BurgsTable: React.FC<BurgsTableProps> = ({
                   </td>
                 ))}
                 <td>
-                  <IconButton data-tip="Edit burg" className="icon-pencil pointer" onClick={() => editBurg(b.i!)} />
+                  <IconButton
+                    data-tip={t("components.burgsTable.editBurg")}
+                    className="icon-pencil pointer"
+                    onClick={() => editBurg(b.i!)}
+                  />
                   <IconButton
                     className={`locks pointer${b.lock ? " icon-lock" : " icon-lock-open inactive"}`}
                     onMouseOver={e => showElementLockTip(e.nativeEvent)}
                     onClick={() => onToggleLock(b.i!)}
                   />
                   <IconButton
-                    data-tip="Remove burg"
+                    data-tip={t("components.burgsTable.removeBurg")}
                     className="icon-trash-empty pointer"
                     onClick={() => onRemoveBurg(b.i!)}
                   />

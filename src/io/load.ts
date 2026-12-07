@@ -27,6 +27,7 @@ import { refreshAllRiverHydrology } from "@/generators/riverHydrology";
 import { Routes } from "@/generators/routes-generator";
 import { advanceSeasonalClimate } from "@/generators/seasonalClimate";
 import { initSimulationClock } from "@/generators/timeEngine";
+import i18n from "@/i18n";
 import { eraseMapLayers, GridRenderer, redrawPrecipitationWindDirections } from "@/renderers";
 import { OceanLayers } from "@/renderers/ocean-layers";
 import { DeckGlRenderer } from "@/renderers/webgl/deckRenderer";
@@ -86,7 +87,7 @@ export async function quickLoad(): Promise<void> {
   const blob = await ldb.get("lastMap");
   if (blob) loadMapPrompt(blob);
   else {
-    tip("No map stored. Save map to browser storage first", true, "error", 2000);
+    tip(i18n.t("messages.load.noMapStoredSave"), true, "error", 2000);
     ERROR && console.error("No map stored");
   }
 }
@@ -96,7 +97,7 @@ export async function quickLoad(): Promise<void> {
 export async function loadFromDropbox(): Promise<void> {
   const mapPath = loadMapDialogStore.getState().selectedDropboxPath;
   if (!mapPath) {
-    tip("Please select a map file first", true, "error", 2000);
+    tip(i18n.t("messages.load.selectMapFileFirst"), true, "error", 2000);
     return;
   }
   console.info("Loading map from Dropbox:", mapPath);
@@ -107,7 +108,7 @@ export async function loadFromDropbox(): Promise<void> {
 export async function createSharableDropboxLink(): Promise<void> {
   const mapPath = loadMapDialogStore.getState().selectedDropboxPath;
   if (!mapPath) {
-    tip("Please select a map file first", true, "error", 2000);
+    tip(i18n.t("messages.load.selectMapFileFirst"), true, "error", 2000);
     return;
   }
 
@@ -120,7 +121,7 @@ export async function createSharableDropboxLink(): Promise<void> {
   } catch (error) {
     ERROR && console.error(error);
     loadMapDialogStore.getState().hideSharableLink();
-    tip("Dropbox API error. Can not create link.", true, "error", 2000);
+    tip(i18n.t("messages.load.dropboxApiErrorCreate"), true, "error", 2000);
   }
 }
 
@@ -139,14 +140,11 @@ export function loadMapPrompt(blob: Blob): void {
     return;
   }
 
-  openConfirm(
-    `Are you sure you want to load saved map?<br />All unsaved changes made to the current map will be lost`,
-    {
-      title: "Load saved map",
-      confirm: "Load",
-      onConfirm: () => loadLastSavedMap()
-    }
-  );
+  openConfirm(i18n.t("messages.load.sureWantLoadSaved"), {
+    title: i18n.t("messages.load.loadSavedMap"),
+    confirm: i18n.t("common.load"),
+    onConfirm: () => loadLastSavedMap()
+  });
 
   function loadLastSavedMap() {
     WARN && console.warn("Load last saved map");
@@ -154,7 +152,7 @@ export function loadMapPrompt(blob: Blob): void {
       uploadMap(blob);
     } catch (error) {
       ERROR && console.error(error);
-      tip("Cannot load last saved map", true, "error", 2000);
+      tip(i18n.t("messages.load.cannotLoadLastSaved"), true, "error", 2000);
     }
   }
 }
@@ -174,9 +172,7 @@ export async function loadMapFromURL(maplink: string, random: number): Promise<v
     uploadMap(blob);
   } catch (error) {
     const message =
-      (error as Error)?.name === "AbortError"
-        ? "Cannot load map from URL: request timed out"
-        : (error as Error).message;
+      (error as Error)?.name === "AbortError" ? i18n.t("messages.load.urlTimedOut") : (error as Error).message;
     showUploadErrorMessage(message, maplink, random);
     if (random) document.dispatchEvent(new CustomEvent("fmg:generate-map-on-load"));
   } finally {
@@ -187,12 +183,13 @@ export async function loadMapFromURL(maplink: string, random: number): Promise<v
 export function showUploadErrorMessage(error: string, maplink: string, random: number): void {
   ERROR && console.error(error);
   openConfirm(
-    `Cannot load map from the ${link(maplink, "link provided")}. ${
-      random ? `A new random map is generated. ` : ""
-    } Please ensure the linked file is reachable and CORS is allowed on server side`,
+    i18n.t("messages.load.cannotLoadMapEnsure", {
+      link: link(maplink, i18n.t("messages.load.linkProvided")),
+      generated: random ? i18n.t("messages.load.randomMapGenerated") : ""
+    }),
     {
-      title: "Loading error",
-      confirm: "Clear cache",
+      title: i18n.t("messages.load.loadingError"),
+      confirm: i18n.t("messages.load.clearCache"),
       cancel: "OK",
       onConfirm: () => cleanupData()
     }
@@ -326,7 +323,7 @@ async function loadChunkedWorldArchive(
     document.dispatchEvent(new CustomEvent("fmg:render-mode-changed"));
     document.dispatchEvent(new CustomEvent("fmg:refresh-editors"));
     if (skipTasks) markMapReadyTasksAvailable();
-    tip("Map is successfully loaded", true, "success", 7000);
+    tip(i18n.t("messages.load.mapSuccessfullyLoaded"), true, "success", 7000);
   } catch (error) {
     ERROR && console.error(error);
     clearMainTip();
@@ -361,16 +358,19 @@ function showUploadMessage(type: string, mapData: string[] | null, mapVersion: s
   let title: string;
 
   if (type === "invalid") {
-    message = "The file does not look like a valid save file.<br>Please check the data format";
-    title = "Invalid file";
+    message = i18n.t("messages.load.invalidSaveFile");
+    title = i18n.t("messages.load.invalidFile");
   } else if (type === "updated") {
     parseLoadedData(mapData!, mapVersion);
     return;
   } else if (type === "ancient") {
-    const archive = link("https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Changelog", "archived version");
+    const archive = link(
+      "https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Changelog",
+      i18n.t("messages.load.archivedVersion")
+    );
 
-    message = `The map version you are trying to load (${mapVersion}) is too old and cannot be updated to the current version.<br>Please keep using an ${archive}`;
-    title = "Ancient file";
+    message = i18n.t("messages.load.mapTooOld", { mapVersion, archive });
+    title = i18n.t("messages.load.ancientFile");
   } else if (type === "newer") {
     const compatibility = prepareNewerLegacyMapForLoad(mapData!);
     INFO && console.info(`Loading newer map ${mapVersion} in shared legacy-format compatibility mode`);
@@ -381,13 +381,13 @@ function showUploadMessage(type: string, mapData: string[] | null, mapVersion: s
     parseLoadedData(mapData!, mapVersion);
     return;
   } else {
-    message = "Unknown error";
-    title = "Error";
+    message = i18n.t("messages.common.unknownError");
+    title = i18n.t("messages.common.error");
   }
 
   openConfirm(message, {
     title,
-    confirm: "Clear cache",
+    confirm: i18n.t("messages.load.clearCache"),
     cancel: "OK",
     onConfirm: () => cleanupData()
   });
@@ -467,7 +467,7 @@ export async function parseLoadedData(
       );
     document.dispatchEvent(new CustomEvent("fmg:show-statistics"));
     INFO && console.groupEnd();
-    tip("Map is successfully loaded", true, "success", 7000);
+    tip(i18n.t("messages.load.mapSuccessfullyLoaded"), true, "success", 7000);
     showNewerMapCompatibilityMessage(mapVersion, skippedNewerMapItems);
   } catch (error) {
     ERROR && console.error(error);
@@ -487,11 +487,9 @@ function showNewerMapCompatibilityMessage(mapVersion: string, skippedItems: read
   if (!skippedItems.length) return;
 
   const items = skippedItems.map(item => `<li>${item}</li>`).join("");
-  openAlert(
-    `The map was created in a newer version (${mapVersion}) and was loaded in compatibility mode.<br>` +
-      `The following newer-format content is not supported by this project and was not loaded:<ul>${items}</ul>`,
-    { title: "Newer map loaded with omissions" }
-  );
+  openAlert(i18n.t("messages.load.mapWasCreatedNewer", { mapVersion, items }), {
+    title: i18n.t("messages.load.newerMapLoadedOmissions")
+  });
 }
 
 /**
@@ -1205,10 +1203,10 @@ function applyLegacyMapView(data: string[], mapVersion: string): void {
     document.dispatchEvent(new CustomEvent("fmg:get-current-preset"));
   }
   view.scaleBar
-    .on("mousemove", () => tip("Click to open Units Editor"))
+    .on("mousemove", () => tip(i18n.t("messages.load.clickOpenUnitsEditor")))
     .on("click", () => document.dispatchEvent(new CustomEvent("fmg:edit-units")));
   view.legend
-    .on("mousemove", () => tip("Drag to change the position. Click to hide the legend"))
+    .on("mousemove", () => tip(i18n.t("messages.load.dragChangePositionClick")))
     .on("click", () => document.dispatchEvent(new CustomEvent("fmg:clear-legend")));
 
   resolveVersionConflicts(mapVersion);

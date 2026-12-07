@@ -2,6 +2,7 @@ import type * as d3 from "d3";
 import { drag } from "d3";
 import { worldContext } from "@/context/worldContext";
 import type { Emblem } from "@/generators/emblem/generator";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { COArenderer } from "@/renderers/emblem-renderer";
 import { GenerationPipeline } from "@/services/generationPipeline";
@@ -289,8 +290,7 @@ function toggleDownload(): void {
 
 function uploadImage(file: File, uploadType: "image" | "svg"): void {
   if (file.size > 500000) {
-    const message =
-      "File is too big, please optimize file size up to 500kB and re-upload. Recommended size is 200x200 px and up to 100kB";
+    const message = i18n.t("messages.emblemsEditor.fileTooBig");
     tip(message, true, "error", 5000);
     return;
   }
@@ -321,8 +321,7 @@ function uploadImage(file: File, uploadType: "image" | "svg"): void {
 
       const svgEl = htmlEl.querySelector("svg");
       if (!svgEl) {
-        const message = "The file is not a valid SVG. Please use Armoria or other relevant tools";
-        tip(message, false, "error");
+        tip(i18n.t("messages.emblemsEditor.invalidSvg"), false, "error");
         return;
       }
 
@@ -403,7 +402,7 @@ async function downloadGallery(): Promise<void> {
   const validProvinces = (worldContext.pack.provinces as Province[]).filter(p => p.i && !p.removed && p.coa);
   const validBurgs = worldContext.pack.burgs.filter(b => b.i && !b.removed && b.coa);
 
-  tip("Preparing for download...", true, "warn");
+  tip(i18n.t("messages.emblemsEditor.preparingDownload"), true, "warn");
 
   const statePromises = validStates.map(state => COArenderer.trigger(`stateCOA${state.i}`, state.coa!));
   const provincePromises = validProvinces.map(province =>

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { statesEditorActions } from "@/controllers/states-editor";
 import { useStatesEditorState } from "@/store/statesEditorState";
 import { FillBox } from "@/ui/components/FillBox";
@@ -46,15 +46,13 @@ export const StateMergeDialog: React.FC = () => {
       title={t("dialogs.titles.mergeStates")}
       onClose={handleClose}
       buttons={[
-        { label: "Merge", onClick: handleApply },
-        { label: "Cancel", onClick: handleClose }
+        { label: t("dialogs.stateMerge.merge"), onClick: handleApply },
+        { label: t("common.cancel"), onClick: handleClose }
       ]}
     >
       <div>
         <p>
-          Check the <b>checkbox</b> next to each state you want to merge. Use the <b>radio button</b> to pick the{" "}
-          <em>ruling state</em> that will absorb all others (its name, color, and capital will be kept). Hover over a
-          row to highlight the state on the map.
+          <Trans i18nKey="dialogs.stateMerge.help" components={{ b: <b />, em: <em /> }} />
         </p>
         <div className="d-grid">
           {mergeDialog.map(s => (

@@ -6,7 +6,7 @@ import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { worldContext } from "@/context/worldContext";
-
+import i18n from "@/i18n";
 import { MilitaryRenderer } from "@/renderers/draw-military";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -31,7 +31,6 @@ export function overviewMilitary(): void {
   modules.overviewMilitary = true;
 
   openDialog("militaryOverview", {
-    title: "GenerationPipeline.Military Overview",
     resizable: false,
     width: fitContent(),
     position: { my: "right top", at: "right-10 top+10", of: "svg", collision: "fit" }
@@ -103,18 +102,15 @@ export function updateStateWarAlert(stateId: number, alert: number): void {
 }
 
 export function militaryRecalculate(): void {
-  openConfirm(
-    "Are you sure you want to recalculate military forces for all states?<br>Regiments for all states will be regenerated",
-    {
-      title: "Recalculate military",
-      confirm: "Recalculate",
-      onConfirm: () => {
-        GenerationPipeline.Military.generate(worldContext, viewContext, appServices, getWorldState());
-        if (layerIsOn("toggleMilitary")) MilitaryRenderer.render(worldContext, viewContext, appServices);
-        useMilitaryOverviewState.getState().refresh();
-      }
+  openConfirm(i18n.t("messages.militaryOverview.sureWantRecalculateMilitary"), {
+    title: i18n.t("messages.militaryOverview.recalculateMilitary"),
+    confirm: i18n.t("messages.militaryOverview.recalculate"),
+    onConfirm: () => {
+      GenerationPipeline.Military.generate(worldContext, viewContext, appServices, getWorldState());
+      if (layerIsOn("toggleMilitary")) MilitaryRenderer.render(worldContext, viewContext, appServices);
+      useMilitaryOverviewState.getState().refresh();
     }
-  );
+  });
 }
 
 export function initMilitaryOverview(_wc: WorldContext, _vc: Readonly<ViewContext>, _as: AppServices) {}

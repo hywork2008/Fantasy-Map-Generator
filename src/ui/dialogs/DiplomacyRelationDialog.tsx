@@ -71,14 +71,14 @@ export const DiplomacyRelationDialog: React.FC = () => {
       title={t("dialogs.titles.changeRelations")}
       onClose={closeRelationDialog}
       buttons={[
-        { label: "Apply", onClick: handleApply },
-        { label: "Cancel", onClick: closeRelationDialog }
+        { label: t("common.apply"), onClick: handleApply },
+        { label: t("common.cancel"), onClick: closeRelationDialog }
       ]}
     >
       <form className="diplomacy-relation-form" onSubmit={event => event.preventDefault()}>
         <header className="diplomacy-relation-subject">
           <svg className="coaIcon" viewBox="0 0 200 200">
-            <title>Coat of Arms for {subject.fullName || subject.name}</title>
+            <title>{t("dialogs.diplomacyRelation.coatOfArms", { name: subject.fullName || subject.name })}</title>
             <use href={`#stateCOA${subject.i}`} />
           </svg>
           <b>{subject.fullName || subject.name}</b>
@@ -88,7 +88,7 @@ export const DiplomacyRelationDialog: React.FC = () => {
           <table className="diplomacy-relation-table">
             <thead>
               <tr>
-                <th scope="col">Relation</th>
+                <th scope="col">{t("dialogs.diplomacyRelation.relation")}</th>
               </tr>
             </thead>
             <tbody>
@@ -118,10 +118,14 @@ export const DiplomacyRelationDialog: React.FC = () => {
           <table className="diplomacy-relation-table diplomacy-relation-states-table">
             <thead>
               <tr>
-                <th scope="col">States</th>
+                <th scope="col">{t("dialogs.diplomacyRelation.states")}</th>
                 <th scope="col" className="diplomacy-relation-selection-control">
-                  <button type="button" data-tip="Toggle selection of all states" onClick={toggleAll}>
-                    Select All / None
+                  <button
+                    type="button"
+                    data-tip={t("dialogs.diplomacyRelation.toggleSelectionAllStates")}
+                    onClick={toggleAll}
+                  >
+                    {t("dialogs.diplomacyRelation.selectAllNone")}
                   </button>
                 </th>
               </tr>
@@ -138,7 +142,7 @@ export const DiplomacyRelationDialog: React.FC = () => {
                         onChange={() => toggleObject(s.i)}
                       />
                       <svg className="coaIcon" viewBox="0 0 200 200">
-                        <title>Coat of Arms for {s.fullName || s.name}</title>
+                        <title>{t("dialogs.diplomacyRelation.coatOfArms", { name: s.fullName || s.name })}</title>
                         <use href={`#stateCOA${s.i}`} />
                       </svg>
                       {s.fullName || s.name}

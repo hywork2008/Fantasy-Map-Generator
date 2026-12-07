@@ -16,6 +16,7 @@ import "tinymce/plugins/wordcount";
 import "tinymce/icons/default/icons";
 import "tinymce/models/dom/model";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName, uploadFile } from "@/io/fileTransfer";
 import { tip } from "@/services/tooltipService";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -58,14 +59,13 @@ export function editNotes(id?: string, name?: string): void {
       isOpen: true,
       selectedId: "",
       noteName: "",
-      legend: "No notes added. Click on an element (e.g. label or marker) and add a free text note",
+      legend: i18n.t("messages.notesEditor.noNotesAdded"),
       availableNotes,
       isPinned
     });
   }
 
   openDialog("notesEditor", {
-    title: "Notes Editor",
     width: view.svgWidth * 0.8,
     height: view.svgHeight * 0.75,
     position: { my: "center", at: "center", of: "svg" },
@@ -128,7 +128,7 @@ export function updateLegend(e?: React.FocusEvent<HTMLDivElement> | Event): void
 function changeElement(id: string): void {
   const note = worldContext.notes.find(note => note.id === id);
   if (!note) {
-    tip("Note element is not found", true, "error", 4000);
+    tip(i18n.t("messages.notesEditor.noteElementFound"), true, "error", 4000);
     return;
   }
 
@@ -165,10 +165,10 @@ function validateHighlightElement(): void {
   }
 
   confirmationDialog({
-    title: "Element not found",
-    message: "Note element is not found. Would you like to remove the note?",
-    confirm: "Remove",
-    cancel: "Keep",
+    title: i18n.t("messages.notesEditor.elementFound"),
+    message: i18n.t("messages.notesEditor.noteElementFoundWould"),
+    confirm: i18n.t("common.remove"),
+    cancel: i18n.t("messages.notesEditor.keep"),
     onConfirm: removeLegend
   });
 }
@@ -199,7 +199,7 @@ function downloadLegends(): void {
 
 function uploadLegends(dataLoaded: string): void {
   if (!dataLoaded) {
-    tip("Cannot load the file. Please check the data format", false, "error");
+    tip(i18n.t("messages.notesEditor.cannotLoadFileCheck"), false, "error");
     return;
   }
   worldContext.notes = JSON.parse(dataLoaded) as WorldNote[];
@@ -213,9 +213,9 @@ function handleUploadFile(event: Event): void {
 
 function triggerNotesRemove(): void {
   confirmationDialog({
-    title: "Remove note",
-    message: "Are you sure you want to remove the selected note? There is no way to undo this action",
-    confirm: "Remove",
+    title: i18n.t("messages.notesEditor.removeNote"),
+    message: i18n.t("messages.notesEditor.sureWantRemoveSelected"),
+    confirm: i18n.t("common.remove"),
     onConfirm: removeLegend
   });
 }

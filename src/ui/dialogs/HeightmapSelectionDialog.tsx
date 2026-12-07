@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { worldContext } from "@/context/worldContext";
 import { confirmationDialog } from "@/controllers/editors";
 import {
@@ -142,6 +143,11 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
   const [colorScheme, setColorScheme] = useState<string>(INITIAL_COLOR_SCHEME);
   const [renderOcean, setRenderOcean] = useState<boolean>(false);
   const isMapGenerationInProgress = useGenerationProgressState(state => state.isOpen);
+  const { t } = useTranslation();
+  const itemName = (item: HeightmapItem) =>
+    t(`dialogs.heightmapSelection.${item.isTemplate ? "templates" : "precreated"}.${item.id}`, {
+      defaultValue: item.name
+    });
 
   const aspectRatio = `${worldContext.graphWidth ?? 1}/${worldContext.graphHeight ?? 1}`;
 
@@ -246,18 +252,18 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
 
   function handleEditTemplates(): void {
     confirmationDialog({
-      title: "Open Template Editor",
-      message: "Opening the tool will erase the current map. Are you sure you want to proceed?",
-      confirm: "Continue",
+      title: t("dialogs.heightmapSelection.openTemplateEditor"),
+      message: t("dialogs.heightmapSelection.eraseWarning"),
+      confirm: t("dialogs.heightmapSelection.continue"),
       onConfirm: () => editHeightmap({ mode: "erase", tool: "templateEditor" })
     });
   }
 
   function handleImportHeightmap(): void {
     confirmationDialog({
-      title: "Open Image Converter",
-      message: "Opening the tool will erase the current map. Are you sure you want to proceed?",
-      confirm: "Continue",
+      title: t("dialogs.heightmapSelection.openImageConverter"),
+      message: t("dialogs.heightmapSelection.eraseWarning"),
+      confirm: t("dialogs.heightmapSelection.continue"),
       onConfirm: () => editHeightmap({ mode: "erase", tool: "imageConverter" })
     });
   }
@@ -269,7 +275,7 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
   return (
     <div className="heightmap-selection" id="heightmapSelectionDialog">
       <style>{localStyle}</style>
-      <div className="heightmap-selection_tabs" role="tablist" aria-label="Heightmap source">
+      <div className="heightmap-selection_tabs" role="tablist" aria-label={t("dialogs.heightmapSelection.source")}>
         <button
           id="heightmapTemplatesTab"
           type="button"
@@ -278,7 +284,7 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
           aria-controls="heightmapTemplatesPanel"
           onClick={() => setActiveCatalog("templates")}
         >
-          Heightmap templates
+          {t("dialogs.heightmapSelection.templatesTab")}
         </button>
         <button
           id="precreatedHeightmapsTab"
@@ -288,7 +294,7 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
           aria-controls="precreatedHeightmapsPanel"
           onClick={() => setActiveCatalog("precreated")}
         >
-          Precreated heightmaps
+          {t("dialogs.heightmapSelection.precreatedTab")}
         </button>
       </div>
 
@@ -298,9 +304,9 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
             id="heightmapTemplatesPanel"
             role="tabpanel"
             aria-labelledby="heightmapTemplatesTab"
-            data-tip="Select heightmap template – template provides unique, but similar-looking maps on generation"
+            data-tip={t("dialogs.heightmapSelection.templatesTip")}
           >
-            <h1>Heightmap templates</h1>
+            <h1>{t("dialogs.heightmapSelection.templatesTab")}</h1>
             <div className="heightmap-selection_container">
               {templateItems.map(item => {
                 const { averageLandPercentage } = item;
@@ -311,18 +317,21 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
                     className={item.id === selectedId ? "selected" : ""}
                     onClick={() => setSelectedId(item.id)}
                   >
-                    <img src={item.dataUrl || undefined} alt={item.name} style={{ aspectRatio }} />
+                    <img src={item.dataUrl || undefined} alt={itemName(item)} style={{ aspectRatio }} />
                     <div>
-                      {item.name}
+                      {itemName(item)}
                       <IconButton
-                        data-tip="Regenerate preview"
+                        data-tip={t("dialogs.heightmapSelection.regenerate")}
                         className="icon-cw regeneratePreview"
                         onClick={e => handleRegenerate(item.id, e)}
                       />
                     </div>
                     {averageLandPercentage !== undefined && (
                       <small className="heightmap-selection_landmass">
-                        Average: {averageLandPercentage}% land · {100 - averageLandPercentage}% ocean
+                        {t("dialogs.heightmapSelection.average", {
+                          land: averageLandPercentage,
+                          ocean: 100 - averageLandPercentage
+                        })}
                       </small>
                     )}
                   </article>
@@ -335,9 +344,9 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
             id="precreatedHeightmapsPanel"
             role="tabpanel"
             aria-labelledby="precreatedHeightmapsTab"
-            data-tip="Select precreated heightmap – it will be the same for each map"
+            data-tip={t("dialogs.heightmapSelection.precreatedTip")}
           >
-            <h1>Precreated heightmaps</h1>
+            <h1>{t("dialogs.heightmapSelection.precreatedTab")}</h1>
             <div className="heightmap-selection_container">
               {precreatedItems.map(item => (
                 <article
@@ -346,8 +355,8 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
                   className={item.id === selectedId ? "selected" : ""}
                   onClick={() => setSelectedId(item.id)}
                 >
-                  <img src={item.dataUrl || undefined} alt={item.name} style={{ aspectRatio }} />
-                  <div>{item.name}</div>
+                  <img src={item.dataUrl || undefined} alt={itemName(item)} style={{ aspectRatio }} />
+                  <div>{itemName(item)}</div>
                 </article>
               ))}
             </div>
@@ -357,21 +366,19 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
 
       <footer className="heightmap-selection_footer">
         {isMapGenerationInProgress && (
-          <p className="heightmap-selection_stage-note">
-            Select a template, then choose "Generate another landscape" in Build map to apply it.
-          </p>
+          <p className="heightmap-selection_stage-note">{t("dialogs.heightmapSelection.stageNote")}</p>
         )}
-        <section aria-label="Preview options">
-          <h2>Options</h2>
+        <section aria-label={t("dialogs.heightmapSelection.previewOptions")}>
+          <h2>{t("dialogs.heightmapSelection.options")}</h2>
           <div className="heightmap-selection_options">
             <div>
               <button
                 type="button"
-                data-tip="Rerender all preview images"
+                data-tip={t("dialogs.heightmapSelection.redrawTip")}
                 className="checkbox-label"
                 onClick={() => handleRedrawAll(colorScheme, renderOcean)}
               >
-                <i className="icon-cw" /> Redraw preview
+                <i className="icon-cw" /> {t("dialogs.heightmapSelection.redraw")}
               </button>
               <div>
                 <input
@@ -382,19 +389,19 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
                   onChange={e => handleRenderOceanChange(e.target.checked)}
                 />
                 <label
-                  data-tip="Draw heights of water cells"
+                  data-tip={t("dialogs.heightmapSelection.oceanTip")}
                   htmlFor="heightmapSelectionRenderOcean"
                   className="checkbox-label"
                 >
-                  Render ocean heights
+                  {t("dialogs.heightmapSelection.ocean")}
                 </label>
               </div>
-              <div data-tip="Color scheme used for heightmap preview">
-                Color scheme
+              <div data-tip={t("dialogs.heightmapSelection.schemeTip")}>
+                {t("dialogs.heightmapSelection.scheme")}
                 <select value={colorScheme} onChange={e => handleColorSchemeChange(e.target.value)}>
                   {Object.keys(heightmapColorSchemes).map(scheme => (
                     <option key={scheme} value={scheme}>
-                      {scheme}
+                      {t(`dialogs.heightmapSelection.schemes.${scheme}`, { defaultValue: scheme })}
                     </option>
                   ))}
                 </select>
@@ -403,19 +410,19 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
             <div>
               <button
                 type="button"
-                data-tip="Open Template Editor"
+                data-tip={t("dialogs.heightmapSelection.openTemplateEditor")}
                 onClick={handleEditTemplates}
                 disabled={isMapGenerationInProgress}
               >
-                Edit Templates
+                {t("dialogs.heightmapSelection.editTemplates")}
               </button>
               <button
                 type="button"
-                data-tip="Open Image Converter"
+                data-tip={t("dialogs.heightmapSelection.openImageConverter")}
                 onClick={handleImportHeightmap}
                 disabled={isMapGenerationInProgress}
               >
-                Import Heightmap
+                {t("dialogs.heightmapSelection.importHeightmap")}
               </button>
             </div>
           </div>
@@ -423,13 +430,13 @@ export const HeightmapSelectionContent: React.FC<{ onClose?: () => void }> = ({ 
 
         <div className="heightmap-selection_actions">
           <button type="button" onClick={onClose || (() => closeDialog("heightmapSelection"))}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button type="button" onClick={handleSelect} disabled={!selectedId}>
-            Select
+            {t("dialogs.heightmapSelection.select")}
           </button>
           <button type="button" onClick={handleNewMap} disabled={!selectedId || isMapGenerationInProgress}>
-            New Map
+            {t("dialogs.heightmapSelection.newMap")}
           </button>
         </div>
       </footer>

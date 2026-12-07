@@ -1,10 +1,11 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { worldContext } from "@/context/worldContext";
 import { downloadFile, getFileName } from "@/controllers/editors";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { ElevationProfileRenderer } from "@/renderers/elevation-profile-renderer";
 import { getHeight } from "@/services/heightFormat";
-import { passClassLabel } from "@/services/routeGrade";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { useDialogState } from "@/store/dialogState";
 import { useElevationProfileState } from "@/store/elevationProfileState";
@@ -27,6 +28,7 @@ export const ElevationProfileDialog: React.FC = () => {
 
   const [curveIndex, setCurveIndex] = useState(3); // Monotone X default
   const graphRef = useRef<HTMLDivElement>(null);
+  const { t } = useTranslation();
 
   // Render chart whenever dialog opens or curve changes
   useEffect(() => {
@@ -94,7 +96,7 @@ export const ElevationProfileDialog: React.FC = () => {
         rn(pop * worldContext.populationRate),
         burg?.name ?? "",
         burgPop,
-        worldContext.biomesData.name[worldContext.pack.cells.biomeCode[cell]],
+        getBiomeNameLabel(worldContext.biomesData.name[worldContext.pack.cells.biomeCode[cell]]),
         worldContext.biomesData.color[worldContext.pack.cells.biomeCode[cell]],
         culture.name,
         culture.color,
@@ -146,47 +148,52 @@ export const ElevationProfileDialog: React.FC = () => {
 
   const gradeSummary =
     gradeProfile &&
-    `Max grade: ${rn(gradeProfile.maxAbsGrade * 100, 1)}% · Climb: ${rn(gradeProfile.totalAscentM)} m · Descent: ${rn(gradeProfile.totalDescentM)} m · Difficulty: ${passClassLabel(gradeProfile.worstClass)}`;
+    t("dialogs.elevationProfile.gradeSummary", {
+      maxGrade: rn(gradeProfile.maxAbsGrade * 100, 1),
+      ascent: rn(gradeProfile.totalAscentM),
+      descent: rn(gradeProfile.totalDescentM),
+      difficulty: t(`dialogs.passClass.${gradeProfile.worstClass}`)
+    });
 
   return (
-    <Dialog isOpen={isOpen} title="Elevation Profile" onClose={handleClose}>
-      <div id="elevationGraph" ref={graphRef} data-tip="Elevation profile" />
+    <Dialog isOpen={isOpen} title={t("dialogs.elevationProfile.title")} onClose={handleClose}>
+      <div id="elevationGraph" ref={graphRef} data-tip={t("dialogs.elevationProfile.title")} />
       <div>
         {gradeSummary ? (
           <div
             id="epGradeSummary"
-            data-tip="Planar max grade and climb/descent in meters; difficulty class from route-grade thresholds"
+            data-tip={t("dialogs.elevationProfile.gradeSummaryTip")}
             style={{ margin: "4px 0 2px", fontSize: "0.9em" }}
           >
             {gradeSummary}
           </div>
         ) : null}
         <div id="epControls">
-          <span data-tip="Set curve profile">
-            Curve:{" "}
+          <span data-tip={t("dialogs.elevationProfile.curveTip")}>
+            {t("dialogs.elevationProfile.curve")}{" "}
             <select value={curveIndex} onChange={e => setCurveIndex(+e.target.value)}>
-              <option value={0}>Linear</option>
-              <option value={1}>Bundle</option>
-              <option value={2}>Cubic Catmull-Rom</option>
-              <option value={3}>Monotone X</option>
-              <option value={4}>Natural</option>
+              <option value={0}>{t("dialogs.elevationProfile.curves.linear")}</option>
+              <option value={1}>{t("dialogs.elevationProfile.curves.bundle")}</option>
+              <option value={2}>{t("dialogs.elevationProfile.curves.catmullRom")}</option>
+              <option value={3}>{t("dialogs.elevationProfile.curves.monotoneX")}</option>
+              <option value={4}>{t("dialogs.elevationProfile.curves.natural")}</option>
             </select>
           </span>
           <span>
             <button
               type="button"
-              data-tip="Download the chart data as a CSV file"
+              data-tip={t("dialogs.elevationProfile.downloadCsv")}
               className="icon-download"
               onClick={downloadCSV}
             />
           </span>
           <span>
-            <button type="button" data-tip="Download the chart as an SVG image" onClick={downloadSVG}>
+            <button type="button" data-tip={t("dialogs.elevationProfile.downloadSvg")} onClick={downloadSVG}>
               SVG
             </button>
           </span>
           <span>
-            <button type="button" data-tip="Download the chart as a PNG image" onClick={downloadPNG}>
+            <button type="button" data-tip={t("dialogs.elevationProfile.downloadPng")} onClick={downloadPNG}>
               PNG
             </button>
           </span>

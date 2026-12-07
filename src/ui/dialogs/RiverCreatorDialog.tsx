@@ -21,8 +21,10 @@ export const RiverCreatorDialog: React.FC = () => {
       <div id="riverCreatorBody" className="table">
         {riverCells.map(cell => (
           <div key={cell} data-cell={cell}>
-            <span>Cell {cell}</span>
-            <span data-tip="Set flux affects river width">Flux</span>
+            <span>
+              {t("dialogs.riverCreator.cell")} {cell}
+            </span>
+            <span data-tip={t("dialogs.riverCreator.setFluxAffectsRiver")}>{t("dialogs.riverCreator.flux")}</span>
             <input
               type="number"
               min="0"
@@ -31,7 +33,7 @@ export const RiverCreatorDialog: React.FC = () => {
               onChange={e => handleFluxChange(cell, e.target.value)}
             />
             <IconButton
-              data-tip="Remove the cell"
+              data-tip={t("dialogs.riverCreator.removeCell")}
               className="icon-trash-empty pointer"
               onClick={() => removeCell(cell)}
             ></IconButton>
@@ -42,14 +44,14 @@ export const RiverCreatorDialog: React.FC = () => {
         <button
           type="button"
           id="riverCreatorComplete"
-          data-tip="Complete river creation"
+          data-tip={t("dialogs.riverCreator.completeRiverCreation")}
           className="icon-check"
           onClick={addRiver}
         ></button>
         <button
           type="button"
           id="riverCreatorCancel"
-          data-tip="Cancel the creation"
+          data-tip={t("dialogs.riverCreator.cancelCreation")}
           className="icon-cancel"
           onClick={closeRiverCreator}
         ></button>

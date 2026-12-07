@@ -1,5 +1,6 @@
 import type React from "react";
 import { Fragment, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { type StateFiscalReport, useStateFiscalReportState } from "@/extensions/economy/store/stateFiscalReportState";
 import { formatPrice, rn } from "@/extensions/hostUtils";
 import { useStateEditorState } from "@/store/stateEditorState";
@@ -95,6 +96,7 @@ function total(amounts: Readonly<Record<string, number>>): number {
 }
 
 const FiscalReportTable: React.FC<{ groups: readonly ReportGroup[]; title: string }> = ({ groups, title }) => {
+  const { t } = useTranslation();
   const [expandedKey, setExpandedKey] = useState<string | null>(groups[0]?.key ?? null);
 
   return (
@@ -103,18 +105,18 @@ const FiscalReportTable: React.FC<{ groups: readonly ReportGroup[]; title: strin
       <table className="fmg-table" style={{ width: "100%" }}>
         <thead>
           <tr>
-            <th>Period</th>
-            <th>Opening</th>
-            <th>Income</th>
-            <th>Outflows</th>
-            <th>Net</th>
-            <th>Closing</th>
+            <th>{t("extensions.stateFiscalReportTab.period")}</th>
+            <th>{t("extensions.stateFiscalReportTab.opening")}</th>
+            <th>{t("extensions.stateFiscalReportTab.income")}</th>
+            <th>{t("extensions.stateFiscalReportTab.outflows")}</th>
+            <th>{t("extensions.stateFiscalReportTab.net")}</th>
+            <th>{t("extensions.stateFiscalReportTab.closing")}</th>
           </tr>
         </thead>
         <tbody>
           {groups.length === 0 ? (
             <tr>
-              <td colSpan={6}>No completed fiscal settlements yet. Advance Time by at least one month.</td>
+              <td colSpan={6}>{t("extensions.stateFiscalReportTab.noCompletedFiscalSettlements")}</td>
             </tr>
           ) : (
             groups.map(group => {
@@ -144,8 +146,16 @@ const FiscalReportTable: React.FC<{ groups: readonly ReportGroup[]; title: strin
                     <tr>
                       <td colSpan={6}>
                         <div className="d-flex" style={{ gap: "2em", alignItems: "flex-start" }}>
-                          <Breakdown title="Income" amounts={group.income} labels={INCOME_LABELS} />
-                          <Breakdown title="Treasury outflows" amounts={group.expenses} labels={EXPENSE_LABELS} />
+                          <Breakdown
+                            title={t("extensions.stateFiscalReportTab.income")}
+                            amounts={group.income}
+                            labels={INCOME_LABELS}
+                          />
+                          <Breakdown
+                            title={t("extensions.stateFiscalReportTab.treasuryOutflows")}
+                            amounts={group.expenses}
+                            labels={EXPENSE_LABELS}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -165,12 +175,13 @@ const Breakdown: React.FC<{
   amounts: Readonly<Record<string, number>>;
   labels: Readonly<Record<string, string>>;
 }> = ({ title, amounts, labels }) => {
+  const { t } = useTranslation();
   const entries = Object.entries(amounts).filter(([, value]) => Math.abs(value) > 0.0001);
   return (
     <div>
       <strong>{title}</strong>
       {entries.length === 0 ? (
-        <div>None</div>
+        <div>{t("extensions.stateFiscalReportTab.none")}</div>
       ) : (
         entries.map(([key, value]) => (
           <div key={key}>
@@ -183,6 +194,7 @@ const Breakdown: React.FC<{
 };
 
 export const StateFiscalReportTab: React.FC = () => {
+  const { t } = useTranslation();
   const stateId = useStateEditorState(state => state.stateId);
   const reports = useStateFiscalReportState(state => state.reports);
   const [period, setPeriod] = useState<ReportPeriod>("quarter");
@@ -195,11 +207,12 @@ export const StateFiscalReportTab: React.FC = () => {
 
   return (
     <div id="stateFiscalReport" style={{ overflow: "auto" }}>
-      <p style={{ marginTop: 0 }}>
-        Public treasury settlements only. Department and household transfers leave the public treasury even when they
-        remain in another ledger.
-      </p>
-      <div className="tab-row d-flex" role="tablist" aria-label="Fiscal report period">
+      <p style={{ marginTop: 0 }}>{t("extensions.stateFiscalReportTab.publicTreasurySettlementsOnly")}</p>
+      <div
+        className="tab-row d-flex"
+        role="tablist"
+        aria-label={t("extensions.stateFiscalReportTab.fiscalReportPeriod")}
+      >
         {(["quarter", "year", "both"] as const).map(value => (
           <button
             key={value}
@@ -209,12 +222,20 @@ export const StateFiscalReportTab: React.FC = () => {
             className={period === value ? "pressed" : ""}
             onClick={() => setPeriod(value)}
           >
-            {value === "quarter" ? "Quarterly" : value === "year" ? "Annual" : "Both"}
+            {value === "quarter"
+              ? t("extensions.stateFiscalReportTab.quarterly")
+              : value === "year"
+                ? t("extensions.stateFiscalReportTab.annual")
+                : t("extensions.stateFiscalReportTab.both")}
           </button>
         ))}
       </div>
-      {(period === "quarter" || period === "both") && <FiscalReportTable title="Quarterly report" groups={quarterly} />}
-      {(period === "year" || period === "both") && <FiscalReportTable title="Annual report" groups={yearly} />}
+      {(period === "quarter" || period === "both") && (
+        <FiscalReportTable title={t("extensions.stateFiscalReportTab.quarterlyReport")} groups={quarterly} />
+      )}
+      {(period === "year" || period === "both") && (
+        <FiscalReportTable title={t("extensions.stateFiscalReportTab.annualReport")} groups={yearly} />
+      )}
     </div>
   );
 };

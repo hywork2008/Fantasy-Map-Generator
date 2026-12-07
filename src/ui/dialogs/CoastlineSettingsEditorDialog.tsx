@@ -1,10 +1,12 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { COAST_PRESETS, coastlineSettingsActions, SLIDER_DEFS } from "@/controllers/coastline-editor";
 import { useCoastlineEditorState } from "@/store/coastlineEditorState";
 
 export const CoastlineSettingsEditorContent: React.FC = () => {
   const { enabled, settings } = useCoastlineEditorState();
+  const { t } = useTranslation();
 
   const roughnessCanvasRef = useRef<HTMLCanvasElement>(null);
   const shapePreviewCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -19,10 +21,7 @@ export const CoastlineSettingsEditorContent: React.FC = () => {
   return (
     <>
       <div className="d-flex">
-        <label
-          className="d-flex"
-          data-tip="Enable or disable coastline fractalization. When disabled, coastlines are simple arcs between feature vertices. Enabling adds naturalistic roughness but can increase rendering time, especially at high detail levels."
-        >
+        <label className="d-flex" data-tip={t("dialogs.coastlineSettings.enabledTip")}>
           <input
             type="checkbox"
             checked={enabled}
@@ -40,7 +39,7 @@ export const CoastlineSettingsEditorContent: React.FC = () => {
           </span>
         </label>
         <div className="d-flex">
-          <span>Preset</span>
+          <span>{t("dialogs.coastlineSettings.preset")}</span>
           {Object.keys(COAST_PRESETS).map(name => (
             <button
               type="button"
@@ -48,7 +47,7 @@ export const CoastlineSettingsEditorContent: React.FC = () => {
               disabled={!enabled}
               onClick={() => coastlineSettingsActions.applyPreset(name)}
             >
-              {name}
+              {t(`dialogs.coastlineSettings.presets.${name}`, { defaultValue: name })}
             </button>
           ))}
         </div>
@@ -56,11 +55,11 @@ export const CoastlineSettingsEditorContent: React.FC = () => {
       <div style={{ opacity: enabled ? 1 : 0.4, pointerEvents: enabled ? "auto" : "none" }}>
         <table className="fmg-table fmg-property-table">
           <tbody>
-            {SLIDER_DEFS.map(({ id, label, tip, min, max, step, key }) => {
+            {SLIDER_DEFS.map(({ id, min, max, step, key }) => {
               const value = settings[key];
               return (
-                <tr key={id} data-tip={tip}>
-                  <td>{label}</td>
+                <tr key={id} data-tip={t(`dialogs.coastlineSettings.sliders.${id}.tip`)}>
+                  <td>{t(`dialogs.coastlineSettings.sliders.${id}.label`)}</td>
                   <td>
                     <input
                       type="range"
@@ -77,7 +76,7 @@ export const CoastlineSettingsEditorContent: React.FC = () => {
                   <td>
                     <button
                       type="button"
-                      title="Reset to default"
+                      title={t("dialogs.coastlineSettings.reset")}
                       onClick={() => coastlineSettingsActions.resetSetting(key)}
                     >
                       ↺
@@ -91,11 +90,11 @@ export const CoastlineSettingsEditorContent: React.FC = () => {
       </div>
       <div className="d-flex">
         <div>
-          <div>Roughness profile</div>
+          <div>{t("dialogs.coastlineSettings.roughnessProfile")}</div>
           <canvas ref={roughnessCanvasRef} width="auto" height="100" className="d-block"></canvas>
         </div>
         <div>
-          <div>Shape preview</div>
+          <div>{t("dialogs.coastlineSettings.shapePreview")}</div>
           <canvas ref={shapePreviewCanvasRef} width="100" height="100" className="d-block"></canvas>
         </div>
       </div>

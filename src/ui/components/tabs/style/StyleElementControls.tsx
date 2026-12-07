@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   applyBurgIconsIcon,
   applyBurgIconsLinejoin,
@@ -61,6 +62,7 @@ import { SliderInput } from "@/ui/components/SliderInput";
 import { openDialog } from "@/ui/dialogs/dialogService";
 
 export function StyleElementControls() {
+  const { t } = useTranslation();
   const visibility = useStyleState(state => state.visibility);
   const values = useStyleState(state => state.values);
   const options = useStyleState(state => state.options);
@@ -98,14 +100,14 @@ export function StyleElementControls() {
 
   return (
     <table id="styleElements">
-      <caption id="styleIsOff" data-tip="The selected layer is not visible. Toogle it on to see style changes effect">
-        Ensure the element visibility is toggled on!
+      <caption id="styleIsOff" data-tip={t("styleTab.controls.theSelectedLayerNot")}>
+        {t("styleTab.controls.ensureElementVisibilityToggled")}
       </caption>
 
       <tbody id="styleGroup" style={{ display: visibility.styleGroup ? "block" : "none" }}>
-        <tr data-tip="Select element group">
+        <tr data-tip={t("styleTab.controls.selectElementGroup")}>
           <td>
-            <b>Group</b>
+            <b>{t("styleTab.controls.group")}</b>
           </td>
           <td>
             <select
@@ -129,7 +131,7 @@ export function StyleElementControls() {
       <tbody id="styleHeightmap" style={{ display: visibility.styleHeightmap ? "block" : "none" }}>
         <tr
           id="styleHeightmapRenderOceanOption"
-          data-tip="Check to render ocean heights"
+          data-tip={t("styleTab.controls.checkRenderOceanHeights")}
           style={{ display: str("styleHeightmapRenderOceanOptionVisible") === "1" ? "block" : "none" }}
         >
           <td colSpan={2}>
@@ -141,43 +143,43 @@ export function StyleElementControls() {
               onChange={e => applyHeightmapRenderOcean(e.target.checked)}
             />
             <label htmlFor="styleHeightmapRenderOcean" className="checkbox-label">
-              Render ocean heights
+              {t("styleTab.controls.renderOceanHeights")}
             </label>
           </td>
         </tr>
 
-        <tr data-tip="Terracing power. Set to 0 to toggle off">
-          <td>Terracing</td>
+        <tr data-tip={t("styleTab.controls.terracingPowerSet0")}>
+          <td>{t("styleTab.controls.terracing")}</td>
           <td>{slider("styleHeightmapTerracing", "0", "20", "1")}</td>
         </tr>
 
-        <tr data-tip="Layers reduction rate. Increase to improve performance">
-          <td>Reduce layers</td>
+        <tr data-tip={t("styleTab.controls.layersReductionRateIncrease")}>
+          <td>{t("styleTab.controls.reduceLayers")}</td>
           <td>{slider("styleHeightmapSkip", "0", "10", "1")}</td>
         </tr>
 
-        <tr data-tip="Line simplification rate. Increase to slightly improve performance">
-          <td>Simplify line</td>
+        <tr data-tip={t("styleTab.controls.lineSimplificationRateIncrease")}>
+          <td>{t("styleTab.controls.simplifyLine")}</td>
           <td>{slider("styleHeightmapSimplification", "0", "10", "1")}</td>
         </tr>
 
-        <tr data-tip="Select line interpolation type">
-          <td>Line style</td>
+        <tr data-tip={t("styleTab.controls.selectLineInterpolationType")}>
+          <td>{t("styleTab.controls.lineStyle")}</td>
           <td>
             <select
               id="styleHeightmapCurve"
               value={str("styleHeightmapCurve")}
               onChange={e => applyHeightmapCurve(e.target.value)}
             >
-              <option value="curveBasisClosed">Curved</option>
-              <option value="curveLinear">Linear</option>
-              <option value="curveStep">Rectangular</option>
+              <option value="curveBasisClosed">{t("styleTab.controls.curved")}</option>
+              <option value="curveLinear">{t("styleTab.controls.linear")}</option>
+              <option value="curveStep">{t("styleTab.controls.rectangular")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Select color scheme for the element">
-          <td>Color scheme</td>
+        <tr data-tip={t("styleTab.controls.selectColorSchemeElement")}>
+          <td>{t("styleTab.controls.colorScheme")}</td>
           <td>
             <select
               id="styleHeightmapScheme"
@@ -192,7 +194,7 @@ export function StyleElementControls() {
             </select>
             <button
               id="openCreateHeightmapSchemeButton"
-              data-tip="Click to add a custom heightmap color scheme"
+              data-tip={t("styleTab.controls.clickAddCustomHeightmap")}
               className="icon-plus sideButton"
               type="button"
               onClick={openHeightmapSchemeDialog}
@@ -202,20 +204,20 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleOpacity" style={{ display: visibility.styleOpacity ? "block" : "none" }}>
-        <tr data-tip="Set opacity. 0: transparent, 1: solid">
-          <td>Opacity</td>
+        <tr data-tip={t("styleTab.controls.setOpacity0Transparent")}>
+          <td>{t("styleTab.controls.opacity")}</td>
           <td>{slider("styleOpacityInput", "0", "1", "0.01")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleLegend" style={{ display: visibility.styleLegend ? "block" : "none" }}>
-        <tr data-tip="Set maximum number of items in one column">
-          <td>Column items</td>
+        <tr data-tip={t("styleTab.controls.setMaximumNumberItems")}>
+          <td>{t("styleTab.controls.columnItems")}</td>
           <td>{slider("styleLegendColItems", "1", "30", "1")}</td>
         </tr>
 
-        <tr data-tip="Set background color">
-          <td>Background</td>
+        <tr data-tip={t("styleTab.controls.setBackgroundColor")}>
+          <td>{t("styleTab.controls.background")}</td>
           <td>
             <input
               id="styleLegendBack"
@@ -227,15 +229,15 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set background opacity">
-          <td>Opacity</td>
+        <tr data-tip={t("styleTab.controls.setBackgroundOpacity")}>
+          <td>{t("styleTab.controls.opacity")}</td>
           <td>{slider("styleLegendOpacity", "0", "1", ".01")}</td>
         </tr>
       </tbody>
 
       <tbody id="stylePopulation" style={{ display: visibility.stylePopulation ? "block" : "none" }}>
-        <tr data-tip="Set bar color for rural population">
-          <td>Rural color</td>
+        <tr data-tip={t("styleTab.controls.setBarColorRural")}>
+          <td>{t("styleTab.controls.ruralColor")}</td>
           <td>
             <input
               id="stylePopulationRuralStrokeInput"
@@ -247,8 +249,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set bar color for urban population">
-          <td>Urban color</td>
+        <tr data-tip={t("styleTab.controls.setBarColorUrban")}>
+          <td>{t("styleTab.controls.urbanColor")}</td>
           <td>
             <input
               id="stylePopulationUrbanStrokeInput"
@@ -262,40 +264,44 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleTexture" style={{ display: visibility.styleTexture ? "block" : "none" }}>
-        <tr data-tip="Select texture image. Big textures can highly affect performance">
-          <td>Image</td>
+        <tr data-tip={t("styleTab.controls.selectTextureImageBig")}>
+          <td>{t("styleTab.controls.image")}</td>
           <td>
             <select
               id="styleTextureInput"
               value={str("styleTextureInput")}
               onChange={e => applyTextureSelect(e.target.value)}
             >
-              <option value="">No texture</option>
-              <option value="./images/textures/folded-paper-big.jpg">Folded paper big</option>
-              <option value="./images/textures/folded-paper-small.jpg">Folded paper small</option>
-              <option value="./images/textures/gray-paper.jpg">Gray paper</option>
-              <option value="./images/textures/soiled-paper.jpg">Soiled paper horizontal</option>
-              <option value="./images/textures/soiled-paper-vertical.jpg">Soided paper vertical</option>
-              <option value="./images/textures/plaster.jpg">Plaster</option>
-              <option value="./images/textures/ocean.jpg">Ocean</option>
-              <option value="./images/textures/antique-small.jpg">Antique small</option>
-              <option value="./images/textures/antique-big.jpg">Antique big</option>
-              <option value="./images/textures/pergamena-small.jpg">Pergamena small</option>
-              <option value="./images/textures/marble-big.jpg">Marble big</option>
-              <option value="./images/textures/marble-small.jpg">Marble small</option>
-              <option value="./images/textures/marble-blue-small.jpg">Marble Blue</option>
-              <option value="./images/textures/marble-blue-big.jpg">Marble Blue big</option>
-              <option value="./images/textures/stone-small.jpg">Stone small</option>
-              <option value="./images/textures/stone-big.jpg">Stone big</option>
-              <option value="./images/textures/timbercut-small.jpg">Timber Cut small</option>
-              <option value="./images/textures/timbercut-big.jpg">Timber Cut big</option>
-              <option value="./images/textures/mars-small.jpg">Mars small</option>
-              <option value="./images/textures/mars-big.jpg">Mars big</option>
-              <option value="./images/textures/mercury-small.jpg">Mercury small</option>
-              <option value="./images/textures/mercury-big.jpg">Mercury big</option>
-              <option value="./images/textures/mauritania-small.jpg">Mauritania small</option>
-              <option value="./images/textures/iran-small.jpg">Iran small</option>
-              <option value="./images/textures/spain-small.jpg">Spain small</option>
+              <option value="">{t("styleTab.controls.noTexture")}</option>
+              <option value="./images/textures/folded-paper-big.jpg">{t("styleTab.controls.foldedPaperBig")}</option>
+              <option value="./images/textures/folded-paper-small.jpg">
+                {t("styleTab.controls.foldedPaperSmall")}
+              </option>
+              <option value="./images/textures/gray-paper.jpg">{t("styleTab.controls.grayPaper")}</option>
+              <option value="./images/textures/soiled-paper.jpg">{t("styleTab.controls.soiledPaperHorizontal")}</option>
+              <option value="./images/textures/soiled-paper-vertical.jpg">
+                {t("styleTab.controls.soidedPaperVertical")}
+              </option>
+              <option value="./images/textures/plaster.jpg">{t("styleTab.controls.plaster")}</option>
+              <option value="./images/textures/ocean.jpg">{t("styleTab.controls.ocean")}</option>
+              <option value="./images/textures/antique-small.jpg">{t("styleTab.controls.antiqueSmall")}</option>
+              <option value="./images/textures/antique-big.jpg">{t("styleTab.controls.antiqueBig")}</option>
+              <option value="./images/textures/pergamena-small.jpg">{t("styleTab.controls.pergamenaSmall")}</option>
+              <option value="./images/textures/marble-big.jpg">{t("styleTab.controls.marbleBig")}</option>
+              <option value="./images/textures/marble-small.jpg">{t("styleTab.controls.marbleSmall")}</option>
+              <option value="./images/textures/marble-blue-small.jpg">{t("styleTab.controls.marbleBlue")}</option>
+              <option value="./images/textures/marble-blue-big.jpg">{t("styleTab.controls.marbleBlueBig")}</option>
+              <option value="./images/textures/stone-small.jpg">{t("styleTab.controls.stoneSmall")}</option>
+              <option value="./images/textures/stone-big.jpg">{t("styleTab.controls.stoneBig")}</option>
+              <option value="./images/textures/timbercut-small.jpg">{t("styleTab.controls.timberCutSmall")}</option>
+              <option value="./images/textures/timbercut-big.jpg">{t("styleTab.controls.timberCutBig")}</option>
+              <option value="./images/textures/mars-small.jpg">{t("styleTab.controls.marsSmall")}</option>
+              <option value="./images/textures/mars-big.jpg">{t("styleTab.controls.marsBig")}</option>
+              <option value="./images/textures/mercury-small.jpg">{t("styleTab.controls.mercurySmall")}</option>
+              <option value="./images/textures/mercury-big.jpg">{t("styleTab.controls.mercuryBig")}</option>
+              <option value="./images/textures/mauritania-small.jpg">{t("styleTab.controls.mauritaniaSmall")}</option>
+              <option value="./images/textures/iran-small.jpg">{t("styleTab.controls.iranSmall")}</option>
+              <option value="./images/textures/spain-small.jpg">{t("styleTab.controls.spainSmall")}</option>
               {textureCustomOptions.map(opt => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -303,7 +309,7 @@ export function StyleElementControls() {
               ))}
             </select>
             <button
-              data-tip="Click and provide a URL to image to be set as a texture"
+              data-tip={t("styleTab.controls.clickProvideUrlImage")}
               className="icon-plus sideButton"
               onClick={() => textureProvideURL()}
               type="button"
@@ -311,21 +317,21 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Shift the texture by axes">
-          <td>Shift by axes</td>
+        <tr data-tip={t("styleTab.controls.shiftTextureAxes")}>
+          <td>{t("styleTab.controls.shiftAxes")}</td>
           <td>
             <input
               id="styleTextureShiftX"
               type="number"
               value={num("styleTextureShiftX", "0")}
-              data-tip="Shift texture by x axis in pixels"
+              data-tip={t("styleTab.controls.shiftTextureXAxis")}
               onChange={e => applyTextureShiftX(e.target.value)}
             />
             <input
               id="styleTextureShiftY"
               type="number"
               value={num("styleTextureShiftY", "0")}
-              data-tip="Shift texture by y axis in pixels"
+              data-tip={t("styleTab.controls.shiftTextureYAxis")}
               onChange={e => applyTextureShiftY(e.target.value)}
             />
           </td>
@@ -333,8 +339,8 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleVignette" style={{ display: visibility.styleVignette ? "block" : "none" }}>
-        <tr data-tip="Select precreated vignette">
-          <td>Preset</td>
+        <tr data-tip={t("styleTab.controls.selectPrecreatedVignette")}>
+          <td>{t("styleTab.controls.preset")}</td>
           <td>
             <select id="styleVignettePreset" onChange={e => applyVignettePreset(e.target.value)}>
               {Object.keys(VIGNETTE_PRESETS).map(preset => (
@@ -346,8 +352,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Vignette rectangle position (in percents)">
-          <td>Position</td>
+        <tr data-tip={t("styleTab.controls.vignetteRectanglePositionPercents")}>
+          <td>{t("styleTab.controls.position")}</td>
           <td className="d-flex">
             <div>
               <span>x </span>
@@ -360,7 +366,7 @@ export function StyleElementControls() {
                 value={num("styleVignetteX")}
                 onChange={e => applyVignetteX(e.target.value)}
               />
-              <span>width</span>
+              <span>{t("styleTab.controls.width")}</span>
               <input
                 id="styleVignetteWidth"
                 type="number"
@@ -382,7 +388,7 @@ export function StyleElementControls() {
                 value={num("styleVignetteY")}
                 onChange={e => applyVignetteY(e.target.value)}
               />
-              <span>height </span>
+              <span>{t("styleTab.controls.height")} </span>
               <input
                 id="styleVignetteHeight"
                 type="number"
@@ -396,8 +402,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set vignette X and Y radius (in percents)">
-          <td>Radius</td>
+        <tr data-tip={t("styleTab.controls.setVignetteXY")}>
+          <td>{t("styleTab.controls.radius")}</td>
           <td>
             <span>x </span>
             <input
@@ -420,55 +426,55 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set vignette blue propagation (in pixels)">
-          <td>Blur</td>
+        <tr data-tip={t("styleTab.controls.setVignetteBluePropagation")}>
+          <td>{t("styleTab.controls.blur")}</td>
           <td>{slider("styleVignetteBlur", "0", "400", "1")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleOcean" style={{ display: visibility.styleOcean ? "block" : "none" }}>
-        <tr data-tip="Select ocean pattern">
-          <td>Pattern</td>
+        <tr data-tip={t("styleTab.controls.selectOceanPattern")}>
+          <td>{t("styleTab.controls.pattern")}</td>
           <td>
             <select
               id="styleOceanPattern"
               value={str("styleOceanPattern")}
               onChange={e => applyOceanPattern(e.target.value)}
             >
-              <option value="">No pattern</option>
-              <option value="./images/pattern1.png">Pattern 1</option>
-              <option value="./images/pattern2.png">Pattern 2</option>
-              <option value="./images/pattern3.png">Pattern 3</option>
-              <option value="./images/pattern4.png">Pattern 4</option>
-              <option value="./images/pattern5.png">Pattern 5</option>
-              <option value="./images/pattern6.png">Pattern 6</option>
-              <option value="./images/kiwiroo.png">Kiwiroo</option>
+              <option value="">{t("styleTab.controls.noPattern")}</option>
+              <option value="./images/pattern1.png">{t("styleTab.controls.pattern1")}</option>
+              <option value="./images/pattern2.png">{t("styleTab.controls.pattern2")}</option>
+              <option value="./images/pattern3.png">{t("styleTab.controls.pattern3")}</option>
+              <option value="./images/pattern4.png">{t("styleTab.controls.pattern4")}</option>
+              <option value="./images/pattern5.png">{t("styleTab.controls.pattern5")}</option>
+              <option value="./images/pattern6.png">{t("styleTab.controls.pattern6")}</option>
+              <option value="./images/kiwiroo.png">{t("styleTab.controls.kiwiroo")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Set ocean pattern opacity">
-          <td>Pattern opacity</td>
+        <tr data-tip={t("styleTab.controls.setOceanPatternOpacity")}>
+          <td>{t("styleTab.controls.patternOpacity")}</td>
           <td>{slider("styleOceanPatternOpacity", "0", "1", ".01")}</td>
         </tr>
 
-        <tr data-tip="Define the coast outline contours scheme">
-          <td>Ocean layers</td>
+        <tr data-tip={t("styleTab.controls.defineCoastOutlineContours")}>
+          <td>{t("styleTab.controls.oceanLayers")}</td>
           <td>
             <select id="outlineLayers" value={str("outlineLayers")} onChange={e => applyOutlineLayers(e.target.value)}>
-              <option value="none">No outline</option>
-              <option value="random">Random</option>
-              <option value="-6,-3,-1">Standard 3</option>
-              <option value="-6,-4,-2">Indented 3</option>
-              <option value="-9,-6,-3,-1">Standard 4</option>
-              <option value="-6,-5,-4,-3,-2,-1">Smooth 6</option>
-              <option value="-9,-8,-7,-6,-5,-4,-3,-2,-1">Smooth 9</option>
+              <option value="none">{t("styleTab.controls.noOutline")}</option>
+              <option value="random">{t("styleTab.controls.random")}</option>
+              <option value="-6,-3,-1">{t("styleTab.controls.standard3")}</option>
+              <option value="-6,-4,-2">{t("styleTab.controls.indented3")}</option>
+              <option value="-9,-6,-3,-1">{t("styleTab.controls.standard4")}</option>
+              <option value="-6,-5,-4,-3,-2,-1">{t("styleTab.controls.smooth6")}</option>
+              <option value="-9,-8,-7,-6,-5,-4,-3,-2,-1">{t("styleTab.controls.smooth9")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Set ocean color">
-          <td>Color</td>
+        <tr data-tip={t("styleTab.controls.setOceanColor")}>
+          <td>{t("styleTab.controls.color")}</td>
           <td>
             <input
               id="styleOceanFill"
@@ -482,85 +488,85 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleBurgIcons" style={{ display: visibility.styleBurgIcons ? "block" : "none" }}>
-        <tr data-tip="Select group icon">
-          <td>Icon</td>
+        <tr data-tip={t("styleTab.controls.selectGroupIcon")}>
+          <td>{t("styleTab.controls.icon")}</td>
           <td>
             <select
               id="styleBurgIconsIcon"
               value={str("styleBurgIconsIcon")}
               onChange={e => applyBurgIconsIcon(e.target.value)}
             >
-              <option value="#icon-circle">Circle</option>
-              <option value="#icon-square">Square</option>
-              <option value="#icon-triangle">Triangle</option>
-              <option value="#icon-cross">Cross</option>
-              <option value="#icon-star">Star</option>
-              <option value="#icon-circled">Circled</option>
-              <option value="#icon-squared">Squared</option>
-              <option value="#icon-star-circled">Star circled</option>
-              <option value="#icon-star-circled-empty">Star circled empty</option>
-              <option value="#icon-star-squared">Star squared</option>
-              <option value="#icon-watabou-capital">Watabou capital</option>
-              <option value="#icon-watabou-city">Watabou city</option>
-              <option value="#icon-watabou-town">Watabou town</option>
-              <option value="#icon-watabou-village">Watabou village</option>
-              <option value="#icon-watabou-hamlet">Watabou hamlet</option>
-              <option value="#icon-watabou-fort">Watabou fort</option>
-              <option value="#icon-watabou-monastery">Watabou monastery</option>
-              <option value="#icon-watabou-caravanserai">Watabou caravanserai</option>
-              <option value="#icon-watabou-post">Watabou trade post</option>
+              <option value="#icon-circle">{t("styleTab.controls.circle")}</option>
+              <option value="#icon-square">{t("styleTab.controls.square")}</option>
+              <option value="#icon-triangle">{t("styleTab.controls.triangle")}</option>
+              <option value="#icon-cross">{t("styleTab.controls.cross")}</option>
+              <option value="#icon-star">{t("styleTab.controls.star")}</option>
+              <option value="#icon-circled">{t("styleTab.controls.circled")}</option>
+              <option value="#icon-squared">{t("styleTab.controls.squared")}</option>
+              <option value="#icon-star-circled">{t("styleTab.controls.starCircled")}</option>
+              <option value="#icon-star-circled-empty">{t("styleTab.controls.starCircledEmpty")}</option>
+              <option value="#icon-star-squared">{t("styleTab.controls.starSquared")}</option>
+              <option value="#icon-watabou-capital">{t("styleTab.controls.watabouCapital")}</option>
+              <option value="#icon-watabou-city">{t("styleTab.controls.watabouCity")}</option>
+              <option value="#icon-watabou-town">{t("styleTab.controls.watabouTown")}</option>
+              <option value="#icon-watabou-village">{t("styleTab.controls.watabouVillage")}</option>
+              <option value="#icon-watabou-hamlet">{t("styleTab.controls.watabouHamlet")}</option>
+              <option value="#icon-watabou-fort">{t("styleTab.controls.watabouFort")}</option>
+              <option value="#icon-watabou-monastery">{t("styleTab.controls.watabouMonastery")}</option>
+              <option value="#icon-watabou-caravanserai">{t("styleTab.controls.watabouCaravanserai")}</option>
+              <option value="#icon-watabou-post">{t("styleTab.controls.watabouTradePost")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Set icon size">
-          <td>Icon size</td>
+        <tr data-tip={t("styleTab.controls.setIconSize")}>
+          <td>{t("styleTab.controls.iconSize")}</td>
           <td>{slider("styleBurgIconsIconSize", "0.01", "20", ".01")}</td>
         </tr>
 
-        <tr data-tip="Set icon stroke linejoin">
-          <td>Stroke linejoin</td>
+        <tr data-tip={t("styleTab.controls.setIconStrokeLinejoin")}>
+          <td>{t("styleTab.controls.strokeLinejoin")}</td>
           <td>
             <select
               id="styleBurgIconsStrokeLinejoin"
               value={str("styleBurgIconsStrokeLinejoin")}
               onChange={e => applyBurgIconsLinejoin(e.target.value)}
             >
-              <option value="inherit">Inherit</option>
-              <option value="butt">Butt</option>
-              <option value="round">Round</option>
-              <option value="square">Square</option>
+              <option value="inherit">{t("styleTab.controls.inherit")}</option>
+              <option value="butt">{t("styleTab.controls.butt")}</option>
+              <option value="round">{t("styleTab.controls.round")}</option>
+              <option value="square">{t("styleTab.controls.square")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Define transparency of fill color">
-          <td>Fill opacity</td>
+        <tr data-tip={t("styleTab.controls.defineTransparencyFillColor")}>
+          <td>{t("styleTab.controls.fillOpacity")}</td>
           <td>{slider("styleBurgIconsFillOpacity", "0", "1", ".01")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleGrid" style={{ display: visibility.styleGrid ? "block" : "none" }}>
-        <tr data-tip="Select grid overlay type">
-          <td>Type</td>
+        <tr data-tip={t("styleTab.controls.selectGridOverlayType")}>
+          <td>{t("styleTab.controls.type")}</td>
           <td>
             <select id="styleGridType" value={str("styleGridType")} onChange={e => applyGridType(e.target.value)}>
-              <option value="pointyHex">Hex grid (pointy)</option>
-              <option value="flatHex">Hex grid (flat)</option>
-              <option value="square">Square grid</option>
-              <option value="square45deg">Square 45 degrees grid</option>
-              <option value="squareTruncated">Truncated square grid</option>
-              <option value="squareTetrakis">Tetrakis square grid</option>
-              <option value="triangleHorizontal">Triangle grid (horizontal)</option>
-              <option value="triangleVertical">Triangle grid (vertical)</option>
-              <option value="trihexagonal">Trihexagonal grid</option>
-              <option value="rhombille">Rhombille grid</option>
+              <option value="pointyHex">{t("styleTab.controls.hexGridPointy")}</option>
+              <option value="flatHex">{t("styleTab.controls.hexGridFlat")}</option>
+              <option value="square">{t("styleTab.controls.squareGrid")}</option>
+              <option value="square45deg">{t("styleTab.controls.square45DegreesGrid")}</option>
+              <option value="squareTruncated">{t("styleTab.controls.truncatedSquareGrid")}</option>
+              <option value="squareTetrakis">{t("styleTab.controls.tetrakisSquareGrid")}</option>
+              <option value="triangleHorizontal">{t("styleTab.controls.triangleGridHorizontal")}</option>
+              <option value="triangleVertical">{t("styleTab.controls.triangleGridVertical")}</option>
+              <option value="trihexagonal">{t("styleTab.controls.trihexagonalGrid")}</option>
+              <option value="rhombille">{t("styleTab.controls.rhombilleGrid")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Set grid cells scale multiplier">
-          <td>Scale</td>
+        <tr data-tip={t("styleTab.controls.setGridCellsScale")}>
+          <td>{t("styleTab.controls.scale")}</td>
           <td>
             <input
               id="styleGridScale"
@@ -571,7 +577,7 @@ export function StyleElementControls() {
               value={num("styleGridScale", "1")}
               onChange={e => applyGridScale(e.target.value)}
             />
-            <output id="styleGridSizeFriendly" data-tip="Distance between grid cell centers (in map scale)">
+            <output id="styleGridSizeFriendly" data-tip={t("styleTab.controls.distanceBetweenGridCell")}>
               {str("styleGridSizeFriendly")}
             </output>
             <a
@@ -579,28 +585,25 @@ export function StyleElementControls() {
               target="_blank"
               rel="noopener"
             >
-              <span
-                data-tip="Open wiki article scale and distance to know about grid scale"
-                className="icon-info-circled pointer"
-              ></span>
+              <span data-tip={t("styleTab.controls.openWikiArticleScale")} className="icon-info-circled pointer"></span>
             </a>
           </td>
         </tr>
 
-        <tr data-tip="Shift the element by axes">
-          <td>Shift by axes</td>
+        <tr data-tip={t("styleTab.controls.shiftElementAxes")}>
+          <td>{t("styleTab.controls.shiftAxes")}</td>
           <td>
             <input
               id="styleGridShiftX"
               type="number"
-              data-tip="Shift by x axis in pixels"
+              data-tip={t("styleTab.controls.shiftXAxisPixels")}
               value={num("styleGridShiftX")}
               onChange={e => applyGridShiftX(e.target.value)}
             />
             <input
               id="styleGridShiftY"
               type="number"
-              data-tip="Shift by y axis in pixels"
+              data-tip={t("styleTab.controls.shiftYAxisPixels")}
               value={num("styleGridShiftY")}
               onChange={e => applyGridShiftY(e.target.value)}
             />
@@ -609,19 +612,19 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleCompass" style={{ display: visibility.styleCompass ? "block" : "none" }}>
-        <tr data-tip="Set wind (compass) rose size">
-          <td>Size</td>
+        <tr data-tip={t("styleTab.controls.setWindCompassRose")}>
+          <td>{t("styleTab.controls.size")}</td>
           <td>{slider("styleCompassSizeInput", ".02", "1", ".01")}</td>
         </tr>
 
-        <tr data-tip="Shift wind (compass) rose by axes">
-          <td>Shift by axes</td>
+        <tr data-tip={t("styleTab.controls.shiftWindCompassRose")}>
+          <td>{t("styleTab.controls.shiftAxes")}</td>
           <td>
             <input
               id="styleCompassShiftX"
               type="number"
               value={num("styleCompassShiftX", "80")}
-              data-tip="Shift by x axis in pixels"
+              data-tip={t("styleTab.controls.shiftXAxisPixels")}
               onChange={e => applyCompassShiftX(e.target.value)}
             />
             <input
@@ -635,31 +638,31 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleRelief" style={{ display: visibility.styleRelief ? "block" : "none" }}>
-        <tr data-tip="Select set of relief icons. All relief icons will be regenerated">
-          <td>Style</td>
+        <tr data-tip={t("styleTab.controls.selectSetReliefIcons")}>
+          <td>{t("styleTab.controls.style")}</td>
           <td>
             <select id="styleReliefSet" value={str("styleReliefSet")} onChange={e => applyReliefSet(e.target.value)}>
-              <option value="simple">Simple</option>
-              <option value="gray">Gray</option>
-              <option value="colored">Colored</option>
+              <option value="simple">{t("styleTab.controls.simple")}</option>
+              <option value="gray">{t("styleTab.controls.gray")}</option>
+              <option value="colored">{t("styleTab.controls.colored")}</option>
             </select>
           </td>
         </tr>
 
-        <tr data-tip="Define the size of relief icons. All relief icons will be regenerated">
-          <td>Size</td>
+        <tr data-tip={t("styleTab.controls.defineSizeReliefIcons")}>
+          <td>{t("styleTab.controls.size")}</td>
           <td>{slider("styleReliefSize", ".2", "4", ".01")}</td>
         </tr>
 
-        <tr data-tip="Define the density of relief icons. All relief icons will be regenerated. Highly affects performance!">
-          <td>Density</td>
+        <tr data-tip={t("styleTab.controls.defineDensityReliefIcons")}>
+          <td>{t("styleTab.controls.density")}</td>
           <td>{slider("styleReliefDensity", ".3", ".8", ".01")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleFill" style={{ display: visibility.styleFill ? "block" : "none" }}>
-        <tr data-tip="Set fill color">
-          <td>Fill color</td>
+        <tr data-tip={t("styleTab.controls.setFillColor")}>
+          <td>{t("styleTab.controls.fillColor")}</td>
           <td>
             <input
               id="styleFillInput"
@@ -673,8 +676,8 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleStroke" style={{ display: visibility.styleStroke ? "block" : "none" }}>
-        <tr data-tip="Set stroke color">
-          <td>Stroke color</td>
+        <tr data-tip={t("styleTab.controls.setStrokeColor")}>
+          <td>{t("styleTab.controls.strokeColor")}</td>
           <td>
             <input
               id="styleStrokeInput"
@@ -688,22 +691,22 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleStrokeWidth" style={{ display: visibility.styleStrokeWidth ? "block" : "none" }}>
-        <tr data-tip="Set stroke width">
-          <td>Stroke width</td>
+        <tr data-tip={t("styleTab.controls.setStrokeWidth")}>
+          <td>{t("styleTab.controls.strokeWidth")}</td>
           <td>{slider("styleStrokeWidthInput", "0", "10", ".01")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleLetterSpacing" style={{ display: visibility.styleLetterSpacing ? "block" : "none" }}>
-        <tr data-tip="Set letter spacing">
-          <td>Letter spacing</td>
+        <tr data-tip={t("styleTab.controls.setLetterSpacing")}>
+          <td>{t("styleTab.controls.letterSpacing")}</td>
           <td>{slider("styleLetterSpacingInput", "-1", "10", ".01")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleStrokeDash" style={{ display: visibility.styleStrokeDash ? "block" : "none" }}>
-        <tr data-tip="Set stroke dash array (e.g. 5 2) and linecap">
-          <td>Stroke dash</td>
+        <tr data-tip={t("styleTab.controls.setStrokeDashArray")}>
+          <td>{t("styleTab.controls.strokeDash")}</td>
           <td>
             <input
               id="styleStrokeDasharrayInput"
@@ -716,18 +719,18 @@ export function StyleElementControls() {
               value={str("styleStrokeLinecapInput", "inherit")}
               onChange={e => applyStrokeLinecap(e.target.value)}
             >
-              <option value="inherit">Inherit</option>
-              <option value="butt">Butt</option>
-              <option value="round">Round</option>
-              <option value="square">Square</option>
+              <option value="inherit">{t("styleTab.controls.inherit")}</option>
+              <option value="butt">{t("styleTab.controls.butt")}</option>
+              <option value="round">{t("styleTab.controls.round")}</option>
+              <option value="square">{t("styleTab.controls.square")}</option>
             </select>
           </td>
         </tr>
       </tbody>
 
       <tbody id="styleShadow" style={{ display: visibility.styleShadow ? "block" : "none" }}>
-        <tr data-tip="Set text shadow">
-          <td>Text shadow</td>
+        <tr data-tip={t("styleTab.controls.setTextShadow")}>
+          <td>{t("styleTab.controls.textShadow")}</td>
           <td>
             <input
               id="styleShadowInput"
@@ -740,8 +743,8 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleFont" style={{ display: visibility.styleFont ? "block" : "none" }}>
-        <tr data-tip="Select font">
-          <td>Font</td>
+        <tr data-tip={t("styleTab.controls.selectFont")}>
+          <td>{t("styleTab.controls.font")}</td>
           <td>
             <select
               id="styleSelectFont"
@@ -765,7 +768,7 @@ export function StyleElementControls() {
             <button
               type="button"
               id="styleFontAdd"
-              data-tip="Add a font"
+              data-tip={t("styleTab.controls.addFont")}
               className="icon-plus sideButton"
               onClick={() => openDialog("addFontDialog")}
             ></button>
@@ -774,13 +777,13 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleSize" style={{ display: visibility.styleSize ? "block" : "none" }}>
-        <tr data-tip="Set font size">
-          <td>Font size</td>
+        <tr data-tip={t("styleTab.controls.setFontSize")}>
+          <td>{t("styleTab.controls.fontSize")}</td>
           <td>
             <button
               type="button"
               id="styleFontPlus"
-              data-tip="Increase font"
+              data-tip={t("styleTab.controls.increaseFont")}
               className="whiteButton"
               onClick={applyFontSizePlus}
             >
@@ -789,7 +792,7 @@ export function StyleElementControls() {
             <button
               type="button"
               id="styleFontMinus"
-              data-tip="Descrease font"
+              data-tip={t("styleTab.controls.descreaseFont")}
               className="whiteButton"
               onClick={applyFontSizeMinus}
             >
@@ -809,12 +812,12 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleFontShift" style={{ display: visibility.styleFontShift ? "block" : "none" }}>
-        <tr data-tip="Set label shift along X and Y axes">
-          <td>Label shift</td>
+        <tr data-tip={t("styleTab.controls.setLabelShiftAlong")}>
+          <td>{t("styleTab.controls.labelShift")}</td>
           <td>
             <input
               id="styleFontShiftX"
-              data-tip="Set label shift along Y axis"
+              data-tip={t("styleTab.controls.setLabelShiftAlong2")}
               type="number"
               min="-5"
               max="5"
@@ -824,7 +827,7 @@ export function StyleElementControls() {
             />
             <input
               id="styleFontShiftY"
-              data-tip="Set label shift along Y axis"
+              data-tip={t("styleTab.controls.setLabelShiftAlong2")}
               type="number"
               min="-5"
               max="5"
@@ -837,7 +840,7 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleCoastline" style={{ display: visibility.styleCoastline ? "block" : "none" }}>
-        <tr data-tip="Allow system to apply filter automatically based on zoom level">
+        <tr data-tip={t("styleTab.controls.allowSystemApplyFilter")}>
           <td colSpan={2}>
             <input
               id="styleCoastlineAuto"
@@ -847,25 +850,25 @@ export function StyleElementControls() {
               onChange={e => applyCoastlineAuto(e.target.checked)}
             />
             <label htmlFor="styleCoastlineAuto" className="checkbox-label">
-              Automatically change filter on zoom
+              {t("styleTab.controls.automaticallyChangeFilterZoom")}
             </label>
           </td>
         </tr>
       </tbody>
 
       <tbody id="styleTemperature" style={{ display: visibility.styleTemperature ? "block" : "none" }}>
-        <tr data-tip="Define transparency of temperature leyer. Set to 0 to make it fully transparent">
-          <td>Fill opacity</td>
+        <tr data-tip={t("styleTab.controls.defineTransparencyTemperatureLeyer")}>
+          <td>{t("styleTab.controls.fillOpacity")}</td>
           <td>{slider("styleTemperatureFillOpacityInput", "0", "1", ".01")}</td>
         </tr>
 
-        <tr data-tip="Set labels size">
-          <td>Labels size</td>
+        <tr data-tip={t("styleTab.controls.setLabelsSize")}>
+          <td>{t("styleTab.controls.labelsSize")}</td>
           <td>{slider("styleTemperatureFontSizeInput", "0", "30", "1")}</td>
         </tr>
 
-        <tr data-tip="Set labels color">
-          <td>Labels color</td>
+        <tr data-tip={t("styleTab.controls.setLabelsColor")}>
+          <td>{t("styleTab.controls.labelsColor")}</td>
           <td>
             <input
               id="styleTemperatureFillInput"
@@ -879,13 +882,13 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleStates" style={{ display: visibility.styleStates ? "block" : "none" }}>
-        <tr data-tip="Set states fill opacity. 0: invisible, 1: solid">
-          <td>Body opacity</td>
+        <tr data-tip={t("styleTab.controls.setStatesFillOpacity")}>
+          <td>{t("styleTab.controls.bodyOpacity")}</td>
           <td>{slider("styleStatesBodyOpacity", "0", "1", "0.01")}</td>
         </tr>
 
-        <tr data-tip="Select filter for states fill. Please note filters may cause performance issues!">
-          <td>Body filter</td>
+        <tr data-tip={t("styleTab.controls.selectFilterStatesFill")}>
+          <td>{t("styleTab.controls.bodyFilter")}</td>
           <td>
             <select
               id="styleStatesBodyFilter"
@@ -902,65 +905,65 @@ export function StyleElementControls() {
         </tr>
 
         <tr>
-          <td>Halo is only rendered if "Rendering" option is set to "Best quality"!</td>
+          <td>{t("styleTab.controls.haloOnlyRenderedIf")}</td>
         </tr>
 
-        <tr data-tip="Set states halo effect width">
-          <td>Halo width</td>
+        <tr data-tip={t("styleTab.controls.setStatesHaloEffect")}>
+          <td>{t("styleTab.controls.haloWidth")}</td>
           <td>{slider("styleStatesHaloWidth", "0", "30", "0.1")}</td>
         </tr>
 
-        <tr data-tip="Set states halo effect opacity. 0: invisible, 1: solid">
-          <td>Halo opacity</td>
+        <tr data-tip={t("styleTab.controls.setStatesHaloEffect2")}>
+          <td>{t("styleTab.controls.haloOpacity")}</td>
           <td>{slider("styleStatesHaloOpacity", "0", "1", "0.01")}</td>
         </tr>
 
-        <tr data-tip="Select halo effect power (blur). Set to 0 to make it solid line">
-          <td>Halo blur</td>
+        <tr data-tip={t("styleTab.controls.selectHaloEffectPower")}>
+          <td>{t("styleTab.controls.haloBlur")}</td>
           <td>{slider("styleStatesHaloBlur", "0", "10", "0.01")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleArmies" style={{ display: visibility.styleArmies ? "block" : "none" }}>
-        <tr data-tip="Set fill transparency. Set to 0 to make it fully transparent">
-          <td>Fill opacity</td>
+        <tr data-tip={t("styleTab.controls.setFillTransparencySet")}>
+          <td>{t("styleTab.controls.fillOpacity")}</td>
           <td>{slider("styleArmiesFillOpacity", "0", "1", ".01")}</td>
         </tr>
-        <tr data-tip="Set regiment box size. All regiments will be redrawn on change (position will defaulted)">
-          <td>Box Size</td>
+        <tr data-tip={t("styleTab.controls.setRegimentBoxSize")}>
+          <td>{t("styleTab.controls.boxSize")}</td>
           <td>{slider("styleArmiesSize", "0", "10", ".1")}</td>
         </tr>
       </tbody>
 
       <tbody id="styleEmblems" style={{ display: visibility.styleEmblems ? "block" : "none" }}>
-        <tr data-tip="Set state emblems size multiplier">
-          <td>State size</td>
+        <tr data-tip={t("styleTab.controls.setStateEmblemsSize")}>
+          <td>{t("styleTab.controls.stateSize")}</td>
           <td>{slider("emblemsStateSizeInput", "0", "5", ".01")}</td>
         </tr>
 
-        <tr data-tip="Set province emblems size multiplier">
-          <td>Province size</td>
+        <tr data-tip={t("styleTab.controls.setProvinceEmblemsSize")}>
+          <td>{t("styleTab.controls.provinceSize")}</td>
           <td>{slider("emblemsProvinceSizeInput", "0", "5", ".01")}</td>
         </tr>
 
-        <tr data-tip="Set burg emblems size multiplier">
-          <td>Burg size</td>
+        <tr data-tip={t("styleTab.controls.setBurgEmblemsSize")}>
+          <td>{t("styleTab.controls.burgSize")}</td>
           <td>{slider("emblemsBurgSizeInput", "0", "5", ".01")}</td>
         </tr>
 
-        <tr data-tip="Allow system to hide emblem groups if their size in too small or too big on that scale">
+        <tr data-tip={t("styleTab.controls.allowSystemHideEmblem")}>
           <td colSpan={2}>
             <input id="hideEmblems" className="checkbox" type="checkbox" onChange={() => invokeActiveZooming()} />
             <label htmlFor="hideEmblems" className="checkbox-label">
-              Toggle visibility automatically
+              {t("styleTab.controls.toggleVisibilityAutomatically")}
             </label>
           </td>
         </tr>
       </tbody>
 
       <tbody id="styleFilter" style={{ display: visibility.styleFilter ? "block" : "none" }}>
-        <tr data-tip="Select filter for element. Please note filters may cause performance issues!">
-          <td>Filter</td>
+        <tr data-tip={t("styleTab.controls.selectFilterElementPlease")}>
+          <td>{t("styleTab.controls.filter")}</td>
           <td>
             <select
               id="styleFilterInput"
@@ -978,24 +981,24 @@ export function StyleElementControls() {
       </tbody>
 
       <tbody id="styleClipping" style={{ display: visibility.styleClipping ? "block" : "none" }}>
-        <tr data-tip="Set clipping. Only non-clipped part will be visible">
-          <td>Clipping</td>
+        <tr data-tip={t("styleTab.controls.setClippingOnlyNon")}>
+          <td>{t("styleTab.controls.clipping")}</td>
           <td>
             <select
               id="styleClippingInput"
               value={str("styleClippingInput")}
               onChange={e => applyClipping(e.target.value)}
             >
-              <option value="">No clipping</option>
-              <option value="url(#land)">Clip water</option>
-              <option value="url(#water)">Clip land</option>
+              <option value="">{t("styleTab.controls.noClipping")}</option>
+              <option value="url(#land)">{t("styleTab.controls.clipWater")}</option>
+              <option value="url(#water)">{t("styleTab.controls.clipLand")}</option>
             </select>
           </td>
         </tr>
       </tbody>
 
       <tbody id="styleMarkers" style={{ display: visibility.styleMarkers ? "block" : "none" }}>
-        <tr data-tip="Try to keep the same size on any map scale, turn off to get size change depending on scale">
+        <tr data-tip={t("styleTab.controls.tryKeepSameSize")}>
           <td colSpan={2}>
             <input
               id="styleRescaleMarkers"
@@ -1005,14 +1008,14 @@ export function StyleElementControls() {
               onChange={e => applyRescaleMarkers(e.target.checked)}
             />
             <label htmlFor="styleRescaleMarkers" className="checkbox-label">
-              Keep initial size on zoom change
+              {t("styleTab.controls.keepInitialSizeZoom")}
             </label>
           </td>
         </tr>
       </tbody>
 
       <tbody id="styleVisibility" style={{ display: visibility.styleVisibility ? "block" : "none" }}>
-        <tr data-tip="Completely hide the selected labels group using display:none">
+        <tr data-tip={t("styleTab.controls.completelyHideSelectedLabels")}>
           <td colSpan={2}>
             <input
               id="styleLabelsHideGroup"
@@ -1022,12 +1025,12 @@ export function StyleElementControls() {
               onChange={e => applyLabelsHideGroup(e.target.checked)}
             />
             <label htmlFor="styleLabelsHideGroup" className="checkbox-label">
-              Hide selected group
+              {t("styleTab.controls.hideSelectedGroup")}
             </label>
           </td>
         </tr>
 
-        <tr data-tip="Allow system to hide labels if their size in too small or too big on that scale">
+        <tr data-tip={t("styleTab.controls.allowSystemHideLabels")}>
           <td colSpan={2}>
             <input
               id="hideLabels"
@@ -1040,12 +1043,12 @@ export function StyleElementControls() {
               }}
             />
             <label htmlFor="hideLabels" className="checkbox-label">
-              Toggle visibility automatically
+              {t("styleTab.controls.toggleVisibilityAutomatically")}
             </label>
           </td>
         </tr>
 
-        <tr data-tip="Allow system to rescale labels on zoom">
+        <tr data-tip={t("styleTab.controls.allowSystemRescaleLabels")}>
           <td colSpan={2}>
             <input
               id="rescaleLabels"
@@ -1058,17 +1061,17 @@ export function StyleElementControls() {
               }}
             />
             <label htmlFor="rescaleLabels" className="checkbox-label">
-              Rescale on zoom
+              {t("styleTab.controls.rescaleZoom")}
             </label>
           </td>
         </tr>
       </tbody>
 
       <tbody id="styleScaleBar" style={{ display: visibility.styleScaleBar ? "block" : "none" }}>
-        <tr data-tip="Set bar and font size">
-          <td>Size</td>
+        <tr data-tip={t("styleTab.controls.setBarFontSize")}>
+          <td>{t("styleTab.controls.size")}</td>
           <td>
-            <span>Bar </span>
+            <span>{t("styleTab.controls.bar")} </span>
             <input
               id="styleScaleBarSize"
               type="number"
@@ -1078,7 +1081,7 @@ export function StyleElementControls() {
               value={num("styleScaleBarSize")}
               onChange={e => applyScaleBarInput("styleScaleBarSize", e.target.value)}
             />
-            <span>Font </span>
+            <span>{t("styleTab.controls.font")} </span>
             <input
               id="styleScaleBarFontSize"
               type="number"
@@ -1091,8 +1094,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set position of the Scale bar bottom right corner (in percents)">
-          <td>Position</td>
+        <tr data-tip={t("styleTab.controls.setPositionScaleBar")}>
+          <td>{t("styleTab.controls.position")}</td>
           <td>
             <span>x </span>
             <input
@@ -1117,8 +1120,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Type scale bar label, leave blank to hide label">
-          <td>Label</td>
+        <tr data-tip={t("styleTab.controls.typeScaleBarLabel")}>
+          <td>{t("styleTab.controls.label")}</td>
           <td>
             <input
               id="styleScaleBarLabel"
@@ -1129,13 +1132,13 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set background opacity. 0: transparent, 1: solid">
-          <td>Back opacity</td>
+        <tr data-tip={t("styleTab.controls.setBackgroundOpacity0")}>
+          <td>{t("styleTab.controls.backOpacity")}</td>
           <td>{slider("styleScaleBarBackgroundOpacity", "0", "1", ".01")}</td>
         </tr>
 
-        <tr data-tip="Set background fill color">
-          <td>Back fill</td>
+        <tr data-tip={t("styleTab.controls.setBackgroundFillColor")}>
+          <td>{t("styleTab.controls.backFill")}</td>
           <td>
             <input
               id="styleScaleBarBackgroundFill"
@@ -1147,8 +1150,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set background stroke color and width">
-          <td>Back stroke</td>
+        <tr data-tip={t("styleTab.controls.setBackgroundStrokeColor")}>
+          <td>{t("styleTab.controls.backStroke")}</td>
           <td>
             <input
               id="styleScaleBarBackgroundStroke"
@@ -1158,7 +1161,7 @@ export function StyleElementControls() {
             />
             <output id="styleScaleBarBackgroundStrokeOutput">{str("styleScaleBarBackgroundStroke")}</output>
 
-            <span>Width </span>
+            <span>{t("styleTab.controls.width2")} </span>
             <input
               id="styleScaleBarBackgroundStrokeWidth"
               type="number"
@@ -1171,8 +1174,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Set background element padding: top, right, bottom, left (in pixels)">
-          <td>Back padding</td>
+        <tr data-tip={t("styleTab.controls.setBackgroundElementPadding")}>
+          <td>{t("styleTab.controls.backPadding")}</td>
           <td className="d-flex">
             <input
               id="styleScaleBarBackgroundPaddingTop"
@@ -1209,8 +1212,8 @@ export function StyleElementControls() {
           </td>
         </tr>
 
-        <tr data-tip="Select background filter">
-          <td>Back filter</td>
+        <tr data-tip={t("styleTab.controls.selectBackgroundFilter")}>
+          <td>{t("styleTab.controls.backFilter")}</td>
           <td>
             <select
               id="styleScaleBarBackgroundFilter"

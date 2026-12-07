@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import RgbQuant from "rgbquant";
 import { resetZoom } from "@/actions";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { getHeightmapEditingHeights, replaceHeightmapEditingHeights } from "@/runtime/heightmapEditSession";
 import { tip } from "@/services/tooltipService";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -159,7 +160,7 @@ export function autoAssign(type: string): void {
     heightsFromImage(state.imageConverterColorsMax);
     const newState = useHeightmapEditorState.getState();
     if (!newState.imageConverterUnassigned.length) {
-      tip("No unassigned colors. Please load an image and click the button again", false, "error");
+      tip(i18n.t("messages.heightmapImage.noUnassignedColorsLoad"), false, "error");
       return;
     }
   }
@@ -215,7 +216,7 @@ export function autoAssign(type: string): void {
 export function setColorsNumber(): void {
   const current = useHeightmapEditorState.getState().imageConverterColorsMax;
   openPrompt({
-    message: "Please set maximum number of colors. An actual number is usually lower and depends on color scheme",
+    message: i18n.t("messages.heightmapImage.setMaximumNumberColors"),
     default: current,
     step: 1,
     min: 3,
@@ -231,7 +232,7 @@ export function setColorsNumber(): void {
 export function applyConversion(): void {
   const state = useHeightmapEditorState.getState();
   if (Object.keys(state.imageConverterAssigned).length < 3) {
-    tip("Please assign colors to heights first", false, "error");
+    tip(i18n.t("messages.heightmapImage.assignColorsHeightsFirst"), false, "error");
     return;
   }
 
@@ -269,6 +270,6 @@ export function restoreImageConverterState(): void {
   });
 
   view.viewbox.style("cursor", "default").on(".drag", null);
-  tip('Heightmap edit mode is active. Click on "Exit Customization" to finalize the heightmap', true);
+  tip(i18n.t("messages.heightmapImage.heightmapEditModeActive"), true);
   localCallbacks.openBrushesPanel();
 }

@@ -307,6 +307,7 @@ export const GenerationSettingsTab: React.FC = () => {
               className="pointer"
               onClick={() => document.dispatchEvent(new CustomEvent("react-open-template-selection"))}
             >
+              {/* i18n-ignore: template id */}
               <span className="d-inline-block">{options.template || "highIsland"}</span>
               <input id="templateInput" type="hidden" value={options.template} readOnly />
             </td>

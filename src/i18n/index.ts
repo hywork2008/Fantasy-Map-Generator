@@ -1,9 +1,13 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import dialogsEn from "./locales/dialogs.en.json";
+import dialogsJa from "./locales/dialogs.ja.json";
 import editorsEn from "./locales/editors.en.json";
 import editorsJa from "./locales/editors.ja.json";
 import en from "./locales/en.json";
 import ja from "./locales/ja.json";
+import messagesEn from "./locales/messages.en.json";
+import messagesJa from "./locales/messages.ja.json";
 
 export const LANGUAGE_STORAGE_KEY = "fmg-language";
 export const SUPPORTED_LANGUAGES = ["en", "ja"] as const;
@@ -22,13 +26,22 @@ function setDocumentLanguage(language: SupportedLanguage): void {
   if (typeof document !== "undefined") document.documentElement.lang = language;
 }
 
+/**
+ * Catalog files of each language, split by top-level section (docs/plan/fmg-hardcoded-text-i18n.md §6 7).
+ * They are joined into one namespace, so a section must not appear in two files of a language.
+ */
+export const CATALOG_FILES = {
+  en: { fmg: en, dialogs: dialogsEn, editors: editorsEn, messages: messagesEn },
+  ja: { fmg: ja, dialogs: dialogsJa, editors: editorsJa, messages: messagesJa }
+} as const;
+
 const initialLanguage = getInitialLanguage();
 setDocumentLanguage(initialLanguage);
 
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { translation: { ...en, ...editorsEn } },
-    ja: { translation: { ...ja, ...editorsJa } }
+    en: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.en)) },
+    ja: { translation: Object.assign({}, ...Object.values(CATALOG_FILES.ja)) }
   },
   lng: initialLanguage,
   fallbackLng: "en",

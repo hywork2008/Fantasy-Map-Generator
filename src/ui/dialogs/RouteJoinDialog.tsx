@@ -1,5 +1,6 @@
 import type React from "react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { routeJoinDialogStore, useRouteJoinDialogState } from "@/store/routeJoinDialogState";
 import { Dialog } from "./Dialog";
 import { useDialogStoreEntry } from "./useDialogStoreEntry";
@@ -8,6 +9,7 @@ export const RouteJoinDialog: React.FC = () => {
   const isOpen = useRouteJoinDialogState(s => s.isOpen);
   const options = useRouteJoinDialogState(s => s.options);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const { t } = useTranslation();
 
   const close = () => routeJoinDialogStore.getState().close();
   useDialogStoreEntry("routeJoin", isOpen, close);
@@ -24,15 +26,15 @@ export const RouteJoinDialog: React.FC = () => {
   return (
     <Dialog
       isOpen={isOpen}
-      title="Join routes"
+      title={t("dialogs.routeJoin.title")}
       onClose={close}
       buttons={[
-        { label: "Cancel", onClick: close },
-        { label: "Join", onClick: join }
+        { label: t("common.cancel"), onClick: close },
+        { label: t("dialogs.routeJoin.join"), onClick: join }
       ]}
     >
       <div>
-        Route to join with:
+        {t("dialogs.routeJoin.target")}
         <select value={currentId ?? ""} onChange={e => setSelectedId(Number(e.target.value))}>
           {options.map(opt => (
             <option key={opt.id} value={opt.id}>

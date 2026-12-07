@@ -7,6 +7,7 @@ import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import {
   BordersRenderer,
@@ -78,7 +79,6 @@ export function editProvinces(selectedProvinceId: number | null = null): void {
   modules.editProvinces = true;
 
   openDialog("provincesEditor", {
-    title: "GenerationPipeline.Provinces Editor",
     resizable: false,
     width: fitContent(),
     onClose: closeProvincesEditor,
@@ -255,9 +255,9 @@ function capitalZoomIn(p: number): void {
 
 function triggerIndependencePrompts(p: number): void {
   confirmationDialog({
-    title: "Declare independence",
-    message: "Are you sure you want to declare province independence? <br>It will turn province into a new state",
-    confirm: "Declare",
+    title: i18n.t("messages.provincesEditor.declareIndependence"),
+    message: i18n.t("messages.provincesEditor.sureWantDeclareProvince"),
+    confirm: i18n.t("messages.provincesEditor.declare"),
     onConfirm: () => {
       const result = declareProvinceIndependence(p);
       if (result) {
@@ -273,11 +273,11 @@ function declareProvinceIndependence(provinceId: number): [number, number] | und
   const { name, burg: burgId, burgs: provinceBurgs } = province;
 
   if ((provinceBurgs ?? []).some((b: number) => (burgs as Burg[])[b].capital)) {
-    tip("Cannot declare independence of a province having capital burg. Please change capital first", false, "error");
+    tip(i18n.t("messages.provincesEditor.cannotDeclareIndependenceProvince"), false, "error");
     return;
   }
   if (!burgId) {
-    tip("Cannot declare independence of a province without burg", false, "error");
+    tip(i18n.t("messages.provincesEditor.cannotDeclareIndependenceProvince2"), false, "error");
     return;
   }
 
@@ -380,7 +380,7 @@ function changePopulation(province: number): void {
   const p = (worldContext.pack.provinces as Province[])[province];
   const cells = Array.from(worldContext.pack.cells.i).filter(i => worldContext.pack.cells.province[i] === province);
   if (!cells.length) {
-    tip("Province does not have any cells, cannot change population", false, "error");
+    tip(i18n.t("messages.provincesEditor.provinceDoesHaveAny"), false, "error");
     return;
   }
   const rural = rn((p.rural ?? 0) * worldContext.populationRate);
@@ -390,8 +390,8 @@ function changePopulation(province: number): void {
   const burgs = (p.burgs || []).map(b => (worldContext.pack.burgs as Burg[])[b]).filter(b => b && !b.removed);
 
   openPopulationChangeDialog({
-    title: "Change province population",
-    description: `Total: ${l(total)}`,
+    title: i18n.t("messages.provincesEditor.changeProvincePopulation"),
+    description: i18n.t("messages.provincesEditor.total", { l: l(total) }),
     oldRural: rural,
     oldUrban: urban,
     cells,
@@ -413,9 +413,9 @@ function toggleFog(p: number): void {
 }
 
 function removeProvince(p: number): void {
-  openConfirm("Are you sure you want to remove the province? <br />This action cannot be reverted", {
-    title: "Remove province",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.provincesEditor.sureWantRemoveProvince"), {
+    title: i18n.t("messages.provincesEditor.removeProvince"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const commit = removeEntity({ kind: "province", entityId: p });
       if (!commit) return;
@@ -471,11 +471,9 @@ function toggleLabels(): void {
 
 function triggerProvincesRelease(): void {
   confirmationDialog({
-    title: "Release provinces",
-    message: `Are you sure you want to release all provinces?
-        </br>It will turn all separable provinces into independent states.
-        </br>Capital province and provinces without any burgs will state as they are`,
-    confirm: "Release",
+    title: i18n.t("messages.provincesEditor.releaseProvinces"),
+    message: i18n.t("messages.provincesEditor.sureWantReleaseAll"),
+    confirm: i18n.t("messages.provincesEditor.release"),
     onConfirm: () => {
       const oldStateIds: number[] = [];
       const newStateIds: number[] = [];
@@ -515,7 +513,7 @@ function enterProvincesManualAssignment(): void {
 
   setProvincesEditorState({ customization: 11 });
 
-  tip("Click on a province to select, drag the circle to change province", true);
+  tip(i18n.t("messages.provincesEditor.clickProvinceSelectDrag"), true);
   viewContext.viewbox
     .style("cursor", "crosshair")
     .on("click", selectProvinceOnMapClick)
@@ -547,7 +545,7 @@ function selectProvinceOnMapClick(this: SVGElement, event: MouseEvent): void {
 
   const { provinces } = getProvincesEditorState();
   if (!provinces.find(p => p.i === province)) {
-    tip("You cannot select a province if it is not in the Editor list", false, "error");
+    tip(i18n.t("messages.provincesEditor.cannotSelectProvinceIf"), false, "error");
     return;
   }
 
@@ -588,7 +586,7 @@ function changeForSelection(selection: number[]): void {
       if (!centers.select(`polygon[data-center='${i}']`).size()) {
         ProvincesRenderer.drawCenterMark(viewContext, i, getPackPolygon(i, worldContext.pack).join(" "));
       }
-      tip("Province center cannot be assigned to a different region. Please remove the province first", false, "error");
+      tip(i18n.t("messages.provincesEditor.provinceCenterCannotAssigned"), false, "error");
       return;
     }
 
@@ -664,7 +662,7 @@ function enterAddProvinceMode(): void {
 
   viewContext.customization = 12;
   setProvincesEditorState({ customization: 12 });
-  tip("Click on the map to place a new province center", true);
+  tip(i18n.t("messages.provincesEditor.clickMapPlaceNew"), true);
   viewContext.viewbox.style("cursor", "crosshair");
   interactionManager.setClickHandler(addProvince);
 }
@@ -674,20 +672,20 @@ function addProvince(this: SVGElement, event: MouseEvent): void {
   const [px, py] = pointer(event, this);
   const center = findCell(px, py);
   if (cells.h[center] < 20) {
-    tip("You cannot place province into the water. Please click on a land cell", false, "error");
+    tip(i18n.t("messages.provincesEditor.cannotPlaceProvinceInto"), false, "error");
     return;
   }
 
   const oldProvince = cells.province[center];
   const provincesArr = provinces as Province[];
   if (oldProvince && provincesArr[oldProvince].center === center) {
-    tip("The cell is already a center of a different province. Select other cell", false, "error");
+    tip(i18n.t("messages.provincesEditor.cellAlreadyCenterDifferent"), false, "error");
     return;
   }
 
   const state = cells.state[center];
   if (!state) {
-    tip("You cannot create a province in neutral lands. Please assign this land to a state first", false, "error");
+    tip(i18n.t("messages.provincesEditor.cannotCreateProvinceNeutral"), false, "error");
     return;
   }
 
@@ -762,7 +760,7 @@ function recolorProvinces(): void {
 
 function downloadProvincesData(): void {
   const unit = getAreaUnit();
-  let data = `Id,Province,Full Name,Form,State,Color,Capital,Area ${unit},Total Population,Rural Population,Urban Population,GenerationPipeline.Burgs\n`;
+  let data = `Id,Province,Full Name,Form,State,Color,Capital,Area ${unit},Total Population,Rural Population,Urban Population,Burgs\n`;
 
   const { provinces } = getProvincesEditorState();
   provinces.forEach(p => {
@@ -780,13 +778,13 @@ function downloadProvincesData(): void {
     data += `${p.burgCount}\n`;
   });
 
-  downloadFile(data, `${getFileName("GenerationPipeline.Provinces")}.csv`);
+  downloadFile(data, `${getFileName("Provinces")}.csv`);
 }
 
 function removeAllProvinces(): void {
-  openConfirm("Are you sure you want to remove all provinces? <br />This action cannot be reverted", {
-    title: "Remove all provinces",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.provincesEditor.sureWantRemoveAll"), {
+    title: i18n.t("messages.provincesEditor.removeAllProvinces"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       getElementsBySelector("[id^='provinceCOA']").forEach(el => {
         el.remove();
@@ -845,8 +843,8 @@ function openProvinceMergeDialog(): void {
   const { filterState } = getProvincesEditorState();
   const selectedState = filterState;
   if (selectedState === -1) {
-    openAlert("Please select a specific state from the filter to merge provinces within that state.", {
-      title: "Merge GenerationPipeline.Provinces"
+    openAlert(i18n.t("messages.provincesEditor.selectSpecificStateFilter"), {
+      title: i18n.t("messages.provincesEditor.mergeProvinces")
     });
     return;
   }
@@ -854,7 +852,9 @@ function openProvinceMergeDialog(): void {
     p => p.i && !p.removed && p.state === selectedState
   );
   if (provincesToMerge.length < 2) {
-    openAlert("Not enough provinces in the selected state to merge.", { title: "Merge GenerationPipeline.Provinces" });
+    openAlert(i18n.t("messages.provincesEditor.enoughProvincesSelectedState"), {
+      title: i18n.t("messages.provincesEditor.mergeProvinces")
+    });
     return;
   }
 

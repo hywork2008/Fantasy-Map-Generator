@@ -34,23 +34,25 @@ export const MarkerEditorDialog: React.FC = () => {
           <div className="label">ID:</div>
           <span id="markerId">{selectedId}</span>
         </div>
-        <div data-tip="Marker type. Style changes will apply to all markers of the same type. Leave blank if the marker is unique">
-          <div className="label">Type:</div>
+        <div data-tip={t("dialogs.markerEditor.markerTypeStyleChanges")}>
+          <div className="label">{t("dialogs.markerEditor.type")}</div>
           <input id="markerType" value={type} onChange={e => markersEditorActions.changeMarkerType(e.target.value)} />
         </div>
 
-        <div data-tip="Marker icon" className="d-flex">
-          <div className="label">Icon:</div>
-          <div id="markerIcon">{isExternal ? <img src={icon} alt="marker icon" /> : icon}</div>
+        <div data-tip={t("dialogs.markerEditor.markerIcon")} className="d-flex">
+          <div className="label">{t("dialogs.markerEditor.icon")}</div>
+          <div id="markerIcon">
+            {isExternal ? <img src={icon} alt={t("dialogs.markerEditor.markerIcon2")} /> : icon}
+          </div>
           <button type="button" id="markerIconSelect" onClick={markersEditorActions.changeMarkerIcon}>
-            select
+            {t("dialogs.markerEditor.select")}
           </button>
         </div>
 
-        <div data-tip="Marker marker element and icon sizes in pixels">
-          <div className="label">Size:</div>
+        <div data-tip={t("dialogs.markerEditor.markerMarkerElementIcon")}>
+          <div className="label">{t("dialogs.markerEditor.size")}</div>
           <input
-            data-tip="Marker element size in pixels"
+            data-tip={t("dialogs.markerEditor.markerElementSizePixels")}
             id="markerSize"
             type="number"
             min="2"
@@ -59,7 +61,7 @@ export const MarkerEditorDialog: React.FC = () => {
             onChange={e => markersEditorActions.changeMarkerSize(Number(e.target.value))}
           />
           <input
-            data-tip="Marker icon sizes in pixels"
+            data-tip={t("dialogs.markerEditor.markerIconSizesPixels")}
             id="markerIconSize"
             type="number"
             min="2"
@@ -70,8 +72,8 @@ export const MarkerEditorDialog: React.FC = () => {
           />
         </div>
 
-        <div data-tip="Marker icon shift (by X and by Y axis), percent. Set to 50 to position icon in center">
-          <div className="label">Icon shift:</div>
+        <div data-tip={t("dialogs.markerEditor.markerIconShiftX")}>
+          <div className="label">{t("dialogs.markerEditor.iconShift")}</div>
           <input
             id="markerIconShiftX"
             type="number"
@@ -92,27 +94,27 @@ export const MarkerEditorDialog: React.FC = () => {
           />
         </div>
 
-        <div data-tip="Marker pin shape">
-          <div className="label">Pin shape:</div>
+        <div data-tip={t("dialogs.markerEditor.markerPinShape")}>
+          <div className="label">{t("dialogs.markerEditor.pinShape")}</div>
           <select id="markerPin" value={pin} onChange={e => markersEditorActions.changeMarkerPin(e.target.value)}>
-            <option value="bubble">Bubble</option>
-            <option value="pin">Pin</option>
-            <option value="square">Square</option>
-            <option value="squarish">Squarish</option>
-            <option value="diamond">Diamond</option>
-            <option value="hex">Hex</option>
-            <option value="hexy">Hexy</option>
-            <option value="shieldy">Shieldy</option>
-            <option value="shield">Shield</option>
-            <option value="pentagon">Pentagon</option>
-            <option value="heptagon">Heptagon</option>
-            <option value="circle">Circle</option>
+            <option value="bubble">{t("dialogs.markerEditor.bubble")}</option>
+            <option value="pin">{t("dialogs.markerEditor.pin")}</option>
+            <option value="square">{t("dialogs.markerEditor.square")}</option>
+            <option value="squarish">{t("dialogs.markerEditor.squarish")}</option>
+            <option value="diamond">{t("dialogs.markerEditor.diamond")}</option>
+            <option value="hex">{t("dialogs.markerEditor.hex")}</option>
+            <option value="hexy">{t("dialogs.markerEditor.hexy")}</option>
+            <option value="shieldy">{t("dialogs.markerEditor.shieldy")}</option>
+            <option value="shield">{t("dialogs.markerEditor.shield")}</option>
+            <option value="pentagon">{t("dialogs.markerEditor.pentagon")}</option>
+            <option value="heptagon">{t("dialogs.markerEditor.heptagon")}</option>
+            <option value="circle">{t("dialogs.markerEditor.circle")}</option>
             <option value="no">No</option>
           </select>
         </div>
 
-        <div data-tip="Pin fill and stroke colors">
-          <div className="label">Pin colors:</div>
+        <div data-tip={t("dialogs.markerEditor.pinFillStrokeColors")}>
+          <div className="label">{t("dialogs.markerEditor.pinColors")}</div>
           <input
             id="markerFill"
             type="color"
@@ -132,7 +134,7 @@ export const MarkerEditorDialog: React.FC = () => {
         <button
           type="button"
           id="markerNotes"
-          data-tip="Edit place legend (notes)"
+          data-tip={t("dialogs.markerEditor.editPlaceLegendNotes")}
           className="icon-edit"
           onClick={markersEditorActions.editMarkerLegend}
         ></button>
@@ -146,13 +148,13 @@ export const MarkerEditorDialog: React.FC = () => {
         <button
           type="button"
           id="markerAdd"
-          data-tip="Add additional marker of that type"
+          data-tip={t("dialogs.markerEditor.addAdditionalMarkerType")}
           className={`icon-plus ${isAdding ? "pressed" : ""}`}
           onClick={markersEditorActions.toggleAddMarker}
         ></button>
         <button
           id="markerRemove"
-          data-tip="Remove the marker"
+          data-tip={t("dialogs.markerEditor.removeMarker")}
           data-shortcut="Delete"
           className="icon-trash fastDelete"
           type="button"

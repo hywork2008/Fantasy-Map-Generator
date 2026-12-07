@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import i18n, { changeLanguage, LANGUAGE_STORAGE_KEY } from "./index";
+import i18n, { CATALOG_FILES, changeLanguage, LANGUAGE_STORAGE_KEY } from "./index";
 
 afterEach(async () => {
   localStorage.clear();
@@ -49,6 +49,41 @@ describe("internationalization", () => {
     const englishKeys = flatten(i18n.getResourceBundle("en", "translation")).sort();
     const japaneseKeys = flatten(i18n.getResourceBundle("ja", "translation")).sort();
     expect(japaneseKeys).toEqual(englishKeys);
+  });
+
+  it("translates every English word of the FMG catalog into Japanese", () => {
+    // Identifiers and syntax examples the user types as written, and author names, so Japanese keeps them in English.
+    const typedAsWritten = new Set([
+      "styleTab.controls.kiwiroo",
+      "extensions.greatLibrary.knowledgeTip",
+      "extensions.goodsDistribution.tagsPlaceholder",
+      "extensions.goodsDistribution.paramTags",
+      "extensions.goodsDistribution.paramShore",
+      "extensions.goodsDistribution.paramType",
+      "extensions.goodsDistribution.paramHabitats",
+      "extensions.goodsDistribution.paramValue"
+    ]);
+    const flatten = (value: unknown, prefix = ""): [string, unknown][] =>
+      value && typeof value === "object"
+        ? Object.entries(value as Record<string, unknown>).flatMap(([key, nested]) =>
+            flatten(nested, prefix ? `${prefix}.${key}` : key)
+          )
+        : [[prefix, value]];
+    const japanese = new Map(
+      flatten({ ...CATALOG_FILES.ja.fmg, ...CATALOG_FILES.ja.dialogs, ...CATALOG_FILES.ja.messages })
+    );
+    const untranslated = flatten({ ...CATALOG_FILES.en.fmg, ...CATALOG_FILES.en.dialogs, ...CATALOG_FILES.en.messages })
+      .filter(([key, value]) => typeof value === "string" && japanese.get(key) === value && !typedAsWritten.has(key))
+      .filter(([, value]) => /[A-Za-z]{4,}/.test((value as string).replace(/\{\{[^}]*\}\}/g, "")))
+      .map(([key]) => key);
+    expect(untranslated).toEqual([]);
+  });
+
+  it("keeps each top-level section in one catalog file", () => {
+    for (const files of Object.values(CATALOG_FILES)) {
+      const sections = Object.values(files).flatMap(file => Object.keys(file));
+      expect(sections.filter((section, index) => sections.indexOf(section) !== index)).toEqual([]);
+    }
   });
 
   it("uses the requested default value for an untranslated key", () => {

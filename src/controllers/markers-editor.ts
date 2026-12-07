@@ -3,6 +3,7 @@ import type { AppServices } from "@/context/appServices";
 import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { getPin } from "@/renderers/index";
 import { moveMarker } from "@/runtime/worldRuntime";
 import { GenerationPipeline } from "@/services/generationPipeline";
@@ -285,9 +286,9 @@ function toggleAddMarker(): void {
 
 function confirmMarkerDeletion(): void {
   confirmationDialog({
-    title: "Remove marker",
-    message: "Are you sure you want to remove this marker? The action cannot be reverted",
-    confirm: "Remove",
+    title: i18n.t("messages.markersEditor.removeMarker"),
+    message: i18n.t("messages.markersEditor.sureWantRemoveMarker"),
+    confirm: i18n.t("common.remove"),
     onConfirm: deleteMarker
   });
 }

@@ -19,6 +19,7 @@ import { setTradeDetailsState } from "@/extensions/economy/store/tradeDetailsSta
 import { mapSetting } from "@/extensions/hostCore";
 import { openDialog } from "@/extensions/hostUi";
 import { minmax, rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 
 let activeCaravan: Caravan | undefined;
 
@@ -98,12 +99,19 @@ function tradeDetailsAddLines(): void {
   const transportSummaries = (caravan.transportAllocations ?? []).map(allocation => {
     const hullLabels = (allocation.shipHullIds ?? []).map(hullId => {
       if (caravan.state === "loading") {
-        return `Hull #${hullId} · loading at ${from?.name ?? "origin"}`;
+        return i18n.t("extensions.tradeDetails.values.hullLoading", {
+          id: hullId,
+          origin: from?.name ?? i18n.t("extensions.tradeDetails.values.origin")
+        });
       }
       if (routeProgressPct != null) {
-        return `Hull #${hullId} · at sea ${routeProgressPct}% · bound for ${to?.name ?? "destination"}`;
+        return i18n.t("extensions.tradeDetails.values.hullAtSea", {
+          id: hullId,
+          percent: routeProgressPct,
+          destination: to?.name ?? i18n.t("extensions.tradeDetails.values.destination")
+        });
       }
-      return `Hull #${hullId}`;
+      return i18n.t("extensions.tradeDetails.values.hull", { id: hullId });
     });
     return {
       mode: allocation.mode,
@@ -116,15 +124,20 @@ function tradeDetailsAddLines(): void {
       assetSource:
         reservation && (allocation.mode === "land" || allocation.mode === "river" || allocation.shipHullIds?.length)
           ? [
-              dispatcherMarket?.name ?? `Market ${reservation.dispatcherMarketId}`,
+              dispatcherMarket?.name ??
+                i18n.t("extensions.tradeDetails.values.marketId", { id: reservation.dispatcherMarketId }),
               ...(allocation.mode === "river"
-                ? [`Transfers to ${buyerMarket?.name ?? to?.name ?? "destination"}`]
+                ? [
+                    i18n.t("extensions.tradeDetails.values.transfersTo", {
+                      destination: buyerMarket?.name ?? to?.name ?? i18n.t("extensions.tradeDetails.values.destination")
+                    })
+                  ]
                 : []),
               ...hullLabels
             ].join(" — ")
           : allocation.mode === "water"
-            ? "Abstract allocation (no Shipbuilding hull)"
-            : "Abstract allocation",
+            ? i18n.t("extensions.tradeDetails.values.abstractAllocationNoHull")
+            : i18n.t("extensions.tradeDetails.values.abstractAllocation"),
       reservationState:
         reservation && (allocation.mode === "land" || allocation.mode === "river" || allocation.shipHullIds?.length)
           ? reservation.state
@@ -143,7 +156,7 @@ function tradeDetailsAddLines(): void {
       summary.usedSlots = rn(usedSlots, 2);
       summary.freeSlots = rn(Math.max(0, loadingCapacity - usedSlots), 2);
       summary.utilization = usedSlots / loadingCapacity;
-      summary.assetSource = summary.assetSource ?? "Loading — assets reserved at departure";
+      summary.assetSource = summary.assetSource ?? i18n.t("extensions.tradeDetails.values.loadingReserved");
     }
   }
 
@@ -151,12 +164,29 @@ function tradeDetailsAddLines(): void {
     ? getMerchantOrganizations().find(org => org.i === caravan.merchantOrganizationId)
     : undefined;
   const orgLabel = organization?.name ? ` · ${organization.name}` : "";
-  const reasonLabel = caravan.departReason ? ` · ${formatSailDecisionReason(caravan.departReason)}` : "";
+  const reasonLabel = caravan.departReason
+    ? ` · ${i18n.t(`extensions.tradeDetails.values.sailReasons.${caravan.departReason}`, {
+        defaultValue: formatSailDecisionReason(caravan.departReason)
+      })}`
+    : "";
 
+  const distance = `${rn(caravan.totalDistance)} ${distUnit}${orgLabel}${reasonLabel}`;
   const distanceLabel =
     caravan.state === "loading" && caravan.loading
-      ? `${rn(caravan.totalDistance)} ${distUnit}${orgLabel}${reasonLabel} (loading day ${rn(caravan.loading.waitedDays, 1)}/${caravan.loading.maxWaitDays}, target ${Math.round(caravan.loading.targetUtilization * 100)}%, sail days ${(caravan.loading.sailScheduleDays ?? []).join("/") || "—"}${caravan.loading.nextSailDay ? `, next ${caravan.loading.nextSailDay}` : ""})`
-      : `${rn(caravan.totalDistance)} ${distUnit}${orgLabel}${reasonLabel} (progress: ${Math.round(minmax(caravan.currentDistance / caravan.totalDistance, 0, 1) * 100)}%)`;
+      ? i18n.t("extensions.tradeDetails.values.distanceLoading", {
+          distance,
+          waited: rn(caravan.loading.waitedDays, 1),
+          maxWait: caravan.loading.maxWaitDays,
+          target: Math.round(caravan.loading.targetUtilization * 100),
+          sailDays: (caravan.loading.sailScheduleDays ?? []).join("/") || "—",
+          next: caravan.loading.nextSailDay
+            ? i18n.t("extensions.tradeDetails.values.nextSailDay", { day: caravan.loading.nextSailDay })
+            : ""
+        })
+      : i18n.t("extensions.tradeDetails.values.distanceProgress", {
+          distance,
+          progress: Math.round(minmax(caravan.currentDistance / caravan.totalDistance, 0, 1) * 100)
+        });
 
   setTradeDetailsState({
     summary: {

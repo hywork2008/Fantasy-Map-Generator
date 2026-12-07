@@ -11,6 +11,7 @@ import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import i18n from "@/i18n";
 
 const STATION_FILL = "#fff3cc";
 const STATION_STROKE = "#8a5a00";
@@ -126,13 +127,23 @@ function stationMarkup(site: GenerationSite, burg: Burg | undefined): string {
   if (!burg?.i) return "";
   const opacity = siteOpacity(site);
   const icon = site.kind === "hydro" ? "💧⚡" : site.kind === "gas" ? "🔥⚡" : "⚡";
-  const statusLabel = !site.active ? "idle" : site.role === "trial" ? "trial" : "in service";
-  const fuel = site.kind === "hydro" ? "hydroelectric" : site.kind === "gas" ? "gas-fired" : "coal-fired";
+  const status = i18n.t(
+    `extensions.waterWorks.status.${!site.active ? "idle" : site.role === "trial" ? "trial" : "inService"}`
+  );
+  const fuel = i18n.t(
+    `extensions.waterWorks.powerStations.${site.kind === "hydro" ? "hydro" : site.kind === "gas" ? "gas" : "coal"}`
+  );
+  const name = burg.name ?? burgIdLabel(burg.i);
   const title = escapeHtml(
-    `${burg.name ?? `Burg ${burg.i}`}: ${fuel} power station — ${statusLabel}` +
-      (site.active
-        ? `, ${rn(site.generationCapacity, 2)} generation capacity (${rn(site.utilization * 100, 0)}% utilization)`
-        : "")
+    site.active
+      ? i18n.t("extensions.waterWorks.powerStationActive", {
+          burg: name,
+          fuel,
+          status,
+          capacity: rn(site.generationCapacity, 2),
+          utilization: rn(site.utilization * 100, 0)
+        })
+      : i18n.t("extensions.waterWorks.powerStation", { burg: name, fuel, status })
   );
   return (
     `<g data-burg-id="${burg.i}" data-kind="${site.kind}" opacity="${opacity}">` +
@@ -189,7 +200,11 @@ function transmissionLinesMarkup(
 function transmissionLineMarkup(burg: Burg, capitalBurg: Burg, site: GenerationSite, stateName: string): string {
   const opacity = siteOpacity(site);
   const title = escapeHtml(
-    `Transmission line: ${burg.name ?? `Burg ${burg.i}`} → ${capitalBurg.name ?? `Burg ${capitalBurg.i}`} (${stateName} power grid)`
+    i18n.t("extensions.waterWorks.transmissionLine", {
+      from: burg.name ?? burgIdLabel(burg.i),
+      to: capitalBurg.name ?? burgIdLabel(capitalBurg.i),
+      state: stateName
+    })
   );
   return (
     `<g data-source-burg-id="${burg.i}" data-hub-burg-id="${capitalBurg.i}" opacity="${opacity}">` +
@@ -201,7 +216,9 @@ function transmissionLineMarkup(burg: Burg, capitalBurg: Burg, site: GenerationS
 }
 
 function gridHubMarkup(capitalBurg: Burg, stateName: string): string {
-  const title = escapeHtml(`${capitalBurg.name ?? `Burg ${capitalBurg.i}`}: ${stateName} power grid hub`);
+  const title = escapeHtml(
+    i18n.t("extensions.waterWorks.gridHub", { burg: capitalBurg.name ?? burgIdLabel(capitalBurg.i), state: stateName })
+  );
   return (
     `<g data-hub-burg-id="${capitalBurg.i}">` +
     `<title>${title}</title>` +
@@ -209,6 +226,10 @@ function gridHubMarkup(capitalBurg: Burg, stateName: string): string {
     `<circle cx="${capitalBurg.x}" cy="${capitalBurg.y}" r="1.6" fill="${HUB_FILL}" stroke="${STATION_STROKE}" stroke-width="0.5"/>` +
     `</g>`
   );
+}
+
+function burgIdLabel(id: number | undefined): string {
+  return i18n.t("extensions.waterWorks.burgId", { id: id ?? 0 });
 }
 
 function escapeHtml(value: string): string {

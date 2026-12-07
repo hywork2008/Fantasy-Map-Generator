@@ -1,6 +1,7 @@
 import { getWorldContext } from "@/extensions/economy/economyContext";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { resultError, type SimulationMessage } from "@/simulation/viewPort";
 import { postStateCash, setStateCash } from "./accounts";
 import { peekCreditPoolBalance } from "./creditPool";
 import { nominal } from "./moneyScale";
@@ -49,6 +50,7 @@ export interface ForeignDebtActionResult {
   ok: boolean;
   amount: number;
   error?: string;
+  text?: SimulationMessage;
   creditorStateId?: number;
   creditorName?: string;
   /** PR-14: true when funded via bond-market underwriter. */
@@ -120,29 +122,51 @@ export function findForeignCreditor(borrower: State): State | null {
  * Issue a foreign loan into L2 from a friendly state's treasury (thin 外債).
  */
 export function issueForeignDebt(state: State, amount = nominal(FOREIGN_DEBT_ISSUE_AMOUNT)): ForeignDebtActionResult {
-  if (!state.i) return { ok: false, amount: 0, error: "Invalid state" };
+  if (!state.i)
+    return { ok: false, amount: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
   const form = state.form || "Monarchy";
   if (form === "Anarchy") {
-    return { ok: false, amount: 0, error: "Anarchy cannot float foreign debt" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.anarchyCannotForeignDebt", "Anarchy cannot float foreign debt")
+    };
   }
   if (state.debtInDefault) {
-    return { ok: false, amount: 0, error: "In default — foreign creditors refuse" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.inDefaultForeignCreditorsRefuse", "In default — foreign creditors refuse")
+    };
   }
 
   const outstanding = sumForeignDebtPrincipal(state);
   const room = rn(nominal(FOREIGN_DEBT_CAP) - outstanding, 2);
-  if (!(room > 0)) return { ok: false, amount: 0, error: "Foreign debt is at the cap" };
+  if (!(room > 0))
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.foreignDebtAtCap", "Foreign debt is at the cap")
+    };
 
   const creditor = findForeignCreditor(state);
   if (!creditor?.i) {
-    return { ok: false, amount: 0, error: "No friendly creditor with surplus funds" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.noFriendlyCreditor", "No friendly creditor with surplus funds")
+    };
   }
 
   const creditorCash = creditor.treasury || 0;
   const maxFromCreditor = rn(creditorCash * FOREIGN_LEND_FROM_TREASURY_SHARE, 2);
   const want = rn(Math.min(amount, room, nominal(FOREIGN_DEBT_ISSUE_AMOUNT), maxFromCreditor, creditorCash), 2);
   if (!(want > 0)) {
-    return { ok: false, amount: 0, error: "Creditor cannot fund this loan" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.creditorCannotFund", "Creditor cannot fund this loan")
+    };
   }
 
   setStateCash(creditor, rn(creditorCash - want, 2), "foreignDebt.lend");
@@ -314,18 +338,32 @@ export function issueBondMarketDebt(
   state: State,
   amount = nominal(FOREIGN_DEBT_ISSUE_AMOUNT)
 ): ForeignDebtActionResult {
-  if (!state.i) return { ok: false, amount: 0, error: "Invalid state" };
+  if (!state.i)
+    return { ok: false, amount: 0, ...resultError("messages.economyActions.invalidState", "Invalid state") };
   const form = state.form || "Monarchy";
   if (form === "Anarchy") {
-    return { ok: false, amount: 0, error: "Anarchy cannot float bond-market debt" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.anarchyCannotBondDebt", "Anarchy cannot float bond-market debt")
+    };
   }
   if (state.debtInDefault || state.foreignDebtInDefault) {
-    return { ok: false, amount: 0, error: "In default — bond market closed" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.inDefaultBondMarketClosed", "In default — bond market closed")
+    };
   }
 
   const outstanding = sumForeignDebtPrincipal(state);
   const room = rn(nominal(FOREIGN_DEBT_CAP) - outstanding, 2);
-  if (!(room > 0)) return { ok: false, amount: 0, error: "Foreign debt is at the cap" };
+  if (!(room > 0))
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.foreignDebtAtCap", "Foreign debt is at the cap")
+    };
 
   // Prefer direct Ally first; bond market is the fallback.
   const bilateral = findForeignCreditor(state);
@@ -335,14 +373,22 @@ export function issueBondMarketDebt(
 
   const underwriter = findBondMarketUnderwriter(state);
   if (!underwriter?.i) {
-    return { ok: false, amount: 0, error: "No bond-market underwriter available" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.noBondUnderwriter", "No bond-market underwriter available")
+    };
   }
 
   const creditorCash = underwriter.treasury || 0;
   const maxFrom = rn(creditorCash * BOND_MARKET_LEND_SHARE, 2);
   const want = rn(Math.min(amount, room, nominal(FOREIGN_DEBT_ISSUE_AMOUNT), maxFrom, creditorCash), 2);
   if (!(want > 0)) {
-    return { ok: false, amount: 0, error: "Underwriter cannot fund this issue" };
+    return {
+      ok: false,
+      amount: 0,
+      ...resultError("messages.economyActions.underwriterCannotFund", "Underwriter cannot fund this issue")
+    };
   }
 
   setStateCash(underwriter, rn(creditorCash - want, 2), "foreignDebt.underwrite");

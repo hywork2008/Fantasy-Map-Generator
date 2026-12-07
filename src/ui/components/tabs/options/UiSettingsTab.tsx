@@ -263,53 +263,53 @@ export const UiSettingsTab: React.FC = () => {
                   <option value="state">{t("uiSettings.shapeOptions.state")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.basic")}>
-                  <option value="heater">Heater</option>
-                  <option value="spanish">Spanish</option>
-                  <option value="french">French</option>
+                  <option value="heater">{t("dialogs.emblemEditor.shapes.heater")}</option>
+                  <option value="spanish">{t("dialogs.emblemEditor.shapes.spanish")}</option>
+                  <option value="french">{t("dialogs.emblemEditor.shapes.french")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.regional")}>
-                  <option value="horsehead">Horsehead</option>
-                  <option value="horsehead2">Horsehead Edgy</option>
-                  <option value="polish">Polish</option>
-                  <option value="hessen">Hessen</option>
-                  <option value="swiss">Swiss</option>
+                  <option value="horsehead">{t("dialogs.emblemEditor.shapes.horsehead")}</option>
+                  <option value="horsehead2">{t("dialogs.emblemEditor.shapes.horsehead2")}</option>
+                  <option value="polish">{t("dialogs.emblemEditor.shapes.polish")}</option>
+                  <option value="hessen">{t("dialogs.emblemEditor.shapes.hessen")}</option>
+                  <option value="swiss">{t("dialogs.emblemEditor.shapes.swiss")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.historical")}>
-                  <option value="boeotian">Boeotian</option>
-                  <option value="roman">Roman</option>
-                  <option value="kite">Kite</option>
-                  <option value="oldFrench">Old French</option>
-                  <option value="renaissance">Renaissance</option>
-                  <option value="baroque">Baroque</option>
+                  <option value="boeotian">{t("dialogs.emblemEditor.shapes.boeotian")}</option>
+                  <option value="roman">{t("dialogs.emblemEditor.shapes.roman")}</option>
+                  <option value="kite">{t("dialogs.emblemEditor.shapes.kite")}</option>
+                  <option value="oldFrench">{t("dialogs.emblemEditor.shapes.oldFrench")}</option>
+                  <option value="renaissance">{t("dialogs.emblemEditor.shapes.renaissance")}</option>
+                  <option value="baroque">{t("dialogs.emblemEditor.shapes.baroque")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.specific")}>
-                  <option value="targe">Targe</option>
-                  <option value="targe2">Targe2</option>
-                  <option value="pavise">Pavise</option>
-                  <option value="wedged">Wedged</option>
+                  <option value="targe">{t("dialogs.emblemEditor.shapes.targe")}</option>
+                  <option value="targe2">{t("dialogs.emblemEditor.shapes.targe2")}</option>
+                  <option value="pavise">{t("dialogs.emblemEditor.shapes.pavise")}</option>
+                  <option value="wedged">{t("dialogs.emblemEditor.shapes.wedged")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.banner")}>
-                  <option value="flag">Flag</option>
-                  <option value="pennon">Pennon</option>
-                  <option value="guidon">Guidon</option>
-                  <option value="banner">Banner</option>
-                  <option value="dovetail">Dovetail</option>
-                  <option value="gonfalon">Gonfalon</option>
-                  <option value="pennant">Pennant</option>
+                  <option value="flag">{t("dialogs.emblemEditor.shapes.flag")}</option>
+                  <option value="pennon">{t("dialogs.emblemEditor.shapes.pennon")}</option>
+                  <option value="guidon">{t("dialogs.emblemEditor.shapes.guidon")}</option>
+                  <option value="banner">{t("dialogs.emblemEditor.shapes.banner")}</option>
+                  <option value="dovetail">{t("dialogs.emblemEditor.shapes.dovetail")}</option>
+                  <option value="gonfalon">{t("dialogs.emblemEditor.shapes.gonfalon")}</option>
+                  <option value="pennant">{t("dialogs.emblemEditor.shapes.pennant")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.simple")}>
-                  <option value="round">Round</option>
-                  <option value="oval">Oval</option>
-                  <option value="vesicaPiscis">Vesica Piscis</option>
-                  <option value="square">Square</option>
-                  <option value="diamond">Diamond</option>
+                  <option value="round">{t("dialogs.emblemEditor.shapes.round")}</option>
+                  <option value="oval">{t("dialogs.emblemEditor.shapes.oval")}</option>
+                  <option value="vesicaPiscis">{t("dialogs.emblemEditor.shapes.vesicaPiscis")}</option>
+                  <option value="square">{t("dialogs.emblemEditor.shapes.square")}</option>
+                  <option value="diamond">{t("dialogs.emblemEditor.shapes.diamond")}</option>
                 </optgroup>
                 <optgroup label={t("uiSettings.shapeGroups.fantasy")}>
-                  <option value="fantasy1">Fantasy1</option>
-                  <option value="fantasy2">Fantasy2</option>
-                  <option value="fantasy3">Fantasy3</option>
-                  <option value="fantasy4">Fantasy4</option>
-                  <option value="fantasy5">Fantasy5</option>
+                  <option value="fantasy1">{t("dialogs.emblemEditor.shapes.fantasy1")}</option>
+                  <option value="fantasy2">{t("dialogs.emblemEditor.shapes.fantasy2")}</option>
+                  <option value="fantasy3">{t("dialogs.emblemEditor.shapes.fantasy3")}</option>
+                  <option value="fantasy4">{t("dialogs.emblemEditor.shapes.fantasy4")}</option>
+                  <option value="fantasy5">{t("dialogs.emblemEditor.shapes.fantasy5")}</option>
                 </optgroup>
               </select>
             </td>

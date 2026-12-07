@@ -1,5 +1,6 @@
 import type React from "react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { tip } from "@/services/tooltipService";
 import { Dialog } from "./Dialog";
 
@@ -14,6 +15,7 @@ export type SelectionItem = {
 type SelectionDialogProps = {
   isOpen: boolean;
   title: string;
+  /** What the list limits, already translated (e.g. t("dialogs.selection.targets.biomes")). */
   byLabel: string;
   items: SelectionItem[];
   initial: number[] | undefined;
@@ -30,6 +32,7 @@ export const SelectionDialog: React.FC<SelectionDialogProps> = ({
   onApply,
   onClose
 }) => {
+  const { t } = useTranslation();
   const filtered = items.filter(item => item.i !== undefined && !item.removed);
   const [checked, setChecked] = useState<Record<number, boolean>>(() => {
     const initialArr = initial || [];
@@ -43,7 +46,7 @@ export const SelectionDialog: React.FC<SelectionDialogProps> = ({
   const apply = () => {
     const selected = filtered.filter(item => checked[item.i!]).map(item => item.i!);
     if (!selected.length) {
-      tip("Select at least one element", false, "error");
+      tip(t("dialogs.selection.selectOne"), false, "error");
       return;
     }
     const allSelected = selected.length === filtered.length;
@@ -57,13 +60,13 @@ export const SelectionDialog: React.FC<SelectionDialogProps> = ({
       title={title}
       onClose={onClose}
       buttons={[
-        { label: "Invert", onClick: invert },
-        { label: "Apply", onClick: apply },
-        { label: "Cancel", onClick: onClose }
+        { label: t("common.invert"), onClick: invert },
+        { label: t("common.apply"), onClick: apply },
+        { label: t("common.cancel"), onClick: onClose }
       ]}
     >
       <div>
-        <b>Limit {byLabel}:</b>
+        <b>{t("dialogs.selection.limitBy", { target: byLabel })}</b>
         <table className="fmg-table fmg-property-table">
           <tbody>
             {filtered.map(item => (

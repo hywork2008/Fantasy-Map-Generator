@@ -216,18 +216,18 @@ export const WarDetailsDialog: React.FC = () => {
           >
             {p.motivationLabel && (
               <div style={{ marginBottom: "2px" }}>
-                <span style={{ fontWeight: "bold", color: "#1e40af" }}>Motivation: </span>
+                <span style={{ fontWeight: "bold", color: "#1e40af" }}>{t("dialogs.warDetails.motivation")} </span>
                 <span>{p.motivationLabel}</span>
               </div>
             )}
             {p.pledge && p.pledge.type !== "none" && (
               <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                <span style={{ fontWeight: "bold", color: "#b45309" }}>Pledge/Reward: </span>
+                <span style={{ fontWeight: "bold", color: "#b45309" }}>{t("dialogs.warDetails.pledgeReward")} </span>
                 <span>{p.pledge.description}</span>
                 {p.pledge.burgId !== undefined && (
                   <span
                     className="icon-search"
-                    title="Zoom to target city"
+                    title={t("dialogs.warDetails.zoomTargetCity")}
                     style={{ cursor: "pointer", color: "#1e40af", marginLeft: "4px" }}
                     onClick={() => handleBurgZoom(p.pledge!.burgId!)}
                   />
@@ -248,18 +248,18 @@ export const WarDetailsDialog: React.FC = () => {
           }}
         >
           <div style={{ background: "rgba(0, 0, 0, 0.06)", padding: "4px", borderRadius: "3px" }}>
-            <div style={{ opacity: 0.8 }}>Infantry</div>
+            <div style={{ opacity: 0.8 }}>{t("dialogs.warDetails.infantry")}</div>
             <div style={{ fontWeight: "bold" }}>{si(p.forces.infantry)}</div>
           </div>
           {p.forces.cavalry ? (
             <div style={{ background: "rgba(0, 0, 0, 0.06)", padding: "4px", borderRadius: "3px" }}>
-              <div style={{ opacity: 0.8 }}>Cavalry</div>
+              <div style={{ opacity: 0.8 }}>{t("dialogs.warDetails.cavalry")}</div>
               <div style={{ fontWeight: "bold" }}>{si(p.forces.cavalry)}</div>
             </div>
           ) : null}
           {p.forces.naval ? (
             <div style={{ background: "rgba(0, 0, 0, 0.06)", padding: "4px", borderRadius: "3px" }}>
-              <div style={{ opacity: 0.8 }}>Naval Forces</div>
+              <div style={{ opacity: 0.8 }}>{t("dialogs.warDetails.navalForces")}</div>
               <div style={{ fontWeight: "bold" }}>{si(p.forces.naval)}</div>
             </div>
           ) : null}
@@ -271,7 +271,7 @@ export const WarDetailsDialog: React.FC = () => {
               border: "1px solid rgba(0, 0, 0, 0.15)"
             }}
           >
-            <div style={{ opacity: 0.8 }}>Total Forces</div>
+            <div style={{ opacity: 0.8 }}>{t("dialogs.warDetails.totalForces")}</div>
             <div style={{ fontWeight: "bold", color: "#15803d" }}>{si(p.forces.total)}</div>
           </div>
         </div>
@@ -296,7 +296,7 @@ export const WarDetailsDialog: React.FC = () => {
                 gap: "4px"
               }}
             >
-              <span>🎖️ {t("characters.participatingOfficers") || "Participating Officers"}:</span>
+              <span>🎖️ {t("characters.participatingOfficers") || t("dialogs.warDetails.participatingOfficers")}:</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
               {officers.map(officer => {
@@ -382,7 +382,7 @@ export const WarDetailsDialog: React.FC = () => {
       isOpen={isOpen}
       title={`⚔️ ${warDetails.name}`}
       onClose={close}
-      buttons={[{ label: "Close", onClick: close }]}
+      buttons={[{ label: t("common.close"), onClick: close }]}
       style={{ width: "720px", maxWidth: "95vw" }}
     >
       <div style={{ maxHeight: "75vh", overflowY: "auto", padding: "4px 6px" }}>
@@ -408,9 +408,11 @@ export const WarDetailsDialog: React.FC = () => {
                 textTransform: "uppercase"
               }}
             >
-              Casus Belli: {warDetails.casusBelliCategory}
+              {t("dialogs.warDetails.casusBelli")} {warDetails.casusBelliCategory}
             </span>
-            <span style={{ fontSize: "0.85em", opacity: 0.8 }}>Began in Year {warDetails.startYear}</span>
+            <span style={{ fontSize: "0.85em", opacity: 0.8 }}>
+              {t("dialogs.warDetails.beganYear")} {warDetails.startYear}
+            </span>
           </div>
 
           <div style={{ fontSize: "0.95em", fontWeight: 500, marginBottom: "4px" }}>{warDetails.casusBelliAction}</div>
@@ -421,10 +423,10 @@ export const WarDetailsDialog: React.FC = () => {
         <div style={{ marginBottom: "16px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.85em", marginBottom: "4px" }}>
             <span style={{ fontWeight: "bold", color: "#c53030" }}>
-              Attackers: {si(totalAttackerTroops)} ({attackerRatio}%)
+              {t("dialogs.warDetails.attackers")} {si(totalAttackerTroops)} ({attackerRatio}%)
             </span>
             <span style={{ fontWeight: "bold", color: "#1d4ed8" }}>
-              Defenders: {si(totalDefenderTroops)} ({defenderRatio}%)
+              {t("dialogs.warDetails.defenders")} {si(totalDefenderTroops)} ({defenderRatio}%)
             </span>
           </div>
           <div
@@ -456,7 +458,7 @@ export const WarDetailsDialog: React.FC = () => {
                 paddingBottom: "4px"
               }}
             >
-              Attacking Coalition ({attackers.length})
+              {t("dialogs.warDetails.attackingCoalition", { count: attackers.length })}
             </div>
             {attackers.map(renderParticipantCard)}
           </div>
@@ -473,7 +475,7 @@ export const WarDetailsDialog: React.FC = () => {
                 paddingBottom: "4px"
               }}
             >
-              Defending Coalition ({defenders.length})
+              {t("dialogs.warDetails.defendingCoalition", { count: defenders.length })}
             </div>
             {defenders.map(renderParticipantCard)}
           </div>
@@ -504,7 +506,9 @@ export const WarDetailsDialog: React.FC = () => {
                   gap: "6px"
                 }}
               >
-                <span>💔 {t("characters.dishonoredPacts") || "Dishonored Pacts & Non-Belligerents"}</span>
+                <span>
+                  💔 {t("characters.dishonoredPacts") || t("dialogs.warDetails.dishonoredPactsNonBelligerents")}
+                </span>
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "8px" }}>
                 {nonBelligerents.map(nb => {

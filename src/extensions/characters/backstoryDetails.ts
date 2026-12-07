@@ -1,10 +1,20 @@
 import type { TFunction } from "i18next";
 import type { CharacterBackstory, CharacterTaste } from "./characterTypes";
-import { OFFICE_EXIT_REASONS } from "./officeResignation";
+import { titleEndReasonKeyOf } from "./titleEndReasons";
 
-export function formatOfficeExitReason(reason: string, t: TFunction): string {
-  const cause = Object.entries(OFFICE_EXIT_REASONS).find(([, value]) => value === reason)?.[0];
-  return cause ? t("characters.resignedFor", { reason: t(`characters.officeExitReasonNames.${cause}`) }) : reason;
+/**
+ * Why a title or office ended, for the details screen and CSV. Uses the saved key, else the saved
+ * English when it is one the simulation writes; a reason written any other way is shown as written.
+ */
+export function formatTitleEndReason(reason: string | undefined, t: TFunction, reasonKey?: string): string {
+  const key = reasonKey ?? titleEndReasonKeyOf(reason);
+  if (key?.startsWith("resigned."))
+    return t("characters.resignedFor", { reason: t(`characters.officeExitReasonNames.${key.slice(9)}`) });
+  if (key) {
+    const translated = t(`characters.titleEndReasons.${key}`, { defaultValue: "" });
+    if (translated) return translated;
+  }
+  return reason ?? "";
 }
 
 export function formatCharacterTaste(taste: CharacterTaste, t: TFunction): string {
@@ -43,7 +53,9 @@ export function backstoryDetailRows(
   if (backstory.lifeEvents?.length)
     add(
       "lifeEvents",
-      backstory.lifeEvents.map(e => `${e.year}: ${e.title} — ${formatOfficeExitReason(e.reason, t)}`).join("; ")
+      backstory.lifeEvents
+        .map(e => `${e.year}: ${e.title} — ${formatTitleEndReason(e.reason, t, e.reasonKey)}`)
+        .join("; ")
     );
   return rows;
 }

@@ -16,7 +16,6 @@ export function overviewRoutes(): void {
   modules.overviewRoutes = true;
 
   openDialog("routesOverview", {
-    title: "Routes Overview",
     resizable: false,
     width: fitContent(),
     position: { my: "right top", at: "right-10 top+10", of: "svg", collision: "fit" }

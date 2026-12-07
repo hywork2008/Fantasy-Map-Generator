@@ -184,7 +184,7 @@ export const PlayerCharacterDialog: React.FC = () => {
           >
             {burgs.map(burg => (
               <option key={burg.i} value={burg.i}>
-                {burg.name ?? `Burg ${burg.i}`}
+                {burg.name ?? t("extensions.playerCharacter.burg", { i: burg.i })}
               </option>
             ))}
           </select>

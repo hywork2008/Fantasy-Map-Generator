@@ -51,7 +51,7 @@ export const GoodsProducersDialog: React.FC = () => {
                 renderRow={p => (
                   <tr
                     key={p.id}
-                    data-tip="Click to zoom to burg"
+                    data-tip={t("extensions.goodsProducers.clickZoomBurg")}
                     className="states pointer"
                     onClick={() => onZoom(p.x, p.y)}
                   >

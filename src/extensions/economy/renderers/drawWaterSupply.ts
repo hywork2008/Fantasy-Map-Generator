@@ -18,6 +18,7 @@ import type {
   WaterSanitationTier
 } from "@/extensions/economy/generators/urbanWaterTypes";
 import type { Burg } from "@/extensions/hostTypes";
+import i18n from "@/i18n";
 
 const OUTER_STROKE = "#f5e6b3";
 const WATER_STROKE = "#1677a8";
@@ -38,10 +39,11 @@ const DRINKING_TIER_ICON: Partial<Record<WaterSanitationTier, string>> = {
   2: "🌀",
   3: "🧪"
 };
-const DRINKING_TIER_LABEL: Partial<Record<WaterSanitationTier, string>> = {
-  1: "slow sand filtration",
-  2: "rapid filtration / coagulation",
-  3: "controlled chlorination"
+/** Treatment of each drinking-water tier, translated on drawing (`extensions.waterWorks.tiers.*`). */
+const DRINKING_TIER_KEY: Partial<Record<WaterSanitationTier, string>> = {
+  1: "slowSandFiltration",
+  2: "rapidFiltration",
+  3: "controlledChlorination"
 };
 
 /**
@@ -50,18 +52,22 @@ const DRINKING_TIER_LABEL: Partial<Record<WaterSanitationTier, string>> = {
  * surveying/negotiating/funded → planned, building/commissioning → building, operating → normal,
  * suspended → gray. docs/plan/modern-urban-water-treatment-and-governance.md §9.1, §14.
  */
+function burgIdLabel(id: number): string {
+  return i18n.t("extensions.waterWorks.burgId", { id });
+}
+
 const SCHEME_ROUTE_STYLE_BY_STATUS: Record<
   RegionalWaterScheme["status"],
-  { stroke: string; dash: string; width: number; opacity: number; label: string }
+  { stroke: string; dash: string; width: number; opacity: number }
 > = {
-  proposed: { stroke: "#4a90b8", dash: "1 3", width: 0.7, opacity: 0.45, label: "proposed" },
-  surveying: { stroke: "#4a90b8", dash: "1 3", width: 0.7, opacity: 0.5, label: "surveying" },
-  negotiating: { stroke: "#4a90b8", dash: "1 3", width: 0.85, opacity: 0.6, label: "negotiating" },
-  funded: { stroke: "#2f7aa8", dash: "1 3", width: 0.85, opacity: 0.7, label: "funded, awaiting construction" },
-  building: { stroke: "#2f7aa8", dash: "2 1.5", width: 1, opacity: 0.85, label: "under construction" },
-  commissioning: { stroke: "#2f7aa8", dash: "2 1.5", width: 1, opacity: 0.9, label: "commissioning / trial run" },
-  operating: { stroke: WATER_STROKE, dash: "", width: 1.15, opacity: 1, label: "operating" },
-  suspended: { stroke: "#8a8a8a", dash: "1 2", width: 0.85, opacity: 0.5, label: "suspended" }
+  proposed: { stroke: "#4a90b8", dash: "1 3", width: 0.7, opacity: 0.45 },
+  surveying: { stroke: "#4a90b8", dash: "1 3", width: 0.7, opacity: 0.5 },
+  negotiating: { stroke: "#4a90b8", dash: "1 3", width: 0.85, opacity: 0.6 },
+  funded: { stroke: "#2f7aa8", dash: "1 3", width: 0.85, opacity: 0.7 },
+  building: { stroke: "#2f7aa8", dash: "2 1.5", width: 1, opacity: 0.85 },
+  commissioning: { stroke: "#2f7aa8", dash: "2 1.5", width: 1, opacity: 0.9 },
+  operating: { stroke: WATER_STROKE, dash: "", width: 1.15, opacity: 1 },
+  suspended: { stroke: "#8a8a8a", dash: "1 2", width: 0.85, opacity: 0.5 }
 };
 
 /** Draw schematic, inherited Roman aqueducts and negotiated RegionalWaterSchemes separately from
@@ -93,7 +99,9 @@ export function drawWaterSupply(): void {
     systems
   });
   const routedBurgIds = new Set(routes.map(route => route.burgId));
-  let html = routes.map(route => routeMarkup(route, pack.burgs[route.burgId]?.name ?? `Burg ${route.burgId}`)).join("");
+  let html = routes
+    .map(route => routeMarkup(route, pack.burgs[route.burgId]?.name ?? burgIdLabel(route.burgId)))
+    .join("");
   html += schemeRoutesMarkup(pack.burgs, pack.cells);
   html += treatmentPlantMarkup(pack.burgs, systems, routedBurgIds);
   layer.html(html);
@@ -120,9 +128,15 @@ function treatmentPlantMarkup(
     const funding = Math.max(0, Math.min(1, system.treatmentOperationsFunding ?? 0));
     const opacity = 1 - Math.min(0.5, (1 - funding) * 0.5);
     const icon = DRINKING_TIER_ICON[tier as WaterSanitationTier] ?? "🪨";
-    const fundingNote = ` (${Math.round(funding * 100)}% funded)`;
+    const tierKey = DRINKING_TIER_KEY[tier as WaterSanitationTier];
     const title = escapeHtml(
-      `${burg.name ?? `Burg ${burg.i}`}: drinking water treatment — ${DRINKING_TIER_LABEL[tier as WaterSanitationTier] ?? `Tier ${tier}`}${fundingNote}`
+      i18n.t("extensions.waterWorks.drinkingTreatment", {
+        burg: burg.name ?? burgIdLabel(burg.i ?? 0),
+        treatment: tierKey
+          ? i18n.t(`extensions.waterWorks.tiers.${tierKey}`)
+          : i18n.t("extensions.waterWorks.tier", { tier }),
+        funded: Math.round(funding * 100)
+      })
     );
     html +=
       `<g data-burg-id="${burg.i}" opacity="${opacity}">` +
@@ -146,7 +160,10 @@ function protectedIntakeMarkup(burg: Burg, system: UrbanWaterSystem): string {
   if (!system.hasUpstreamIntake || sourceProtection < SOURCE_PROTECTION_MIN_FOR_FILTRATION) return "";
 
   const title = escapeHtml(
-    `${burg.name ?? `Burg ${burg.i}`}: protected intake (source protection ${Math.round(sourceProtection * 100)}%, no treatment plant yet)`
+    i18n.t("extensions.waterWorks.protectedIntake", {
+      burg: burg.name ?? burgIdLabel(burg.i ?? 0),
+      protection: Math.round(sourceProtection * 100)
+    })
   );
   return (
     `<g data-burg-id="${burg.i}" opacity="0.75">` +
@@ -178,7 +195,7 @@ function schemeRoutesMarkup(
     const routes = buildAqueductTree(memberBurgs, scheme.sourceCellId, cells, new Set());
     const style = SCHEME_ROUTE_STYLE_BY_STATUS[scheme.status];
     for (const route of routes) {
-      html += schemeRouteMarkup(route, scheme, style, burgs[route.burgId]?.name ?? `Burg ${route.burgId}`);
+      html += schemeRouteMarkup(route, scheme, style, burgs[route.burgId]?.name ?? burgIdLabel(route.burgId));
     }
   }
   return html;
@@ -191,7 +208,13 @@ function schemeRouteMarkup(
   burgName: string
 ): string {
   const path = aqueductPath(route);
-  const title = escapeHtml(`Regional water scheme #${scheme.id} (${style.label}) → ${burgName}`);
+  const title = escapeHtml(
+    i18n.t("extensions.waterWorks.regionalScheme", {
+      id: scheme.id,
+      status: i18n.t(`extensions.waterWorks.schemeStatus.${scheme.status}`),
+      burg: burgName
+    })
+  );
   const dash = style.dash ? ` stroke-dasharray="${style.dash}"` : "";
   return (
     `<g id="scheme-${scheme.id}-${route.id}" data-scheme-id="${scheme.id}" data-scheme-status="${scheme.status}" data-burg-id="${route.burgId}" opacity="${style.opacity}">` +
@@ -207,7 +230,10 @@ function routeMarkup(route: InheritedWaterSupplyRoute, burgName: string): string
   const path = aqueductPath(route);
   const isIntakeSegment = route.sourceCell === route.intakeCell;
   const title = escapeHtml(
-    `${isIntakeSegment ? "Protected Roman headwater intake" : "Roman aqueduct branch"}${route.requiresWinterCistern ? " (covered winter conduit and cistern)" : ""} → ${burgName}`
+    i18n.t(
+      `extensions.waterWorks.${isIntakeSegment ? "romanIntake" : "romanBranch"}${route.requiresWinterCistern ? "WithCistern" : ""}`,
+      { burg: burgName }
+    )
   );
   const branchMarker = isIntakeSegment
     ? `<circle cx="${sx}" cy="${sy}" r="4" fill="none" stroke="#0b4f6c" stroke-width="0.8" stroke-dasharray="1 1"/>` +

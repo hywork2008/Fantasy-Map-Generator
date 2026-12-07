@@ -10,6 +10,8 @@ import {
   getCoastalHabitatDefinition,
   getNearshoreHabitatDefinition
 } from "@/data/coastalHabitatCatalog";
+import i18n from "@/i18n";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { BiomesRenderer, CoastalHabitatsRenderer, ReliefIconsRenderer } from "@/renderers";
 import { legacyMutation } from "@/runtime/worldRuntime";
@@ -91,7 +93,11 @@ function buildRows(): void {
     const rural = b.rural![i] * worldContext.populationRate;
     const urban = b.urban![i] * worldContext.populationRate * worldContext.urbanization;
     const population = rn(rural + urban);
-    const populationTip = `Total population: ${si(population)}; Rural population: ${si(rural)}; Urban population: ${si(urban)}`;
+    const populationTip = i18n.t("dialogs.biomesEditor.populationTip", {
+      total: si(population),
+      rural: si(rural),
+      urban: si(urban)
+    });
     totalArea += area;
     totalPopulation += population;
 
@@ -171,7 +177,7 @@ export function biomesChangeName(biomeId: number, name: string): void {
 export function biomesChangeHabitability(biomeId: number, value: string): void {
   const num = +value;
   if (Number.isNaN(num) || num < 0 || num > 9999) {
-    tip("Please provide a valid number in range 0-9999", false, "error");
+    tip(i18n.t("messages.biomesEditor.provideValidNumberRange"), false, "error");
     return;
   }
   legacyMutation(() => {
@@ -184,7 +190,7 @@ export function biomesChangeHabitability(biomeId: number, value: string): void {
 
 export function biomesOpenWiki(biomeName: string): void {
   if (biomeName === "Custom" || !biomeName) {
-    tip("Please fill in the biome name", false, "error");
+    tip(i18n.t("messages.biomesEditor.fillBiomeName"), false, "error");
     return;
   }
   const wikiBase = "https://en.wikipedia.org/wiki/";
@@ -228,8 +234,8 @@ export function biomesToggleLegend(): void {
   const data = Array.from(d.i)
     .filter(i => d.cells![i])
     .sort((a, b) => d.area![b] - d.area![a])
-    .map(i => [i, d.color[i], d.name[i]] as [number, string, string]);
-  EditorBus.drawLegend("GenerationPipeline.Biomes", data);
+    .map(i => [i, d.color[i], getBiomeNameLabel(d.name[i])] as [number, string, string]);
+  EditorBus.drawLegend(i18n.t("messages.legend.biomes"), data);
 }
 
 export function biomesToggleDisplayMode(): void {
@@ -240,7 +246,7 @@ export function biomesAddCustomBiome(): void {
   const b = worldContext.biomesData;
   let i = b.i.length;
   if (i > 254) {
-    tip("Maximum number of biomes reached (255), data cleansing is required", false, "error");
+    tip(i18n.t("messages.biomesEditor.maximumNumberBiomesReached"), false, "error");
     return;
   }
   legacyMutation(() => {
@@ -256,7 +262,7 @@ export function biomesAddCustomBiome(): void {
     cells: 0,
     area: 0,
     population: 0,
-    populationTip: "Total population: 0; Rural population: 0; Urban population: 0",
+    populationTip: i18n.t("dialogs.biomesEditor.populationTip", { total: 0, rural: 0, urban: 0 }),
     canRemove: true
   });
 }
@@ -280,7 +286,7 @@ export function biomesDownloadData(rows: BiomeRow[]): void {
   rows.forEach(row => {
     data += `${row.i},${row.name},${row.color},${row.habitability}%,${row.cells},${row.area},${row.population}\n`;
   });
-  downloadFile(data, `${getFileName("GenerationPipeline.Biomes")}.csv`);
+  downloadFile(data, `${getFileName("Biomes")}.csv`);
 }
 
 export function biomesEditStyle(): void {
@@ -297,7 +303,7 @@ export function biomesEnterCustomization(): void {
   useBiomesEditorStore.getState().setPaintTarget("biome");
   useBiomesEditorStore.getState().setSelectedBiomeId(rows[0]?.i ?? null);
 
-  tip("Click on biome to select, drag the circle to change biome — or switch to habitat brush", true);
+  tip(i18n.t("messages.biomesEditor.clickBiomeSelectDrag"), true);
   view.viewbox
     .style("cursor", "crosshair")
     .on("click", selectBiomeOnMapClick)
@@ -316,12 +322,12 @@ export function biomesSetPaintTarget(target: BiomesPaintTarget): void {
     if (!layerIsOn("toggleCoastalHabitats")) toggleCoastalHabitats();
     tip(
       target === "coastal"
-        ? "Paint coastal habitats on land cells next to water (beach, rock, flat, dune)"
-        : "Paint nearshore habitats on water cells next to land (reef, seagrass)",
+        ? i18n.t("messages.biomesEditor.paintCoastalHabitatsLand")
+        : i18n.t("messages.biomesEditor.paintNearshoreHabitatsWater"),
       true
     );
   } else {
-    tip("Click on biome to select, drag the circle to change biome", true);
+    tip(i18n.t("messages.biomesEditor.clickBiomeSelectDrag2"), true);
   }
 }
 
@@ -334,7 +340,7 @@ function selectBiomeOnMapClick(event: MouseEvent): void {
 
   if (paintTarget === "biome") {
     if (!isLandCell) {
-      tip("You cannot reassign water via biomes. Please edit the Heightmap to change water", false, "error");
+      tip(i18n.t("messages.biomesEditor.cannotReassignWaterVia"), false, "error");
       return;
     }
     const assigned = (view.biomes as Selection<SVGGElement, unknown, null, undefined>)
@@ -347,7 +353,7 @@ function selectBiomeOnMapClick(event: MouseEvent): void {
 
   if (paintTarget === "coastal") {
     if (!isLandCell) {
-      tip("Coastal habitats are painted on land coast cells", false, "error");
+      tip(i18n.t("messages.biomesEditor.coastalHabitatsPaintedLand"), false, "error");
       return;
     }
     ensureHabitatColumns();
@@ -357,7 +363,7 @@ function selectBiomeOnMapClick(event: MouseEvent): void {
   }
 
   if (isLandCell) {
-    tip("Nearshore habitats are painted on water cells next to land", false, "error");
+    tip(i18n.t("messages.biomesEditor.nearshoreHabitatsPaintedWater"), false, "error");
     return;
   }
   ensureHabitatColumns();

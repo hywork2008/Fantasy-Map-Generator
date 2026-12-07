@@ -80,7 +80,10 @@ export interface TitleHolding {
   seatName?: string;
   startYear?: number;
   endYear?: number;
+  /** Why the title ended, in English. */
   reason?: string;
+  /** `TitleEndReasonKey` of `reason` (titleEndReasons.ts); older saves have only the English. */
+  reasonKey?: string;
 }
 
 export interface CharacterRole {
@@ -423,6 +426,8 @@ export interface CharacterLifeEvent {
   year: number;
   title: string;
   reason: string;
+  /** `TitleEndReasonKey` of `reason`; older saves have only the English. */
+  reasonKey?: string;
   entityType: "state" | "province" | "burg" | "holding";
   entityId: number;
 }

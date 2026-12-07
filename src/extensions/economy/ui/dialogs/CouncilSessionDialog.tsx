@@ -8,6 +8,7 @@ import {
 } from "@/extensions/economy/controllers/councilSession";
 import { useCouncilSessionState } from "@/extensions/economy/store/councilSessionState";
 import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
+import { getStateFormLabel } from "@/i18n/generatedNames";
 import { toTranslate } from "@/utils/translate";
 
 /**
@@ -88,7 +89,7 @@ export const CouncilSessionDialog: React.FC = () => {
         ) : (
           <>
             <div style={{ fontSize: "0.9em", marginBottom: "0.5rem" }}>
-              <strong>{selected.stateName}</strong> · {selected.form} ·{" "}
+              <strong>{selected.stateName}</strong> · {getStateFormLabel(selected.form)} ·{" "}
               {t("extensions.councilSession.support", { value: graphSupport })}
               {graphDebtYes > 0
                 ? ` · ${t("extensions.councilSession.debtVote", { pct: (graphDebtYes * 100).toFixed(0) })}`

@@ -51,47 +51,47 @@ export const StateNameEditorDialog: React.FC = () => {
             </tr>
             <tr>
               <th scope="row">
-                <label htmlFor="stateShortNameInput" data-tip="State short name">
-                  Short name:
+                <label htmlFor="stateShortNameInput" data-tip={t("dialogs.stateNameEditor.stateShortName")}>
+                  {t("dialogs.stateNameEditor.shortName")}
                 </label>
               </th>
               <td>
                 <input
                   id="stateShortNameInput"
-                  data-tip="Type to change the short name"
+                  data-tip={t("dialogs.stateNameEditor.typeToChangeThe")}
                   autoCorrect="off"
                   spellCheck={false}
                   value={shortName}
                   onChange={e => statesEditorActions.nameEditorUpdate({ shortName: e.target.value })}
                 />
-                <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+                <span data-tip={t("dialogs.stateNameEditor.speakTheNameYou")} className="speaker">
                   🔊
                 </span>
                 <IconButton
-                  data-tip="Generate culture-specific name"
+                  data-tip={t("dialogs.stateNameEditor.generateCultureSpecificName")}
                   className="icon-book pointer"
                   onClick={statesEditorActions.nameEditorGenerateShortCulture}
                 />
                 <IconButton
-                  data-tip="Generate random name"
+                  data-tip={t("dialogs.stateNameEditor.generateRandomName")}
                   className="icon-globe pointer"
                   onClick={statesEditorActions.nameEditorGenerateShortRandom}
                 />
               </td>
             </tr>
 
-            <tr data-tip="Select form name">
+            <tr data-tip={t("dialogs.stateNameEditor.selectFormName")}>
               <th scope="row">
-                <label htmlFor="stateFormNameInput" data-tip="State form name">
-                  Form name:
+                <label htmlFor="stateFormNameInput" data-tip={t("dialogs.stateNameEditor.stateFormName")}>
+                  {t("dialogs.stateNameEditor.formName")}
                 </label>
               </th>
               <td>
                 {isCustomFormMode ? (
                   <input
                     id="stateFormNameInput"
-                    placeholder="type form name"
-                    data-tip="Enter custom form name"
+                    placeholder={t("dialogs.stateNameEditor.typeFormName")}
+                    data-tip={t("dialogs.stateNameEditor.enterCustomFormName")}
                     value={customFormInput}
                     onChange={e => statesEditorActions.nameEditorUpdate({ customFormInput: e.target.value })}
                   />
@@ -101,85 +101,85 @@ export const StateNameEditorDialog: React.FC = () => {
                     value={formName}
                     onChange={e => statesEditorActions.nameEditorUpdate({ formName: e.target.value })}
                   >
-                    <option value="">blank</option>
-                    <optgroup label="Monarchy">
-                      <option value="Beylik">Beylik</option>
-                      <option value="Despotate">Despotate</option>
-                      <option value="Dominion">Dominion</option>
-                      <option value="Duchy">Duchy</option>
-                      <option value="Emirate">Emirate</option>
-                      <option value="Empire">Empire</option>
-                      <option value="Horde">Horde</option>
-                      <option value="Grand Duchy">Grand Duchy</option>
-                      <option value="Heptarchy">Heptarchy</option>
-                      <option value="Khaganate">Khaganate</option>
-                      <option value="Khanate">Khanate</option>
-                      <option value="Kingdom">Kingdom</option>
-                      <option value="Marches">Marches</option>
-                      <option value="Principality">Principality</option>
-                      <option value="Satrapy">Satrapy</option>
-                      <option value="Shogunate">Shogunate</option>
-                      <option value="Sultanate">Sultanate</option>
-                      <option value="Tsardom">Tsardom</option>
-                      <option value="Ulus">Ulus</option>
-                      <option value="Viceroyalty">Viceroyalty</option>
+                    <option value="">{t("dialogs.stateNameEditor.blank")}</option>
+                    <optgroup label={t("formNames.stateGroups.monarchy")}>
+                      <option value="Beylik">{t("formNames.state.beylik")}</option>
+                      <option value="Despotate">{t("formNames.state.despotate")}</option>
+                      <option value="Dominion">{t("formNames.state.dominion")}</option>
+                      <option value="Duchy">{t("formNames.state.duchy")}</option>
+                      <option value="Emirate">{t("formNames.state.emirate")}</option>
+                      <option value="Empire">{t("formNames.state.empire")}</option>
+                      <option value="Horde">{t("formNames.state.horde")}</option>
+                      <option value="Grand Duchy">{t("formNames.state.grandDuchy")}</option>
+                      <option value="Heptarchy">{t("formNames.state.heptarchy")}</option>
+                      <option value="Khaganate">{t("formNames.state.khaganate")}</option>
+                      <option value="Khanate">{t("formNames.state.khanate")}</option>
+                      <option value="Kingdom">{t("formNames.state.kingdom")}</option>
+                      <option value="Marches">{t("formNames.state.marches")}</option>
+                      <option value="Principality">{t("formNames.state.principality")}</option>
+                      <option value="Satrapy">{t("formNames.state.satrapy")}</option>
+                      <option value="Shogunate">{t("formNames.state.shogunate")}</option>
+                      <option value="Sultanate">{t("formNames.state.sultanate")}</option>
+                      <option value="Tsardom">{t("formNames.state.tsardom")}</option>
+                      <option value="Ulus">{t("formNames.state.ulus")}</option>
+                      <option value="Viceroyalty">{t("formNames.state.viceroyalty")}</option>
                     </optgroup>
-                    <optgroup label="Republic">
-                      <option value="Chancellery">Chancellery</option>
-                      <option value="City-state">City-state</option>
-                      <option value="Diarchy">Diarchy</option>
-                      <option value="Federation">Federation</option>
-                      <option value="Free City">Free City</option>
-                      <option value="Most Serene Republic">Most Serene Republic</option>
-                      <option value="Oligarchy">Oligarchy</option>
-                      <option value="Protectorate">Protectorate</option>
-                      <option value="Republic">Republic</option>
-                      <option value="Tetrarchy">Tetrarchy</option>
-                      <option value="Trade Company">Trade Company</option>
-                      <option value="Triumvirate">Triumvirate</option>
+                    <optgroup label={t("formNames.stateGroups.republic")}>
+                      <option value="Chancellery">{t("formNames.state.chancellery")}</option>
+                      <option value="City-state">{t("formNames.state.cityState")}</option>
+                      <option value="Diarchy">{t("formNames.state.diarchy")}</option>
+                      <option value="Federation">{t("formNames.state.federation")}</option>
+                      <option value="Free City">{t("formNames.state.freeCity")}</option>
+                      <option value="Most Serene Republic">{t("formNames.state.mostSereneRepublic")}</option>
+                      <option value="Oligarchy">{t("formNames.state.oligarchy")}</option>
+                      <option value="Protectorate">{t("formNames.state.protectorate")}</option>
+                      <option value="Republic">{t("formNames.state.republic")}</option>
+                      <option value="Tetrarchy">{t("formNames.state.tetrarchy")}</option>
+                      <option value="Trade Company">{t("formNames.state.tradeCompany")}</option>
+                      <option value="Triumvirate">{t("formNames.state.triumvirate")}</option>
                     </optgroup>
-                    <optgroup label="Union">
-                      <option value="Confederacy">Confederacy</option>
-                      <option value="Confederation">Confederation</option>
-                      <option value="Conglomerate">Conglomerate</option>
-                      <option value="Commonwealth">Commonwealth</option>
-                      <option value="League">League</option>
-                      <option value="Union">Union</option>
-                      <option value="United Hordes">United Hordes</option>
-                      <option value="United Kingdom">United Kingdom</option>
-                      <option value="United Provinces">United Provinces</option>
-                      <option value="United Republic">United Republic</option>
-                      <option value="United States">United States</option>
-                      <option value="United Tribes">United Tribes</option>
+                    <optgroup label={t("formNames.stateGroups.union")}>
+                      <option value="Confederacy">{t("formNames.state.confederacy")}</option>
+                      <option value="Confederation">{t("formNames.state.confederation")}</option>
+                      <option value="Conglomerate">{t("formNames.state.conglomerate")}</option>
+                      <option value="Commonwealth">{t("formNames.state.commonwealth")}</option>
+                      <option value="League">{t("formNames.state.league")}</option>
+                      <option value="Union">{t("formNames.state.union")}</option>
+                      <option value="United Hordes">{t("formNames.state.unitedHordes")}</option>
+                      <option value="United Kingdom">{t("formNames.state.unitedKingdom")}</option>
+                      <option value="United Provinces">{t("formNames.state.unitedProvinces")}</option>
+                      <option value="United Republic">{t("formNames.state.unitedRepublic")}</option>
+                      <option value="United States">{t("formNames.state.unitedStates")}</option>
+                      <option value="United Tribes">{t("formNames.state.unitedTribes")}</option>
                     </optgroup>
-                    <optgroup label="Theocracy">
-                      <option value="Bishopric">Bishopric</option>
-                      <option value="Brotherhood">Brotherhood</option>
-                      <option value="Caliphate">Caliphate</option>
-                      <option value="Diocese">Diocese</option>
-                      <option value="Divine Duchy">Divine Duchy</option>
-                      <option value="Divine Grand Duchy">Divine Grand Duchy</option>
-                      <option value="Divine Principality">Divine Principality</option>
-                      <option value="Divine Kingdom">Divine Kingdom</option>
-                      <option value="Divine Empire">Divine Empire</option>
-                      <option value="Eparchy">Eparchy</option>
-                      <option value="Exarchate">Exarchate</option>
-                      <option value="Holy State">Holy State</option>
-                      <option value="Imamah">Imamah</option>
-                      <option value="Patriarchate">Patriarchate</option>
-                      <option value="Theocracy">Theocracy</option>
+                    <optgroup label={t("formNames.stateGroups.theocracy")}>
+                      <option value="Bishopric">{t("formNames.state.bishopric")}</option>
+                      <option value="Brotherhood">{t("formNames.state.brotherhood")}</option>
+                      <option value="Caliphate">{t("formNames.state.caliphate")}</option>
+                      <option value="Diocese">{t("formNames.state.diocese")}</option>
+                      <option value="Divine Duchy">{t("formNames.state.divineDuchy")}</option>
+                      <option value="Divine Grand Duchy">{t("formNames.state.divineGrandDuchy")}</option>
+                      <option value="Divine Principality">{t("formNames.state.divinePrincipality")}</option>
+                      <option value="Divine Kingdom">{t("formNames.state.divineKingdom")}</option>
+                      <option value="Divine Empire">{t("formNames.state.divineEmpire")}</option>
+                      <option value="Eparchy">{t("formNames.state.eparchy")}</option>
+                      <option value="Exarchate">{t("formNames.state.exarchate")}</option>
+                      <option value="Holy State">{t("formNames.state.holyState")}</option>
+                      <option value="Imamah">{t("formNames.state.imamah")}</option>
+                      <option value="Patriarchate">{t("formNames.state.patriarchate")}</option>
+                      <option value="Theocracy">{t("formNames.state.theocracy")}</option>
                     </optgroup>
-                    <optgroup label="Anarchy">
-                      <option value="Commune">Commune</option>
-                      <option value="Community">Community</option>
-                      <option value="Council">Council</option>
-                      <option value="Free Territory">Free Territory</option>
-                      <option value="Tribes">Tribes</option>
+                    <optgroup label={t("formNames.stateGroups.anarchy")}>
+                      <option value="Commune">{t("formNames.state.commune")}</option>
+                      <option value="Community">{t("formNames.state.community")}</option>
+                      <option value="Council">{t("formNames.state.council")}</option>
+                      <option value="Free Territory">{t("formNames.state.freeTerritory")}</option>
+                      <option value="Tribes">{t("formNames.state.tribes")}</option>
                     </optgroup>
                   </select>
                 )}
                 <IconButton
-                  data-tip="Click to add custom state form name to the list"
+                  data-tip={t("dialogs.stateNameEditor.clickToAddCustom")}
                   className="icon-plus pointer"
                   onClick={handleAddFormClick}
                 />
@@ -188,31 +188,31 @@ export const StateNameEditorDialog: React.FC = () => {
 
             <tr>
               <th scope="row">
-                <label htmlFor="stateFullNameInput" data-tip="State full name">
-                  Full name:
+                <label htmlFor="stateFullNameInput" data-tip={t("dialogs.stateNameEditor.stateFullName")}>
+                  {t("dialogs.stateNameEditor.fullName")}
                 </label>
               </th>
               <td>
                 <input
                   id="stateFullNameInput"
-                  data-tip="Type to change the full name"
+                  data-tip={t("dialogs.stateNameEditor.typeToChangeThe2")}
                   autoCorrect="off"
                   spellCheck={false}
                   value={fullName}
                   onChange={e => statesEditorActions.nameEditorUpdate({ fullName: e.target.value })}
                 />
-                <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+                <span data-tip={t("dialogs.stateNameEditor.speakTheNameYou")} className="speaker">
                   🔊
                 </span>
                 <IconButton
-                  data-tip="Click to re-generate full name"
+                  data-tip={t("dialogs.stateNameEditor.clickToReGenerate")}
                   className="icon-arrows-cw pointer"
                   onClick={statesEditorActions.nameEditorRegenerateFullName}
                 />
               </td>
             </tr>
 
-            <tr data-tip="Uncheck to not update state label on name change">
+            <tr data-tip={t("dialogs.stateNameEditor.uncheckToNotUpdate")}>
               <td colSpan={2}>
                 <input
                   id="stateNameEditorUpdateLabel"
@@ -222,7 +222,7 @@ export const StateNameEditorDialog: React.FC = () => {
                   onChange={e => statesEditorActions.nameEditorUpdate({ updateLabel: e.target.checked })}
                 />
                 <label htmlFor="stateNameEditorUpdateLabel" className="checkbox-label">
-                  <i>Update label on Apply</i>
+                  <i>{t("dialogs.stateNameEditor.updateLabelOnApply")}</i>
                 </label>
               </td>
             </tr>

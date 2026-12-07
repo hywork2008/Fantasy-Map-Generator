@@ -25,7 +25,7 @@ export const DiplomacyMatrixDialog: React.FC = () => {
             <tr>
               <th data-tip="&#8205;"></th>
               {matrix.map(state => (
-                <th key={state.i} data-tip={`Relations to ${state.fullName}`}>
+                <th key={state.i} data-tip={t("dialogs.diplomacyMatrix.relationsTo", { fullName: state.fullName })}>
                   {state.name}
                 </th>
               ))}
@@ -34,7 +34,7 @@ export const DiplomacyMatrixDialog: React.FC = () => {
           <tbody>
             {matrix.map(state => (
               <tr key={state.i} data-id={state.i}>
-                <th data-tip={`Relations of ${state.fullName}`}>{state.name}</th>
+                <th data-tip={t("dialogs.diplomacyMatrix.relationsOf", { fullName: state.fullName })}>{state.name}</th>
                 {matrix.map(objectState => {
                   const relation = state.diplomacy[objectState.i];
                   const relationObj = relations[relation as RelationKey];

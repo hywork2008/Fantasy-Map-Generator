@@ -61,7 +61,7 @@ describe("outfitter shop", () => {
 
   it("debits wealth into kit and leaves the market inventory empty", () => {
     const bought = buyOutfitterPiece(1, "costrel", 2);
-    expect(bought).toEqual({ ok: true, message: "Purchase completed." });
+    expect(bought).toMatchObject({ ok: true, message: "Purchase completed." });
     const holder = worldContext.pack.characters?.[0];
     expect(holder?.wealth).toBe(0.88);
     expect(holder?.kit).toEqual({ costrel: 2 });

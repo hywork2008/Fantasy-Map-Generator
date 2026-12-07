@@ -313,7 +313,9 @@ export const GoodsEditorDialog: React.FC = () => {
                     {!isAssignMode && (
                       <>
                         <td
-                          data-tip={`${good.producedTip}. Click to see burgs producing this good`}
+                          data-tip={t("extensions.goodsEditor.clickSeeBurgsProducing", {
+                            producedTip: good.producedTip
+                          })}
                           className="goodProduced numeric pointer"
                           onClick={e => {
                             e.stopPropagation();
@@ -324,7 +326,7 @@ export const GoodsEditorDialog: React.FC = () => {
                           <div className="d-inline-block">⚒</div>
                         </td>
                         <td
-                          data-tip={`${good.stockTip}. Click to see breakdown by location`}
+                          data-tip={t("extensions.goodsEditor.clickSeeBreakdownLocation", { stockTip: good.stockTip })}
                           className="goodStock numeric pointer"
                           onClick={e => {
                             e.stopPropagation();

@@ -15,8 +15,19 @@ import {
   setShipyardsOverviewState,
   useShipyardsOverviewState
 } from "@/extensions/shipbuilding/store/shipyardsOverviewState";
+import i18n from "@/i18n";
 
 const SIZE_ORDER: ShipSizeTier[] = ["small", "medium", "large"];
+
+/** A value of the Shipyards overview in the display language (`extensions.shipyards.values.*`). */
+function valueText(key: string, values?: Record<string, string | number>): string {
+  return i18n.t(`extensions.shipyards.values.${key}`, values ?? {});
+}
+
+/** A shipbuilding material (`ShipbuildingMaterialId`, the Good's English name) in the display language. */
+function materialName(material: string): string {
+  return i18n.t(`economy.goods.names.${material}`, { defaultValue: material });
+}
 
 // Economy's `goods`/`markets` no longer augment PackedGraph's type (see
 // src/extensions/economy/types.ts); read them structurally like
@@ -60,23 +71,25 @@ function buildPortOccupancyLabel(
   }
 
   const capacity = portCapacity.get(burgId);
-  const label = SIZE_ORDER.map(size => `${dockedBySize[size]}/${capacity?.[size] ?? 0} ${size}`).join(", ");
+  const label = SIZE_ORDER.map(size =>
+    valueText(`portSize.${size}`, { docked: dockedBySize[size], capacity: capacity?.[size] ?? 0 })
+  ).join(", ");
 
   return { label, atSeaCount };
 }
 
 function getMaterialStatusLabel(burgId: number): string {
   const entry = getQueueEntry(burgId);
-  if (!entry?.blockedReason) return "Supplied";
-  if (entry.blockedReason === "economyUnavailable") return "Waiting: Economy disabled";
-  if (entry.blockedReason === "noMarket") return "Waiting: no market";
-  if (entry.blockedReason === "missingGood") return "Waiting: material Good unavailable";
+  if (!entry?.blockedReason) return valueText("supplied");
+  if (entry.blockedReason === "economyUnavailable") return valueText("waitingEconomyDisabled");
+  if (entry.blockedReason === "noMarket") return valueText("waitingNoMarket");
+  if (entry.blockedReason === "missingGood") return valueText("waitingMissingGood");
 
   const missing = SHIPBUILDING_MATERIAL_IDS.flatMap(material => {
     const amount = entry.missingMaterials?.[material] ?? 0;
-    return amount > 0 ? [`${material} ${amount.toFixed(2)}`] : [];
+    return amount > 0 ? [`${materialName(material)} ${amount.toFixed(2)}`] : [];
   });
-  return missing.length ? `Waiting: ${missing.join(", ")}` : "Waiting: materials";
+  return missing.length ? valueText("waitingFor", { materials: missing.join(", ") }) : valueText("waitingMaterials");
 }
 
 function getProcurementStatuses(
@@ -96,7 +109,7 @@ function getStrategicMaterialSummary(
 ): string {
   const { pack } = getWorldContext();
   const shipClass = getShipClass(shipClassId);
-  if (!shipClass) return "Unavailable";
+  if (!shipClass) return valueText("unavailable");
 
   const { goods, markets } = getEconomyGoodsAndMarkets(pack);
   const market = marketId === undefined ? undefined : markets.find(candidate => candidate.i === marketId);
@@ -104,10 +117,13 @@ function getStrategicMaterialSummary(
     .map(observation => {
       const stock = observation.stock === null ? "—" : observation.stock.toFixed(2);
       const source = observation.sourceStateId
-        ? `→${pack.states[observation.sourceStateId]?.name ?? "Unknown state"}`
+        ? `→${pack.states[observation.sourceStateId]?.name ?? valueText("unknownState")}`
         : "";
-      const inTransit = observation.inTransit > 0 ? ` +${observation.inTransit.toFixed(2)} transit${source}` : "";
-      return `${observation.material} ${stock}/${observation.annualDemand.toFixed(2)}/${observation.targetReserve.toFixed(2)}${inTransit}`;
+      const inTransit =
+        observation.inTransit > 0
+          ? ` ${valueText("inTransitShort", { amount: observation.inTransit.toFixed(2) })}${source}`
+          : "";
+      return `${materialName(observation.material)} ${stock}/${observation.annualDemand.toFixed(2)}/${observation.targetReserve.toFixed(2)}${inTransit}`;
     })
     .join(" · ");
 }
@@ -116,16 +132,18 @@ function getProcurementStatusLabel(
   owner: "state" | "market",
   procurementStatuses: readonly ShipbuildingProcurementStatus[]
 ): string {
-  if (owner === "market") return "Merchant queue";
+  if (owner === "market") return valueText("merchantQueue");
   const transit = procurementStatuses
     .filter(status => status.inTransit > 0)
-    .map(status => `${status.material} ${status.inTransit.toFixed(2)} in transit`);
+    .map(status =>
+      valueText("inTransit", { material: materialName(status.material), amount: status.inTransit.toFixed(2) })
+    );
   const blocked = procurementStatuses
     .filter(status => status.blockedReason)
-    .map(status => `${status.material}: ${status.blockedReason}`);
+    .map(status => `${materialName(status.material)}: ${valueText(`blockedReasons.${status.blockedReason}`)}`);
   if (transit.length) return transit.join(", ");
-  if (blocked.length) return `Blocked: ${blocked.join(", ")}`;
-  return "No active order";
+  if (blocked.length) return valueText("blocked", { reasons: blocked.join(", ") });
+  return valueText("noActiveOrder");
 }
 
 function buildRows(
@@ -147,14 +165,16 @@ function buildRows(
 
     const ownerId = entry.owner === "state" ? burg.state : burg.i;
     const ownerLabel =
-      entry.owner === "state" ? (pack.states[ownerId!]?.name ?? "Unnamed state") : `${burg.name} (merchant)`;
+      entry.owner === "state"
+        ? (pack.states[ownerId!]?.name ?? valueText("unnamedState"))
+        : valueText("merchantOwner", { burg: burg.name ?? "" });
     const procurementStatuses = getProcurementStatuses(entry.owner === "state" ? burg.state : undefined, burg.market);
 
     const { label: portOccupancyLabel, atSeaCount } = buildPortOccupancyLabel(burgId, portCapacity);
 
     rows.push({
       burgId,
-      burgName: burg.name || `Burg #${burgId}`,
+      burgName: burg.name || valueText("burgId", { id: burgId }),
       x: burg.x,
       y: burg.y,
       owner: entry.owner,

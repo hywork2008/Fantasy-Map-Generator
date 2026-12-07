@@ -154,12 +154,12 @@ export const BurgsOverviewDialog: React.FC = () => {
 
   function handleRemoveBurg(burgId: number): void {
     if (worldContext.pack.burgs[burgId]?.capital) {
-      tip("You cannot remove the capital. Please change the state capital first", false, "error");
+      tip(t("messages.burgsOverviewDialog.cannotRemoveCapitalChange"), false, "error");
       return;
     }
-    openConfirm("Are you sure you want to remove the burg? This action cannot be reverted", {
-      title: "Remove burg",
-      confirm: "Remove",
+    openConfirm(t("messages.burgsOverviewDialog.sureWantRemoveBurg"), {
+      title: t("messages.burgsOverviewDialog.removeBurg"),
+      confirm: t("common.remove"),
       onConfirm: () => {
         legacyMutation(() => {
           Burgs.remove(burgId);
@@ -172,22 +172,19 @@ export const BurgsOverviewDialog: React.FC = () => {
 
   function handleRemoveAll(): void {
     const count = (worldContext.pack?.burgs ?? []).filter(b => b.i && !b.removed && !b.capital && !b.lock).length;
-    openConfirm(
-      `Are you sure you want to remove all <i>unlocked</i> burgs except for capitals?<br><i>To remove a capital you have to remove its state first</i>`,
-      {
-        title: `Remove ${count} burgs`,
-        confirm: "Remove",
-        onConfirm: () => {
-          legacyMutation(() => {
-            for (const b of (worldContext.pack?.burgs ?? []).filter(b => b.i && !(b.capital || b.lock))) {
-              Burgs.remove(b.i!);
-            }
-            return { result: undefined, topics: ["map.settlements", "map.annotations", "simulation.burgs"] };
-          });
-          refresh();
-        }
+    openConfirm(t("messages.burgsOverviewDialog.sureWantRemoveAll"), {
+      title: t("messages.burgsOverviewDialog.removeBurgs", { count }),
+      confirm: t("common.remove"),
+      onConfirm: () => {
+        legacyMutation(() => {
+          for (const b of (worldContext.pack?.burgs ?? []).filter(b => b.i && !(b.capital || b.lock))) {
+            Burgs.remove(b.i!);
+          }
+          return { result: undefined, topics: ["map.settlements", "map.annotations", "simulation.burgs"] };
+        });
+        refresh();
       }
-    );
+    });
   }
 
   return (
@@ -209,16 +206,21 @@ export const BurgsOverviewDialog: React.FC = () => {
           showCultureColumn={false}
         />
 
-        <div id="burgsFilters" data-tip="Apply a filter" className="d-flex" style={{ flexWrap: "wrap" }}>
-          <label htmlFor="burgsSearch" data-tip="Filter by name, province, state, culture, or group">
-            Search:{" "}
+        <div
+          id="burgsFilters"
+          data-tip={t("dialogs.burgsOverview.applyFilter")}
+          className="d-flex"
+          style={{ flexWrap: "wrap" }}
+        >
+          <label htmlFor="burgsSearch" data-tip={t("dialogs.burgsOverview.filterNameProvinceState")}>
+            {t("dialogs.burgsOverview.search")}{" "}
             <input id="burgsSearch" type="search" value={searchText} onChange={e => setSearchText(e.target.value)} />
           </label>
           <label htmlFor="burgsFilterState">
-            State:
+            {t("dialogs.burgsOverview.state")}
             <select id="burgsFilterState" value={filterStateId} onChange={e => setFilterStateId(+e.target.value)}>
-              <option value="-1">all</option>
-              <option value="0">{worldContext.pack?.states?.[0]?.name ?? "Neutral"}</option>
+              <option value="-1">{t("dialogs.burgsOverview.all")}</option>
+              <option value="0">{worldContext.pack?.states?.[0]?.name ?? t("dialogs.burgsOverview.neutral")}</option>
               {sortedStates
                 .filter(s => s.i)
                 .map(s => (
@@ -229,10 +231,12 @@ export const BurgsOverviewDialog: React.FC = () => {
             </select>
           </label>
           <label htmlFor="burgsFilterCulture">
-            Culture:
+            {t("dialogs.burgsOverview.culture")}
             <select id="burgsFilterCulture" value={filterCultureId} onChange={e => setFilterCultureId(+e.target.value)}>
-              <option value="-1">all</option>
-              <option value="0">{worldContext.pack?.cultures?.[0]?.name ?? "Wildlands"}</option>
+              <option value="-1">{t("dialogs.burgsOverview.all")}</option>
+              <option value="0">
+                {worldContext.pack?.cultures?.[0]?.name ?? t("dialogs.burgsOverview.wildlands")}
+              </option>
               {sortedCultures.map(c => (
                 <option key={c.i} value={c.i}>
                   {c.name}
@@ -241,13 +245,13 @@ export const BurgsOverviewDialog: React.FC = () => {
             </select>
           </label>
           <label htmlFor="burgsFilterProvince">
-            Province:
+            {t("dialogs.burgsOverview.province")}
             <select
               id="burgsFilterProvince"
               value={filterProvinceId}
               onChange={e => setFilterProvinceId(+e.target.value)}
             >
-              <option value="-1">all</option>
+              <option value="-1">{t("dialogs.burgsOverview.all")}</option>
               {sortedProvinces.map(p => (
                 <option key={p.i} value={p.i}>
                   {p.name}
@@ -256,9 +260,9 @@ export const BurgsOverviewDialog: React.FC = () => {
             </select>
           </label>
           <label htmlFor="burgsFilterGroup">
-            Group:
+            {t("dialogs.burgsOverview.group")}
             <select id="burgsFilterGroup" value={filterGroup} onChange={e => setFilterGroup(e.target.value)}>
-              <option value="">all</option>
+              <option value="">{t("dialogs.burgsOverview.all")}</option>
               {uniqueGroups.map(g => (
                 <option key={g} value={g}>
                   {g}
@@ -267,13 +271,13 @@ export const BurgsOverviewDialog: React.FC = () => {
             </select>
           </label>
           <label htmlFor="burgsFilterFeature">
-            Feature:
+            {t("dialogs.burgsOverview.feature")}
             <select
               id="burgsFilterFeature"
               value={filterFeature}
               onChange={e => setFilterFeature(e.target.value as BurgFeature | "")}
             >
-              <option value="">all</option>
+              <option value="">{t("dialogs.burgsOverview.all")}</option>
               {burgFeatures.map(feature => (
                 <option key={feature.id} value={feature.id}>
                   {feature.label}
@@ -284,63 +288,74 @@ export const BurgsOverviewDialog: React.FC = () => {
         </div>
 
         <div id="burgsTotal" className="totalLine">
-          <div data-tip="Burgs displayed">
-            Burgs:{filteredBurgs.length} of {validCount}
+          <div data-tip={t("dialogs.burgsOverview.burgsDisplayed")}>
+            {t("dialogs.burgsOverview.burgs")}
+            {filteredBurgs.length} of {validCount}
           </div>
-          <div data-tip="Average population">
-            Average population:
+          <div data-tip={t("dialogs.burgsOverview.averagePopulation")}>
+            {t("dialogs.burgsOverview.averagePopulation2")}
             {filteredBurgs.length ? si(totalPopulation / filteredBurgs.length) : "0"}
           </div>
           {overviewColumns.map(column => (
             <div key={column.id} data-tip={column.tip}>
-              Avg {column.label}:
+              {t("dialogs.burgsOverview.avg")} {column.label}:
               {column.format(filteredBurgs.length ? (columnTotals[column.id] ?? 0) / filteredBurgs.length : 0)}
             </div>
           ))}
         </div>
 
         <div id="burgsFooter" className="footer">
-          <button type="button" data-tip="Refresh the Editor" className="icon-cw" onClick={refresh} />
-          <button type="button" data-tip="Edit burg groups" className="icon-cog" onClick={() => editBurgGroups()} />
           <button
             type="button"
-            data-tip="Show burgs bubble chart"
+            data-tip={t("dialogs.burgsOverview.refreshEditor")}
+            className="icon-cw"
+            onClick={refresh}
+          />
+          <button
+            type="button"
+            data-tip={t("dialogs.burgsOverview.editBurgGroups")}
+            className="icon-cog"
+            onClick={() => editBurgGroups()}
+          />
+          <button
+            type="button"
+            data-tip={t("dialogs.burgsOverview.showBurgsBubbleChart")}
             className="icon-chart-area"
             onClick={showBurgsChart}
           />
           <button
             type="button"
-            data-tip="Regenerate burg names based on assigned culture"
+            data-tip={t("dialogs.burgsOverview.regenerateBurgNamesBased")}
             className="icon-retweet"
             onClick={() => regenerateBurgNames(refresh)}
           />
           <button
             type="button"
-            data-tip="Add a new burg. Hold Shift to add multiple"
+            data-tip={t("dialogs.burgsOverview.addNewBurgHold")}
             className={`icon-plus${addMode ? " pressed" : ""}`}
             onClick={() => setAddMode(!addMode)}
           />
           <button
             type="button"
-            data-tip="Save burgs-related data as a text file (.csv)"
+            data-tip={t("dialogs.burgsOverview.saveBurgsRelatedData")}
             className="icon-download"
             onClick={() => downloadBurgsData()}
           />
           <button
             type="button"
-            data-tip="Rename burgs in bulk"
+            data-tip={t("dialogs.burgsOverview.renameBurgsBulk")}
             className="icon-upload"
             onClick={() => renameBurgsInBulk(() => fileInputRef.current?.click())}
           />
           <button
             type="button"
-            data-tip="Lock or unlock all burgs"
+            data-tip={t("dialogs.burgsOverview.lockUnlockAllBurgs")}
             className={allLocked ? "icon-lock-open" : "icon-lock"}
             onClick={handleToggleLockAll}
           />
           <button
             type="button"
-            data-tip="Remove all unlocked burgs except for capitals. To remove a capital remove its state first"
+            data-tip={t("dialogs.burgsOverview.removeAllUnlockedBurgs")}
             className="icon-trash"
             onClick={handleRemoveAll}
           />

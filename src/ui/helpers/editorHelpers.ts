@@ -4,6 +4,7 @@
  * without creating a circular dependency through `controllers/editors.ts`.
  */
 
+import i18n from "@/i18n";
 import { openConfirm } from "@/ui/dialogs/dialogService";
 
 // ─── Confirmation dialog ───────────────────────────────────────────────────
@@ -17,10 +18,10 @@ export function confirmationDialog(opts: {
   onConfirm?: () => void;
 }): void {
   const {
-    title = "Confirm action",
-    message = "Are you sure you want to continue? <br>The action cannot be reverted",
-    cancel = "Cancel",
-    confirm = "Continue",
+    title = i18n.t("messages.editorHelpers.confirmAction"),
+    message = i18n.t("messages.editorHelpers.sureToContinue"),
+    cancel = i18n.t("common.cancel"),
+    confirm = i18n.t("messages.editorHelpers.continue"),
     onCancel,
     onConfirm
   } = opts;

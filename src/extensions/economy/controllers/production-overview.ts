@@ -9,13 +9,14 @@ import {
 import { tip } from "@/extensions/hostServices";
 import { openDialog } from "@/extensions/hostUi";
 import { formatPrice, rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 
 let activeBurgId = 0;
 
 export function open(burgId: number): void {
   const burg = getWorldContext().pack.burgs[burgId];
   if (!burg || burg.removed) {
-    tip("Invalid burg. The selected burg does not exist", true, "error", 5000);
+    tip(i18n.t("messages.productionOverview.invalidBurgSelectedBurg"), true, "error", 5000);
     return;
   }
 
@@ -27,7 +28,7 @@ export function open(burgId: number): void {
 export function refreshProductionOverview(): void {
   const burg = getWorldContext().pack.burgs[activeBurgId];
   if (!burg) {
-    tip("Invalid burg. The selected burg does not exist", true, "error", 5000);
+    tip(i18n.t("messages.productionOverview.invalidBurgSelectedBurg"), true, "error", 5000);
     return;
   }
 

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { emblemEditorActions } from "@/controllers/emblems-editor";
 import { useEmblemEditorState } from "@/store/emblemEditorState";
 export const EmblemEditorContent: React.FC = () => {
@@ -20,6 +21,7 @@ export const EmblemEditorContent: React.FC = () => {
     downloadSize
   } = useEmblemEditorState();
 
+  const { t } = useTranslation();
   const emblemImageInputRef = useRef<HTMLInputElement>(null);
   const emblemSvgInputRef = useRef<HTMLInputElement>(null);
 
@@ -35,8 +37,8 @@ export const EmblemEditorContent: React.FC = () => {
               <b id="emblemArmiger">{armigerName}</b>
             </div>
             <hr />
-            <div data-tip="Select state" className="d-flex">
-              <div className="label">State:</div>
+            <div data-tip={t("dialogs.emblemEditor.selectState")} className="d-flex">
+              <div className="label">{t("dialogs.emblemEditor.state")}</div>
               <select
                 id="emblemStates"
                 value={selectedState}
@@ -49,8 +51,8 @@ export const EmblemEditorContent: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div data-tip="Select province in state" className="d-flex">
-              <div className="label">Province:</div>
+            <div data-tip={t("dialogs.emblemEditor.selectProvince")} className="d-flex">
+              <div className="label">{t("dialogs.emblemEditor.province")}</div>
               <select
                 id="emblemProvinces"
                 value={selectedProvince}
@@ -63,8 +65,8 @@ export const EmblemEditorContent: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div data-tip="Select burg in province or state" className="d-flex">
-              <div className="label">Burg:</div>
+            <div data-tip={t("dialogs.emblemEditor.selectBurg")} className="d-flex">
+              <div className="label">{t("dialogs.emblemEditor.burg")}</div>
               <select
                 id="emblemBurgs"
                 value={selectedBurg}
@@ -78,79 +80,76 @@ export const EmblemEditorContent: React.FC = () => {
               </select>
             </div>
             <hr />
-            <div data-tip="Select shape of the emblem" className="d-flex">
-              <div className="label">Shape:</div>
+            <div data-tip={t("dialogs.emblemEditor.selectShape")} className="d-flex">
+              <div className="label">{t("dialogs.emblemEditor.shape")}</div>
               <select
                 id="emblemShapeSelector"
                 value={shape}
                 onChange={e => emblemEditorActions.changeShape(e.target.value)}
                 disabled={isCustom}
               >
-                <optgroup label="Basic">
-                  <option value="heater">Heater</option>
-                  <option value="spanish">Spanish</option>
-                  <option value="french">French</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.basic")}>
+                  <option value="heater">{t("dialogs.emblemEditor.shapes.heater")}</option>
+                  <option value="spanish">{t("dialogs.emblemEditor.shapes.spanish")}</option>
+                  <option value="french">{t("dialogs.emblemEditor.shapes.french")}</option>
                 </optgroup>
-                <optgroup label="Regional">
-                  <option value="horsehead">Horsehead</option>
-                  <option value="horsehead2">Horsehead Edgy</option>
-                  <option value="polish">Polish</option>
-                  <option value="hessen">Hessen</option>
-                  <option value="swiss">Swiss</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.regional")}>
+                  <option value="horsehead">{t("dialogs.emblemEditor.shapes.horsehead")}</option>
+                  <option value="horsehead2">{t("dialogs.emblemEditor.shapes.horsehead2")}</option>
+                  <option value="polish">{t("dialogs.emblemEditor.shapes.polish")}</option>
+                  <option value="hessen">{t("dialogs.emblemEditor.shapes.hessen")}</option>
+                  <option value="swiss">{t("dialogs.emblemEditor.shapes.swiss")}</option>
                 </optgroup>
-                <optgroup label="Historical">
-                  <option value="boeotian">Boeotian</option>
-                  <option value="roman">Roman</option>
-                  <option value="kite">Kite</option>
-                  <option value="oldFrench">Old French</option>
-                  <option value="renaissance">Renaissance</option>
-                  <option value="baroque">Baroque</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.historical")}>
+                  <option value="boeotian">{t("dialogs.emblemEditor.shapes.boeotian")}</option>
+                  <option value="roman">{t("dialogs.emblemEditor.shapes.roman")}</option>
+                  <option value="kite">{t("dialogs.emblemEditor.shapes.kite")}</option>
+                  <option value="oldFrench">{t("dialogs.emblemEditor.shapes.oldFrench")}</option>
+                  <option value="renaissance">{t("dialogs.emblemEditor.shapes.renaissance")}</option>
+                  <option value="baroque">{t("dialogs.emblemEditor.shapes.baroque")}</option>
                 </optgroup>
-                <optgroup label="Specific">
-                  <option value="targe">Targe</option>
-                  <option value="targe2">Targe2</option>
-                  <option value="pavise">Pavise</option>
-                  <option value="wedged">Wedged</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.specific")}>
+                  <option value="targe">{t("dialogs.emblemEditor.shapes.targe")}</option>
+                  <option value="targe2">{t("dialogs.emblemEditor.shapes.targe2")}</option>
+                  <option value="pavise">{t("dialogs.emblemEditor.shapes.pavise")}</option>
+                  <option value="wedged">{t("dialogs.emblemEditor.shapes.wedged")}</option>
                 </optgroup>
-                <optgroup label="Banner">
-                  <option value="flag">Flag</option>
-                  <option value="pennon">Pennon</option>
-                  <option value="guidon">Guidon</option>
-                  <option value="banner">Banner</option>
-                  <option value="dovetail">Dovetail</option>
-                  <option value="gonfalon">Gonfalon</option>
-                  <option value="pennant">Pennant</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.banner")}>
+                  <option value="flag">{t("dialogs.emblemEditor.shapes.flag")}</option>
+                  <option value="pennon">{t("dialogs.emblemEditor.shapes.pennon")}</option>
+                  <option value="guidon">{t("dialogs.emblemEditor.shapes.guidon")}</option>
+                  <option value="banner">{t("dialogs.emblemEditor.shapes.banner")}</option>
+                  <option value="dovetail">{t("dialogs.emblemEditor.shapes.dovetail")}</option>
+                  <option value="gonfalon">{t("dialogs.emblemEditor.shapes.gonfalon")}</option>
+                  <option value="pennant">{t("dialogs.emblemEditor.shapes.pennant")}</option>
                 </optgroup>
-                <optgroup label="Simple">
-                  <option value="round">Round</option>
-                  <option value="oval">Oval</option>
-                  <option value="vesicaPiscis">Vesica Piscis</option>
-                  <option value="square">Square</option>
-                  <option value="diamond">Diamond</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.simple")}>
+                  <option value="round">{t("dialogs.emblemEditor.shapes.round")}</option>
+                  <option value="oval">{t("dialogs.emblemEditor.shapes.oval")}</option>
+                  <option value="vesicaPiscis">{t("dialogs.emblemEditor.shapes.vesicaPiscis")}</option>
+                  <option value="square">{t("dialogs.emblemEditor.shapes.square")}</option>
+                  <option value="diamond">{t("dialogs.emblemEditor.shapes.diamond")}</option>
                 </optgroup>
-                <optgroup label="Fantasy">
-                  <option value="fantasy1">Fantasy1</option>
-                  <option value="fantasy2">Fantasy2</option>
-                  <option value="fantasy3">Fantasy3</option>
-                  <option value="fantasy4">Fantasy4</option>
-                  <option value="fantasy5">Fantasy5</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.fantasy")}>
+                  <option value="fantasy1">{t("dialogs.emblemEditor.shapes.fantasy1")}</option>
+                  <option value="fantasy2">{t("dialogs.emblemEditor.shapes.fantasy2")}</option>
+                  <option value="fantasy3">{t("dialogs.emblemEditor.shapes.fantasy3")}</option>
+                  <option value="fantasy4">{t("dialogs.emblemEditor.shapes.fantasy4")}</option>
+                  <option value="fantasy5">{t("dialogs.emblemEditor.shapes.fantasy5")}</option>
                 </optgroup>
-                <optgroup label="Middle Earth">
-                  <option value="noldor">Noldor</option>
-                  <option value="gondor">Gondor</option>
-                  <option value="easterling">Easterling</option>
-                  <option value="erebor">Erebor</option>
-                  <option value="ironHills">Iron Hills</option>
-                  <option value="urukHai">UrukHai</option>
-                  <option value="moriaOrc">Moria Orc</option>
+                <optgroup label={t("dialogs.emblemEditor.shapeGroups.middleEarth")}>
+                  <option value="noldor">{t("dialogs.emblemEditor.shapes.noldor")}</option>
+                  <option value="gondor">{t("dialogs.emblemEditor.shapes.gondor")}</option>
+                  <option value="easterling">{t("dialogs.emblemEditor.shapes.easterling")}</option>
+                  <option value="erebor">{t("dialogs.emblemEditor.shapes.erebor")}</option>
+                  <option value="ironHills">{t("dialogs.emblemEditor.shapes.ironHills")}</option>
+                  <option value="urukHai">{t("dialogs.emblemEditor.shapes.urukHai")}</option>
+                  <option value="moriaOrc">{t("dialogs.emblemEditor.shapes.moriaOrc")}</option>
                 </optgroup>
               </select>
             </div>
-            <div
-              data-tip="Set size of particular Emblem. To hide set to 0. To change the entire category go to Menu ⭢ Style ⭢ Emblems"
-              className="d-flex"
-            >
-              <div className="label">Size:</div>
+            <div data-tip={t("dialogs.emblemEditor.sizeTip")} className="d-flex">
+              <div className="label">{t("dialogs.emblemEditor.size")}</div>
               <input
                 id="emblemSizeSlider"
                 type="range"
@@ -176,42 +175,42 @@ export const EmblemEditorContent: React.FC = () => {
             <button
               type="button"
               id="emblemsRegenerate"
-              data-tip="Regenerate emblem"
+              data-tip={t("dialogs.emblemEditor.regenerate")}
               className="icon-shuffle"
               onClick={emblemEditorActions.regenerate}
             />
             <button
               type="button"
               id="emblemsArmoria"
-              data-tip="Edit the emblem in Armoria - dedicated heraldry editor. Download emblem and upload it back map the generator"
+              data-tip={t("dialogs.emblemEditor.armoria")}
               className="icon-brush"
               onClick={emblemEditorActions.openInArmoria}
             />
             <button
               type="button"
               id="emblemsDownload"
-              data-tip="Set size, select file format and download emblem image"
+              data-tip={t("dialogs.emblemEditor.download")}
               className={`icon-download ${downloadMode ? "pressed" : ""}`}
               onClick={emblemEditorActions.toggleDownload}
             />
             <button
               type="button"
               id="emblemsUpload"
-              data-tip="Upload png, jpg or svg image from Armoria or other sources as emblem"
+              data-tip={t("dialogs.emblemEditor.upload")}
               className={`icon-upload ${uploadMode ? "pressed" : ""}`}
               onClick={emblemEditorActions.toggleUpload}
             />
             <button
               type="button"
               id="emblemsGallery"
-              data-tip="Download emblems gallery as html document (open in browser; downloading takes some time)"
+              data-tip={t("dialogs.emblemEditor.gallery")}
               className="icon-layer-group"
               onClick={emblemEditorActions.downloadGallery}
             />
             <button
               type="button"
               id="emblemsFocus"
-              data-tip="Show emblem associated area or place"
+              data-tip={t("dialogs.emblemEditor.focus")}
               className="icon-target"
               onClick={emblemEditorActions.showArea}
             />
@@ -233,10 +232,10 @@ export const EmblemEditorContent: React.FC = () => {
                 <button
                   type="button"
                   id="emblemsUploadImage"
-                  data-tip="Upload SVG or PNG image from any source. Make sure background is transparent"
+                  data-tip={t("dialogs.emblemEditor.uploadImageTip")}
                   onClick={() => emblemImageInputRef.current?.click()}
                 >
-                  Any image
+                  {t("dialogs.emblemEditor.uploadImage")}
                 </button>
 
                 <input
@@ -252,29 +251,29 @@ export const EmblemEditorContent: React.FC = () => {
                 <button
                   type="button"
                   id="emblemsUploadSVG"
-                  data-tip="Upload prepared SVG image (SVG from Armoria or SVG processed with 'Optimize vector' tool)"
+                  data-tip={t("dialogs.emblemEditor.uploadSvgTip")}
                   onClick={() => emblemSvgInputRef.current?.click()}
                 >
-                  Prepared SVG
+                  {t("dialogs.emblemEditor.uploadSvg")}
                 </button>
               </div>
               <div>
                 <a
                   href="https://www.iloveimg.com/compress-image"
                   target="_blank"
-                  data-tip="Use external tool to compress/resize raster images before upload"
+                  data-tip={t("dialogs.emblemEditor.compressTip")}
                   rel="noopener noreferrer"
                 >
-                  Compress raster
+                  {t("dialogs.emblemEditor.compress")}
                 </a>
                 <span> | </span>
                 <a
                   href="https://jakearchibald.github.io/svgomg"
                   target="_blank"
-                  data-tip="Use external tool to optimize vector images before upload"
+                  data-tip={t("dialogs.emblemEditor.optimizeTip")}
                   rel="noopener noreferrer"
                 >
-                  Optimize vector
+                  {t("dialogs.emblemEditor.optimize")}
                 </a>
               </div>
             </div>
@@ -284,7 +283,7 @@ export const EmblemEditorContent: React.FC = () => {
             <div id="emblemDownloadControl" className="d-flex">
               <input
                 id="emblemsDownloadSize"
-                data-tip="Set image size in pixels"
+                data-tip={t("dialogs.emblemEditor.downloadSize")}
                 type="number"
                 value={downloadSize}
                 onChange={e => useEmblemEditorState.setState({ downloadSize: Number(e.target.value) })}
@@ -295,7 +294,7 @@ export const EmblemEditorContent: React.FC = () => {
               <button
                 type="button"
                 id="emblemsDownloadSVG"
-                data-tip="Download as SVG: scalable vector image. Best quality, can be opened in browser or Inkscape"
+                data-tip={t("dialogs.emblemEditor.downloadSvg")}
                 onClick={() => emblemEditorActions.download("svg")}
               >
                 SVG
@@ -303,7 +302,7 @@ export const EmblemEditorContent: React.FC = () => {
               <button
                 type="button"
                 id="emblemsDownloadPNG"
-                data-tip="Download as PNG: lossless raster image with transparent background"
+                data-tip={t("dialogs.emblemEditor.downloadPng")}
                 onClick={() => emblemEditorActions.download("png")}
               >
                 PNG
@@ -311,7 +310,7 @@ export const EmblemEditorContent: React.FC = () => {
               <button
                 type="button"
                 id="emblemsDownloadJPG"
-                data-tip="Download as JPG: lossy compressed raster image with solid white background"
+                data-tip={t("dialogs.emblemEditor.downloadJpg")}
                 onClick={() => emblemEditorActions.download("jpeg")}
               >
                 JPG

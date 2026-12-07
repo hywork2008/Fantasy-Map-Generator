@@ -10,7 +10,11 @@ import {
   lifetimeCalamityBudget,
   resolveRaceSupernatural
 } from "@/extensions/characters/arcane";
-import { backstoryDetailRows, formatCharacterTaste } from "@/extensions/characters/backstoryDetails";
+import {
+  backstoryDetailRows,
+  formatCharacterTaste,
+  formatTitleEndReason
+} from "@/extensions/characters/backstoryDetails";
 import { getFavorBand, getSolidarityBand, inferRoleClass } from "@/extensions/characters/backstoryProfile";
 import { formatCharacterAge } from "@/extensions/characters/characterAge";
 import { getCharacterHealth, HEALTH_FULL } from "@/extensions/characters/characterHealth";
@@ -923,7 +927,10 @@ export const CharacterDetailsDialog: React.FC = () => {
                             gap: "3px"
                           }}
                         >
-                          ⚔️ <span style={{ fontSize: "0.85em" }}>{t("common.details") || "Details"}</span>
+                          ⚔️{" "}
+                          <span style={{ fontSize: "0.85em" }}>
+                            {t("common.details") || t("extensions.characterDetailsDialog.details")}
+                          </span>
                         </button>
                       )}
                     </li>
@@ -996,7 +1003,12 @@ export const CharacterDetailsDialog: React.FC = () => {
                       entity: getTitleEntityName(titleHolding)
                     })}{" "}
                     ({titleHolding.startYear ?? "?"} - {titleHolding.endYear ?? "?"})
-                    {titleHolding.reason ? <span style={{ fontStyle: "italic" }}> - {titleHolding.reason}</span> : null}
+                    {titleHolding.reason ? (
+                      <span style={{ fontStyle: "italic" }}>
+                        {" "}
+                        - {formatTitleEndReason(titleHolding.reason, t, titleHolding.reasonKey)}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -1159,7 +1171,8 @@ export const CharacterDetailsDialog: React.FC = () => {
       character.pastTitles.forEach(titleHolding => {
         const entityName = getTitleEntityName(titleHolding);
         let titleStr = `${t("characters.titleOf", { title: getCharacterTitleLabel(titleHolding.title), entity: entityName })}, ${titleHolding.startYear ?? "?"} - ${titleHolding.endYear ?? "?"}`;
-        if (titleHolding.reason) titleStr += ` (${titleHolding.reason})`;
+        if (titleHolding.reason)
+          titleStr += ` (${formatTitleEndReason(titleHolding.reason, t, titleHolding.reasonKey)})`;
         rows.push(titleStr);
       });
     }

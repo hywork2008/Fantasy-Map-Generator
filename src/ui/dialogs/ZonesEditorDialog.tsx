@@ -1,5 +1,6 @@
 import type React from "react";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { zonesEditorActions } from "@/controllers/zones-editor";
 import { setZonesEditorState, useZonesEditorState, type ZoneRowData } from "@/store/zonesEditorState";
 import { FillBox } from "@/ui/components/FillBox";
@@ -10,6 +11,7 @@ import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
 
 export const ZonesEditorContent: React.FC = () => {
   const state = useZonesEditorState();
+  const { t } = useTranslation();
   const [sortBy, setSortBy] = useState<string>("area");
   const [sortDirection, setSortDirection] = useState<number>(-1);
 
@@ -55,7 +57,7 @@ export const ZonesEditorContent: React.FC = () => {
           <thead>
             <tr>
               <SortableHeader
-                label="Zone"
+                label={t("dialogs.zonesEditor.columns.zone")}
                 field="name"
                 sortBy={sortBy}
                 sortOrder={sortOrder}
@@ -63,7 +65,7 @@ export const ZonesEditorContent: React.FC = () => {
                 style={{ width: "11em" }}
               />
               <SortableHeader
-                label="Type"
+                label={t("dialogs.zonesEditor.columns.type")}
                 field="type"
                 sortBy={sortBy}
                 sortOrder={sortOrder}
@@ -71,7 +73,7 @@ export const ZonesEditorContent: React.FC = () => {
                 style={{ width: "8em" }}
               />
               <SortableHeader
-                label="Cells"
+                label={t("dialogs.zonesEditor.columns.cells")}
                 field="cells"
                 sortBy={sortBy}
                 sortOrder={sortOrder}
@@ -81,7 +83,7 @@ export const ZonesEditorContent: React.FC = () => {
                 style={{ width: "6em" }}
               />
               <SortableHeader
-                label="Area"
+                label={t("dialogs.zonesEditor.columns.area")}
                 field="area"
                 sortBy={sortBy}
                 sortOrder={sortOrder}
@@ -91,7 +93,7 @@ export const ZonesEditorContent: React.FC = () => {
                 style={{ width: "7em" }}
               />
               <SortableHeader
-                label="Population"
+                label={t("dialogs.zonesEditor.columns.population")}
                 field="population"
                 sortBy={sortBy}
                 sortOrder={sortOrder}
@@ -179,16 +181,16 @@ export const ZonesEditorContent: React.FC = () => {
       {state.customizationMode === 0 && (
         <div className="totalLine">
           <div>
-            Zones: <span>{state.totalZones}</span>
+            {t("dialogs.zonesEditor.totals.zones")} <span>{state.totalZones}</span>
           </div>
           <div>
-            Cells: <span>{state.totalCells}</span>
+            {t("dialogs.zonesEditor.totals.cells")} <span>{state.totalCells}</span>
           </div>
           <div>
-            Land Area: <span>{si(state.totalArea)}</span>
+            {t("dialogs.zonesEditor.totals.landArea")} <span>{si(state.totalArea)}</span>
           </div>
           <div>
-            Population: <span>{si(state.totalPopulation)}</span>
+            {t("dialogs.zonesEditor.totals.population")} <span>{si(state.totalPopulation)}</span>
           </div>
         </div>
       )}
@@ -196,53 +198,53 @@ export const ZonesEditorContent: React.FC = () => {
         {state.customizationMode === 0 ? (
           <>
             <select value={state.filterBy} onChange={e => setZonesEditorState({ filterBy: e.target.value })}>
-              <option value="all">All</option>
-              {state.types.map(t => (
-                <option key={t} value={t}>
-                  {t}
+              <option value="all">{t("dialogs.zonesEditor.filterAll")}</option>
+              {state.types.map(type => (
+                <option key={type} value={type}>
+                  {type}
                 </option>
               ))}
             </select>
             <button
-              data-tip="Refresh the Editor"
+              data-tip={t("dialogs.zonesEditor.refresh")}
               className="icon-cw"
               type="button"
               onClick={() => zonesEditorActions.refresh()}
             ></button>
             <button
-              data-tip="Edit zones style in Style Editor"
+              data-tip={t("dialogs.zonesEditor.editStyle")}
               className="icon-adjust"
               type="button"
               onClick={() => zonesEditorActions.editStyle()}
             ></button>
             <button
-              data-tip="Toggle Legend box"
+              data-tip={t("dialogs.zonesEditor.legend")}
               className="icon-list-bullet"
               type="button"
               onClick={() => zonesEditorActions.toggleLegend()}
             ></button>
             <button
-              data-tip="Toggle percentage / absolute values views"
+              data-tip={t("dialogs.zonesEditor.percentage")}
               className="icon-percent"
               type="button"
               onClick={() => setZonesEditorState({ isPercentageMode: !state.isPercentageMode })}
             ></button>
 
             <button
-              data-tip="Manually re-assign zones"
+              data-tip={t("dialogs.zonesEditor.assign")}
               className="icon-brush"
               type="button"
               onClick={() => zonesEditorActions.enterManualAssignment()}
             ></button>
 
             <button
-              data-tip="Add a new zone"
+              data-tip={t("dialogs.zonesEditor.add")}
               className="icon-plus"
               type="button"
               onClick={() => zonesEditorActions.addZone()}
             ></button>
             <button
-              data-tip="Save zone-related data as a text file (.csv)"
+              data-tip={t("dialogs.zonesEditor.csv")}
               className="icon-download"
               type="button"
               onClick={() => zonesEditorActions.downloadCsv()}
@@ -251,7 +253,7 @@ export const ZonesEditorContent: React.FC = () => {
         ) : (
           <div className="d-inline-flex">
             <div>
-              <span>Brush size:</span>
+              <span>{t("dialogs.zonesEditor.brushSize")}</span>
               <SliderInput
                 min={1}
                 max={100}
@@ -260,13 +262,13 @@ export const ZonesEditorContent: React.FC = () => {
               />
             </div>
             <button
-              data-tip="Apply assignment"
+              data-tip={t("dialogs.zonesEditor.applyAssign")}
               className="icon-check"
               type="button"
               onClick={() => zonesEditorActions.applyManualAssignment()}
             ></button>
             <button
-              data-tip="Cancel assignment"
+              data-tip={t("dialogs.zonesEditor.cancelAssign")}
               className="icon-cancel"
               type="button"
               onClick={() => zonesEditorActions.cancelManualAssignment()}
@@ -279,8 +281,8 @@ export const ZonesEditorContent: React.FC = () => {
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                     setZonesEditorState({ landOnlyBrush: e.target.checked })
                   }
-                />
-                {" land only"}
+                />{" "}
+                {t("dialogs.zonesEditor.landOnly")}
               </label>
             </div>
           </div>

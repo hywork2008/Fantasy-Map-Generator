@@ -4,6 +4,7 @@ import { buildInheritedSewerRoutes, type InheritedSewerRoute } from "@/extension
 import { getSeasonalColdBurgIds } from "@/extensions/economy/generators/urbanWaterClimate";
 import type { UrbanWaterSystem, WaterSanitationTier } from "@/extensions/economy/generators/urbanWaterTypes";
 import type { Burg } from "@/extensions/hostTypes";
+import i18n from "@/i18n";
 
 const OUTER_STROKE = "#d7c8ba";
 const SEWER_STROKE = "#59475f";
@@ -21,11 +22,16 @@ const TREATMENT_ICON_BY_TIER: Partial<Record<WaterSanitationTier, string>> = {
   2: "🌾",
   3: "⚙️"
 };
-const TREATMENT_LABEL_BY_TIER: Partial<Record<WaterSanitationTier, string>> = {
-  1: "primary settling",
-  2: "trickling filter / biological treatment",
-  3: "activated sludge"
+/** Treatment of each wastewater tier, translated on drawing (`extensions.waterWorks.wastewaterTiers.*`). */
+const TREATMENT_KEY_BY_TIER: Partial<Record<WaterSanitationTier, string>> = {
+  1: "primarySettling",
+  2: "tricklingFilter",
+  3: "activatedSludge"
 };
+
+function burgIdLabel(id: number): string {
+  return i18n.t("extensions.waterWorks.burgId", { id });
+}
 
 /** Draw Giant inherited trunk sewers, then every other Burg's own treatment-plant status. */
 export function drawSewerage(): void {
@@ -55,7 +61,9 @@ export function drawSewerage(): void {
     systems
   });
   const routedBurgIds = new Set(routes.map(route => route.burgId));
-  let html = routes.map(route => routeMarkup(route, pack.burgs[route.burgId]?.name ?? `Burg ${route.burgId}`)).join("");
+  let html = routes
+    .map(route => routeMarkup(route, pack.burgs[route.burgId]?.name ?? burgIdLabel(route.burgId)))
+    .join("");
   html += treatmentPlantMarkup(pack.burgs, systems, routedBurgIds);
   layer.html(html);
   layer.style("display", null);
@@ -76,9 +84,19 @@ function treatmentPlantMarkup(
     const backlog = tier >= 2 ? Math.max(0, Math.min(1, system.sludgeBacklog ?? 0)) : 0;
     const opacity = 1 - Math.min(0.5, backlog * 0.5);
     const icon = TREATMENT_ICON_BY_TIER[tier as WaterSanitationTier] ?? "🪣";
-    const backlogNote = tier >= 2 ? `, sludge backlog ${Math.round(backlog * 100)}%` : "";
+    const treatmentKey = TREATMENT_KEY_BY_TIER[tier as WaterSanitationTier];
+    const treatment = treatmentKey
+      ? i18n.t(`extensions.waterWorks.wastewaterTiers.${treatmentKey}`)
+      : i18n.t("extensions.waterWorks.tier", { tier });
+    const name = burg.name ?? burgIdLabel(burg.i ?? 0);
     const title = escapeHtml(
-      `${burg.name ?? `Burg ${burg.i}`}: wastewater treatment — ${TREATMENT_LABEL_BY_TIER[tier as WaterSanitationTier] ?? `Tier ${tier}`}${backlogNote}`
+      tier >= 2
+        ? i18n.t("extensions.waterWorks.wastewaterWithBacklog", {
+            burg: name,
+            treatment,
+            backlog: Math.round(backlog * 100)
+          })
+        : i18n.t("extensions.waterWorks.wastewater", { burg: name, treatment })
     );
     html +=
       `<g data-burg-id="${burg.i}" opacity="${opacity}">` +
@@ -93,9 +111,10 @@ function treatmentPlantMarkup(
 function routeMarkup(route: InheritedSewerRoute, burgName: string): string {
   const path = sewerPath(route);
   const [dx, dy] = route.destination;
-  const destinationLabel =
-    route.outfallKind === "storage" ? "seasonal storage and infiltration" : `${route.outfallKind} outfall`;
-  const title = escapeHtml(`Roman trunk sewer: ${burgName} → ${destinationLabel}`);
+  const destinationLabel = i18n.t(`extensions.waterWorks.outfalls.${route.outfallKind}`);
+  const title = escapeHtml(
+    i18n.t("extensions.waterWorks.romanSewer", { burg: burgName, destination: destinationLabel })
+  );
   return (
     `<g id="${route.id}" data-burg-id="${route.burgId}" data-outfall-cell="${route.outfallCell}">` +
     `<title>${title}</title>` +

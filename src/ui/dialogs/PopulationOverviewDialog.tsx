@@ -527,8 +527,7 @@ export const PopulationOverviewDialog: React.FC = () => {
 
             {deathRows.every(r => r.total === 0) && (
               <p style={{ fontSize: "0.85em", opacity: 0.75, marginTop: "0.75em" }}>
-                No deaths recorded in this window yet. Advance time (day/week/month) with demographics or wars active to
-                accumulate casualties.
+                {t("dialogs.population.noDeathsRecordedWindow")}
               </p>
             )}
           </>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useToastStore } from "@/store/toastStore";
 import { IconButton } from "./IconButton";
 
@@ -9,6 +10,7 @@ const tipBackgroundMap: Record<string, string> = {
 };
 
 export function ToastContainer() {
+  const { t } = useTranslation();
   const toast = useToastStore(s => s.toast);
   const hoverTooltip = useToastStore(s => s.hoverTooltip);
   const removeToast = useToastStore(s => s.removeToast);
@@ -23,7 +25,7 @@ export function ToastContainer() {
           <IconButton
             onClick={removeToast}
             style={{ background: tipBackgroundMap[toast.type], cursor: "pointer" }}
-            title="Click to dismiss"
+            title={t("components.toast.clickDismiss")}
           >
             {toast.message}
           </IconButton>

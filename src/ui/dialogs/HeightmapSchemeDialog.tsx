@@ -1,5 +1,6 @@
 import { interpolateRgb, interpolateRgbBasis, scaleSequential } from "d3";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { worldContext } from "@/context/worldContext";
 import { useDialogState } from "@/store/dialogState";
 import { toHEX } from "@/utils";
@@ -17,6 +18,7 @@ const DIALOG_ID = "heightmapScheme";
 
 export const HeightmapSchemeDialog: React.FC = () => {
   const config = useDialogState(s => s.dialogConfigs[DIALOG_ID]) as unknown as HeightmapSchemeConfig | undefined;
+  const { t } = useTranslation();
   const [stops, setStops] = useState<string[]>([]);
   const previewRef = useRef<HTMLImageElement>(null);
 
@@ -77,16 +79,16 @@ export const HeightmapSchemeDialog: React.FC = () => {
   return (
     <Dialog
       isOpen={true}
-      title="Create heightmap color scheme"
+      title={t("dialogs.heightmapScheme.title")}
       onClose={handleCancel}
       buttons={[
-        { label: "Create", onClick: handleConfirm },
-        { label: "Cancel", onClick: handleCancel }
+        { label: t("dialogs.heightmapScheme.create"), onClick: handleConfirm },
+        { label: t("common.cancel"), onClick: handleCancel }
       ]}
     >
       <div>
-        <i>Define heightmap gradient colors from high to low altitude</i>
-        <img ref={previewRef} alt="heightmap preview" className="d-block" />
+        <i>{t("dialogs.heightmapScheme.help")}</i>
+        <img ref={previewRef} alt={t("dialogs.heightmapScheme.preview")} className="d-block" />
         <div className="d-flex">
           {stops.map((stop, idx) => (
             <React.Fragment key={stop}>
@@ -94,14 +96,14 @@ export const HeightmapSchemeDialog: React.FC = () => {
                 type="color"
                 className="stop"
                 value={stop}
-                data-tip="Click to set the color"
+                data-tip={t("dialogs.heightmapScheme.setColor")}
                 onChange={e => handleColorChange(idx, e.target.value)}
               />
               {idx > 0 && idx < stops.length - 1 && (
                 <button
                   type="button"
                   className="remove"
-                  data-tip="Remove color stop"
+                  data-tip={t("dialogs.heightmapScheme.removeStop")}
                   onClick={() => handleRemoveStop(idx)}
                 >
                   x
@@ -111,7 +113,7 @@ export const HeightmapSchemeDialog: React.FC = () => {
                 <button
                   type="button"
                   className="add"
-                  data-tip="Add color stop in between"
+                  data-tip={t("dialogs.heightmapScheme.addStop")}
                   onClick={() => handleAddStop(idx)}
                 >
                   +

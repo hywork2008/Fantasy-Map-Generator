@@ -1,0 +1,20 @@
+[
+  {
+    "command": "roster",
+    "extensionId": "characters",
+    "payload": {
+      "action": "presetRun",
+      "query": {
+        "version": 1,
+        "profile": "master-20261022-v1",
+        "presets": ["master-all"],
+        "descendants": true,
+        "geography": "affiliation",
+        "depth": "heads",
+        "clergy": "urban",
+        "military": "all",
+        "includeReligiousLords": false
+      }
+    }
+  }
+]

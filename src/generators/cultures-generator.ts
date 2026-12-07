@@ -1238,19 +1238,18 @@ class CulturesModule {
 
         pack.races = createDefaultRaces();
         simulationView.report({
-          title: "Extreme climate warning",
-          message: `The climate is harsh and people cannot live in this world.<br />
-          No cultures, states and burgs will be created.<br />
-          Please consider changing climate settings in the World Configurator`
+          title: { key: "messages.culturesGenerator.extremeClimate" },
+          message: { key: "messages.culturesGenerator.noPopulatedCells" }
         });
         return;
       } else {
         WARN && console.warn(`Not enough populated cells (${populated.length}). Will generate only ${count} cultures`);
         simulationView.report({
-          title: "Extreme climate warning",
-          message: `There are only ${populated.length} populated cells and it's insufficient livable area.<br />
-          Only ${count} out of ${culturesInputNumber} requested cultures will be generated.<br />
-          Please consider changing climate settings in the World Configurator`
+          title: { key: "messages.culturesGenerator.extremeClimate" },
+          message: {
+            key: "messages.culturesGenerator.fewPopulatedCells",
+            values: { populated: populated.length, count, requested: culturesInputNumber }
+          }
         });
       }
     }

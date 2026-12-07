@@ -13,6 +13,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { simEvents } from "@/simulation/events";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import { postCharacterCash, postMarketCash, postStateCash, setMarketCash } from "./accounts";
 import { syncStapleFoodMarketStock } from "./foodCoLoad";
 import { getStapleFoodGood } from "./foodProduction";
@@ -53,6 +54,7 @@ export interface PlayerMarketQuote {
 export interface PlayerMarketCommerceResult {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
   receipt?: PlayerMarketTransaction;
   quote?: PlayerMarketQuote;
 }
@@ -122,29 +124,64 @@ function buildQuote(args: {
   units: number;
   direction: "buy" | "sell";
 }): PlayerMarketCommerceResult {
-  if (!(args.units > 0)) return { ok: false, message: "Enter a positive quantity." };
+  if (!(args.units > 0))
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.enterPositiveQuantity", "Enter a positive quantity.")
+    };
 
   const character = resolveCharacter(args.characterId);
-  if (!character) return { ok: false, message: "Character not found or dead." };
-  if (character.location === undefined) return { ok: false, message: "Character is not located in a burg." };
+  if (!character)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
+  if (character.location === undefined)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotInBurg", "Character is not located in a burg.")
+    };
 
   const burg = getWorldContext().pack.burgs[character.location];
-  if (!burg || burg.removed || !burg.market) return { ok: false, message: "This burg has no active market." };
+  if (!burg || burg.removed || !burg.market)
+    return { ok: false, ...resultMessage("messages.economyActions.noActiveMarket", "This burg has no active market.") };
   const burgId = character.location;
   const market = getMarkets().find(candidate => candidate.i === burg.market);
-  if (!market) return { ok: false, message: "This burg's market no longer exists." };
+  if (!market)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.marketNoLongerExists", "This burg's market no longer exists.")
+    };
   const good = Goods.get(args.goodId);
-  if (!good || !isGoodEnabled(good)) return { ok: false, message: "This good is not traded here." };
+  if (!good || !isGoodEnabled(good))
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.goodNotTradedHere", "This good is not traded here.")
+    };
   if (good.tags.includes("stapleFood")) {
-    return { ok: false, message: "Grain is a food-ledger summary; buy a named staple crop instead." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.grainIsSummary",
+        "Grain is a food-ledger summary; buy a named staple crop instead."
+      )
+    };
   }
   const ledgerBackedStapleCrop = good.tags.includes("stapleCrop") && isLedgerBackedStapleCrop(market, good.i);
-  if (!market.goods[good.i] && !ledgerBackedStapleCrop) return { ok: false, message: "This good is not traded here." };
+  if (!market.goods[good.i] && !ledgerBackedStapleCrop)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.goodNotTradedHere", "This good is not traded here.")
+    };
   const retailLotSize = getRetailLotSize(good);
   if (!isRetailLotQuantity(args.units, retailLotSize)) {
     return {
       ok: false,
-      message: `This good is traded in increments of ${formatRetailQuantity(retailLotSize, retailLotSize)} ${good.unit}.`
+      ...resultMessage(
+        "messages.economyActions.tradedInIncrements",
+        `This good is traded in increments of ${formatRetailQuantity(retailLotSize, retailLotSize)} ${good.unit}.`,
+        { quantity: formatRetailQuantity(retailLotSize, retailLotSize), unit: good.unit }
+      )
     };
   }
   const units = floorToRetailLot(args.units, retailLotSize);
@@ -153,7 +190,14 @@ function buildQuote(args: {
   syncMarketMerchantPortfolios();
   const portfolio = getMerchantPortfolio(market.i, good);
   const merchant = portfolio ? resolveCharacter(portfolio.merchantId) : undefined;
-  if (!portfolio || !merchant) return { ok: false, message: "No active merchant holds this product concession." };
+  if (!portfolio || !merchant)
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.noConcessionMerchant",
+        "No active merchant holds this product concession."
+      )
+    };
 
   const state = getWorldContext().pack.states[burg.state ?? 0];
   const taxRate = Math.max(0, state?.salesTax ?? 0);
@@ -171,7 +215,7 @@ function buildQuote(args: {
 
   return {
     ok: true,
-    message: "Quote ready.",
+    ...resultMessage("messages.economyActions.quoteReady", "Quote ready."),
     quote: {
       characterId: character.i,
       burgId,
@@ -282,14 +326,29 @@ export function executePlayerMarketTrade(args: {
 
   if (quote.direction === "buy") {
     if (quote.availableUnits + 1e-7 < quote.units)
-      return { ok: false, message: "Not enough stock is available in this burg." };
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.notEnoughStock", "Not enough stock is available in this burg.")
+      };
     if ((character.wealth ?? 0) + 1e-7 < quote.totalPaid)
-      return { ok: false, message: "Character cannot afford this purchase." };
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.cannotAffordPurchase", "Character cannot afford this purchase.")
+      };
   } else {
     if (quote.availableUnits + 1e-7 < quote.units)
-      return { ok: false, message: "Character does not hold enough of this good." };
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.notEnoughGoodHeld", "Character does not hold enough of this good.")
+      };
     if (Math.max(0, treasury.balance) + 1e-7 < quote.goodsValue) {
-      return { ok: false, message: "The market treasury cannot fund this purchase." };
+      return {
+        ok: false,
+        ...resultMessage(
+          "messages.economyActions.marketTreasuryCannotFund",
+          "The market treasury cannot fund this purchase."
+        )
+      };
     }
   }
 
@@ -301,13 +360,20 @@ export function executePlayerMarketTrade(args: {
   if (quote.direction === "buy") {
     if (ledgerBackedStapleCrop) {
       const drawn = drawTradeableStapleCrop(market.foodLedger!, good.i, units);
-      if (drawn + 1e-7 < units) return { ok: false, message: "Local stock changed; request a new quote." };
+      if (drawn + 1e-7 < units)
+        return {
+          ok: false,
+          ...resultMessage("messages.economyActions.localStockChanged", "Local stock changed; request a new quote.")
+        };
       // Grain a player carries away counts against the market's harvest supply, as a merchant's
       // shipment does (docs/plan/grain-price-integration.md §9.4).
       market.foodLedger!.tradedGrainNet = rn((market.foodLedger!.tradedGrainNet ?? 0) - drawn, 2);
       syncStapleFoodSummary(market);
     } else if (!removeBurgTradeableGoodStock(quote.burgId, market.i, good.i, units)) {
-      return { ok: false, message: "Local stock changed; request a new quote." };
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.localStockChanged", "Local stock changed; request a new quote.")
+      };
     }
     character.inventory ??= {};
     character.inventory[good.i] = (character.inventory[good.i] ?? 0) + units;
@@ -391,7 +457,13 @@ export function executePlayerMarketTrade(args: {
   setPlayerMarketTransactions(getPlayerMarketTransactions());
   simEvents.dispatchEvent(new CustomEvent("fmg:character-inventory-changed", { detail: { characterId: character.i } }));
   reconcileRetailInventory();
-  return { ok: true, message: quote.direction === "buy" ? "Purchase completed." : "Sale completed.", receipt };
+  return {
+    ok: true,
+    ...(quote.direction === "buy"
+      ? resultMessage("messages.economyActions.purchaseCompleted", "Purchase completed.")
+      : resultMessage("messages.economyActions.saleCompleted", "Sale completed.")),
+    receipt
+  };
 }
 
 export function clearPlayerMarketCommerce(): void {

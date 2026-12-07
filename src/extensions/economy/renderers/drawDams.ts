@@ -1,5 +1,6 @@
 import { getDamSites, getDams, getDamsLayer } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 
 const SIZE = 8;
 const HALF = SIZE / 2;
@@ -33,9 +34,13 @@ function buildDamsContent(): string {
     if (!site) continue;
 
     const opacity = !dam.active ? INACTIVE_OPACITY : dam.role === "trial" ? TRIAL_OPACITY : 1;
-    const status = !dam.active ? "idle" : dam.role;
-    const power = dam.electrified ? `, ${dam.generationCapacity} generation` : "";
-    const title = `Dam — ${status}, ${rn(dam.floodProtectionRating * 100, 0)}% flood protection${power}`;
+    const status = i18n.t(`extensions.waterWorks.status.${!dam.active ? "idle" : dam.role}`);
+    const values = { status, protection: rn(dam.floodProtectionRating * 100, 0), generation: dam.generationCapacity };
+    // Drawn in the display language, as the legend is (docs/plan/fmg-i18n-remaining-text.md §9).
+    const title = i18n.t(
+      dam.electrified ? "extensions.waterWorks.damElectrified" : "extensions.waterWorks.dam",
+      values
+    );
     const icon = dam.electrified ? "🌊⚡" : "🌊";
 
     html +=

@@ -38,12 +38,12 @@ export const ColorPickerDialog: React.FC = () => {
     <Dialog isOpen={isOpen} title={t("dialogs.titles.colorPicker")} onClose={() => closeDialog("colorPicker")}>
       <div id="colorPickerBody">
         <div className="editor-row">
-          <label htmlFor="colorPickerInput">Color:</label>
+          <label htmlFor="colorPickerInput">{t("dialogs.colorPicker.color")}</label>
           <input id="colorPickerInput" type="color" value={hex} onChange={e => handleColorChange(e.target.value)} />
         </div>
 
         <div className="editor-row">
-          <p>Hatching:</p>
+          <p>{t("dialogs.colorPicker.hatching")}</p>
           <div id="colorPickerHatches" className="d-flex" style={{ flexWrap: "wrap", gap: "2px", maxWidth: 320 }}>
             {hatchIds.map(id => {
               const selected = fill === `url(#${id})`;
@@ -53,7 +53,7 @@ export const ColorPickerDialog: React.FC = () => {
                   width={20}
                   height={20}
                   role="img"
-                  aria-label={`Fill with hatching ${id}`}
+                  aria-label={t("dialogs.colorPicker.fillHatching", { id })}
                   onClick={() => handleHatchClick(id)}
                   style={{ cursor: "pointer", border: selected ? "1px solid #333" : "1px solid #ccc" }}
                 >

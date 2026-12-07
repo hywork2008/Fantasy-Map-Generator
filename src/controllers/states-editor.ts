@@ -5,6 +5,7 @@ import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { collectIndependentBurgStats } from "@/generators/settlementOverviewStats";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import {
   BordersRenderer,
@@ -102,9 +103,9 @@ const FORM_CATEGORIES: Record<string, string> = {
   Union: "Union",
   "United Hordes": "Union",
   "United Kingdom": "Union",
-  "United GenerationPipeline.Provinces": "Union",
+  "United Provinces": "Union",
   "United Republic": "Union",
-  "United GenerationPipeline.States": "Union",
+  "United States": "Union",
   "United Tribes": "Union",
   Bishopric: "Theocracy",
   Brotherhood: "Theocracy",
@@ -255,7 +256,7 @@ export const statesEditorActions = {
       .filter(s => s.i && !s.removed && s.cells)
       .sort((a, b) => (b.area ?? 0) - (a.area ?? 0))
       .map(s => [s.i, s.color ?? "", s.name] as [number, string, string]);
-    EditorBus.drawLegend("GenerationPipeline.States", data);
+    EditorBus.drawLegend(i18n.t("messages.legend.states"), data);
   },
 
   togglePercentageMode(): void {
@@ -329,7 +330,7 @@ export const statesEditorActions = {
     } else {
       view.setCustomization(3);
       setStatesEditorState({ customizationMode: 2 });
-      tip("Click on the map to create a new capital or promote an existing burg", true);
+      tip(i18n.t("messages.statesEditor.clickMapCreateNew"), true);
       view.viewbox.style("cursor", "crosshair");
       interactionManager.setClickHandler(addState);
     }
@@ -537,7 +538,7 @@ function editStateName(stateId: number): void {
 function changePopulation(stateId: number): void {
   const state = worldContext.pack.states[stateId] as State;
   if (!state.cells) {
-    tip("State does not have any cells, cannot change population", false, "error");
+    tip(i18n.t("messages.statesEditor.stateDoesHaveAny"), false, "error");
     return;
   }
 
@@ -547,8 +548,8 @@ function changePopulation(stateId: number): void {
   const burgs = (worldContext.pack.burgs as Burg[]).filter(b => !b.removed && b.state === stateId);
 
   openPopulationChangeDialog({
-    title: "Change state population",
-    description: "Change population of all cells assigned to the state",
+    title: i18n.t("messages.statesEditor.changeStatePopulation"),
+    description: i18n.t("messages.statesEditor.changePopulationAllCells"),
     oldRural: rural,
     oldUrban: urban,
     cells,
@@ -572,9 +573,9 @@ function stateRemovePrompt(state: number): void {
   if (view.customization) return;
 
   confirmationDialog({
-    title: "Remove state",
-    message: "Are you sure you want to remove the state? <br>This action cannot be reverted",
-    confirm: "Remove",
+    title: i18n.t("messages.statesEditor.removeState"),
+    message: i18n.t("messages.statesEditor.sureWantRemoveState"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => stateRemove(state)
   });
 }
@@ -624,7 +625,7 @@ function stateRemove(stateId: number): void {
 function showStatesChart(): void {
   const statesData = (worldContext.pack.states as State[]).filter(s => !s.removed);
   if (statesData.length < 2) {
-    tip("There are no states to show", false, "error");
+    tip(i18n.t("messages.statesEditor.thereNoStatesShow"), false, "error");
     return;
   }
 
@@ -664,7 +665,7 @@ function enterStatesManualAssignent(): void {
   const firstState = (worldContext.pack.states as State[]).find(s => s.i && !s.removed);
   setStatesEditorState({ customizationMode: 1, manualSelectedStateId: firstState?.i ?? 0 });
 
-  tip("Click on state to select, drag the circle to change state", true);
+  tip(i18n.t("messages.statesEditor.clickStateSelectDrag"), true);
   view.viewbox
     .style("cursor", "crosshair")
     .on("click", selectStateOnMapClick)
@@ -937,13 +938,13 @@ function addState(this: SVGElement, event: MouseEvent): void {
   const point = d3.pointer(event, this);
   const center = findCell(point[0], point[1]);
   if (cells.h[center] < 20) {
-    tip("You cannot place state into the water. Please click on a land cell", false, "error");
+    tip(i18n.t("messages.statesEditor.cannotPlaceStateInto"), false, "error");
     return;
   }
 
   let burgId = cells.burg[center];
   if (burgId && (burgs as Burg[])[burgId].capital) {
-    tip("Existing capital cannot be selected as a new state capital! Select other cell", false, "error");
+    tip(i18n.t("messages.statesEditor.existingCapitalCannotSelected"), false, "error");
     return;
   }
 
@@ -1100,7 +1101,7 @@ function mergeStates(statesToMerge: number[], rulingStateId: number): void {
 
 function downloadStatesCsv(): void {
   const unit = getAreaUnit("2");
-  const headers = `Id,State,Full Name,Form,Color,Capital,Culture,Type,Expansionism,Cells,GenerationPipeline.Burgs,Area ${unit},Total Population,Rural Population,Urban Population`;
+  const headers = `Id,State,Full Name,Form,Color,Capital,Culture,Type,Expansionism,Cells,Burgs,Area ${unit},Total Population,Rural Population,Urban Population`;
   const { states } = getStatesEditorState();
   const data = states.map(s => {
     const packState = worldContext.pack.states[s.i] as State;
@@ -1124,7 +1125,7 @@ function downloadStatesCsv(): void {
   });
   const csvData = [headers].concat(data).join("\n");
 
-  const name = `${getFileName("GenerationPipeline.States")}.csv`;
+  const name = `${getFileName("States")}.csv`;
   downloadFile(csvData, name);
 }
 

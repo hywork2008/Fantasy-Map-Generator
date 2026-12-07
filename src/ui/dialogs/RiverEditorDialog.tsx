@@ -1,6 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { riverEditorActions } from "@/controllers/rivers-editor";
+import { getRiverTypeLabel } from "@/i18n/generatedNames";
 import { useDialogState } from "@/store/dialogState";
 import { useRiverEditorState } from "@/store/riverEditorState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -34,45 +35,49 @@ export const RiverEditorDialog: React.FC = () => {
           <span id="riverId">{id}</span>
         </div>
         <div>
-          <div className="label">Name:</div>
+          <div className="label">{t("dialogs.riverEditor.name")}</div>
           <IconButton
             id="riverNameCulture"
-            data-tip="Generate culture-specific name for the river"
+            data-tip={t("dialogs.riverEditor.generateCultureSpecificName")}
             className="icon-book pointer"
             onClick={riverEditorActions.generateNameCulture}
           ></IconButton>
           <IconButton
             id="riverNameRandom"
-            data-tip="Generate random name for the river"
+            data-tip={t("dialogs.riverEditor.generateRandomNameRiver")}
             className="icon-globe pointer"
             onClick={riverEditorActions.generateNameRandom}
           ></IconButton>
           <input
             id="riverName"
-            data-tip="Type to rename the river"
+            data-tip={t("dialogs.riverEditor.typeRenameRiver")}
             autoCorrect="off"
             spellCheck="false"
             value={name}
             onChange={e => riverEditorActions.changeName(e.target.value)}
           />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <span data-tip={t("dialogs.riverEditor.speakNameChangeVoice")} className="speaker">
             🔊
           </span>
         </div>
 
-        <div data-tip="Type to change river type (e.g. fork, creek, river, brook, stream)">
-          <div className="label">Type:</div>
+        <div data-tip={t("dialogs.riverEditor.typeChangeRiverType")}>
+          <div className="label">{t("dialogs.riverEditor.type")}</div>
+          {/* The generator's English type is shown translated and saved only when the user changes it. */}
           <input
+            key={`${id}-${getRiverTypeLabel(type)}`}
             id="riverType"
             autoCorrect="off"
             spellCheck="false"
-            value={type}
-            onChange={e => riverEditorActions.changeType(e.target.value)}
+            defaultValue={getRiverTypeLabel(type)}
+            onBlur={e => {
+              if (e.target.value !== getRiverTypeLabel(type)) riverEditorActions.changeType(e.target.value);
+            }}
           />
         </div>
 
-        <div data-tip="Select parent river">
-          <div className="label">Mainstem:</div>
+        <div data-tip={t("dialogs.riverEditor.selectParentRiver")}>
+          <div className="label">{t("dialogs.riverEditor.mainstem")}</div>
           <select id="riverMainstem" value={parent} onChange={e => riverEditorActions.changeParent(e.target.value)}>
             {parentOptions.map(opt => (
               <option key={opt.value} value={opt.value}>
@@ -82,28 +87,28 @@ export const RiverEditorDialog: React.FC = () => {
           </select>
         </div>
 
-        <div data-tip="River drainage basin (watershed)">
-          <div className="label">Basin:</div>
+        <div data-tip={t("dialogs.riverEditor.riverDrainageBasinWatershed")}>
+          <div className="label">{t("dialogs.riverEditor.basin")}</div>
           <input id="riverBasin" disabled value={basin} />
         </div>
 
-        <div data-tip="River discharge (flux power)">
-          <div className="label">Discharge:</div>
+        <div data-tip={t("dialogs.riverEditor.riverDischargeFluxPower")}>
+          <div className="label">{t("dialogs.riverEditor.discharge")}</div>
           <input id="riverDischarge" disabled value={discharge} />
         </div>
 
-        <div data-tip="River length in selected units">
-          <div className="label">Length:</div>
+        <div data-tip={t("dialogs.riverEditor.riverLengthSelectedUnits")}>
+          <div className="label">{t("dialogs.riverEditor.length")}</div>
           <input id="riverLength" disabled value={lengthUI} />
         </div>
 
-        <div data-tip="River mouth width in selected units">
-          <div className="label">Mouth width:</div>
+        <div data-tip={t("dialogs.riverEditor.riverMouthWidthSelected")}>
+          <div className="label">{t("dialogs.riverEditor.mouthWidth")}</div>
           <input id="riverWidth" disabled value={widthUI} />
         </div>
 
-        <div data-tip="River source additional width. Default value is 0">
-          <div className="label">Source width:</div>
+        <div data-tip={t("dialogs.riverEditor.riverSourceAdditionalWidth")}>
+          <div className="label">{t("dialogs.riverEditor.sourceWidth")}</div>
           <input
             id="riverSourceWidth"
             type="number"
@@ -115,8 +120,8 @@ export const RiverEditorDialog: React.FC = () => {
           />
         </div>
 
-        <div data-tip="Source elevation above sea level. Higher, shorter rivers have faster estimated flow.">
-          <div className="label">Source elevation:</div>
+        <div data-tip={t("dialogs.riverEditor.sourceElevationAboveSea")}>
+          <div className="label">{t("dialogs.riverEditor.sourceElevation")}</div>
           <input
             id="riverSourceElevation"
             type="number"
@@ -128,8 +133,8 @@ export const RiverEditorDialog: React.FC = () => {
           <span className="input-unit">m</span>
         </div>
 
-        <div data-tip="Water temperature at the uppermost river cell. Downstream cells gradually mix toward local air temperature.">
-          <div className="label">Source water temperature:</div>
+        <div data-tip={t("dialogs.riverEditor.waterTemperatureUppermostRiver")}>
+          <div className="label">{t("dialogs.riverEditor.sourceWaterTemperature")}</div>
           <input
             id="riverSourceWaterTemperature"
             type="number"
@@ -142,8 +147,8 @@ export const RiverEditorDialog: React.FC = () => {
           <span className="input-unit">°C</span>
         </div>
 
-        <div data-tip="River width multiplier. Default value is 1">
-          <div className="label">Width modifier:</div>
+        <div data-tip={t("dialogs.riverEditor.riverWidthMultiplierDefault")}>
+          <div className="label">{t("dialogs.riverEditor.widthModifier")}</div>
           <input
             id="riverWidthFactor"
             type="number"
@@ -158,7 +163,7 @@ export const RiverEditorDialog: React.FC = () => {
       <div id="riverFooter">
         <button
           id="riverCreateSelectingCells"
-          data-tip="Create a new river selecting river cells"
+          data-tip={t("dialogs.riverEditor.createNewRiverSelecting")}
           className="icon-map-pin"
           type="button"
           onClick={riverEditorActions.createRiver}
@@ -166,13 +171,13 @@ export const RiverEditorDialog: React.FC = () => {
         <button
           type="button"
           id="riverEditStyle"
-          data-tip="Edit style for all rivers in Style Editor"
+          data-tip={t("dialogs.riverEditor.editStyleAllRivers")}
           className="icon-brush"
           onClick={riverEditorActions.editStyle}
         ></button>
         <button
           id="riverElevationProfile"
-          data-tip="Show the elevation profile for the river"
+          data-tip={t("dialogs.riverEditor.showElevationProfileRiver")}
           className="icon-chart-area"
           type="button"
           onClick={riverEditorActions.showRiverElevationProfile}
@@ -180,13 +185,13 @@ export const RiverEditorDialog: React.FC = () => {
         <button
           type="button"
           id="riverLegend"
-          data-tip="Edit free text notes (legend) for the river"
+          data-tip={t("dialogs.riverEditor.editFreeTextNotes")}
           className="icon-edit"
           onClick={riverEditorActions.editRiverLegend}
         ></button>
         <button
           id="riverRemove"
-          data-tip="Remove river"
+          data-tip={t("dialogs.riverEditor.removeRiver")}
           data-shortcut="Delete"
           className="icon-trash fastDelete"
           type="button"

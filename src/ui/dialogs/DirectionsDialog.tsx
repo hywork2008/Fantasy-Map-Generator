@@ -5,7 +5,6 @@ import { worldContext } from "@/context/worldContext";
 import { buildElevationChartData } from "@/controllers/elevation-profile";
 import { ensureRulersReady } from "@/controllers/mapContextMenu";
 import { ElevationProfileRenderer } from "@/renderers/elevation-profile-renderer";
-import { passClassLabel } from "@/services/routeGrade";
 import { computeDirections, splitTravelDuration, TRAVEL_MODES, type TravelMode } from "@/services/travelDirections";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { useDialogState } from "@/store/dialogState";
@@ -210,7 +209,7 @@ export const DirectionsDialog: React.FC = () => {
                   ascent: rn(selectedRoute.ascentM),
                   descent: rn(selectedRoute.descentM),
                   heightUnit,
-                  difficulty: passClassLabel(selectedRoute.gradeProfile.worstClass)
+                  difficulty: t(`dialogs.passClass.${selectedRoute.gradeProfile.worstClass}`)
                 })}
               </div>
             </div>

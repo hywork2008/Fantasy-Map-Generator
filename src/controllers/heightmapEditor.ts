@@ -12,6 +12,7 @@ import { addLakesInDeepDepressions, DEPRESSION_LAKES_OFF_LIMIT, openNearSeaLakes
 import { reGraph } from "@/generators/pack-generator";
 import { generatePrecipitation } from "@/generators/precipitation-generator";
 import { calculateTemperatures } from "@/generators/temperature-generator";
+import i18n from "@/i18n";
 import { getFileName } from "@/io/fileTransfer";
 import { undraw } from "@/main";
 import { FeaturesRenderer, redrawPrecipitationWindDirections, removeBurgCOA } from "@/renderers";
@@ -244,7 +245,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
 
     view.setCustomization(1);
     closeDialogs();
-    tip('Heightmap edit mode is active. Click on "Exit Customization" to finalize the heightmap', true);
+    tip(i18n.t("messages.heightmapEditor.heightmapEditModeActive"), true);
 
     // Tell React to switch to customization mode (shows CustomizationMenu, sets toolsTab active)
     document.dispatchEvent(new CustomEvent("react-enter-heightmap-edit"));
@@ -364,11 +365,11 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
 
   function finalizeHeightmap(): void {
     if (view.viewbox.select("#heights").selectAll("*").size() < 200) {
-      tip("Insufficient land area. There should be at least 200 land cells!", false, "error");
+      tip(i18n.t("messages.heightmapEditor.insufficientLandAreaThere"), false, "error");
       return;
     }
     if (isDialogOpen("imageConverter")) {
-      tip("Please exit the Image Conversion mode first", false, "error");
+      tip(i18n.t("messages.heightmapEditor.exitImageConversionMode"), false, "error");
       return;
     }
 
@@ -705,7 +706,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     const heights = getHeightmapEditingHeights(worldContext.grid);
     const prev = heightmapHistory?.current as Uint8Array | undefined;
     const changed = prev ? heights.reduce((s, h, i) => (h !== prev[i] ? s + 1 : s), 0) : 0;
-    tip(`Cells changed: ${changed}`);
+    tip(i18n.t("messages.heightmapEditor.cellsChanged", { changed }));
     if (!changed) return;
 
     const filter = useHeightmapEditorState.getState().cellTypeFilter;
@@ -848,7 +849,6 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     closeDialogs("#imageConverter");
 
     openDialog("imageConverter", {
-      title: "Image Converter",
       beforeClose: closeImageConverter
     });
 
@@ -889,7 +889,7 @@ export function editHeightmap(options?: { mode?: string; tool?: string }): void 
     preview.height = worldContext.grid.cellsY;
     const optionsContainer = getElementById("optionsContainer");
     if (optionsContainer) optionsContainer.parentNode?.insertBefore(preview, optionsContainer);
-    preview.addEventListener("mouseover", () => tip("Heightmap preview. Click to download a screen-sized image"));
+    preview.addEventListener("mouseover", () => tip(i18n.t("messages.heightmapEditor.heightmapPreviewClickDownload")));
     preview.addEventListener("click", downloadPreview);
     drawHeightmapPreview();
   }

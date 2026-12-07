@@ -8,6 +8,8 @@ import { toggleRivers } from "@/controllers/layers";
 import { createRiver } from "@/controllers/rivers-creator";
 import { editRiver } from "@/controllers/rivers-editor";
 import { toggleAddRiver } from "@/controllers/tools";
+import i18n from "@/i18n";
+import { getRiverTypeLabel } from "@/i18n/generatedNames";
 import { removeRivers } from "@/renderers/draw-rivers";
 import { clearRivers, removeRiver } from "@/runtime/worldRuntime";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -36,9 +38,9 @@ function zoomToRiver(id: number): void {
 }
 
 function triggerRiverRemove(id: number, refresh: () => void): void {
-  openConfirm(`Are you sure you want to remove the river? All tributaries will be auto-removed`, {
-    title: "Remove river",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.riversOverviewDialog.sureWantRemoveRiver"), {
+    title: i18n.t("messages.riversOverviewDialog.removeRiver"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const commit = removeRiver({ riverId: id });
       if (commit) removeRivers(viewContext, [...commit.result.riverIds]);
@@ -48,9 +50,9 @@ function triggerRiverRemove(id: number, refresh: () => void): void {
 }
 
 function triggerAllRiversRemove(refresh: () => void): void {
-  openConfirm(`Are you sure you want to remove all rivers?`, {
-    title: "Remove all rivers",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.riversOverviewDialog.sureWantRemoveAll"), {
+    title: i18n.t("messages.riversOverviewDialog.removeAllRivers"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const commit = clearRivers();
       if (commit) removeRivers(viewContext, [...commit.result.riverIds]);
@@ -106,7 +108,7 @@ export const RiversOverviewDialog: React.FC = () => {
     if (text) {
       filteredRivers = filteredRivers.filter(r => {
         const name = (r.name || "").toLowerCase();
-        const type = (r.type || "").toLowerCase();
+        const type = getRiverTypeLabel(r.type).toLowerCase();
         const basin = riversById.get(r.basin);
         const basinName = basin ? (basin.name || "").toLowerCase() : "";
         return name.includes(text) || type.includes(text) || basinName.includes(text);
@@ -120,8 +122,8 @@ export const RiversOverviewDialog: React.FC = () => {
         valA = a.name || "";
         valB = b.name || "";
       } else if (sortBy === "type") {
-        valA = a.type || "";
-        valB = b.type || "";
+        valA = getRiverTypeLabel(a.type);
+        valB = getRiverTypeLabel(b.type);
       } else if (sortBy === "discharge") {
         valA = a.discharge || 0;
         valB = b.discharge || 0;
@@ -185,53 +187,53 @@ export const RiversOverviewDialog: React.FC = () => {
             <thead>
               <tr id="riversHeader">
                 <th
-                  data-tip="Click to sort by river name"
+                  data-tip={t("dialogs.riversOverview.clickSortRiverName")}
                   className={`sortable alphabetically ${sortBy === "name" ? (sortOrder === "asc" ? "icon-sort-name-up" : "icon-sort-name-down") : ""}`}
                   onClick={() => toggleSortBy("name")}
                 >
-                  River
+                  {t("dialogs.riversOverview.river")}
                 </th>
                 <th
-                  data-tip="Click to sort by river type name"
+                  data-tip={t("dialogs.riversOverview.clickSortRiverType")}
                   className={`sortable alphabetically ${sortBy === "type" ? (sortOrder === "asc" ? "icon-sort-name-up" : "icon-sort-name-down") : ""}`}
                   onClick={() => toggleSortBy("type")}
                 >
-                  Type
+                  {t("dialogs.riversOverview.type")}
                 </th>
                 <th
-                  data-tip="Click to sort by discharge (flux in m3/s)"
+                  data-tip={t("dialogs.riversOverview.clickSortDischargeFlux")}
                   className={`sortable ${sortBy === "discharge" ? (sortOrder === "asc" ? "icon-sort-number-up" : "icon-sort-number-down") : ""}`}
                   onClick={() => toggleSortBy("discharge")}
                 >
-                  Discharge
+                  {t("dialogs.riversOverview.discharge")}
                 </th>
                 <th
-                  data-tip="Click to sort by river length"
+                  data-tip={t("dialogs.riversOverview.clickSortRiverLength")}
                   className={`sortable ${sortBy === "length" ? (sortOrder === "asc" ? "icon-sort-number-up" : "icon-sort-number-down") : ""}`}
                   onClick={() => toggleSortBy("length")}
                 >
-                  Length
+                  {t("dialogs.riversOverview.length")}
                 </th>
                 <th
-                  data-tip="Click to sort by river source elevation"
+                  data-tip={t("dialogs.riversOverview.clickSortRiverSource")}
                   className={`sortable ${sortBy === "elevation" ? (sortOrder === "asc" ? "icon-sort-number-up" : "icon-sort-number-down") : ""}`}
                   onClick={() => toggleSortBy("elevation")}
                 >
-                  Elevation
+                  {t("dialogs.riversOverview.elevation")}
                 </th>
                 <th
-                  data-tip="Click to sort by river mouth width"
+                  data-tip={t("dialogs.riversOverview.clickSortRiverMouth")}
                   className={`sortable ${sortBy === "width" ? (sortOrder === "asc" ? "icon-sort-number-up" : "icon-sort-number-down") : ""}`}
                   onClick={() => toggleSortBy("width")}
                 >
-                  Width
+                  {t("dialogs.riversOverview.width")}
                 </th>
                 <th
-                  data-tip="Click to sort by river basin"
+                  data-tip={t("dialogs.riversOverview.clickSortRiverBasin")}
                   className={`sortable alphabetically ${sortBy === "basin" ? (sortOrder === "asc" ? "icon-sort-name-up" : "icon-sort-name-down") : ""}`}
                   onClick={() => toggleSortBy("basin")}
                 >
-                  Basin
+                  {t("dialogs.riversOverview.basin")}
                 </th>
                 <th></th>
               </tr>
@@ -251,43 +253,43 @@ export const RiversOverviewDialog: React.FC = () => {
                     <td>
                       <div className="d-flex">
                         <IconButton
-                          data-tip="Locate the river"
+                          data-tip={t("dialogs.riversOverview.locateRiver")}
                           className="icon-target pointer"
                           onClick={() => zoomToRiver(r.i)}
                         />
-                        <div data-tip="River name" className="riverName">
+                        <div data-tip={t("dialogs.riversOverview.riverName")} className="riverName">
                           {r.name}
                         </div>
                       </div>
                     </td>
                     <td>
-                      <div data-tip="River type name" className="riverType">
-                        {r.type}
+                      <div data-tip={t("dialogs.riversOverview.riverTypeName")} className="riverType">
+                        {getRiverTypeLabel(r.type)}
                       </div>
                     </td>
                     <td className="numeric">
-                      <div data-tip="River discharge (flux power)" className="biomeArea">
+                      <div data-tip={t("dialogs.riversOverview.riverDischargeFluxPower")} className="biomeArea">
                         {`${r.discharge} m³/s`}
                       </div>
                     </td>
                     <td className="numeric">
-                      <div data-tip="River length from source to mouth" className="biomeArea">
+                      <div data-tip={t("dialogs.riversOverview.riverLengthSourceMouth")} className="biomeArea">
                         {`${rn(r.length * worldContext.distanceScale)} ${unit}`}
                       </div>
                     </td>
                     <td className="numeric">
-                      <div data-tip="River source elevation above sea level" className="biomeArea">
+                      <div data-tip={t("dialogs.riversOverview.riverSourceElevationAbove")} className="biomeArea">
                         {`${rn(r.sourceElevation ?? 0)} m`}
                       </div>
                     </td>
                     <td className="numeric">
-                      <div data-tip="River mouth width" className="biomeArea">
+                      <div data-tip={t("dialogs.riversOverview.riverMouthWidth")} className="biomeArea">
                         {`${rn(r.width * worldContext.distanceScale, 3)} ${unit}`}
                       </div>
                     </td>
                     <td>
                       <input
-                        data-tip="River basin (name of the main stem)"
+                        data-tip={t("dialogs.riversOverview.riverBasinNameMain")}
                         className="stateName"
                         value={basin}
                         disabled
@@ -296,12 +298,12 @@ export const RiversOverviewDialog: React.FC = () => {
                     <td>
                       <div className="d-flex">
                         <IconButton
-                          data-tip="Edit river"
+                          data-tip={t("dialogs.riversOverview.editRiver")}
                           className="icon-pencil pointer"
                           onClick={() => editRiver(`river${r.i}`)}
                         />
                         <IconButton
-                          data-tip="Remove river"
+                          data-tip={t("dialogs.riversOverview.removeRiver")}
                           className="icon-trash-empty pointer"
                           onClick={() => triggerRiverRemove(r.i, refresh)}
                         />
@@ -314,59 +316,67 @@ export const RiversOverviewDialog: React.FC = () => {
           </table>
         </div>
         <div id="riversTotal" className="totalLine">
-          <div data-tip="Rivers number">
-            Rivers:
+          <div data-tip={t("dialogs.riversOverview.riversNumber")}>
+            {t("dialogs.riversOverview.rivers")}
             <span id="riversFooterNumber">{`${filteredRivers.length} of ${worldContext.pack?.rivers?.length || 0}`}</span>
           </div>
-          <div data-tip="Average discharge">
-            Average discharge:<span id="riversFooterDischarge">{`${averageDischarge} m³/s`}</span>
+          <div data-tip={t("dialogs.riversOverview.averageDischarge")}>
+            {t("dialogs.riversOverview.averageDischarge2")}
+            <span id="riversFooterDischarge">{`${averageDischarge} m³/s`}</span>
           </div>
-          <div data-tip="Average length">
-            Length:
+          <div data-tip={t("dialogs.riversOverview.averageLength")}>
+            {t("dialogs.riversOverview.length2")}
             <span id="riversFooterLength">{`${averageLength * worldContext.distanceScale} ${unit}`}</span>
           </div>
-          <div data-tip="Average source elevation">
-            Elevation:<span id="riversFooterElevation">{`${averageElevation} m`}</span>
+          <div data-tip={t("dialogs.riversOverview.averageSourceElevation")}>
+            {t("dialogs.riversOverview.elevation2")}
+            <span id="riversFooterElevation">{`${averageElevation} m`}</span>
           </div>
-          <div data-tip="Average mouth width">
-            Width:
+          <div data-tip={t("dialogs.riversOverview.averageMouthWidth")}>
+            {t("dialogs.riversOverview.width2")}
             <span id="riversFooterWidth">{`${rn(averageWidth * worldContext.distanceScale, 3)} ${unit}`}</span>
           </div>
         </div>
         <div id="riversFooter" className="footer">
-          <button type="button" data-tip="Refresh the Editor" className="icon-cw" onClick={refresh} />
           <button
             type="button"
-            data-tip="Automatically add river starting from clicked cell. Hold Shift to add multiple"
+            data-tip={t("dialogs.riversOverview.refreshEditor")}
+            className="icon-cw"
+            onClick={refresh}
+          />
+          <button
+            type="button"
+            data-tip={t("dialogs.riversOverview.automaticallyAddRiverStarting")}
             className="icon-plus"
             onClick={toggleAddRiver}
           />
           <button
             type="button"
-            data-tip="Create a new river selecting river cells"
+            data-tip={t("dialogs.riversOverview.createNewRiverSelecting")}
             className="icon-map-pin"
             onClick={createRiver}
           />
           <button
             type="button"
-            data-tip="Toggle basin highlight mode"
+            data-tip={t("dialogs.riversOverview.toggleBasinHighlightMode")}
             className="icon-sitemap"
             onClick={toggleBasinsHightlight}
           />
           <button
             type="button"
-            data-tip="Save rivers-related data as a text file (.csv)"
+            data-tip={t("dialogs.riversOverview.saveRiversRelatedData")}
             className="icon-download"
             onClick={downloadRiversData}
           />
           <button
             type="button"
-            data-tip="Remove all rivers"
+            data-tip={t("dialogs.riversOverview.removeAllRivers")}
             className="icon-trash"
             onClick={() => triggerAllRiversRemove(refresh)}
           />
-          <label htmlFor="riversSearch" data-tip="Filter by name, type or basin">
-            Search: <input id="riversSearch" type="search" value={search} onChange={e => setSearch(e.target.value)} />
+          <label htmlFor="riversSearch" data-tip={t("dialogs.riversOverview.filterNameTypeBasin")}>
+            {t("dialogs.riversOverview.search")}{" "}
+            <input id="riversSearch" type="search" value={search} onChange={e => setSearch(e.target.value)} />
           </label>
         </div>
       </div>

@@ -13,6 +13,7 @@ import {
 import { Dialog, isDialogOpen, openDialog } from "@/extensions/hostUi";
 import { useExtensionState } from "@/store/extensionState";
 import "./playerCharacterPanel.css";
+import { useTranslation } from "react-i18next";
 
 function characterPosition(character: ReturnType<typeof getCharacters>[number]): string {
   const title = character.titles[0];
@@ -23,6 +24,7 @@ function characterPosition(character: ReturnType<typeof getCharacters>[number]):
 
 /** Always-visible, Characters-owned top-right player focus panel. */
 export const PlayerCharacterPanel: React.FC = () => {
+  const { t } = useTranslation();
   const playerCharacterId = usePlayerCharacterState(state => state.playerCharacterId);
   const refreshToken = usePlayerCharacterState(state => state.refreshToken);
   const economyEnabled = useExtensionState(state => state.enabledExtensions.economy === true);
@@ -70,7 +72,12 @@ export const PlayerCharacterPanel: React.FC = () => {
   };
 
   return (
-    <Dialog isOpen title="Player Character" showCloseAllDialogsButton={false} className="player-character-panel">
+    <Dialog
+      isOpen
+      title={t("extensions.playerCharacterPanel.playerCharacter")}
+      showCloseAllDialogsButton={false}
+      className="player-character-panel"
+    >
       {character && !character.dead ? (
         <>
           <div className="pcp-content">
@@ -82,60 +89,60 @@ export const PlayerCharacterPanel: React.FC = () => {
               <button
                 type="button"
                 className="icon-cw"
-                data-tip="Select a different random character"
-                aria-label="Select a different random character"
+                data-tip={t("extensions.playerCharacterPanel.selectDifferentRandomCharacter")}
+                aria-label={t("extensions.playerCharacterPanel.selectDifferentRandomCharacter")}
                 onClick={handleSelectRandomCharacter}
               />
             </div>
             <dl className="pcp-fields">
-              <dt>Role</dt>
+              <dt>{t("extensions.playerCharacterPanel.role")}</dt>
               <dd>{characterPosition(character)}</dd>
-              <dt>Location</dt>
-              <dd className="pcp-location" title={location?.name ?? "Unknown"}>
+              <dt>{t("extensions.playerCharacterPanel.location")}</dt>
+              <dd className="pcp-location" title={location?.name ?? t("extensions.playerCharacterPanel.unknown")}>
                 {location ? (
                   <>
                     <span
-                      data-tip="Click to zoom into view"
+                      data-tip={t("extensions.playerCharacterPanel.clickZoomIntoView")}
                       className="icon-dot-circled pointer"
                       onClick={handleZoomToLocation}
                     />
                     <span className="pcp-location-label">{location.name}</span>
                   </>
                 ) : (
-                  "Unknown"
+                  t("extensions.playerCharacterPanel.unknown")
                 )}
               </dd>
-              <dt>Age</dt>
+              <dt>{t("extensions.playerCharacterPanel.age")}</dt>
               <dd>{formatCharacterAge(character)}</dd>
-              <dt>Wealth</dt>
+              <dt>{t("extensions.playerCharacterPanel.wealth")}</dt>
               <dd>{Math.round(character.wealth ?? 0)}</dd>
             </dl>
           </div>
           <div className="pcp-actions">
             <button type="button" className="pcp-action" onClick={handleOpenDetails}>
-              Character Details
+              {t("extensions.playerCharacterPanel.characterDetails")}
             </button>
             {economyEnabled ? (
               <button
                 type="button"
                 className="pcp-action"
-                data-tip="Buy single pieces at recorded medieval prices. These are not the market's bulk lots."
+                data-tip={t("extensions.playerCharacterPanel.buySinglePiecesRecorded")}
                 onClick={() => {
                   document.dispatchEvent(
                     new CustomEvent("fmg:open-outfitter", { detail: { characterId: character.i } })
                   );
                 }}
               >
-                Outfitter
+                {t("extensions.playerCharacterPanel.outfitter")}
               </button>
             ) : null}
           </div>
         </>
       ) : (
         <div className="pcp-empty">
-          <p>No player character is selected.</p>
+          <p>{t("extensions.playerCharacterPanel.noPlayerCharacterSelected")}</p>
           <button type="button" className="pcp-action" onClick={handleCreate}>
-            Create Player Character
+            {t("extensions.playerCharacterPanel.createPlayerCharacter")}
           </button>
         </div>
       )}

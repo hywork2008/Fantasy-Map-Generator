@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { tip } from "@/services/tooltipService";
 import { openURL } from "@/utils";
@@ -10,7 +11,7 @@ import { openURL } from "@/utils";
 export function stashCitySite(burgId: number): boolean {
   const descriptor = getBurgSiteDescriptor(burgId);
   if (!descriptor) {
-    tip("Cannot build the site descriptor for this burg", false, "error");
+    tip(i18n.t("messages.cityEditorHandshake.cannotBuildSiteDescriptor"), false, "error");
     return false;
   }
   try {
@@ -20,7 +21,7 @@ export function stashCitySite(burgId: number): boolean {
     sessionStorage.setItem("fmg.citySite", JSON.stringify(descriptor));
     return true;
   } catch {
-    tip("Could not stash the site descriptor (storage blocked)", false, "error");
+    tip(i18n.t("messages.cityEditorHandshake.couldStashSiteDescriptor"), false, "error");
     return false;
   }
 }

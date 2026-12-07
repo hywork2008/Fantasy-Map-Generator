@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import i18n from "@/i18n";
 import { tip } from "@/services/tooltipService";
 import { dialogStore } from "@/store/dialogState";
 import { hierarchyTreeStore } from "@/store/hierarchyTreeState";
@@ -30,7 +31,7 @@ export function open(props: HierarchyProps): void {
 
   const valid = cleanupOrigins(props.data);
   if (valid.length < 3) {
-    tip(`Not enough ${props.type} to show hierarchy`, false, "error");
+    tip(i18n.t(`messages.hierarchyTree.notEnough.${props.type}`), false, "error");
     return;
   }
 
@@ -101,7 +102,7 @@ function getRoot(): d3.HierarchyPointNode<HierarchyElement> | null {
     oldRoot = root;
     return root;
   } catch (error) {
-    tip(`Hierarchy data issue. ${error}`, false, "error", 6000);
+    tip(i18n.t("messages.hierarchyTree.hierarchyDataIssue", { error }), false, "error", 6000);
     return oldRoot;
   }
 }
@@ -304,7 +305,7 @@ function handleNoteEnter(this: SVGGElement, _event: MouseEvent, d: d3.HierarchyP
   this.classList.add("selected");
   onNodeEnter(d);
   hierarchyTreeStore.getState().setInfoLine(getDescription(d.data));
-  tip("Drag to other node to add parent, click to edit");
+  tip(i18n.t("messages.hierarchyTree.dragOtherNodeAdd"));
 }
 
 function handleNodeExit(this: SVGGElement, _event: MouseEvent, d: d3.HierarchyPointNode<HierarchyElement>): void {

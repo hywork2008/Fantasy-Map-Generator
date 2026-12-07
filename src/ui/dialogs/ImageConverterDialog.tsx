@@ -1,5 +1,6 @@
 import type React from "react";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
 import { useDialogState } from "@/store/dialogState";
 import { setHeightmapEditorState, useHeightmapEditorState } from "@/store/heightmapEditorState";
@@ -18,6 +19,7 @@ export const ImageConverterDialog: React.FC = () => {
   } = useHeightmapEditorState();
 
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslation();
 
   const handleColorClick = (color: string) => {
     HeightmapEditorActions.imageConverterSelectColor?.(color);
@@ -41,7 +43,7 @@ export const ImageConverterDialog: React.FC = () => {
   const palette = Array.from({ length: 101 }, (_, i) => i);
 
   return (
-    <Dialog isOpen={isOpen} title="Image Converter" onClose={() => closeDialog("imageConverter")}>
+    <Dialog isOpen={isOpen} title={t("dialogs.imageConverter.title")} onClose={() => closeDialog("imageConverter")}>
       <div id="imageConverterContainer">
         <div>
           <div id="convertImageButtons">
@@ -56,48 +58,48 @@ export const ImageConverterDialog: React.FC = () => {
             <button
               type="button"
               id="convertImageLoad"
-              data-tip="Load image to convert"
+              data-tip={t("dialogs.imageConverter.load")}
               className="icon-upload"
               onClick={() => imageInputRef.current?.click()}
             />
             <button
               type="button"
               id="convertAutoLum"
-              data-tip="Auto-assign colors based on liminosity (good for monochrome images)"
+              data-tip={t("dialogs.imageConverter.autoLum")}
               className="icon-adjust"
               onClick={() => HeightmapEditorActions.imageConverterAutoAssign?.("lum")}
             />
             <button
               type="button"
               id="convertAutoHue"
-              data-tip="Auto-assign colors based on hue (good for colored images)"
+              data-tip={t("dialogs.imageConverter.autoHue")}
               className="icon-paint-roller"
               onClick={() => HeightmapEditorActions.imageConverterAutoAssign?.("hue")}
             />
             <button
               type="button"
               id="convertAutoFMG"
-              data-tip="Auto-assign colors using generator scheme (for exported colored heightmaps)"
+              data-tip={t("dialogs.imageConverter.autoScheme")}
               className="icon-layer-group"
               onClick={() => HeightmapEditorActions.imageConverterAutoAssign?.("scheme")}
             />
             <button
               type="button"
               id="convertColorsButton"
-              data-tip="Set maximum number of colors"
+              data-tip={t("dialogs.imageConverter.colors")}
               className="icon-signal"
               onClick={HeightmapEditorActions.imageConverterSetColorsNumber}
             />
             <button
               type="button"
               id="convertCancel"
-              data-tip="Cancel the conversion. Previous heightmap will be restored"
+              data-tip={t("dialogs.imageConverter.cancel")}
               className="icon-cancel"
               onClick={HeightmapEditorActions.imageConverterCancel}
             />
           </div>
-          <div data-tip="Set opacity of the loaded image">
-            <i>Overlay opacity:</i>
+          <div data-tip={t("dialogs.imageConverter.opacityTip")}>
+            <i>{t("dialogs.imageConverter.opacity")}</i>
             <br />
             <input
               id="convertOverlay"
@@ -120,13 +122,13 @@ export const ImageConverterDialog: React.FC = () => {
           </div>
 
           <div
-            data-tip="Select a color below and assign a height value for it"
+            data-tip={t("dialogs.imageConverter.setHeightTip")}
             id="colorsSelect"
             style={{
               display: imageConverterUnassigned.length || Object.keys(imageConverterAssigned).length ? "block" : "none"
             }}
           >
-            <i>Set height: </i>
+            <i>{t("dialogs.imageConverter.setHeight")} </i>
             <span id="colorsSelectValue">{imageConverterHoveredHeight !== null ? imageConverterHoveredHeight : 0}</span>
             <span>
               (
@@ -152,11 +154,11 @@ export const ImageConverterDialog: React.FC = () => {
           </div>
 
           <div
-            data-tip="Select a color to re-assign the height value"
+            data-tip={t("dialogs.imageConverter.assignedTip")}
             id="colorsAssigned"
             style={{ display: Object.keys(imageConverterAssigned).length ? "block" : "none" }}
           >
-            <i>Assigned colors ({Object.keys(imageConverterAssigned).length}):</i>
+            <i>{t("dialogs.imageConverter.assigned", { count: Object.keys(imageConverterAssigned).length })}</i>
             <div id="colorsAssignedContainer" className="colorsContainer">
               {Object.entries(imageConverterAssigned)
                 .sort(([, hA], [, hB]) => hA - hB)
@@ -174,11 +176,11 @@ export const ImageConverterDialog: React.FC = () => {
           </div>
 
           <div
-            data-tip="Select a color to assign a height value"
+            data-tip={t("dialogs.imageConverter.unassignedTip")}
             id="colorsUnassigned"
             style={{ display: imageConverterUnassigned.length ? "block" : "none" }}
           >
-            <i>Unassigned colors ({imageConverterUnassigned.length}):</i>
+            <i>{t("dialogs.imageConverter.unassigned", { count: imageConverterUnassigned.length })}</i>
             <div id="colorsUnassignedContainer" className="colorsContainer">
               {imageConverterUnassigned.map(color => (
                 <IconButton
@@ -194,11 +196,11 @@ export const ImageConverterDialog: React.FC = () => {
           <button
             type="button"
             id="convertComplete"
-            data-tip="Complete the conversion. All unassigned colors will be considered as ocean"
+            data-tip={t("dialogs.imageConverter.completeTip")}
             className="glow"
             onClick={HeightmapEditorActions.imageConverterApply}
           >
-            Complete the conversion
+            {t("dialogs.imageConverter.complete")}
           </button>
         </div>
       </div>

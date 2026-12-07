@@ -5,12 +5,14 @@ import {
   readTradeContributions,
   type TradeChartBasis
 } from "@/extensions/economy/generators/tradeChartSeries";
+import i18n from "@/i18n";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { getPrecipitation } from "@/services/cellInfoService";
 import { getHeight } from "@/services/heightFormat";
 import { tip } from "@/services/tooltipService";
 import { openDialog } from "@/ui/dialogs/dialogService";
 import { getArea, getAreaUnit } from "@/ui/helpers/domUtils";
-import { capitalize, convertTemperature, rn, si } from "@/utils";
+import { convertTemperature, rn, si } from "@/utils";
 import { isWater } from "@/utils/graphUtils";
 
 export interface ChartDataPoint {
@@ -41,15 +43,37 @@ interface ChartOptions {
   type: string;
 }
 
-export const BURG_ENTITY_OPTION = { value: "burgs", label: "Burg" } as const;
+export const BURG_ENTITY_OPTION = "burgs";
 
-export const TRADE_PLOT_OPTIONS = [
-  { value: "trade_price", label: "Trade volume (price)" },
-  { value: "trade_weight", label: "Trade volume (weight, kg)" },
-  { value: "trade_tags", label: "Trade volume (trade heading)" }
-] as const;
+export const TRADE_PLOT_OPTIONS = ["trade_price", "trade_weight", "trade_tags"] as const;
 
-const TRADE_PLOT_BASIS: Record<(typeof TRADE_PLOT_OPTIONS)[number]["value"], TradeChartBasis> = {
+/** An entity (y axis or grouping) in the display language: "State". */
+export function chartEntityLabel(entity: string): string {
+  return i18n.t(`dialogs.chartsOverview.entities.${entity}`, { defaultValue: entity });
+}
+
+/** A value to plot by in the display language: "Total population". */
+export function chartPlotLabel(plotBy: string): string {
+  return i18n.t(`dialogs.chartsOverview.plots.${plotBy}`, { defaultValue: plotBy });
+}
+
+/** The name shown for cells without an entity. */
+function emptyName(): string {
+  return i18n.t("dialogs.chartsOverview.emptyName");
+}
+
+function chartTitle(entity: string, plotBy: string, groupedBy: string | null): string {
+  const values = { entities: i18n.t(`dialogs.chartsOverview.entitiesPlural.${entity}`), plot: chartPlotLabel(plotBy) };
+  return groupedBy === null
+    ? i18n.t("dialogs.chartsOverview.chartTitle", values)
+    : i18n.t("dialogs.chartsOverview.chartTitleGrouped", { ...values, group: groupedBy });
+}
+
+function tooltipLine(label: string, value: string): string {
+  return i18n.t("dialogs.chartsOverview.tooltipLine", { label, value });
+}
+
+const TRADE_PLOT_BASIS: Record<(typeof TRADE_PLOT_OPTIONS)[number], TradeChartBasis> = {
   trade_price: "price",
   trade_weight: "weight",
   trade_tags: "tags"
@@ -64,7 +88,6 @@ type BarDataPoint = [number, number] & { i: number; data: unknown };
 
 // config
 const NEUTRAL_COLOR = "#ccc";
-const EMPTY_NAME = "no";
 const WIDTH = 800;
 /** SVG plot width. The dialog uses this to turn bar slots into CSS pixels. */
 export const CHART_PLOT_WIDTH = WIDTH;
@@ -79,7 +102,6 @@ const LABEL_GAP = 10;
 const entitiesMap: Record<
   string,
   {
-    label: string;
     getCellsData: () => ArrayLike<number>;
     getName: (i: string | number) => string;
     getColors: () => Record<string, string>;
@@ -87,42 +109,36 @@ const entitiesMap: Record<
   }
 > = {
   states: {
-    label: "State",
     getCellsData: () => worldContext.pack.cells.state,
     getName: nameGetter("states"),
     getColors: colorsGetter("states"),
     landOnly: true
   },
   cultures: {
-    label: "Culture",
     getCellsData: () => worldContext.pack.cells.culture,
     getName: nameGetter("cultures"),
     getColors: colorsGetter("cultures"),
     landOnly: true
   },
   religions: {
-    label: "Religion",
     getCellsData: () => worldContext.pack.cells.religion,
     getName: nameGetter("religions"),
     getColors: colorsGetter("religions"),
     landOnly: true
   },
   provinces: {
-    label: "Province",
     getCellsData: () => worldContext.pack.cells.province,
     getName: nameGetter("provinces"),
     getColors: colorsGetter("provinces"),
     landOnly: true
   },
   biomes: {
-    label: "Biome",
     getCellsData: () => worldContext.pack.cells.biomeCode,
     getName: biomeNameGetter,
     getColors: biomeColorsGetter,
     landOnly: false
   },
   burgs: {
-    label: "Burg",
     getCellsData: () => worldContext.pack.cells.burg,
     getName: burgNameGetter,
     getColors: burgColorsGetter,
@@ -133,7 +149,6 @@ const entitiesMap: Record<
 const quantizationMap: Record<
   string,
   {
-    label: string;
     quantize: (cellId: number) => number;
     aggregate: (values: number[]) => number;
     formatTicks: (value: number) => string | number;
@@ -143,7 +158,6 @@ const quantizationMap: Record<
   }
 > = {
   total_population: {
-    label: "Total population",
     quantize: cellId => getUrbanPopulation(cellId) + getRuralPopulation(cellId),
     aggregate: values => rn(d3.sum(values)),
     formatTicks: value => si(value),
@@ -152,7 +166,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   urban_population: {
-    label: "Urban population",
     quantize: getUrbanPopulation,
     aggregate: values => rn(d3.sum(values)),
     formatTicks: value => si(value),
@@ -161,7 +174,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   rural_population: {
-    label: "Rural population",
     quantize: getRuralPopulation,
     aggregate: values => rn(d3.sum(values)),
     formatTicks: value => si(value),
@@ -170,7 +182,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   area: {
-    label: "Land area",
     quantize: cellId => getArea(worldContext.pack.cells.area[cellId]),
     aggregate: values => rn(d3.sum(values)),
     formatTicks: value => `${si(value)} ${getAreaUnit()}`,
@@ -179,7 +190,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   cells: {
-    label: "Number of cells",
     quantize: () => 1,
     aggregate: values => d3.sum(values),
     formatTicks: value => value,
@@ -188,7 +198,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   burgs_number: {
-    label: "Number of burgs",
     quantize: cellId => (worldContext.pack.cells.burg[cellId] ? 1 : 0),
     aggregate: values => d3.sum(values),
     formatTicks: value => value,
@@ -197,7 +206,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   average_elevation: {
-    label: "Average elevation",
     quantize: cellId => worldContext.pack.cells.h[cellId],
     aggregate: values => d3.mean(values) ?? 0,
     formatTicks: value => getHeight(value),
@@ -206,7 +214,6 @@ const quantizationMap: Record<
     landOnly: false
   },
   max_elevation: {
-    label: "Maximum mean elevation",
     quantize: cellId => worldContext.pack.cells.h[cellId],
     aggregate: values => d3.max(values) ?? 0,
     formatTicks: value => getHeight(value),
@@ -215,7 +222,6 @@ const quantizationMap: Record<
     landOnly: false
   },
   min_elevation: {
-    label: "Minimum mean elevation",
     quantize: cellId => worldContext.pack.cells.h[cellId],
     aggregate: values => d3.min(values) ?? 0,
     formatTicks: value => getHeight(value),
@@ -224,7 +230,6 @@ const quantizationMap: Record<
     landOnly: false
   },
   average_temperature: {
-    label: "Annual mean temperature",
     quantize: cellId => worldContext.grid.cells.temp[worldContext.pack.cells.g[cellId]],
     aggregate: values => d3.mean(values) ?? 0,
     formatTicks: value => convertTemperature(value),
@@ -233,7 +238,6 @@ const quantizationMap: Record<
     landOnly: false
   },
   max_temperature: {
-    label: "Mean annual maximum temperature",
     quantize: cellId => worldContext.grid.cells.temp[worldContext.pack.cells.g[cellId]],
     aggregate: values => d3.max(values) ?? 0,
     formatTicks: value => convertTemperature(value),
@@ -242,7 +246,6 @@ const quantizationMap: Record<
     landOnly: false
   },
   min_temperature: {
-    label: "Mean annual minimum temperature",
     quantize: cellId => worldContext.grid.cells.temp[worldContext.pack.cells.g[cellId]],
     aggregate: values => d3.min(values) ?? 0,
     formatTicks: value => convertTemperature(value),
@@ -251,7 +254,6 @@ const quantizationMap: Record<
     landOnly: false
   },
   average_precipitation: {
-    label: "Annual mean precipitation",
     quantize: cellId => worldContext.grid.cells.prec[worldContext.pack.cells.g[cellId]],
     aggregate: values => rn(d3.mean(values) ?? 0),
     formatTicks: value => getPrecipitation(rn(value)),
@@ -260,7 +262,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   max_precipitation: {
-    label: "Mean annual maximum precipitation",
     quantize: cellId => worldContext.grid.cells.prec[worldContext.pack.cells.g[cellId]],
     aggregate: values => rn(d3.max(values) ?? 0),
     formatTicks: value => getPrecipitation(rn(value)),
@@ -269,7 +270,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   min_precipitation: {
-    label: "Mean annual minimum precipitation",
     quantize: cellId => worldContext.grid.cells.prec[worldContext.pack.cells.g[cellId]],
     aggregate: values => rn(d3.min(values) ?? 0),
     formatTicks: value => getPrecipitation(rn(value)),
@@ -278,7 +278,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   coastal_cells: {
-    label: "Number of coastal cells",
     quantize: cellId => (worldContext.pack.cells.t[cellId] === 1 ? 1 : 0),
     aggregate: values => d3.sum(values),
     formatTicks: value => value,
@@ -287,7 +286,6 @@ const quantizationMap: Record<
     landOnly: true
   },
   river_cells: {
-    label: "Number of river cells",
     quantize: cellId => (worldContext.pack.cells.r[cellId] ? 1 : 0),
     aggregate: values => d3.sum(values),
     formatTicks: value => value,
@@ -315,7 +313,7 @@ export function buildChart({ entity, plotBy, groupBy, sorting, type }: ChartOpti
   if (!quantization) return null;
   let resolvedGroupBy = groupBy;
   if (!quantization.stackable && groupBy !== entity) {
-    tip(`Grouping is not supported for ${plotBy}`, false, "warn", 4000);
+    tip(i18n.t("messages.chartsOverview.groupingSupported", { plotBy: chartPlotLabel(plotBy) }), false, "warn", 4000);
     resolvedGroupBy = entity;
   }
 
@@ -328,18 +326,21 @@ function renderTradeChart({ entity, plotBy, groupBy, sorting, type }: ChartOptio
   const resolvedGroup = basis === "tags" || !isTradeChartEntity(groupBy) ? entity : groupBy;
   const contributions = readTradeContributions({ basis, entity, groupBy: resolvedGroup });
   if (!contributions) {
-    tip("Economy data is not available", false, "warn", 4000);
+    tip(i18n.t("messages.chartsOverview.economyDataAvailable"), false, "warn", 4000);
     return null;
   }
   if (!contributions.length) {
-    tip("No recorded trade to plot", false, "warn", 4000);
+    tip(i18n.t("messages.chartsOverview.noRecordedTradePlot"), false, "warn", 4000);
     return null;
   }
 
-  const plotByLabel = TRADE_PLOT_OPTIONS.find(option => option.value === plotBy)?.label ?? plotBy;
+  const plotByLabel = chartPlotLabel(plotBy);
   const noGrouping = basis !== "tags" && resolvedGroup === entity;
-  const { label: entityLabel, getName: getEntityName } = entitiesMap[entity];
-  const { label: groupLabel, getName: getGroupName, getColors } = entitiesMap[resolvedGroup];
+  const entityLabel = chartEntityLabel(entity);
+  const groupLabel = chartEntityLabel(resolvedGroup);
+  const tradeHeading = i18n.t("dialogs.chartsOverview.tradeHeading");
+  const { getName: getEntityName } = entitiesMap[entity];
+  const { getName: getGroupName, getColors } = entitiesMap[resolvedGroup];
   // D3 uses labels as keys, so distinguish towns that share a name before aggregation.
   const burgLabels =
     entity === "burgs" || resolvedGroup === "burgs"
@@ -372,13 +373,15 @@ function renderTradeChart({ entity, plotBy, groupBy, sorting, type }: ChartOptio
       : resolvedGroup === "burgs"
         ? Object.fromEntries([...burgLabels].map(([id, label]) => [label, burgColor(id)]))
         : getColors();
-  const title = `${capitalize(entity)} by ${plotByLabel}${
-    basis === "tags" ? " grouped by trade heading" : noGrouping ? "" : ` grouped by ${groupLabel}`
-  }`;
+  const title = chartTitle(
+    entity,
+    plotBy,
+    basis === "tags" ? tradeHeading.toLowerCase() : noGrouping ? null : groupLabel
+  );
   const tooltip = (entityName: string, group: string, value: number, percentage: number) => {
-    const entityTip = `${entityLabel}: ${entityName}`;
-    const groupTip = noGrouping ? "" : `${basis === "tags" ? "Trade heading" : groupLabel}: ${group}`;
-    let valueTip = `${plotByLabel}: ${value.toLocaleString()}`;
+    const entityTip = tooltipLine(entityLabel, entityName);
+    const groupTip = noGrouping ? "" : tooltipLine(basis === "tags" ? tradeHeading : groupLabel, group);
+    let valueTip = tooltipLine(plotByLabel, value.toLocaleString());
     if (!noGrouping) valueTip += ` (${rn(percentage * 100)}%)`;
     return [entityTip, groupTip, valueTip].filter(Boolean);
   };
@@ -402,7 +405,7 @@ function uniqueBurgLabels(ids: number[]): Map<number, string> {
     distinct.map((id, index) => {
       const name = names[index];
       if (counts.get(name) === 1) return [id, name];
-      let label = `${name} (Burg ${id})`;
+      let label = `${name} (${i18n.t("dialogs.chartsOverview.burgId", { id })})`;
       while (used.has(label)) label += ` (${id})`;
       used.add(label);
       return [id, label];
@@ -428,32 +431,23 @@ function tagColor(tag: string): string {
 }
 
 function renderChart({ entity, plotBy, groupBy, sorting, type }: ChartOptions): BuiltChart {
-  const {
-    label: plotByLabel,
-    stringify,
-    quantize,
-    aggregate,
-    formatTicks,
-    landOnly: plotByLandOnly
-  } = quantizationMap[plotBy];
+  const plotByLabel = chartPlotLabel(plotBy);
+  const { stringify, quantize, aggregate, formatTicks, landOnly: plotByLandOnly } = quantizationMap[plotBy];
   const noGrouping = groupBy === entity;
-  const {
-    label: entityLabel,
-    getName: getEntityName,
-    getCellsData: getEntityCellsData,
-    landOnly: entityLandOnly
-  } = entitiesMap[entity];
-  const { label: groupLabel, getName: getGroupName, getCellsData: getGroupCellsData, getColors } = entitiesMap[groupBy];
+  const entityLabel = chartEntityLabel(entity);
+  const groupLabel = chartEntityLabel(groupBy);
+  const { getName: getEntityName, getCellsData: getEntityCellsData, landOnly: entityLandOnly } = entitiesMap[entity];
+  const { getName: getGroupName, getCellsData: getGroupCellsData, getColors } = entitiesMap[groupBy];
 
   const entityCells = getEntityCellsData();
   const groupCells = getGroupCellsData();
 
-  const title = `${capitalize(entity)} by ${plotByLabel}${noGrouping ? "" : ` grouped by ${groupLabel}`}`;
+  const title = chartTitle(entity, plotBy, noGrouping ? null : groupLabel);
 
   const tooltip = (entityName: string, group: string, value: number, percentage: number) => {
-    const entityTip = `${entityLabel}: ${entityName}`;
-    const groupTip = noGrouping ? "" : `${groupLabel}: ${group}`;
-    let valueTip = `${plotByLabel}: ${stringify(value)}`;
+    const entityTip = tooltipLine(entityLabel, entityName);
+    const groupTip = noGrouping ? "" : tooltipLine(groupLabel, group);
+    let valueTip = tooltipLine(plotByLabel, stringify(value));
     if (!noGrouping) valueTip += ` (${rn(percentage * 100)}%)`;
     return [entityTip, groupTip, valueTip].filter(Boolean);
   };
@@ -732,31 +726,34 @@ function packAsNamedEntityMap() {
 }
 
 function nameGetter(entity: string) {
-  return (i: string | number): string => packAsNamedEntityMap()[entity]?.[+i]?.name || EMPTY_NAME;
+  return (i: string | number): string => packAsNamedEntityMap()[entity]?.[+i]?.name || emptyName();
 }
 
 function colorsGetter(entity: string) {
   return (): Record<string, string> =>
     Object.fromEntries(
-      packAsNamedEntityMap()[entity].map(({ name, color }) => [name || EMPTY_NAME, color || NEUTRAL_COLOR])
+      packAsNamedEntityMap()[entity].map(({ name, color }) => [name || emptyName(), color || NEUTRAL_COLOR])
     );
 }
 
 function biomeNameGetter(i: string | number): string {
-  return worldContext.biomesData.name[+i] || EMPTY_NAME;
+  return getBiomeNameLabel(worldContext.biomesData.name[+i]) || emptyName();
 }
 
 function biomeColorsGetter(): Record<string, string> {
   return Object.fromEntries(
-    worldContext.biomesData.i.map(i => [worldContext.biomesData.name[i], worldContext.biomesData.color[i]])
+    worldContext.biomesData.i.map(i => [
+      getBiomeNameLabel(worldContext.biomesData.name[i]),
+      worldContext.biomesData.color[i]
+    ])
   );
 }
 
 function burgNameGetter(i: string | number): string {
   const id = +i;
   const burg = worldContext.pack.burgs[id];
-  if (!id || !burg || typeof burg !== "object") return EMPTY_NAME;
-  return burg.name || `Burg ${id}`;
+  if (!id || !burg || typeof burg !== "object") return emptyName();
+  return burg.name || i18n.t("dialogs.chartsOverview.burgId", { id });
 }
 
 function burgColor(id: number): string {

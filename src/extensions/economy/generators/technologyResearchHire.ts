@@ -13,6 +13,7 @@ import {
   setResearchHireApplications,
   setResearchNamedSeats
 } from "@/extensions/economy/economyContext";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
 import { ENGINEERING_WORKSHOP_MIN } from "./technologyBiasApply";
 import type { ResearchHireApplication, ResearchNamedSeat } from "./technologyBiasTypes";
@@ -107,47 +108,73 @@ export function applyCharacterToResearchJob(args: {
   burgId: number;
   role: ResearchPlayerHireRole;
   mineOperationId?: number;
-}): { ok: boolean; message: string; daysRemaining?: number } {
+}): { ok: boolean; message: string; text?: SimulationMessage; daysRemaining?: number } {
   const { pack } = getWorldContext();
   const character = pack.characters?.find(c => c.i === args.characterId);
   if (!character || character.dead) {
-    return { ok: false, message: "Character not found or dead." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
   }
   if (character.location !== args.burgId) {
-    return { ok: false, message: "Character must be in this burg to apply." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.mustBeInBurgToApply", "Character must be in this burg to apply.")
+    };
   }
   if (!isPlayerHireRole(args.role)) {
-    return { ok: false, message: "Unknown research role." };
+    return { ok: false, ...resultMessage("messages.economyActions.unknownResearchRole", "Unknown research role.") };
   }
   if (characterHasEmploymentCommitment(args.characterId)) {
-    return { ok: false, message: "Already committed to employment (construction, hunt, escort, or research)." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.alreadyEmployed",
+        "Already committed to employment (construction, hunt, escort, or research)."
+      )
+    };
   }
 
   if (args.role === "workshopResearcher") {
     if (!burgHasActiveExperimentalWorkshop(args.burgId)) {
-      return { ok: false, message: "No experimental workshop in this burg." };
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.noExperimentalWorkshop", "No experimental workshop in this burg.")
+      };
     }
     const engineering = readEngineering(character);
     if (engineering === null || engineering < ENGINEERING_WORKSHOP_MIN) {
       return {
         ok: false,
-        message: `Engineering skill of ${ENGINEERING_WORKSHOP_MIN} or higher is required for workshop research.`
+        ...resultMessage(
+          "messages.economyActions.engineeringForWorkshop",
+          `Engineering skill of ${ENGINEERING_WORKSHOP_MIN} or higher is required for workshop research.`,
+          { min: ENGINEERING_WORKSHOP_MIN }
+        )
       };
     }
   } else if (args.role === "trialMachinist") {
     const mineOperationId = args.mineOperationId ?? firstTrialMineId(args.burgId);
     if (mineOperationId == null) {
-      return { ok: false, message: "No steam pump trial in this burg." };
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.noSteamTrialInBurg", "No steam pump trial in this burg.")
+      };
     }
     const engineering = readEngineering(character);
     if (engineering === null || engineering < ENGINEERING_WORKSHOP_MIN) {
       return {
         ok: false,
-        message: `Engineering skill of ${ENGINEERING_WORKSHOP_MIN} or higher is required for trial work.`
+        ...resultMessage(
+          "messages.economyActions.engineeringForTrial",
+          `Engineering skill of ${ENGINEERING_WORKSHOP_MIN} or higher is required for trial work.`,
+          { min: ENGINEERING_WORKSHOP_MIN }
+        )
       };
     }
   } else if (!burgHasActiveMine(args.burgId)) {
-    return { ok: false, message: "No active mine in this burg." };
+    return { ok: false, ...resultMessage("messages.economyActions.noActiveMine", "No active mine in this burg.") };
   }
 
   const apps = [...getResearchHireApplications()];
@@ -170,33 +197,50 @@ export function applyCharacterToResearchJob(args: {
   setResearchHireApplications(apps);
   return {
     ok: true,
-    message: `Applied as ${researchRoleLabel(args.role).toLowerCase()}. Decision in ${RESEARCH_PLAYER_HIRE_LAG_DAYS} days.`,
+    ...resultMessage(
+      "messages.economyActions.appliedAs",
+      `Applied as ${researchRoleLabel(args.role).toLowerCase()}. Decision in ${RESEARCH_PLAYER_HIRE_LAG_DAYS} days.`,
+      { role: { key: `messages.economyActions.roles.${args.role}` }, days: RESEARCH_PLAYER_HIRE_LAG_DAYS }
+    ),
     daysRemaining: RESEARCH_PLAYER_HIRE_LAG_DAYS
   };
 }
 
 /** Withdraw a pending research application (frees the reserved commitment). */
-export function cancelResearchApplication(characterId: number): { ok: boolean; message: string } {
+export function cancelResearchApplication(characterId: number): {
+  ok: boolean;
+  message: string;
+  text?: SimulationMessage;
+} {
   const apps = getResearchHireApplications();
   const next = apps.filter(app => app.characterId !== characterId);
   if (next.length === apps.length) {
-    return { ok: false, message: "No pending research application." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noPendingResearchApplication", "No pending research application.")
+    };
   }
   setResearchHireApplications(next);
-  return { ok: true, message: "Research application withdrawn." };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.researchApplicationWithdrawn", "Research application withdrawn.")
+  };
 }
 
 /** Leave a named research seat (immediate). */
-export function resignResearchJob(characterId: number): { ok: boolean; message: string } {
+export function resignResearchJob(characterId: number): { ok: boolean; message: string; text?: SimulationMessage } {
   const seats = getResearchNamedSeats().filter(seat => seat.characterId !== characterId);
   if (seats.length === getResearchNamedSeats().length) {
-    return { ok: false, message: "Not employed in research." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.notEmployedInResearch", "Not employed in research.")
+    };
   }
   setResearchNamedSeats(seats);
   setResearchHireApplications(getResearchHireApplications().filter(app => app.characterId !== characterId));
   const character = getWorldContext().pack.characters?.find(c => c.i === characterId);
   if (character) removeResearchRole(character);
-  return { ok: true, message: "Left research work." };
+  return { ok: true, ...resultMessage("messages.economyActions.leftResearchWork", "Left research work.") };
 }
 
 /**

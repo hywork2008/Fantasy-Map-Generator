@@ -16,6 +16,7 @@ import {
   useDialogState,
   VirtualTableBody
 } from "@/extensions/hostUi";
+import i18n from "@/i18n";
 
 type SortField = keyof Pick<
   CalibrationOverviewRow,
@@ -33,6 +34,12 @@ type SortField = keyof Pick<
   | "guildCoverage"
   | "stock"
 >;
+
+/** Localized occupational pool (`OccupationalPool`); an unknown id is shown as written. */
+function poolLabel(pool: string): string {
+  const key = `extensions.calibrationOverview.pools.${pool}`;
+  return i18n.exists(key) ? i18n.t(key) : pool;
+}
 
 const TEXT_SORT = new Set<SortField>(["burgName", "stateName", "pool"]);
 
@@ -162,7 +169,7 @@ export const CalibrationOverviewDialog: React.FC = () => {
                 <option value="">{t("extensions.calibrationOverview.all")}</option>
                 {poolOptions.map(pool => (
                   <option key={pool} value={pool}>
-                    {pool}
+                    {poolLabel(pool)}
                   </option>
                 ))}
               </select>
@@ -378,7 +385,7 @@ const CalibrationRow: React.FC<{
   <tr className={selected ? "states selected" : "states"} data-id={row.id} onClick={onSelect}>
     <td>{row.burgName}</td>
     <td>{row.stateName}</td>
-    <td>{row.pool}</td>
+    <td>{poolLabel(row.pool)}</td>
     <td className="numeric">{row.displayPeople}</td>
     <td className="numeric">{row.laborPeople}</td>
     <td className="numeric">{row.expectedPeople}</td>

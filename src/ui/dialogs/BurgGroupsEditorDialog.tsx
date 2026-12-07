@@ -1,9 +1,11 @@
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
 import { Burgs } from "@/generators/burgs-generator";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { BurgIconsRenderer, BurgLabelsRenderer } from "@/renderers";
 import { tip } from "@/services/tooltipService";
 import { writeStoredOption } from "@/state/optionLocks";
@@ -25,6 +27,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
   const closeSelDialog = useBurgGroupSelectionState(s => s.close);
   const [groups, setGroups] = useState<(BurgGroup & { _id?: string })[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (isOpen) {
@@ -56,29 +59,27 @@ export const BurgGroupsEditorDialog: React.FC = () => {
 
   const handleApply = () => {
     if (groups.length === 0) {
-      setErrorMsg("At least one group should be defined");
+      setErrorMsg(t("dialogs.burgGroupsEditor.errors.noGroups"));
       return;
     }
     const names = groups.map(g => g.name);
     for (let i = 0; i < groups.length; i++) {
       const g = groups[i];
       if (!GROUP_NAME_REGEXP.test(g.name)) {
-        setErrorMsg(
-          `Group ${i + 1}: Name must start with a letter or underscore and then contain only letters, digits, underscores, or dashes`
-        );
+        setErrorMsg(t("dialogs.burgGroupsEditor.errors.invalidName", { index: i + 1 }));
         return;
       }
       if (names.filter(n => n === g.name).length > 1) {
-        setErrorMsg(`Group name '${g.name}' should be unique`);
+        setErrorMsg(t("dialogs.burgGroupsEditor.errors.duplicateName", { name: g.name }));
         return;
       }
     }
     if (!groups.some(g => g.active)) {
-      setErrorMsg("At least one group should be active");
+      setErrorMsg(t("dialogs.burgGroupsEditor.errors.noActive"));
       return;
     }
     if (!groups.some(g => g.isDefault)) {
-      setErrorMsg("At least one group should be default");
+      setErrorMsg(t("dialogs.burgGroupsEditor.errors.noDefault"));
       return;
     }
 
@@ -141,19 +142,16 @@ export const BurgGroupsEditorDialog: React.FC = () => {
 
   const removeGroup = (index: number) => {
     if (groups.length < 2) {
-      tip("At least one group should be defined", false, "error");
+      tip(t("dialogs.burgGroupsEditor.errors.noGroups"), false, "error");
       return;
     }
-    openConfirm(
-      "Are you sure you want to remove the group? <br>This WON'T change the burgs unless the changes are applied",
-      {
-        title: "Remove group",
-        confirm: "Remove",
-        onConfirm: () => {
-          setGroups(prev => prev.filter((_, i) => i !== index));
-        }
+    openConfirm(t("dialogs.burgGroupsEditor.removeConfirm"), {
+      title: t("dialogs.burgGroupsEditor.tips.remove"),
+      confirm: t("common.remove"),
+      onConfirm: () => {
+        setGroups(prev => prev.filter((_, i) => i !== index));
       }
-    );
+    });
   };
 
   const selectLimitation = (
@@ -165,7 +163,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
   ) => {
     burgGroupSelectionStore.getState().open({
       kind: "items",
-      title: "Limit group",
+      title: t("dialogs.burgGroupsEditor.limitGroup"),
       byLabel,
       items: data,
       initial,
@@ -193,13 +191,13 @@ export const BurgGroupsEditorDialog: React.FC = () => {
     <>
       <Dialog
         isOpen={isOpen}
-        title="Configure Burg groups"
+        title={t("dialogs.burgGroupsEditor.title")}
         onClose={() => closeDialog("burgGroupsEditor")}
         buttons={[
-          { label: "Apply", onClick: handleApply },
-          { label: "Add", onClick: handleAdd },
-          { label: "Restore", onClick: handleRestore },
-          { label: "Cancel", onClick: () => closeDialog("burgGroupsEditor") }
+          { label: t("common.apply"), onClick: handleApply },
+          { label: t("common.add"), onClick: handleAdd },
+          { label: t("common.restore"), onClick: handleRestore },
+          { label: t("common.cancel"), onClick: () => closeDialog("burgGroupsEditor") }
         ]}
         className="fmg-dialog--auto-width overflow-hidden"
       >
@@ -208,37 +206,51 @@ export const BurgGroupsEditorDialog: React.FC = () => {
           <table id="burgGroupsTable" className="table">
             <thead>
               <tr>
-                <th data-tip="Rendering order: higher values are rendered on top">Order</th>
-                <th data-tip="Type group name. Must start with a letter or underscore, followed by letters, digits, underscores, or dashes. Spaces are not allowed">
-                  Name
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.order")}>
+                  {t("dialogs.burgGroupsEditor.columns.order")}
                 </th>
-                <th data-tip="Burg preview generator">Preview</th>
-                <th data-tip="Set min population constraint in population points (see the multiplier in Units Editor)">
-                  Min Pop
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.name")}>{t("dialogs.burgGroupsEditor.columns.name")}</th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.preview")}>
+                  {t("dialogs.burgGroupsEditor.columns.preview")}
                 </th>
-                <th data-tip="Set max population constraint in population points (see the multiplier in Units Editor)">
-                  Max Pop
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.min")}>{t("dialogs.burgGroupsEditor.columns.min")}</th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.max")}>{t("dialogs.burgGroupsEditor.columns.max")}</th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.percentile")}>
+                  {t("dialogs.burgGroupsEditor.columns.percentile")}
                 </th>
-                <th data-tip="Set population percentile: 0-100, where 90 means the burg must have a population higher than 90% of all burgs">
-                  Pop %
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.biomes")}>
+                  {t("dialogs.burgGroupsEditor.columns.biomes")}
                 </th>
-                <th data-tip="Select allowed biomes">Biomes</th>
-                <th data-tip="Select allowed states">States</th>
-                <th data-tip="Select allowed cultures">Cultures</th>
-                <th data-tip="Select allowed religions">Religions</th>
-                <th data-tip="Select allowed features">Features</th>
-                <th data-tip="Number of burgs in group">Count</th>
-                <th data-tip="Activate/deactivate group">Active</th>
-                <th data-tip="Select group to be assigned if other groups are not passed">Default</th>
-                <th data-tip="Assignment order: move group up" />
-                <th data-tip="Assignment order: move group down" />
-                <th data-tip="Remove group" />
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.states")}>
+                  {t("dialogs.burgGroupsEditor.columns.states")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.cultures")}>
+                  {t("dialogs.burgGroupsEditor.columns.cultures")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.religions")}>
+                  {t("dialogs.burgGroupsEditor.columns.religions")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.features")}>
+                  {t("dialogs.burgGroupsEditor.columns.features")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.count")}>
+                  {t("dialogs.burgGroupsEditor.columns.count")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.active")}>
+                  {t("dialogs.burgGroupsEditor.columns.active")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.default")}>
+                  {t("dialogs.burgGroupsEditor.columns.default")}
+                </th>
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.up")} />
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.down")} />
+                <th data-tip={t("dialogs.burgGroupsEditor.tips.remove")} />
               </tr>
             </thead>
             <tbody id="burgGroupsBody">
               {groups.map((group, index) => (
                 <tr key={group._id}>
-                  <td data-tip="Rendering order: higher values are rendered on top">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.order")}>
                     <input
                       type="number"
                       min="1"
@@ -249,7 +261,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                       onChange={e => updateGroup(index, { order: e.target.valueAsNumber || 0 })}
                     />
                   </td>
-                  <td data-tip="Type group name. Must start with a letter or underscore, followed by letters, digits, underscores, or dashes. Spaces are not allowed">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.name")}>
                     <input
                       type="text"
                       required
@@ -257,18 +269,18 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                       onChange={e => updateGroup(index, { name: e.target.value })}
                     />
                   </td>
-                  <td data-tip="Burg preview generator">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.preview")}>
                     <select
                       value={group.preview || ""}
                       onChange={e => updateGroup(index, { preview: e.target.value || undefined })}
                     >
-                      <option value="">no</option>
-                      <option value="watabou-city">Watabou City</option>
-                      <option value="watabou-village">Watabou Village</option>
-                      <option value="watabou-dwelling">Watabou Dwelling</option>
+                      <option value="">{t("dialogs.burgGroupsEditor.previewNone")}</option>
+                      <option value="watabou-city">{t("dialogs.burgGroupsEditor.previewCity")}</option>
+                      <option value="watabou-village">{t("dialogs.burgGroupsEditor.previewVillage")}</option>
+                      <option value="watabou-dwelling">{t("dialogs.burgGroupsEditor.previewDwelling")}</option>
                     </select>
                   </td>
-                  <td data-tip="Set min population constraint in population points (see the multiplier in Units Editor)">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.min")}>
                     <input
                       type="number"
                       min="0"
@@ -277,7 +289,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                       onChange={e => updateGroup(index, { min: e.target.value ? e.target.valueAsNumber : undefined })}
                     />
                   </td>
-                  <td data-tip="Set max population constraint in population points (see the multiplier in Units Editor)">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.max")}>
                     <input
                       type="number"
                       min="0"
@@ -286,7 +298,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                       onChange={e => updateGroup(index, { max: e.target.value ? e.target.valueAsNumber : undefined })}
                     />
                   </td>
-                  <td data-tip="Set population percentile: 0-100, where 90 means the burg must have a population higher than 90% of all burgs">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.percentile")}>
                     <input
                       type="number"
                       min="0"
@@ -298,7 +310,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                       }
                     />
                   </td>
-                  <td data-tip="Select allowed biomes">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.biomes")}>
                     <button
                       type="button"
                       onClick={() => {
@@ -306,63 +318,77 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                           .fill(null)
                           .map((_, i) => ({
                             i,
-                            name: worldContext.biomesData.name[i],
+                            name: getBiomeNameLabel(worldContext.biomesData.name[i]),
                             color: worldContext.biomesData.color[i]
                           }));
-                        selectLimitation(index, "biomes", biomes, group.biomes, "biomes");
+                        selectLimitation(index, t("dialogs.selection.targets.biomes"), biomes, group.biomes, "biomes");
                       }}
                     >
-                      {group.biomes?.length ? "some" : "all"}
+                      {group.biomes?.length ? t("dialogs.burgGroupsEditor.some") : t("dialogs.burgGroupsEditor.all")}
                     </button>
                   </td>
-                  <td data-tip="Select allowed states">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        selectLimitation(index, "states", worldContext.pack.states, group.states, "states")
-                      }
-                    >
-                      {group.states?.length ? "some" : "all"}
-                    </button>
-                  </td>
-                  <td data-tip="Select allowed cultures">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        selectLimitation(index, "cultures", worldContext.pack.cultures, group.cultures, "cultures")
-                      }
-                    >
-                      {group.cultures?.length ? "some" : "all"}
-                    </button>
-                  </td>
-                  <td data-tip="Select allowed religions">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.states")}>
                     <button
                       type="button"
                       onClick={() =>
                         selectLimitation(
                           index,
-                          "religions",
+                          t("dialogs.selection.targets.states"),
+                          worldContext.pack.states,
+                          group.states,
+                          "states"
+                        )
+                      }
+                    >
+                      {group.states?.length ? t("dialogs.burgGroupsEditor.some") : t("dialogs.burgGroupsEditor.all")}
+                    </button>
+                  </td>
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.cultures")}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        selectLimitation(
+                          index,
+                          t("dialogs.selection.targets.cultures"),
+                          worldContext.pack.cultures,
+                          group.cultures,
+                          "cultures"
+                        )
+                      }
+                    >
+                      {group.cultures?.length ? t("dialogs.burgGroupsEditor.some") : t("dialogs.burgGroupsEditor.all")}
+                    </button>
+                  </td>
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.religions")}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        selectLimitation(
+                          index,
+                          t("dialogs.selection.targets.religions"),
                           worldContext.pack.religions ?? [],
                           group.religions,
                           "religions"
                         )
                       }
                     >
-                      {group.religions?.length ? "some" : "all"}
+                      {group.religions?.length ? t("dialogs.burgGroupsEditor.some") : t("dialogs.burgGroupsEditor.all")}
                     </button>
                   </td>
-                  <td data-tip="Select allowed features">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.features")}>
                     <button
                       type="button"
                       onClick={() =>
                         selectFeaturesLimitation(index, group.features as Record<string, boolean> | undefined)
                       }
                     >
-                      {group.features && Object.keys(group.features).length ? "some" : "any"}
+                      {group.features && Object.keys(group.features).length
+                        ? t("dialogs.burgGroupsEditor.some")
+                        : t("dialogs.burgGroupsEditor.any")}
                     </button>
                   </td>
-                  <td data-tip="Number of burgs in group">{burgCounts[index]}</td>
-                  <td data-tip="Activate/deactivate group">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.count")}>{burgCounts[index]}</td>
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.active")}>
                     <input
                       type="checkbox"
                       className="native"
@@ -370,20 +396,20 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                       onChange={e => updateGroup(index, { active: e.target.checked })}
                     />
                   </td>
-                  <td data-tip="Select group to be assigned if other groups are not passed">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.default")}>
                     <input
                       type="radio"
                       checked={!!group.isDefault}
                       onChange={e => updateGroup(index, { isDefault: e.target.checked })}
                     />
                   </td>
-                  <td data-tip="Assignment order: move group up">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.up")}>
                     <button type="button" className="icon-up-big" onClick={() => moveUp(index)} />
                   </td>
-                  <td data-tip="Assignment order: move group down">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.down")}>
                     <button type="button" className="icon-down-big" onClick={() => moveDown(index)} />
                   </td>
-                  <td data-tip="Remove group">
+                  <td data-tip={t("dialogs.burgGroupsEditor.tips.remove")}>
                     <button type="button" className="icon-trash" onClick={() => removeGroup(index)} />
                   </td>
                 </tr>

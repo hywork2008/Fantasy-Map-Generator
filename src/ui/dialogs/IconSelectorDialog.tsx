@@ -1,5 +1,5 @@
 import type React from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
 import { closeDialog } from "./dialogService";
@@ -11,28 +11,30 @@ export const IconSelectorDialog: React.FC = () => {
   return (
     <Dialog isOpen={isOpen} title={t("dialogs.titles.selectIcon")} onClose={() => closeDialog("iconSelector")}>
       <div>
-        <b>Unicode emojis</b>
+        <b>{t("dialogs.iconSelector.unicodeEmojis")}</b>
         <div>
-          <span>Select from the list or paste a Unicode character here: </span>
+          <span>{t("dialogs.iconSelector.selectOrPaste")} </span>
           <input id="iconInput" />
           <span>
-            . See{" "}
-            <a href="https://emojidb.org" target="_blank" rel="noreferrer">
-              EmojiDB
-            </a>{" "}
-            to search for emojis
+            <Trans
+              i18nKey="dialogs.iconSelector.searchHint"
+              components={{
+                // biome-ignore lint/a11y/useAnchorContent: Trans fills the link text
+                link: <a href="https://emojidb.org" target="_blank" rel="noreferrer" />
+              }}
+            />
           </span>
         </div>
         <table id="iconTable" className="table pointer"></table>
       </div>
 
       <div>
-        <b>External images</b>
+        <b>{t("dialogs.iconSelector.externalImages")}</b>
         <div>
-          <span>Paste link to the image here: </span>
+          <span>{t("dialogs.iconSelector.pasteLink")} </span>
           <input id="imageInput" />
           <button id="addImage" type="button">
-            Add
+            {t("common.add")}
           </button>
         </div>
         <div id="addedIcons" className="pointer d-flex"></div>

@@ -599,10 +599,19 @@ function afflictionDeathRisks(
   return { disease, poisoning };
 }
 
-/** Death-reason flavor string for a character dying while sick — undefined when not afflicted. */
-export function diseaseDeathReason(character: Character): string | undefined {
+/** Death-reason key (`TitleEndReasonKey`) for a character dying while sick — undefined when not afflicted. */
+export function diseaseDeathReasonKey(
+  character: Character
+): "diedOfMercuryPoisoning" | `diedOf.${AfflictionKind}` | undefined {
   if (!character.affliction) return undefined;
   const { disease, poisoning } = afflictionDeathRisks(character, character.affliction);
-  if (poisoning > disease) return "Died of mercury poisoning";
+  return poisoning > disease ? "diedOfMercuryPoisoning" : `diedOf.${character.affliction.kind}`;
+}
+
+/** Death-reason flavor string for a character dying while sick — undefined when not afflicted. */
+export function diseaseDeathReason(character: Character): string | undefined {
+  const key = diseaseDeathReasonKey(character);
+  if (!key || !character.affliction) return undefined;
+  if (key === "diedOfMercuryPoisoning") return "Died of mercury poisoning";
   return `Died of ${AFFLICTION_CATALOG[character.affliction.kind].label.toLowerCase()}`;
 }

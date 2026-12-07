@@ -10,6 +10,7 @@ import { currentMapExtent } from "@/generators/mapCoordinates";
 import { OCEAN_CURRENT_CLIMATE_MODES } from "@/generators/oceanCurrentClimateCorrection";
 import { OCEAN_CURRENT_DYNAMICS } from "@/generators/oceanCurrentDynamics";
 import { SITE_BONUS_FULL_HABITABILITY_LIMITS } from "@/generators/siteSuitability";
+import i18n from "@/i18n";
 import { tip } from "@/services/tooltipService";
 import { mapName } from "@/simulation/mapOptions";
 import {
@@ -384,5 +385,5 @@ export function buildGenerationOptionsExport(now = new Date()): GenerationOption
 export function exportGenerationOptions(): void {
   const fileName = `${getFileName("GenerationOptions")}.json`;
   downloadFile(JSON.stringify(buildGenerationOptionsExport(), null, 2), fileName, "application/json");
-  tip(`${fileName} is saved. Open "Downloads" screen (CTRL + J) to check`, true, "success", 7000);
+  tip(i18n.t("messages.exportGenerationOptions.savedOpenDownloadsScreen", { fileName }), true, "success", 7000);
 }

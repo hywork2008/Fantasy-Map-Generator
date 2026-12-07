@@ -347,26 +347,6 @@ export function buildRouteGradeProfileFromPoints(
   return buildRouteGradeProfile(cells, lengths, options);
 }
 
-/** Map PassClass → display label (EN for UI parity with rest of app). */
-export function passClassLabel(c: PassClass): string {
-  switch (c) {
-    case "flat":
-      return "Flat";
-    case "rolling":
-      return "Rolling";
-    case "steep":
-      return "Steep";
-    case "hardPass":
-      return "Hard pass (horse)";
-    case "extreme":
-      return "Extreme";
-    default: {
-      const _exhaustive: never = c;
-      return _exhaustive;
-    }
-  }
-}
-
 /** Tags derived from a class (+ optional endpoint height for winterRisk). */
 export function tagsForPass(passClass: PassClass, maxEndpointH: number, thresholds: RouteGradeThresholds): PassTag[] {
   const tags: PassTag[] = [];

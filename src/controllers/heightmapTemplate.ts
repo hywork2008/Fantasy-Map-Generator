@@ -86,7 +86,7 @@ export function uploadTemplate(input: HTMLInputElement): void {
   uploadFile(input, (dataLoaded: string) => {
     const lines = dataLoaded.split("\r\n");
     if (!lines.length) {
-      tip("Cannot parse the template, please check the file", false, "error");
+      tip(i18n.t("messages.heightmapTemplate.cannotParseTemplateCheck"), false, "error");
       return;
     }
 
@@ -134,6 +134,7 @@ export function uploadTemplate(input: HTMLInputElement): void {
 }
 
 import { heightmapTemplates } from "@/data";
+import i18n from "@/i18n";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { tip } from "@/services/tooltipService";
 
@@ -142,7 +143,7 @@ export function changeTemplate(template: string): void {
   if (!templateString) return;
   const steps = templateString.split("\n");
   if (!steps.length) {
-    tip("Heightmap template: no steps defined", false, "error");
+    tip(i18n.t("messages.heightmapTemplate.heightmapTemplateNoSteps"), false, "error");
     return;
   }
 

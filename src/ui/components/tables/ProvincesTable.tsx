@@ -1,6 +1,8 @@
 import type React from "react";
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { provincesEditorActions, selectProvinceOnLineClick } from "@/controllers/provinces-editor";
+import { getProvinceFormNameLabel } from "@/i18n/generatedNames";
 import type { ProvinceRowData } from "@/store/provincesEditorState";
 import { FillBox } from "@/ui/components/FillBox";
 import { IconButton } from "@/ui/components/IconButton";
@@ -46,6 +48,7 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
   selectedProvinceId: controlledSelectedProvinceId,
   onSelectProvince
 }) => {
+  const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
   const [localSelectedProvinceId, setSelectedProvinceId] = useState<number | null>(null);
 
@@ -69,70 +72,70 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
             <tr>
               <SortableHeader
                 field="name"
-                label="Province"
+                label={t("components.provincesTable.province")}
                 sortBy={sortBy}
                 sortOrder={sortOrder}
                 onSort={onSort}
-                tip="Click to sort by province name"
+                tip={t("components.provincesTable.clickSortProvinceName")}
               />
               {showExtraColumns && (
                 <>
                   <SortableHeader
                     field="form"
-                    label="Form"
+                    label={t("components.provincesTable.form")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={onSort}
-                    tip="Click to sort by province form name"
+                    tip={t("components.provincesTable.clickSortProvinceForm")}
                   />
                   <SortableHeader
                     field="capital"
-                    label="Capital"
+                    label={t("components.provincesTable.capital")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={onSort}
-                    tip="Click to sort by province capital"
+                    tip={t("components.provincesTable.clickSortProvinceCapital")}
                   />
                 </>
               )}
               {!hideStateColumn && (
                 <SortableHeader
                   field="state"
-                  label="State"
+                  label={t("components.provincesTable.state")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={onSort}
-                  tip="Click to sort by province owner"
+                  tip={t("components.provincesTable.clickSortProvinceOwner")}
                 />
               )}
               {showExtraColumns && (
                 <>
                   <SortableHeader
                     field="burgs"
-                    label="Burgs"
+                    label={t("components.provincesTable.burgs")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={onSort}
                     numeric
-                    tip="Click to sort by province burgs count"
+                    tip={t("components.provincesTable.clickSortProvinceBurgs")}
                   />
                   <SortableHeader
                     field="area"
-                    label="Area"
+                    label={t("components.provincesTable.area")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={onSort}
                     numeric
-                    tip="Click to sort by province area"
+                    tip={t("components.provincesTable.clickSortProvinceArea")}
                   />
                   <SortableHeader
                     field="population"
-                    label="Population"
+                    label={t("components.provincesTable.population")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={onSort}
                     numeric
-                    tip="Click to sort by province population"
+                    tip={t("components.provincesTable.clickSortProvincePopulation")}
                   />
                 </>
               )}
@@ -177,7 +180,7 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                   <td className="d-flex">
                     <FillBox fill={p.color} onClick={() => provincesEditorActions.changeFill(p.i)} />
                     <input
-                      data-tip="Province name. Click to change"
+                      data-tip={t("components.provincesTable.provinceNameClickChange")}
                       className="name pointer"
                       value={p.name}
                       readOnly
@@ -185,14 +188,16 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                     />
                     {showExtraColumns && (
                       <svg
-                        data-tip="Click to show and edit province emblem"
+                        data-tip={t("components.provincesTable.clickShowEditProvince")}
                         className="coaIcon pointer"
                         viewBox="0 0 200 200"
                         onClick={() => provincesEditorActions.editEmblem(p.i)}
-                        aria-label="Province Emblem"
+                        aria-label={t("components.provincesTable.provinceEmblem")}
                         role="img"
                       >
-                        <title>{p.name} Emblem</title>
+                        <title>
+                          {p.name} {t("components.provincesTable.emblem")}
+                        </title>
                         <use href={`#provinceCOA${p.i}`} />
                       </svg>
                     )}
@@ -201,9 +206,9 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                     <>
                       <td>
                         <input
-                          data-tip="Province form name. Click to change"
+                          data-tip={t("components.provincesTable.provinceFormNameClick")}
                           className="name pointer"
-                          value={p.formName}
+                          value={getProvinceFormNameLabel(p.formName)}
                           readOnly
                           onClick={() => provincesEditorActions.editProvinceName(p.i)}
                         />
@@ -211,12 +216,12 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                       <td>
                         <div className="d-flex">
                           <IconButton
-                            data-tip="Province capital. Click to zoom into view"
+                            data-tip={t("components.provincesTable.provinceCapitalClickZoom")}
                             className={`icon-star-empty pointer ${p.capitalId ? "" : "placeholder"}`}
                             onClick={() => p.capitalId && provincesEditorActions.capitalZoomIn(p.i)}
                           />
                           <select
-                            data-tip="Province capital. Click to select from burgs within the state. No capital means the province is governed from the state capital"
+                            data-tip={t("components.provincesTable.provinceCapitalClickSelect")}
                             className={`cultureBase ${p.burgCount ? "" : "placeholder"}`}
                             value={p.capitalId}
                             onChange={e => provincesEditorActions.changeCapital(p.i, e.target.value)}
@@ -233,7 +238,12 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                   )}
                   {!hideStateColumn && (
                     <td>
-                      <input data-tip="Province owner" className="provinceOwner" value={p.stateName} disabled />
+                      <input
+                        data-tip={t("components.provincesTable.provinceOwner")}
+                        className="provinceOwner"
+                        value={p.stateName}
+                        disabled
+                      />
                     </td>
                   )}
                   {showExtraColumns && (
@@ -241,19 +251,19 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                       <td className="numeric">
                         <div className="d-flex">
                           <IconButton
-                            data-tip="Click to overview province burgs"
+                            data-tip={t("components.provincesTable.clickOverviewProvinceBurgs")}
                             className="pointer"
                             onClick={() => provincesEditorActions.overviewBurgs(p.stateId)}
                           />
-                          <div data-tip="Burgs count" className="provinceBurgs">
+                          <div data-tip={t("components.provincesTable.burgsCount")} className="provinceBurgs">
                             {burgsText}
                           </div>
                         </div>
                       </td>
                       <td className="numeric">
                         <div className="d-flex">
-                          <span data-tip="Province area" className="icon-map-o" />
-                          <div data-tip="Province area" className="biomeArea">
+                          <span data-tip={t("components.provincesTable.provinceArea")} className="icon-map-o" />
+                          <div data-tip={t("components.provincesTable.provinceArea")} className="biomeArea">
                             {areaText}
                           </div>
                         </div>
@@ -269,32 +279,32 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                       <td>
                         <div className="d-flex">
                           <IconButton
-                            data-tip="Declare province independence (turn non-capital province with burgs into a new state)"
+                            data-tip={t("components.provincesTable.declareProvinceIndependenceTurn")}
                             className={`icon-flag-empty ${p.isSeparable ? "" : "placeholder"} pointer`}
                             onClick={() => p.isSeparable && provincesEditorActions.triggerIndependencePrompts(p.i)}
                           />
                           <IconButton
-                            data-tip="Locate the province"
+                            data-tip={t("components.provincesTable.locateProvince")}
                             className="icon-target pointer"
                             onClick={() => provincesEditorActions.highlightElement(p.i)}
                           />
                           <IconButton
-                            data-tip="Toggle province focus"
+                            data-tip={t("components.provincesTable.toggleProvinceFocus")}
                             className={`icon-pin ${p.isFocused ? "" : "inactive"} pointer`}
                             onClick={() => provincesEditorActions.toggleFog(p.i)}
                           />
                           <IconButton
-                            data-tip="Lock the province"
+                            data-tip={t("components.provincesTable.lockProvince")}
                             className={`icon-lock${p.isLocked ? "" : "-open"} pointer`}
                             onClick={() => provincesEditorActions.updateLockStatus(p.i)}
                           />
                           <IconButton
-                            data-tip="Edit province"
+                            data-tip={t("components.provincesTable.editProvince")}
                             className="icon-pencil pointer"
                             onClick={() => provincesEditorActions.openProvinceEditor(p.i)}
                           />
                           <IconButton
-                            data-tip="Remove the province"
+                            data-tip={t("components.provincesTable.removeProvince")}
                             className="icon-trash-empty pointer"
                             onClick={() => provincesEditorActions.removeProvince(p.i)}
                           />
@@ -311,18 +321,20 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
 
       {showExtraColumns && (
         <div className="totalLine" style={{ display: customization === 11 ? "none" : "block" }}>
-          <div data-tip="Provinces displayed">
-            Provinces:<span>{provinces.length}</span>
+          <div data-tip={t("components.provincesTable.provincesDisplayed")}>
+            {t("components.provincesTable.provinces")}
+            <span>{provinces.length}</span>
           </div>
-          <div data-tip="Total burgs number">
-            Burgs:<span>{totalBurgs}</span>
+          <div data-tip={t("components.provincesTable.totalBurgsNumber")}>
+            {t("components.provincesTable.burgs2")}
+            <span>{totalBurgs}</span>
           </div>
-          <div data-tip="Average area">
-            Mean area:
+          <div data-tip={t("components.provincesTable.averageArea")}>
+            {t("components.provincesTable.meanArea")}
             <span>{provinces.length ? si(totalArea / provinces.length) + unit : `0${unit}`}</span>
           </div>
-          <div data-tip="Average population">
-            Mean population:
+          <div data-tip={t("components.provincesTable.averagePopulation")}>
+            {t("components.provincesTable.meanPopulation")}
             <span>{provinces.length ? si(totalPopulation / provinces.length) : 0}</span>
           </div>
         </div>

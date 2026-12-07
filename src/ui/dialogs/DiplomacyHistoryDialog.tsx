@@ -193,9 +193,9 @@ export const DiplomacyHistoryDialog: React.FC = () => {
       title={t("dialogs.titles.diplomacyHistory")}
       onClose={close}
       buttons={[
-        { label: "Save", onClick: save },
-        { label: "Clear", onClick: clear },
-        { label: "Close", onClick: close }
+        { label: t("common.save"), onClick: save },
+        { label: t("common.clear"), onClick: clear },
+        { label: t("common.close"), onClick: close }
       ]}
     >
       <div autoCorrect="off" spellCheck={false}>
@@ -207,7 +207,7 @@ export const DiplomacyHistoryDialog: React.FC = () => {
               data-id="0-0"
               onBlur={e => onChange(0, 0, e.currentTarget.textContent ?? "")}
             >
-              No historical records
+              {t("dialogs.diplomacyHistory.noHistoricalRecords")}
             </div>
             {"​"}
           </div>
@@ -217,10 +217,10 @@ export const DiplomacyHistoryDialog: React.FC = () => {
               <thead>
                 <tr>
                   <th className="numeric">#</th>
-                  <th>Era & Year</th>
-                  <th>From</th>
+                  <th>{t("dialogs.diplomacyHistory.eraYear")}</th>
+                  <th>{t("dialogs.diplomacyHistory.from")}</th>
                   <th>To</th>
-                  <th>Action</th>
+                  <th>{t("dialogs.diplomacyHistory.action")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -265,7 +265,7 @@ export const DiplomacyHistoryDialog: React.FC = () => {
                           {!isEvent && warDetails && (
                             <button
                               type="button"
-                              title="View War Details & Coalition Forces"
+                              title={t("dialogs.diplomacyHistory.viewWarDetailsCoalition")}
                               style={{
                                 padding: "2px 8px",
                                 fontSize: "0.78em",
@@ -281,12 +281,12 @@ export const DiplomacyHistoryDialog: React.FC = () => {
                               }}
                               onClick={() => warDetailsDialogStore.getState().open(warDetails)}
                             >
-                              ⚔️ Details
+                              {t("dialogs.diplomacyHistory.details")}
                             </button>
                           )}
                           {isEvent && warDetails && (
                             <span
-                              title="View War Details"
+                              title={t("dialogs.diplomacyHistory.viewWarDetails")}
                               style={{ cursor: "pointer", opacity: 0.8, fontSize: "0.9em" }}
                               onClick={() => warDetailsDialogStore.getState().open(warDetails)}
                             >
@@ -298,8 +298,10 @@ export const DiplomacyHistoryDialog: React.FC = () => {
                               className="icon-search"
                               title={
                                 worldContext.pack?.burgs?.[row.event.toBurg]
-                                  ? `Zoom to target city (${worldContext.pack.burgs[row.event.toBurg].name})`
-                                  : "Zoom to city"
+                                  ? t("dialogs.diplomacyHistory.zoomTargetCity", {
+                                      name: worldContext.pack.burgs[row.event.toBurg].name
+                                    })
+                                  : t("dialogs.diplomacyHistory.zoomCity")
                               }
                               style={{ cursor: "pointer" }}
                               onClick={() => {
@@ -323,7 +325,7 @@ export const DiplomacyHistoryDialog: React.FC = () => {
           </div>
         )}
       </div>
-      <div className="info-line">Type to edit. Press Enter to add a new line, empty the element to remove it</div>
+      <div className="info-line">{t("dialogs.diplomacyHistory.typeEditPressEnter")}</div>
     </Dialog>
   );
 };

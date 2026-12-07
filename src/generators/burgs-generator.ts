@@ -2578,7 +2578,12 @@ class BurgModule {
   remove(burgId: number) {
     const { pack, notes } = this.worldContext;
     const burg = pack.burgs[burgId];
-    if (!burg) return simulationView.tip(`Burg ${burgId} not found`, false, "error");
+    if (!burg)
+      return simulationView.tip(
+        { key: "messages.burgsGenerator.burgNotFound", values: { id: burgId } },
+        false,
+        "error"
+      );
 
     pack.cells.burg[burg.cell] = 0;
     burg.removed = true;

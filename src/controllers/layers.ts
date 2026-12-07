@@ -54,6 +54,7 @@ let appServices: AppServices;
 // Layer presets: map preset name → list of toggle button IDs that should be ON
 let presets: Record<string, string[]> = {};
 
+import i18n from "@/i18n";
 import { getMapLayerByToggleId, MAP_LAYER_DRAW_STEPS, MAP_LAYER_TOGGLES } from "@/renderers/layers";
 import { ThreeDRenderer } from "@/renderers/three-d-renderer";
 import { WEBGL_LAYER_TOGGLES } from "@/renderers/webgl/buildDeckLayers";
@@ -319,7 +320,7 @@ export function handleLayersPresetChange(preset: string): void {
 
 export function savePreset(): void {
   openPrompt({
-    message: "Please provide a preset name",
+    message: i18n.t("messages.layers.providePresetName"),
     default: "",
     onConfirm: value => {
       const preset = String(value);
@@ -676,7 +677,7 @@ export function toggleZones(event?: MouseEvent): void {
 
 export function toggleHeight(event?: MouseEvent): void {
   if (view.customization === 1) {
-    tip("You cannot turn off the layer when heightmap is in edit mode", false, "error");
+    tip(i18n.t("messages.layers.cannotTurnOffLayer"), false, "error");
     return;
   }
 

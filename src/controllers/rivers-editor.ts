@@ -2,6 +2,7 @@ import { curveCatmullRom, type D3DragEvent, drag, pointer, select } from "d3";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { refreshRiverHydrology } from "@/generators/riverHydrology";
+import i18n from "@/i18n";
 import { removeRivers } from "@/renderers/draw-rivers";
 import { patchRiver, removeRiver, replaceRiverGeometry } from "@/runtime/worldRuntime";
 import { GenerationPipeline } from "@/services/generationPipeline";
@@ -266,9 +267,9 @@ export const riverEditorActions = {
   },
 
   removeRiver: (): void => {
-    openConfirm("Are you sure you want to remove the river and all its tributaries", {
-      title: "Remove river and tributaries",
-      confirm: "Remove",
+    openConfirm(i18n.t("messages.riversEditor.sureWantRemoveRiver"), {
+      title: i18n.t("messages.riversEditor.removeRiverTributaries"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => {
         const r = getRiver();
         const commit = r ? removeRiver({ riverId: r.i }) : null;
@@ -298,10 +299,7 @@ export function editRiver(id: string): void {
     setElSelected(null);
   }
 
-  tip(
-    "Drag control points to change the river course. Click on point to remove it. Click on river to add additional control point. For major changes please create a new river instead",
-    true
-  );
+  tip(i18n.t("messages.riversEditor.dragControlPointsChange"), true);
   view.debug.append("g").attr("id", "controlCells");
   view.debug.append("g").attr("id", "controlPoints");
 
@@ -316,7 +314,6 @@ export function editRiver(id: string): void {
   }
 
   openDialog("riverEditor", {
-    title: "Edit River",
     resizable: false,
     position: { my: "left top", at: "left+10 top+10", of: "#map" },
     onClose: closeRiverEditor

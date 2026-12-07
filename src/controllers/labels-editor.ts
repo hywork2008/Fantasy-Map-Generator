@@ -1,5 +1,6 @@
 import { curveNatural, type D3DragEvent, drag, pointer, select } from "d3";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { patchPresentation } from "@/runtime/worldRuntime";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { showMainTip, tip } from "@/services/tooltipService";
@@ -96,10 +97,11 @@ export function editLabel(tspan?: Element): void {
 
 function showEditorTips(this: SVGElement, event: MouseEvent): void {
   showMainTip();
-  if ((event.target as SVGElement).parentNode?.parentNode === elSelected?.node()) tip("Drag to shift the label");
+  if ((event.target as SVGElement).parentNode?.parentNode === elSelected?.node())
+    tip(i18n.t("messages.labelsEditor.dragShiftLabel"));
   else if (((event.target as SVGElement).parentNode as Element)?.id === "controlPoints") {
-    if ((event.target as SVGElement).tagName === "circle") tip("Drag to move, click to delete the control point");
-    if ((event.target as SVGElement).tagName === "path") tip("Click to add a control point");
+    if ((event.target as SVGElement).tagName === "circle") tip(i18n.t("messages.labelsEditor.dragMoveClickDelete"));
+    if ((event.target as SVGElement).tagName === "path") tip(i18n.t("messages.labelsEditor.clickAddControlPoint"));
   }
 }
 
@@ -227,7 +229,7 @@ function changeNewGroupName(name: string): void {
 function createNewGroup(): void {
   const { newGroupName } = getLabelsEditorState();
   if (!newGroupName) {
-    tip("Please provide a valid group name");
+    tip(i18n.t("messages.labelsEditor.provideValidGroupName"));
     return;
   }
   const groupName = newGroupName
@@ -236,12 +238,12 @@ function createNewGroup(): void {
     .replace(/[^\w\s]/gi, "");
 
   if (view.labels.select(`#${groupName}`).node()) {
-    tip("Element with this id already exists. Please provide a unique name", false, "error");
+    tip(i18n.t("messages.labelsEditor.elementIdAlreadyExists"), false, "error");
     return;
   }
 
   if (Number.isFinite(+groupName.charAt(0))) {
-    tip("Group name should start with a letter", false, "error");
+    tip(i18n.t("messages.labelsEditor.groupNameShouldStart"), false, "error");
     return;
   }
 
@@ -268,12 +270,12 @@ function removeLabelsGroup(): void {
   const count = elSelected!.node()!.parentNode ? (elSelected!.node()!.parentNode as SVGGElement).childElementCount : 0;
 
   openConfirm(
-    `Are you sure you want to remove ${
-      isBasicGroup ? "all elements in the group" : "the entire label group"
-    }? <br /><br />Labels to be removed: ${count}`,
+    i18n.t(isBasicGroup ? "messages.labelsEditor.removeGroupElements" : "messages.labelsEditor.removeEntireGroup", {
+      count
+    }),
     {
-      title: "Remove route group",
-      confirm: "Remove",
+      title: i18n.t("messages.labelsEditor.removeLabelGroup"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => {
         closeLabelEditor();
         view.labels
@@ -305,7 +307,7 @@ function changeText(newText: string): void {
   }
 
   if (elSelected!.attr("id").slice(0, 10) === "stateLabel") {
-    tip("Use States Editor to change an actual state name, not just a label", false, "warn");
+    tip(i18n.t("messages.labelsEditor.useStatesEditorChange"), false, "warn");
   }
 }
 
@@ -334,14 +336,14 @@ function changeStartOffset(value: number): void {
   setLabelsEditorState({ startOffset: val });
   elSelected!.select("textPath").attr("startOffset", `${val}%`);
   patchStateLabelLayout(elSelected!.attr("id"), { startOffset: val });
-  tip(`Label offset: ${val}%`);
+  tip(i18n.t("messages.labelsEditor.labelOffset", { val }));
 }
 
 function changeRelativeSize(value: number): void {
   setLabelsEditorState({ size: value });
   elSelected!.select("textPath").attr("font-size", `${value}%`);
   patchStateLabelLayout(elSelected!.attr("id"), { size: value });
-  tip(`Label relative size: ${value}%`);
+  tip(i18n.t("messages.labelsEditor.labelRelativeSize", { value }));
   changeText(getLabelsEditorState().text);
 }
 
@@ -349,7 +351,7 @@ function changeLetterSpacingSize(value: number): void {
   setLabelsEditorState({ letterSpacing: value });
   elSelected!.select("textPath").attr("letter-spacing", `${value}px`);
   patchStateLabelLayout(elSelected!.attr("id"), { letterSpacing: value });
-  tip(`Label letter-spacing size: ${value}px`);
+  tip(i18n.t("messages.labelsEditor.labelLetterSpacingSize", { value }));
   changeText(getLabelsEditorState().text);
 }
 
@@ -368,9 +370,9 @@ function editLabelLegend(): void {
 }
 
 function removeLabel(): void {
-  openConfirm("Are you sure you want to remove the label?", {
-    title: "Remove label",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.labelsEditor.sureWantRemoveLabel"), {
+    title: i18n.t("messages.labelsEditor.removeLabel"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       view.defs.select(`#textPath_${elSelected!.attr("id")}`).remove();
       elSelected!.remove();

@@ -6,6 +6,7 @@ import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, uploadFile } from "@/io/fileTransfer";
 import {
   BurgIconsRenderer,
@@ -961,7 +962,7 @@ export function openHeightmapSchemeDialog(): void {
     initialStops: initialStops.split(","),
     onConfirm: (stopsStr: string) => {
       if (stopsStr in heightmapColorSchemes) {
-        tip("This scheme already exists", false, "error");
+        tip(i18n.t("messages.style.schemeAlreadyExists"), false, "error");
         return;
       }
       addCustomColorScheme(stopsStr);
@@ -1392,9 +1393,9 @@ export function requestStylePresetChange(preset: string): void {
   if (styleChangeConfirmed) return void changeStyle(preset);
 
   confirmationDialog({
-    title: "Change style preset",
-    message: "Are you sure you want to change the style preset? All unsaved style changes will be lost",
-    confirm: "Change",
+    title: i18n.t("messages.style.changeStylePreset"),
+    message: i18n.t("messages.style.sureWantChangeStyle"),
+    confirm: i18n.t("messages.style.change"),
     onConfirm: () => {
       styleChangeConfirmed = true;
       changeStyle(preset);
@@ -1407,7 +1408,6 @@ export function requestStylePresetChange(preset: string): void {
 
 export function addStylePreset(): void {
   openDialog("styleSaver", {
-    title: "Style Saver",
     width: "26em",
     position: { my: "center", at: "center", of: "svg" }
   });
@@ -1426,14 +1426,14 @@ export function addStylePreset(): void {
 export function requestRemoveStylePreset(): void {
   const { activePreset, systemPresets: sp } = useStyleState.getState();
   if (sp.includes(activePreset)) {
-    tip("Cannot remove system preset", false, "error");
+    tip(i18n.t("messages.style.cannotRemoveSystemPreset"), false, "error");
     return;
   }
 
   confirmationDialog({
-    title: "Remove style preset",
-    message: "Are you sure you want to remove the style preset? This action cannot be undone.",
-    confirm: "Remove",
+    title: i18n.t("messages.style.removeStylePreset"),
+    message: i18n.t("messages.style.sureWantRemoveStyle"),
+    confirm: i18n.t("common.remove"),
     onConfirm: removeStylePreset
   });
 }
@@ -1691,19 +1691,19 @@ export function saveStylePreset(): void {
   const desiredName = nameInput.value;
 
   if (!styleJSON) {
-    tip("Please provide a style JSON", false, "error");
+    tip(i18n.t("messages.style.provideStyleJson"), false, "error");
     return;
   }
   if (!JSON.isValid(styleJSON)) {
-    tip("JSON string is not valid, please check the format", false, "error");
+    tip(i18n.t("messages.style.jsonStringValidCheck"), false, "error");
     return;
   }
   if (!desiredName) {
-    tip("Please provide a preset name", false, "error");
+    tip(i18n.t("messages.style.providePresetName"), false, "error");
     return;
   }
   if (tipEl?.textContent === "default") {
-    tip("You cannot overwrite default preset, please change the name", false, "error");
+    tip(i18n.t("messages.style.cannotOverwriteDefaultPreset"), false, "error");
     return;
   }
 
@@ -1717,7 +1717,7 @@ export function saveStylePreset(): void {
   localStorage.setItem(presetName, styleJSON);
 
   applyStyleWithUiRefresh(JSON.parse(styleJSON) as StyleJSON, presetName);
-  tip("Style preset is saved and applied", false, "success", 4000);
+  tip(i18n.t("messages.style.stylePresetSavedApplied"), false, "success", 4000);
   closeDialog("styleSaver");
 }
 
@@ -1730,15 +1730,15 @@ export function downloadStylePreset(): void {
   const styleName = nameInput.value;
 
   if (!styleJSON) {
-    tip("Please provide a style JSON", false, "error");
+    tip(i18n.t("messages.style.provideStyleJson"), false, "error");
     return;
   }
   if (!JSON.isValid(styleJSON)) {
-    tip("JSON string is not valid, please check the format", false, "error");
+    tip(i18n.t("messages.style.jsonStringValidCheck"), false, "error");
     return;
   }
   if (!styleName) {
-    tip("Please provide a preset name", false, "error");
+    tip(i18n.t("messages.style.providePresetName"), false, "error");
     return;
   }
 
@@ -1748,16 +1748,16 @@ export function downloadStylePreset(): void {
 export function handleStyleFileLoad(this: HTMLInputElement): void {
   const fileName = this.files?.[0]?.name.replace(/\.[^.]*$/, "") ?? "";
   uploadFile(this, function styleUpload(dataLoaded: string) {
-    if (!dataLoaded) return tip("Cannot load the file. Please check the data format", false, "error");
+    if (!dataLoaded) return tip(i18n.t("messages.style.cannotLoadFileCheck"), false, "error");
     const isValid = JSON.isValid(dataLoaded);
-    if (!isValid) return tip("Loaded data is not a valid JSON, please check the format", false, "error");
+    if (!isValid) return tip(i18n.t("messages.style.loadedDataValidJson"), false, "error");
 
     const jsonArea = getElementById<HTMLTextAreaElement>("styleSaverJSON");
     const nameInput = getElementById<HTMLInputElement>("styleSaverName");
     if (jsonArea) jsonArea.value = JSON.stringify(JSON.parse(dataLoaded), null, 2);
     if (nameInput) nameInput.value = fileName;
     checkStyleName();
-    tip("Style preset is uploaded", false, "success", 4000);
+    tip(i18n.t("messages.style.stylePresetUploaded"), false, "success", 4000);
   });
 }
 

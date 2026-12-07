@@ -10,7 +10,6 @@ export function overviewRivers(): void {
   if (!layerIsOn("toggleRivers")) toggleRivers();
 
   openDialog("riversOverview", {
-    title: "Rivers Overview",
     resizable: false,
     width: fitContent(),
     position: { my: "right top", at: "right-10 top+10", of: "svg", collision: "fit" }

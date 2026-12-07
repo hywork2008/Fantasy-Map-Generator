@@ -1,6 +1,7 @@
 import type { D3DragEvent, Quadtree } from "d3";
 import { drag, pointer, quadtree, range, select } from "d3";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { clearMainTip, showMainTip, tip } from "@/services/tooltipService";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { findCell } from "@/services/worldCellLookup";
@@ -61,7 +62,6 @@ export function editReliefIcon(clickedEl?: Element): void {
   setReliefEditorState({ isOpen: true, mode: "individual" });
 
   openDialog("reliefEditor", {
-    title: "Relief Icons Editor",
     resizable: false,
     position: { my: "left top", at: "left+10 top+10", of: "#map" },
     onClose: closeReliefEditor
@@ -128,7 +128,7 @@ export const reliefEditorActions = {
           .on("start", function (this: SVGElement) {
             const { selectedIconType, radius, spacing, size } = getReliefEditorState();
             if (!selectedIconType) {
-              tip("Please select an icon", false, "error");
+              tip(i18n.t("messages.reliefEditor.selectIcon"), false, "error");
               return;
             }
             const tree = quadtree<number[]>();
@@ -174,7 +174,7 @@ export const reliefEditorActions = {
           })
       )
       .on("touchmove mousemove", moveBrush);
-    tip("Drag to place relief icons within radius", true);
+    tip(i18n.t("messages.reliefEditor.dragPlaceReliefIcons"), true);
   },
 
   enterBulkRemoveMode(): void {
@@ -208,7 +208,7 @@ export const reliefEditorActions = {
           })
       )
       .on("touchmove mousemove", moveBrush);
-    tip("Drag to remove relief icons in radius", true);
+    tip(i18n.t("messages.reliefEditor.dragRemoveReliefIcons"), true);
   },
 
   changeIconSet(iconSet: ReliefIconSet): void {
@@ -277,7 +277,7 @@ export const reliefEditorActions = {
     let selection: { remove(): unknown; size(): number } | null = null;
     let message = "";
     if (mode === "individual") {
-      message = "Are you sure you want to remove the icon?";
+      message = i18n.t("messages.reliefEditor.removeIcon");
       selection = elSelected;
     } else {
       selection = selectedIconType
@@ -285,13 +285,13 @@ export const reliefEditorActions = {
         : view.terrain.selectAll<SVGUseElement, unknown>("use");
       const size = selection.size();
       message = selectedIconType
-        ? `Are you sure you want to remove all ${selectedIconType} icons (${size})?`
-        : `Are you sure you want to remove all icons (${size})?`;
+        ? i18n.t("messages.reliefEditor.removeAllOfType", { type: selectedIconType, size })
+        : i18n.t("messages.reliefEditor.removeAllIcons", { size });
     }
 
     openConfirm(message, {
-      title: "Remove relief icons",
-      confirm: "Remove",
+      title: i18n.t("messages.reliefEditor.removeReliefIcons"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => {
         if (selection) selection.remove();
         closeDialog("reliefEditor");

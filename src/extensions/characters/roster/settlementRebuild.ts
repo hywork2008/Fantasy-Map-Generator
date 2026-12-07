@@ -1,3 +1,4 @@
+import { titleEnd } from "../titleEndReasons";
 /**
  * The people around Tools' rebuild of the towns, States or provinces (docs/plan/economy/regeneration-balance.md §16.4),
  * as the user's setting says:
@@ -56,7 +57,7 @@ const successorOf = (ids: SettlementIdMap, kind: keyof typeof KINDS, id: number 
 
 /** The past-title form of a title ending now. */
 function endTitle(title: TitleHolding, year: number): TitleHolding {
-  return { ...title, endYear: title.endYear ?? year, reason: title.reason ?? "Settlements rebuilt" };
+  return { ...title, endYear: title.endYear ?? year, ...(title.reason ? {} : titleEnd("settlementsRebuilt")) };
 }
 
 function repointCharacter(character: Character, ids: SettlementIdMap, year: number): void {

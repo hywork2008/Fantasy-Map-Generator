@@ -33,6 +33,7 @@ function SortHeader({
   sortOrder: "asc" | "desc";
   toggleSortBy: (field: string) => void;
 }) {
+  const { t } = useTranslation();
   let sortClass = "";
   if (sortBy === field) {
     sortClass =
@@ -46,7 +47,7 @@ function SortHeader({
   }
   return (
     <th
-      data-tip={`${label}. Click to sort`}
+      data-tip={t("dialogs.regimentsOverview.clickSort", { label })}
       className={`sortable ${numeric ? "" : "alphabetically"} ${sortClass}`}
       onClick={() => toggleSortBy(field)}
       data-sortby={field}
@@ -223,14 +224,14 @@ export const RegimentsOverviewDialog: React.FC = () => {
                   sortOrder={sortOrder}
                   toggleSortBy={toggleSortBy}
                   field="state"
-                  label="State"
+                  label={t("dialogs.regimentsOverview.state")}
                 />
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   toggleSortBy={toggleSortBy}
                   field="name"
-                  label="Name"
+                  label={t("dialogs.regimentsOverview.name")}
                 />
                 {unitTypes.map(u => (
                   <SortHeader
@@ -245,12 +246,12 @@ export const RegimentsOverviewDialog: React.FC = () => {
                 ))}
                 <th
                   id="regimentsTotal"
-                  data-tip="Total military personnel (not considering crew). Click to sort"
+                  data-tip={t("dialogs.regimentsOverview.totalMilitaryPersonnelNot")}
                   className={`sortable ${sortBy === "total" ? (sortOrder === "asc" ? "icon-sort-number-up" : "icon-sort-number-down") : ""}`}
                   data-sortby="total"
                   onClick={() => toggleSortBy("total")}
                 >
-                  Total
+                  {t("common.total")}
                 </th>
               </tr>
             </thead>
@@ -283,18 +284,22 @@ export const RegimentsOverviewDialog: React.FC = () => {
                     </td>
                     <td>
                       {r.icon && (r.icon.startsWith("http") || r.icon.startsWith("data:image")) ? (
-                        <img src={r.icon} data-tip="Regiment's emblem" alt="emblem" />
+                        <img
+                          src={r.icon}
+                          data-tip={t("dialogs.regimentsOverview.regimentSEmblem")}
+                          alt={t("dialogs.regimentsOverview.emblem")}
+                        />
                       ) : (
-                        <span data-tip="Regiment's emblem">{r.icon ?? ""}</span>
+                        <span data-tip={t("dialogs.regimentsOverview.regimentSEmblem")}>{r.icon ?? ""}</span>
                       )}
-                      <input data-tip="Regiment's name" value={r.name} readOnly />
+                      <input data-tip={t("dialogs.regimentsOverview.regimentSName")} value={r.name} readOnly />
                     </td>
                     {unitTypes.map((u, idx) => (
                       <td
                         key={u.name}
                         className="numeric"
                         data-type={u.name}
-                        data-tip={`${capitalize(u.name)} units number`}
+                        data-tip={t("dialogs.regimentsOverview.unitsNumber", { name: capitalize(u.name) })}
                       >
                         {percentageMode ? displayPercentage(rawUnits[idx], u.name) : integerUnits[idx]}
                       </td>
@@ -302,7 +307,7 @@ export const RegimentsOverviewDialog: React.FC = () => {
                     <td
                       className="numeric"
                       data-type="total"
-                      data-tip="Total military personnel (not considering crew)"
+                      data-tip={t("dialogs.regimentsOverview.totalMilitaryPersonnelNot2")}
                     >
                       {percentageMode ? displayPercentage(r.a, "total") : Math.round(r.a)}
                     </td>
@@ -311,8 +316,14 @@ export const RegimentsOverviewDialog: React.FC = () => {
               }}
             />
             <tfoot>
-              <tr id="regimentsTotalLine" className="totalLine" data-tip="Total of all displayed regiments">
-                <td colSpan={2}>Regiments: {rows.length}</td>
+              <tr
+                id="regimentsTotalLine"
+                className="totalLine"
+                data-tip={t("dialogs.regimentsOverview.totalAllDisplayedRegiments")}
+              >
+                <td colSpan={2}>
+                  {t("dialogs.regimentsOverview.regiments")} {rows.length}
+                </td>
                 {unitTypes.map((u, idx) => (
                   <td key={u.name} className="numeric">
                     {si(totals.integerUnits[idx])}
@@ -324,23 +335,28 @@ export const RegimentsOverviewDialog: React.FC = () => {
           </table>
         </div>
         <div id="regimentsFooter" className="footer">
-          <button type="button" data-tip="Refresh the overview screen" className="icon-cw" onClick={refresh} />
           <button
             type="button"
-            data-tip="Toggle percentage / absolute values views"
+            data-tip={t("dialogs.regimentsOverview.refreshOverviewScreen")}
+            className="icon-cw"
+            onClick={refresh}
+          />
+          <button
+            type="button"
+            data-tip={t("dialogs.regimentsOverview.togglePercentageAbsoluteValues")}
             className={`icon-percent${percentageMode ? " pressed" : ""}`}
             onClick={togglePercentageMode}
           />
           <button
             type="button"
-            data-tip="Add new Regiment"
+            data-tip={t("dialogs.regimentsOverview.addNewRegiment")}
             className={`icon-user-plus${addMode ? " pressed" : ""}`}
             onClick={() => setAddMode(!addMode)}
           />
-          <div data-tip="Select state" className="d-inline-block">
-            <span>State: </span>
+          <div data-tip={t("dialogs.regimentsOverview.selectState")} className="d-inline-block">
+            <span>{t("dialogs.regimentsOverview.state2")} </span>
             <select value={filterStateId} onChange={e => setFilterStateId(+e.target.value)}>
-              <option value="-1">all</option>
+              <option value="-1">{t("dialogs.regimentsOverview.all")}</option>
               {sortedStates.map(s => (
                 <option key={s.i} value={s.i}>
                   {s.name}
@@ -350,7 +366,7 @@ export const RegimentsOverviewDialog: React.FC = () => {
           </div>
           <button
             type="button"
-            data-tip="Save military-related data as a text file (.csv)"
+            data-tip={t("dialogs.regimentsOverview.saveMilitaryRelatedData")}
             className="icon-download"
             onClick={downloadRegimentsData}
           />

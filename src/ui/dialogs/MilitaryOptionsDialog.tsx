@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getWorldState } from "@/actions";
 import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
@@ -7,6 +8,7 @@ import { worldContext } from "@/context/worldContext";
 import { selectIcon } from "@/controllers/editors";
 import { setStoredMapSetting } from "@/controllers/simulationSettings";
 import { Military } from "@/generators/military-generator";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { tip } from "@/services/tooltipService";
 import { generationRequestStore } from "@/state/generationRequestStore";
 import { writeStoredOption } from "@/state/optionLocks";
@@ -33,7 +35,7 @@ type MilitaryUnitConfig = MilitaryUnit & {
 const unitTypes = ["melee", "ranged", "mounted", "machinery", "naval", "armored", "aviation", "magical"];
 
 function getLimitText(attr: number[] | undefined): string {
-  return attr?.length ? "some" : "all";
+  return attr?.length ? "dialogs.militaryOptions.limitSome" : "dialogs.militaryOptions.limitAll";
 }
 
 function getLimitTip(attr: number[] | undefined, data: SelectionItem[]): string {
@@ -51,6 +53,7 @@ type SelectionDialogState = {
 
 export const MilitaryOptionsDialog: React.FC = () => {
   const isOpen = useDialogState(state => state.openDialogs.has("militaryOptions"));
+  const { t } = useTranslation();
   const militaryHierarchy = useMapSetting("militaryHierarchy");
   const [units, setUnits] = useState<MilitaryUnitConfig[]>([]);
   const [gunpowderEraEnabled, setGunpowderEraEnabled] = useState(true);
@@ -98,7 +101,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
   const applyMilitaryOptions = () => {
     const names = units.map(u => sanitizeId(u.name));
     if (new Set(names).size !== names.length) {
-      tip("All units should have unique names", false, "error");
+      tip(t("dialogs.militaryOptions.uniqueNames"), false, "error");
       return;
     }
 
@@ -118,62 +121,78 @@ export const MilitaryOptionsDialog: React.FC = () => {
 
   return (
     <>
-      <Dialog isOpen={isOpen} title="Military Options" onClose={() => closeDialog("militaryOptions")}>
+      <Dialog isOpen={isOpen} title={t("dialogs.militaryOptions.title")} onClose={() => closeDialog("militaryOptions")}>
         <div id="militaryOptionsContainer">
           <div>
             <div style={{ marginBottom: "10px" }}>
               <LockIconButton id="militaryHierarchy" value={militaryHierarchy} />
-              <label
-                htmlFor="militaryHierarchyMode"
-                data-tip="Simple keeps the classic fixed field-army cap. Dynamic lets a field army split off ~150-troop detachments to react to a second simultaneous threat, merging them back once it's gone (docs/plan/military-movement.md Phase 4)."
-              >
-                Army organization:{" "}
+              <label htmlFor="militaryHierarchyMode" data-tip={t("dialogs.militaryOptions.hierarchyTip")}>
+                {t("dialogs.militaryOptions.hierarchy")}{" "}
               </label>
               <select
                 id="militaryHierarchyMode"
                 value={militaryHierarchy}
                 onChange={e => setStoredMapSetting("militaryHierarchy", e.target.value as "simple" | "dynamic")}
               >
-                <option value="simple">Simple (fixed field armies)</option>
-                <option value="dynamic">Dynamic (split/merge detachments)</option>
+                <option value="simple">{t("dialogs.militaryOptions.hierarchySimple")}</option>
+                <option value="dynamic">{t("dialogs.militaryOptions.hierarchyDynamic")}</option>
               </select>
             </div>
             <div style={{ marginBottom: "10px" }}>
-              <label
-                htmlFor="gunpowderEraEnabled"
-                data-tip="Enables artillery recruitment and the Gunpowder and Artillery goods. Turning it off removes them from production and trade."
-              >
+              <label htmlFor="gunpowderEraEnabled" data-tip={t("dialogs.militaryOptions.gunpowderTip")}>
                 <input
                   id="gunpowderEraEnabled"
                   type="checkbox"
                   checked={gunpowderEraEnabled}
                   onChange={event => setGunpowderEraEnabled(event.target.checked)}
                 />{" "}
-                Enable gunpowder era
+                {t("dialogs.militaryOptions.gunpowder")}
               </label>
             </div>
             <div className="table">
               <table id="militaryOptionsTable">
                 <thead>
                   <tr>
-                    <th data-tip="Enable or disable this unit for recruitment">Enabled</th>
-                    <th data-tip="Unit icon">Icon</th>
-                    <th data-tip="Unit name. If name is changed for existing unit, old unit will be replaced">
-                      Unit name
+                    <th data-tip={t("dialogs.militaryOptions.columns.enabledTip")}>
+                      {t("dialogs.militaryOptions.columns.enabled")}
                     </th>
-                    <th data-tip="Select allowed biomes">Biomes</th>
-                    <th data-tip="Select allowed states">States</th>
-                    <th data-tip="Select allowed cultures">Cultures</th>
-                    <th data-tip="Select allowed religions">Religions</th>
-                    <th data-tip="Conscription percentage for rural population">Rural</th>
-                    <th data-tip="Conscription percentage for urban population">Urban</th>
-                    <th data-tip="Average number of people in crew (used for total personnel calculation)">Crew</th>
-                    <th data-tip="Unit military power (used for battle simulation)">Power</th>
-                    <th data-tip="Unit type to apply special rules on forces recalculation">Type</th>
-                    <th data-tip="Check if unit is separate and can be stacked only with units of the same type">
-                      Separate
+                    <th data-tip={t("dialogs.militaryOptions.columns.iconTip")}>
+                      {t("dialogs.militaryOptions.columns.icon")}
                     </th>
-                    <th data-tip="Remove the unit"></th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.nameTip")}>
+                      {t("dialogs.militaryOptions.columns.name")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.biomesTip")}>
+                      {t("dialogs.militaryOptions.columns.biomes")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.statesTip")}>
+                      {t("dialogs.militaryOptions.columns.states")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.culturesTip")}>
+                      {t("dialogs.militaryOptions.columns.cultures")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.religionsTip")}>
+                      {t("dialogs.militaryOptions.columns.religions")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.ruralTip")}>
+                      {t("dialogs.militaryOptions.columns.rural")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.urbanTip")}>
+                      {t("dialogs.militaryOptions.columns.urban")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.crewTip")}>
+                      {t("dialogs.militaryOptions.columns.crew")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.powerTip")}>
+                      {t("dialogs.militaryOptions.columns.power")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.typeTip")}>
+                      {t("dialogs.militaryOptions.columns.type")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.separateTip")}>
+                      {t("dialogs.militaryOptions.columns.separate")}
+                    </th>
+                    <th data-tip={t("dialogs.militaryOptions.columns.removeTip")}></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -201,7 +220,11 @@ export const MilitaryOptionsDialog: React.FC = () => {
                         <td>
                           <label
                             style={{ position: "relative", display: "inline-block", width: "32px", height: "18px" }}
-                            title={enabled ? "Disable unit" : "Enable unit"}
+                            title={
+                              enabled
+                                ? t("dialogs.militaryOptions.disableUnit")
+                                : t("dialogs.militaryOptions.enableUnit")
+                            }
                           >
                             <input
                               type="checkbox"
@@ -243,7 +266,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
                         <td>
                           <button
                             type="button"
-                            data-tip="Click to select unit icon"
+                            data-tip={t("dialogs.militaryOptions.iconTip")}
                             onClick={() => {
                               selectIcon(icon || "🛡️", (val: string) => updateUnit(index, "icon", val));
                             }}
@@ -257,7 +280,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
                         </td>
                         <td>
                           <input
-                            data-tip="Type unit name"
+                            data-tip={t("dialogs.militaryOptions.nameTip")}
                             value={name}
                             onChange={e => updateUnit(index, "name", e.target.value)}
                           />
@@ -270,7 +293,10 @@ export const MilitaryOptionsDialog: React.FC = () => {
                             // broken rather than "not unlocked yet for any State".
                             <span
                               style={{ marginLeft: "4px", cursor: "help", opacity: 0.8 }}
-                              title={`Recruitable only by States whose "${unit.requiresTechnology.id}" technology has reached "${unit.requiresTechnology.minimum}" or later (docs/plan/military-era-progression.md)`}
+                              title={t("dialogs.militaryOptions.requiresTechnology", {
+                                technology: unit.requiresTechnology.id,
+                                minimum: unit.requiresTechnology.minimum
+                              })}
                             >
                               🔬
                             </span>
@@ -278,7 +304,11 @@ export const MilitaryOptionsDialog: React.FC = () => {
                           {unit.obsoletes && (
                             <span
                               style={{ marginLeft: "4px", cursor: "help", opacity: 0.8 }}
-                              title={`Gradually takes over ${(Array.isArray(unit.obsoletes) ? unit.obsoletes : [unit.obsoletes]).map(target => `"${target}"`).join(" and ")}'s recruitment share as this unit's technology adoption grows, per State — none of them are deleted or removed from standing regiments`}
+                              title={t("dialogs.militaryOptions.obsoletes", {
+                                units: (Array.isArray(unit.obsoletes) ? unit.obsoletes : [unit.obsoletes])
+                                  .map(target => `"${target}"`)
+                                  .join(", ")
+                              })}
                             >
                               ↩️
                             </span>
@@ -287,12 +317,12 @@ export const MilitaryOptionsDialog: React.FC = () => {
                         <td>
                           <button
                             type="button"
-                            data-tip="Select allowed biomes"
+                            data-tip={t("dialogs.militaryOptions.columns.biomesTip")}
                             title={getLimitTip(
                               biomes,
                               Array.from({ length: worldContext.biomesData.i.length }, (_, idx) => ({
                                 i: idx,
-                                name: worldContext.biomesData.name[idx]
+                                name: getBiomeNameLabel(worldContext.biomesData.name[idx])
                               }))
                             )}
                             onClick={() => {
@@ -303,69 +333,69 @@ export const MilitaryOptionsDialog: React.FC = () => {
                                 color: bData.color[idx]
                               }));
                               setSelectionDialog({
-                                title: "Limit unit",
-                                byLabel: "biomes",
+                                title: t("dialogs.militaryOptions.limitUnit"),
+                                byLabel: t("dialogs.selection.targets.biomes"),
                                 items: biomesData,
                                 initial: biomes,
                                 onApply: val => updateUnit(index, "biomes", val)
                               });
                             }}
                           >
-                            {getLimitText(biomes)}
+                            {t(getLimitText(biomes))}
                           </button>
                         </td>
                         <td>
                           <button
                             type="button"
-                            data-tip="Select allowed states"
+                            data-tip={t("dialogs.militaryOptions.columns.statesTip")}
                             title={getLimitTip(states, worldContext.pack?.states || [])}
                             onClick={() =>
                               setSelectionDialog({
-                                title: "Limit unit",
-                                byLabel: "states",
+                                title: t("dialogs.militaryOptions.limitUnit"),
+                                byLabel: t("dialogs.selection.targets.states"),
                                 items: worldContext.pack?.states || [],
                                 initial: states,
                                 onApply: val => updateUnit(index, "states", val)
                               })
                             }
                           >
-                            {getLimitText(states)}
+                            {t(getLimitText(states))}
                           </button>
                         </td>
                         <td>
                           <button
                             type="button"
-                            data-tip="Select allowed cultures"
+                            data-tip={t("dialogs.militaryOptions.columns.culturesTip")}
                             title={getLimitTip(cultures, worldContext.pack?.cultures || [])}
                             onClick={() =>
                               setSelectionDialog({
-                                title: "Limit unit",
-                                byLabel: "cultures",
+                                title: t("dialogs.militaryOptions.limitUnit"),
+                                byLabel: t("dialogs.selection.targets.cultures"),
                                 items: worldContext.pack?.cultures || [],
                                 initial: cultures,
                                 onApply: val => updateUnit(index, "cultures", val)
                               })
                             }
                           >
-                            {getLimitText(cultures)}
+                            {t(getLimitText(cultures))}
                           </button>
                         </td>
                         <td>
                           <button
                             type="button"
-                            data-tip="Select allowed religions"
+                            data-tip={t("dialogs.militaryOptions.columns.religionsTip")}
                             title={getLimitTip(religions, worldContext.pack?.religions || [])}
                             onClick={() =>
                               setSelectionDialog({
-                                title: "Limit unit",
-                                byLabel: "religions",
+                                title: t("dialogs.militaryOptions.limitUnit"),
+                                byLabel: t("dialogs.selection.targets.religions"),
                                 items: worldContext.pack?.religions || [],
                                 initial: religions,
                                 onApply: val => updateUnit(index, "religions", val)
                               })
                             }
                           >
-                            {getLimitText(religions)}
+                            {t(getLimitText(religions))}
                           </button>
                         </td>
                         <td>
@@ -408,9 +438,9 @@ export const MilitaryOptionsDialog: React.FC = () => {
                         </td>
                         <td>
                           <select value={type} onChange={e => updateUnit(index, "type", e.target.value)}>
-                            {unitTypes.map(t => (
-                              <option key={t} value={t}>
-                                {t}
+                            {unitTypes.map(unitType => (
+                              <option key={unitType} value={unitType}>
+                                {t(`dialogs.militaryOptions.unitTypes.${unitType}`)}
                               </option>
                             ))}
                           </select>
@@ -429,7 +459,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
                         <td>
                           <IconButton
                             className="icon-trash-empty pointer"
-                            data-tip="Remove unit type"
+                            data-tip={t("dialogs.militaryOptions.removeTip")}
                             onClick={() => removeUnit(index)}
                           />
                         </td>
@@ -441,16 +471,16 @@ export const MilitaryOptionsDialog: React.FC = () => {
             </div>
             <div>
               <button type="button" onClick={applyMilitaryOptions}>
-                Apply
+                {t("common.apply")}
               </button>
               <button type="button" onClick={addUnit}>
-                Add
+                {t("common.add")}
               </button>
               <button type="button" onClick={restoreDefaults}>
-                Restore defaults
+                {t("dialogs.militaryOptions.restoreDefaults")}
               </button>
               <button type="button" onClick={() => closeDialog("militaryOptions")}>
-                Cancel
+                {t("common.cancel")}
               </button>
             </div>
           </div>

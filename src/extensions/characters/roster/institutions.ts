@@ -3,6 +3,10 @@ import { invalidateRosterIndex } from "./model";
 import { clockYear, putOrganization, putRole } from "./runtime";
 import type { RosterRole, WorldRoster } from "./types";
 
+/** The note a confirmed church is created with; the screen shows it translated (`roster.churchProfileNote`). */
+export const CHURCH_PROFILE_NOTE =
+  "User-confirmed church profile. Adherent population is an estimate; this is not a census.";
+
 export interface ChurchSetup {
   religionId: number;
   name: string;
@@ -76,7 +80,7 @@ export function establishChurch(roster: WorldRoster, value: unknown): string {
     religionId: v.religionId,
     burgId: burgs[0].i
   });
-  church.notes = "User-confirmed church profile. Adherent population is an estimate; this is not a census.";
+  church.notes = CHURCH_PROFILE_NOTE;
   const role = (
     organizationId: string,
     key: string,

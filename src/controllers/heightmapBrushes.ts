@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import {
   getHeightmapEditingGrid,
   getHeightmapEditingHeights,
@@ -82,7 +83,7 @@ function placeLinearFeature(this: SVGElement, event: MouseEvent): void {
   view.debug.selectAll("*").remove();
   const power = useHeightmapEditorState.getState().linePower;
   if (power === 0) {
-    tip("Power should not be zero", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.powerShouldZero"), false, "error");
     return;
   }
 
@@ -117,21 +118,21 @@ function applyFillBrush(this: SVGElement, event: MouseEvent): void {
   const filter = useHeightmapEditorState.getState().cellTypeFilter;
 
   if (filter === "water") {
-    tip("Fill brush is not available with 'only water cells' filter", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.fillBrushAvailableOnly"), false, "error");
     return;
   }
   if (filter === "land" && isWaterFill) {
-    tip("Land filter is active, water areas cannot be filled", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.landFilterActiveWater"), false, "error");
     return;
   }
 
   const { selection, reachedBorder } = collectFillSelection(start, isWaterFill, startHeight);
   if (selection.length < MIN_FILL_CELLS) {
-    tip("No enclosed area found to fill", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.noEnclosedAreaFound"), false, "error");
     return;
   }
   if (isWaterFill && reachedBorder) {
-    tip("Selected water area is open to map border and is not enclosed", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.selectedWaterAreaOpen"), false, "error");
     return;
   }
 
@@ -313,11 +314,11 @@ export function rescaleWithCondition(): void {
   const operator = state.rescaleSign;
   const operand = state.rescaleModifier;
   if (Number.isNaN(operand)) {
-    tip("Operand should be a number", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.operandShouldNumber"), false, "error");
     return;
   }
   if ((operator === "add" || operator === "subtract") && !Number.isInteger(operand)) {
-    tip("Operand should be an integer", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.operandShouldInteger"), false, "error");
     return;
   }
 
@@ -349,16 +350,16 @@ export function disruptAllHeights(): void {
 export function startFromScratch(): void {
   const state = useHeightmapEditorState.getState();
   if (state.cellTypeFilter === "land") {
-    tip("Not allowed when 'only land cells' filter is set", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.allowedWhenOnlyLand"), false, "error");
     return;
   }
   if (state.cellTypeFilter === "water") {
-    tip("Not allowed when 'only water cells' filter is set", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.allowedWhenOnlyWater"), false, "error");
     return;
   }
   const someHeights = getHeightmapEditingHeights(worldContext.grid).some(h => h);
   if (!someHeights) {
-    tip("Heightmap is already cleared, please do not click twice if not required", false, "error");
+    tip(i18n.t("messages.heightmapBrushes.heightmapAlreadyClearedDo"), false, "error");
     return;
   }
   replaceHeightmapEditingHeights(new Uint8Array(worldContext.grid.cells.i.length));

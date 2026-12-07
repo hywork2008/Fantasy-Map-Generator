@@ -1,5 +1,7 @@
 import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
+import { getBiomeNameLabel, getReligionTypeLabel, getRiverNameLabel, getRouteGroupLabel } from "@/i18n/generatedNames";
 import { useCellInfoState } from "@/store/cellInfoState";
 import { generationProgressStore } from "@/store/generationProgressState";
 import { layerIsOn } from "@/store/layerUtils";
@@ -175,16 +177,27 @@ function pickCandidateEntityKey(candidate: WebglPickDetail): string {
   return `${candidate.kind}-${candidate.id}`;
 }
 
+/** A WebGL pick tooltip in the display language (`messages.mapPick.*`). */
+function pickText(key: string, values?: Record<string, string | number>): string {
+  return i18n.t(`messages.mapPick.${key}`, values ?? {});
+}
+
+/** A feature type or group (`PackedGraphFeature`): the generator's words are translated, a group the user named is kept. */
+function featureKindLabel(kind: string): string {
+  const key = `messages.mapPick.featureKinds.${kind}`;
+  return i18n.exists(key) ? i18n.t(key) : kind;
+}
+
 function formatWebglPickTooltip(detail: WebglPickDetail): string {
   if (detail.kind === "extension") {
-    return getExtensionMapPickHandler(detail.extensionId)?.formatPick(detail) ?? "Extension object";
+    return getExtensionMapPickHandler(detail.extensionId)?.formatPick(detail) ?? pickText("extensionObject");
   }
-  if (detail.kind === "background") return "Ocean";
+  if (detail.kind === "background") return pickText("ocean");
   if (detail.kind === "river") return formatRiverTooltip(detail.id);
   if (detail.kind === "route") return formatRouteTooltip(detail.id);
-  if (detail.kind === "lake") return formatFeatureTooltip(detail.id, "Lake");
-  if (detail.kind === "coastline") return formatFeatureTooltip(detail.id, "Coastline");
-  if (detail.kind === "ice") return detail.id.startsWith("glacier-") ? "Glacier" : "Iceberg";
+  if (detail.kind === "lake") return formatFeatureTooltip(detail.id, pickText("lake"));
+  if (detail.kind === "coastline") return formatFeatureTooltip(detail.id, pickText("coastline"));
+  if (detail.kind === "ice") return pickText(detail.id.startsWith("glacier-") ? "glacier" : "iceberg");
   if (detail.kind === "emblem") return formatEmblemTooltip(detail.id);
   if (detail.kind === "burgIcon") return formatBurgIconTooltip(detail.id);
   if (detail.kind === "marker") return formatMarkerTooltip(detail.id);
@@ -203,10 +216,10 @@ function formatWebglPickTooltip(detail: WebglPickDetail): string {
 
   switch (detail.kind) {
     case "land":
-      return getCellPoliticalSummary(cellId) || "Land";
+      return getCellPoliticalSummary(cellId) || pickText("land");
     case "height": {
       const point = getPickPoint(detail, cellId);
-      return `Height: ${getFriendlyHeight(point)}`;
+      return i18n.t("messages.tooltipService.height", { getFriendlyHeight: getFriendlyHeight(point) });
     }
     case "biome":
       return formatBiomeTooltip(cellId);
@@ -219,7 +232,9 @@ function formatWebglPickTooltip(detail: WebglPickDetail): string {
       return getCellPoliticalSummary(cellId) || getFallbackPickTooltip(detail);
     case "temperature": {
       const gridCell = worldContext.pack.cells.g[cellId];
-      return `Temperature: ${convertTemperature(worldContext.grid.cells.temp[gridCell])}`;
+      return i18n.t("messages.tooltipService.temperature", {
+        convertTemperature: convertTemperature(worldContext.grid.cells.temp[gridCell])
+      });
     }
     case "population":
       return getPopulationTip(cellId);
@@ -228,15 +243,17 @@ function formatWebglPickTooltip(detail: WebglPickDetail): string {
     case "danger": {
       const danger = worldContext.pack.cells.danger?.[cellId] ?? 0;
       const wild = worldContext.pack.cells.wildLand?.[cellId];
-      const wildLabel =
-        wild === 1 ? "claimable_frontier" : wild === 2 ? "wild_margin" : wild === 3 ? "monster_domain" : null;
-      return wildLabel ? `Danger: ${danger} (${wildLabel})` : `Danger: ${danger}`;
+      const wildKey =
+        wild === 1 ? "claimableFrontier" : wild === 2 ? "wildMargin" : wild === 3 ? "monsterDomain" : null;
+      return wildKey
+        ? pickText("dangerWild", { danger, wild: pickText(`wildLand.${wildKey}`) })
+        : pickText("danger", { danger });
     }
     case "combatDeaths":
       return getCombatDeathsTip(cellId);
     case "cell":
     case "grid":
-      return getCellPoliticalSummary(cellId) || `Cell ${cellId}`;
+      return getCellPoliticalSummary(cellId) || pickText("cellId", { id: cellId });
     case "zone":
       return formatZoneTooltip(cellId);
     default:
@@ -248,88 +265,91 @@ function formatFeatureTooltip(id: string, fallback: string): string {
   const featureId = parseTrailingNumber(id);
   const feature = featureId === null ? undefined : worldContext.pack.features[featureId];
   if (!feature) return fallback;
-  return feature.name ? `${feature.name} ${feature.type}` : `${capitalize(feature.group || feature.type)} ${feature.i}`;
+  return feature.name
+    ? `${feature.name} ${featureKindLabel(feature.type)}`
+    : pickText("unnamedFeature", { kind: capitalize(featureKindLabel(feature.group || feature.type)), id: feature.i });
 }
 
 function formatRiverTooltip(id: string): string {
   const riverId = parseTrailingNumber(id);
   const river = riverId === null ? undefined : worldContext.pack.rivers.find(item => item.i === riverId);
-  if (!river) return "River";
-  return `${river.name} ${river.type}. Click to inspect`;
+  if (!river) return pickText("river");
+  return pickText("riverInspect", { name: getRiverNameLabel(river) });
 }
 
 function formatRouteTooltip(id: string): string {
   const routeId = parseTrailingNumber(id);
   const route = routeId === null ? undefined : worldContext.pack.routes.find(item => item.i === routeId);
-  if (!route) return "Route";
+  if (!route) return pickText("route");
   return route.name
-    ? `${route.name}. Click to inspect the route`
-    : `${capitalize(route.group)} route. Click to inspect`;
+    ? pickText("namedRouteInspect", { name: route.name })
+    : pickText("routeInspect", { group: getRouteGroupLabel(route.group) });
 }
 
 function formatBorderTooltip(detail: WebglPickDetail): string {
   const cells = parseCellPair(detail.id);
-  if (!cells) return detail.cellId === null ? "Border" : getCellPoliticalSummary(detail.cellId) || "Border";
+  if (!cells)
+    return detail.cellId === null ? pickText("border") : getCellPoliticalSummary(detail.cellId) || pickText("border");
 
   const [fromCell, toCell] = cells;
   const fromStateId = worldContext.pack.cells.state?.[fromCell];
   const toStateId = worldContext.pack.cells.state?.[toCell];
   if (fromStateId && toStateId && fromStateId !== toStateId) {
-    return `State border: ${getStateName(fromStateId)} / ${getStateName(toStateId)}`;
+    return pickText("stateBorder", { from: getStateName(fromStateId), to: getStateName(toStateId) });
   }
 
   const fromProvinceId = worldContext.pack.cells.province?.[fromCell];
   const toProvinceId = worldContext.pack.cells.province?.[toCell];
   if (fromProvinceId && toProvinceId && fromProvinceId !== toProvinceId) {
-    return `Province border: ${getProvinceName(fromProvinceId)} / ${getProvinceName(toProvinceId)}`;
+    return pickText("provinceBorder", { from: getProvinceName(fromProvinceId), to: getProvinceName(toProvinceId) });
   }
 
-  return detail.cellId === null ? "Border" : getCellPoliticalSummary(detail.cellId) || "Border";
+  return detail.cellId === null ? pickText("border") : getCellPoliticalSummary(detail.cellId) || pickText("border");
 }
 
 function formatEmblemTooltip(id: string): string {
   const emblem = parseTypedId(id);
-  if (!emblem) return "Emblem";
+  if (!emblem) return pickText("emblem");
   const [type, itemId] = emblem;
-  if (type === "burg") return worldContext.pack.burgs[itemId]?.name ?? `Burg ${itemId}`;
+  if (type === "burg") return worldContext.pack.burgs[itemId]?.name ?? pickText("burgId", { id: itemId });
   if (type === "province") return getProvinceName(itemId);
   if (type === "state") return getStateName(itemId);
-  return "Emblem";
+  return pickText("emblem");
 }
 
 function formatBurgIconTooltip(id: string): string {
   const [, itemId] = parseTypedId(id) ?? [];
-  if (!itemId) return "Burg";
+  if (!itemId) return pickText("burg");
   const burg = worldContext.pack.burgs[itemId];
-  if (!burg) return `Burg ${itemId}`;
-  const name = burg.name ?? `Burg ${itemId}`;
-  return id.startsWith("anchor-") ? `${name} port` : name;
+  if (!burg) return pickText("burgId", { id: itemId });
+  const name = burg.name ?? pickText("burgId", { id: itemId });
+  return id.startsWith("anchor-") ? pickText("port", { name }) : name;
 }
 
 function formatMarkerTooltip(id: string): string {
   const markerId = parseTrailingNumber(id);
   const marker = markerId === null ? undefined : worldContext.pack.markers.find(item => item.i === markerId);
-  if (!marker) return "Marker";
+  if (!marker) return pickText("marker");
   const note = worldContext.notes.find(item => item.id === `marker${marker.i}`);
-  return note?.name || marker.type || `Marker ${marker.i}`;
+  return note?.name || marker.type || pickText("markerId", { id: marker.i });
 }
 
 function formatMilitaryTooltip(id: string): string {
   const parts = id.split("-");
   const stateId = Number(parts[1]);
   const regimentId = Number(parts[2]);
-  if (!Number.isFinite(stateId) || !Number.isFinite(regimentId)) return "Regiment";
+  if (!Number.isFinite(stateId) || !Number.isFinite(regimentId)) return pickText("regiment");
   const regiment = worldContext.pack.states[stateId]?.military?.find(item => item.i === regimentId);
-  return regiment?.name ?? `Regiment ${regimentId}`;
+  return regiment?.name ?? pickText("regimentId", { id: regimentId });
 }
 
 function formatLabelTooltip(id: string): string {
   const label = parseTypedId(id.replace("-label-", "-"));
-  if (!label) return "Label";
+  if (!label) return pickText("label");
   const [type, itemId] = label;
   if (type === "state") return getStateName(itemId);
-  if (type === "burg") return worldContext.pack.burgs[itemId]?.name ?? `Burg ${itemId}`;
-  return "Label";
+  if (type === "burg") return worldContext.pack.burgs[itemId]?.name ?? pickText("burgId", { id: itemId });
+  return pickText("label");
 }
 
 function parseTypedId(id: string): [string, number] | null {
@@ -340,32 +360,38 @@ function parseTypedId(id: string): [string, number] | null {
 
 function formatBiomeTooltip(cellId: number): string {
   const biomeId = worldContext.pack.cells.biomeCode[cellId];
-  const name = worldContext.biomesData.name[biomeId] ?? `Biome ${biomeId}`;
-  return `Biome: ${name}`;
+  const name = getBiomeNameLabel(worldContext.biomesData.name[biomeId]) || pickText("biomeId", { id: biomeId });
+  return i18n.t("messages.tooltipService.biome", { name });
 }
 
 function formatCultureTooltip(cellId: number): string {
   const cultureId = worldContext.pack.cells.culture?.[cellId];
   const culture = worldContext.pack.cultures[cultureId];
-  return culture?.name ? `Culture: ${culture.name}` : `Culture ${cultureId}`;
+  return culture?.name
+    ? i18n.t("messages.tooltipService.culture", { name: culture.name })
+    : pickText("cultureId", { id: cultureId });
 }
 
 function formatReligionTooltip(cellId: number): string {
   const religionId = worldContext.pack.cells.religion?.[cellId];
   const religion = worldContext.pack.religions[religionId];
-  if (!religion) return `Religion ${religionId}`;
-  const type = religion.type === "Cult" || religion.type === "Heresy" ? religion.type : `${religion.type} religion`;
-  return `${type}: ${religion.name}`;
+  if (!religion) return pickText("religionId", { id: religionId });
+  const typeLabel = getReligionTypeLabel(religion.type);
+  const type =
+    religion.type === "Cult" || religion.type === "Heresy"
+      ? typeLabel
+      : pickText("religionOfType", { type: typeLabel });
+  return pickText("religion", { type, name: religion.name });
 }
 
 function formatZoneTooltip(cellId: number): string {
   const zone = worldContext.pack.zones.find(item => !item.hidden && item.cells.includes(cellId));
-  return zone?.name ?? "Zone";
+  return zone?.name ?? pickText("zone");
 }
 
 function getFallbackPickTooltip(detail: WebglPickDetail): string {
-  const suffix = detail.cellId === null ? "" : ` cell ${detail.cellId}`;
-  return `${capitalize(detail.kind)} ${detail.id}${suffix}`;
+  const fallback = `${capitalize(detail.kind)} ${detail.id}`;
+  return detail.cellId === null ? fallback : pickText("fallbackWithCell", { pick: fallback, cell: detail.cellId });
 }
 
 function getPickPoint(detail: WebglPickDetail, cellId: number): [number, number] {
@@ -402,7 +428,7 @@ function showPickChooser(candidates: WebglPickDetail[], clientX: number, clientY
 
   const header = document.createElement("div");
   header.className = "map-pick-chooser__header";
-  header.textContent = `${candidates.length} selectable objects`;
+  header.textContent = pickText("selectableObjects", { count: candidates.length });
   chooser.append(header);
 
   const list = document.createElement("div");

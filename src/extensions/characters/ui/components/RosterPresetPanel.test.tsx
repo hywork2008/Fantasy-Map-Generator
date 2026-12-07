@@ -6,8 +6,14 @@ import { defaultPresetQuery } from "@/extensions/characters/roster/presetTypes";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import { RosterPresetPanel } from "./RosterPresetPanel";
 
-vi.mock("@/extensions/characters/charactersContext", () => ({ getWorldContext: () => ({ pack: {} }) }));
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("@/extensions/characters/charactersContext", () => ({
+  getApi: () => ({ simulationContext: { extensions: {} } }),
+  getWorldContext: () => ({ pack: {} })
+}));
+vi.mock("react-i18next", async importOriginal => ({
+  ...(await importOriginal<typeof import("react-i18next")>()),
+  useTranslation: () => ({ t: (key: string) => key })
+}));
 afterEach(() => {
   useCharactersUiState.setState({ presetOpen: false, presetQuery: defaultPresetQuery() });
   vi.unstubAllGlobals();

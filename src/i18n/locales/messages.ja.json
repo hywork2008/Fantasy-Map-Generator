@@ -1,0 +1,1102 @@
+{
+  "messages": {
+    "battleScreen": {
+      "attackersArmyDestroyed": "攻撃側の軍は全滅した",
+      "defendersArmyDestroyed": "防御側の軍は全滅した",
+      "isOver": "{{name}}は終わった。{{result}}"
+    },
+    "biomesEditor": {
+      "provideValidNumberRange": "0〜9999の正しい数を入れてください",
+      "fillBiomeName": "バイオームの名前を入れてください",
+      "maximumNumberBiomesReached": "バイオームの数が上限（255）に達した。データの整理が要る",
+      "clickBiomeSelectDrag": "バイオームをクリックで選び、円をドラッグしてバイオームを変える。生息地のブラシにも切り替えられる",
+      "paintCoastalHabitatsLand": "水に接する陸のセルに海岸の生息地（浜・岩場・平地・砂丘）を塗る",
+      "paintNearshoreHabitatsWater": "陸に接する水のセルに沿岸の生息地（礁・海草の藻場）を塗る",
+      "clickBiomeSelectDrag2": "バイオームをクリックで選び、円をドラッグしてバイオームを変える",
+      "cannotReassignWaterVia": "水はバイオームでは変えられない。水を変えるには標高地図を編集してください",
+      "coastalHabitatsPaintedLand": "海岸の生息地は陸の海岸のセルに塗る",
+      "nearshoreHabitatsPaintedWater": "沿岸の生息地は陸に接する水のセルに塗る"
+    },
+    "burgEditor": {
+      "useDraggingFineTuning": "ドラッグは微調整だけに使ってください。都市を動かすには「移転」ボタンを使う",
+      "cannotPlaceBurgInto": "都市を水の上には置けない。陸のセルを選んでください",
+      "thereAlreadyBurgCell": "このセルには既に都市がある。空いたセルを選んでください",
+      "capitalCannotRelocatedInto": "首都は別の国家へ移せない",
+      "portHavenFoundSystem": "港の泊地が見つからないので、海路を作れない",
+      "changeCapitalAssignCapital": "首都を変えるには、この国家の別の都市を首都にしてください",
+      "neutralLandsCannotHave": "無所属の土地は首都を持てない",
+      "unknownBurgFeature": "都市の不明な特徴：{{feature}}",
+      "cannotBuildSiteDescriptor": "この都市の敷地の記述を作れなかった",
+      "cityGeneratorSiteInput": "City Generator の敷地の入力を JSON としてクリップボードに写した",
+      "failedCopySiteInput": "敷地の入力をクリップボードに写せなかった",
+      "provideCustomUrlBurg": "都市の地図の URL を入れてください。生成器へのリンクでも画像でもよい。空にすると既定の地図の下見を使う",
+      "clickMapRelocateBurg": "地図をクリックして都市を移す。Shift を押したままで続けて動かせる",
+      "cannotRemoveCapitalMust": "首都は削除できない。先に国家の首都を変えてください",
+      "removeBurg": "都市を削除",
+      "sureWantRemoveBurg": "この都市を削除しますか？<br>この操作は元に戻せません",
+      "temperatureLikeIn": "年平均の気温は{{place}}と同じくらい"
+    },
+    "burgsOverview": {
+      "clickMapCreateNew": "地図をクリックして新しい都市を作る。Shift を押したままで続けて足せる",
+      "cannotPlaceStateInto": "国家を水の上には置けない。陸のセルをクリックしてください",
+      "thereAlreadyBurgCell": "このセルには既に都市がある。空いたセルを選んでください",
+      "cannotLoadFileCheck": "ファイルを読み込めない。形式を確かめてください",
+      "cannotParseListCheck": "一覧を読み取れない。ファイルの形式を確かめてください",
+      "burgsBulkRenaming": "都市の名前の一括変更",
+      "rename": "名前を変える",
+      "noBurgsShow": "表示する都市が無い",
+      "renameTable": "次のとおり都市の名前を変える：<table class=\"overflow-table\"><tr><th>ID</th><th>今の名前</th><th>新しい名前</th></tr>",
+      "noChangesFound": "ファイルに変更が無い。名前をいくつか変えてください"
+    },
+    "chartsOverview": {
+      "groupingSupported": "{{plotBy}}ではまとめられない",
+      "economyDataAvailable": "経済のデータが無い",
+      "noRecordedTradePlot": "描く交易の記録が無い"
+    },
+    "cityEditorHandshake": {
+      "cannotBuildSiteDescriptor": "この都市の敷地の記述を作れなかった",
+      "couldStashSiteDescriptor": "敷地の記述を一時保存できなかった（ストレージが使えない）"
+    },
+    "coastlineEditor": {
+      "dragMoveVertexUse": "ドラッグで頂点を動かす。微調整だけに使ってください。セルの実際の高さを変えるには標高地図を編集する",
+      "provideValidGroupName": "正しいグループ名を入れてください",
+      "elementIdAlreadyExists": "この ID の要素は既にある。重ならない名前を入れてください",
+      "groupNameShouldStart": "グループ名は英字で始めてください",
+      "oneDefaultGroupsCannot": "既定のグループの一つなので削除できない",
+      "sureWantRemoveGroup": "このグループを削除しますか？グループの海岸線の要素（{{length}}）はすべて <i>sea_island</i> グループへ移る",
+      "removeCoastlineGroup": "海岸線のグループを削除"
+    },
+    "culturesEditor": {
+      "namesbaseDefinedSelectValid": "名前台帳が決まっていない。正しい名前台帳を選んでください",
+      "cultureDoesHaveAny": "この文化にはセルが無いので、人口を変えられない",
+      "changeCulturePopulation": "文化の人口を変える",
+      "changePopulationAllCells": "この文化に属するすべてのセルの人口を変える",
+      "namesBurgsRegenerated": "{{length}}の都市の名前を作り直した",
+      "removeCulture": "文化を削除",
+      "sureWantRemoveCulture": "この文化を削除しますか？<br>この操作は元に戻せません",
+      "clickCultureSelectDrag": "文化をクリックで選び、円をドラッグして文化を変える",
+      "clickMapAddNew": "地図をクリックして新しい文化を足す",
+      "cannotPlaceCultureCenter": "文化の中心を水の上には置けない。陸のセルをクリックしてください",
+      "cellAlreadyCultureCenter": "このセルは既に文化の中心である。別のセルを選んでください"
+    },
+    "diplomacyEditor": {
+      "thereShouldLeast2": "外交を編集するには国家が2つ以上要る"
+    },
+    "editors": {
+      "clickSelectIcon": "クリックで{{textContent}}のアイコンを選ぶ",
+      "enterImageUrlAdd": "足す画像の URL を入れてください",
+      "enterValidUrl": "正しい URL を入れてください"
+    },
+    "elevationProfile": {
+      "elevationProfileNoData": "標高の断面：データが無い",
+      "fromStart": "始点から {{dist}} {{unit}}",
+      "elevation": "標高：{{height}} {{unit}}",
+      "focusOn": "{{name}}に寄る"
+    },
+    "emblemsEditor": {
+      "preparingDownload": "ダウンロードの準備中...",
+      "invalidSvg": "このファイルは正しい SVG ではない。Armoria などの道具を使ってください",
+      "fileTooBig": "ファイルが大きすぎます。500kB 以下にしてから上げ直してください。推奨は 200x200 px・100kB 以下です"
+    },
+    "exportJson": {
+      "dataCannotExportedWhen": "編集モードの間はデータを書き出せない。モードを抜けてからやり直してください",
+      "savedOpenDownloadsScreen": "{{download}}を保存した。「ダウンロード」の画面（CTRL + J）で確かめてください"
+    },
+    "heightmapBrushes": {
+      "powerShouldZero": "強さを0にはできない",
+      "fillBrushAvailableOnly": "「水のセルだけ」の絞り込みでは塗りつぶしのブラシは使えない",
+      "landFilterActiveWater": "陸の絞り込みが有効なので、水の範囲は塗りつぶせない",
+      "noEnclosedAreaFound": "塗りつぶせる閉じた範囲が見つからない",
+      "selectedWaterAreaOpen": "選んだ水の範囲は地図の端に開いていて、閉じていない",
+      "operandShouldNumber": "値は数にしてください",
+      "operandShouldInteger": "値は整数にしてください",
+      "allowedWhenOnlyLand": "「陸のセルだけ」の絞り込みでは使えない",
+      "allowedWhenOnlyWater": "「水のセルだけ」の絞り込みでは使えない",
+      "heightmapAlreadyClearedDo": "標高地図は既に消してある。要らなければ2回押さないでください"
+    },
+    "heightmapEditor": {
+      "heightmapEditModeActive": "標高地図の編集モード中。標高地図を確定するには「カスタマイズを終了」をクリックしてください",
+      "insufficientLandAreaThere": "陸が足りない。陸のセルが200以上要る",
+      "exitImageConversionMode": "先に画像の変換モードを抜けてください",
+      "cellsChanged": "変わったセル：{{changed}}",
+      "heightmapPreviewClickDownload": "標高地図の下見。クリックで画面の大きさの画像をダウンロードする"
+    },
+    "heightmapImage": {
+      "noUnassignedColorsLoad": "割り当てていない色が無い。画像を読み込んでからもう一度ボタンをクリックしてください",
+      "setMaximumNumberColors": "色の数の上限を決めてください。実際の数はたいていもっと少なく、配色で変わる",
+      "assignColorsHeightsFirst": "先に色を高さに割り当ててください",
+      "heightmapEditModeActive": "標高地図の編集モード中。標高地図を確定するには「カスタマイズを終了」をクリックしてください"
+    },
+    "heightmapTemplate": {
+      "cannotParseTemplateCheck": "テンプレートを読み取れない。ファイルを確かめてください",
+      "heightmapTemplateNoSteps": "標高地図のテンプレート：手順が無い"
+    },
+    "hierarchyTree": {
+      "hierarchyDataIssue": "階層のデータに問題がある。{{error}}",
+      "dragOtherNodeAdd": "別の節点へドラッグして親を足す。クリックで編集",
+      "notEnough": {
+        "cultures": "階層を表示するだけの文化が無い",
+        "religions": "階層を表示するだけの宗教が無い"
+      }
+    },
+    "iceEditor": {
+      "clickMapCreateIceberg": "地図をクリックして氷山を作る。Shift を押したままで続けて足せる",
+      "sureWantRemove": {
+        "glacier": "この氷河を削除しますか？",
+        "iceberg": "この氷山を削除しますか？"
+      },
+      "remove": {
+        "glacier": "氷河を削除",
+        "iceberg": "氷山を削除"
+      }
+    },
+    "labelsEditor": {
+      "dragShiftLabel": "ドラッグでラベルをずらす",
+      "dragMoveClickDelete": "ドラッグで制御点を動かし、クリックで消す",
+      "clickAddControlPoint": "クリックで制御点を足す",
+      "provideValidGroupName": "正しいグループ名を入れてください",
+      "elementIdAlreadyExists": "この ID の要素は既にある。重ならない名前を入れてください",
+      "groupNameShouldStart": "グループ名は英字で始めてください",
+      "removeLabelGroup": "ラベルのグループを削除",
+      "useStatesEditorChange": "国家の実際の名前を変えるには States Editor を使ってください。ここではラベルだけが変わる",
+      "labelOffset": "ラベルのずれ：{{val}}%",
+      "labelRelativeSize": "ラベルの相対的な大きさ：{{value}}%",
+      "labelLetterSpacingSize": "ラベルの字間：{{value}}px",
+      "sureWantRemoveLabel": "このラベルを削除しますか？",
+      "removeLabel": "ラベルを削除",
+      "removeGroupElements": "グループのすべての要素を削除しますか？<br /><br />削除するラベル：{{count}}",
+      "removeEntireGroup": "ラベルのグループを丸ごと削除しますか？<br /><br />削除するラベル：{{count}}"
+    },
+    "lakesEditor": {
+      "dragMoveVertexUse": "ドラッグで頂点を動かす。微調整だけに使ってください。セルの実際の高さを変えるには標高地図を編集する",
+      "provideValidGroupName": "正しいグループ名を入れてください",
+      "elementIdAlreadyExists": "この ID の要素は既にある。重ならない名前を入れてください",
+      "groupNameShouldStart": "グループ名は英字で始めてください",
+      "oneDefaultGroupsCannot": "既定のグループの一つなので削除できない",
+      "sureWantRemoveGroup": "このグループを削除しますか？グループの湖（{{length}}）はすべて淡水湖になる",
+      "removeLakeGroup": "湖のグループを削除"
+    },
+    "layers": {
+      "providePresetName": "プリセットの名前を入れてください",
+      "cannotTurnOffLayer": "標高地図の編集モードの間はこのレイヤーを消せない"
+    },
+    "markersEditor": {
+      "removeMarker": "マーカーを削除",
+      "sureWantRemoveMarker": "このマーカーを削除しますか？この操作は元に戻せません"
+    },
+    "militaryOverview": {
+      "sureWantRecalculateMilitary": "すべての国家の軍を計算し直しますか？<br>すべての国家の連隊が作り直される",
+      "recalculateMilitary": "軍を計算し直す",
+      "recalculate": "計算し直す"
+    },
+    "namesbaseEditor": {
+      "sureWantRestoreDefault": "既定の名前台帳に戻しますか？",
+      "restoreDefaultData": "既定のデータに戻す",
+      "cannotLoadNamesbase": "名前の基を読み込めません。データの形式を確かめてください"
+    },
+    "notesEditor": {
+      "noteElementFound": "メモの要素が見つからない",
+      "elementFound": "要素が見つからない",
+      "noteElementFoundWould": "メモの要素が見つからない。メモを削除しますか？",
+      "keep": "残す",
+      "cannotLoadFileCheck": "ファイルを読み込めない。データの形式を確かめてください",
+      "removeNote": "メモを削除",
+      "sureWantRemoveSelected": "選んだメモを削除しますか？この操作は元に戻せません",
+      "noNotesAdded": "メモがありません。要素（ラベルやマーカーなど）をクリックして、自由な文のメモを足してください"
+    },
+    "options": {
+      "patreonSupporters": "Patreon の支援者",
+      "currentMapAlreadyHas": "今の地図は既にこのシードである",
+      "seedHistory": "シードの履歴",
+      "mapUrlCopiedClipboard": "地図の URL をクリップボードに写した",
+      "couldCopyUrl": "URL を写せなかった：{{err}}",
+      "newMapCannotGenerated": "編集モードの間は新しい地図を作れない。モードを抜けてからやり直してください",
+      "sureWantGenerateNew": "新しい地図を作りますか？<br />今の地図の保存していない変更はすべて失われる",
+      "generateNewMap": "新しい地図を作る",
+      "generate": "作る",
+      "generateSharableDropboxLink": "先に共有できる Dropbox のリンクを作ってください",
+      "linkCopiedClipboard": "リンクをクリップボードに写した",
+      "failedCopyLink": "リンクを写せなかった",
+      "canvasLargerThanWindow": "キャンバスの大きさがウィンドウ（{{width}} x {{height}}）より大きい。動きが遅くなることがある",
+      "restoreSeed": "シードを戻す",
+      "restoreSeedTip": "クリックでこのシードの地図を作る",
+      "seedLine": "シード：{{seed}} {{button}}。大きさ：{{width}}x{{height}}。テンプレート：{{template}}。作成：{{created}}",
+      "saveFilesToDropboxFirst": "先にファイルを Dropbox へ保存してください"
+    },
+    "provincesEditor": {
+      "declareIndependence": "独立を宣言",
+      "sureWantDeclareProvince": "この州の独立を宣言しますか？<br>州は新しい国家になる",
+      "declare": "宣言する",
+      "cannotDeclareIndependenceProvince": "首都のある州は独立を宣言できない。先に首都を変えてください",
+      "cannotDeclareIndependenceProvince2": "都市の無い州は独立を宣言できない",
+      "provinceDoesHaveAny": "この州にはセルが無いので、人口を変えられない",
+      "changeProvincePopulation": "州の人口を変える",
+      "total": "合計：{{l}}",
+      "sureWantRemoveProvince": "この州を削除しますか？<br />この操作は元に戻せません",
+      "removeProvince": "州を削除",
+      "releaseProvinces": "州を手放す",
+      "sureWantReleaseAll": "すべての州を手放しますか？\n        </br>切り離せる州はすべて独立した国家になる。\n        </br>首都のある州と都市の無い州はそのまま残る",
+      "release": "手放す",
+      "clickProvinceSelectDrag": "州をクリックで選び、円をドラッグして州を変える",
+      "cannotSelectProvinceIf": "編集の一覧に無い州は選べない",
+      "provinceCenterCannotAssigned": "州の中心は別の地域へ移せない。先に州を削除してください",
+      "clickMapPlaceNew": "地図をクリックして新しい州の中心を置く",
+      "cannotPlaceProvinceInto": "州を水の上には置けない。陸のセルをクリックしてください",
+      "cellAlreadyCenterDifferent": "このセルは既に別の州の中心である。別のセルを選んでください",
+      "cannotCreateProvinceNeutral": "無所属の土地には州を作れない。先にこの土地を国家に割り当ててください",
+      "sureWantRemoveAll": "すべての州を削除しますか？<br />この操作は元に戻せません",
+      "removeAllProvinces": "すべての州を削除",
+      "selectSpecificStateFilter": "国家の中の州をまとめるには、絞り込みで国家を一つ選んでください。",
+      "mergeProvinces": "州をまとめる",
+      "enoughProvincesSelectedState": "選んだ国家には、まとめる州が足りない。"
+    },
+    "regimentEditor": {
+      "dragRotateRegiment": "ドラッグで連隊を回す",
+      "enoughForcesSplit": "分けるだけの兵が無い",
+      "clickMapCreateNew": "地図をクリックして新しい連隊か艦隊を作る",
+      "clickAnotherRegimentInitiate": "別の連隊をクリックして戦闘を始める",
+      "clickAnotherRegimentUnite": "別の連隊をクリックして2つの連隊を一つにする。今の連隊は消える",
+      "sureWantRemoveRegiment": "この連隊を削除しますか？",
+      "removeRegiment": "連隊を削除",
+      "clickRegimentAttack": "攻める連隊をクリックしてください",
+      "regimentCannotAttackItself": "連隊は自分を攻められない",
+      "cannotAttackFraternalRegiment": "味方の連隊は攻められない",
+      "regimentHasNoTroops": "連隊に戦う兵がいない",
+      "clickRegiment": "連隊をクリックしてください",
+      "cannotAttachRegimentItself": "連隊を自分には付けられない。別の連隊をクリックしてください"
+    },
+    "regimentsOverview": {
+      "selectStateList": "一覧から国家を選んでください",
+      "clickMapCreateNew": "地図をクリックして新しい連隊か艦隊を作る"
+    },
+    "regionEditorHandshake": {
+      "buildRegionData": "この地域（Province）のデータを作れなかった",
+      "startRegionEditor": "Region Editor を起動できなかった"
+    },
+    "reliefEditor": {
+      "selectIcon": "アイコンを選んでください",
+      "dragPlaceReliefIcons": "ドラッグで半径の中に地形のアイコンを置く",
+      "dragRemoveReliefIcons": "ドラッグで半径の中の地形のアイコンを消す",
+      "removeReliefIcons": "地形のアイコンを削除",
+      "removeIcon": "このアイコンを削除しますか？",
+      "removeAllOfType": "{{type}}のアイコン（{{size}}）をすべて削除しますか？",
+      "removeAllIcons": "すべてのアイコン（{{size}}）を削除しますか？"
+    },
+    "religionsEditor": {
+      "clickReligionSelectDrag": "宗教をクリックで選び、円をドラッグして宗教を変える",
+      "religionDoesHaveAny": "この宗教にはセルが無いので、人口を変えられない",
+      "changeBelieversNumber": "信者の数を変える",
+      "allPopulationReligionTerritory": "宗教の領域の人口はすべてその宗教の信者とみなす。信者の数を変えると人口がそのまま変わる",
+      "removeReligion": "宗教を削除",
+      "sureWantRemoveReligion": "この宗教を削除しますか？<br>この操作は元に戻せません",
+      "dragMoveReligionCenter": "{{name}}。ドラッグで宗教の中心を動かす",
+      "clickMapAddNew": "地図をクリックして新しい宗教を足すか、今の宗教を広げる",
+      "cannotPlaceReligionCenter": "宗教の中心を水の上には置けない。陸のセルをクリックしてください",
+      "cellAlreadyReligionCenter": "このセルは既に宗教の中心である。別のセルを選んでください"
+    },
+    "riversCreator": {
+      "clickAddRiverPoint": "クリックで川の点を足し、もう一度クリックで消す。高い方の端が源流になる",
+      "addLeast2Cells": "セルを2つ以上足してください"
+    },
+    "riversEditor": {
+      "sureWantRemoveRiver": "この川とすべての支流を削除しますか",
+      "removeRiverTributaries": "川と支流を削除",
+      "dragControlPointsChange": "制御点をドラッグして川の流れを変える。点をクリックで消し、川をクリックで制御点を足す。大きく変える時は新しい川を作ってください"
+    },
+    "routeGroupEditor": {
+      "typeGroupName": "グループ名を入れてください",
+      "invalidGroupName": "グループ名が正しくない",
+      "elementNameAlreadyExists": "この名前の要素は既にある。重ならない名前を入れてください",
+      "groupNameShouldStart": "グループ名は英字で始めてください",
+      "removeRouteGroup": "街道のグループを削除",
+      "sureWantRemoveEntire": "この街道のグループを丸ごと削除しますか？グループの街道はすべて消える。<br>この操作は元に戻せません"
+    },
+    "routesEditor": {
+      "dragControlPointsChange": "制御点をドラッグして街道を変える。点をクリックで消し、街道をクリックで制御点を足す。大きく変える時は新しい街道を作ってください",
+      "clickAddRoutePoint": "クリックで街道の点を足し、もう一度クリックで消す",
+      "routesJoined": "街道をつないだ",
+      "noRoutesJoinRoute": "つなげる街道が無い。街道は今の街道の始まりか終わりのセルで始まるか終わる必要がある",
+      "removeRoute": "街道を削除",
+      "sureWantRemoveRoute": "この街道を削除しますか？<br>この操作は元に戻せません",
+      "addLeast2Points": "点を2つ以上足してください"
+    },
+    "statesEditor": {
+      "clickMapCreateNew": "地図をクリックして新しい首都を作るか、今の都市を首都にする",
+      "stateDoesHaveAny": "この国家にはセルが無いので、人口を変えられない",
+      "changeStatePopulation": "国家の人口を変える",
+      "changePopulationAllCells": "この国家に属するすべてのセルの人口を変える",
+      "removeState": "国家を削除",
+      "sureWantRemoveState": "この国家を削除しますか？<br>この操作は元に戻せません",
+      "thereNoStatesShow": "表示する国家が無い",
+      "clickStateSelectDrag": "国家をクリックで選び、円をドラッグして国家を変える",
+      "cannotPlaceStateInto": "国家を水の上には置けない。陸のセルをクリックしてください",
+      "existingCapitalCannotSelected": "今の首都は新しい国家の首都に選べない。別のセルを選んでください"
+    },
+    "style": {
+      "schemeAlreadyExists": "この配色は既にある",
+      "changeStylePreset": "スタイルのプリセットを変える",
+      "sureWantChangeStyle": "スタイルのプリセットを変えますか？保存していないスタイルの変更はすべて失われる",
+      "change": "変える",
+      "cannotRemoveSystemPreset": "既定のプリセットは削除できない",
+      "removeStylePreset": "スタイルのプリセットを削除",
+      "sureWantRemoveStyle": "このスタイルのプリセットを削除しますか？この操作は元に戻せません。",
+      "provideStyleJson": "スタイルの JSON を入れてください",
+      "jsonStringValidCheck": "JSON の文字列が正しくない。形式を確かめてください",
+      "providePresetName": "プリセットの名前を入れてください",
+      "cannotOverwriteDefaultPreset": "既定のプリセットは上書きできない。名前を変えてください",
+      "stylePresetSavedApplied": "スタイルのプリセットを保存して当てはめた",
+      "cannotLoadFileCheck": "ファイルを読み込めない。データの形式を確かめてください",
+      "loadedDataValidJson": "読み込んだデータは正しい JSON ではない。形式を確かめてください",
+      "stylePresetUploaded": "スタイルのプリセットを読み込んだ"
+    },
+    "tools": {
+      "exitCustomizationModeFirst": "先にカスタマイズのモードを抜けてください",
+      "noEmblemsEditGenerate": "編集する紋章が無い。先に国家と都市を作ってください",
+      "statesNumberOption": "<i>States Number</i> の値が0なので、郡を作らなかった",
+      "thereNoAnyBurgs": "国家を作る都市が一つも無い。先に都市を作ってください",
+      "enoughBurgsGenerateStates": "{{statesCount}}の国家を作るだけの都市が無い。{{length}}の国家だけを作る",
+      "unableRegenerateAllStates": "すべての国家が固定されているので、作り直せない",
+      "provideZonesNumberMultiplier": "区域の数の倍率を入れてください",
+      "clickMapPlaceLabel": "地図をクリックしてラベルを置く。Shift を押したままで続けて足せる",
+      "clickMapPlaceNew": "地図をクリックして新しい川を置くか、今の川を延ばす。Shift を押したままで続けて川を置ける",
+      "thereAlreadyRiverHere": "ここには既に川がある",
+      "cannotCreateRiverWater": "水のセルには川を作れない",
+      "cellDepressedRiverCannot": "セル {{i}} は窪地なので、川はこれより先へ流れない",
+      "clickMapAddMarker": "地図をクリックしてマーカーを足す。Shift を押したままで続けて足せる"
+    },
+    "unitsEditor": {
+      "drawCurveMeasureLength": "曲線を描いて長さを測る。Shift を押したままで道筋の最適化をしない",
+      "drawCurveAlongRoutes": "街道に沿って曲線を描いて長さを測る。Shift を押したままで道から離れて測る。",
+      "mustStartCellRoute": "街道のあるセルから始めてください",
+      "drawCurveMeasureIts": "曲線を描いて広さを測る。Shift を押したままで道筋の最適化をしない",
+      "sureWantRemoveAll": "置いた定規をすべて削除しますか？\n      <br />隠したいだけなら、メニューで定規のレイヤーを消してください",
+      "removeAllRulers": "すべての定規を削除"
+    },
+    "zonesEditor": {
+      "clickSelectZoneDrag": "クリックで区域を選び、ドラッグで区域を塗る",
+      "zoneDoesHaveAny": "この区域には陸のセルが無いので、人口を変えられない",
+      "changeZonePopulation": "区域の人口を変える",
+      "total": "合計：{{l}}",
+      "removeZone": "区域を削除",
+      "sureWantRemoveZone": "この区域を削除しますか？<br>この操作は元に戻せません"
+    },
+    "characterMarket": {
+      "selectedCharacterBurgActive": "選んだ人物は、市場の動いている都市にいない。"
+    },
+    "goodsEditor": {
+      "restoreDefaultGoods": "既定の産物に戻す",
+      "sureWantRestoreDefault": "既定の産物に戻しますか？<br>この操作は元に戻せません",
+      "resetCumulativeMarketIntake": "市場の累計の受け入れを0に戻す",
+      "sureWantResetCumulative": "すべての産物の、市場の累計の受け入れの数を0に戻しますか？<br>この操作は元に戻せません",
+      "reset": "0に戻す",
+      "selectGoodLineEditor": "編集の一覧で産物の行を選び、セルをクリックして追加資源を足すか消す",
+      "regenerateBonusGoods": "追加資源を作り直す",
+      "sureWantRegenerateBonus": "追加資源の配置を作り直しますか？今の産物の設定から作り、生産と交易には影響しない",
+      "regenerate": "作り直す",
+      "regenerateProduction": "生産を作り直す",
+      "sureWantRegenerateProduction": "すべての産物の生産と交易を作り直しますか？今の産物の設定と追加資源の配置から作る",
+      "removeResource": "資源を削除",
+      "sureWantRemoveResource": "この資源を削除しますか？<br>この操作は元に戻せません"
+    },
+    "marketDealsOverview": {
+      "invalidMarketSelectedMarket": "市場が正しくない。選んだ市場は無い"
+    },
+    "marketOverview": {
+      "invalidMarketSelectedMarket": "市場が正しくない。選んだ市場は無い",
+      "enterPositiveWholeQuantity": "量には正の整数を、予算の上限には0以上の数を入れてください",
+      "saltPolicyProposalWas": "塩の政策の案は退けられたか正しくなかった。今の政策がそのまま続く",
+      "selectedSaltOwnerUnavailable": "選んだ塩の持ち主は今は選べない。持ち主は変わっていない",
+      "selectedMineOwnerUnavailable": "選んだ鉱山の持ち主は今は選べない。持ち主は変わっていない",
+      "selectedOwnerUnavailableOwnership": "選んだ持ち主は今は選べない。持ち主は変わっていない",
+      "invalidMarketSelectedMarket2": "市場が正しくない。選んだ市場には中心の都市が無い"
+    },
+    "marketsOverview": {
+      "clickMarketRowNo": "市場の行（または「市場なし」）をクリックで選び、地図の上をドラッグして範囲を塗り直す",
+      "clickBurgMapCreate": "地図の都市をクリックして、そこに新しい市場を作る。Shift を押したままで続けて足せる",
+      "clickBurgCreateNew": "都市をクリックして新しい市場を作る。ここには都市が無い",
+      "burgAlreadyMarketCenter": "この都市は既に市場の中心である"
+    },
+    "productionOverview": {
+      "invalidBurgSelectedBurg": "都市が正しくない。選んだ都市は無い"
+    },
+    "tooltipHandler": {
+      "marketClickView": "{{name}}の市場。クリックで見る",
+      "bonusResourceClickOpen": "追加資源{{name}}。クリックで Goods Editor を開き、表示する産物を選ぶ",
+      "cellRuralProductionClick": "セルの農村の生産：{{produced}}。クリックで Goods Editor で表示する産物を選ぶ",
+      "urbanProductionClickView": "{{name}}の都市の生産：{{produced}}。クリックで見る"
+    },
+    "outfitterActions": {
+      "outfitterSellsOnlyLiving": "装備屋は、都市にいる生きた人物にだけ売る。"
+    },
+    "playerCharacterTravel": {
+      "characterMovementOnlyAvailable": "人物の移動は SVG の地図の表示でだけ使える",
+      "characterAlreadyTravelling": "この人物は既に旅の途中である",
+      "noPlayerCharacterSelected": "プレイヤーの人物が選ばれていない",
+      "playerCharacterAvailableTravel": "プレイヤーの人物は今は旅に出られない",
+      "playerCharacterHasNo": "プレイヤーの人物の居場所が分からない",
+      "clickBurgMapSet": "地図の都市をクリックして旅の行き先を決める。もう一度「移動」をクリックでやめる。",
+      "travelCancelled": "旅をやめた",
+      "clickBurgChooseDestination": "都市をクリックして行き先を選ぶ",
+      "invalidDestinationBurg": "行き先の都市が正しくない",
+      "burgAvailable": "その都市は今は選べない",
+      "travelNeedsEconomyExtension": "道筋を決めるには Economy の拡張を有効にしてください",
+      "noTradeRouteConnects": "今の居場所とその都市をつなぐ交易路が無い",
+      "alreadyLocation": "既にここにいる",
+      "arrivedAt": "{{destinationName}}に着いた",
+      "travel": "旅に出る",
+      "move": "移動",
+      "travelTakeMove_one": "旅は {{count}} 日かかる。{{destinationName}}へ移りますか？",
+      "travelTakeMove_other": "旅は {{count}} 日かかる。{{destinationName}}へ移りますか？"
+    },
+    "index": {
+      "enableNobilityCharactersTravel": "プレイヤーの人物で旅をするには、Nobility と Characters の拡張を有効にしてください",
+      "invalidDestinationBurg": "行き先の都市が正しくない"
+    },
+    "playerCharacterPanel": {
+      "enableEconomyExtensionApply": "仕事に申し込むには Economy の拡張を有効にしてください。",
+      "enableEconomyExtensionApply2": "狩りの仕事に申し込むには Economy の拡張を有効にしてください。",
+      "enableEconomyExtensionApply3": "護衛の仕事に申し込むには Economy の拡張を有効にしてください。",
+      "enableEconomyExtensionApply4": "研究の仕事に申し込むには Economy の拡張を有効にしてください。",
+      "cannotKitCharacter": "この人物には装備を整えられない。",
+      "enableCharactersExtensionApply": "準備の装備を当てるには Characters の拡張を有効にしてください。",
+      "appliedPrepKit": "準備の装備を当てた：{{value}}。",
+      "noStateLedgerCharacter": "この人物の国家の台帳が無い。",
+      "drewHouseholdPurse": "家計から{{paid}}を引き出した。",
+      "couldDrawHouseholdFunds": "家計から引き出せなかった。",
+      "seizedPublicTreasury": "国庫から{{paid}}を取り上げた。",
+      "couldSeizePublicFunds": "国庫から取り上げられなかった。",
+      "spentDomainTreasury": "所領の金庫から{{paid}}を使った。",
+      "couldSpendDomainFunds": "所領の金庫から使えなかった。",
+      "remittedDomainStateTreasury": "所領から国庫へ{{paid}}を納めた。",
+      "couldRemitDomainFunds": "所領のお金を納められなかった。",
+      "warFootingEnabledNext": "戦時体制にした。次の徴税では軍務を優先する（固定している間は AI が変えない）。",
+      "warFootingDisabled": "戦時体制をやめた。",
+      "couldChangeWarFooting": "戦時体制を変えられなかった。",
+      "domainPolicySet": "所領の方針を{{policy}}にした。",
+      "couldChangeDomainPolicy": "所領の方針を変えられなかった。",
+      "domainLevySet": "所領の課税を×{{levyRate}}にした。",
+      "couldChangeDomainLevy": "所領の課税を変えられなかった。",
+      "issuedPublicDebtInto": "国債を{{paid}}出し、国庫に入れた。",
+      "couldIssueDebt": "国債を出せなかった。",
+      "repaidPublicDebt": "国債を{{paid}}返した。",
+      "couldRepayDebt": "国債を返せなかった。",
+      "negotiatedCheaperCreditCycle": "安い利率で話をまとめた（1期 {{value}}%）。",
+      "acceptedHarsherTermsCycle": "厳しい条件を受け入れた（1期 {{value}}%）。",
+      "couldRenegotiate": "条件を話し直せなかった。",
+      "couldIssueForeignDebt": "外国から借りられなかった。",
+      "domainWorksTarget": "所領の工事の対象：{{target}}。",
+      "couldChangeWorksTarget": "工事の対象を変えられなかった。",
+      "fundedWorksProgress100": "工事にお金を出した（{{paid}}）。進み {{value}}/100。",
+      "couldFundWorks": "工事にお金を出せなかった。",
+      "borrowedFrom": "{{creditor}}から{{paid}}を借りた。",
+      "foreignCreditor": "外国の貸し手",
+      "worksCompletedBuilt": "工事が終わった。{{target}}を建てた。",
+      "structure": "建物"
+    },
+    "export": {
+      "svgExportFailed": "SVG の書き出しに失敗した：{{value}}",
+      "savedOpenDownloadsScreen": "{{download}}を保存した。「ダウンロード」の画面（CTRL + J）で確かめてください。画像の倍率はオプションで変えられる",
+      "pngExportFailed": "PNG の書き出しに失敗した：{{value}}",
+      "savedOpenDownloadsScreen2": "{{download}}を保存した。「ダウンロード」の画面（CTRL + J）で確かめてください",
+      "jpegExportFailed": "JPEG の書き出しに失敗した：{{value}}",
+      "pngTilesExportFailed": "PNG のタイルの書き出しに失敗した：{{value}}",
+      "tiles": {
+        "preparing": "ファイルを用意しています…",
+        "renderingSchema": "配置図を描いています…",
+        "renderingTile": "タイル {{tile}} を描いています（{{total}} 枚中 {{id}} 枚目）…",
+        "zipping": "ファイルをまとめています…",
+        "downloading": "まとめたファイルをダウンロードしています…",
+        "done": "終わりました。「ダウンロード」フォルダの .zip ファイルを確かめてください（CTRL + J）",
+        "failed": "タイルの書き出しに失敗しました"
+      }
+    },
+    "exportGenerationOptions": {
+      "savedOpenDownloadsScreen": "{{fileName}}を保存した。「ダウンロード」の画面（CTRL + J）で確かめてください"
+    },
+    "load": {
+      "noMapStoredSave": "保存した地図が無い。先にブラウザーのストレージに地図を保存してください",
+      "selectMapFileFirst": "先に地図のファイルを選んでください",
+      "dropboxApiErrorCreate": "Dropbox の API の誤り。リンクを作れない。",
+      "sureWantLoadSaved": "保存した地図を読み込みますか？<br />今の地図の保存していない変更はすべて失われる",
+      "loadSavedMap": "保存した地図を読み込む",
+      "cannotLoadLastSaved": "最後に保存した地図を読み込めない",
+      "loadingError": "読み込みの誤り",
+      "clearCache": "キャッシュを消す",
+      "mapSuccessfullyLoaded": "地図を読み込んだ",
+      "mapWasCreatedNewer": "この地図は新しい版（{{mapVersion}}）で作られたので、互換のモードで読み込んだ。<br>次の新しい形式の内容はこのプロジェクトでは使えないので、読み込んでいない：<ul>{{items}}</ul>",
+      "newerMapLoadedOmissions": "新しい版の地図を一部を除いて読み込んだ",
+      "clickOpenUnitsEditor": "クリックで Units Editor を開く",
+      "dragChangePositionClick": "ドラッグで位置を変える。クリックで凡例を隠す",
+      "cannotLoadMapEnsure": "{{link}}から地図を読み込めない。{{generated}}リンク先のファイルに届くことと、サーバーで CORS が許されていることを確かめてください",
+      "linkProvided": "指定したリンク",
+      "randomMapGenerated": "代わりに新しい地図を作った。",
+      "invalidSaveFile": "このファイルは正しい保存ファイルではないようだ。<br>データの形式を確かめてください",
+      "invalidFile": "正しくないファイル",
+      "archivedVersion": "保管された版",
+      "mapTooOld": "読み込もうとした地図の版（{{mapVersion}}）は古すぎて、今の版へ更新できない。<br>{{archive}}を使い続けてください",
+      "ancientFile": "古すぎるファイル",
+      "urlTimedOut": "URL から地図を読み込めません：要求が時間切れになりました"
+    },
+    "save": {
+      "reminder": {
+        "saveToDesktopFromTime": "ときどきプロジェクトをデスクトップへ保存してください",
+        "rememberSaveToDesktop": "地図をデスクトップへ保存するのを忘れないでください",
+        "dataWontBeLost": "保存しておけば、問題が起きてもデータが失われません",
+        "safetyFirst": "安全が第一です。地図を保存してください",
+        "saveRegularly": "地図はこまめに保存しましょう！",
+        "gentleReminder": "地図の保存をお忘れなく",
+        "saveYourProgress": "進み具合の保存を忘れないでください（デスクトップへの保存がいちばん確実です）",
+        "pressCtrlQ": "保存の催促が要らない時は CTRL+Q を押してください"
+      },
+      "mapSavedBrowserStorage": "地図をブラウザーのストレージに保存した",
+      "mapSavedDownloadsFolder": "地図を「ダウンロード」のフォルダーに保存した（CTRL + J で開く）",
+      "mapSavedMapServer": "地図を地図のサーバーに保存した",
+      "serverMapWasChanged": "サーバーの地図は他の人が変えた。保存する前にもう一度読み込んでください。",
+      "publishedChannelServerHolds": "チャンネル <b>{{id}}</b> として公開した。サーバーは自分の写しを持つので、ここでの変更はサーバーへ送られない。<p>API：<code>{{api}}</code></p>",
+      "publishedSimulationServer": "シミュレーションのサーバーに公開した",
+      "copyApiUrl": "API の URL を写す",
+      "mapSavedYourDropbox": "地図を Dropbox に保存した",
+      "mapStillPreparingExtension": "地図は拡張のデータをまだ用意している。保存するのは少し待ってください。",
+      "mapCannotSavedEdit": "編集モードの間は地図を保存できない。編集を終えてからやり直してください",
+      "errorOccurredWhileSaving": "地図の保存中に誤りが起きた。何度も起きる時は、下の文を写して {{link}} で知らせてください。<p id=\"errorBox\">{{parseError}}</p>",
+      "savingError": "保存の誤り",
+      "retry": "やり直す",
+      "autosaveMapCannotSaved": "自動保存：編集モードの間は地図を保存できない",
+      "autosaveSavingMap": "自動保存：地図を保存中...",
+      "autosaveMapSaved": "自動保存：地図を保存した",
+      "autosaveFailed": "自動保存に失敗した：{{value}}",
+      "saveReminderTurnedOff": "保存の催促を止めた。もう一度始めるには CTRL+Q を押してください",
+      "saveReminderTurnedPress": "保存の催促を始めた。止めるには CTRL+Q を押してください"
+    },
+    "main": {
+      "clickOpenUnitsEditor": "クリックで Units Editor を開く",
+      "dragChangePositionClick": "ドラッグで位置を変える。クリックで凡例を隠す",
+      "fantasyMapGeneratorCannot": "Fantasy Map Generator はサーバー無しでは動かない。ローカルのウェブサーバーを簡単に動かす方法は<a href=\"https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Run-FMG-locally\" target=\"_blank\">説明</a>を見てください",
+      "loadingError": "読み込みの誤り",
+      "sharedMapWasUpdated": "共有の地図がサーバーで更新された。読み込み > 地図のサーバー で読み込み直してください。",
+      "uploadMapFileFmg": "前にダウンロードした地図のファイル（<i>.fmg</i>、<i>.map</i>、<i>.gz</i> の形式）を読み込んでください",
+      "invalidFileFormat": "ファイルの形式が正しくない",
+      "hereStandsGloriousCity": "ここに栄光の都市{{name}}がある"
+    },
+    "fonts": {
+      "cannotFetchGoogleFont": "この値では Google のフォントを取れない",
+      "googleFontLoading": "Google のフォント {{family}} を読み込み中...",
+      "googleFontAddedList": "Google のフォント {{family}} を一覧に足した",
+      "failedLoadGoogleFont": "Google のフォント {{family}} を読み込めなかった",
+      "localFontAddedFonts": "ローカルのフォント {{family}} をフォントの一覧に足した",
+      "fontAddedList": "フォント {{family}} を一覧に足した"
+    },
+    "tooltipService": {
+      "clickEdit": "{{name}}。クリックで編集",
+      "clickEditRoute": "{{name}}。クリックで街道を編集",
+      "clickEditRoute2": "クリックで街道を編集",
+      "clickEditReliefIcon": "クリックで地形のアイコンを編集",
+      "populationClickEdit": "{{name}}（{{group}}）。人口：{{population}}。{{garrisonNote}}クリックで編集",
+      "clickEditLabel": "クリックでラベルを編集",
+      "clickEditMarkerHold": "クリックでマーカーを編集。Shift を押したままで関連のメモを閉じない",
+      "dragAdjustHoldCtrl": "ドラッグで調整。Ctrl を押したままドラッグで点を足す",
+      "dragAdjustHoldShift": "ドラッグで調整。Shift を押したままドラッグで軸の向きを保つ。クリックで点を消す",
+      "dragAdjustMeasurer": "ドラッグで測る線を調整",
+      "clickDragAddControl": "クリックかドラッグで制御点を足す",
+      "dragMoveMeasurer": "ドラッグで測る線を動かす",
+      "dragMoveClickRemove": "ドラッグで動かし、クリックで測る線を消す",
+      "clickEditBurg": "クリックで都市を編集",
+      "lakeClickEdit": "{{fullName}}の湖。クリックで編集",
+      "clickEditCoastline": "クリックで海岸線を編集",
+      "clickEditIce": "クリックで氷を編集",
+      "temperature": "気温：{{convertTemperature}}",
+      "biome": "バイオーム：{{name}}",
+      "noCoastalNearshoreHabitat": "このセルには海岸・沿岸の生息地が無い",
+      "culture": "文化：{{name}}",
+      "height": "高さ：{{getFriendlyHeight}}",
+      "emblem": {
+        "burg": "{{name}}の都市の紋章。クリックで編集。Shift を押したままで関連の範囲か場所を強調する",
+        "province": "{{name}}の州の紋章。クリックで編集。Shift を押したままで関連の範囲か場所を強調する",
+        "state": "{{name}}の国家の紋章。クリックで編集。Shift を押したままで関連の範囲か場所を強調する"
+      },
+      "coastalHabitat": "海岸の生息地：{{label}} — {{hint}}",
+      "nearshoreHabitat": "沿岸の生息地：{{label}} — {{hint}}"
+    },
+    "aiGeneratorDialog": {
+      "enterApiKey": "API キーを入れてください",
+      "selectModel": "モデルを選んでください",
+      "enterPrompt": "プロンプトを入れてください",
+      "temperatureMustNumber": "Temperature は数にしてください",
+      "invalidProviderConfiguration": "提供元の設定が正しくない",
+      "noResultApply": "当てはめる結果が無い"
+    },
+    "battleScreenDialog": {
+      "regimentAlreadyBattle": "この連隊は既に戦闘に加わっている",
+      "selectRegimentFirst": "先に連隊を選んでください"
+    },
+    "burgsBubbleChartDialog": {
+      "clickZoomIntoView": "クリックで拡大して見る"
+    },
+    "burgsOverviewDialog": {
+      "cannotRemoveCapitalChange": "首都は削除できない。先に国家の首都を変えてください",
+      "sureWantRemoveBurg": "この都市を削除しますか？この操作は元に戻せません",
+      "removeBurg": "都市を削除",
+      "sureWantRemoveAll": "首都を除き、<i>固定していない</i>都市をすべて削除しますか？<br><i>首都を削除するには、先にその国家を削除してください</i>",
+      "removeBurgs": "{{count}}の都市を削除"
+    },
+    "debugSnapshotDialog": {
+      "successfullyExportedTempDebug": "temp/debug/ に書き出した",
+      "failedExportCheckConsole": "書き出せなかった。コンソールを確かめてください。",
+      "restoredYear": "{{year}}年（{{label}}）に戻した"
+    },
+    "fontDialog": {
+      "provideFontName": "フォントの名前を入れてください",
+      "fontAlreadyAdded": "このフォントは既に足してある"
+    },
+    "hierarchyTreeDialog": {
+      "abbreviationMust3Characters": "略称は3文字以内にしてください",
+      "abbreviationCannotEmpty": "略称を空にはできない"
+    },
+    "markersOverviewDialog": {
+      "sureWantRemoveMarker": "このマーカーを削除しますか？この操作は元に戻せません",
+      "removeMarker": "マーカーを削除",
+      "sureWantRemoveAll": "固定していないマーカーをすべて削除しますか？この操作は元に戻せません",
+      "removeAllMarkers": "すべてのマーカーを削除",
+      "removeAll": "すべて削除"
+    },
+    "namesbaseEditorDialog": {
+      "namesDataProvidedToo": "名前のデータが短すぎるか、正しくない",
+      "minimalLengthCannotGreater": "最短の長さは最長より大きくできない",
+      "maximalLengthShouldGreater": "最長の長さは最短より大きくしてください",
+      "namesDataShouldEmpty": "名前のデータを空にはできない"
+    },
+    "provinceEditorDialog": {
+      "cannotRemoveCapitalChange": "首都は削除できない。先に国家の首都を変えてください",
+      "sureWantRemoveBurg": "この都市を削除しますか？この操作は元に戻せません",
+      "removeBurg": "都市を削除",
+      "repositionNonCapitalNon": "この州の、首都でなく固定していない都市を置き直し、農村の人口を配り直す。州の人口の合計は変わらない。続けますか？",
+      "regenerateBurgsPopulation": "都市と人口を作り直す",
+      "regenerate": "作り直す"
+    },
+    "regimentEditorDialog": {
+      "copiedClipboard": "クリップボードに写した"
+    },
+    "riversOverviewDialog": {
+      "sureWantRemoveRiver": "この川を削除しますか？支流もすべて自動で消える",
+      "removeRiver": "川を削除",
+      "sureWantRemoveAll": "すべての川を削除しますか？",
+      "removeAllRivers": "すべての川を削除"
+    },
+    "routesOverviewDialog": {
+      "thereNoRoutesRemove": "削除する街道が無い",
+      "allRoutesLockedUnlock": "すべての街道が固定されている。削除するには固定を外すか、先に「すべて固定」で外してください。",
+      "removeAllUnlockedRoutes": "<b>固定していない</b>街道（{{length}}）をすべて削除しますか？固定した <b>{{lockedCount}}</b> の街道は残る。この操作は元に戻せません。",
+      "sureWantRemoveAll": "すべての街道を削除しますか？この操作は元に戻せません",
+      "removeUnlockedRoutes": "固定していない街道を削除",
+      "removeAllRoutes": "すべての街道を削除",
+      "allRoutesNowLocked": "すべての街道が固定された。何も削除していない。",
+      "removeRoute": "街道を削除",
+      "sureWantRemoveRoute": "この街道を削除しますか？<br>この操作は元に戻せません"
+    },
+    "stateEditorDialog": {
+      "cannotRemoveCapitalChange": "首都は削除できない。先に国家の首都を変えてください",
+      "sureWantRemoveBurg": "この都市を削除しますか？この操作は元に戻せません",
+      "removeBurg": "都市を削除",
+      "repositionNonCapitalNon": "この国家の、首都でなく固定していない都市を置き直し、農村の人口を配り直す。国家の人口の合計は変わらない。続けますか？",
+      "regenerateBurgsPopulation": "都市と人口を作り直す",
+      "regenerate": "作り直す"
+    },
+    "textureUrlDialog": {
+      "provideValidUrl": "正しい URL を入れてください"
+    },
+    "unitsEditorDialog": {
+      "provideCustomNameWeight": "重さの単位の名前を入れてください",
+      "provideCustomNameDistance": "距離の単位の名前を入れてください",
+      "provideCustomNameHeight": "高さの単位の名前を入れてください"
+    },
+    "common": {
+      "unknownError": "不明な誤り",
+      "error": "誤り"
+    },
+    "temperatureGraphDialog": {
+      "average": {
+        "daily": "{{month}}の1日の平均気温：{{temp}}",
+        "night": "{{month}}の夜の平均気温：{{temp}}",
+        "day": "{{month}}の昼の平均気温：{{temp}}"
+      }
+    },
+    "mergeHelpers": {
+      "state": {
+        "selectRuling": "まとめる先の国家を選んでください",
+        "selectSeveral": "まとめる国家を複数選んでください",
+        "title": "国家をまとめる",
+        "message": "<p>次の国家は<strong>削除</strong>される：{{removed}}。</p><p>削除する国家のデータ（都市・州・連隊）は{{ruling}}に移る。</p><p>国家をまとめますか？この操作は元に戻せません。</p>"
+      },
+      "province": {
+        "selectRuling": "まとめる先の州を選んでください",
+        "selectSeveral": "まとめる州を複数選んでください",
+        "title": "州をまとめる",
+        "message": "<p>次の州は<strong>削除</strong>される：{{removed}}。</p><p>削除する州のデータ（都市とセル）は{{ruling}}に移る。</p><p>州をまとめますか？この操作は元に戻せません。</p>"
+      },
+      "merge": "まとめる"
+    },
+    "generationReports": {
+      "notices": "生成のお知らせ"
+    },
+    "culturesGenerator": {
+      "extremeClimate": "厳しい気候の警告",
+      "noPopulatedCells": "気候が厳しく、この世界には人が住めない。<br />文化・国家・都市は作らない。<br />World Configurator で気候の設定を変えることを考えてください",
+      "fewPopulatedCells": "人の住むセルが {{populated}} しかなく、住める土地が足りない。<br />求めた {{requested}} の文化のうち {{count}} だけを作る。<br />World Configurator で気候の設定を変えることを考えてください"
+    },
+    "nobilitySimulation": {
+      "conflictPlansSuspended_one": "自動の争いの計画を {{count}} 件止めた",
+      "conflictPlansSuspended_other": "自動の争いの計画を {{count}} 件止めた",
+      "conflictPlansSuspendedFor_one": "自動の争いの計画を {{count}} 件止めた（{{pairs}}）",
+      "conflictPlansSuspendedFor_other": "自動の争いの計画を {{count}} 件止めた（{{pairs}}）"
+    },
+    "playerTravel": {
+      "arrivedAt": "{{character}}は{{burg}}に着いた",
+      "arrivedAtBurgId": "{{character}}は都市 {{id}} に着いた"
+    },
+    "charactersSimulation": {
+      "bulkClearBlocked": "片付いていない役職か財産があるので、まとめて消せない。先に引き継ぐか、Organizations & families で一人ずつ外してください。お金を持つ人物には財産の管理者が要る。"
+    },
+    "burgsGenerator": {
+      "burgNotFound": "都市 {{id}} が見つからない"
+    },
+    "namesGenerator": {
+      "namesbaseIncorrect": "名前台帳 {{base}} が正しくない。Namesbase Editor で確かめてください",
+      "namesbaseNotFound": "名前台帳が見つからない"
+    },
+    "uiTour": {
+      "welcomeToFantasyMapGenerator": {
+        "title": "Fantasy Map Generator へようこそ",
+        "description": "この短い案内で大事な操作を見ていく。「次へ」「前へ」で進み、Esc でいつでも終われる。"
+      },
+      "navigateTheMap": {
+        "title": "地図を動かす",
+        "description": "マウスのホイールで拡大・縮小する。地図をクリックしてドラッグで動かす。場所をダブルクリックでそこを中心にする。"
+      },
+      "hoverTooltips": {
+        "title": "マウスを乗せた時の説明",
+        "description": "（案内が終わった後に）マウスを地図の上で動かすと、下の説明の帯にセル・都市・国家などの情報が出る。続ける時は「次へ」をクリックしてください。"
+      },
+      "openTheOptionsMenu": {
+        "title": "オプションのメニューを開く",
+        "description": "この矢印のボタンをクリックすると、設定のタブがすべてそろった主なオプションの欄が開く。"
+      },
+      "layersTab": {
+        "title": "レイヤーのタブ",
+        "description": "レイヤーのタブでは、地図にどの要素を見せるかを決める。"
+      },
+      "layerPresets": {
+        "title": "レイヤーのプリセット",
+        "description": "プリセットを選ぶと、政治・自然・宗教などのよく使うレイヤーの組み合わせをすぐに出し入れできる。"
+      },
+      "toggleIndividualLayers": {
+        "title": "レイヤーを一つずつ切り替える",
+        "description": "レイヤーの名前をクリックで表示を切り替える。ドラッグ＆ドロップでレイヤーの順も変えられる。"
+      },
+      "styleTab": {
+        "title": "スタイルのタブ",
+        "description": "スタイルのタブでは地図の見た目を決める。地図の要素ごとの配色・不透明度・線の太さなど。"
+      },
+      "stylePresets": {
+        "title": "スタイルのプリセット",
+        "description": "Default・Ancient・Pale などから地図の配色のプリセットを選ぶ。地図全体の色がすぐに変わる。"
+      },
+      "individualStyleSettings": {
+        "title": "要素ごとのスタイル",
+        "description": "この一覧から地図の要素を選び、色・不透明度・線の太さなどの見た目を変える。"
+      },
+      "optionsTab": {
+        "title": "オプションのタブ",
+        "description": "オプションのタブでは、国家・文化・宗教の数など、作る世界を決める生成の設定を変える。"
+      },
+      "generationOptions": {
+        "title": "生成のオプション",
+        "description": "新しい地図を作る前に、文化・国家・宗教の数などの世界の値を決める。説明の表示や自動保存などの画面の設定もここにある。"
+      },
+      "configureWorld": {
+        "title": "世界を設定する",
+        "description": "このボタンで World Configurator を開き、地球の上の地図の位置、赤道と極の気温、降水量を決めて世界の気候を形作る。"
+      },
+      "worldConfigurator": {
+        "title": "世界の設定（World Configurator）",
+        "description": "ここでは赤道と極の気温、風向きと降水量、地球の上の地図の位置を決める。変えるとバイオームと気候の生成が変わる。"
+      },
+      "toolsTab": {
+        "title": "ツールのタブ",
+        "description": "ツールのタブからは、地形・バイオーム・国家・文化・宗教・街道など、地図のすべての編集画面へ直接行ける。"
+      },
+      "editTheHeightmap": {
+        "title": "標高地図を編集する",
+        "description": "標高地図の編集を開き、標高を上げ下げして地形を手で削る。ここでの変更で海岸線・川・バイオームが変わる。"
+      },
+      "heightmapEditor": {
+        "title": "標高地図の編集",
+        "description": "標高地図の編集の欄では、地図の上に直接地形を塗る。土地の上げ下げ、テンプレートの当てはめ、画像から標高地図への変換、地形の3Dの下見ができる。"
+      },
+      "aboutTab": {
+        "title": "情報のタブ",
+        "description": "情報のタブには、説明書・動画の手引き・Discord のコミュニティへのリンクと、版の情報がある。"
+      },
+      "aboutResources": {
+        "title": "情報と資料",
+        "description": "Quick Start の手引き・動画の手引き・ホットキーの一覧・Discord のコミュニティ・変更履歴はここにある。このプロジェクトはオープンソースで、今も手入れされている。"
+      },
+      "export": {
+        "title": "書き出し",
+        "description": "「書き出し」をクリックで書き出しのダイアログを開く。地図を SVG・PNG・JPEG の画像としてダウンロードしたり、タイルに分けたり、世界のデータを JSON で書き出したり、今の生成のオプションをダウンロードしたりできる。"
+      },
+      "exportOptions": {
+        "title": "書き出しのオプション",
+        "description": "地図をベクターの SVG、ラスターの PNG か JPEG、PNG のタイルの組としてダウンロードする。世界のすべてのデータを JSON で書き出したり、今の生成のオプションをダウンロードしたりもできる。"
+      },
+      "saveAndLoadMaps": {
+        "title": "地図の保存と読み込み",
+        "description": "「保存」をクリックで、世界をまるごと残した .map のファイルをダウンロードする。「読み込み」をクリックで、前に保存したファイルを開くか、書き出した生成のオプションを当てはめる。"
+      },
+      "buttons": {
+        "next": "次へ",
+        "previous": "前へ",
+        "done": "終わる",
+        "progress": "{{current}} / {{total}}"
+      }
+    },
+    "editorHelpers": {
+      "confirmAction": "操作の確認",
+      "sureToContinue": "続けますか？<br>この操作は元に戻せません",
+      "continue": "続ける"
+    },
+    "simServer": {
+      "notReachable": "シミュレーションのサーバーに届かない",
+      "tokenPrompt": "シミュレーションのサーバーのトークン",
+      "noToken": "シミュレーションのサーバーのトークンが無い",
+      "returned": "シミュレーションのサーバーが {{status}} を返した"
+    },
+    "mapServer": {
+      "readTokenPrompt": "地図のサーバーの読み取りのトークン",
+      "requiresToken": "地図のサーバーにはトークンが要る",
+      "returned": "地図のサーバーが {{status}} を返した",
+      "editorTokenPrompt": "地図のサーバーの編集のトークン",
+      "noEditorToken": "編集のトークンが無い",
+      "notReachable": "地図のサーバーに届かない"
+    },
+    "cloud": {
+      "invalidResponse": "Dropbox からの応答が正しくない。",
+      "unknownAuthError": "不明な認証の誤り"
+    },
+    "legend": {
+      "biomes": "バイオーム",
+      "states": "国家",
+      "religions": "宗教",
+      "cultures": "文化",
+      "zones": "区域"
+    },
+    "economyActions": {
+      "activeMineNotFound": "稼働中の鉱山が見つからない。",
+      "alreadyCheapestTerms": "既に最も安い条件になっている",
+      "alreadyEmployed": "既に仕事（建設・狩り・護衛・研究）に就いている。",
+      "alreadyHarshestTerms": "既に最も厳しい条件になっている",
+      "amountMustBePositive": "金額は正の数でなければならない",
+      "anarchyCannotBondDebt": "無政府の国は債券市場で借りられない",
+      "anarchyCannotForeignDebt": "無政府の国は外国から借りられない",
+      "appliedAs": "{{role}}として申し込んだ。{{days}}日後に決まる。",
+      "appliedFor": "{{label}}に申し込んだ。{{days}}日後に決まる。",
+      "assemblyNotApprovedDebtIssue": "議会が国債の発行の予算を認めていない",
+      "assemblyNotApprovedWarFooting": "議会が平時の戦時体制を認めていない",
+      "buyWholePieces": "品は整数の個数で買ってください。",
+      "cannotAffordPurchase": "人物にはこの買い物をするお金が無い。",
+      "cannotRenegotiateInDefault": "債務不履行の間は条件を話し直せない",
+      "characterCannotBuyHere": "その人物はここで買えない。",
+      "characterNotFound": "人物が見つからない",
+      "characterNotFoundOrDead": "人物が見つからないか、亡くなっている。",
+      "characterNotInBurg": "人物がどの都市にもいない。",
+      "charactersUnavailable": "人物の情報を使えない",
+      "chooseTechnologiesToTeach": "教える技術を1〜3つ選んでください。",
+      "constructionApplicationWithdrawn": "建設の仕事の申し込みを取り下げた。",
+      "copyingNotes": "覚え書きを写している。{{days}}日後にできる。",
+      "creditPoolCannotFund": "信用プールがこの発行のお金を出せなかった",
+      "creditPoolEmpty": "信用プールが空で、金貸しが貸さない",
+      "creditorCannotFund": "貸し手がこの貸し付けのお金を出せない",
+      "creditorsRefuseCheaperTerms": "貸し手が安い条件を断った（強欲が強いか、議会が弱い）。",
+      "cullApplicationWithdrawn": "駆除の仕事の申し込みを取り下げた。",
+      "cullPostingNotFound": "駆除の募集が見つからないか、期限が切れている。",
+      "domainBurgMissing": "所領の都市が無い",
+      "domainHasNoState": "所領が属する国家が無い",
+      "domainTreasuryEmpty": "所領の金庫が空だ",
+      "engineeringForTrial": "試験の仕事には、工学の腕前が{{min}}以上要る。",
+      "engineeringForWorkshop": "工房の研究には、工学の腕前が{{min}}以上要る。",
+      "enterPositiveQuantity": "正の数量を入れてください。",
+      "escortApplicationWithdrawn": "護衛の仕事の申し込みを取り下げた。",
+      "escortPostingNotFound": "護衛の募集が見つからないか、期限が切れている。",
+      "foreignDebtAtCap": "外債が上限に達している",
+      "formForbidsHouseholdDraw": "{{polity}}では、家計から自由に引き出せない（評議会・国の形の方針）。",
+      "formForbidsPublicDebt": "{{form}}は、この HUD から通常の国債を出せない",
+      "formForbidsPublicSpending": "{{polity}}では、君主の HUD から国庫のお金を直に使えない。",
+      "fundedWorkshop": "工房に金貨{{gold}}を出した。",
+      "goodNotTradedHere": "この品はここで売り買いされていない。",
+      "grainIsSummary": "穀物は食料の台帳のまとめだ。代わりに名前のある主食の作物を買ってください。",
+      "hiredResearchers_one": "研究者を{{count}}人雇った。",
+      "hiredResearchers_other": "研究者を{{count}}人雇った。",
+      "householdPurseEmpty": "家計が空だ",
+      "inDefaultBondMarketClosed": "債務不履行のため、債券市場が閉じている",
+      "inDefaultCreditorsRefuse": "債務不履行のため、利子を払い終えるまで貸し手が新しい貸し付けを断っている",
+      "inDefaultForeignCreditorsRefuse": "債務不履行のため、外国の貸し手が断っている",
+      "invalidState": "国家が正しくない",
+      "leftConstructionWork": "建設の仕事を辞めた。",
+      "leftEscortWork": "護衛の仕事を辞めた。預け金は国庫に戻した。",
+      "leftHuntWork": "狩りの仕事を辞めた。預け金は国庫に戻した。",
+      "leftResearchWork": "研究の仕事を辞めた。",
+      "localKnowledgeNotDemonstrated": "この都市の知識が、少なくとも実証に達していなければならない。",
+      "localStockChanged": "この都市の在庫が変わった。見積もりを取り直してください。",
+      "marketNoLongerExists": "この都市の市場はもう無い。",
+      "marketTreasuryCannotFund": "市場の金庫にはこの買い取りをするお金が無い。",
+      "missionCancelled": "仕事を取りやめた。",
+      "mustBeInBurg": "人物がこの都市にいなければならない。",
+      "mustBeInBurgToApply": "申し込むには、人物がこの都市にいなければならない。",
+      "needBribe": "貸し手に賄賂を渡すには、国庫に {{amount}} SP が要る",
+      "noActiveMarket": "この都市には開いている市場が無い。",
+      "noActiveMine": "この都市に稼働中の鉱山が無い。",
+      "noBondUnderwriter": "債券市場の引受人がいない",
+      "noCarpenterOpenings": "大工の空きが無い。石工を試してください。",
+      "noConcessionMerchant": "この品の特許を持つ商人がいない。",
+      "noConstructionOpenings": "求人の掲示に建設の空きが無い。",
+      "noDomainSeat": "人物に州の所領の座が無い",
+      "noExperimentalWorkshop": "この都市に実験工房が無い。",
+      "noFriendlyCreditor": "余ったお金を持つ友好的な貸し手がいない",
+      "noInstructMission": "教える仕事も覚え書きを写す仕事も無い。",
+      "noMasonOpenings": "石工の空きが無い。大工を試してください。",
+      "noPendingConstructionApplication": "建設の仕事の申し込みが無い。",
+      "noPendingCullApplication": "駆除の仕事の申し込みが無い。",
+      "noPendingEscortApplication": "護衛の仕事の申し込みが無い。",
+      "noPendingResearchApplication": "研究の仕事の申し込みが無い。",
+      "noPublicDebtToRepay": "返す国債が無い",
+      "noSeatsOnCullPosting": "この駆除の募集に空きが無い。",
+      "noSeatsOnEscortPosting": "この護衛の募集に空きが無い。",
+      "noSteamTrialAtMine": "この鉱山に蒸気ポンプの試験が無い。",
+      "noSteamTrialInBurg": "この都市に蒸気ポンプの試験が無い。",
+      "notEmployedInConstruction": "建設の仕事に就いていない。",
+      "notEmployedInResearch": "研究の仕事に就いていない。",
+      "notEnoughBooksAndPaper": "この都市の市場に書物と紙が足りない。",
+      "notEnoughGoodHeld": "人物はこの品を十分に持っていない。",
+      "notEnoughStock": "この都市には十分な在庫が無い。",
+      "notEnoughTreasury": "国庫のお金が足りない。",
+      "notEnoughWealth": "個人の財産が足りない。",
+      "notOnEscortContract": "進行中の護衛の依頼を受けていない。",
+      "notOnHuntContract": "進行中の狩りや害獣駆除の依頼を受けていない。",
+      "nothingToIssue": "出せるものが無い",
+      "nothingToRepay": "返すものが無い",
+      "onlyRulerDrawHousehold": "家計から引き出せるのは、存命の君主だけだ",
+      "onlyRulerIssueDebt": "国債を出せるのは、存命の君主だけだ",
+      "onlyRulerIssueForeignDebt": "外国から借りられるのは、存命の君主だけだ",
+      "onlyRulerNegotiateDebt": "借金の条件を話し合えるのは、存命の君主だけだ",
+      "onlyRulerRepayDebt": "国債を返せるのは、存命の君主だけだ",
+      "onlyRulerSeizePublic": "国庫を取り上げられるのは、存命の君主だけだ",
+      "onlyRulerWarFooting": "戦時体制を決められるのは、存命の君主だけだ",
+      "outfitterLivingBurgOnly": "道具屋は、残っている都市でだけ売る。",
+      "personalKnowledgeLacksTechnology": "その技術は、人物の知識に含まれていない。",
+      "pieceNotSoldHere": "その品はここで売っていない。",
+      "postingStateInvalid": "募集を出した国家が正しくない。",
+      "publicDebtAtCap": "国債が上限に達している",
+      "publicTreasuryEmpty": "国庫が空だ",
+      "purchaseCompleted": "買い物が済んだ。",
+      "purchaseFailed": "買えなかった。",
+      "quoteReady": "見積もりができた。",
+      "recoveringFromEscortInjury": "前の護衛の怪我がまだ治っていない。",
+      "recoveringFromHuntInjury": "前の狩りの怪我がまだ治っていない。",
+      "researchApplicationWithdrawn": "研究の仕事の申し込みを取り下げた。",
+      "reservedTrialFuel": "次の操業の年のために、試験の燃料を取っておいた。",
+      "routeBurgsUnavailable": "道筋の都市がもう無い。",
+      "saleCompleted": "売り渡しが済んだ。",
+      "stateTreasuryNotFound": "国庫が見つからない。",
+      "stewardshipTooLow": "財務の力が低く、研究者を雇えない。",
+      "targetNoLongerAvailable": "狩りの相手はもういない。",
+      "teachingBegins": "{{days}}日後に教え始める。",
+      "thisPolity": "この国",
+      "tradedInIncrements": "この品は {{quantity}} {{unit}} 単位で売り買いされる。",
+      "treasuryCannotFundBountyEscrow": "国庫には、この報奨金の預け金を出すお金が無い。",
+      "treasuryCannotFundEscortEscrow": "国庫には、この護衛の預け金を出すお金が無い。",
+      "underwriterCannotFund": "引受人がこの発行の資金を出せない",
+      "unknownResearchRole": "知らない研究の役割だ。",
+      "unknownTechnology": "知らない技術だ。",
+      "unknownTechnologyId": "知らない技術：{{id}}。",
+      "workshopRosterFull": "工房の研究者の枠が埋まっている。",
+      "roles": {
+        "mason": "石工",
+        "carpenter": "大工",
+        "workshopResearcher": "工房の研究者",
+        "mineLaborer": "鉱山の労働者",
+        "trialMachinist": "試験の機械工"
+      }
+    },
+    "mapPick": {
+      "extensionObject": "拡張の物",
+      "ocean": "海",
+      "lake": "湖",
+      "coastline": "海岸線",
+      "glacier": "氷河",
+      "iceberg": "氷山",
+      "land": "陸",
+      "danger": "危険：{{danger}}",
+      "dangerWild": "危険：{{danger}}（{{wild}}）",
+      "wildLand": {
+        "claimableFrontier": "開拓できる辺境",
+        "wildMargin": "荒野の縁",
+        "monsterDomain": "魔物の領域"
+      },
+      "cellId": "セル {{id}}",
+      "unnamedFeature": "{{kind}} {{id}}",
+      "featureKinds": {
+        "ocean": "海",
+        "lake": "湖",
+        "island": "島",
+        "continent": "大陸",
+        "isle": "小島",
+        "lake_island": "湖の島",
+        "sea": "海",
+        "gulf": "湾",
+        "freshwater": "淡水湖",
+        "salt": "塩湖",
+        "frozen": "凍った湖",
+        "lava": "溶岩湖",
+        "dry": "干上がった湖",
+        "sinkhole": "陥没穴"
+      },
+      "river": "川",
+      "riverInspect": "{{name}}。クリックで調べる",
+      "route": "道",
+      "namedRouteInspect": "{{name}}。クリックで道を調べる",
+      "routeInspect": "{{group}}の道。クリックで調べる",
+      "border": "境界",
+      "stateBorder": "国境：{{from}} / {{to}}",
+      "provinceBorder": "州境：{{from}} / {{to}}",
+      "emblem": "紋章",
+      "burg": "都市",
+      "burgId": "都市 {{id}}",
+      "port": "{{name}}の港",
+      "marker": "マーカー",
+      "markerId": "マーカー {{id}}",
+      "regiment": "連隊",
+      "regimentId": "連隊 {{id}}",
+      "label": "ラベル",
+      "biomeId": "バイオーム {{id}}",
+      "cultureId": "文化 {{id}}",
+      "religionId": "宗教 {{id}}",
+      "religionOfType": "{{type}}の宗教",
+      "religion": "{{type}}：{{name}}",
+      "zone": "区域",
+      "fallbackWithCell": "{{pick}} セル {{cell}}",
+      "selectableObjects_one": "選べる物 {{count}} 個",
+      "selectableObjects_other": "選べる物 {{count}} 個"
+    },
+    "threeD": {
+      "screenshotSaved": "スクリーンショットを保存しました。「ダウンロード」の画面（CTRL + J）で確かめてください",
+      "erosionUnsupported": "この機器では侵食した地形を使えません"
+    },
+    "viewMode": {
+      "threeDHelp": "ドラッグで移動 • スクロールで拡大縮小 • 右ドラッグで回転 • <b>O</b> で設定の表示を切り替え"
+    },
+    "simChannel": {
+      "deleted": "チャンネル {{id}} はサーバーで消されました。この地図は手元の写しになりました。",
+      "otherMapLoaded": "チャンネル {{id}} から切り離しました：別の地図を読み込みました。",
+      "newMapGenerating": "チャンネル {{id}} から切り離しました：新しい地図を生成しています。"
+    }
+  }
+}

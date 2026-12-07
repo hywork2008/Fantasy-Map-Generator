@@ -13,6 +13,8 @@ import { GoodIcon } from "@/extensions/economy/ui/components/GoodIcon";
 import { tip } from "@/extensions/hostServices";
 import { closeDialog, Dialog, isDialogOpen, useDialogState } from "@/extensions/hostUi";
 import { formatPrice } from "@/extensions/hostUtils";
+import { translateActionResult } from "@/i18n/simulationText";
+import type { SimulationMessage } from "@/simulation/viewPort";
 
 export const CharacterMarketDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -85,8 +87,8 @@ export const CharacterMarketDialog: React.FC = () => {
       name: "commerce.trade",
       payload: { characterId, goodId, units, direction }
     });
-    const result = commit?.result as { ok?: boolean; message?: string } | undefined;
-    if (result?.message) tip(result.message, false, result.ok ? "success" : "error");
+    const result = commit?.result as { ok?: boolean; message?: string; text?: SimulationMessage } | undefined;
+    if (result?.message) tip(translateActionResult(result), false, result.ok ? "success" : "error");
     refresh();
   };
 

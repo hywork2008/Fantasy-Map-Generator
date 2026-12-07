@@ -3,6 +3,7 @@ import type { AppServices } from "@/context/appServices";
 import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { PopulationRenderer, ReligionsRenderer } from "@/renderers";
 import { assignCells, legacyMutation, patchReligion, removeEntity } from "@/runtime/worldRuntime";
@@ -50,7 +51,6 @@ export function open(): void {
   drawReligionCenters();
 
   openDialog("religionsEditor", {
-    title: "GenerationPipeline.Religions Editor",
     resizable: false,
     onClose: closeReligionsEditor,
     position: { my: "right top", at: "right-10 top+10", of: "svg", collision: "fit" }
@@ -190,7 +190,7 @@ export const religionsEditorActions = {
       .filter(r => r.i && !r.removed && r.area)
       .sort((a, b) => (b.area ?? 0) - (a.area ?? 0))
       .map(r => [r.i, r.color, r.name] as [number, string, string]);
-    EditorBus.drawLegend("GenerationPipeline.Religions", data);
+    EditorBus.drawLegend(i18n.t("messages.legend.religions"), data);
   },
 
   showHierarchy(): void {
@@ -244,7 +244,7 @@ export const religionsEditorActions = {
     view.relig.append("g").attr("id", "temp");
     view.debug.select("#religionCenters").style("display", "none");
 
-    tip("Click on religion to select, drag the circle to change religion", true);
+    tip(i18n.t("messages.religionsEditor.clickReligionSelectDrag"), true);
     view.viewbox
       .style("cursor", "crosshair")
       .on("click", selectReligionOnMapClick)
@@ -339,7 +339,7 @@ export const religionsEditorActions = {
   changePopulation(i: number): void {
     const religion = worldContext.pack.religions[i] as Religion;
     if (!religion.cells) {
-      tip("Religion does not have any cells, cannot change population", false, "error");
+      tip(i18n.t("messages.religionsEditor.religionDoesHaveAny"), false, "error");
       return;
     }
 
@@ -349,9 +349,8 @@ export const religionsEditorActions = {
     const burgs = worldContext.pack.burgs.filter(b => !b.removed && worldContext.pack.cells.religion[b.cell!] === i);
 
     openPopulationChangeDialog({
-      title: "Change believers number",
-      description:
-        "All population of religion territory is considered believers of this religion. It means believers number change will directly affect population",
+      title: i18n.t("messages.religionsEditor.changeBelieversNumber"),
+      description: i18n.t("messages.religionsEditor.allPopulationReligionTerritory"),
       oldRural: rural,
       oldUrban: urban,
       cells,
@@ -376,9 +375,9 @@ export const religionsEditorActions = {
   triggerRemove(i: number): void {
     if (view.customization) return;
     confirmationDialog({
-      title: "Remove religion",
-      message: "Are you sure you want to remove the religion? <br>This action cannot be reverted",
-      confirm: "Remove",
+      title: i18n.t("messages.religionsEditor.removeReligion"),
+      message: i18n.t("messages.religionsEditor.sureWantRemoveReligion"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => removeReligion(i)
     });
   },
@@ -452,7 +451,7 @@ function drawReligionCenters(): void {
     .attr("cx", d => worldContext.pack.cells.p[d.center][0])
     .attr("cy", d => worldContext.pack.cells.p[d.center][1])
     .on("mouseenter", (_event: MouseEvent, d: Religion) => {
-      tip(`${d.name}. Drag to move the religion center`, true);
+      tip(i18n.t("messages.religionsEditor.dragMoveReligionCenter", { name: d.name }), true);
       religionHighlightOn({ id: d.i });
     })
     .on("mouseleave", (_event: MouseEvent, d: Religion) => {
@@ -545,7 +544,7 @@ function enterAddReligionMode(): void {
   if (view.customization !== 7) religionsEditorActions.enterReligionsManualAssignent();
   view.setCustomization(8);
   view.relig.append("g").attr("id", "temp");
-  tip("Click on the map to add a new religion or spread an existing one", true);
+  tip(i18n.t("messages.religionsEditor.clickMapAddNew"), true);
   view.viewbox.style("cursor", "crosshair").on("click", addReligionClick);
 }
 
@@ -553,13 +552,13 @@ function addReligionClick(this: SVGElement, event: MouseEvent): void {
   const point = d3.pointer(event, this);
   const center = findCell(point[0], point[1]);
   if (worldContext.pack.cells.h[center] < 20) {
-    tip("You cannot place religion center into the water. Please click on a land cell", false, "error");
+    tip(i18n.t("messages.religionsEditor.cannotPlaceReligionCenter"), false, "error");
     return;
   }
 
   const occupied = (worldContext.pack.religions as Religion[]).some(r => !r.removed && r.center === center);
   if (occupied) {
-    tip("This cell is already a religion center. Please select a different cell", false, "error");
+    tip(i18n.t("messages.religionsEditor.cellAlreadyReligionCenter"), false, "error");
     return;
   }
 
@@ -642,7 +641,7 @@ function downloadReligionsCsv(): void {
     csv += `${r.i},${name},${r.color},${r.cells},${area} ${unit},${population},${type},${form},${deity},${expansion},${expansionism}\n`;
   }
 
-  downloadFile(csv, `${getFileName("GenerationPipeline.Religions")}.csv`);
+  downloadFile(csv, `${getFileName("Religions")}.csv`);
 }
 
 document.addEventListener("fmg:refresh-editors", () => {

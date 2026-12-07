@@ -9,6 +9,7 @@ import { openConfirm } from "@/extensions/hostUi";
 import { findCell } from "@/extensions/hostUtils";
 import { getViewApi, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { applyCharacterArrival, clearPendingPlayerTravel } from "@/extensions/nobility/playerTravel";
+import i18n from "@/i18n";
 
 export { applyCharacterArrival, tickPlayerTravel } from "@/extensions/nobility/playerTravel";
 
@@ -98,37 +99,37 @@ export function estimateTravelBetweenBurgs(sourceBurgId: number, destinationBurg
 
 export function enterPlayerMoveMode(): void {
   if (!isSvgRenderMode()) {
-    tip("Character movement is only available in SVG map mode", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.characterMovementOnlyAvailable"), false, "error");
     return;
   }
 
   const store = usePlayerCharacterState.getState();
   if (store.pendingTravel) {
-    tip("This character is already travelling", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.characterAlreadyTravelling"), false, "error");
     return;
   }
 
   const characterId = store.playerCharacterId;
   if (characterId === null) {
-    tip("No player character selected", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.noPlayerCharacterSelected"), false, "error");
     return;
   }
 
   const { pack } = getWorldContext();
   const character = pack.characters?.find(c => c.i === characterId);
   if (!character || character.dead) {
-    tip("Player character is not available for travel", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.playerCharacterAvailableTravel"), false, "error");
     return;
   }
   if (character.location === undefined) {
-    tip("Player character has no known location", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.playerCharacterHasNo"), false, "error");
     return;
   }
 
   const view = getViewApi().viewContext;
   view.viewbox.style("cursor", "crosshair").on("click", onDestinationMapClick);
   store.setMoveMode(true);
-  tip("Click a burg on the map to set the travel destination. Click Move again to cancel.", true);
+  tip(i18n.t("messages.playerCharacterTravel.clickBurgMapSet"), true);
 }
 
 export function exitPlayerMoveMode(): void {
@@ -149,7 +150,7 @@ export function exitPlayerMoveMode(): void {
 export function togglePlayerMoveMode(): void {
   if (usePlayerCharacterState.getState().isMoveMode) {
     exitPlayerMoveMode();
-    tip("Travel cancelled", false, "success");
+    tip(i18n.t("messages.playerCharacterTravel.travelCancelled"), false, "success");
     return;
   }
   enterPlayerMoveMode();
@@ -163,7 +164,7 @@ function onDestinationMapClick(this: SVGGElement, event: MouseEvent): void {
   const { pack } = getWorldContext();
   const destinationBurgId = pack.cells?.burg?.[cellId] ?? 0;
   if (!destinationBurgId) {
-    tip("Click on a burg to choose a destination", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.clickBurgChooseDestination"), false, "error");
     return;
   }
 
@@ -178,36 +179,36 @@ function onDestinationMapClick(this: SVGGElement, event: MouseEvent): void {
  */
 export function requestTravelToBurg(destinationBurgId: number): void {
   if (!Number.isFinite(destinationBurgId) || destinationBurgId <= 0) {
-    tip("Invalid destination burg", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.invalidDestinationBurg"), false, "error");
     return;
   }
 
   const store = usePlayerCharacterState.getState();
   if (store.pendingTravel) {
-    tip("This character is already travelling", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.characterAlreadyTravelling"), false, "error");
     return;
   }
 
   const characterId = store.playerCharacterId;
   if (characterId === null) {
-    tip("No player character selected", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.noPlayerCharacterSelected"), false, "error");
     return;
   }
 
   const { pack } = getWorldContext();
   const character = pack.characters?.find(c => c.i === characterId);
   if (!character || character.dead) {
-    tip("Player character is not available for travel", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.playerCharacterAvailableTravel"), false, "error");
     return;
   }
   if (character.location === undefined) {
-    tip("Player character has no known location", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.playerCharacterHasNo"), false, "error");
     return;
   }
 
   const destination = pack.burgs?.[destinationBurgId];
   if (!destination || destination.removed) {
-    tip("That burg is not available", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.burgAvailable"), false, "error");
     return;
   }
 
@@ -216,31 +217,40 @@ export function requestTravelToBurg(destinationBurgId: number): void {
     // Distinguish "no route exists" from "the extension that computes routes is off" — the
     // second is a setting the user can change, and reporting it as a missing road is misleading.
     if (!isTravelRoutingAvailable()) {
-      tip("Travel needs the Economy extension enabled to plan a route", false, "error");
+      tip(i18n.t("messages.playerCharacterTravel.travelNeedsEconomyExtension"), false, "error");
       return;
     }
-    tip("No trade route connects the current location to that burg", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.noTradeRouteConnects"), false, "error");
     return;
   }
 
   if (estimate.durationDays === 0) {
     if (character.location === destinationBurgId) {
-      tip("Already at this location", false, "warn");
+      tip(i18n.t("messages.playerCharacterTravel.alreadyLocation"), false, "warn");
       return;
     }
     // Same cell, different burg id (rare) — treat as instantaneous relocation.
     applyCharacterArrival(characterId, destinationBurgId);
-    tip(`Arrived at ${estimate.destinationName}`, false, "success");
+    tip(
+      i18n.t("messages.playerCharacterTravel.arrivedAt", { destinationName: estimate.destinationName }),
+      false,
+      "success"
+    );
     return;
   }
 
-  const dayLabel = estimate.durationDays === 1 ? "1 day" : `${estimate.durationDays} days`;
-  openConfirm(`Travel will take ${dayLabel}. Move to ${estimate.destinationName}?`, {
-    title: "Travel",
-    confirm: "Move",
-    cancel: "Cancel",
-    onConfirm: () => beginPlayerTravel(characterId, destinationBurgId, estimate.durationDays)
-  });
+  openConfirm(
+    i18n.t("messages.playerCharacterTravel.travelTakeMove", {
+      count: estimate.durationDays,
+      destinationName: estimate.destinationName
+    }),
+    {
+      title: i18n.t("messages.playerCharacterTravel.travel"),
+      confirm: i18n.t("messages.playerCharacterTravel.move"),
+      cancel: i18n.t("common.cancel"),
+      onConfirm: () => beginPlayerTravel(characterId, destinationBurgId, estimate.durationDays)
+    }
+  );
 }
 
 /**
@@ -255,7 +265,7 @@ export function beginPlayerTravel(characterId: number, destinationBurgId: number
 
   const store = usePlayerCharacterState.getState();
   if (store.pendingTravel) {
-    tip("This character is already travelling", false, "error");
+    tip(i18n.t("messages.playerCharacterTravel.characterAlreadyTravelling"), false, "error");
     return;
   }
 

@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { ERROR } from "@/utils/debug";
 import { tip } from "./tooltipService";
 
@@ -336,8 +337,8 @@ export const loadFontsAsDataURI = async (fonts: FontDefinition[]) => {
 
 export const addGoogleFont = async (family: string) => {
   const fontRanges = await fetchGoogleFont(family);
-  if (!fontRanges) return tip("Cannot fetch Google font for this value", true, "error", 4000);
-  tip(`Google font ${family} is loading...`, true, "warn", 4000);
+  if (!fontRanges) return tip(i18n.t("messages.fonts.cannotFetchGoogleFont"), true, "error", 4000);
+  tip(i18n.t("messages.fonts.googleFontLoading", { family }), true, "warn", 4000);
 
   const promises = fontRanges.map(range => {
     const { src, unicodeRange } = range;
@@ -354,11 +355,11 @@ export const addGoogleFont = async (family: string) => {
         document.fonts.add(fontFace);
       });
       fonts.push(...fontRanges);
-      tip(`Google font ${family} is added to the list`, true, "success", 4000);
+      tip(i18n.t("messages.fonts.googleFontAddedList", { family }), true, "success", 4000);
       notifyFontAdded(family, true);
     })
     .catch(err => {
-      tip(`Failed to load Google font ${family}`, true, "error", 4000);
+      tip(i18n.t("messages.fonts.failedLoadGoogleFont", { family }), true, "error", 4000);
       ERROR && console.error(err);
     });
 };
@@ -370,7 +371,7 @@ export const addLocalFont = (family: string) => {
     display: "block"
   });
   document.fonts.add(fontFace);
-  tip(`Local font ${family} is added to the fonts list`, true, "success", 4000);
+  tip(i18n.t("messages.fonts.localFontAddedFonts", { family }), true, "success", 4000);
   notifyFontAdded(family, true);
 };
 
@@ -380,7 +381,7 @@ export const addWebFont = (family: string, url: string) => {
 
   const fontFace = new FontFace(family, src, { display: "block" });
   document.fonts.add(fontFace);
-  tip(`Font ${family} is added to the list`, true, "success", 4000);
+  tip(i18n.t("messages.fonts.fontAddedList", { family }), true, "success", 4000);
   notifyFontAdded(family, true);
 };
 

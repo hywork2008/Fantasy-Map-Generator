@@ -4,6 +4,7 @@ import "./types"; // activate module augmentation for PackedGraph/State
 import { refreshCharactersOverviewIfOpen } from "@/extensions/characters/controllers/characters-overview";
 import { CHARACTERS_EXTENSION_ID } from "@/extensions/characters/simulation";
 import { tip } from "@/extensions/hostServices";
+import i18n from "@/i18n";
 import type { ExtensionAPI } from "@/types/extension-api";
 import { exitPlayerMoveMode, requestTravelToBurg } from "./controllers/playerCharacterTravel";
 import { bindNobilityView } from "./nobilityContext";
@@ -82,12 +83,12 @@ export function init(api: ExtensionAPI): void {
   // Edit Burg footer "travel here" — same confirm + advance flow as the Player Character Move button.
   api.registerToolAction("travelPlayerCharacterToBurg", detail => {
     if (!api.isExtensionEnabled(NOBILITY_EXTENSION_ID)) {
-      tip("Enable Nobility & Characters to travel with a player character", false, "error");
+      tip(i18n.t("messages.index.enableNobilityCharactersTravel"), false, "error");
       return;
     }
     const burgId = Number(detail?.burgId);
     if (!Number.isFinite(burgId) || burgId <= 0) {
-      tip("Invalid destination burg", false, "error");
+      tip(i18n.t("messages.index.invalidDestinationBurg"), false, "error");
       return;
     }
     requestTravelToBurg(burgId);

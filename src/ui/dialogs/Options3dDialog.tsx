@@ -62,8 +62,8 @@ export const Options3dDialog: React.FC = () => {
       <div id="options3dContainer">
         <div>
           <div style={{ display: isGlobe ? "none" : "block" }}>
-            <div data-tip="Set map rotation speed. Set to 0 is you want to toggle off the rotation">
-              <div>Rotation:</div>
+            <div data-tip={t("dialogs.options3d.setMapRotationSpeed")}>
+              <div>{t("dialogs.options3d.rotation")}</div>
               <input
                 type="range"
                 min={0}
@@ -85,8 +85,8 @@ export const Options3dDialog: React.FC = () => {
                 }
               />
             </div>
-            <div data-tip="Set height scale">
-              <div>Height scale:</div>
+            <div data-tip={t("dialogs.options3d.setHeightScale")}>
+              <div>{t("dialogs.options3d.heightScale")}</div>
               <input
                 type="range"
                 min={0}
@@ -102,8 +102,8 @@ export const Options3dDialog: React.FC = () => {
                 onChange={e => handleChange("scale", +e.target.value, () => ThreeDRenderer.setScale(+e.target.value))}
               />
             </div>
-            <div data-tip="Set scene lightness">
-              <div>Lightness:</div>
+            <div data-tip={t("dialogs.options3d.setSceneLightness")}>
+              <div>{t("dialogs.options3d.lightness")}</div>
               <input
                 type="range"
                 min={0}
@@ -123,8 +123,8 @@ export const Options3dDialog: React.FC = () => {
                 }
               />
             </div>
-            <div data-tip="Set mesh texture resolution">
-              <div>Texture resolution:</div>
+            <div data-tip={t("dialogs.options3d.setMeshTextureResolution")}>
+              <div>{t("dialogs.options3d.textureResolution")}</div>
               <select
                 value={options.resolutionScale}
                 onChange={e =>
@@ -140,8 +140,8 @@ export const Options3dDialog: React.FC = () => {
                 <option value={8192}>8192x8192px</option>
               </select>
             </div>
-            <div data-tip="Quick preset lighting for different times of day">
-              <label htmlFor="timeOfDay">Time of day:</label>
+            <div data-tip={t("dialogs.options3d.quickPresetLightingDifferent")}>
+              <label htmlFor="timeOfDay">{t("dialogs.options3d.timeDay")}</label>
               <select
                 id="timeOfDay"
                 value={timeOfDay}
@@ -154,15 +154,15 @@ export const Options3dDialog: React.FC = () => {
                   }
                 }}
               >
-                <option value="custom">Custom</option>
-                <option value="dawn">Dawn</option>
-                <option value="noon">Noon</option>
-                <option value="evening">Evening</option>
-                <option value="night">Night</option>
+                <option value="custom">{t("dialogs.options3d.custom")}</option>
+                <option value="dawn">{t("dialogs.options3d.dawn")}</option>
+                <option value="noon">{t("dialogs.options3d.noon")}</option>
+                <option value="evening">{t("dialogs.options3d.evening")}</option>
+                <option value="night">{t("dialogs.options3d.night")}</option>
               </select>
             </div>
-            <div data-tip="Set sun position (x, y) and color">
-              <span>Sun position and color:</span>
+            <div data-tip={t("dialogs.options3d.setSunPositionX")}>
+              <span>{t("dialogs.options3d.sunPositionColor")}</span>
               <div className="d-flex">
                 <input
                   type="number"
@@ -197,7 +197,7 @@ export const Options3dDialog: React.FC = () => {
                 />
               </div>
             </div>
-            <div data-tip="Toggle 3d labels">
+            <div data-tip={t("dialogs.options3d.toggle3dLabels")}>
               <input
                 id="options3dMeshLabels3d"
                 className="checkbox"
@@ -206,10 +206,10 @@ export const Options3dDialog: React.FC = () => {
                 onChange={() => handleChange("labels3d", options.labels3d ? 0 : 1, () => ThreeDRenderer.toggleLabels())}
               />
               <label htmlFor="options3dMeshLabels3d" className="checkbox-label">
-                <i>Show 3D labels</i>
+                <i>{t("dialogs.options3d.show3dLabels")}</i>
               </label>
             </div>
-            <div data-tip="Hide terrain; population lights are shaped by one camera-aligned beam from the far side">
+            <div data-tip={t("dialogs.options3d.hideTerrainPopulationLights")}>
               <input
                 id="options3dNightscape"
                 className="checkbox"
@@ -218,12 +218,12 @@ export const Options3dDialog: React.FC = () => {
                 onChange={() => handleChange("sceneOnly", !options.sceneOnly, () => ThreeDRenderer.toggleNightscape())}
               />
               <label htmlFor="options3dNightscape" className="checkbox-label">
-                <i>Nightscape: city lights and beam</i>
+                <i>{t("dialogs.options3d.nightscapeCityLightsBeam")}</i>
               </label>
             </div>
             {options.sceneOnly && (
               <>
-                <div data-tip="Turn the shared camera-aligned Nightscape beam on or off; city population lights remain visible">
+                <div data-tip={t("dialogs.options3d.turnSharedCameraAligned")}>
                   <input
                     id="options3dNightscapeBeam"
                     className="checkbox"
@@ -236,11 +236,11 @@ export const Options3dDialog: React.FC = () => {
                     }
                   />
                   <label htmlFor="options3dNightscapeBeam" className="checkbox-label">
-                    <i>Enable Nightscape beam</i>
+                    <i>{t("dialogs.options3d.enableNightscapeBeam")}</i>
                   </label>
                 </div>
                 <div
-                  data-tip="Reverse the shared beam between far-to-near and near-to-far camera directions"
+                  data-tip={t("dialogs.options3d.reverseSharedBeamBetween")}
                   style={{ opacity: options.nightscapeBeamEnabled ? 1 : 0.5 }}
                 >
                   <input
@@ -256,10 +256,10 @@ export const Options3dDialog: React.FC = () => {
                     }
                   />
                   <label htmlFor="options3dNightscapeBeamFlip" className="checkbox-label">
-                    <i>Flip beam: near to far</i>
+                    <i>{t("dialogs.options3d.flipBeamNearFar")}</i>
                   </label>
                 </div>
-                <div data-tip="Render floating routes as thin additive light trails with a soft halo">
+                <div data-tip={t("dialogs.options3d.renderFloatingRoutesThin")}>
                   <input
                     id="options3dNightscapeRoutes"
                     className="checkbox"
@@ -272,12 +272,12 @@ export const Options3dDialog: React.FC = () => {
                     }
                   />
                   <label htmlFor="options3dNightscapeRoutes" className="checkbox-label">
-                    <i>Show glowing routes</i>
+                    <i>{t("dialogs.options3d.showGlowingRoutes")}</i>
                   </label>
                 </div>
               </>
             )}
-            <div data-tip="Toggle sky mode">
+            <div data-tip={t("dialogs.options3d.toggleSkyMode")}>
               <input
                 id="options3dMeshSkyMode"
                 className="checkbox"
@@ -286,11 +286,11 @@ export const Options3dDialog: React.FC = () => {
                 onChange={() => handleChange("extendedWater", !options.extendedWater, () => ThreeDRenderer.toggleSky())}
               />
               <label htmlFor="options3dMeshSkyMode" className="checkbox-label">
-                <i>Show sky and extend water</i>
+                <i>{t("dialogs.options3d.showSkyExtendWater")}</i>
               </label>
             </div>
             <div
-              data-tip="Increases the polygon count to smooth the sharp points. Please note that it can take some time to calculate"
+              data-tip={t("dialogs.options3d.increasesPolygonCountSmooth")}
               style={{ opacity: options.erosion ? 0.5 : 1 }}
             >
               <input
@@ -305,11 +305,11 @@ export const Options3dDialog: React.FC = () => {
               />
               <label htmlFor="options3dSubdivide" className="checkbox-label">
                 <i>
-                  Smooth geometry <small>[slow]</small>
+                  {t("dialogs.options3d.smoothGeometry")} <small>{t("dialogs.options3d.slow")}</small>
                 </i>
               </label>
             </div>
-            <div data-tip="Texture the terrain as a satellite image. Replaces the standard map texture">
+            <div data-tip={t("dialogs.options3d.textureTerrainSatelliteImage")}>
               <input
                 id="options3dSatellite"
                 className="checkbox"
@@ -318,10 +318,10 @@ export const Options3dDialog: React.FC = () => {
                 onChange={() => handleChange("satellite", !options.satellite, () => ThreeDRenderer.toggleSatellite())}
               />
               <label htmlFor="options3dSatellite" className="checkbox-label">
-                <i>Satellite texture</i>
+                <i>{t("dialogs.options3d.satelliteTexture")}</i>
               </label>
             </div>
-            <div data-tip="Bake procedural erosion detail into the 3D terrain. Visual only, the map data is not changed">
+            <div data-tip={t("dialogs.options3d.bakeProceduralErosionDetail")}>
               <input
                 id="options3dErosion"
                 className="checkbox"
@@ -331,18 +331,18 @@ export const Options3dDialog: React.FC = () => {
                 onChange={() => handleChange("erosion", !options.erosion, () => ThreeDRenderer.toggleErosion())}
               />
               <label htmlFor="options3dErosion" className="checkbox-label">
-                <i>Erode terrain</i>
+                <i>{t("dialogs.options3d.erodeTerrain")}</i>
               </label>
               {isErosionBuilding && (
                 <span id="options3dErosionStatus" role="status" aria-live="polite">
-                  Applying erosion…
+                  {t("dialogs.options3d.applyingErosion")}
                 </span>
               )}
             </div>
 
             <div style={{ display: options.erosion ? "block" : "none" }}>
-              <div data-tip="Set eroded mesh detail level (vertices on the long side)">
-                <div>Mesh detail:</div>
+              <div data-tip={t("dialogs.options3d.setErodedMeshDetail")}>
+                <div>{t("dialogs.options3d.meshDetail")}</div>
                 <select
                   disabled={isErosionBuilding}
                   value={options.erosionDetail}
@@ -355,12 +355,12 @@ export const Options3dDialog: React.FC = () => {
                   <option value="256">256</option>
                   <option value="512">512</option>
                   <option value="1024">1024</option>
-                  <option value="2048">2048 [slow]</option>
+                  <option value="2048">{t("dialogs.options3d.n2048Slow")}</option>
                 </select>
               </div>
 
-              <div data-tip="Set the strength of erosion gullies and ridges">
-                <div>Gully strength:</div>
+              <div data-tip={t("dialogs.options3d.setStrengthErosionGullies")}>
+                <div>{t("dialogs.options3d.gullyStrength")}</div>
                 <input
                   type="range"
                   disabled={isErosionBuilding}
@@ -387,8 +387,8 @@ export const Options3dDialog: React.FC = () => {
                 />
               </div>
 
-              <div data-tip="Set how deep the valleys are carved along the rivers">
-                <div>River valleys:</div>
+              <div data-tip={t("dialogs.options3d.setHowDeepValleys")}>
+                <div>{t("dialogs.options3d.riverValleys")}</div>
                 <input
                   type="range"
                   disabled={isErosionBuilding}
@@ -415,8 +415,8 @@ export const Options3dDialog: React.FC = () => {
                 />
               </div>
 
-              <div data-tip="Set the number of erosion detail layers. More octaves add finer gullies">
-                <div>Detail octaves:</div>
+              <div data-tip={t("dialogs.options3d.setNumberErosionDetail")}>
+                <div>{t("dialogs.options3d.detailOctaves")}</div>
                 <select
                   disabled={isErosionBuilding}
                   value={options.erosionOctaves}
@@ -433,7 +433,7 @@ export const Options3dDialog: React.FC = () => {
                 </select>
               </div>
             </div>
-            <div data-tip="Toggle wireframe mode">
+            <div data-tip={t("dialogs.options3d.toggleWireframeMode")}>
               <input
                 id="options3dMeshWireframeMode"
                 className="checkbox"
@@ -441,11 +441,14 @@ export const Options3dDialog: React.FC = () => {
                 onChange={() => ThreeDRenderer.toggleWireframe()}
               />
               <label htmlFor="options3dMeshWireframeMode" className="checkbox-label">
-                <i>Show wireframe</i>
+                <i>{t("dialogs.options3d.showWireframe")}</i>
               </label>
             </div>
-            <div data-tip="Set sky and water color" style={{ display: options.extendedWater ? "block" : "none" }}>
-              <span>Sky:</span>
+            <div
+              data-tip={t("dialogs.options3d.setSkyWaterColor")}
+              style={{ display: options.extendedWater ? "block" : "none" }}
+            >
+              <span>{t("dialogs.options3d.sky")}</span>
               <input
                 type="color"
                 value={options.skyColor}
@@ -455,7 +458,7 @@ export const Options3dDialog: React.FC = () => {
                   )
                 }
               />
-              <span>Water:</span>
+              <span>{t("dialogs.options3d.water")}</span>
               <input
                 type="color"
                 value={options.waterColor}
@@ -468,8 +471,8 @@ export const Options3dDialog: React.FC = () => {
             </div>
           </div>
           <div style={{ display: isGlobe ? "block" : "none" }}>
-            <div data-tip="Set globe rotation speed. Set to 0 is you want to toggle off the rotation">
-              <div>Rotation:</div>
+            <div data-tip={t("dialogs.options3d.setGlobeRotationSpeed")}>
+              <div>{t("dialogs.options3d.rotation")}</div>
               <input
                 type="range"
                 min={0}
@@ -491,8 +494,8 @@ export const Options3dDialog: React.FC = () => {
                 }
               />
             </div>
-            <div data-tip="Set globe texture resolution">
-              <div>Texture resolution:</div>
+            <div data-tip={t("dialogs.options3d.setGlobeTextureResolution")}>
+              <div>{t("dialogs.options3d.textureResolution")}</div>
               <select
                 value={options.resolution}
                 onChange={e =>
@@ -506,20 +509,20 @@ export const Options3dDialog: React.FC = () => {
                 <option value={8}>8x</option>
               </select>
             </div>
-            <div data-tip="Equirectangular projection is used: distortion is maximum on poles. Use map with aspect ratio 2:1 for best result">
-              Equirectangular projection is used
+            <div data-tip={t("dialogs.options3d.equirectangularProjectionUsedDistortion")}>
+              {t("dialogs.options3d.equirectangularProjectionUsed")}
             </div>
           </div>
           <div id="options3dFooter">
             <button
               type="button"
-              data-tip="Update the scene"
+              data-tip={t("dialogs.options3d.updateScene")}
               className="icon-cw"
               onClick={() => ThreeDRenderer.update()}
             />
             <button
               type="button"
-              data-tip="Configure world and map size and climate settings"
+              data-tip={t("dialogs.options3d.configureWorldMapSize")}
               className="icon-globe"
               onClick={() => {
                 closeDialog("options3d");
@@ -528,13 +531,13 @@ export const Options3dDialog: React.FC = () => {
             />
             <button
               type="button"
-              data-tip="Save screenshot of the 3d scene"
+              data-tip={t("dialogs.options3d.saveScreenshot3dScene")}
               className="icon-button-screenshot"
               onClick={() => ThreeDRenderer.saveScreenshot()}
             />
             <button
               type="button"
-              data-tip="Save OBJ file of the 3d scene"
+              data-tip={t("dialogs.options3d.saveObjFile3d")}
               className="icon-download"
               onClick={() => ThreeDRenderer.saveOBJ()}
             />

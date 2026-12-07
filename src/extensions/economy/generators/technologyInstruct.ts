@@ -22,6 +22,7 @@ import { applyKnowledgeEwma, rn } from "@/extensions/hostUtils";
 import { getTechnologyDefinition } from "@/generators/technologyDefinitions";
 import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
+import { resultMessage, type SimulationMessage } from "@/simulation/viewPort";
 import { isRiverLane } from "@/utils/routeVessel";
 import { consumeNamed } from "./chemMedCommon";
 import { characterHasEmploymentCommitment } from "./employmentCommitment";
@@ -145,19 +146,45 @@ export function domainForTechnology(technologyId: string): string | null {
 export function startInstructMission(args: { characterId: number; burgId: number; technologyIds: string[] }): {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
 } {
   const character = findCharacter(args.characterId);
-  if (!character || character.dead) return { ok: false, message: "Character not found or dead." };
-  if (character.location !== args.burgId) return { ok: false, message: "Character must be in this burg." };
+  if (!character || character.dead)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
+  if (character.location !== args.burgId)
+    return { ok: false, ...resultMessage("messages.economyActions.mustBeInBurg", "Character must be in this burg.") };
   if (characterHasEmploymentCommitment(args.characterId)) {
-    return { ok: false, message: "Already committed to employment (construction, hunt, escort, or research)." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.alreadyEmployed",
+        "Already committed to employment (construction, hunt, escort, or research)."
+      )
+    };
   }
   const ids = [...new Set(args.technologyIds.filter(id => typeof id === "string" && id.length > 0))];
-  if (ids.length < 1 || ids.length > 3) return { ok: false, message: "Choose 1 to 3 technologies to teach." };
+  if (ids.length < 1 || ids.length > 3)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.chooseTechnologiesToTeach", "Choose 1 to 3 technologies to teach.")
+    };
   for (const id of ids) {
-    if (!getTechnologyDefinition(id)) return { ok: false, message: `Unknown technology: ${id}.` };
+    if (!getTechnologyDefinition(id))
+      return {
+        ok: false,
+        ...resultMessage("messages.economyActions.unknownTechnologyId", `Unknown technology: ${id}.`, { id })
+      };
     if (!characterKnows(args.characterId, id)) {
-      return { ok: false, message: "Personal knowledge does not include that technology." };
+      return {
+        ok: false,
+        ...resultMessage(
+          "messages.economyActions.personalKnowledgeLacksTechnology",
+          "Personal knowledge does not include that technology."
+        )
+      };
     }
   }
   const missions = getResearchInstructMissions().filter(mission => mission.characterId !== args.characterId);
@@ -172,29 +199,59 @@ export function startInstructMission(args: { characterId: number; burgId: number
   missions.push(mission);
   setResearchInstructMissions(missions);
   addInstructRole(args.characterId, args.burgId, "instructor");
-  return { ok: true, message: `Teaching begins in ${INSTRUCT_HIRE_LAG_DAYS} days.` };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.teachingBegins", `Teaching begins in ${INSTRUCT_HIRE_LAG_DAYS} days.`, {
+      days: INSTRUCT_HIRE_LAG_DAYS
+    })
+  };
 }
 
 export function startCopyNotes(args: { characterId: number; burgId: number; technologyId: string }): {
   ok: boolean;
   message: string;
+  text?: SimulationMessage;
 } {
   const character = findCharacter(args.characterId);
-  if (!character || character.dead) return { ok: false, message: "Character not found or dead." };
-  if (character.location !== args.burgId) return { ok: false, message: "Character must be in this burg." };
+  if (!character || character.dead)
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.characterNotFoundOrDead", "Character not found or dead.")
+    };
+  if (character.location !== args.burgId)
+    return { ok: false, ...resultMessage("messages.economyActions.mustBeInBurg", "Character must be in this burg.") };
   if (characterHasEmploymentCommitment(args.characterId)) {
-    return { ok: false, message: "Already committed to employment (construction, hunt, escort, or research)." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.alreadyEmployed",
+        "Already committed to employment (construction, hunt, escort, or research)."
+      )
+    };
   }
-  if (!getTechnologyDefinition(args.technologyId)) return { ok: false, message: "Unknown technology." };
+  if (!getTechnologyDefinition(args.technologyId))
+    return { ok: false, ...resultMessage("messages.economyActions.unknownTechnology", "Unknown technology.") };
   const stateId = burgState(args.burgId);
   if (!isTechnologyStageAtLeast(getTechnologyStage(args.technologyId, stateId), "demonstrated")) {
-    return { ok: false, message: "Local knowledge must be at least demonstrated." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.localKnowledgeNotDemonstrated",
+        "Local knowledge must be at least demonstrated."
+      )
+    };
   }
   const marketId = marketIdForBurg(args.burgId);
   const books = consumeNamed(marketId, "Books", COPY_NOTES_BOOKS);
   const paper = consumeNamed(marketId, "Paper", COPY_NOTES_PAPER);
   if (books < COPY_NOTES_BOOKS || paper < COPY_NOTES_PAPER) {
-    return { ok: false, message: "Not enough Books and Paper on the local market." };
+    return {
+      ok: false,
+      ...resultMessage(
+        "messages.economyActions.notEnoughBooksAndPaper",
+        "Not enough Books and Paper on the local market."
+      )
+    };
   }
   const missions = getResearchInstructMissions().filter(mission => mission.characterId !== args.characterId);
   missions.push({
@@ -207,17 +264,25 @@ export function startCopyNotes(args: { characterId: number; burgId: number; tech
   });
   setResearchInstructMissions(missions);
   addInstructRole(args.characterId, args.burgId, "copyist");
-  return { ok: true, message: `Copying notes. Ready in ${COPY_NOTES_LAG_DAYS} days.` };
+  return {
+    ok: true,
+    ...resultMessage("messages.economyActions.copyingNotes", `Copying notes. Ready in ${COPY_NOTES_LAG_DAYS} days.`, {
+      days: COPY_NOTES_LAG_DAYS
+    })
+  };
 }
 
-export function cancelInstructMission(characterId: number): { ok: boolean; message: string } {
+export function cancelInstructMission(characterId: number): { ok: boolean; message: string; text?: SimulationMessage } {
   const next = getResearchInstructMissions().filter(mission => mission.characterId !== characterId);
   if (next.length === getResearchInstructMissions().length) {
-    return { ok: false, message: "No teaching or copy-notes mission." };
+    return {
+      ok: false,
+      ...resultMessage("messages.economyActions.noInstructMission", "No teaching or copy-notes mission.")
+    };
   }
   setResearchInstructMissions(next);
   removeInstructRole(characterId);
-  return { ok: true, message: "Mission cancelled." };
+  return { ok: true, ...resultMessage("messages.economyActions.missionCancelled", "Mission cancelled.") };
 }
 
 function completeTeachPulse(mission: TechnologyInstructMission, spread: boolean): void {

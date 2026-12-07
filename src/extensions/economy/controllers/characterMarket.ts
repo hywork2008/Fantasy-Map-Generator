@@ -11,6 +11,7 @@ import {
 } from "@/extensions/economy/store/characterMarketState";
 import { tip } from "@/extensions/hostServices";
 import { openDialog } from "@/extensions/hostUi";
+import i18n from "@/i18n";
 
 export interface CharacterMarketRow {
   goodId: number;
@@ -84,7 +85,7 @@ export function openCharacterMarket(characterId: number): boolean {
   );
   const burg = character?.location === undefined ? undefined : getWorldContext().pack.burgs[character.location];
   if (!character || !burg || burg.removed || !burg.market || !getMarkets().some(market => market.i === burg.market)) {
-    tip("The selected character is not in a burg with an active market.", false, "error");
+    tip(i18n.t("messages.characterMarket.selectedCharacterBurgActive"), false, "error");
     return false;
   }
   setCharacterMarketCharacterId(characterId);
