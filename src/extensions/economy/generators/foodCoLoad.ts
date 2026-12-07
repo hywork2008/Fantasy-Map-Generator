@@ -14,6 +14,7 @@ import { getGoods, getMarkets } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
 import { pow } from "@/simulation/deterministicMath";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { transferMarketCash } from "./accounts";
 import { isFreshFoodGood } from "./goods-generator";
 import { granaryGoodId, recordAnnualGranaryFlow } from "./goodsAnnualBalance";
 import { trackGranary } from "./granaryMoves";
@@ -436,6 +437,19 @@ export function restoreFoodCoLoadToOrigin(caravan: Caravan): void {
 }
 
 /**
+ * The importing market pays the exporting one for the staple that arrived, at the cost it carried
+ * from the exporter's granary; what spoiled on the way is the exporter's loss, as with trade cargo.
+ * A market short of cash pays what it has (docs/plan/unpaid-payments.md §3.1).
+ */
+function payCoLoadPrice(importer: Market, exporter: Market | undefined, price: number): void {
+  if (!exporter || exporter === importer || !importer.marketTreasury || !(price > 0)) return;
+  const paid = rn(Math.min(price, Math.max(0, importer.marketTreasury.balance)), 2);
+  if (!(paid > 0)) return;
+  exporter.marketTreasury ??= { balance: 0 };
+  transferMarketCash(importer.marketTreasury, exporter.marketTreasury, paid, "food.coLoadPrice");
+}
+
+/**
  * Deliver food co-load on arrival (spoilage applied). Returns delivered units.
  * Call before or instead of treating these rows as ordinary retail stock.
  */
@@ -448,6 +462,9 @@ export function settleFoodCoLoadOnArrival(caravan: Caravan, distanceScale: numbe
   const travelDays = travelDaysForCaravan(caravan, distanceScale);
   const deliveredShare = foodDeliveredShare(travelDays);
   let deliveredTotal = 0;
+  const exporter =
+    caravan.sellerType === "market" ? getMarkets().find(market => market.i === caravan.seller) : undefined;
+  let price = 0;
 
   for (const item of caravan.payload) {
     if (!item.isFoodCoLoad || item.units <= UNIT_EPSILON) continue;
@@ -455,6 +472,7 @@ export function settleFoodCoLoadOnArrival(caravan: Caravan, distanceScale: numbe
     recordGranaryShipmentArrival(importer, item.goodId, item.units, delivered > UNIT_EPSILON ? delivered : 0);
     if (delivered > UNIT_EPSILON) {
       receiveFoodImport(importer.foodLedger, item.goodId, delivered, item.unitCost ?? 0);
+      price += delivered * (item.unitCost ?? 0);
       const good = getGoods().find(candidate => candidate.i === item.goodId);
       if (good) {
         const marketGood = importer.goods[good.i] ?? {
@@ -470,6 +488,7 @@ export function settleFoodCoLoadOnArrival(caravan: Caravan, distanceScale: numbe
     item.value = 0;
   }
 
+  payCoLoadPrice(importer, exporter, price);
   caravan.payload = caravan.payload.filter(item => !(item.isFoodCoLoad && item.units <= UNIT_EPSILON));
   return rn(deliveredTotal, 2);
 }

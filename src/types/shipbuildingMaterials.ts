@@ -127,10 +127,13 @@ export interface ShipbuildingMaterialRequest {
   /** Woodland cell the shipyard fells for its own timber; its Wood is cut there before buying. */
   timberCellId?: number;
   /**
-   * Town whose households own the hull and pay the yard market for the materials it buys (a merchant
-   * hull's home port, carrier-freight-payment.md §8.3). Absent: nobody pays (State and surplus hulls).
+   * Town whose households own the hull and pay the yard market for the materials it buys: a merchant
+   * hull's home port (carrier-freight-payment.md §8.3), the yard's own town for a surplus ship
+   * (unpaid-payments.md §3.5).
    */
   payerBurgId?: number;
+  /** State whose treasury pays for a State hull's materials (unpaid-payments.md §3.4). */
+  payerStateId?: number;
   result?: ShipbuildingMaterialRequestResult;
 }
 
@@ -241,7 +244,8 @@ export function isShipbuildingMaterialRequest(value: unknown): value is Shipbuil
     request.workPoints <= 0 ||
     !request.materials ||
     typeof request.materials !== "object" ||
-    (request.payerBurgId !== undefined && !Number.isInteger(request.payerBurgId))
+    (request.payerBurgId !== undefined && !Number.isInteger(request.payerBurgId)) ||
+    (request.payerStateId !== undefined && !Number.isInteger(request.payerStateId))
   ) {
     return false;
   }
@@ -349,12 +353,16 @@ export interface ShipbuildingShipGoodStockRequest {
   result?: ShipGoodStock;
 }
 
-/** Completion signal for a generic market ship built from otherwise idle shipyard capacity. */
+/**
+ * Completion signal for a generic market ship built from otherwise idle shipyard capacity. The market
+ * buys her of the yard town's households, who paid for her materials; a market short of cash leaves
+ * her at the yard (`insufficientFunds`) until it can (unpaid-payments.md §3.5).
+ */
 export interface ShipbuildingSurplusShipRequest {
   burgId: number;
   marketId: number;
   shipClassId: string;
-  result?: "fulfilled" | "noMarket" | "missingGood";
+  result?: "fulfilled" | "noMarket" | "missingGood" | "insufficientFunds";
 }
 
 /**

@@ -2026,6 +2026,22 @@ describe("MarketsModule shipbuilding material consumption", () => {
     expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(1000 - bill, 2);
   });
 
+  it("has a State hull's treasury pay the market for the materials, or draws nothing (unpaid-payments.md §3.4)", () => {
+    market.marketTreasury = { balance: 0 };
+    const state = { i: 1, treasury: 1 };
+    worldContext.pack.states = [{ i: 0 }, state] as unknown as typeof worldContext.pack.states;
+    const materials = { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 };
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, undefined, 1)).toEqual({
+      status: "insufficientFunds"
+    });
+    state.treasury = 1000;
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, undefined, 1)).toEqual({
+      status: "fulfilled"
+    });
+    expect(market.marketTreasury.balance).toBeGreaterThan(0);
+    expect(state.treasury).toBeCloseTo(1000 - market.marketTreasury.balance, 2);
+  });
+
   it("does not consume any material when one required stock is insufficient", () => {
     market.goods[2].stock = 0.25;
     const before = structuredClone(market.goods);

@@ -862,6 +862,7 @@ function departDrove(caravan: Caravan, segments: readonly TradeRouteSegment[]): 
   );
   caravan.state = "transit";
   caravan.departReason = "depart-local";
+  payDepartureFreight(caravan);
   getCargoDepartureObserver()?.(caravan);
   recordRouteTraffic(segments);
   recordCaravanCorridor(caravan);

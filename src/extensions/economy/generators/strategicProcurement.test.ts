@@ -63,7 +63,13 @@ function mockLandRiverRoute(): void {
 }
 
 function setupWorld({ treasury = 100, sourceStateId = 1 }: { treasury?: number; sourceStateId?: number } = {}): void {
-  const destination: Market = { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0, price: 10 } } };
+  const destination: Market = {
+    i: 1,
+    centerBurgId: 1,
+    color: "#111",
+    goods: { 1: { stock: 0, price: 10 } },
+    marketTreasury: { balance: 10 }
+  };
   const source: Market = { i: 2, centerBurgId: 2, color: "#222", goods: { 1: { stock: 1, price: 10 } } };
   const stateOne: State = {
     i: 1,
@@ -147,7 +153,9 @@ describe("StrategicProcurementModule", () => {
     // 3.13 slots), 0.25% of a wain of grain's value a kilometre over 10 km:
     // landed = 10 + 10 * (0.0025 / 8) * 153.4 ≈ 10.48; spend on 0.4 units ≈ 4.19; treasury ≈ 95.81.
     expect(worldContext.pack.states[1].treasury).toBeCloseTo(95.81, 2);
-    expect(worldContext.pack.burgs[2].treasury).toBe(4);
+    // The goods are paid to the market whose stock they were (unpaid-payments.md §3.2).
+    expect(getMarkets()[1].marketTreasury?.balance).toBe(4);
+    expect(worldContext.pack.burgs[2].treasury).toBeUndefined();
     expect(getMarkets()[1].goods[1].stock).toBe(0.6);
     expect(getMarkets()[0].goods[1].stock).toBe(0);
     expect(getCaravans()).toHaveLength(1);
@@ -163,6 +171,9 @@ describe("StrategicProcurementModule", () => {
 
     expect(getMarkets()[0].goods[1].stock).toBe(0.4);
     expect(order).toMatchObject({ fulfilledUnits: 0.4, status: "fulfilled" });
+    // The yard's market buys the State's materials on arrival, at its own price (§3.4).
+    expect(getMarkets()[0].marketTreasury?.balance).toBe(6);
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(99.81, 2);
     expect(procurement.getShipbuildingProcurementStatus(1, 1).find(status => status.material === "Wood")).toMatchObject(
       {
         inTransit: 0,

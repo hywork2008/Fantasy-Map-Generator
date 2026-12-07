@@ -2040,7 +2040,8 @@ function register(api: SimulationExtensionAPI): () => void {
       detail.marketId,
       detail.materials,
       detail.timberCellId,
-      detail.payerBurgId
+      detail.payerBurgId,
+      detail.payerStateId
     );
   });
 
@@ -2062,7 +2063,7 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingSurplusShipRequest(detail)) return;
-    detail.result = Markets.addSurplusShipStock(detail.marketId, detail.shipClassId);
+    detail.result = Markets.addSurplusShipStock(detail.marketId, detail.shipClassId, detail.burgId);
   });
 
   on("fmg:shipbuilding-merchant-hulls-snapshot", e => {

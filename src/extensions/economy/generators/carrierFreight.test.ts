@@ -4,13 +4,14 @@ import type { Caravan } from "./marketTypes";
 
 const state = vi.hoisted(() => ({
   burgs: [] as { i: number; treasury?: number; removed?: boolean }[],
+  states: [] as { i: number; treasury?: number }[],
   markets: [] as { i: number; centerBurgId: number; marketTreasury: { balance: number } }[],
   credited: new Map<number, number>()
 }));
 
 vi.mock("../context/economyApi", async importOriginal => ({
   ...(await importOriginal<typeof import("../context/economyApi")>()),
-  getWorldContext: () => ({ distanceScale: 1, pack: { burgs: state.burgs } })
+  getWorldContext: () => ({ distanceScale: 1, pack: { burgs: state.burgs, states: state.states } })
 }));
 vi.mock("../context/trade", () => ({
   getGoods: () => [{ i: 1, name: "Cloth" }],
@@ -99,6 +100,7 @@ describe("carriage paid to the carriers (carrier-freight-payment.md F2)", () => 
   beforeEach(() => {
     state.burgs = [{ i: 0 }, { i: 1 }, { i: 2 }, { i: 3, treasury: 1000 }, { i: 4 }, { i: 5 }, { i: 6 }];
     state.markets = [{ i: 1, centerBurgId: 2, marketTreasury: { balance: 100 } }];
+    state.states = [{ i: 0 }, { i: 1, treasury: 50 }];
     state.credited = new Map();
   });
 
@@ -145,5 +147,38 @@ describe("carriage paid to the carriers (carrier-freight-payment.md F2)", () => 
     expect(sea.payload[0].seaFreightUnitCost).toBeUndefined();
     payDepartureFreight(sea);
     expect(state.markets[0].marketTreasury.balance).toBe(70);
+  });
+
+  it("pays a drove's drovers, the households of the town it leaves (unpaid-payments.md §3.3)", () => {
+    payDepartureFreight(
+      caravan(
+        { routeSegments: [caravan({}, false).routeSegments[0]], portTransfer: undefined, transportAllocations: [] },
+        false
+      )
+    );
+    // 10 km of road × 0.01 × 100 units, all to the selling town's own households.
+    expect([...state.credited]).toEqual([[3, 10]]);
+    expect(state.burgs[3].treasury).toBe(990);
+  });
+
+  it("has a State pay its procurement's carriage at the rate it was priced with (§3.2)", () => {
+    const strategic = caravan(
+      {
+        seller: 1,
+        sellerType: "market",
+        buyer: 4,
+        buyerType: "market",
+        portTransfer: undefined,
+        payload: [{ goodId: 1, dealId: 0, units: 100, value: 0, strategicProcurementOrderId: 7 }]
+      },
+      true
+    );
+    payDepartureFreight(strategic, { stateId: 1, freightUnitCost: 0.3 });
+    // The whole route leaves at once: 100 units × 0.3 = 30, the road's 10/15 walked (no cart is
+    // allocated) from the selling market's centre town, the sea's 5/15 to the hulls' home ports.
+    expect(state.credited.get(2)).toBeCloseTo(20, 2);
+    expect(state.credited.get(5)).toBeCloseTo(5, 2);
+    expect(state.credited.get(6)).toBeCloseTo(5, 2);
+    expect(state.states[1].treasury).toBeCloseTo(20, 6);
   });
 });

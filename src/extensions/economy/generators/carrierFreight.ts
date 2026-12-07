@@ -9,22 +9,25 @@
  * - Staple food riding spare room (`isFoodCoLoad`): the importing market's cash pays.
  * - Trade cargo: road and river carriage was paid at booking (`payFreight()`); the sea part held in
  *   the exporting market's cash since (`seaFreightUnitCost`) is paid now, once.
+ * - A State's procurement: the State's treasury pays the carriage it priced the order with
+ *   (docs/plan/unpaid-payments.md §3.2).
  *
  * Hulls are paid to their home port's households, the market's own carts and barges to its centre
- * town's, hired carts to the households of the town the stage sets off from. A payer short of cash
- * pays what it has, shared out the same way; the rest is not owed.
+ * town's, hired carts to the households of the town the stage sets off from. Livestock walking in a
+ * drove with no cart pays its drovers, the households of the town it leaves (unpaid-payments.md
+ * §3.3). A payer short of cash pays what it has, shared out the same way; the rest is not owed.
  */
 
 import { getWorldContext } from "../context/economyApi";
 import { getGoods, getMarkets, getMerchantTransportLedgers } from "../context/trade";
-import { postBurgCash, postMarketCash } from "./accounts";
+import { postBurgCash, postMarketCash, postStateCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { Caravan, TradeRouteSegment } from "./marketTypes";
 import { stageSegments } from "./seaRoutePorts";
 import { getFreightModeFactor, getTransportCost } from "./tradeOpportunityEstimator";
 import { getRouteDistanceKm, getSegmentDistanceMapUnits } from "./tradeRouteDuration";
 
-export type CarrierFreightKind = "town" | "coLoad" | "trade";
+export type CarrierFreightKind = "town" | "coLoad" | "trade" | "strategic";
 type Way = "land" | "river" | "sea";
 
 export type CarrierFreightEvent = {
@@ -32,7 +35,7 @@ export type CarrierFreightEvent = {
   /** What the stage's carriage came to, and what the payer could pay of it. */
   due: number;
   paid: number;
-  /** Paid by way (`hiredLand` for hired carts). */
+  /** Paid by way (`hiredLand` for hired carts, `drove` for drovers). */
   byWay: Record<string, number>;
 };
 let observer: ((event: CarrierFreightEvent) => void) | null = null;
@@ -44,7 +47,8 @@ export function setCarrierFreightObserver(next: typeof observer): void {
 const CHANNEL: Record<CarrierFreightKind, string> = {
   town: "freight.townCargo",
   coLoad: "freight.coLoad",
-  trade: "trade.seaFreight"
+  trade: "trade.seaFreight",
+  strategic: "procurement.freight"
 };
 
 const wayOf = (type: TradeRouteSegment["type"]): Way =>
@@ -69,11 +73,14 @@ function stageOriginBurgId(caravan: Caravan): number | undefined {
   return getMarkets().find(market => market.i === caravan.seller)?.centerBurgId;
 }
 
-type Payer = { kind: CarrierFreightKind; market?: number; burg?: number };
+type Payer = { kind: CarrierFreightKind; market?: number; burg?: number; state?: number };
 type Bill = { payer: Payer; byRecipient: Map<number, number>; byWay: Record<string, number> };
 
+/** A State's procurement caravan: who pays, and the carriage per unit its order was priced with. */
+export type StrategicFreight = { stateId: number; freightUnitCost: number };
+
 /** Pays the carriage of the stage `caravan` is setting off on. */
-export function payDepartureFreight(caravan: Caravan): void {
+export function payDepartureFreight(caravan: Caravan, strategic?: StrategicFreight): void {
   const shares = stageWayShares(caravan);
   if (!(shares.land + shares.river + shares.sea > 0)) return;
   const allocations = caravan.transportAllocations ?? [];
@@ -98,13 +105,15 @@ export function payDepartureFreight(caravan: Caravan): void {
   const land = allocations.filter(allocation => allocation.mode === "land");
   const landUnits = land.reduce((sum, allocation) => sum + allocation.unitCount, 0);
   const hiredShare = landUnits > 0 ? land.reduce((sum, a) => sum + (a.hiredUnits ?? 0), 0) / landUnits : 0;
+  // No cart on the road: the cargo walks, driven by the town it leaves.
+  const drove = landUnits <= 0;
   const dispatcherCentre = getMarkets().find(market => market.i === caravan.transportDispatcherMarketId)?.centerBurgId;
   const origin = stageOriginBurgId(caravan);
 
   const bills = new Map<string, Bill>();
   const charge = (payer: Payer, way: string, recipient: number | undefined, amount: number) => {
     if (!recipient || !(amount > 0) || getWorldContext().pack.burgs[recipient]?.removed) return;
-    const key = `${payer.kind}:${payer.market ?? ""}:${payer.burg ?? ""}`;
+    const key = `${payer.kind}:${payer.market ?? ""}:${payer.burg ?? ""}:${payer.state ?? ""}`;
     let bill = bills.get(key);
     if (!bill) {
       bill = { payer, byRecipient: new Map(), byWay: {} };
@@ -121,8 +130,21 @@ export function payDepartureFreight(caravan: Caravan): void {
   const town = caravan.sellerType === "burg" || caravan.buyerType === "burg";
   const goods = new Map(getGoods().map(good => [good.i, good]));
   let distanceKm: number | undefined;
+  const chargeAll = (payer: Payer, freight: number) => {
+    chargeSea(payer, freight * shares.sea);
+    charge(payer, "river", dispatcherCentre, freight * shares.river);
+    if (drove) charge(payer, "drove", origin, freight * shares.land);
+    else {
+      charge(payer, "land", dispatcherCentre, freight * shares.land * (1 - hiredShare));
+      charge(payer, "hiredLand", origin, freight * shares.land * hiredShare);
+    }
+  };
   for (const item of caravan.payload) {
     if (!(item.units > 0)) continue;
+    if (strategic && item.strategicProcurementOrderId !== undefined) {
+      chargeAll({ kind: "strategic", state: strategic.stateId }, strategic.freightUnitCost * item.units);
+      continue;
+    }
     if (!item.isFoodCoLoad && !town) {
       // Trade cargo: only the held sea carriage is left to pay, on the stage that sails.
       const held = item.units * (item.seaFreightUnitCost ?? 0);
@@ -139,11 +161,7 @@ export function payDepartureFreight(caravan: Caravan): void {
       : { kind: "town", burg: caravan.sellerType === "burg" ? caravan.seller : caravan.buyer };
     if (payer.market === undefined && payer.burg === undefined) continue;
     distanceKm ??= getRouteDistanceKm(caravan.routeSegments, getWorldContext().distanceScale);
-    const freight = getTransportCost(distanceKm, good, caravan.routeSegments) * item.units;
-    chargeSea(payer, freight * shares.sea);
-    charge(payer, "river", dispatcherCentre, freight * shares.river);
-    charge(payer, "land", dispatcherCentre, freight * shares.land * (1 - hiredShare));
-    charge(payer, "hiredLand", origin, freight * shares.land * hiredShare);
+    chargeAll(payer, getTransportCost(distanceKm, good, caravan.routeSegments) * item.units);
   }
   for (const bill of bills.values()) settle(bill);
 }
@@ -151,10 +169,20 @@ export function payDepartureFreight(caravan: Caravan): void {
 function settle({ payer, byRecipient, byWay }: Bill): void {
   const due = [...byRecipient.values()].reduce((sum, amount) => sum + amount, 0);
   if (!(due > 0)) return;
-  const burg = payer.burg === undefined ? undefined : getWorldContext().pack.burgs[payer.burg];
+  const { pack } = getWorldContext();
+  const burg = payer.burg === undefined ? undefined : pack.burgs[payer.burg];
+  const state = payer.state === undefined ? undefined : pack.states?.[payer.state];
   const treasury =
     payer.market === undefined ? undefined : getMarkets().find(market => market.i === payer.market)?.marketTreasury;
-  const cash = burg ? (burg.removed ? 0 : (burg.treasury ?? 0)) : (treasury?.balance ?? 0);
+  const cash = burg
+    ? burg.removed
+      ? 0
+      : (burg.treasury ?? 0)
+    : state
+      ? state.removed
+        ? 0
+        : (state.treasury ?? 0)
+      : (treasury?.balance ?? 0);
   const ratio = Math.min(1, Math.max(0, cash) / due);
   // Each recipient's share is rounded first; the payer is debited exactly their sum.
   let paid = 0;
@@ -168,6 +196,7 @@ function settle({ payer, byRecipient, byWay }: Bill): void {
   paid = Math.round(paid * 100) / 100;
   if (paid > 0) {
     if (burg) postBurgCash(burg, -paid, channel);
+    else if (state) postStateCash(state, -paid, channel);
     else if (treasury) postMarketCash(treasury, -paid, channel);
   }
   observer?.({

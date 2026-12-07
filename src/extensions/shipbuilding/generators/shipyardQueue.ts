@@ -989,8 +989,11 @@ export function runShipyardTick(
         burg,
         classDef,
         workPoints,
-        // A merchant yard's own hull is owned by its town's households, who pay for the materials (§8.3).
-        owner === "market" ? request => requestMaterials({ ...request, payerBurgId: burgId }) : requestMaterials,
+        // A merchant yard's own hull is owned by its town's households, who pay for the materials
+        // (carrier-freight-payment.md §8.3); a State hull, by its State's treasury (unpaid-payments.md §3.4).
+        owner === "market"
+          ? request => requestMaterials({ ...request, payerBurgId: burgId })
+          : request => requestMaterials({ ...request, payerStateId: burg.state }),
         () => {
           completeHull(burg, entry.owner, entry.shipClassId, states);
           return mayLayDown();
@@ -1217,6 +1220,18 @@ function advanceSurplusQueue(
 
   let workPoints = entry.pendingWorkPoints + availableWorkPoints;
   entry.pendingWorkPoints = 0;
+  // A finished ship the market could not yet pay for waits at the yard (unpaid-payments.md §3.5).
+  const sell = (): boolean => {
+    if (!notifySurplusShipCompleted(burg.i!, burg.market!, shipClass.id)) {
+      entry.blockedReason = "insufficientFunds";
+      return false;
+    }
+    entry.blockedReason = undefined;
+    mutableStock[shipClass.name as keyof ShipGoodStock]++;
+    entry.progress = 0;
+    return true;
+  };
+  if (entry.progress + EPSILON >= shipClass.buildPointsRequired && !sell()) return;
   while (workPoints > EPSILON) {
     if (!hasFreePortBerth(burg.i, shipClass, mutableStock, portCapacity)) return;
     const remaining = Math.max(0, shipClass.buildPointsRequired - entry.progress);
@@ -1234,13 +1249,16 @@ function advanceSurplusQueue(
       if (rememberKeel) entry.approvedKeelClassId = shipClass.id;
     }
 
+    // The yard town's households build her on their own account and sell her to the market
+    // (unpaid-payments.md §3.5).
     const result = requestMaterials({
       burgId: burg.i,
       marketId: burg.market,
       shipClassId: shipClass.id,
       owner: "shipyard",
       workPoints: requested,
-      materials: getMaterialsForWork(shipClass, requested)
+      materials: getMaterialsForWork(shipClass, requested),
+      payerBurgId: burg.i
     });
     if (result.status !== "fulfilled") {
       entry.blockedReason = result.status;
@@ -1256,9 +1274,7 @@ function advanceSurplusQueue(
     workPoints -= requested;
     if (entry.progress + EPSILON < shipClass.buildPointsRequired) continue;
 
-    if (!notifySurplusShipCompleted(burg.i, burg.market, shipClass.id)) return;
-    mutableStock[shipClass.name as keyof ShipGoodStock]++;
-    entry.progress = 0;
+    if (!sell()) return;
   }
 }
 

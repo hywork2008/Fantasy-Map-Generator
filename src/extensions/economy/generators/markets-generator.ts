@@ -39,9 +39,10 @@ import { deliverConversionTimber } from "@/generators/landUse";
 import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { getMarketGenerationSpacing, getMarketSettings } from "@/simulation/marketSettings";
-import { postMarketCash, setBurgCash, setMarketCash } from "./accounts";
+import { postMarketCash, postStateCash, setBurgCash, setMarketCash } from "./accounts";
 import { WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import {
+  creditHouseholdWealth,
   debitHouseholdWealth,
   getBurgMarketLedger,
   getHouseholdWealth,
@@ -591,8 +592,16 @@ export class MarketsModule {
     return stock;
   }
 
-  /** Adds a finished generic hull to the local market's ship-class Good stock. */
-  addSurplusShipStock(marketId: number, shipClassId: string): "fulfilled" | "noMarket" | "missingGood" {
+  /**
+   * Adds a finished generic hull to the local market's ship-class Good stock. The market buys her at
+   * its price of the yard town's households, who paid for her materials; without the cash for her
+   * she stays at the yard (docs/plan/unpaid-payments.md §3.5).
+   */
+  addSurplusShipStock(
+    marketId: number,
+    shipClassId: string,
+    yardBurgId?: number
+  ): "fulfilled" | "noMarket" | "missingGood" | "insufficientFunds" {
     const market = this.get(marketId);
     if (!market) return "noMarket";
 
@@ -601,6 +610,13 @@ export class MarketsModule {
     const good = getGoods().find(candidate => candidate.name === goodName);
     const marketGood = good ? market.goods[good.i] : undefined;
     if (!good || !marketGood || !isGoodEnabled(good)) return "missingGood";
+    const price = rn(Math.max(0, marketGood.price), 2);
+    if (yardBurgId !== undefined && price > 0) {
+      market.marketTreasury ??= { balance: 0 };
+      if (market.marketTreasury.balance + 0.000001 < price) return "insufficientFunds";
+      postMarketCash(market.marketTreasury, -price, "shipbuilding.surplusSale");
+      creditHouseholdWealth(yardBurgId, price, "shipbuilding.surplusSale");
+    }
 
     postStock(marketGood, good.i, 1, "shipbuilding.surplusHull", 2);
     recordGoodFlow({ direction: "source", category: "burgCraft", goodId: good.i, units: 1, marketId });
@@ -2864,15 +2880,16 @@ export class MarketsModule {
    * Atomically consumes construction materials from one market for Shipbuilding. No Deal is made.
    * `timberCellId` is the woodland the shipyard fells for its own timber: Wood is cut there first
    * and only the rest is bought from the market (docs/plan/farm-labour-calibration.md §21).
-   * `payerBurgId` is the town whose households own the hull: they pay the market its buying price for
-   * what is bought, or nothing is drawn (docs/plan/carrier-freight-payment.md §8.3). Without one
-   * (State and surplus hulls) the materials are drawn unpaid, as before.
+   * `payerBurgId` is the town whose households own the hull, `payerStateId` the State that owns it:
+   * either pays the market its buying price for what is bought, or nothing is drawn
+   * (docs/plan/carrier-freight-payment.md §8.3, unpaid-payments.md §3.4).
    */
   tryConsumeShipbuildingMaterials(
     marketId: number,
     materials: ShipbuildingMaterials,
     timberCellId?: number,
-    payerBurgId?: number
+    payerBurgId?: number,
+    payerStateId?: number
   ): ShipbuildingMaterialRequestResult {
     // `marketById` is populated during generation; saved maps can reach this path
     // before an explicit `Markets.sync()`, so retain a canonical pack fallback.
@@ -2913,11 +2930,17 @@ export class MarketsModule {
       ),
       2
     );
+    const payerState = payerStateId ? getWorldContext().pack.states[payerStateId] : undefined;
     if (payerBurgId !== undefined && bill > 0) {
       if (getHouseholdWealth(payerBurgId) + 0.000001 < bill) return { status: "insufficientFunds" };
       const paid = debitHouseholdWealth(payerBurgId, bill, "shipbuilding.materials");
       market.marketTreasury ??= { balance: 0 };
       postMarketCash(market.marketTreasury, paid, "shipbuilding.materials");
+    } else if (payerState && !payerState.removed && bill > 0) {
+      if ((payerState.treasury ?? 0) + 0.000001 < bill) return { status: "insufficientFunds" };
+      postStateCash(payerState, -bill, "shipbuilding.materials");
+      market.marketTreasury ??= { balance: 0 };
+      postMarketCash(market.marketTreasury, bill, "shipbuilding.materials");
     }
 
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);

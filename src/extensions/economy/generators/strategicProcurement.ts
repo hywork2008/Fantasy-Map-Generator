@@ -17,8 +17,9 @@ import {
   type ShipbuildingProcurementStatus
 } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
-import { postBurgCash, postExternal, setStateCash } from "./accounts";
+import { postExternal, postMarketCash, postStateCash, setStateCash } from "./accounts";
 import { Caravans, type StrategicDispatchFailure } from "./caravans";
+import { payDepartureFreight } from "./carrierFreight";
 import type { Good } from "./goods-generator";
 import type { Caravan, Deal, Market, TradeRouteSegment } from "./marketTypes";
 import { isOneWayRiverCraftEra, MerchantTransportAssets } from "./merchantTransportAssets";
@@ -329,6 +330,7 @@ export class StrategicProcurementModule {
         order.fulfilledUnits = rn(order.fulfilledUnits + payload.units, 2);
         order.status = "fulfilled";
         order.blockedReason = undefined;
+        if (hasPurpose(order, "shipbuilding")) this.sellToMarket(order, payload.units);
       } else {
         order.status = "blocked";
         order.blockedReason = "noRoute";
@@ -494,10 +496,18 @@ export class StrategicProcurementModule {
       setStock(sourceGood, good.i, rn(Math.max(0, sourceGood.stock - units), 2), "procurement.strategicDispatch");
       markRetailInventoryDirty(source.i);
       const state = this.worldContext.pack.states[stateId];
-      if (state) setStateCash(state, rn(Math.max(0, treasury - totalCost), 2), "procurement.strategic");
+      if (state)
+        this.payForProcurement(
+          state,
+          stateId,
+          source,
+          sourceGood.price,
+          units,
+          totalCost,
+          candidate.freightPerUnit,
+          spawned.caravan
+        );
       registerStrategicProcurementExpense(stateId, totalCost);
-      const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
-      if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
       order.status = "inTransit";
       order.caravanId = spawned.caravan.i;
       remainingUnits -= units;
@@ -613,10 +623,17 @@ export class StrategicProcurementModule {
         setStateCash(state, rn(treasury + topUp, 2), "debug");
         postExternal(-topUp, "debug");
       }
-      setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - totalCost), 2), "procurement.strategic");
+      this.payForProcurement(
+        state,
+        stateId,
+        source,
+        sourceGood.price,
+        units,
+        totalCost,
+        candidate.freightPerUnit,
+        spawned.caravan
+      );
       registerStrategicProcurementExpense(stateId, totalCost);
-      const sourceBurg = this.worldContext.pack.burgs[source.centerBurgId];
-      if (sourceBurg) postBurgCash(sourceBurg, sourceGood.price * units, "procurement.strategic");
     }
     order.status = "inTransit";
     order.caravanId = spawned.caravan.i;
@@ -818,6 +835,45 @@ export class StrategicProcurementModule {
     }
     setStrategicProcurementOrders(this.getOrders().filter(order => !matches.includes(order) || order === retained));
     return retained;
+  }
+
+  /**
+   * Shipbuilding materials a State brought in go into the market's stock, from which its yard buys
+   * them as it builds (Markets.tryConsumeShipbuildingMaterials): the market buys them of the State
+   * on arrival at its own price, as far as its cash goes (docs/plan/unpaid-payments.md §3.4).
+   */
+  private sellToMarket(order: ProcurementOrder, units: number): void {
+    const state = this.worldContext.pack.states[order.stateId];
+    const market = getMarketById(order.destinationMarketId);
+    const price = market?.goods[order.goodId]?.price ?? 0;
+    if (!state || state.removed || !market?.marketTreasury || !(units > 0) || !(price > 0)) return;
+    const paid = rn(Math.min(units * price, Math.max(0, market.marketTreasury.balance)), 2);
+    if (!(paid > 0)) return;
+    postMarketCash(market.marketTreasury, -paid, "procurement.shipbuildingSale");
+    postStateCash(state, paid, "procurement.shipbuildingSale");
+  }
+
+  /**
+   * The State pays for what it bought as the caravan leaves: the goods to the selling market,
+   * whose stock they were, and the carriage to whoever carries them (docs/plan/unpaid-payments.md
+   * §3.2). The order was priced, and the treasury checked, at the landed price, so the State pays
+   * all of it; the sales tax in it is the Deal's, settled with the seller's State (taxes-generator).
+   */
+  private payForProcurement(
+    state: { treasury?: number },
+    stateId: number,
+    source: Market,
+    unitPrice: number,
+    units: number,
+    totalCost: number,
+    freightPerUnit: number,
+    caravan: Caravan
+  ): void {
+    const freight = freightPerUnit * units;
+    setStateCash(state, rn(Math.max(0, (state.treasury ?? 0) - (totalCost - freight)), 2), "procurement.strategic");
+    source.marketTreasury ??= { balance: 0 };
+    postMarketCash(source.marketTreasury, unitPrice * units, "procurement.strategic");
+    payDepartureFreight(caravan, { stateId, freightUnitCost: freightPerUnit });
   }
 
   private discardOrder(orderId: number): void {
