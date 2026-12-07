@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { computeAllNodeNextHops, evaluateCoverage } from "./coverage";
-import { buildEdgeClusteredShops, buildSpreadShops, generateCityLayout } from "./presets";
+import {
+  buildReverseAdjacency,
+  computeAllNodeNextHops,
+  computeShortestPathsToNode,
+  evaluateCoverage
+} from "./coverage";
+import {
+  buildEdgeClusteredShops,
+  buildSpreadShops,
+  cycleRoadEdgeOneWay,
+  cycleRoadEdgeWidth,
+  generateCityLayout,
+  toggleRoadEdgeClosed
+} from "./presets";
 import { buildEdgeLookup, createSimulationState, stepSimulation } from "./simulation";
-import { SHOP_SPECS } from "./types";
+import { cloneShopSpecs, SHOP_SPECS } from "./types";
 
 describe("City Simulator core", () => {
   it("generates connected road graphs and houses for circle, square, and star presets", () => {
@@ -42,20 +54,79 @@ describe("City Simulator core", () => {
     expect(report.shops[0].servedPeople).toBeGreaterThan(0);
   });
 
-  it("moves resident dots along roads and accumulates edge flow", () => {
+  it("reflects custom shop parameters in coverage results", () => {
+    const layout = generateCityLayout("circle", 1, 320);
+    const centerNode = layout.nodes.find(n => n.isCenter) ?? layout.nodes[0];
+    const shops = [{ id: 1, type: "bakery" as const, x: centerNode.x, y: centerNode.y, roadNodeId: centerNode.id }];
+
+    const narrowSpecs = cloneShopSpecs();
+    narrowSpecs.bakery.serviceRadiusMeters = 80;
+    narrowSpecs.bakery.capacityPeople = 120;
+
+    const wideSpecs = cloneShopSpecs();
+    wideSpecs.bakery.serviceRadiusMeters = 420;
+    wideSpecs.bakery.capacityPeople = 1200;
+
+    const narrowReport = evaluateCoverage(layout, shops, narrowSpecs);
+    const wideReport = evaluateCoverage(layout, shops, wideSpecs);
+
+    expect(wideReport.byType.bakery.coveredPeople).toBeGreaterThan(narrowReport.byType.bakery.coveredPeople);
+    expect(wideReport.averageComfort).toBeGreaterThan(narrowReport.averageComfort);
+  });
+
+  it("respects closed and one-way road edges in directed shortest paths", () => {
+    const layout = generateCityLayout("square", 1, 320);
+    const edge = layout.edges[0];
+    const baseline = computeShortestPathsToNode(layout.nodes.length, buildReverseAdjacency(layout), edge.b);
+    expect(baseline.dist[edge.a]).toBeCloseTo(edge.lengthMeters, 3);
+
+    // Block edge -> path from a to b must detour
+    const blockedLayout = {
+      ...layout,
+      edges: layout.edges.map(e => (e.id === edge.id ? toggleRoadEdgeClosed(e) : e))
+    };
+    const blocked = computeShortestPathsToNode(
+      blockedLayout.nodes.length,
+      buildReverseAdjacency(blockedLayout),
+      edge.b
+    );
+    expect(blocked.dist[edge.a]).toBeGreaterThan(edge.lengthMeters + 1);
+
+    // One-way b -> a only (dir = -1): a -> b must detour while b -> a keeps direct length
+    const oneWayBtoA = cycleRoadEdgeOneWay(cycleRoadEdgeOneWay(edge));
+    expect(oneWayBtoA.oneWay).toBe(-1);
+    const oneWayLayout = {
+      ...layout,
+      edges: layout.edges.map(e => (e.id === edge.id ? oneWayBtoA : e))
+    };
+    const revAdj = buildReverseAdjacency(oneWayLayout);
+    const toB = computeShortestPathsToNode(oneWayLayout.nodes.length, revAdj, edge.b);
+    const toA = computeShortestPathsToNode(oneWayLayout.nodes.length, revAdj, edge.a);
+    expect(toB.dist[edge.a]).toBeGreaterThan(edge.lengthMeters + 1);
+    expect(toA.dist[edge.b]).toBeCloseTo(edge.lengthMeters, 3);
+
+    // Width cycle works across lane -> street -> arterial -> lane
+    const w1 = cycleRoadEdgeWidth(edge);
+    const w2 = cycleRoadEdgeWidth(w1);
+    const w3 = cycleRoadEdgeWidth(w2);
+    expect(w3.kind).toBe(edge.kind);
+  });
+
+  it("moves resident and supply cart dots along roads and accumulates flow and deliveries", () => {
     const layout = generateCityLayout("circle", 1, 320);
     const shops = buildSpreadShops(layout);
     const coverage = evaluateCoverage(layout, shops);
     const allNextHops = computeAllNodeNextHops(layout);
     const edgeLookup = buildEdgeLookup(layout);
-    const sim = createSimulationState(layout, shops, coverage, 200, 7);
+    const sim = createSimulationState(layout, shops, coverage, 200, 40, 7);
 
-    for (let i = 0; i < 120; i++) {
+    for (let i = 0; i < 160; i++) {
       stepSimulation(sim, layout, shops, coverage, allNextHops, edgeLookup, 0.1);
     }
 
     const totalFlow = sim.edgeFlow.reduce((sum, v) => sum + v, 0);
     expect(totalFlow).toBeGreaterThan(0);
     expect(sim.tripsCompleted).toBeGreaterThan(0);
+    expect(sim.deliveriesCompleted).toBeGreaterThan(0);
   });
 });

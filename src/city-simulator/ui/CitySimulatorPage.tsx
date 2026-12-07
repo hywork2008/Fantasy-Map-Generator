@@ -4,21 +4,28 @@ import { computeAllNodeNextHops, evaluateCoverage } from "../core/coverage";
 import {
   buildEdgeClusteredShops,
   buildSpreadShops,
+  cycleRoadEdgeOneWay,
+  cycleRoadEdgeWidth,
+  findNearestRoadEdge,
   findNearestRoadNode,
   generateCityLayout,
-  pointInPolygon
+  pointInPolygon,
+  toggleRoadEdgeClosed
 } from "../core/presets";
 import { buildEdgeLookup, createSimulationState, stepSimulation } from "../core/simulation";
 import {
+  cloneShopSpecs,
   type Point2D,
+  type RoadEdge,
   SHOP_SPECS,
   SHOP_TYPE_ORDER,
   type ShopDot,
+  type ShopSpec,
   type ShopTypeId,
   type SimulationState,
   type WallPreset
 } from "../core/types";
-import { renderCitySimulator, screenToWorld, type ViewportTransform } from "../render/canvasRenderer";
+import { type EditorTool, renderCitySimulator, screenToWorld, type ViewportTransform } from "../render/canvasRenderer";
 
 const WALL_PRESETS: ReadonlyArray<{ id: WallPreset; label: string }> = [
   { id: "circle", label: "O Circle" },
@@ -33,61 +40,96 @@ function formatPercent(ratio: number): string {
 function CitySimulatorApp() {
   const [preset, setPreset] = useState<WallPreset>("circle");
   const [seed, setSeed] = useState<number>(1);
-  const [activeTool, setActiveTool] = useState<ShopTypeId | "erase">("bakery");
+  const [activeTool, setActiveTool] = useState<EditorTool>("bakery");
+  const [paramType, setParamType] = useState<ShopTypeId>("bakery");
+  const [shopSpecs, setShopSpecs] = useState<Record<ShopTypeId, ShopSpec>>(() => cloneShopSpecs());
+  const [roadEdits, setRoadEdits] = useState<Record<number, RoadEdge>>({});
+
   const [running, setRunning] = useState<boolean>(true);
   const [speed, setSpeed] = useState<number>(1.5);
   const [agentCount, setAgentCount] = useState<number>(360);
+  const [cartCount, setCartCount] = useState<number>(36);
 
   const [showComfort, setShowComfort] = useState<boolean>(true);
   const [showTraffic, setShowTraffic] = useState<boolean>(true);
   const [showAgents, setShowAgents] = useState<boolean>(true);
+  const [showCarts, setShowCarts] = useState<boolean>(true);
   const [showShopRadii, setShowShopRadii] = useState<boolean>(false);
 
-  const layout = useMemo(() => generateCityLayout(preset, seed, 320), [preset, seed]);
+  const baseLayout = useMemo(() => generateCityLayout(preset, seed, 320), [preset, seed]);
+  const layout = useMemo(() => {
+    const editedIds = Object.keys(roadEdits);
+    if (editedIds.length === 0) return baseLayout;
+    return {
+      ...baseLayout,
+      edges: baseLayout.edges.map(e => roadEdits[e.id] ?? e)
+    };
+  }, [baseLayout, roadEdits]);
+
   const allNodeNextHops = useMemo(() => computeAllNodeNextHops(layout), [layout]);
   const edgeLookup = useMemo(() => buildEdgeLookup(layout), [layout]);
 
   const [shops, setShops] = useState<ShopDot[]>(() => buildSpreadShops(generateCityLayout("circle", 1, 320)));
   const nextShopIdRef = useRef<number>(100);
 
-  // Reset shops when layout preset or seed changes
-  const prevLayoutRef = useRef(layout);
+  // Reset shops and road edits when baseLayout preset or seed changes
+  const prevBaseLayoutRef = useRef(baseLayout);
   useEffect(() => {
-    if (prevLayoutRef.current !== layout) {
-      prevLayoutRef.current = layout;
-      setShops(buildSpreadShops(layout, nextShopIdRef.current));
+    if (prevBaseLayoutRef.current !== baseLayout) {
+      prevBaseLayoutRef.current = baseLayout;
+      setRoadEdits({});
+      setShops(buildSpreadShops(baseLayout, nextShopIdRef.current));
       nextShopIdRef.current += 50;
     }
-  }, [layout]);
+  }, [baseLayout]);
 
-  const coverage = useMemo(() => evaluateCoverage(layout, shops), [layout, shops]);
+  const coverage = useMemo(() => evaluateCoverage(layout, shops, shopSpecs), [layout, shops, shopSpecs]);
 
-  const simDepsRef = useRef({ layout, shops, coverage, allNodeNextHops, edgeLookup, running, speed });
-  simDepsRef.current = { layout, shops, coverage, allNodeNextHops, edgeLookup, running, speed };
+  const simDepsRef = useRef({ layout, shops, coverage, allNodeNextHops, edgeLookup, running, speed, shopSpecs });
+  simDepsRef.current = { layout, shops, coverage, allNodeNextHops, edgeLookup, running, speed, shopSpecs };
 
-  const simRef = useRef<SimulationState>(createSimulationState(layout, shops, coverage, agentCount, seed));
-  const [liveStats, setLiveStats] = useState({ activeWalkers: 0, peakCongestion: 0, tripsCompleted: 0 });
+  const simRef = useRef<SimulationState>(
+    createSimulationState(layout, shops, coverage, agentCount, cartCount, seed, shopSpecs)
+  );
+  const [liveStats, setLiveStats] = useState({
+    activeWalkers: 0,
+    activeCarts: 0,
+    peakCongestion: 0,
+    tripsCompleted: 0,
+    deliveriesCompleted: 0
+  });
 
-  // Rebuild simulation agents when layout, agentCount, or seed changes
+  // Rebuild simulation agents/carts when baseLayout, agentCount, cartCount, or seed changes
   useEffect(() => {
     const deps = simDepsRef.current;
-    simRef.current = createSimulationState(layout, deps.shops, deps.coverage, agentCount, seed + 17);
-  }, [layout, agentCount, seed]);
+    simRef.current = createSimulationState(
+      baseLayout,
+      deps.shops,
+      deps.coverage,
+      agentCount,
+      cartCount,
+      seed + 17,
+      deps.shopSpecs
+    );
+  }, [baseLayout, agentCount, cartCount, seed]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<ViewportTransform>({ cx: 400, cy: 300, scale: 1 });
   const hoverWorldRef = useRef<Point2D | null>(null);
   const hoverSnappedRef = useRef<number | null>(null);
+  const hoverEdgeRef = useRef<number | null>(null);
 
   const renderOptionsRef = useRef({
     showComfort,
     showTraffic,
     showAgents,
+    showCarts,
     showShopRadii,
-    activeTool
+    activeTool,
+    shopSpecs
   });
-  renderOptionsRef.current = { showComfort, showTraffic, showAgents, showShopRadii, activeTool };
+  renderOptionsRef.current = { showComfort, showTraffic, showAgents, showCarts, showShopRadii, activeTool, shopSpecs };
 
   // Main animation loop
   useEffect(() => {
@@ -108,7 +150,8 @@ function CitySimulatorApp() {
           deps.coverage,
           deps.allNodeNextHops,
           deps.edgeLookup,
-          dt * deps.speed
+          dt * deps.speed,
+          deps.shopSpecs
         );
       }
 
@@ -132,11 +175,14 @@ function CitySimulatorApp() {
             showComfort: opts.showComfort,
             showTraffic: opts.showTraffic,
             showAgents: opts.showAgents,
+            showCarts: opts.showCarts,
             showShopRadii: opts.showShopRadii,
             activeTool: opts.activeTool,
             hoverWorld: hoverWorldRef.current,
             hoverSnappedNodeId: hoverSnappedRef.current,
-            selectedShopId: null
+            hoverEdgeId: hoverEdgeRef.current,
+            selectedShopId: null,
+            shopSpecs: opts.shopSpecs
           });
           ctx.restore();
         }
@@ -150,11 +196,21 @@ function CitySimulatorApp() {
         for (const a of s.agents) {
           if (a.phase === "toShop" || a.phase === "toHome") activeWalkers++;
         }
+        let activeCarts = 0;
+        for (const c of s.carts) {
+          if (c.phase === "toTarget" || c.phase === "toGate") activeCarts++;
+        }
         let peakCongestion = 0;
         for (let i = 0; i < s.edgeCongestion.length; i++) {
           if (s.edgeCongestion[i] > peakCongestion) peakCongestion = s.edgeCongestion[i];
         }
-        setLiveStats({ activeWalkers, peakCongestion, tripsCompleted: s.tripsCompleted });
+        setLiveStats({
+          activeWalkers,
+          activeCarts,
+          peakCongestion,
+          tripsCompleted: s.tripsCompleted,
+          deliveriesCompleted: s.deliveriesCompleted
+        });
       }
 
       rafId = requestAnimationFrame(frame);
@@ -178,6 +234,8 @@ function CitySimulatorApp() {
       hoverWorldRef.current = world;
       const snap = findNearestRoadNode(layout, world);
       hoverSnappedRef.current = snap ? snap.id : null;
+      const edge = findNearestRoadEdge(layout, world, 22);
+      hoverEdgeRef.current = edge ? edge.id : null;
     },
     [getWorldFromMouse, layout]
   );
@@ -185,6 +243,7 @@ function CitySimulatorApp() {
   const handleMouseLeave = useCallback(() => {
     hoverWorldRef.current = null;
     hoverSnappedRef.current = null;
+    hoverEdgeRef.current = null;
   }, []);
 
   const removeNearestShop = useCallback((world: Point2D, maxDist = 24) => {
@@ -207,6 +266,22 @@ function CitySimulatorApp() {
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       const world = getWorldFromMouse(e);
       if (!world) return;
+
+      if (activeTool === "roadWidth" || activeTool === "roadOneWay" || activeTool === "roadClose") {
+        const edge = findNearestRoadEdge(layout, world, 22);
+        if (!edge) return;
+        setRoadEdits(prev => {
+          const current = prev[edge.id] ?? edge;
+          const updated =
+            activeTool === "roadWidth"
+              ? cycleRoadEdgeWidth(current)
+              : activeTool === "roadOneWay"
+                ? cycleRoadEdgeOneWay(current)
+                : toggleRoadEdgeClosed(current);
+          return { ...prev, [edge.id]: updated };
+        });
+        return;
+      }
 
       if (activeTool === "erase") {
         removeNearestShop(world, 28);
@@ -233,6 +308,29 @@ function CitySimulatorApp() {
     [getWorldFromMouse, removeNearestShop]
   );
 
+  const selectShopTool = (type: ShopTypeId) => {
+    setActiveTool(type);
+    setParamType(type);
+  };
+
+  const updateShopParam = (
+    type: ShopTypeId,
+    field: "serviceRadiusMeters" | "capacityPeople" | "disamenityRadiusMeters",
+    value: number
+  ) => {
+    setShopSpecs(prev => {
+      const nextSpec: ShopSpec = { ...prev[type], [field]: value };
+      if (field === "disamenityRadiusMeters" && value > 0 && nextSpec.disamenityPenalty === 0) {
+        nextSpec.disamenityPenalty = 0.2;
+      }
+      return { ...prev, [type]: nextSpec };
+    });
+  };
+
+  const resetShopParams = () => {
+    setShopSpecs(cloneShopSpecs(SHOP_SPECS));
+  };
+
   const applyClusteredLayout = () => {
     setShops(buildEdgeClusteredShops(layout, nextShopIdRef.current));
     nextShopIdRef.current += 50;
@@ -247,12 +345,15 @@ function CitySimulatorApp() {
     setShops([]);
   };
 
+  const activeSpec = shopSpecs[paramType];
+  const editedRoadCount = Object.keys(roadEdits).length;
+
   return (
     <div className="cs-root">
       <aside className="cs-sidebar">
         <header className="cs-header">
           <h1>City Simulator</h1>
-          <span className="cs-badge">Prototype</span>
+          <span className="cs-badge">Phase 2.5</span>
         </header>
 
         <section className="cs-section">
@@ -281,13 +382,13 @@ function CitySimulatorApp() {
           <h2>Place Shop (Click / Right-Click Erase)</h2>
           <div className="cs-shop-grid">
             {SHOP_TYPE_ORDER.map(type => {
-              const spec = SHOP_SPECS[type];
+              const spec = shopSpecs[type];
               return (
                 <button
                   key={type}
                   type="button"
                   className={`cs-shop-btn ${activeTool === type ? "is-active" : ""}`}
-                  onClick={() => setActiveTool(type)}
+                  onClick={() => selectShopTool(type)}
                 >
                   <span className="cs-dot" style={{ backgroundColor: spec.color }} />
                   <span className="cs-shop-name">{spec.label}</span>
@@ -321,6 +422,95 @@ function CitySimulatorApp() {
         </section>
 
         <section className="cs-section">
+          <div className="cs-inline-row">
+            <h2>Road Tools (Click Road)</h2>
+            {editedRoadCount > 0 && (
+              <button type="button" className="cs-btn cs-btn-sm" onClick={() => setRoadEdits({})}>
+                Reset ({editedRoadCount})
+              </button>
+            )}
+          </div>
+          <div className="cs-btn-row">
+            <button
+              type="button"
+              className={`cs-btn cs-btn-sm ${activeTool === "roadWidth" ? "is-active" : ""}`}
+              onClick={() => setActiveTool("roadWidth")}
+            >
+              Width
+            </button>
+            <button
+              type="button"
+              className={`cs-btn cs-btn-sm ${activeTool === "roadOneWay" ? "is-active" : ""}`}
+              onClick={() => setActiveTool("roadOneWay")}
+            >
+              One-Way
+            </button>
+            <button
+              type="button"
+              className={`cs-btn cs-btn-sm ${activeTool === "roadClose" ? "is-active" : ""}`}
+              onClick={() => setActiveTool("roadClose")}
+            >
+              Block
+            </button>
+          </div>
+        </section>
+
+        <section className="cs-section">
+          <div className="cs-inline-row">
+            <h2>Shop Parameters</h2>
+            <button type="button" className="cs-btn cs-btn-sm" onClick={resetShopParams}>
+              Reset
+            </button>
+          </div>
+          <div className="cs-param-tabs">
+            {SHOP_TYPE_ORDER.map(type => (
+              <button
+                key={type}
+                type="button"
+                className={`cs-tab ${paramType === type ? "is-active" : ""}`}
+                onClick={() => setParamType(type)}
+              >
+                <span className="cs-dot" style={{ backgroundColor: shopSpecs[type].color }} />
+              </button>
+            ))}
+            <span className="cs-param-title">{activeSpec.label}</span>
+          </div>
+          <label className="cs-slider-row">
+            <span>Walk Radius: {activeSpec.serviceRadiusMeters} m</span>
+            <input
+              type="range"
+              min={60}
+              max={500}
+              step={10}
+              value={activeSpec.serviceRadiusMeters}
+              onChange={e => updateShopParam(paramType, "serviceRadiusMeters", Number(e.target.value))}
+            />
+          </label>
+          <label className="cs-slider-row">
+            <span>Capacity: {activeSpec.capacityPeople} people</span>
+            <input
+              type="range"
+              min={80}
+              max={1500}
+              step={20}
+              value={activeSpec.capacityPeople}
+              onChange={e => updateShopParam(paramType, "capacityPeople", Number(e.target.value))}
+            />
+          </label>
+          <label className="cs-slider-row">
+            <span>Disamenity Radius: {activeSpec.disamenityRadiusMeters} m</span>
+            <input
+              type="range"
+              min={0}
+              max={180}
+              step={5}
+              value={activeSpec.disamenityRadiusMeters}
+              onChange={e => updateShopParam(paramType, "disamenityRadiusMeters", Number(e.target.value))}
+            />
+          </label>
+        </section>
+
+        <section className="cs-section">
           <h2>Simulation &amp; Layers</h2>
           <div className="cs-btn-row">
             <button type="button" className="cs-btn" onClick={() => setRunning(r => !r)}>
@@ -348,6 +538,17 @@ function CitySimulatorApp() {
               onChange={e => setAgentCount(Number(e.target.value))}
             />
           </label>
+          <label className="cs-slider-row">
+            <span>Supply Carts: {cartCount}</span>
+            <input
+              type="range"
+              min={0}
+              max={120}
+              step={4}
+              value={cartCount}
+              onChange={e => setCartCount(Number(e.target.value))}
+            />
+          </label>
           <div className="cs-toggles">
             <label>
               <input type="checkbox" checked={showComfort} onChange={e => setShowComfort(e.target.checked)} />
@@ -360,6 +561,10 @@ function CitySimulatorApp() {
             <label>
               <input type="checkbox" checked={showAgents} onChange={e => setShowAgents(e.target.checked)} />
               Resident Dots
+            </label>
+            <label>
+              <input type="checkbox" checked={showCarts} onChange={e => setShowCarts(e.target.checked)} />
+              Cart Dots
             </label>
             <label>
               <input type="checkbox" checked={showShopRadii} onChange={e => setShowShopRadii(e.target.checked)} />
@@ -380,8 +585,10 @@ function CitySimulatorApp() {
               <strong className="cs-kpi-value">{layout.totalPopulation.toLocaleString()}</strong>
             </div>
             <div className="cs-kpi">
-              <span className="cs-kpi-label">Walkers</span>
-              <strong className="cs-kpi-value">{liveStats.activeWalkers}</strong>
+              <span className="cs-kpi-label">Walkers / Carts</span>
+              <strong className="cs-kpi-value">
+                {liveStats.activeWalkers} / {liveStats.activeCarts}
+              </strong>
             </div>
             <div className="cs-kpi">
               <span className="cs-kpi-label">Peak Flow</span>
@@ -401,7 +608,7 @@ function CitySimulatorApp() {
             <tbody>
               {SHOP_TYPE_ORDER.map(type => {
                 const s = coverage.byType[type];
-                const spec = SHOP_SPECS[type];
+                const spec = shopSpecs[type];
                 return (
                   <tr key={type}>
                     <td>
@@ -440,7 +647,11 @@ function CitySimulatorApp() {
           <span>
             <i className="cs-swatch" style={{ background: "#f97316" }} /> Unsatisfied Walker
           </span>
+          <span>
+            <i className="cs-swatch cs-swatch-rect" style={{ background: "#fde047" }} /> Supply Cart
+          </span>
           <span>Trips: {liveStats.tripsCompleted}</span>
+          <span>Deliveries: {liveStats.deliveriesCompleted}</span>
         </div>
       </main>
     </div>

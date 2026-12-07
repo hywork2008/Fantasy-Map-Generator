@@ -6,34 +6,47 @@ import {
   SHOP_TYPE_ORDER,
   type ShopDot,
   type ShopLoadResult,
+  type ShopSpec,
   type ShopTypeId,
   type ShopTypeSummary
 } from "./types";
 
-export interface AdjacencyEntry {
-  to: number;
+export interface ReverseAdjacencyEntry {
+  from: number;
   edgeId: number;
   lengthMeters: number;
 }
 
-export function buildAdjacency(layout: CityLayout): AdjacencyEntry[][] {
-  const adj: AdjacencyEntry[][] = Array.from({ length: layout.nodes.length }, () => []);
+/**
+ * Builds reverse directed adjacency respecting `closed` and `oneWay` flags.
+ * If travel from `u` to `v` is permitted, `reverseAdj[v]` contains `{ from: u }`.
+ */
+export function buildReverseAdjacency(layout: CityLayout): ReverseAdjacencyEntry[][] {
+  const rev: ReverseAdjacencyEntry[][] = Array.from({ length: layout.nodes.length }, () => []);
   for (const edge of layout.edges) {
-    adj[edge.a].push({ to: edge.b, edgeId: edge.id, lengthMeters: edge.lengthMeters });
-    adj[edge.b].push({ to: edge.a, edgeId: edge.id, lengthMeters: edge.lengthMeters });
+    if (edge.closed) continue;
+    const dir = edge.oneWay ?? 0;
+    // a -> b allowed when dir === 0 or dir === 1
+    if (dir === 0 || dir === 1) {
+      rev[edge.b].push({ from: edge.a, edgeId: edge.id, lengthMeters: edge.lengthMeters });
+    }
+    // b -> a allowed when dir === 0 or dir === -1
+    if (dir === 0 || dir === -1) {
+      rev[edge.a].push({ from: edge.b, edgeId: edge.id, lengthMeters: edge.lengthMeters });
+    }
   }
-  return adj;
+  return rev;
 }
 
 /**
- * Single-source Dijkstra from `sourceNodeId`.
- * Returns shortest road distance from every node to `sourceNodeId`
- * and `nextHop[u]` = the neighbor to step toward `sourceNodeId` from `u`.
+ * Single-target Dijkstra over the reverse graph to `targetNodeId`.
+ * Returns shortest directed road distance from every node `u` to `targetNodeId`
+ * and `nextHop[u]` = the neighbor to step toward `targetNodeId` from `u`.
  */
 export function computeShortestPathsToNode(
   nodeCount: number,
-  adj: readonly AdjacencyEntry[][],
-  sourceNodeId: number
+  reverseAdj: readonly ReverseAdjacencyEntry[][],
+  targetNodeId: number
 ): { dist: Float32Array; nextHop: Int32Array } {
   const dist = new Float32Array(nodeCount);
   dist.fill(Number.POSITIVE_INFINITY);
@@ -41,30 +54,30 @@ export function computeShortestPathsToNode(
   nextHop.fill(-1);
   const visited = new Uint8Array(nodeCount);
 
-  if (sourceNodeId < 0 || sourceNodeId >= nodeCount) {
+  if (targetNodeId < 0 || targetNodeId >= nodeCount) {
     return { dist, nextHop };
   }
 
-  dist[sourceNodeId] = 0;
-  nextHop[sourceNodeId] = sourceNodeId;
+  dist[targetNodeId] = 0;
+  nextHop[targetNodeId] = targetNodeId;
 
   for (let step = 0; step < nodeCount; step++) {
-    let u = -1;
+    let v = -1;
     let bestD = Number.POSITIVE_INFINITY;
     for (let i = 0; i < nodeCount; i++) {
       if (!visited[i] && dist[i] < bestD) {
         bestD = dist[i];
-        u = i;
+        v = i;
       }
     }
-    if (u === -1) break;
-    visited[u] = 1;
+    if (v === -1) break;
+    visited[v] = 1;
 
-    for (const edge of adj[u]) {
-      const nd = bestD + edge.lengthMeters;
-      if (nd < dist[edge.to]) {
-        dist[edge.to] = nd;
-        nextHop[edge.to] = u;
+    for (const incoming of reverseAdj[v]) {
+      const nd = bestD + incoming.lengthMeters;
+      if (nd < dist[incoming.from]) {
+        dist[incoming.from] = nd;
+        nextHop[incoming.from] = v;
       }
     }
   }
@@ -72,19 +85,23 @@ export function computeShortestPathsToNode(
   return { dist, nextHop };
 }
 
-/** Precomputes next-hop tables for every road node (fast for graphs with ~50-200 nodes). */
+/** Precomputes next-hop tables for every road node (respecting closed / one-way edges). */
 export function computeAllNodeNextHops(layout: CityLayout): Int32Array[] {
-  const adj = buildAdjacency(layout);
+  const revAdj = buildReverseAdjacency(layout);
   const nodeCount = layout.nodes.length;
   const tables: Int32Array[] = new Array(nodeCount);
   for (let i = 0; i < nodeCount; i++) {
-    tables[i] = computeShortestPathsToNode(nodeCount, adj, i).nextHop;
+    tables[i] = computeShortestPathsToNode(nodeCount, revAdj, i).nextHop;
   }
   return tables;
 }
 
-export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]): CoverageReport {
-  const adj = buildAdjacency(layout);
+export function evaluateCoverage(
+  layout: CityLayout,
+  shops: readonly ShopDot[],
+  shopSpecs: Record<ShopTypeId, ShopSpec> = SHOP_SPECS
+): CoverageReport {
+  const revAdj = buildReverseAdjacency(layout);
   const nodeCount = layout.nodes.length;
   const nextHopByShopId = new Map<number, Int32Array>();
   const distByShopId = new Map<number, Float32Array>();
@@ -94,7 +111,7 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
   for (const shop of shops) {
     let cached = nodePathCache.get(shop.roadNodeId);
     if (!cached) {
-      cached = computeShortestPathsToNode(nodeCount, adj, shop.roadNodeId);
+      cached = computeShortestPathsToNode(nodeCount, revAdj, shop.roadNodeId);
       nodePathCache.set(shop.roadNodeId, cached);
     }
     distByShopId.set(shop.id, cached.dist);
@@ -112,13 +129,13 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
   const remainingCapacity = new Map<number, number>();
   const servedPeopleByShop = new Map<number, number>();
   for (const shop of shops) {
-    remainingCapacity.set(shop.id, SHOP_SPECS[shop.type].capacityPeople);
+    remainingCapacity.set(shop.id, shopSpecs[shop.type].capacityPeople);
     servedPeopleByShop.set(shop.id, 0);
   }
 
   // Greedy nearest-first capacity assignment per shop type
   for (const type of SHOP_TYPE_ORDER) {
-    const spec = SHOP_SPECS[type];
+    const spec = shopSpecs[type];
     const typeShops = shops.filter(s => s.type === type);
     if (typeShops.length === 0) continue;
 
@@ -158,8 +175,8 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
   }
 
   // Compute comfort score and disamenity per house
-  const totalComfortWeight = SHOP_TYPE_ORDER.reduce((sum, t) => sum + SHOP_SPECS[t].comfortWeight, 0) || 1;
-  const disamenityShops = shops.filter(s => SHOP_SPECS[s.type].disamenityRadiusMeters > 0);
+  const totalComfortWeight = SHOP_TYPE_ORDER.reduce((sum, t) => sum + shopSpecs[t].comfortWeight, 0) || 1;
+  const disamenityShops = shops.filter(s => shopSpecs[s.type].disamenityRadiusMeters > 0);
 
   let comfortWeightedPopulation = 0;
   for (let hi = 0; hi < layout.houses.length; hi++) {
@@ -168,18 +185,18 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
 
     let score = 0;
     for (const type of SHOP_TYPE_ORDER) {
-      const spec = SHOP_SPECS[type];
+      const spec = shopSpecs[type];
       if (spec.comfortWeight <= 0) continue;
       const d = res.distanceByType[type];
       if (d !== undefined) {
-        const proximityFactor = 0.55 + 0.45 * Math.max(0, 1 - d / spec.serviceRadiusMeters);
+        const proximityFactor = 0.55 + 0.45 * Math.max(0, 1 - d / Math.max(1, spec.serviceRadiusMeters));
         score += (spec.comfortWeight / totalComfortWeight) * proximityFactor;
       }
     }
 
     let penalty = 0;
     for (const shop of disamenityShops) {
-      const spec = SHOP_SPECS[shop.type];
+      const spec = shopSpecs[shop.type];
       const euclid = Math.hypot(house.x - shop.x, house.y - shop.y);
       if (euclid < spec.disamenityRadiusMeters) {
         const closeness = 1 - euclid / spec.disamenityRadiusMeters;
@@ -193,7 +210,7 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
   }
 
   const shopResults: ShopLoadResult[] = shops.map(shop => {
-    const capacityPeople = SHOP_SPECS[shop.type].capacityPeople;
+    const capacityPeople = shopSpecs[shop.type].capacityPeople;
     const servedPeople = servedPeopleByShop.get(shop.id) ?? 0;
     return {
       shopId: shop.id,
@@ -206,7 +223,7 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
 
   const byType = {} as Record<ShopTypeId, ShopTypeSummary>;
   for (const type of SHOP_TYPE_ORDER) {
-    const spec = SHOP_SPECS[type];
+    const spec = shopSpecs[type];
     const typeLoads = shopResults.filter(s => s.type === type);
     const coveredPeople = typeLoads.reduce((sum, s) => sum + s.servedPeople, 0);
     const averageUtilization =
@@ -214,7 +231,7 @@ export function evaluateCoverage(layout: CityLayout, shops: readonly ShopDot[]):
     byType[type] = {
       type,
       count: typeLoads.length,
-      recommendedCount: Math.max(1, Math.ceil(layout.totalPopulation / spec.capacityPeople)),
+      recommendedCount: Math.max(1, Math.ceil(layout.totalPopulation / Math.max(1, spec.capacityPeople))),
       coveredPeople,
       coverageRatio: layout.totalPopulation > 0 ? coveredPeople / layout.totalPopulation : 0,
       averageUtilization

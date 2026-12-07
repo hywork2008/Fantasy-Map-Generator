@@ -1,22 +1,27 @@
-import {
-  type CityLayout,
-  type CoverageReport,
-  type Point2D,
-  SHOP_SPECS,
-  type ShopDot,
-  type ShopTypeId,
-  type SimulationState
+import type {
+  CityLayout,
+  CoverageReport,
+  Point2D,
+  ShopDot,
+  ShopSpec,
+  ShopTypeId,
+  SimulationState
 } from "../core/types";
+
+export type EditorTool = ShopTypeId | "erase" | "roadWidth" | "roadOneWay" | "roadClose";
 
 export interface RenderOptions {
   showComfort: boolean;
   showTraffic: boolean;
   showAgents: boolean;
+  showCarts: boolean;
   showShopRadii: boolean;
-  activeTool: ShopTypeId | "erase";
+  activeTool: EditorTool;
   hoverWorld: Point2D | null;
   hoverSnappedNodeId: number | null;
+  hoverEdgeId: number | null;
   selectedShopId: number | null;
+  shopSpecs: Record<ShopTypeId, ShopSpec>;
 }
 
 export interface ViewportTransform {
@@ -39,9 +44,16 @@ export function screenToWorld(sx: number, sy: number, vp: ViewportTransform): Po
   };
 }
 
+function isShopTool(tool: EditorTool): tool is ShopTypeId {
+  return tool !== "erase" && tool !== "roadWidth" && tool !== "roadOneWay" && tool !== "roadClose";
+}
+
+function isRoadTool(tool: EditorTool): boolean {
+  return tool === "roadWidth" || tool === "roadOneWay" || tool === "roadClose";
+}
+
 function comfortColor(comfort: number): string {
   const c = Math.max(0, Math.min(1, comfort));
-  // Red (#ef4444) -> Yellow (#eab308) -> Green (#22c55e)
   if (c < 0.5) {
     const t = c * 2;
     const r = Math.round(239 + (234 - 239) * t);
@@ -91,6 +103,7 @@ export function renderCitySimulator(
   options: RenderOptions
 ): ViewportTransform {
   const vp = computeViewport(width, height, layout.radiusMeters);
+  const specs = options.shopSpecs;
 
   ctx.save();
   ctx.fillStyle = "#0b1120";
@@ -135,30 +148,80 @@ export function renderCitySimulator(
     const a = layout.nodes[edge.a];
     const b = layout.nodes[edge.b];
 
-    // Road casing
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = edge.widthMeters;
-    ctx.stroke();
-
-    // Inner surface or traffic heatmap
-    if (options.showTraffic) {
-      const congestion = sim.edgeCongestion[i] ?? 0;
+    if (edge.closed) {
+      ctx.save();
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = trafficColor(congestion);
-      ctx.lineWidth = Math.max(2.5, edge.widthMeters * 0.72);
+      ctx.strokeStyle = "rgba(127, 29, 29, 0.65)";
+      ctx.lineWidth = edge.widthMeters * 0.85;
+      ctx.setLineDash([6, 5]);
       ctx.stroke();
+      ctx.restore();
     } else {
+      // Road casing
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = edge.kind === "arterial" ? "#334155" : "#273549";
-      ctx.lineWidth = Math.max(2, edge.widthMeters * 0.68);
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = edge.widthMeters;
       ctx.stroke();
+
+      // Inner surface or traffic heatmap
+      if (options.showTraffic) {
+        const congestion = sim.edgeCongestion[i] ?? 0;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = trafficColor(congestion);
+        ctx.lineWidth = Math.max(2.5, edge.widthMeters * 0.72);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = edge.kind === "arterial" ? "#334155" : "#273549";
+        ctx.lineWidth = Math.max(2, edge.widthMeters * 0.68);
+        ctx.stroke();
+      }
+    }
+
+    // Hover highlight for road editing tools
+    if (isRoadTool(options.activeTool) && options.hoverEdgeId === edge.id) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+      ctx.lineWidth = edge.widthMeters + 3.5;
+      ctx.stroke();
+    }
+
+    // Closed cross marker or one-way chevron arrow
+    const mx = (a.x + b.x) * 0.5;
+    const my = (a.y + b.y) * 0.5;
+    if (edge.closed) {
+      const r = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(mx - r, my - r);
+      ctx.lineTo(mx + r, my + r);
+      ctx.moveTo(mx + r, my - r);
+      ctx.lineTo(mx - r, my + r);
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+    } else if (edge.oneWay === 1 || edge.oneWay === -1) {
+      const angle = edge.oneWay === 1 ? Math.atan2(b.y - a.y, b.x - a.x) : Math.atan2(a.y - b.y, a.x - b.x);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(-3.5, -3.5);
+      ctx.lineTo(3.5, 0);
+      ctx.lineTo(-3.5, 3.5);
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -176,7 +239,7 @@ export function renderCitySimulator(
   // Optional shop service radius rings
   if (options.showShopRadii) {
     for (const shop of shops) {
-      const spec = SHOP_SPECS[shop.type];
+      const spec = specs[shop.type];
       ctx.save();
       ctx.beginPath();
       ctx.arc(shop.x, shop.y, spec.serviceRadiusMeters, 0, Math.PI * 2);
@@ -208,7 +271,7 @@ export function renderCitySimulator(
     ctx.fill();
   }
 
-  // Resident moving dots (Zombies Aren't Real style flow particles)
+  // Resident moving dots
   if (options.showAgents) {
     const dotRadius = Math.max(1.8, 2.0 / vp.scale);
     for (const agent of sim.agents) {
@@ -239,7 +302,7 @@ export function renderCitySimulator(
       if (!agent.satisfied) {
         ctx.fillStyle = "#f97316";
       } else if (agent.phase === "toShop") {
-        ctx.fillStyle = SHOP_SPECS[agent.targetType].color;
+        ctx.fillStyle = specs[agent.targetType].color;
       } else {
         ctx.fillStyle = "#e2e8f0";
       }
@@ -247,15 +310,55 @@ export function renderCitySimulator(
     }
   }
 
+  // Logistics cart dots (larger rectangular oriented icons)
+  if (options.showCarts) {
+    const cartLen = Math.max(5.4, 5.8 / vp.scale);
+    const cartWid = Math.max(3.2, 3.4 / vp.scale);
+    for (const cart of sim.carts) {
+      if (cart.phase === "idle" || cart.phase === "unloading") continue;
+      let px: number;
+      let py: number;
+      let angle = 0;
+      if (cart.currentEdgeId !== -1) {
+        const edge = layout.edges[cart.currentEdgeId];
+        const a = layout.nodes[cart.currentNodeId];
+        const b = layout.nodes[cart.nextNodeId];
+        const t = cart.edgeProgress;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const offset = cart.laneOffset * (edge.widthMeters * 0.35);
+        px = a.x + dx * t + nx * offset;
+        py = a.y + dy * t + ny * offset;
+        angle = Math.atan2(dy, dx);
+      } else {
+        const node = layout.nodes[cart.currentNodeId];
+        px = node.x;
+        py = node.y;
+      }
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.fillStyle = cart.carryingGoods ? "#fde047" : "#cbd5e1";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.1 / vp.scale;
+      ctx.fillRect(-cartLen * 0.5, -cartWid * 0.5, cartLen, cartWid);
+      ctx.strokeRect(-cartLen * 0.5, -cartWid * 0.5, cartLen, cartWid);
+      ctx.restore();
+    }
+  }
+
   // Shops (larger colored dots with capacity utilization arc)
   const loadByShop = new Map(coverage.shops.map(s => [s.shopId, s]));
   const shopRadius = Math.max(5.8, 6.2 / vp.scale);
   for (const shop of shops) {
-    const spec = SHOP_SPECS[shop.type];
+    const spec = specs[shop.type];
     const load = loadByShop.get(shop.id);
     const util = load?.utilization ?? 0;
 
-    // Utilization outer ring
     if (util > 0) {
       ctx.beginPath();
       ctx.arc(shop.x, shop.y, shopRadius + 2.4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, util));
@@ -274,8 +377,8 @@ export function renderCitySimulator(
   }
 
   // Placement preview on hover
-  if (options.hoverWorld && options.activeTool !== "erase") {
-    const spec = SHOP_SPECS[options.activeTool];
+  if (options.hoverWorld && isShopTool(options.activeTool)) {
+    const spec = specs[options.activeTool];
     const snapNode = options.hoverSnappedNodeId != null ? layout.nodes[options.hoverSnappedNodeId] : null;
     ctx.save();
     ctx.beginPath();

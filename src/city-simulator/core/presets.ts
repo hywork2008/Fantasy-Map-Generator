@@ -388,6 +388,41 @@ export function findNearestRoadNode(layout: CityLayout, pt: Point2D, excludeGate
   return best;
 }
 
+export function findNearestRoadEdge(layout: CityLayout, pt: Point2D, maxDistMeters = 22): RoadEdge | null {
+  let best: RoadEdge | null = null;
+  let bestD = maxDistMeters;
+  for (const edge of layout.edges) {
+    const a = layout.nodes[edge.a];
+    const b = layout.nodes[edge.b];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    const t = lenSq > 1e-9 ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq)) : 0;
+    const d = Math.hypot(pt.x - (a.x + dx * t), pt.y - (a.y + dy * t));
+    if (d < bestD) {
+      bestD = d;
+      best = edge;
+    }
+  }
+  return best;
+}
+
+export function cycleRoadEdgeWidth(edge: RoadEdge): RoadEdge {
+  if (edge.kind === "lane") return { ...edge, kind: "street", widthMeters: widthForKind("street") };
+  if (edge.kind === "street") return { ...edge, kind: "arterial", widthMeters: widthForKind("arterial") };
+  return { ...edge, kind: "lane", widthMeters: widthForKind("lane") };
+}
+
+export function cycleRoadEdgeOneWay(edge: RoadEdge): RoadEdge {
+  const curr = edge.oneWay ?? 0;
+  const next = curr === 0 ? 1 : curr === 1 ? -1 : 0;
+  return { ...edge, oneWay: next, closed: false };
+}
+
+export function toggleRoadEdgeClosed(edge: RoadEdge): RoadEdge {
+  return { ...edge, closed: !edge.closed };
+}
+
 /** Places recommended shop counts all clustered near one edge of the city (demonstrates bad spatial coverage). */
 export function buildEdgeClusteredShops(layout: CityLayout, startId = 1): ShopDot[] {
   const candidates = layout.nodes.filter(n => !n.isGate).sort((a, b) => a.x + a.y * 0.25 - (b.x + b.y * 0.25));

@@ -286,3 +286,38 @@ body,
   border-radius: 50%;
   margin-right: 5px;
 }
+
+.cs-swatch-rect {
+  width: 10px;
+  height: 6px;
+  border-radius: 1px;
+}
+
+.cs-param-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.cs-tab {
+  background: #162033;
+  border: 1px solid #273549;
+  border-radius: 5px;
+  padding: 4px 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cs-tab.is-active {
+  border-color: #38bdf8;
+  background: #172554;
+}
+
+.cs-param-title {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+}

@@ -4,6 +4,9 @@ export type RoadKind = "arterial" | "street" | "lane";
 
 export type ShopTypeId = "bakery" | "well" | "market" | "tavern" | "smithy";
 
+/** 0 = bidirectional, 1 = a -> b only, -1 = b -> a only */
+export type OneWayDirection = 0 | 1 | -1;
+
 export interface Point2D {
   x: number;
   y: number;
@@ -24,6 +27,8 @@ export interface RoadEdge {
   kind: RoadKind;
   widthMeters: number;
   lengthMeters: number;
+  closed?: boolean;
+  oneWay?: OneWayDirection;
 }
 
 export interface HouseDot {
@@ -53,6 +58,7 @@ export interface ShopSpec {
   disamenityRadiusMeters: number;
   disamenityPenalty: number;
   visitWeight: number;
+  needsCartDelivery: boolean;
 }
 
 export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
@@ -65,7 +71,8 @@ export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
     comfortWeight: 0.35,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
-    visitWeight: 0.36
+    visitWeight: 0.36,
+    needsCartDelivery: true
   },
   well: {
     id: "well",
@@ -76,7 +83,8 @@ export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
     comfortWeight: 0.3,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
-    visitWeight: 0.3
+    visitWeight: 0.3,
+    needsCartDelivery: false
   },
   market: {
     id: "market",
@@ -87,7 +95,8 @@ export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
     comfortWeight: 0.2,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
-    visitWeight: 0.2
+    visitWeight: 0.2,
+    needsCartDelivery: true
   },
   tavern: {
     id: "tavern",
@@ -98,7 +107,8 @@ export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
     comfortWeight: 0.15,
     disamenityRadiusMeters: 0,
     disamenityPenalty: 0,
-    visitWeight: 0.14
+    visitWeight: 0.14,
+    needsCartDelivery: true
   },
   smithy: {
     id: "smithy",
@@ -109,11 +119,22 @@ export const SHOP_SPECS: Record<ShopTypeId, ShopSpec> = {
     comfortWeight: 0,
     disamenityRadiusMeters: 75,
     disamenityPenalty: 0.22,
-    visitWeight: 0.06
+    visitWeight: 0.06,
+    needsCartDelivery: true
   }
 };
 
 export const SHOP_TYPE_ORDER: readonly ShopTypeId[] = ["bakery", "well", "market", "tavern", "smithy"];
+
+export function cloneShopSpecs(source: Record<ShopTypeId, ShopSpec> = SHOP_SPECS): Record<ShopTypeId, ShopSpec> {
+  return {
+    bakery: { ...source.bakery },
+    well: { ...source.well },
+    market: { ...source.market },
+    tavern: { ...source.tavern },
+    smithy: { ...source.smithy }
+  };
+}
 
 export interface CityLayout {
   preset: WallPreset;
@@ -182,12 +203,30 @@ export interface ResidentAgent {
   satisfied: boolean;
 }
 
+export interface CartAgent {
+  id: number;
+  homeGateNodeId: number;
+  targetShopId: number | null;
+  secondaryShopId: number | null;
+  phase: "toTarget" | "unloading" | "toGate" | "idle";
+  currentNodeId: number;
+  nextNodeId: number;
+  currentEdgeId: number;
+  edgeProgress: number;
+  speedMetersPerSec: number;
+  waitSeconds: number;
+  laneOffset: number;
+  carryingGoods: boolean;
+}
+
 export interface SimulationState {
   agents: ResidentAgent[];
-  /** Smoothed pedestrian flow per edge (agents passing per second). */
+  carts: CartAgent[];
+  /** Smoothed pedestrian + cart flow per edge. */
   edgeFlow: Float32Array;
   /** Congestion ratio (0..1+) per edge based on flow relative to road width. */
   edgeCongestion: Float32Array;
   elapsedSeconds: number;
   tripsCompleted: number;
+  deliveriesCompleted: number;
 }

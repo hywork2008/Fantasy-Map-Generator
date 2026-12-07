@@ -1,10 +1,12 @@
 import {
+  type CartAgent,
   type CityLayout,
   type CoverageReport,
   type ResidentAgent,
   SHOP_SPECS,
   SHOP_TYPE_ORDER,
   type ShopDot,
+  type ShopSpec,
   type ShopTypeId,
   type SimulationState
 } from "./types";
@@ -29,11 +31,11 @@ export function buildEdgeLookup(layout: CityLayout): Map<string, number> {
   return map;
 }
 
-function pickWeightedShopType(rand: () => number): ShopTypeId {
-  const total = SHOP_TYPE_ORDER.reduce((sum, t) => sum + SHOP_SPECS[t].visitWeight, 0);
+function pickWeightedShopType(shopSpecs: Record<ShopTypeId, ShopSpec>, rand: () => number): ShopTypeId {
+  const total = SHOP_TYPE_ORDER.reduce((sum, t) => sum + shopSpecs[t].visitWeight, 0);
   let r = rand() * total;
   for (const type of SHOP_TYPE_ORDER) {
-    r -= SHOP_SPECS[type].visitWeight;
+    r -= shopSpecs[type].visitWeight;
     if (r <= 0) return type;
   }
   return "bakery";
@@ -43,9 +45,10 @@ function pickTripForAgent(
   agent: ResidentAgent,
   shops: readonly ShopDot[],
   coverage: CoverageReport,
+  shopSpecs: Record<ShopTypeId, ShopSpec>,
   rand: () => number
 ): void {
-  const desiredType = pickWeightedShopType(rand);
+  const desiredType = pickWeightedShopType(shopSpecs, rand);
   agent.targetType = desiredType;
 
   const houseCov = coverage.houses[agent.homeHouseId];
@@ -57,7 +60,7 @@ function pickTripForAgent(
     return;
   }
 
-  // Fallback: walk to the nearest existing shop of that type (or any shop), marked unsatisfied
+  // Fallback: walk to the nearest reachable shop of that type (or any shop), marked unsatisfied
   const sameType = shops.filter(s => s.type === desiredType);
   const pool = sameType.length > 0 ? sameType : shops;
   if (pool.length === 0) {
@@ -86,12 +89,55 @@ function pickTripForAgent(
   }
 }
 
+function pickDeliveryForCart(
+  cart: CartAgent,
+  shops: readonly ShopDot[],
+  coverage: CoverageReport,
+  shopSpecs: Record<ShopTypeId, ShopSpec>,
+  rand: () => number
+): void {
+  const deliverable = shops.filter(s => shopSpecs[s.type].needsCartDelivery);
+  const reachable = deliverable.filter(s => {
+    const d = coverage.distByShopId.get(s.id)?.[cart.homeGateNodeId] ?? Number.POSITIVE_INFINITY;
+    return Number.isFinite(d);
+  });
+
+  if (reachable.length === 0) {
+    cart.targetShopId = null;
+    cart.secondaryShopId = null;
+    cart.carryingGoods = false;
+    cart.phase = "idle";
+    cart.waitSeconds = 2 + rand() * 2;
+    return;
+  }
+
+  const markets = reachable.filter(s => s.type === "market");
+  const retail = reachable.filter(s => s.type !== "market");
+
+  // 50% two-leg delivery (Gate -> Market -> Shop -> Gate) when both exist
+  if (markets.length > 0 && retail.length > 0 && rand() < 0.5) {
+    const market = markets[Math.floor(rand() * markets.length)];
+    const shop = retail[Math.floor(rand() * retail.length)];
+    cart.targetShopId = market.id;
+    cart.secondaryShopId = shop.id;
+  } else {
+    const target = reachable[Math.floor(rand() * reachable.length)];
+    cart.targetShopId = target.id;
+    cart.secondaryShopId = null;
+  }
+
+  cart.carryingGoods = true;
+  cart.phase = "toTarget";
+}
+
 export function createSimulationState(
   layout: CityLayout,
   shops: readonly ShopDot[],
   coverage: CoverageReport,
   agentCount: number,
-  seed = 42
+  cartCount = 36,
+  seed = 42,
+  shopSpecs: Record<ShopTypeId, ShopSpec> = SHOP_SPECS
 ): SimulationState {
   const rand = mulberry32(seed);
   const agents: ResidentAgent[] = [];
@@ -112,23 +158,51 @@ export function createSimulationState(
       nextNodeId: startNode,
       currentEdgeId: -1,
       edgeProgress: 0,
-      speedMetersPerSec: 18 + rand() * 8, // Accelerated visual walking speed
+      speedMetersPerSec: 18 + rand() * 8,
       waitSeconds: rand() * 4.5,
       laneOffset: (rand() - 0.5) * 0.62,
       satisfied: true
     };
     if (rand() < 0.65 && shops.length > 0) {
-      pickTripForAgent(agent, shops, coverage, rand);
+      pickTripForAgent(agent, shops, coverage, shopSpecs, rand);
     }
     agents.push(agent);
   }
 
+  const gateNodes = layout.nodes.filter(n => n.isGate);
+  const carts: CartAgent[] = [];
+  for (let i = 0; i < cartCount; i++) {
+    const gateNode = gateNodes.length > 0 ? gateNodes[i % gateNodes.length] : layout.nodes[0];
+    const startNode = gateNode ? gateNode.id : 0;
+    const cart: CartAgent = {
+      id: i,
+      homeGateNodeId: startNode,
+      targetShopId: null,
+      secondaryShopId: null,
+      phase: "idle",
+      currentNodeId: startNode,
+      nextNodeId: startNode,
+      currentEdgeId: -1,
+      edgeProgress: 0,
+      speedMetersPerSec: 12 + rand() * 4,
+      waitSeconds: rand() * 5.0,
+      laneOffset: (rand() - 0.5) * 0.35,
+      carryingGoods: false
+    };
+    if (rand() < 0.7 && shops.length > 0) {
+      pickDeliveryForCart(cart, shops, coverage, shopSpecs, rand);
+    }
+    carts.push(cart);
+  }
+
   return {
     agents,
+    carts,
     edgeFlow: new Float32Array(layout.edges.length),
     edgeCongestion: new Float32Array(layout.edges.length),
     elapsedSeconds: 0,
-    tripsCompleted: 0
+    tripsCompleted: 0,
+    deliveriesCompleted: 0
   };
 }
 
@@ -139,7 +213,8 @@ export function stepSimulation(
   coverage: CoverageReport,
   allNodeNextHops: readonly Int32Array[],
   edgeLookup: ReadonlyMap<string, number>,
-  dtSeconds: number
+  dtSeconds: number,
+  shopSpecs: Record<ShopTypeId, ShopSpec> = SHOP_SPECS
 ): void {
   const dt = Math.min(0.1, Math.max(0, dtSeconds));
   if (dt <= 0) return;
@@ -154,7 +229,6 @@ export function stepSimulation(
     state.edgeFlow[i] *= decay;
   }
 
-  // Deterministic lightweight per-step pseudo-random helper
   let rngState = ((Math.floor(state.elapsedSeconds * 1000) + 1) * 2654435761) >>> 0;
   const rand = () => {
     rngState = (rngState + 0x6d2b79f5) | 0;
@@ -163,6 +237,7 @@ export function stepSimulation(
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 
+  // 1. Resident pedestrian agents
   for (const agent of state.agents) {
     if (agent.phase === "idle" || agent.phase === "atShop") {
       agent.waitSeconds -= dt;
@@ -170,31 +245,33 @@ export function stepSimulation(
         if (agent.phase === "atShop") {
           agent.phase = "toHome";
         } else {
-          pickTripForAgent(agent, shops, coverage, rand);
+          pickTripForAgent(agent, shops, coverage, shopSpecs, rand);
         }
       }
       continue;
     }
 
-    // If traveling along an edge, advance
     if (agent.currentEdgeId !== -1) {
       const edge = layout.edges[agent.currentEdgeId];
-      // Slow down slightly when road is congested
-      const congestion = state.edgeCongestion[agent.currentEdgeId] ?? 0;
-      const speedFactor = 1 / (1 + Math.max(0, congestion - 0.5) * 0.7);
-      const stepMeters = agent.speedMetersPerSec * speedFactor * dt;
-      agent.edgeProgress += edge.lengthMeters > 1e-4 ? stepMeters / edge.lengthMeters : 1;
-
-      if (agent.edgeProgress >= 1) {
-        agent.currentNodeId = agent.nextNodeId;
+      if (!edge || edge.closed) {
         agent.currentEdgeId = -1;
         agent.edgeProgress = 0;
       } else {
-        continue;
+        const congestion = state.edgeCongestion[agent.currentEdgeId] ?? 0;
+        const speedFactor = 1 / (1 + Math.max(0, congestion - 0.5) * 0.7);
+        const stepMeters = agent.speedMetersPerSec * speedFactor * dt;
+        agent.edgeProgress += edge.lengthMeters > 1e-4 ? stepMeters / edge.lengthMeters : 1;
+
+        if (agent.edgeProgress >= 1) {
+          agent.currentNodeId = agent.nextNodeId;
+          agent.currentEdgeId = -1;
+          agent.edgeProgress = 0;
+        } else {
+          continue;
+        }
       }
     }
 
-    // At a node: choose next hop toward target
     if (agent.phase === "toShop") {
       const shop = agent.targetShopId != null ? shopById.get(agent.targetShopId) : undefined;
       if (!shop) {
@@ -212,7 +289,7 @@ export function stepSimulation(
         agent.phase = "toHome";
         continue;
       }
-      startEdgeMove(agent, nextNode, edgeLookup, state.edgeFlow);
+      startEdgeMove(agent, nextNode, layout, edgeLookup, state.edgeFlow, 0.35);
     } else if (agent.phase === "toHome") {
       if (agent.currentNodeId === agent.homeNodeId) {
         state.tripsCompleted += 1;
@@ -228,32 +305,122 @@ export function stepSimulation(
         agent.waitSeconds = 1.5;
         continue;
       }
-      startEdgeMove(agent, nextNode, edgeLookup, state.edgeFlow);
+      startEdgeMove(agent, nextNode, layout, edgeLookup, state.edgeFlow, 0.35);
+    }
+  }
+
+  // 2. Logistics cart agents (Gate -> Market / Shop -> Gate)
+  for (const cart of state.carts) {
+    if (cart.phase === "idle" || cart.phase === "unloading") {
+      cart.waitSeconds -= dt;
+      if (cart.waitSeconds <= 0) {
+        if (cart.phase === "unloading") {
+          if (cart.secondaryShopId != null) {
+            cart.targetShopId = cart.secondaryShopId;
+            cart.secondaryShopId = null;
+            cart.phase = "toTarget";
+          } else {
+            cart.carryingGoods = false;
+            cart.phase = "toGate";
+          }
+        } else {
+          pickDeliveryForCart(cart, shops, coverage, shopSpecs, rand);
+        }
+      }
+      continue;
+    }
+
+    if (cart.currentEdgeId !== -1) {
+      const edge = layout.edges[cart.currentEdgeId];
+      if (!edge || edge.closed) {
+        cart.currentEdgeId = -1;
+        cart.edgeProgress = 0;
+      } else {
+        const congestion = state.edgeCongestion[cart.currentEdgeId] ?? 0;
+        const speedFactor = 1 / (1 + Math.max(0, congestion - 0.35) * 0.9);
+        const stepMeters = cart.speedMetersPerSec * speedFactor * dt;
+        cart.edgeProgress += edge.lengthMeters > 1e-4 ? stepMeters / edge.lengthMeters : 1;
+
+        if (cart.edgeProgress >= 1) {
+          cart.currentNodeId = cart.nextNodeId;
+          cart.currentEdgeId = -1;
+          cart.edgeProgress = 0;
+        } else {
+          continue;
+        }
+      }
+    }
+
+    if (cart.phase === "toTarget") {
+      const shop = cart.targetShopId != null ? shopById.get(cart.targetShopId) : undefined;
+      if (!shop) {
+        cart.carryingGoods = false;
+        cart.phase = "toGate";
+        continue;
+      }
+      if (cart.currentNodeId === shop.roadNodeId) {
+        state.deliveriesCompleted += 1;
+        cart.phase = "unloading";
+        cart.waitSeconds = 1.1 + rand() * 1.4;
+        continue;
+      }
+      const nextHopTable = coverage.nextHopByShopId.get(shop.id);
+      const nextNode = nextHopTable ? nextHopTable[cart.currentNodeId] : -1;
+      if (nextNode === -1 || nextNode === cart.currentNodeId) {
+        cart.carryingGoods = false;
+        cart.phase = "toGate";
+        continue;
+      }
+      startEdgeMove(cart, nextNode, layout, edgeLookup, state.edgeFlow, 1.25);
+    } else if (cart.phase === "toGate") {
+      if (cart.currentNodeId === cart.homeGateNodeId) {
+        cart.phase = "idle";
+        cart.waitSeconds = 1.4 + rand() * 2.8;
+        continue;
+      }
+      const gateTable = allNodeNextHops[cart.homeGateNodeId];
+      const nextNode = gateTable ? gateTable[cart.currentNodeId] : -1;
+      if (nextNode === -1 || nextNode === cart.currentNodeId) {
+        cart.currentNodeId = cart.homeGateNodeId;
+        cart.phase = "idle";
+        cart.waitSeconds = 2.0;
+        continue;
+      }
+      startEdgeMove(cart, nextNode, layout, edgeLookup, state.edgeFlow, 1.0);
     }
   }
 
   // Update congestion normalized by road width
   for (let i = 0; i < layout.edges.length; i++) {
-    const capacity = layout.edges[i].widthMeters * 0.45;
+    const edge = layout.edges[i];
+    if (edge.closed) {
+      state.edgeCongestion[i] = 0;
+      continue;
+    }
+    const capacity = edge.widthMeters * 0.45;
     state.edgeCongestion[i] = capacity > 0 ? state.edgeFlow[i] / capacity : 0;
   }
 }
 
 function startEdgeMove(
-  agent: ResidentAgent,
+  mover: { currentNodeId: number; nextNodeId: number; currentEdgeId: number; edgeProgress: number },
   nextNodeId: number,
+  layout: CityLayout,
   edgeLookup: ReadonlyMap<string, number>,
-  edgeFlow: Float32Array
+  edgeFlow: Float32Array,
+  flowWeight: number
 ): void {
-  const lo = Math.min(agent.currentNodeId, nextNodeId);
-  const hi = Math.max(agent.currentNodeId, nextNodeId);
+  const lo = Math.min(mover.currentNodeId, nextNodeId);
+  const hi = Math.max(mover.currentNodeId, nextNodeId);
   const edgeId = edgeLookup.get(`${lo}:${hi}`);
   if (edgeId === undefined) {
-    agent.currentNodeId = nextNodeId;
+    mover.currentNodeId = nextNodeId;
     return;
   }
-  agent.nextNodeId = nextNodeId;
-  agent.currentEdgeId = edgeId;
-  agent.edgeProgress = 0;
-  edgeFlow[edgeId] += 0.35;
+  const edge = layout.edges[edgeId];
+  if (!edge || edge.closed) return;
+  mover.nextNodeId = nextNodeId;
+  mover.currentEdgeId = edgeId;
+  mover.edgeProgress = 0;
+  edgeFlow[edgeId] += flowWeight;
 }
