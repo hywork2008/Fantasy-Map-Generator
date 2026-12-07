@@ -158,7 +158,7 @@ export function createSimulationState(
       nextNodeId: startNode,
       currentEdgeId: -1,
       edgeProgress: 0,
-      speedMetersPerSec: 18 + rand() * 8,
+      speedMetersPerSec: 8 + rand() * 3,
       waitSeconds: rand() * 4.5,
       laneOffset: (rand() - 0.5) * 0.62,
       satisfied: true
@@ -184,7 +184,7 @@ export function createSimulationState(
       nextNodeId: startNode,
       currentEdgeId: -1,
       edgeProgress: 0,
-      speedMetersPerSec: 12 + rand() * 4,
+      speedMetersPerSec: 6.5 + rand() * 2.5,
       waitSeconds: rand() * 5.0,
       laneOffset: (rand() - 0.5) * 0.35,
       carryingGoods: false
@@ -223,8 +223,8 @@ export function stepSimulation(
   const shopById = new Map<number, ShopDot>();
   for (const s of shops) shopById.set(s.id, s);
 
-  // Decay existing flow with an exponential moving average (time constant ~4s)
-  const decay = Math.exp(-dt / 4.0);
+  // Decay existing flow with an exponential moving average (time constant ~6s)
+  const decay = Math.exp(-dt / 6.0);
   for (let i = 0; i < state.edgeFlow.length; i++) {
     state.edgeFlow[i] *= decay;
   }
@@ -338,7 +338,9 @@ export function stepSimulation(
       } else {
         const congestion = state.edgeCongestion[cart.currentEdgeId] ?? 0;
         const speedFactor = 1 / (1 + Math.max(0, congestion - 0.35) * 0.9);
-        const stepMeters = cart.speedMetersPerSec * speedFactor * dt;
+        const roadFactor = edge.kind === "arterial" ? 1.15 : edge.kind === "lane" ? 0.72 : 1.0;
+        const loadFactor = cart.carryingGoods ? 0.9 : 1.12;
+        const stepMeters = cart.speedMetersPerSec * speedFactor * roadFactor * loadFactor * dt;
         cart.edgeProgress += edge.lengthMeters > 1e-4 ? stepMeters / edge.lengthMeters : 1;
 
         if (cart.edgeProgress >= 1) {

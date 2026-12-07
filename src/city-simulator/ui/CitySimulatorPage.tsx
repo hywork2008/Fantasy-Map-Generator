@@ -46,7 +46,7 @@ function CitySimulatorApp() {
   const [roadEdits, setRoadEdits] = useState<Record<number, RoadEdge>>({});
 
   const [running, setRunning] = useState<boolean>(true);
-  const [speed, setSpeed] = useState<number>(1.5);
+  const [speed, setSpeed] = useState<number>(1);
   const [agentCount, setAgentCount] = useState<number>(360);
   const [cartCount, setCartCount] = useState<number>(36);
 
@@ -516,7 +516,7 @@ function CitySimulatorApp() {
             <button type="button" className="cs-btn" onClick={() => setRunning(r => !r)}>
               {running ? "Pause" : "Resume"}
             </button>
-            {[0.5, 1.5, 3].map(s => (
+            {[1, 2, 4].map(s => (
               <button
                 key={s}
                 type="button"
