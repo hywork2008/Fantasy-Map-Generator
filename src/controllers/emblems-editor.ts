@@ -290,8 +290,7 @@ function toggleDownload(): void {
 
 function uploadImage(file: File, uploadType: "image" | "svg"): void {
   if (file.size > 500000) {
-    const message =
-      "File is too big, please optimize file size up to 500kB and re-upload. Recommended size is 200x200 px and up to 100kB";
+    const message = i18n.t("messages.emblemsEditor.fileTooBig");
     tip(message, true, "error", 5000);
     return;
   }

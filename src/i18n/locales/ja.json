@@ -2877,7 +2877,13 @@
       "toggleMarketsLayer": "市場",
       "toggleTrade": "交易",
       "toggleMineralDeposits": "鉱床",
-      "toggleShipyards": "造船所"
+      "toggleShipyards": "造船所",
+      "toggleUnderground": "地下",
+      "toggleDams": "ダム",
+      "toggleLevees": "堤防",
+      "toggleWaterSupply": "水道",
+      "toggleSewerage": "下水道",
+      "togglePowerGrid": "送電網"
     },
     "tooltips": {
       "toggleBiomes": "バイオーム：クリックで切り替えます。Ctrl + クリックでスタイルを編集します",
@@ -2922,7 +2928,13 @@
       "toggleMarketsLayer": "市場：クリックで切り替えます。Ctrl + クリックでスタイルを編集します",
       "toggleTrade": "交易：取引の流れのアニメーション。クリックで切り替えます。Ctrl + クリックでスタイルを編集します",
       "toggleMineralDeposits": "鉱床：発見済みの鉱山。主産物で色とアイコンを付け、枯渇または休止すると暗くなります。クリックで切り替えます。",
-      "toggleShipyards": "造船所候補：近くに十分な森林があり、船を造れそうな港町です"
+      "toggleShipyards": "造船所候補：近くに十分な森林があり、船を造れそうな港町です",
+      "toggleUnderground": "地下世界：洞窟とドワーフの砦（Fantasy の文化セットだけ。ほかは空）。クリックで切り替えます。Ctrl + クリックでスタイルを編集します",
+      "toggleDams": "ダム：国家が築いた、洪水を防ぎ（電化の後は）水力で発電する川のダム。クリックで切り替えます",
+      "toggleLevees": "堤防：洪水の危険が高い川の区間を守る、国家が築いた土手。クリックで切り替えます",
+      "toggleWaterSupply": "水道：巨人の集落の上水を支えるローマの水道。クリックで切り替えます",
+      "toggleSewerage": "下水道：巨人の集落の幹線下水道と放流口。クリックで切り替えます",
+      "togglePowerGrid": "送電網：石炭の発電所と電化したダム、および（国家が送電網を取り入れた後は）その力を首都に集める送電線。クリックで切り替えます"
     }
   },
   "tools": {
@@ -3872,7 +3884,12 @@
       "resetIntakeTip": "すべての産物の市場取込累計をリセット",
       "exportTip": "産物関連データをダウンロード",
       "clickSeeBurgsProducing": "{{producedTip}}。クリックでこの品物を作る都市を見る",
-      "clickSeeBreakdownLocation": "{{stockTip}}。クリックで場所ごとの内訳を見る"
+      "clickSeeBreakdownLocation": "{{stockTip}}。クリックで場所ごとの内訳を見る",
+      "tips": {
+        "produced": "今の生産の力の見込みで、実際の産出ではない：{{produced}}⚒。セル：{{cells}}⚒。都市：{{burgs}}⚒。工業の場所：{{industrial}}⚒。市場の領域：{{marketCount}} 市場で {{markets}}⚒",
+        "stock": "すべての市場と都市の在庫の合計：{{stock}} 単位。市場：{{marketCount}} 市場で {{marketStock}} 単位",
+        "foodFlow": "生成または最後の Market Output の初期化から実際に流れた生鮮食品。収穫：生の {{harvested}} 単位。加工：保存や製造に使った生の {{processed}} 単位。生鮮食品とその加工の材料だけを記録する。"
+      }
     },
     "goodsStock": {
       "empty": "{{name}} の在庫は、どの市場・都市在庫にもありません。",
@@ -4086,7 +4103,8 @@
       "noMarketPopTip": "市場のない総人口",
       "marketNameClickTip": "市場名。クリックで詳細",
       "managerClickTip": "担当の市場管理人。クリックで詳細",
-      "managerNoClickTip": "担当の市場管理人"
+      "managerNoClickTip": "担当の市場管理人",
+      "noMarket": "市場なし"
     },
     "productionOverview": {
       "good": "産物",
@@ -4778,7 +4796,18 @@
         "transfersTo": "{{destination}}で積み替え",
         "abstractAllocationNoHull": "抽象の割り当て（Shipbuilding の船体なし）",
         "abstractAllocation": "抽象の割り当て",
-        "loadingReserved": "積み込み中 — 出発時に輸送手段を確保"
+        "loadingReserved": "積み込み中 — 出発時に輸送手段を確保",
+        "sailReasons": {
+          "depart-full": "積み荷が満杯",
+          "depart-local": "地元の荷車の発送",
+          "depart-schedule": "決まった出航日",
+          "depart-overdue": "待ちの上限を過ぎた",
+          "cancelled-thin": "取りやめ（積み荷が足りない）",
+          "waiting": "積み込み中"
+        },
+        "distanceLoading": "{{distance}}（積み込み {{waited}}/{{maxWait}} 日目、目標 {{target}}%、出航日 {{sailDays}}{{next}}）",
+        "nextSailDay": "、次は {{day}}",
+        "distanceProgress": "{{distance}}（進み：{{progress}}%）"
       }
     },
     "greatLibrary": {
@@ -5126,7 +5155,13 @@
       "assetWagon": "荷馬車",
       "assetRiverBarge": "川船",
       "materialItem": "{{name}} ×{{units}}",
-      "unknownMaterials": "不明な材料"
+      "unknownMaterials": "不明な材料",
+      "transportAssets": {
+        "pack-train": "荷駄の列",
+        "cart": "荷車",
+        "wagon": "幌馬車",
+        "river-barge": "川船"
+      }
     },
     "metallurgWork": {
       "queued": "待機作業：{{value}}",
@@ -5875,7 +5910,8 @@
         "idle": "休止",
         "active": "稼働中",
         "trial": "試験",
-        "service": "運用"
+        "service": "運用",
+        "inService": "運転中"
       },
       "dam": "ダム — {{status}}、洪水の防ぎ {{protection}}%",
       "damElectrified": "ダム — {{status}}、洪水の防ぎ {{protection}}%、発電 {{generation}}",
@@ -5902,7 +5938,38 @@
       "romanIntake": "守られたローマの水源の取水口 → {{burg}}",
       "romanIntakeWithCistern": "守られたローマの水源の取水口（覆いのある冬の水路と貯水槽） → {{burg}}",
       "romanBranch": "ローマの水道の支線 → {{burg}}",
-      "romanBranchWithCistern": "ローマの水道の支線（覆いのある冬の水路と貯水槽） → {{burg}}"
+      "romanBranchWithCistern": "ローマの水道の支線（覆いのある冬の水路と貯水槽） → {{burg}}",
+      "wastewaterTiers": {
+        "primarySettling": "一次沈殿",
+        "tricklingFilter": "散水ろ床・生物処理",
+        "activatedSludge": "活性汚泥"
+      },
+      "wastewater": "{{burg}}：下水の処理 — {{treatment}}",
+      "wastewaterWithBacklog": "{{burg}}：下水の処理 — {{treatment}}、汚泥の滞り {{backlog}}%",
+      "outfalls": {
+        "river": "川への放流口",
+        "coast": "海への放流口",
+        "storage": "季節の貯留と浸透"
+      },
+      "romanSewer": "ローマの幹線下水道：{{burg}} → {{destination}}",
+      "powerStations": {
+        "hydro": "水力",
+        "gas": "ガス",
+        "coal": "石炭"
+      },
+      "powerStation": "{{burg}}：{{fuel}}発電所 — {{status}}",
+      "powerStationActive": "{{burg}}：{{fuel}}発電所 — {{status}}、発電の力 {{capacity}}（稼働率 {{utilization}}%）",
+      "transmissionLine": "送電線：{{from}} → {{to}}（{{state}}の送電網）",
+      "gridHub": "{{burg}}：{{state}}の送電網の中心"
+    },
+    "economyPick": {
+      "marketId": "市場 {{id}}",
+      "burgId": "都市 {{id}}",
+      "caravan": "隊商：{{from}} → {{to}}",
+      "tradeCaravan": "交易の隊商",
+      "good": "産物：{{name}}",
+      "market": "市場：{{name}}",
+      "economyObject": "経済の物"
     }
   },
   "militaryFormations": {

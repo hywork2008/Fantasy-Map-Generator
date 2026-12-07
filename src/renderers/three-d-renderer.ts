@@ -27,6 +27,7 @@ import {
 } from "three/tsl";
 import { Line2NodeMaterial, MeshLambertNodeMaterial, WebGPURenderer } from "three/webgpu";
 import { LoopSubdivision } from "three-subdivide";
+import i18n from "@/i18n";
 import { layerIsOn } from "@/runtime/layerVisibility";
 import {
   buildCampaignMesh,
@@ -859,7 +860,7 @@ class ThreeDModule {
     link.download = `${getFileName()}.jpeg`;
     link.href = URL;
     link.click();
-    tip(`Screenshot is saved. Open "Downloads" screen (CTRL + J) to check`, true, "success", 7000);
+    tip(i18n.t("messages.threeD.screenshotSaved"), true, "success", 7000);
     revokeObjectURL(URL, 5000);
   }
 
@@ -2028,7 +2029,7 @@ class ThreeDModule {
       if (!this.isMeshBuildCurrent(requestId)) return;
       if (!bakeResult && this.options.erosion) {
         console.warn("3D erosion bake failed, falling back to standard mesh");
-        tip("Eroded terrain is not supported on this device", false, "warn", 4000);
+        tip(i18n.t("messages.threeD.erosionUnsupported"), false, "warn", 4000);
         this.options.erosion = false;
         document.dispatchEvent(new CustomEvent("fmg:sync-erosion-ui"));
       }

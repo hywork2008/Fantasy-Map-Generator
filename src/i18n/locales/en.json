@@ -2877,7 +2877,13 @@
       "toggleMarketsLayer": "Markets",
       "toggleTrade": "Trade",
       "toggleMineralDeposits": "Mineral Deposits",
-      "toggleShipyards": "Shipyards"
+      "toggleShipyards": "Shipyards",
+      "toggleUnderground": "Underground",
+      "toggleDams": "Dams",
+      "toggleLevees": "Levees",
+      "toggleWaterSupply": "Water Supply",
+      "toggleSewerage": "Sewerage",
+      "togglePowerGrid": "Power Grid"
     },
     "tooltips": {
       "toggleBiomes": "Biomes: click to toggle. Ctrl + click to edit layer style",
@@ -2922,7 +2928,13 @@
       "toggleMarketsLayer": "Markets: click to toggle. Ctrl + click to edit layer style",
       "toggleTrade": "Trade: animated trade deal flows. Click to toggle. Ctrl + click to edit layer style",
       "toggleMineralDeposits": "Mineral Deposits: discovered mines, colored and iconed by their primary commodity (dimmed once exhausted or idle). Click to toggle.",
-      "toggleShipyards": "Shipyard candidates: port towns with enough nearby forest to plausibly build ships"
+      "toggleShipyards": "Shipyard candidates: port towns with enough nearby forest to plausibly build ships",
+      "toggleUnderground": "Underground realm: cave systems and Dwarf holds (Fantasy culture sets only; empty otherwise). Click to toggle. Ctrl + click to edit layer style",
+      "toggleDams": "Dams: State-built river dams for flood control and (once electrified) hydroelectric power. Click to toggle.",
+      "toggleLevees": "Levees: State-built embankments protecting high-hazard river reaches from flooding. Click to toggle.",
+      "toggleWaterSupply": "Water Supply: Roman aqueducts serving Giant-settlement waterworks. Click to toggle.",
+      "toggleSewerage": "Sewerage: Giant-settlement trunk sewers and outfalls. Click to toggle.",
+      "togglePowerGrid": "Power Grid: coal power stations and electrified dams, and (once a State's power grid is adopted) the transmission lines pooling their capacity at its capital. Click to toggle."
     }
   },
   "tools": {
@@ -3872,7 +3884,12 @@
       "resetIntakeTip": "Reset the cumulative market-intake counter for every good",
       "exportTip": "Download goods-related data",
       "clickSeeBurgsProducing": "{{producedTip}}. Click to see burgs producing this good",
-      "clickSeeBreakdownLocation": "{{stockTip}}. Click to see breakdown by location"
+      "clickSeeBreakdownLocation": "{{stockTip}}. Click to see breakdown by location",
+      "tips": {
+        "produced": "Projected current production capacity, not realised output: {{produced}}⚒. Cells: {{cells}}⚒. Burgs: {{burgs}}⚒. Industrial sites: {{industrial}}⚒. Market territories: {{markets}}⚒ across {{marketCount}} markets",
+        "stock": "Total stock in all markets and burg inventories: {{stock}} units. Markets: {{marketStock}} units across {{marketCount}} markets",
+        "foodFlow": "Realised fresh-food flow since generation or the last Market Output reset. Harvested: {{harvested}} raw units. Processed: {{processed}} raw units used for preservation or manufacture. Values are only recorded for fresh food and its processing inputs."
+      }
     },
     "goodsStock": {
       "empty": "No stock of {{name}} found in any market or burg inventory.",
@@ -4086,7 +4103,8 @@
       "noMarketPopTip": "Total population with no market",
       "marketNameClickTip": "Market name. Click to view details",
       "managerClickTip": "Responsible market manager character. Click to view details",
-      "managerNoClickTip": "Responsible market manager character"
+      "managerNoClickTip": "Responsible market manager character",
+      "noMarket": "No market"
     },
     "productionOverview": {
       "good": "Good",
@@ -4778,7 +4796,18 @@
         "transfersTo": "Transfers to {{destination}}",
         "abstractAllocationNoHull": "Abstract allocation (no Shipbuilding hull)",
         "abstractAllocation": "Abstract allocation",
-        "loadingReserved": "Loading — assets reserved at departure"
+        "loadingReserved": "Loading — assets reserved at departure",
+        "sailReasons": {
+          "depart-full": "Full hold",
+          "depart-local": "Local cart dispatch",
+          "depart-schedule": "Scheduled sail day",
+          "depart-overdue": "Overdue (max wait)",
+          "cancelled-thin": "Cancelled (under-filled)",
+          "waiting": "Loading"
+        },
+        "distanceLoading": "{{distance}} (loading day {{waited}}/{{maxWait}}, target {{target}}%, sail days {{sailDays}}{{next}})",
+        "nextSailDay": ", next {{day}}",
+        "distanceProgress": "{{distance}} (progress: {{progress}}%)"
       }
     },
     "greatLibrary": {
@@ -5126,7 +5155,13 @@
       "assetWagon": "Wagon",
       "assetRiverBarge": "River barge",
       "materialItem": "{{name}} ×{{units}}",
-      "unknownMaterials": "Unknown materials"
+      "unknownMaterials": "Unknown materials",
+      "transportAssets": {
+        "pack-train": "Pack train",
+        "cart": "Cart",
+        "wagon": "Wagon",
+        "river-barge": "River-barge"
+      }
     },
     "metallurgWork": {
       "queued": "Queued work: {{value}}",
@@ -5875,7 +5910,8 @@
         "idle": "idle",
         "active": "active",
         "trial": "trial",
-        "service": "service"
+        "service": "service",
+        "inService": "in service"
       },
       "dam": "Dam — {{status}}, {{protection}}% flood protection",
       "damElectrified": "Dam — {{status}}, {{protection}}% flood protection, {{generation}} generation",
@@ -5902,7 +5938,38 @@
       "romanIntake": "Protected Roman headwater intake → {{burg}}",
       "romanIntakeWithCistern": "Protected Roman headwater intake (covered winter conduit and cistern) → {{burg}}",
       "romanBranch": "Roman aqueduct branch → {{burg}}",
-      "romanBranchWithCistern": "Roman aqueduct branch (covered winter conduit and cistern) → {{burg}}"
+      "romanBranchWithCistern": "Roman aqueduct branch (covered winter conduit and cistern) → {{burg}}",
+      "wastewaterTiers": {
+        "primarySettling": "primary settling",
+        "tricklingFilter": "trickling filter / biological treatment",
+        "activatedSludge": "activated sludge"
+      },
+      "wastewater": "{{burg}}: wastewater treatment — {{treatment}}",
+      "wastewaterWithBacklog": "{{burg}}: wastewater treatment — {{treatment}}, sludge backlog {{backlog}}%",
+      "outfalls": {
+        "river": "river outfall",
+        "coast": "coast outfall",
+        "storage": "seasonal storage and infiltration"
+      },
+      "romanSewer": "Roman trunk sewer: {{burg}} → {{destination}}",
+      "powerStations": {
+        "hydro": "hydroelectric",
+        "gas": "gas-fired",
+        "coal": "coal-fired"
+      },
+      "powerStation": "{{burg}}: {{fuel}} power station — {{status}}",
+      "powerStationActive": "{{burg}}: {{fuel}} power station — {{status}}, {{capacity}} generation capacity ({{utilization}}% utilization)",
+      "transmissionLine": "Transmission line: {{from}} → {{to}} ({{state}} power grid)",
+      "gridHub": "{{burg}}: {{state}} power grid hub"
+    },
+    "economyPick": {
+      "marketId": "Market {{id}}",
+      "burgId": "Burg {{id}}",
+      "caravan": "Caravan: {{from}} → {{to}}",
+      "tradeCaravan": "Trade Caravan",
+      "good": "Good: {{name}}",
+      "market": "Market: {{name}}",
+      "economyObject": "Economy object"
     }
   },
   "militaryFormations": {

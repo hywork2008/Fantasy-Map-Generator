@@ -33,7 +33,8 @@
       "clickMapRelocateBurg": "Click on map to relocate burg. Hold Shift for continuous move",
       "cannotRemoveCapitalMust": "You cannot remove the capital. You must change the state capital first",
       "removeBurg": "Remove burg",
-      "sureWantRemoveBurg": "Are you sure you want to remove the burg? <br>This action cannot be reverted"
+      "sureWantRemoveBurg": "Are you sure you want to remove the burg? <br>This action cannot be reverted",
+      "temperatureLikeIn": "Average yearly temperature is like in {{place}}"
     },
     "burgsOverview": {
       "clickMapCreateNew": "Click on the map to create a new burg. Hold Shift to add multiple",
@@ -89,11 +90,13 @@
     "elevationProfile": {
       "elevationProfileNoData": "Elevation profile: no data",
       "fromStart": "{{dist}} {{unit}} from start",
-      "elevation": "Elevation: {{height}} {{unit}}"
+      "elevation": "Elevation: {{height}} {{unit}}",
+      "focusOn": "Focus on {{name}}"
     },
     "emblemsEditor": {
       "preparingDownload": "Preparing for download...",
-      "invalidSvg": "The file is not a valid SVG. Please use Armoria or other relevant tools"
+      "invalidSvg": "The file is not a valid SVG. Please use Armoria or other relevant tools",
+      "fileTooBig": "File is too big, please optimize file size up to 500kB and re-upload. Recommended size is 200x200 px and up to 100kB"
     },
     "exportJson": {
       "dataCannotExportedWhen": "Data cannot be exported when edit mode is active, please exit the mode and retry",
@@ -188,7 +191,8 @@
     },
     "namesbaseEditor": {
       "sureWantRestoreDefault": "Are you sure you want to restore default namesbase?",
-      "restoreDefaultData": "Restore default data"
+      "restoreDefaultData": "Restore default data",
+      "cannotLoadNamesbase": "Cannot load a namesbase. Please check the data format"
     },
     "notesEditor": {
       "noteElementFound": "Note element is not found",
@@ -197,7 +201,8 @@
       "keep": "Keep",
       "cannotLoadFileCheck": "Cannot load the file. Please check the data format",
       "removeNote": "Remove note",
-      "sureWantRemoveSelected": "Are you sure you want to remove the selected note? There is no way to undo this action"
+      "sureWantRemoveSelected": "Are you sure you want to remove the selected note? There is no way to undo this action",
+      "noNotesAdded": "No notes added. Click on an element (e.g. label or marker) and add a free text note"
     },
     "options": {
       "patreonSupporters": "Patreon Supporters",
@@ -215,7 +220,8 @@
       "canvasLargerThanWindow": "Canvas size is larger than window size ({{width}} x {{height}}). It can affect performance",
       "restoreSeed": "Restore seed",
       "restoreSeedTip": "Click to generate a map with this seed",
-      "seedLine": "Seed: {{seed}} {{button}}. Size: {{width}}x{{height}}. Template: {{template}}. Created: {{created}}"
+      "seedLine": "Seed: {{seed}} {{button}}. Size: {{width}}x{{height}}. Template: {{template}}. Created: {{created}}",
+      "saveFilesToDropboxFirst": "Save files to Dropbox first"
     },
     "provincesEditor": {
       "declareIndependence": "Declare independence",
@@ -493,7 +499,16 @@
       "pngExportFailed": "PNG export failed: {{value}}",
       "savedOpenDownloadsScreen2": "{{download}} is saved. Open \"Downloads\" screen (CTRL + J) to check",
       "jpegExportFailed": "JPEG export failed: {{value}}",
-      "pngTilesExportFailed": "PNG tiles export failed: {{value}}"
+      "pngTilesExportFailed": "PNG tiles export failed: {{value}}",
+      "tiles": {
+        "preparing": "Preparing files...",
+        "renderingSchema": "Rendering schema...",
+        "renderingTile": "Rendering tile {{tile}} ({{id}} of {{total}})...",
+        "zipping": "Zipping files...",
+        "downloading": "Downloading the archive...",
+        "done": "Done. Check .zip file in \"Downloads\" (CTRL + J)",
+        "failed": "Tiles export failed"
+      }
     },
     "exportGenerationOptions": {
       "savedOpenDownloadsScreen": "{{fileName}} is saved. Open \"Downloads\" screen (CTRL + J) to check"
@@ -519,7 +534,8 @@
       "invalidFile": "Invalid file",
       "archivedVersion": "archived version",
       "mapTooOld": "The map version you are trying to load ({{mapVersion}}) is too old and cannot be updated to the current version.<br>Please keep using an {{archive}}",
-      "ancientFile": "Ancient file"
+      "ancientFile": "Ancient file",
+      "urlTimedOut": "Cannot load map from URL: request timed out"
     },
     "save": {
       "reminder": {
@@ -1009,6 +1025,78 @@
         "mineLaborer": "mine laborer",
         "trialMachinist": "trial machinist"
       }
+    },
+    "mapPick": {
+      "extensionObject": "Extension object",
+      "ocean": "Ocean",
+      "lake": "Lake",
+      "coastline": "Coastline",
+      "glacier": "Glacier",
+      "iceberg": "Iceberg",
+      "land": "Land",
+      "danger": "Danger: {{danger}}",
+      "dangerWild": "Danger: {{danger}} ({{wild}})",
+      "wildLand": {
+        "claimableFrontier": "claimable frontier",
+        "wildMargin": "wild margin",
+        "monsterDomain": "monster domain"
+      },
+      "cellId": "Cell {{id}}",
+      "unnamedFeature": "{{kind}} {{id}}",
+      "featureKinds": {
+        "ocean": "ocean",
+        "lake": "lake",
+        "island": "island",
+        "continent": "continent",
+        "isle": "isle",
+        "lake_island": "lake island",
+        "sea": "sea",
+        "gulf": "gulf",
+        "freshwater": "freshwater",
+        "salt": "salt",
+        "frozen": "frozen",
+        "lava": "lava",
+        "dry": "dry",
+        "sinkhole": "sinkhole"
+      },
+      "river": "River",
+      "riverInspect": "{{name}}. Click to inspect",
+      "route": "Route",
+      "namedRouteInspect": "{{name}}. Click to inspect the route",
+      "routeInspect": "{{group}} route. Click to inspect",
+      "border": "Border",
+      "stateBorder": "State border: {{from}} / {{to}}",
+      "provinceBorder": "Province border: {{from}} / {{to}}",
+      "emblem": "Emblem",
+      "burg": "Burg",
+      "burgId": "Burg {{id}}",
+      "port": "{{name}} port",
+      "marker": "Marker",
+      "markerId": "Marker {{id}}",
+      "regiment": "Regiment",
+      "regimentId": "Regiment {{id}}",
+      "label": "Label",
+      "biomeId": "Biome {{id}}",
+      "cultureId": "Culture {{id}}",
+      "religionId": "Religion {{id}}",
+      "religionOfType": "{{type}} religion",
+      "religion": "{{type}}: {{name}}",
+      "zone": "Zone",
+      "fallbackWithCell": "{{pick}} cell {{cell}}",
+      "selectableObjects_one": "{{count}} selectable object",
+      "selectableObjects_other": "{{count}} selectable objects"
+    },
+    "threeD": {
+      "screenshotSaved": "Screenshot is saved. Open \"Downloads\" screen (CTRL + J) to check",
+      "erosionUnsupported": "Eroded terrain is not supported on this device"
+    },
+    "viewMode": {
+      "threeDHelp": "Drag to pan • Scroll to zoom • Right-click drag to rotate • <b>O</b> to toggle options"
+    },
+    "simChannel": {
+      "deleted": "Channel {{id}} was deleted on the server. This map is now a local copy.",
+      "otherMapLoaded": "Disconnected from channel {{id}}: another map was loaded.",
+      "newMapGenerating": "Disconnected from channel {{id}}: a new map is being generated."
     }
   }
 }

@@ -128,7 +128,7 @@ class NamesbaseEditorModule {
 
     if (!lines.length) {
       return {
-        errors: [{ id: 0, line: "", error: "Cannot load a namesbase. Please check the data format" }],
+        errors: [{ id: 0, line: "", error: i18n.t("messages.namesbaseEditor.cannotLoadNamesbase") }],
         totalCount: 0
       };
     }

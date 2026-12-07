@@ -1296,7 +1296,8 @@
       "add": "独自のバイオームを追加",
       "restore": "既定に戻し、今の湿度と気温からバイオームを決め直す",
       "regenerateIcons": "今のバイオームと標高から起伏のアイコンを作り直す",
-      "export": "バイオームのデータをテキストファイル（.csv）で保存"
+      "export": "バイオームのデータをテキストファイル（.csv）で保存",
+      "populationTip": "総人口：{{total}}。農村の人口：{{rural}}。都市の人口：{{urban}}"
     },
     "burgGroupsEditor": {
       "tips": {

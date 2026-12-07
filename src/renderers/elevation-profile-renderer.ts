@@ -309,7 +309,7 @@ export const ElevationProfileRenderer = {
         .attr("x", lx)
         .attr("y", ly)
         .attr("text-anchor", "middle")
-        .attr("data-tip", `Focus on ${burg.name}`)
+        .attr("data-tip", i18n.t("messages.elevationProfile.focusOn", { name: burg.name ?? "" }))
         .style("cursor", "pointer")
         .on("click", () => zoomTo(burg.x, burg.y, 8, 2000))
         .text(burg.name ?? "");

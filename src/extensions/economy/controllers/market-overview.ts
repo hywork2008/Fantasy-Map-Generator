@@ -393,7 +393,7 @@ export function refreshMarketOverview(): void {
 }
 
 function formatTransportAssetName(assetId: TransportAssetOrder["blueprintId"]): string {
-  return assetId === "pack-train" ? "Pack train" : `${assetId[0].toUpperCase()}${assetId.slice(1)}`;
+  return i18n.t(`extensions.marketOverview.transportAssets.${assetId}`);
 }
 
 function getBurgMerchantRows(burgs: Burg[]): MarketOverviewBurgMerchantRow[] {

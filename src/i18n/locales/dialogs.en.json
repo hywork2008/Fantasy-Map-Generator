@@ -1296,7 +1296,8 @@
       "add": "Add a custom biome",
       "restore": "Restore the defaults and re-define biomes based on current moisture and temperature",
       "regenerateIcons": "Regenerate relief icons based on current biomes and elevation",
-      "export": "Save biomes-related data as a text file (.csv)"
+      "export": "Save biomes-related data as a text file (.csv)",
+      "populationTip": "Total population: {{total}}; Rural population: {{rural}}; Urban population: {{urban}}"
     },
     "burgGroupsEditor": {
       "tips": {

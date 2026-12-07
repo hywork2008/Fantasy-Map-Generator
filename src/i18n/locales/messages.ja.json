@@ -33,7 +33,8 @@
       "clickMapRelocateBurg": "地図をクリックして都市を移す。Shift を押したままで続けて動かせる",
       "cannotRemoveCapitalMust": "首都は削除できない。先に国家の首都を変えてください",
       "removeBurg": "都市を削除",
-      "sureWantRemoveBurg": "この都市を削除しますか？<br>この操作は元に戻せません"
+      "sureWantRemoveBurg": "この都市を削除しますか？<br>この操作は元に戻せません",
+      "temperatureLikeIn": "年平均の気温は{{place}}と同じくらい"
     },
     "burgsOverview": {
       "clickMapCreateNew": "地図をクリックして新しい都市を作る。Shift を押したままで続けて足せる",
@@ -89,11 +90,13 @@
     "elevationProfile": {
       "elevationProfileNoData": "標高の断面：データが無い",
       "fromStart": "始点から {{dist}} {{unit}}",
-      "elevation": "標高：{{height}} {{unit}}"
+      "elevation": "標高：{{height}} {{unit}}",
+      "focusOn": "{{name}}に寄る"
     },
     "emblemsEditor": {
       "preparingDownload": "ダウンロードの準備中...",
-      "invalidSvg": "このファイルは正しい SVG ではない。Armoria などの道具を使ってください"
+      "invalidSvg": "このファイルは正しい SVG ではない。Armoria などの道具を使ってください",
+      "fileTooBig": "ファイルが大きすぎます。500kB 以下にしてから上げ直してください。推奨は 200x200 px・100kB 以下です"
     },
     "exportJson": {
       "dataCannotExportedWhen": "編集モードの間はデータを書き出せない。モードを抜けてからやり直してください",
@@ -188,7 +191,8 @@
     },
     "namesbaseEditor": {
       "sureWantRestoreDefault": "既定の名前台帳に戻しますか？",
-      "restoreDefaultData": "既定のデータに戻す"
+      "restoreDefaultData": "既定のデータに戻す",
+      "cannotLoadNamesbase": "名前の基を読み込めません。データの形式を確かめてください"
     },
     "notesEditor": {
       "noteElementFound": "メモの要素が見つからない",
@@ -197,7 +201,8 @@
       "keep": "残す",
       "cannotLoadFileCheck": "ファイルを読み込めない。データの形式を確かめてください",
       "removeNote": "メモを削除",
-      "sureWantRemoveSelected": "選んだメモを削除しますか？この操作は元に戻せません"
+      "sureWantRemoveSelected": "選んだメモを削除しますか？この操作は元に戻せません",
+      "noNotesAdded": "メモがありません。要素（ラベルやマーカーなど）をクリックして、自由な文のメモを足してください"
     },
     "options": {
       "patreonSupporters": "Patreon の支援者",
@@ -215,7 +220,8 @@
       "canvasLargerThanWindow": "キャンバスの大きさがウィンドウ（{{width}} x {{height}}）より大きい。動きが遅くなることがある",
       "restoreSeed": "シードを戻す",
       "restoreSeedTip": "クリックでこのシードの地図を作る",
-      "seedLine": "シード：{{seed}} {{button}}。大きさ：{{width}}x{{height}}。テンプレート：{{template}}。作成：{{created}}"
+      "seedLine": "シード：{{seed}} {{button}}。大きさ：{{width}}x{{height}}。テンプレート：{{template}}。作成：{{created}}",
+      "saveFilesToDropboxFirst": "先にファイルを Dropbox へ保存してください"
     },
     "provincesEditor": {
       "declareIndependence": "独立を宣言",
@@ -493,7 +499,16 @@
       "pngExportFailed": "PNG の書き出しに失敗した：{{value}}",
       "savedOpenDownloadsScreen2": "{{download}}を保存した。「ダウンロード」の画面（CTRL + J）で確かめてください",
       "jpegExportFailed": "JPEG の書き出しに失敗した：{{value}}",
-      "pngTilesExportFailed": "PNG のタイルの書き出しに失敗した：{{value}}"
+      "pngTilesExportFailed": "PNG のタイルの書き出しに失敗した：{{value}}",
+      "tiles": {
+        "preparing": "ファイルを用意しています…",
+        "renderingSchema": "配置図を描いています…",
+        "renderingTile": "タイル {{tile}} を描いています（{{total}} 枚中 {{id}} 枚目）…",
+        "zipping": "ファイルをまとめています…",
+        "downloading": "まとめたファイルをダウンロードしています…",
+        "done": "終わりました。「ダウンロード」フォルダの .zip ファイルを確かめてください（CTRL + J）",
+        "failed": "タイルの書き出しに失敗しました"
+      }
     },
     "exportGenerationOptions": {
       "savedOpenDownloadsScreen": "{{fileName}}を保存した。「ダウンロード」の画面（CTRL + J）で確かめてください"
@@ -519,7 +534,8 @@
       "invalidFile": "正しくないファイル",
       "archivedVersion": "保管された版",
       "mapTooOld": "読み込もうとした地図の版（{{mapVersion}}）は古すぎて、今の版へ更新できない。<br>{{archive}}を使い続けてください",
-      "ancientFile": "古すぎるファイル"
+      "ancientFile": "古すぎるファイル",
+      "urlTimedOut": "URL から地図を読み込めません：要求が時間切れになりました"
     },
     "save": {
       "reminder": {
@@ -1009,6 +1025,78 @@
         "mineLaborer": "鉱山の労働者",
         "trialMachinist": "試験の機械工"
       }
+    },
+    "mapPick": {
+      "extensionObject": "拡張の物",
+      "ocean": "海",
+      "lake": "湖",
+      "coastline": "海岸線",
+      "glacier": "氷河",
+      "iceberg": "氷山",
+      "land": "陸",
+      "danger": "危険：{{danger}}",
+      "dangerWild": "危険：{{danger}}（{{wild}}）",
+      "wildLand": {
+        "claimableFrontier": "開拓できる辺境",
+        "wildMargin": "荒野の縁",
+        "monsterDomain": "魔物の領域"
+      },
+      "cellId": "セル {{id}}",
+      "unnamedFeature": "{{kind}} {{id}}",
+      "featureKinds": {
+        "ocean": "海",
+        "lake": "湖",
+        "island": "島",
+        "continent": "大陸",
+        "isle": "小島",
+        "lake_island": "湖の島",
+        "sea": "海",
+        "gulf": "湾",
+        "freshwater": "淡水湖",
+        "salt": "塩湖",
+        "frozen": "凍った湖",
+        "lava": "溶岩湖",
+        "dry": "干上がった湖",
+        "sinkhole": "陥没穴"
+      },
+      "river": "川",
+      "riverInspect": "{{name}}。クリックで調べる",
+      "route": "道",
+      "namedRouteInspect": "{{name}}。クリックで道を調べる",
+      "routeInspect": "{{group}}の道。クリックで調べる",
+      "border": "境界",
+      "stateBorder": "国境：{{from}} / {{to}}",
+      "provinceBorder": "州境：{{from}} / {{to}}",
+      "emblem": "紋章",
+      "burg": "都市",
+      "burgId": "都市 {{id}}",
+      "port": "{{name}}の港",
+      "marker": "マーカー",
+      "markerId": "マーカー {{id}}",
+      "regiment": "連隊",
+      "regimentId": "連隊 {{id}}",
+      "label": "ラベル",
+      "biomeId": "バイオーム {{id}}",
+      "cultureId": "文化 {{id}}",
+      "religionId": "宗教 {{id}}",
+      "religionOfType": "{{type}}の宗教",
+      "religion": "{{type}}：{{name}}",
+      "zone": "区域",
+      "fallbackWithCell": "{{pick}} セル {{cell}}",
+      "selectableObjects_one": "選べる物 {{count}} 個",
+      "selectableObjects_other": "選べる物 {{count}} 個"
+    },
+    "threeD": {
+      "screenshotSaved": "スクリーンショットを保存しました。「ダウンロード」の画面（CTRL + J）で確かめてください",
+      "erosionUnsupported": "この機器では侵食した地形を使えません"
+    },
+    "viewMode": {
+      "threeDHelp": "ドラッグで移動 • スクロールで拡大縮小 • 右ドラッグで回転 • <b>O</b> で設定の表示を切り替え"
+    },
+    "simChannel": {
+      "deleted": "チャンネル {{id}} はサーバーで消されました。この地図は手元の写しになりました。",
+      "otherMapLoaded": "チャンネル {{id}} から切り離しました：別の地図を読み込みました。",
+      "newMapGenerating": "チャンネル {{id}} から切り離しました：新しい地図を生成しています。"
     }
   }
 }

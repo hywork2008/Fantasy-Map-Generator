@@ -59,7 +59,7 @@ export function editNotes(id?: string, name?: string): void {
       isOpen: true,
       selectedId: "",
       noteName: "",
-      legend: "No notes added. Click on an element (e.g. label or marker) and add a free text note",
+      legend: i18n.t("messages.notesEditor.noNotesAdded"),
       availableNotes,
       isPinned
     });

@@ -172,9 +172,7 @@ export async function loadMapFromURL(maplink: string, random: number): Promise<v
     uploadMap(blob);
   } catch (error) {
     const message =
-      (error as Error)?.name === "AbortError"
-        ? "Cannot load map from URL: request timed out"
-        : (error as Error).message;
+      (error as Error)?.name === "AbortError" ? i18n.t("messages.load.urlTimedOut") : (error as Error).message;
     showUploadErrorMessage(message, maplink, random);
     if (random) document.dispatchEvent(new CustomEvent("fmg:generate-map-on-load"));
   } finally {

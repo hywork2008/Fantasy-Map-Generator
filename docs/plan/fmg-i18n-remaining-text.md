@@ -222,3 +222,51 @@
 - ブラウザでの確認はまだしていない。
 
 次は J2 の残り（§9.2）。初めに `mapInteraction.ts` を移す。そのあと J3 に進む。
+
+## 10. J2 の残りの記録
+
+2026-12-08 に §9.2 の物を移した。地図の上の文（SVG の `title`）は、§9 と同じく描く時の表示言語で書く。
+
+| 場所 | 中身 | 訳語の置き場 |
+| --- | --- | --- |
+| `src/services/mapInteraction.ts` | WebGL の吹き出しと選択の一覧。次のものを `pickText`・`featureKindLabel` で引く。<br>・海・湖・海岸線・氷河・氷山・陸<br>・危険と未開の地（`claimableFrontier`・`wildMargin`・`monsterDomain`）<br>・セル・川・道・国境・州境<br>・紋章・町と港・マーカー・連隊・ラベル<br>・バイオーム・文化・宗教の番号、地帯<br>・選べる物の数（`selectableObjects_one`・`_other`）<br>高さ・気温・文化は `messages.tooltipService.*` を使い回す。道の種類は `getRouteGroupLabel`、宗教の種類は `getReligionTypeLabel` で訳す | `messages.mapPick.*` |
+| `en.json`・`ja.json` | レイヤーの名前と吹き出しのうち、訳語が無かった6つ（`toggleUnderground`・`toggleDams`・`toggleLevees`・`toggleWaterSupply`・`toggleSewerage`・`togglePowerGrid`）。`LayersTab` はこのキーをレイヤー自身の文より先に使う | `layersTab.names`・`layersTab.tooltips` |
+| `biomes-editor.ts` | 人口の吹き出し | `dialogs.biomesEditor.populationTip` |
+| `src/io/export.ts` | タイルの書き出しの状態 | `messages.export.tiles.*` |
+| `trade-details.ts` | 出航の理由と、積み込み中・次の出航日の距離の欄 | `extensions.tradeDetails.values.sailReasons.*`・`distanceLoading`・`nextSailDay`・`distanceProgress` |
+| `three-d-renderer.ts` | 画面の保存と、侵食に対応しない時の知らせ | `messages.threeD.*` |
+| `goods-editor.ts` | 生産・在庫・生鮮食品の流れの吹き出し | `extensions.goodsEditor.tips.*` |
+| `elevation-profile-renderer.ts` | 「〜に寄る」の吹き出し | `messages.elevationProfile.focusOn` |
+| `economyMapPickHandler.ts` | 市場・町・隊商・商品などの選択の名前 | `extensions.economyPick.*` |
+| `drawSewerage.ts` | 下水の処理の段階（`TREATMENT_KEY_BY_TIER`）、排水口の種類、ローマの下水道 | `extensions.waterWorks.*` |
+| `drawPowerGrid.ts` | 発電所の種類と状態、送電線、送電網の中心 | `extensions.waterWorks.*` |
+| `market-overview.ts`・`markets-overview.ts` | 輸送の手段の名前、市場が無い時の表示 | `extensions.marketOverview.transportAssets.*`・`extensions.marketsOverview.noMarket` |
+| `simChannelConnection.ts` | 接続を終えた理由（`endConnection(reason)`） | `messages.simChannel.*` |
+| 1か所ずつの物 | `options.ts`、`namesbase-editor.ts`、`load.ts`、`notes-editor.ts`、`burg-editor.ts`、`viewMode.ts`、`emblems-editor.ts` の知らせ | `messages.<ファイル>.*` |
+
+- **出航の理由**: コアの `formatSailDecisionReason`（`tradeSailSchedule.ts`）は英語のまま残した。その試験が英語を見ている。画面は理由の識別子（`departReason`）から訳す。`defaultValue` にコアの英語を渡すので、識別子が増えても英語では出る。
+- **名前の無い地物**: 地物の区分を訳し、頭を大文字にして名前の代わりにする。en の `featureKinds` は小文字で持つ。
+- `lint:i18n` が見ない `src/renderers` も、見つけた物は移した。
+
+### 10.1 移さなかった物
+
+- **外交の年代記**（`diplomacy-editor.ts`）: 決めること2により訳さない。
+- **戦いの名前**（`battle-screen.ts`）: 生成器が組み立てた名前として保存する。
+- **CSV の列の見出し**: Burgs Overview の列や、Religions Editor の "No religion" など。J0 と同じく英語に揃える。
+- **既定の地帯の名前** "Unknown zone": 利用者の保存データになる。
+- **Notes Editor の AI への指示文**、`save.ts` の許諾の行、フォントの名前。
+- `throw new Error` の文、`load.ts` の既定の宗教、`getFileName(...)` に渡すファイル名。
+
+### 10.2 確かめたこと
+
+- `npm run lint`（`lint:i18n` を含む）と `tsc` で、誤りが無いことを確かめた。
+- 関係する試験はすべて通った。
+  - `src/i18n`
+  - `src/extensions/economy/renderers`（電力網・economy の選択を含む）
+  - `tradeSailSchedule.test.ts`
+  - `charts-overview.trade.test.ts`
+  - `cellInfoService.test.ts`
+  - `markets-overview.test.ts`
+- ブラウザでの確認はまだしていない。
+
+次は J3（保存・生成された英語）。

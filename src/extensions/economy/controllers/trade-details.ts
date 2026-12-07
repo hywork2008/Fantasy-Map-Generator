@@ -164,12 +164,29 @@ function tradeDetailsAddLines(): void {
     ? getMerchantOrganizations().find(org => org.i === caravan.merchantOrganizationId)
     : undefined;
   const orgLabel = organization?.name ? ` · ${organization.name}` : "";
-  const reasonLabel = caravan.departReason ? ` · ${formatSailDecisionReason(caravan.departReason)}` : "";
+  const reasonLabel = caravan.departReason
+    ? ` · ${i18n.t(`extensions.tradeDetails.values.sailReasons.${caravan.departReason}`, {
+        defaultValue: formatSailDecisionReason(caravan.departReason)
+      })}`
+    : "";
 
+  const distance = `${rn(caravan.totalDistance)} ${distUnit}${orgLabel}${reasonLabel}`;
   const distanceLabel =
     caravan.state === "loading" && caravan.loading
-      ? `${rn(caravan.totalDistance)} ${distUnit}${orgLabel}${reasonLabel} (loading day ${rn(caravan.loading.waitedDays, 1)}/${caravan.loading.maxWaitDays}, target ${Math.round(caravan.loading.targetUtilization * 100)}%, sail days ${(caravan.loading.sailScheduleDays ?? []).join("/") || "—"}${caravan.loading.nextSailDay ? `, next ${caravan.loading.nextSailDay}` : ""})`
-      : `${rn(caravan.totalDistance)} ${distUnit}${orgLabel}${reasonLabel} (progress: ${Math.round(minmax(caravan.currentDistance / caravan.totalDistance, 0, 1) * 100)}%)`;
+      ? i18n.t("extensions.tradeDetails.values.distanceLoading", {
+          distance,
+          waited: rn(caravan.loading.waitedDays, 1),
+          maxWait: caravan.loading.maxWaitDays,
+          target: Math.round(caravan.loading.targetUtilization * 100),
+          sailDays: (caravan.loading.sailScheduleDays ?? []).join("/") || "—",
+          next: caravan.loading.nextSailDay
+            ? i18n.t("extensions.tradeDetails.values.nextSailDay", { day: caravan.loading.nextSailDay })
+            : ""
+        })
+      : i18n.t("extensions.tradeDetails.values.distanceProgress", {
+          distance,
+          progress: Math.round(minmax(caravan.currentDistance / caravan.totalDistance, 0, 1) * 100)
+        });
 
   setTradeDetailsState({
     summary: {

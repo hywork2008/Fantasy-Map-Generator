@@ -6,6 +6,7 @@ import {
   getWorldContext
 } from "@/extensions/economy/economyContext";
 import { Goods } from "@/extensions/economy/generators/goods-generator";
+import i18n from "@/i18n";
 import type { ExtensionMapPickHandler } from "@/types/extension-api";
 
 const GOODS_CELL_ID = /^economy-goods-cell-(\d+)-(\d+)$/;
@@ -23,37 +24,41 @@ export const economyMapPickHandler: ExtensionMapPickHandler = {
         const fromMarket = caravan.sellerType === "market" ? getMarketById(caravan.seller) : undefined;
         const toMarket = caravan.buyerType === "market" ? getMarketById(caravan.buyer) : undefined;
 
-        let fromName = `Market ${caravan.seller}`;
+        let fromName = i18n.t("extensions.economyPick.marketId", { id: caravan.seller });
         if (caravan.sellerType === "market" && fromMarket) {
           fromName = fromMarket.name ?? getWorldContext().pack.burgs[fromMarket.centerBurgId]?.name ?? fromName;
         } else if (caravan.sellerType === "burg") {
-          fromName = getWorldContext().pack.burgs[caravan.seller]?.name ?? `Burg ${caravan.seller}`;
+          fromName =
+            getWorldContext().pack.burgs[caravan.seller]?.name ??
+            i18n.t("extensions.economyPick.burgId", { id: caravan.seller });
         }
 
-        let toName = `Market ${caravan.buyer}`;
+        let toName = i18n.t("extensions.economyPick.marketId", { id: caravan.buyer });
         if (caravan.buyerType === "market" && toMarket) {
           toName = toMarket.name ?? getWorldContext().pack.burgs[toMarket.centerBurgId]?.name ?? toName;
         } else if (caravan.buyerType === "burg") {
-          toName = getWorldContext().pack.burgs[caravan.buyer]?.name ?? `Burg ${caravan.buyer}`;
+          toName =
+            getWorldContext().pack.burgs[caravan.buyer]?.name ??
+            i18n.t("extensions.economyPick.burgId", { id: caravan.buyer });
         }
 
-        return `Caravan: ${fromName} → ${toName}`;
+        return i18n.t("extensions.economyPick.caravan", { from: fromName, to: toName });
       }
-      return "Trade Caravan";
+      return i18n.t("extensions.economyPick.tradeCaravan");
     }
 
     const goodsCell = GOODS_CELL_ID.exec(detail.id);
-    if (goodsCell) return `Good: ${getGoodName(Number(goodsCell[2]))}`;
+    if (goodsCell) return i18n.t("extensions.economyPick.good", { name: getGoodName(Number(goodsCell[2])) });
 
     const goodsSource = GOODS_SOURCE_ID.exec(detail.id);
     if (goodsSource) {
       const goodId = getGoodCellColumn()[Number(goodsSource[1])] ?? 0;
-      return `Good: ${getGoodName(goodId)}`;
+      return i18n.t("extensions.economyPick.good", { name: getGoodName(goodId) });
     }
 
     const marketId = getMarketId(detail.id);
-    if (marketId !== null) return `Market: ${getMarketName(marketId)}`;
-    return "Economy object";
+    if (marketId !== null) return i18n.t("extensions.economyPick.market", { name: getMarketName(marketId) });
+    return i18n.t("extensions.economyPick.economyObject");
   },
 
   selectPick(detail) {

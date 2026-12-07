@@ -123,7 +123,7 @@ function marketsOverviewAddLines(): void {
 
   rowData.push({
     i: 0,
-    centerName: "No market",
+    centerName: i18n.t("extensions.marketsOverview.noMarket"),
     managerName: "—",
     cells: getMarketCells(0),
     burgs: getMarketBurgs(0),

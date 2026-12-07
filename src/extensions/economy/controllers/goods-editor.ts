@@ -130,15 +130,29 @@ export function goodsEditorAddLines(): void {
         .reduce((sum, source) => sum + source.stock, 0)
     );
     const marketsStocking = (stockData[good.i]?.sources ?? []).filter(source => source.type === "market").length;
-    const producedTip = `Projected current production capacity, not realised output: ${produced}⚒. Cells: ${rn(goodProduction.cell, 2)}⚒. Burgs: ${rn(goodProduction.burg, 2)}⚒. Industrial sites: ${rn(goodProduction.industrial, 2)}⚒. Market territories: ${marketProduction}⚒ across ${marketsProducing} markets`;
-    const stockTip = `Total stock in all markets and burg inventories: ${stock} units. Markets: ${marketStock} units across ${marketsStocking} markets`;
+    const producedTip = i18n.t("extensions.goodsEditor.tips.produced", {
+      produced,
+      cells: rn(goodProduction.cell, 2),
+      burgs: rn(goodProduction.burg, 2),
+      industrial: rn(goodProduction.industrial, 2),
+      markets: marketProduction,
+      marketCount: marketsProducing
+    });
+    const stockTip = i18n.t("extensions.goodsEditor.tips.stock", {
+      stock,
+      marketStock,
+      marketCount: marketsStocking
+    });
     const cumulativeMarketIntake = rn(cumulativeMarketIntakeTable?.[good.i] ?? 0);
     const foodFlow = cumulativeCellFoodFlows?.[good.i];
     const privateReserveOutput = rn(foodFlow?.privateReserveOutput ?? 0);
     const actualOutput = rn(cumulativeMarketIntake + privateReserveOutput);
     const freshHarvested = rn(foodFlow?.harvested ?? 0);
     const foodProcessingInput = rn(foodFlow?.processed ?? 0);
-    const foodFlowTip = `Realised fresh-food flow since generation or the last Market Output reset. Harvested: ${freshHarvested} raw units. Processed: ${foodProcessingInput} raw units used for preservation or manufacture. Values are only recorded for fresh food and its processing inputs.`;
+    const foodFlowTip = i18n.t("extensions.goodsEditor.tips.foodFlow", {
+      harvested: freshHarvested,
+      processed: foodProcessingInput
+    });
     const isTagVisible = visibleTags.size === 0 || (good.tags?.some(tag => visibleTags.has(tag)) ?? false);
 
     return {

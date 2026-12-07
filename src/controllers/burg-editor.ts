@@ -134,7 +134,7 @@ const burgEditorInternal = {
 
     const temperature = worldContext.grid.cells.temp[worldContext.pack.cells.g[b.cell]];
     const tempStr = convertTemperature(temperature);
-    const tempLikeIn = `Average yearly temperature is like in ${getTemperatureLikeness(temperature)}`;
+    const tempLikeIn = i18n.t("messages.burgEditor.temperatureLikeIn", { place: getTemperatureLikeness(temperature) });
     const elevationStr = getHeight(worldContext.pack.cells.h[b.cell]);
 
     const coaID = `burgCOA${burgId}`;

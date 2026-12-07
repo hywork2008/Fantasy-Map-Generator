@@ -188,7 +188,7 @@ export async function exportToPngTiles(options: PngTilesExportOptions = {}): Pro
     if (statusEl) statusEl.textContent = message;
     options.onStatus?.(message);
   };
-  setStatus("Preparing files...");
+  setStatus(i18n.t("messages.export.tiles.preparing"));
 
   const urlSchema = await getMapURL("tiles", { debug: true, fullMap: true });
   const zip = new JSZip();
@@ -202,7 +202,7 @@ export async function exportToPngTiles(options: PngTilesExportOptions = {}): Pro
   imgSchema.src = urlSchema;
   await loadImage(imgSchema);
 
-  setStatus("Rendering schema...");
+  setStatus(i18n.t("messages.export.tiles.renderingSchema"));
   ctx.drawImage(imgSchema, 0, 0, canvas.width, canvas.height);
   const blob = await canvasToBlob(canvas, "image/png");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -236,7 +236,7 @@ export async function exportToPngTiles(options: PngTilesExportOptions = {}): Pro
   for (let y = 0, row = 0, id = 1; y + tileH <= worldContext.graphHeight; y += tileH, row++) {
     const rowName = getRowLabel(row);
     for (let x = 0, cell = 1; x + tileW <= worldContext.graphWidth; x += tileW, cell++, id++) {
-      setStatus(`Rendering tile ${rowName}${cell} (${id} of ${tolesTotal})...`);
+      setStatus(i18n.t("messages.export.tiles.renderingTile", { tile: `${rowName}${cell}`, id, total: tolesTotal }));
       ctx.drawImage(img, x, y, tileW, tileH, 0, 0, width, height);
       const tileBlob = await canvasToBlob(canvas, "image/png");
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -244,22 +244,22 @@ export async function exportToPngTiles(options: PngTilesExportOptions = {}): Pro
     }
   }
 
-  setStatus("Zipping files...");
+  setStatus(i18n.t("messages.export.tiles.zipping"));
   zip
     .generateAsync({ type: "blob" })
     .then((zipBlob: Blob) => {
-      setStatus("Downloading the archive...");
+      setStatus(i18n.t("messages.export.tiles.downloading"));
       const link = document.createElement("a");
       link.href = URL.createObjectURL(zipBlob);
       link.download = `${getFileName()}.zip`;
       link.click();
       link.remove();
-      setStatus('Done. Check .zip file in "Downloads" (CTRL + J)');
+      setStatus(i18n.t("messages.export.tiles.done"));
       setTimeout(() => URL.revokeObjectURL(link.href), 5000);
     })
     .catch((error: Error) => {
       ERROR && console.error(error);
-      setStatus("Tiles export failed");
+      setStatus(i18n.t("messages.export.tiles.failed"));
       tip(
         i18n.t("messages.export.pngTilesExportFailed", {
           value: error?.message || i18n.t("messages.common.unknownError")

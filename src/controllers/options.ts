@@ -639,7 +639,7 @@ export async function showLoadPane(): Promise<void> {
     const files = await dropbox.list();
 
     if (!files) {
-      loadMapDialogStore.getState().setDropboxNoFiles("Save files to Dropbox first");
+      loadMapDialogStore.getState().setDropboxNoFiles(i18n.t("messages.options.saveFilesToDropboxFirst"));
       return;
     }
 

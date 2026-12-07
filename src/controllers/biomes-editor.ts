@@ -93,7 +93,11 @@ function buildRows(): void {
     const rural = b.rural![i] * worldContext.populationRate;
     const urban = b.urban![i] * worldContext.populationRate * worldContext.urbanization;
     const population = rn(rural + urban);
-    const populationTip = `Total population: ${si(population)}; Rural population: ${si(rural)}; Urban population: ${si(urban)}`;
+    const populationTip = i18n.t("dialogs.biomesEditor.populationTip", {
+      total: si(population),
+      rural: si(rural),
+      urban: si(urban)
+    });
     totalArea += area;
     totalPopulation += population;
 
@@ -258,7 +262,7 @@ export function biomesAddCustomBiome(): void {
     cells: 0,
     area: 0,
     population: 0,
-    populationTip: "Total population: 0; Rural population: 0; Urban population: 0",
+    populationTip: i18n.t("dialogs.biomesEditor.populationTip", { total: 0, rural: 0, urban: 0 }),
     canRemove: true
   });
 }
