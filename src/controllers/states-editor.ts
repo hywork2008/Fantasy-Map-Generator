@@ -103,9 +103,9 @@ const FORM_CATEGORIES: Record<string, string> = {
   Union: "Union",
   "United Hordes": "Union",
   "United Kingdom": "Union",
-  "United GenerationPipeline.Provinces": "Union",
+  "United Provinces": "Union",
   "United Republic": "Union",
-  "United GenerationPipeline.States": "Union",
+  "United States": "Union",
   "United Tribes": "Union",
   Bishopric: "Theocracy",
   Brotherhood: "Theocracy",
@@ -1101,7 +1101,7 @@ function mergeStates(statesToMerge: number[], rulingStateId: number): void {
 
 function downloadStatesCsv(): void {
   const unit = getAreaUnit("2");
-  const headers = `Id,State,Full Name,Form,Color,Capital,Culture,Type,Expansionism,Cells,GenerationPipeline.Burgs,Area ${unit},Total Population,Rural Population,Urban Population`;
+  const headers = `Id,State,Full Name,Form,Color,Capital,Culture,Type,Expansionism,Cells,Burgs,Area ${unit},Total Population,Rural Population,Urban Population`;
   const { states } = getStatesEditorState();
   const data = states.map(s => {
     const packState = worldContext.pack.states[s.i] as State;
@@ -1125,7 +1125,7 @@ function downloadStatesCsv(): void {
   });
   const csvData = [headers].concat(data).join("\n");
 
-  const name = `${getFileName("GenerationPipeline.States")}.csv`;
+  const name = `${getFileName("States")}.csv`;
   downloadFile(csvData, name);
 }
 

@@ -1,0 +1,134 @@
+# FMG の多言語化で残した英語
+
+2026-12-08
+
+## 1. 目的と範囲
+
+[fmg-hardcoded-text-i18n.md](fmg-hardcoded-text-i18n.md)（以下「前の計画」）の I0〜I5 で、React の部品と通知・確認の関数に直書きした英語、生成器が書く名前の一部を訳語の一覧へ移した。直書きを拾う検査（`lint:i18n`）の許可リストは空になった。
+
+前の計画の §12〜§14 で「残した物」とした英語は、検査が拾わない形か、決めること1の一覧の外である。この文書は、それを調べた結果と、訳す方針・段・決めることを記す。
+
+前の計画の方針（§4）はそのまま使う:
+
+- 画面の文字列は訳語の一覧に置く。
+- 保存データの英語は変えず、表示の時に訳す。
+- 新しく保存する物には識別子を書く。
+- シミュレーションのコアは i18n を読まない。
+
+## 2. 調べた結果
+
+数は 2026-12-08 に文字列の形から拾った概算で、誤検出を含む。
+
+### 2.1 操作の結果の文（シミュレーションのコア）
+
+経済・人物の操作の関数は、結果を `{ ok, message }` か `{ ok, error }` で返す。この文は英語で、画面がそのまま `tip()` に渡す。
+
+- 書く側: `message:` か `error:` に英語を直に書いた所が、16ファイル・178か所ある。
+  - Economy の `generators/`: `fiscalAuthority.ts` 30、`playerCommerce.ts` 17、`technologyInstruct.ts` 16、`threatCullHire.ts`・`technologyResearchHire.ts`・`technologyPatronage.ts`・`escortHire.ts` 各14、`foreignDebt.ts` 12、`constructionHire.ts` 12、`publicDebtActions.ts` 11、`outfitterShop.ts` 7、`moneylenders.ts` 6、`domainFiscalPolicy.ts` 6。
+  - Characters の `roster/lifecycle.ts`・`adventurerTemplates.ts` 各2。
+- 出す側:
+  - Nobility の `PlayerCharacterPanel.tsx`: `tip(outcome.message)` が19か所、`tip(result.error || …)` が約12か所。
+  - `CharacterMarketDialog.tsx`、`OutfitterDialog.tsx`。
+- これらの関数はシミュレーションのコアにあるので、i18n を読めない（`lint:sim-boundary`）。
+- 文には値を埋め込んだ物が多い。例: `Applied as ${researchRoleLabel(role).toLowerCase()}. Decision in ${days} days.`、`${state.form || "This polity"} does not allow free household draws (council / form policy).`。
+- 前の計画の I4 では、コアからの通知を `SimulationMessage`（キーと値）で渡し、画面の側で訳す形を作った（`src/simulation/viewPort.ts`、`src/i18n/simulationText.ts`）。これは `simulationView.tip()` と生成の報告に使っている。操作の結果はまだ使っていない。
+
+### 2.2 `.ts` に書いた画面の文字列（検査が拾わない物）
+
+`lint:i18n` は、JSX と、通知・確認の関数に直に渡す文字列だけを拾う。表・関数の戻り値・変数を通して画面に出る英語は拾わない。`src/controllers`・`src/services`・`src/renderers`・`src/io` と拡張の `controllers`・`renderers` で、英語の文に見える文字列は約30ファイル・約200か所ある。この中には、`t(key, { defaultValue })` の既定値として使い、既に訳されている物も含まれる。
+
+訳されていないことを確かめた物、またはその見込みが高い物:
+
+| 場所 | 中身 |
+| --- | --- |
+| `src/services/cellInfoService.ts` | セル情報の文（"Annual precipitation: …"、"Cell population: …; Rural: …"、"Combat deaths (last …d): …"）、地物の種類 |
+| `src/extensions/shipbuilding/controllers/vessel-assets-overview.ts`・`shipyards-overview.ts` | 船の状態（"At sea"、"Repairing at …"、"Overseas escort"） |
+| `src/controllers/charts-overview.ts` | Charts Overview の指標の名前（"Total population" など約20） |
+| `src/extensions/economy/controllers/goodsDistributionExpression.ts` | Goods Distribution の生息地の名前（"Sandy beach" など7）と式の説明 |
+| `src/extensions/economy/renderers/drawDams.ts`・`drawLevees.ts`・`drawWaterSupply.ts` | 地図の上の水利の吹き出し（SVG の `title`） |
+| `src/io/save.ts` | 保存の催促の文（3通り。配列から選び `tip()` に変数で渡す） |
+| `src/controllers/layers.ts` | レイヤーのプリセットのうち、訳語の無い2つ（`sewages` "Water and sewage"、`region` "Biomes map for RE"） |
+| `src/services/burgSiteDescriptor.ts`・`src/extensions/economy/controllers/trade-details.ts`・`debtNegotiation.ts` など | 少数（各1〜8） |
+
+検査が拾わない形は3つある:
+
+- 配列を `join()` して `tip()` に渡す（I5 で直した標高の断面がこの形だった）。
+- 変数に入れてから渡す。
+- 表（`Record<string, string>`）の値を画面で読む。
+
+### 2.3 画面に出る例外
+
+- `BurgCityPreview.tsx` の "Missing city site"・"City generation failed" は、都市の下見の欄に誤りとして出る。
+- ほかの `throw new Error("…")` は、ほとんどがコードの誤りでしか起きない例外で、前の計画 §3.4 により英語のままとする。地図・シミュレーションのサーバーと Dropbox の誤りは I4 で訳した。
+
+### 2.4 保存データ・生成の英語（前の計画の決めること1の一覧の外）
+
+| 物 | 置き場 | 形 |
+| --- | --- | --- |
+| 川の種類 | `River.type`（`river-generator.ts` の `riverTypes`） | 6語（River・Creek・Brook・Stream・Fork・Branch）。決まった一覧 |
+| 称号の終わった理由 | `TitleHolding.reason`（`pastTitles`） | "Elevated by debt coup"（`debtCoup.ts`）、"Settlements rebuilt"（`settlementRebuild.ts`）、`marshalMischief.ts` の理由など。人物の詳細（`CharacterDetailsDialog.tsx`）の画面と CSV の両方に英語のまま出る。辞任の理由（"Resigned (Boredom)" など11種、`OFFICE_EXIT_REASONS`）は、生い立ちの出来事のために訳す関数 `formatOfficeExitReason`（`backstoryDetails.ts`）が既にある |
+| 研究の席の名前 | `technologyResearchHire.ts` の `researchRoleLabel` | 席の `label` に英語を保存する。役割の識別子（`role`）も一緒に持つ |
+| 生息地の名前と説明 | `src/data/coastalHabitatCatalog.ts` の `label`・`contentHint` | 保存データではなく、コードの中の一覧。地図の吹き出しに出る |
+| 教会のメモ | `church.notes` | `roster/institutions.ts` の1か所が書く固定の1文（"User-confirmed church profile. Adherent population is an estimate; this is not a census."）。組み合わせた文ではない。`OrganizationRosterPanel.tsx` の、利用者が書き換えられるメモの欄に出る |
+| 外交の年代記 | `states[0].diplomacy`（`diplomacy-editor.ts`・生成器） | 題と、国の名前を埋め込んだ文の組（"War declaration"、"… declared war on …"）。upstream と同じ形 |
+
+### 2.5 そのほか
+
+- **CSV のファイル名の誤り**: 書き出す CSV のファイル名に `GenerationPipeline.` が付いている。以前の一括置換の誤りで、`getFileName("GenerationPipeline.Burgs")` など6か所（都市・文化・宗教・国家・州・バイオーム）。多言語化ではないが、前の計画で見つけた。
+- **宗教の形の入力の欄**: Religions Editor の `Religion.form` は1文字打つたびに保存するので、表示の時に訳せない（前の計画 §14）。保存する `changeForm()`（`religions-editor.ts`）は `patchReligion` と表の再描画（`refresh()`）だけで、地図は描き直さない。
+- **Craft Calibration の職種の英語の表示**: 英語の画面では、職種の識別子（`leatherGoods`・`limeAndTile`）をそのまま出している。日本語は I5 で訳した。
+
+## 3. 方針
+
+1. **操作の結果は、英語の文と一緒にキーと値を返す。** 結果の型に、I4 で作った `SimulationMessage`（`src/simulation/viewPort.ts`）をそのまま載せ、画面の側で `translateSimulationText`（`src/i18n/simulationText.ts`）を通して訳す。別の `messageKey`・`messageValues` は作らない。英語の `message`・`error` は、ログ・テスト・サーバーの API のために残す。画面は、キーがあれば訳し、無ければ英語をそのまま出す。`message` と `error` のどちらの結果も1つの関数で扱う。これで、書く側を少しずつ移せる。
+   - **埋め込む値も訳す物は、値に識別子を渡す。** 研究の席（`researchRoleLabel(role)`）や国家の形（`State.form`）のように、値そのものに訳が要る時は、英語の名前ではなく識別子か保存した値を渡し、画面の側で既存の訳す関数（`getStateFormLabel` など）を通す。英語の名前を値に入れると、日本語の文の中に英語が混じる。J1 の初めに、この値の渡し方（例: 値の名前に印を付けて画面で訳す）を決めてから移す。
+2. **`.ts` の画面の文字列は、出す所で訳す。** React の部品が出す物は部品の `t()`、React の外は呼ぶ時に `i18n.t()` を使う。表の英語は、識別子をキーにした訳語の一覧に置き換える（前の計画の `STAGE_KEYS` と同じ）。
+3. **保存データの英語は、決まった一覧と一致する時だけ表示の時に訳す。** `src/i18n/generatedNames.ts` の `translateGeneratedName` と同じ作りで、区画を足す。利用者が書いた文はそのまま出す。
+4. **新しく保存する理由には識別子を書く。** 例: 称号の終わった理由は `reasonKey`。古いデータの英語の文は、3. の形で表示の時に訳す。
+5. **組み合わせて作った文は訳さない。** 前の計画の決めること1・2（マーカーの説明、連隊の名前）と同じ扱いとする。
+
+## 4. 段
+
+| 段 | 中身 | 終わりの条件 |
+| --- | --- | --- |
+| J0 | 小さな誤りを直す: CSV のファイル名の `GenerationPipeline.`、訳語の無いレイヤーのプリセット2つ、保存の催促の文、都市の下見の例外（§2.3）、Craft Calibration の職種の英語の名前（§2.5、決めること6）、宗教の形の入力の欄（§2.5、決めること5） | 6つのファイル名から接頭辞が消える。プリセット・催促・下見の誤り・宗教の形が日本語で出る。英語の画面で職種が英語の名前で出る |
+| J1 | 操作の結果（§2.1）。結果の型に `SimulationMessage` を足し、画面の側に訳す関数を置く。初めに、訳しが要る値の渡し方（方針1）を決める。書く側をファイルごとに移す（`fiscalAuthority.ts` → 人を雇う系 → 借金・商い） | §2.1 の178か所がキーを返し、`PlayerCharacterPanel` などで日本語で出る |
+| J2 | `.ts` の画面の文字列（§2.2）。表から先に移す（セル情報、船の状態、Charts Overview の指標、生息地、水利の吹き出し） | §2.2 の表の物が日本語で出る |
+| J3 | 保存データ・生成の英語（§2.4）。川の種類と生息地は `generatedNames` に区画を足す。研究の席は `role` から訳す。称号の終わった理由は `reasonKey` を足し、古い英語は一致した時に訳す。訳す関数は `formatOfficeExitReason` とまとめ、人物の詳細の画面と CSV の両方に通す。教会のメモは、既定の英語と一致する時だけ訳して出し、書き換えた時だけ保存する | 決めることで決めた対象が日本語で出る |
+| J4 | 検査を広げる。`lint:i18n` に、通知の関数に渡す配列と `join()` の文字列を足す。表の値は拾わない（誤検出が多い） | 新しく書いた配列の文で検査が落ちる |
+
+- 各段で `src/i18n/index.test.ts` と `npm run lint`（`lint:sim-boundary` を含む）を通す。
+- J1 は結果の型を変えるので、型検査（`tsc`）で出す側の取りこぼしを見つける。
+
+## 5. 決めたこと
+
+2026-12-08 に、すべて推奨案で決めた（Gemini のレビューを確かめて反映した）。
+
+1. **操作の結果の訳し方**（§2.1）: **案A**。英語の文を残し、`SimulationMessage` を並べて返す。画面はキーがあれば訳す。
+   - 退けた案: 英語の文をやめてキーだけを返す案（ログ・テスト・サーバーの API を一度に直す必要がある）。英語の文の形から逆引きする案（前の計画の開拓の理由 `translateReason` と同じ形。文の形を変えると黙って訳が外れ、178か所では壊れやすい）。
+2. **外交の年代記**（§2.4）: **訳さない**。国の名前を埋め込んだ文で、マーカーの説明と同じ扱いにする。upstream と同じ保存の形（`string[][]`）を変えると、読み込みと書き出しの互換に手が要る。戦記の側（`localSkirmish.ts` など）も題に国・都市の名前を埋め込んでいる。
+3. **称号の終わった理由**（§2.4）: **案A**。決まった英語と一致した時だけ表示の時に訳し、新しく書く物には `reasonKey` を足す。訳す関数は既存の `formatOfficeExitReason` とまとめて二重に持たず、人物の詳細の画面と CSV の両方に通す。
+4. **教会のメモ**（§2.4）: **既定の英語と一致する時だけ訳して出し、書き換えた時だけ保存する**（Biomes Editor の名前の欄と同じ形）。書く所は1か所の固定の1文で、組み合わせた文ではない。利用者が書き換えられる欄なので、一致しない文はそのまま出す。
+5. **宗教の形の入力の欄**（§2.5）: **案B**。Biomes Editor の名前の欄と同じく、訳した名前（`getReligionFormLabel`）を出し、書き換えて欄を離れた時だけ保存する。保存は地図を描き直さないので、変わるのは表の並び替えと再描画が欄を離れた時になることだけである。
+6. **Craft Calibration の職種の英語の表示**（§2.5）: 英語の名前（"Leather goods"・"Lime & tile" など）を訳語の一覧（`extensions.calibrationOverview.pools.*` の en）に書く。英語の画面の表示が変わる。保存データは変わらない。
+
+## 6. 確かめ方
+
+- 表示言語（`fmg-language`、新しい環境の既定は `en`）を `ja` にし、各段で直した画面を開いて日本語で出ることを確かめる。
+- J1: Nobility の HUD の仕事・財政の操作を一通り行い、成功と失敗の通知を見る。キーの無い結果（まだ移していない物）が英語のまま出て、空にならないことも確かめる。
+- J3: 古い地図（英語の理由・川の種類を持つ物）を読み込み、保存データが変わらないことを確かめる。保存し直した地図と元の地図で、該当の文字列が同じであることで確かめる。
+
+## 7. J0 の記録
+
+2026-12-08 に行った。
+
+- **CSV のファイル名**: 6か所の `getFileName("GenerationPipeline.…")` から接頭辞を消した（`biomes-editor.ts`・`burgs-overview.ts`・`cultures-editor.ts`・`provinces-editor.ts`・`religions-editor.ts`・`states-editor.ts`）。同じ一括置換の誤りが、ほかに3か所あったので直した。
+  - Provinces Editor と States Editor の CSV の列の見出し `GenerationPipeline.Burgs` を `Burgs` に戻した。
+  - States Editor の国の形の区分の表（`states-editor.ts`）の `"United GenerationPipeline.Provinces"`・`"United GenerationPipeline.States"` を `"United Provinces"`・`"United States"` に戻した。この2つの形の国は、これまで区分（`Union`）が引けていなかった。
+- **レイヤーのプリセット**: `layersTab.presets.*` に `sewages`・`region` を足した。Economy の拡張が足すプリセット `goods`・`trade`（`ECONOMY_PRESETS`）も訳語が無かったので足した。日本語の名前は、同じレイヤーの名前（`toggleGoods`「産物」、`toggleTrade`「交易」）に合わせた。
+- **保存の催促**: 8通りの文を `messages.save.reminder.*` に移した。`save.ts` はキーの一覧から選び、出す時に `i18n.t()` で訳す。
+- **都市の下見の例外**: 直していない。`BurgCityPreview.tsx` の "Missing city site"・"City generation failed" は `console.error` にだけ出て、画面には訳した `dialogs.burgEditor.previewError` が出る。§2.3 の調べが誤っていた。
+- **Craft Calibration の職種**: `extensions.calibrationOverview.pools.*` の en に英語の名前を書いた（33種）。
+- **宗教の形の入力の欄**: Religions Editor の欄は `getReligionFormLabel` で訳した形を出し、書き換えて欄を離れた時だけ `changeForm()` で保存する。並び替えも訳した形で行う。
+
+次は J1（操作の結果の文）。初めに、訳しが要る埋め込みの値の渡し方（§3 の方針1）を決める。

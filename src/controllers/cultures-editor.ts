@@ -533,7 +533,7 @@ export const culturesEditorActions = {
       });
 
     const csvData = [headers].concat(lines).join("\n");
-    downloadFile(csvData, `${getFileName("GenerationPipeline.Cultures")}.csv`);
+    downloadFile(csvData, `${getFileName("Cultures")}.csv`);
   },
 
   async uploadCulturesData(file: File): Promise<void> {

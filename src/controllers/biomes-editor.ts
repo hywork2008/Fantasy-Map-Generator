@@ -282,7 +282,7 @@ export function biomesDownloadData(rows: BiomeRow[]): void {
   rows.forEach(row => {
     data += `${row.i},${row.name},${row.color},${row.habitability}%,${row.cells},${row.area},${row.population}\n`;
   });
-  downloadFile(data, `${getFileName("GenerationPipeline.Biomes")}.csv`);
+  downloadFile(data, `${getFileName("Biomes")}.csv`);
 }
 
 export function biomesEditStyle(): void {

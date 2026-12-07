@@ -522,6 +522,16 @@
       "ancientFile": "Ancient file"
     },
     "save": {
+      "reminder": {
+        "saveToDesktopFromTime": "Please don't forget to save the project to desktop from time to time",
+        "rememberSaveToDesktop": "Please remember to save the map to your desktop",
+        "dataWontBeLost": "Saving will ensure your data won't be lost in case of issues",
+        "safetyFirst": "Safety is number one priority. Please save the map",
+        "saveRegularly": "Don't forget to save your map on a regular basis!",
+        "gentleReminder": "Just a gentle reminder for you to save the map",
+        "saveYourProgress": "Please don't forget to save your progress (saving to desktop is the best option)",
+        "pressCtrlQ": "Don't want to get reminded about need to save? Press CTRL+Q"
+      },
       "mapSavedBrowserStorage": "Map is saved to the browser storage",
       "mapSavedDownloadsFolder": "Map is saved to the \"Downloads\" folder (CTRL + J to open)",
       "mapSavedMapServer": "Map is saved to the map server",

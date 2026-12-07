@@ -760,7 +760,7 @@ function recolorProvinces(): void {
 
 function downloadProvincesData(): void {
   const unit = getAreaUnit();
-  let data = `Id,Province,Full Name,Form,State,Color,Capital,Area ${unit},Total Population,Rural Population,Urban Population,GenerationPipeline.Burgs\n`;
+  let data = `Id,Province,Full Name,Form,State,Color,Capital,Area ${unit},Total Population,Rural Population,Urban Population,Burgs\n`;
 
   const { provinces } = getProvincesEditorState();
   provinces.forEach(p => {
@@ -778,7 +778,7 @@ function downloadProvincesData(): void {
     data += `${p.burgCount}\n`;
   });
 
-  downloadFile(data, `${getFileName("GenerationPipeline.Provinces")}.csv`);
+  downloadFile(data, `${getFileName("Provinces")}.csv`);
 }
 
 function removeAllProvinces(): void {

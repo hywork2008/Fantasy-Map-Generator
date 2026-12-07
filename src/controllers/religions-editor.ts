@@ -641,7 +641,7 @@ function downloadReligionsCsv(): void {
     csv += `${r.i},${name},${r.color},${r.cells},${area} ${unit},${population},${type},${form},${deity},${expansion},${expansionism}\n`;
   }
 
-  downloadFile(csv, `${getFileName("GenerationPipeline.Religions")}.csv`);
+  downloadFile(csv, `${getFileName("Religions")}.csv`);
 }
 
 document.addEventListener("fmg:refresh-editors", () => {

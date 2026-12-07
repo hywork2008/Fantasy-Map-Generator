@@ -522,6 +522,16 @@
       "ancientFile": "古すぎるファイル"
     },
     "save": {
+      "reminder": {
+        "saveToDesktopFromTime": "ときどきプロジェクトをデスクトップへ保存してください",
+        "rememberSaveToDesktop": "地図をデスクトップへ保存するのを忘れないでください",
+        "dataWontBeLost": "保存しておけば、問題が起きてもデータが失われません",
+        "safetyFirst": "安全が第一です。地図を保存してください",
+        "saveRegularly": "地図はこまめに保存しましょう！",
+        "gentleReminder": "地図の保存をお忘れなく",
+        "saveYourProgress": "進み具合の保存を忘れないでください（デスクトップへの保存がいちばん確実です）",
+        "pressCtrlQ": "保存の催促が要らない時は CTRL+Q を押してください"
+      },
       "mapSavedBrowserStorage": "地図をブラウザーのストレージに保存した",
       "mapSavedDownloadsFolder": "地図を「ダウンロード」のフォルダーに保存した（CTRL + J で開く）",
       "mapSavedMapServer": "地図を地図のサーバーに保存した",

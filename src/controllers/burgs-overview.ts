@@ -306,7 +306,7 @@ export function downloadBurgsData(delimiter: string = "\t"): void {
     data += `${row.map(sanitize).join(delimiter)}\n`;
   });
 
-  const name = `${getFileName("GenerationPipeline.Burgs")}.csv`;
+  const name = `${getFileName("Burgs")}.csv`;
   downloadFile(data, name);
 }
 

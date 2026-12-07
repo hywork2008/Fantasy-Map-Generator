@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { religionsEditorActions } from "@/controllers/religions-editor";
+import { getReligionFormLabel } from "@/i18n/generatedNames";
 import { useReligionsEditorState } from "@/store/religionsEditorState";
 import { FillBox } from "@/ui/components/FillBox";
 import { IconButton } from "@/ui/components/IconButton";
@@ -41,8 +42,8 @@ export const ReligionsEditorDialog: React.FC = () => {
         valA = a.type;
         valB = b.type;
       } else if (sortBy === "form") {
-        valA = a.form;
-        valB = b.form;
+        valA = getReligionFormLabel(a.form);
+        valB = getReligionFormLabel(b.form);
       } else if (sortBy === "deity") {
         valA = a.deity;
         valB = b.deity;
@@ -227,13 +228,18 @@ export const ReligionsEditorDialog: React.FC = () => {
                       </select>
                     </td>
                     <td>
+                      {/* The generator's English form is shown translated and saved only when the user changes it. */}
                       <input
+                        key={getReligionFormLabel(r.form)}
                         data-tip={t("dialogs.religionsEditor.religionForm")}
                         className={`${r.i ? "religionForm" : "religionForm placeholder"}`}
-                        value={r.form}
+                        defaultValue={getReligionFormLabel(r.form)}
                         autoCorrect="off"
                         spellCheck={false}
-                        onChange={e => religionsEditorActions.changeForm(r.i, e.target.value)}
+                        onBlur={e => {
+                          if (e.target.value !== getReligionFormLabel(r.form))
+                            religionsEditorActions.changeForm(r.i, e.target.value);
+                        }}
                       />
                     </td>
                     {!isBrushMode && (

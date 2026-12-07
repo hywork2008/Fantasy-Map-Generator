@@ -2828,6 +2828,10 @@
       "military": "軍事地図",
       "emblems": "紋章",
       "landmass": "陸地のみ",
+      "sewages": "上下水道",
+      "region": "RE 用のバイオーム地図",
+      "goods": "産物の地図",
+      "trade": "交易のアニメーション",
       "custom": "カスタム（未保存）"
     },
     "names": {

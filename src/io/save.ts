@@ -479,24 +479,25 @@ export async function initiateAutosave(): Promise<void> {
 
 // ─── Save reminder ────────────────────────────────────────────────────────────
 
+const SAVE_REMINDER_KEYS = [
+  "messages.save.reminder.saveToDesktopFromTime",
+  "messages.save.reminder.rememberSaveToDesktop",
+  "messages.save.reminder.dataWontBeLost",
+  "messages.save.reminder.safetyFirst",
+  "messages.save.reminder.saveRegularly",
+  "messages.save.reminder.gentleReminder",
+  "messages.save.reminder.saveYourProgress",
+  "messages.save.reminder.pressCtrlQ"
+] as const;
+
 const saveReminder = (() => {
   if (localStorage.getItem("noReminder")) return;
 
-  const message = [
-    "Please don't forget to save the project to desktop from time to time",
-    "Please remember to save the map to your desktop",
-    "Saving will ensure your data won't be lost in case of issues",
-    "Safety is number one priority. Please save the map",
-    "Don't forget to save your map on a regular basis!",
-    "Just a gentle reminder for you to save the map",
-    "Please don't forget to save your progress (saving to desktop is the best option)",
-    "Don't want to get reminded about need to save? Press CTRL+Q"
-  ];
   const interval = 15 * 60 * 1000;
 
   const reminderId = setInterval(() => {
     if (view.customization) return;
-    tip(ra(message), true, "warn" as never, 2500);
+    tip(i18n.t(ra([...SAVE_REMINDER_KEYS])), true, "warn" as never, 2500);
   }, interval);
 
   return { reminderId, status: 1 };
@@ -517,7 +518,7 @@ export function toggleSaveReminder(): void {
     saveReminderState.reminderId = setInterval(
       () => {
         if (view.customization) return;
-        tip(ra(["Please remember to save the map to your desktop"]), true, "warn" as never, 2500);
+        tip(i18n.t("messages.save.reminder.rememberSaveToDesktop"), true, "warn" as never, 2500);
       },
       15 * 60 * 1000
     );
