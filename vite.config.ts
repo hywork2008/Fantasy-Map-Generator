@@ -30,6 +30,8 @@ export default defineConfig({
                 buildingViewer: path.resolve(import.meta.dirname, 'src/building-viewer/index.html'),
                 // Regional map editor (Sword Coast / Perilous Shores style), between World and City.
                 regionEditor: path.resolve(import.meta.dirname, 'src/region-editor/index.html'),
+                // City Simulator prototype: shop coverage, comfort, and pedestrian road flow.
+                citySimulator: path.resolve(import.meta.dirname, 'src/city-simulator/index.html'),
             },
         },
     },

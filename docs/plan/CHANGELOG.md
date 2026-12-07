@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-07
+
+- docs/plan/city-simulator.md - メッシュなし CE の施設配置（`generatePopulationFacilities`）に店舗の徒歩圏・収容人数・住民の快適性評価を追加すると自動生成が遅くなること、および将来の手動配置による都市シム化を見据え、独立サブシステム **City Simulator**（`src/city-simulator/`、URL: `http://{host}:{port}/Fantasy-Map-Generator/city-simulator/`）として切り出す設計書。○□☆の市壁・幅付き道路グラフ・住宅／店舗ドットの空間モデル、道路距離ベースのキャパシティ割当と快適性評価（`evaluateCoverage` / `SHOP_SPECS`）、次ホップ表による「Zombies Aren't Real」風の住民ドット移動と道路流量・混雑度ヒートマップ（`stepSimulation`）、CE の `CityDocument` との双方向接続方針、および段階 1〜2 の最小プロトタイプ実装状況を記録
+
 2026-12-06
 
 - docs/plan/dom-free-generation.md - [upstream-architecture-adoption.md](upstream-architecture-adoption.md) の U2 6. の詳しい設計。生成の流れを世界の初期値・準備・段の一覧・段の確認・コミット・描画・地図ができた後の処理・その完了の受け手の8つに分け、段の一覧を `lint:sim-boundary` の入口に足すと禁じたモジュールは許可済みの `viewContext` だけで、残りは `**` 31 か所と誤検出 1 か所であること、一時的なスクリプトで Node の生成から保存・30 日の進行まで DOM の失敗無しに通り Node の中では同じ種から同じ地図になることを記録した。ブラウザと Node が違いうる所（`**`、起伏のアイコンの描画が生成の乱数を使うこと、土地利用と経済の決済の期の始め直しが UI の層の受け手にあること、Node が `fmg:generate-post-core` を出さないこと）、準備を `generationPrepare.ts` へ移して `SimulationHost.generate()` を足す案、G1〜G6 の段、決めること5つ（`**` の扱い、描画の乱数、Node のキャンバスの大きさ、Node での PNG の高さの地図、完了条件の比べ方）を記録
