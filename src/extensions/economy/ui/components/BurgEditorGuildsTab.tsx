@@ -2,6 +2,7 @@ import type { FC } from "react";
 import { listGuildsForBurg } from "@/extensions/economy/controllers/burgGuilds";
 import { getEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
 import { useBurgEditorState } from "@/extensions/hostUi";
+import { getCraftDomainLabel } from "@/i18n/craftDomainNames";
 
 /** Read-only guild presence ledger for the Burg currently open in Edit Burg. */
 export const BurgEditorGuildsTab: FC = () => {
@@ -45,7 +46,7 @@ export const BurgEditorGuildsTab: FC = () => {
           <tbody>
             {rows.map(row => (
               <tr key={row.domain}>
-                <td>{row.domain}</td>
+                <td>{getCraftDomainLabel(row.domain)}</td>
                 <td>{row.status === "chapter" ? "Chapter" : "Informal"}</td>
                 <td className="numeric">{formatWorkers(row.workers)}</td>
                 <td>{row.stock.toFixed(3)}</td>

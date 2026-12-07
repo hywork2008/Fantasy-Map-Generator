@@ -9,6 +9,11 @@ import { clockYear } from "@/extensions/characters/roster/runtime";
 import type { WorldRoster } from "@/extensions/characters/roster/types";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
+import {
+  getRosterOccupationLabel,
+  getRosterOrganizationLabel,
+  getRosterReasonLabel
+} from "@/extensions/characters/utils/rosterLabels";
 import { formatPrice } from "@/extensions/hostUtils";
 import { RosterInstitutionSetup } from "./RosterInstitutionSetup";
 
@@ -61,7 +66,9 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
     }
   };
   const states = (getWorldContext().pack.states ?? []).filter(s => s.i && !s.removed);
-  const availableOrgs = roster.organizations.filter(o => !o.archived).sort((a, b) => a.name.localeCompare(b.name));
+  const availableOrgs = roster.organizations
+    .filter(o => !o.archived)
+    .sort((a, b) => getRosterOrganizationLabel(a).localeCompare(getRosterOrganizationLabel(b)));
   const rows = preview
     ? [...new Set(preview.seats.map(s => s.roleId))].map(id => {
         const role = roster.roles.find(r => r.id === id)!;
@@ -165,7 +172,8 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
                 <option value="">{tr("allOrganizations")}</option>
                 {availableOrgs.map(o => (
                   <option key={o.id} value={o.id}>
-                    {o.name} ({getWorldContext().pack.states[o.stateId]?.name ?? tr("independent")})
+                    {getRosterOrganizationLabel(o)} (
+                    {getWorldContext().pack.states[o.stateId]?.name ?? tr("independent")})
                   </option>
                 ))}
               </select>
@@ -311,16 +319,16 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
                                 .setRosterNavigation({ organizationId: org.id, slotId: undefined, roleId: role.id })
                             }
                           >
-                            {org.name}
+                            {getRosterOrganizationLabel(org)}
                           </button>
                         </td>
                         <td>{getRosterRoleLabel(role.name)}</td>
-                        <td>{role.occupation ?? "—"}</td>
+                        <td>{role.occupation ? getRosterOccupationLabel(role.occupation) : "—"}</td>
                         <td>{seats.length}</td>
                         <td>{seats.filter(s => s.status === "existing").length}</td>
                         <td>{seats.filter(s => s.status === "new").length}</td>
                         <td>
-                          {role.reason}
+                          {getRosterReasonLabel(role.reason)}
                           {reference &&
                             (() => {
                               const ids = new Set(seats.flatMap(s => (s.slotId ? [s.slotId] : [])));

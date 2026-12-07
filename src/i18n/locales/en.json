@@ -1798,6 +1798,19 @@
         "unemploymentPct": "u %",
         "unemploymentPctTip": "Total surplus / Labor force. In Megacity this is mostly the hinterland migrant pool, not idle harvest hands."
       }
+    },
+    "craftDomainNames": {
+      "metallurgy": "Metallurgy",
+      "woodworking": "Woodworking",
+      "masonry": "Masonry",
+      "textiles": "Textiles",
+      "leather": "Leather",
+      "glassware": "Glassware",
+      "instruments": "Instruments",
+      "printing": "Printing",
+      "victualling": "Victualling",
+      "brewing": "Brewing",
+      "baking": "Baking"
     }
   },
   "about": {
@@ -6532,6 +6545,68 @@
     "stop_extinction": "Lineage ended",
     "stop_conflict": "Locked settings conflict",
     "cancelledBirth": "Planned birth did not occur",
-    "resumeRemaining": "Confirm and resume {{days}} remaining days"
+    "resumeRemaining": "Confirm and resume {{days}} remaining days",
+    "organizationNames": {
+      "court": "{{name}} Court",
+      "military": "{{name}} Military",
+      "household": "{{name}} Household",
+      "market": "{{name}} Market",
+      "guild": "{{name}} {{domain}} Guild",
+      "diocese": "{{name}} Diocese",
+      "parish": "{{name}} Parish",
+      "burg": "Burg {{id}}",
+      "holding": "Holding {{id}}",
+      "regiment": "Regiment {{id}}",
+      "independent": "Independent people"
+    },
+    "reasons": {
+      "settlement": "Settlement administration",
+      "market": "Market administration and trade",
+      "company": "Merchant organization staffing",
+      "guild": "Active craft guild",
+      "government": "Government, population and territorial institutions",
+      "masterInitial": "Master initial generation",
+      "masterCommand": "Master appointed command",
+      "userDefined": "User-defined",
+      "church": "Church profile: {{parishPopulation}} estimated adherents/parish; {{citiesPerDiocese}} cities/diocese"
+    },
+    "errors": {
+      "custodianForRemoval": "A financial custodian is required before removing a funded character",
+      "custodianForCancel": "A financial custodian is required to cancel this person",
+      "economyRequired": "Economy is required for a cash correction",
+      "cashPreviewRequired": "Cash correction preview required",
+      "planRequired": "Generation plan required",
+      "cannotHoldAppointment": "Person cannot hold this appointment.",
+      "alreadyRemoved": "Person was already removed from this world",
+      "presetNameRequired": "Preset name required",
+      "previewChanged": "Preview changed. Review the selection again.",
+      "resolveBeforeRemoving": "Resolve active contracts and roles before removing details",
+      "transferSlots": "Source must be in office and target must be unassigned.",
+      "countBelowOccupants": "Staffing count cannot remove current occupants. End their appointments first.",
+      "transferInventory": "Transfer inventory and equipment before cancelling this person",
+      "unknownPlan": "Unknown generation plan",
+      "unknownContract": "Unknown patronage contract",
+      "unlockBeforeRemoving": "Unlock protected character details before removing them",
+      "charactersDisabled": "Characters must be enabled",
+      "childBirthOutsideLifetime": "Child birth is outside the parent's lifetime or maturity",
+      "familyLocked": "Family links are locked",
+      "generatePersonFirst": "Generate the person first",
+      "locationLocked": "Location is locked",
+      "nameLocked": "Name is locked",
+      "notesLocked": "Notes are locked",
+      "organizationNameRequired": "Organization name required",
+      "personNameRequired": "Person name required",
+      "selectionRequired": "Roster selection required",
+      "simulationPolicyRequired": "Simulation policy required",
+      "unknownOrganization": "Unknown organization",
+      "unknownParentOrganization": "Unknown parent organization",
+      "unknownSlot": "Unknown person slot",
+      "adherentShareExceeded": "Adherent shares for churches of the same religion exceed 100% in a city.",
+      "planChangedInstitution": "Generation plan changed: institution or occupant. Create a new preview.",
+      "planChangedDate": "Generation plan changed: world date. Create a new preview.",
+      "referenceChanged": "Generation reference changed. Create a new preview.",
+      "retainedIdOccupied": "Retained character id is already occupied",
+      "invalidRequest": "The request could not be processed ({{detail}})"
+    }
   }
 }

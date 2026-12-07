@@ -5,6 +5,7 @@ import { religiousSiteCandidates } from "@/extensions/characters/roster/institut
 import { ROLE_PURPOSES, type RolePurpose } from "@/extensions/characters/roster/presetTypes";
 import type { WorldRoster } from "@/extensions/characters/roster/types";
 import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
+import { getRosterOrganizationLabel } from "@/extensions/characters/utils/rosterLabels";
 
 export function RosterInstitutionSetup({
   roster,
@@ -60,7 +61,11 @@ export function RosterInstitutionSetup({
   );
   const organizations = roster.organizations
     .filter(o => !o.archived)
-    .sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+    .sort((a, b) => getRosterOrganizationLabel(a).localeCompare(getRosterOrganizationLabel(b)));
+  const orgLabel = (id: string) => {
+    const organization = organizations.find(o => o.id === id);
+    return organization ? getRosterOrganizationLabel(organization) : undefined;
+  };
   const supplierRoles = roster.roles.filter(r => r.organizationId === supplierId && r.count > 0);
   const chosenRole = supplierRoles.find(r => r.id === representative);
   const valid =
@@ -195,7 +200,7 @@ export function RosterInstitutionSetup({
             <option value="">{tr("choose")}</option>
             {organizations.map(o => (
               <option key={o.id} value={o.id}>
-                {o.name}
+                {getRosterOrganizationLabel(o)}
               </option>
             ))}
           </select>
@@ -215,7 +220,7 @@ export function RosterInstitutionSetup({
               .filter(o => ["company", "market", "guild", "institution"].includes(o.kind ?? ""))
               .map(o => (
                 <option key={o.id} value={o.id}>
-                  {o.name}
+                  {getRosterOrganizationLabel(o)}
                 </option>
               ))}
           </select>
@@ -271,8 +276,7 @@ export function RosterInstitutionSetup({
             .filter(c => c.endYear === undefined)
             .map(c => (
               <li key={c.id}>
-                {organizations.find(o => o.id === c.patronId)?.name} →{" "}
-                {organizations.find(o => o.id === c.supplierId)?.name}: {c.domain}{" "}
+                {orgLabel(c.patronId)} → {orgLabel(c.supplierId)}: {c.domain}{" "}
                 <button type="button" onClick={() => command({ action: "endPatronage", contractId: c.id })}>
                   {tr("endContract")}
                 </button>
@@ -298,7 +302,7 @@ export function RosterInstitutionSetup({
           <option value="">{tr("choose")}</option>
           {roster.roles.map(r => (
             <option key={r.id} value={r.id}>
-              {organizations.find(o => o.id === r.organizationId)?.name} / {getRosterRoleLabel(r.name)}
+              {orgLabel(r.organizationId)} / {getRosterRoleLabel(r.name)}
             </option>
           ))}
         </select>
@@ -352,7 +356,7 @@ export function RosterInstitutionSetup({
               .filter(r => r.count > 0)
               .map(r => (
                 <option key={r.id} value={r.id}>
-                  {organizations.find(o => o.id === r.organizationId)?.name} / {getRosterRoleLabel(r.name)}
+                  {orgLabel(r.organizationId)} / {getRosterRoleLabel(r.name)}
                 </option>
               ))}
           </select>
@@ -379,7 +383,7 @@ export function RosterInstitutionSetup({
               .filter(r => r.count > 0)
               .map(r => (
                 <option key={r.id} value={r.id}>
-                  {organizations.find(o => o.id === r.organizationId)?.name} / {getRosterRoleLabel(r.name)}
+                  {orgLabel(r.organizationId)} / {getRosterRoleLabel(r.name)}
                 </option>
               ))}
           </select>
@@ -424,7 +428,7 @@ export function RosterInstitutionSetup({
             <option value="">{tr("choose")}</option>
             {organizations.map(o => (
               <option key={o.id} value={o.id}>
-                {o.name}
+                {getRosterOrganizationLabel(o)}
               </option>
             ))}
           </select>

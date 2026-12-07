@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import i18n, { changeLanguage, LANGUAGE_STORAGE_KEY } from "./index";
+import en from "./locales/en.json";
+import ja from "./locales/ja.json";
 
 afterEach(async () => {
   localStorage.clear();
@@ -49,6 +51,31 @@ describe("internationalization", () => {
     const englishKeys = flatten(i18n.getResourceBundle("en", "translation")).sort();
     const japaneseKeys = flatten(i18n.getResourceBundle("ja", "translation")).sort();
     expect(japaneseKeys).toEqual(englishKeys);
+  });
+
+  it("translates every English word of the FMG catalog into Japanese", () => {
+    // Identifiers and syntax examples the user types as written, so Japanese keeps them in English.
+    const typedAsWritten = new Set([
+      "extensions.greatLibrary.knowledgeTip",
+      "extensions.goodsDistribution.tagsPlaceholder",
+      "extensions.goodsDistribution.paramTags",
+      "extensions.goodsDistribution.paramShore",
+      "extensions.goodsDistribution.paramType",
+      "extensions.goodsDistribution.paramHabitats",
+      "extensions.goodsDistribution.paramValue"
+    ]);
+    const flatten = (value: unknown, prefix = ""): [string, unknown][] =>
+      value && typeof value === "object"
+        ? Object.entries(value as Record<string, unknown>).flatMap(([key, nested]) =>
+            flatten(nested, prefix ? `${prefix}.${key}` : key)
+          )
+        : [[prefix, value]];
+    const japanese = new Map(flatten(ja));
+    const untranslated = flatten(en)
+      .filter(([key, value]) => typeof value === "string" && japanese.get(key) === value && !typedAsWritten.has(key))
+      .filter(([, value]) => /[A-Za-z]{4,}/.test((value as string).replace(/\{\{[^}]*\}\}/g, "")))
+      .map(([key]) => key);
+    expect(untranslated).toEqual([]);
   });
 
   it("uses the requested default value for an untranslated key", () => {

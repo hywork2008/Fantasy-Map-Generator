@@ -9,6 +9,11 @@ import type { PersonSlot, RosterSelection } from "@/extensions/characters/roster
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
 import { groupOrganizations, organizationPath } from "@/extensions/characters/ui/organizationRosterNavigation";
 import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
+import {
+  getRosterErrorLabel,
+  getRosterOrganizationLabel,
+  getRosterReasonLabel
+} from "@/extensions/characters/utils/rosterLabels";
 import { formatPrice } from "@/extensions/hostUtils";
 import { RosterPresetPanel } from "./RosterPresetPanel";
 
@@ -147,7 +152,7 @@ export function OrganizationRosterPanel() {
     <div style={{ minWidth: 650, maxHeight: "70vh", overflow: "auto", padding: 10 }}>
       {error && (
         <p role="alert" style={{ color: "#b22" }}>
-          {error}
+          {getRosterErrorLabel(error)}
         </p>
       )}
       {roster.pending && (
@@ -186,13 +191,13 @@ export function OrganizationRosterPanel() {
             <span key={item.id ?? "world"} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
               {index > 0 && <span aria-hidden="true">›</span>}
               {index === path.length - 1 && !slot ? (
-                <strong aria-current="page">{item.name}</strong>
+                <strong aria-current="page">{item.id ? getRosterOrganizationLabel(item) : item.name}</strong>
               ) : (
                 <button
                   type="button"
                   onClick={() => setNavigation({ organizationId: item.id, slotId: undefined, roleId: undefined })}
                 >
-                  {item.name}
+                  {item.id ? getRosterOrganizationLabel(item) : item.name}
                 </button>
               )}
             </span>
@@ -268,7 +273,7 @@ export function OrganizationRosterPanel() {
                       type="button"
                       onClick={() => setNavigation({ organizationId: o.id, slotId: undefined, roleId: undefined })}
                     >
-                      {o.name}
+                      {getRosterOrganizationLabel(o)}
                     </button>
                   </li>
                 ))}
@@ -288,7 +293,7 @@ export function OrganizationRosterPanel() {
                         type="button"
                         onClick={() => setNavigation({ organizationId: o.id, slotId: undefined, roleId: undefined })}
                       >
-                        {o.name}
+                        {getRosterOrganizationLabel(o)}
                       </button>
                       {` — ${tr("summary", summarizeRoster(roster, { organizationId: o.id, descendants: true }))}`}
                     </li>
@@ -317,7 +322,7 @@ export function OrganizationRosterPanel() {
                         {getRosterRoleLabel(r.name)}
                       </label>
                     </td>
-                    <td title={r.reason}>{r.count}</td>
+                    <td title={getRosterReasonLabel(r.reason)}>{r.count}</td>
                     <td>
                       {
                         roster.slots.filter(

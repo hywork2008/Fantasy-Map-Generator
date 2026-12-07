@@ -13,6 +13,7 @@ import {
   useDialogState,
   VirtualTableBody
 } from "@/extensions/hostUi";
+import { getCraftDomainLabel } from "@/i18n/craftDomainNames";
 
 type SortField = keyof Pick<
   GuildOverviewRow,
@@ -60,7 +61,10 @@ export const GuildOverviewDialog: React.FC = () => {
     [rawRows]
   );
   const domainOptions = React.useMemo(
-    () => [...new Set(rawRows.map(row => row.domain))].sort((a, b) => a.localeCompare(b)),
+    () =>
+      [...new Set(rawRows.map(row => row.domain))].sort((a, b) =>
+        getCraftDomainLabel(a).localeCompare(getCraftDomainLabel(b))
+      ),
     [rawRows]
   );
 
@@ -141,7 +145,7 @@ export const GuildOverviewDialog: React.FC = () => {
                 <option value="">{t("extensions.guildOverview.all")}</option>
                 {domainOptions.map(domain => (
                   <option key={domain} value={domain}>
-                    {domain}
+                    {getCraftDomainLabel(domain)}
                   </option>
                 ))}
               </select>
@@ -299,7 +303,7 @@ const GuildRow: React.FC<{ row: GuildOverviewRow }> = ({ row }) => {
         <span data-tip={row.burgName}>{row.burgName}</span>
       </td>
       <td>{row.stateName}</td>
-      <td>{row.domain}</td>
+      <td>{getCraftDomainLabel(row.domain)}</td>
       <td>
         {row.status === "chapter" ? t("extensions.guildOverview.chapter") : t("extensions.guildOverview.informal")}
       </td>
