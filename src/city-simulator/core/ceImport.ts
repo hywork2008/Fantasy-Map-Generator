@@ -574,12 +574,8 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
     for (const district of Object.values(doc.fabric.districts)) {
       addFabricLinesToGraph(gb, district.origin, district.streets, 1.5);
     }
-    // Include lanes only when graph is still relatively compact
-    if (gb.nodes.length < 320) {
-      for (const cell of Object.values(doc.fabric.cells)) {
-        addFabricLinesToGraph(gb, cell.origin, cell.lanes, 1.5);
-        if (gb.nodes.length >= 420) break;
-      }
+    for (const cell of Object.values(doc.fabric.cells)) {
+      addFabricLinesToGraph(gb, cell.origin, cell.lanes, 1.5);
     }
   }
 

@@ -61,16 +61,49 @@ export function computeShortestPathsToNode(
   dist[targetNodeId] = 0;
   nextHop[targetNodeId] = targetNodeId;
 
-  for (let step = 0; step < nodeCount; step++) {
-    let v = -1;
-    let bestD = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < nodeCount; i++) {
-      if (!visited[i] && dist[i] < bestD) {
-        bestD = dist[i];
-        v = i;
-      }
+  // Min-heap storing (distance, nodeId) pairs for O((V + E) log V) shortest paths on large city graphs
+  const heapDist: number[] = [0];
+  const heapNode: number[] = [targetNodeId];
+
+  const heapPush = (d: number, n: number) => {
+    let i = heapDist.length;
+    heapDist.push(d);
+    heapNode.push(n);
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (heapDist[p] <= d) break;
+      heapDist[i] = heapDist[p];
+      heapNode[i] = heapNode[p];
+      i = p;
     }
-    if (v === -1) break;
+    heapDist[i] = d;
+    heapNode[i] = n;
+  };
+
+  while (heapDist.length > 0) {
+    const bestD = heapDist[0];
+    const v = heapNode[0];
+    const lastD = heapDist.pop()!;
+    const lastN = heapNode.pop()!;
+    if (heapDist.length > 0) {
+      let i = 0;
+      const len = heapDist.length;
+      while (true) {
+        const l = (i << 1) + 1;
+        const r = l + 1;
+        let smallest = i;
+        if (l < len && heapDist[l] < lastD) smallest = l;
+        if (r < len && heapDist[r] < (smallest === i ? lastD : heapDist[smallest])) smallest = r;
+        if (smallest === i) break;
+        heapDist[i] = heapDist[smallest];
+        heapNode[i] = heapNode[smallest];
+        i = smallest;
+      }
+      heapDist[i] = lastD;
+      heapNode[i] = lastN;
+    }
+
+    if (visited[v]) continue;
     visited[v] = 1;
 
     for (const incoming of reverseAdj[v]) {
@@ -78,6 +111,7 @@ export function computeShortestPathsToNode(
       if (nd < dist[incoming.from]) {
         dist[incoming.from] = nd;
         nextHop[incoming.from] = v;
+        heapPush(nd, incoming.from);
       }
     }
   }

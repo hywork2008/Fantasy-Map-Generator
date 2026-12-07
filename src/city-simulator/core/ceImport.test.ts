@@ -8,6 +8,7 @@ import {
   mapCeFacilityToShopType,
   parseAndImportCeJson
 } from "./ceImport";
+import { verifyCeImportFidelity } from "./ceImportVerify";
 
 function makeMinimalVectorDoc(): VectorCityDocument {
   return {
@@ -568,5 +569,22 @@ describe("CE import adapter", () => {
     expect(tBase).toBeDefined();
     expect(roadN1).toBeDefined();
     expect(adj.get(tBase!.id)).toContain(roadN1!.id);
+  });
+
+  it("verifies CE-to-CS import fidelity including cell lanes and reports zero discrepancies on clean imports", () => {
+    const doc = makeMinimalVectorDoc();
+    doc.fabric!.cells.cell1.lanes = {
+      widths: [3],
+      offsets: [0],
+      // Lane running south from road1 at (100, 50) to (100, 20)
+      coords: [0, 0, 0, -3000]
+    };
+
+    const report = verifyCeImportFidelity(doc);
+    expect(report.ok).toBe(true);
+    expect(report.ceRoadSegments.lane).toBe(1);
+    expect(report.missingRoads.count).toBe(0);
+    expect(report.phantomEdges.count).toBe(0);
+    expect(report.unbridgedRiverCrossings).toHaveLength(0);
   });
 });

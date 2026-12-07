@@ -33,6 +33,7 @@
     "test:sim-golden": "tsx scripts/simGolden.mts",
     "sim": "tsx scripts/sim.mts",
     "sim:server": "tsx scripts/simServer.mts",
+    "cs:verify": "tsx scripts/verify-cs-import.ts",
     "observe": "tsx scripts/observe.mts",
     "lint:fix": "biome check --write --unsafe",
     "depcruise": "depcruise --config .dependency-cruiser.cjs src/app.ts",
