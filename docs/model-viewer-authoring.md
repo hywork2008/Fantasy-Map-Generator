@@ -13,10 +13,16 @@
 
 ## 2. 他AIモデル版が存在する対象を作る時の原則
 
-- **登録方法と選択メニューは既存を踏襲する**: 品質ティア（`low` / `high` 等）や `presentation`（地域・寸法・向き等のプルダウン）、`seasons`、`appearances` など、MV 上の選択メニューと登録構造は既存モデルに合わせる。
+- **登録方法と選択メニューは既存を踏襲する**: 品質ティア（`low` / `high` 等）や `presentation`（地域・寸法・向き等のプルダウン）、`seasons`、`appearances` など、MV 上の選択メニューと登録構造は既存モデルに合わせる（ただし `Assembly part` の区切り方は §3 のとおり必ずしも踏襲しなくてよい）。
 - **形状と構造は独自に設計する**: 他の AI モデルが `Created by` に設定されている3Dモデルの実装コード（ジオメトリ構築・寸法比率・パーツ配置など）は**参照・模倣しない**。対象物の設計書・史料・建築的または構造的要件から、作製する AI 自身の判断で独自の見た目と構造を組み立てる（独自に設計した結果として似ることは問題ないが、他AIの実装を少し変えるだけの改変は禁止）。
 
-## 3. 3Dモデルの技術規約
+## 3. 部品の再利用と `Assembly part` の区切り方
+
+- **汎用部品は個別モデルを再利用する**: 木箱（`container.crate-closed` 等）や樽（`container.barrel-closed` 等）のように複数の施設や情景で繰り返し登場する小物は、個別のモデルとして作製し、他のモデルから再利用する。重複作製を減らせるだけでなく、個別モデルの精度を上げた際に参照元すべての見た目も自動的に向上する。既存バリアントを再利用した場合は、`ModelVariant` や `ModelPartDefinition`（[src/buildings/modelPartTypes.ts](../src/buildings/modelPartTypes.ts)）の `basedOn` に参照先バリアント ID を記録する。
+- **用途・種別ごとの共通化と専用化の判断**: 大砲のように、単体モデル化すれば軍艦（例: HMS Victory）だけでなく星形要塞の城壁・稜堡などへ転用できる部品は再利用を検討する価値がある。一方で、現実の装備や構造物には用途・時代・形式ごとに形状が大きく異なる種類も多いため、実態に合わない無理な共通化はせず、必要に応じて専用モデルとする。
+- **先行 AI の `Assembly part` に縛られない**: MV のパーツ表示（`Assembly part`、`ModelPartFactory` / `parts`）における先行 AI モデルの区切り方は、必ずしも最適とは限らない（例: 複数の大砲を 1 つの `armament` としてまとめている等）。後発の AI モデルが同種の 3D モデル（別 AI 版）を作製する時は、先行モデルが設定した `Assembly part` の粒度や構成を無理に踏襲する必要はなく、自身の構造設計と再利用性に最も適した区切り方を独自に採用してよい。
+
+## 4. 3Dモデルの技術規約
 
 - **戻り値**: `CityStructureMeshes`（`group: THREE.Group`, `pickables: THREE.Mesh[]`, `dispose(): void`、[src/city3d/three/structureMeshes.ts](../src/city3d/three/structureMeshes.ts)）を返す。`dispose()` では作成したすべての `BufferGeometry` と `Material` を解放し、呼び出し間で可変メッシュを共有しない。
 - **単位と座標系**（[src/buildings/placementContract.ts](../src/buildings/placementContract.ts)・[src/buildings/meshProjection.ts](../src/buildings/meshProjection.ts)）:
@@ -37,7 +43,7 @@
   - 既存のモデル ID や CE 保存データ用の識別子（`bvModel`、`bv-facility:` 等）は改名しない。
   - ソースコード中のコメントや識別子は英語で書く（多言語化ファイルを除く）。
 
-## 4. 登録手順
+## 5. 登録手順
 
 ### ケース A: 既存モデルに別AI版（`Created by` バリアント）を追加する場合
 
@@ -63,7 +69,7 @@
 4. **Wikipedia リンクを登録する（該当記事がある場合）**
    - [src/model-viewer/wikipedia.ts](../src/model-viewer/wikipedia.ts) に英語 Wikipedia 記事名を追加する。
 
-## 5. 検証チェックリスト
+## 6. 検証チェックリスト
 
 作業完了前に以下を確認する。
 
