@@ -187,12 +187,12 @@
 
 | 命令 | 引数 | すること |
 | --- | --- | --- |
-| `debug.procurement.order` | `stateId`、`destinationMarketId`、`good`、`units`、`sourceMarketId?`、`ignoreTreasury?`、`ignorePolicy?` | 戦略物資の調達（`StrategicProcurement`）に、新しい用途 `debug` で発注する。届く流れと、売り手の町への支払い（`postBurgCash`）は造船・冶金職の発注と同じ |
+| `debug.procurement.order` | `stateId`、`destinationMarketId`、`good`、`units`、`sourceMarketId?`、`ignoreTreasury?`、`ignorePolicy?` | 戦略物資の調達（`StrategicProcurement`）に、新しい用途 `debug` で発注する。届く流れと、品の代金を売る市場の財布に払うこと（`payForProcurement()`、[unpaid-payments.md](unpaid-payments.md) §3.2）は造船・冶金職の発注と同じ |
 | `debug.procurement.setPolicy` | `stateId`、`foreignProcurement` | 外国から買う方針（`domesticOnly` / `alliesAndNeutral` / `unrestricted`）を決める |
 | `debug.trade.dispatch` | `fromMarketId`、`toMarketId`、`good`、`units`、`mode?`（`caravan` / `instant`） | 荷を運ぶ。`caravan` は隊商を出して、経路の日数をかけて届ける。`instant` はすぐに在庫を移す |
 
 - **用途の値。** 発注の用途（`ProcurementOrderPurpose`、`strategicProcurementTypes.ts`）に `"debug"` を、取引の用途（`Deal.purpose`、`marketTypes.ts`）に `"debugProcurement"` を足す。
-- **`ignoreTreasury`。** 国庫が足りない分を、出どころ `debug` で国庫に足してから、普段どおり払う。国庫をマイナスにはしない。売り手の町は普段どおり受け取るので、お金の流れは台帳で辿れる。
+- **`ignoreTreasury`。** 国庫が足りない分を、出どころ `debug` で国庫に足してから、普段どおり払う。国庫をマイナスにはしない。売る市場の財布は普段どおり受け取るので、お金の流れは台帳で辿れる。
 - **失敗の理由を返す。** 隊商は、経路が無い時だけでなく、次の時にも出ない（`Caravans.spawnStrategicProcurement()` が `null` を返す）。命令はどれで止まったかを返す。
 
 | 理由 | 止まる所 |
@@ -243,6 +243,7 @@
 | 命令 | 引数 | すること |
 | --- | --- | --- |
 | `debug.hulls.remove` | `hullId` か `stateId` | 国の船を1隻、艦隊から外す（失った時と同じく消す）。`stateId` はその国の最も新しい船。国の造船所が艦隊の目標（`stateFleetTargets`）まで造り直す場面を作る（[shipyard-build-speed.md](shipyard-build-speed.md) §5.1） |
+| `debug.fleet.setTarget` | `stateId`、`target` か `shortfall` | 国の艦隊の目標（`stateFleetTargets`）を `target` に、または今の国の船の数（`countStateFleet()`）＋`shortfall` にする。前の目標・新しい目標・今の船の数を返す。国の造船所の無い国は失敗にする（[payment-verification-scenarios.md](payment-verification-scenarios.md) §3.2） |
 
 - 外せるのは国の船だけ。商会の船は Economy が隊商の荷で数えているので外さない。
 - 外国への護衛の船（`duty: "overseas"`）は、Economy の遠征が数えているので拒む。
@@ -290,15 +291,15 @@
 
 | `kind` | 条件（`where`） | 順（`order`） | 持ち主 |
 | --- | --- | --- | --- |
-| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn` | `id`、`population`（多い順）、`area`（広い順） | host（D0） |
-| `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn` | `id`、`population`（多い順） | host（D0） |
+| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn`。Shipbuilding が `hasStateShipyard` を足す | `id`、`population`（多い順）、`area`（広い順） | host（D0）・Shipbuilding |
+| `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn`。Shipbuilding が `shipyard`（`"state"` / `"market"`）を足す | `id`、`population`（多い順） | host（D0）・Shipbuilding |
 | `cell` | `state`、`land`（既定 `true`）、`hasBurg`、`notIn`。Economy が `hasDeposit` を足す | `id` | host（D0）・Economy（D2） |
 | `deposit` | `commodity`、`primary`、`state`、`discovered`、`exhausted`、`hasMine`、`minAccessibility`、`notIn` | `id`、`richness`（豊かな順） | Economy（D2） |
 | `mine` | `commodity`、`state`、`active`、`market`、`burg`、`notIn` | `id` | Economy（D2） |
-| `market` | `state`、`burg`、`notIn` | `id` | host（D0） |
+| `market` | `state`、`burg`、`notIn`。Shipbuilding が `hasStateShipyard` を足す | `id` | host（D0）・Shipbuilding |
 | `character` | 住む町・国、生きている成人、病気が無い、専門 | — | Characters（D4） |
 
-- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。ほかの持ち主の種類に条件を足す時は `registerDebugFindCondition()` を使う（Economy の `cell` の `hasDeposit`）。
+- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。ほかの持ち主の種類に条件を足す時は `registerDebugFindCondition()` を使う（Economy の `cell` の `hasDeposit`、Shipbuilding の造船所の条件）。
 - 知らない条件の名前は失敗にする（書き違いで全てに合うことを防ぐ）。
 - 選び方は決まった順（`order`、既定は ID の昇順）の最初の一つで、乱数は引かない。
 - 合う物が無い時は失敗する。人物なら、続けて `debug.characters.create` で作れる（`"optional": true` を付けた段は、失敗しても次へ進む）。

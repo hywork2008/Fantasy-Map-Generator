@@ -16,7 +16,11 @@
  * Since unpaid-payments.md the co-load staple price, the State's procurement and its carriage, State
  * ship materials and surplus ships are paid too: their channels are watched, with the States' and
  * markets' cash and the yard-days held for want of money (`stalled`).
- * Usage: tsx scripts/auditCarrierFreight.mts <archive.fmg> <output.jsonl> [months=36]
+ * Usage: tsx scripts/auditCarrierFreight.mts <archive.fmg> <output.jsonl> [months=36] [--commands scenario.json]
+ * `--commands` runs a debug scenario (docs/plan/simulation-debug-commands.md §6) after the settings
+ * are applied and before the watchers start, so the money it creates is not counted; each step's
+ * result goes in the header, with the number of debug commands the world now records (§8)
+ * (docs/plan/payment-verification-scenarios.md §5). A failing scenario stops the run.
  * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 and
  * caravan raids are off, as in scripts/auditShipEarnings.mts.
  */
@@ -39,10 +43,13 @@ import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simula
 import { setMarketSettings } from "../src/simulation/marketSettings";
 import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 
-const [input, output, length = "36"] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const commandsAt = argv.indexOf("--commands");
+const commands = commandsAt >= 0 ? argv.splice(commandsAt, 2)[1] : undefined;
+const [input, output, length = "36"] = argv;
 const months = Number(length);
-if (!input || !output || !Number.isSafeInteger(months) || months < 1)
-  throw new Error("Usage: auditCarrierFreight.mts <archive.fmg> <output.jsonl> [months=36]");
+if (!input || !output || !Number.isSafeInteger(months) || months < 1 || (commandsAt >= 0 && !commands))
+  throw new Error("Usage: auditCarrierFreight.mts <archive.fmg> <output.jsonl> [months=36] [--commands scenario.json]");
 const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 const host = createNodeSimulationHost();
@@ -52,7 +59,21 @@ await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteL
 applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
 const world = () => getWorldContext() as any;
-writeFileSync(output, `${JSON.stringify({ header: true, file: input, moneyScale: nominal(1) })}\n`);
+const scenario = commands ? await host.runDebugScenario(JSON.parse(readFileSync(commands, "utf8"))) : undefined;
+writeFileSync(
+  output,
+  `${JSON.stringify({
+    header: true,
+    file: input,
+    moneyScale: nominal(1),
+    ...(scenario ? { commands, scenario } : {}),
+    debugCommands: host.simulation.debug?.log.length ?? 0
+  })}\n`
+);
+if (scenario && !scenario.ok) {
+  console.error(`[carrier-freight] scenario ${commands} failed: ${JSON.stringify(scenario.results.at(-1))}`);
+  process.exit(1);
+}
 
 type Way = "land" | "hiredLand" | "river" | "sea";
 type Kind = "trade" | "town" | "coLoad";

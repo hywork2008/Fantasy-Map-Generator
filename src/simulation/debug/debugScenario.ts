@@ -56,7 +56,8 @@ export const DEBUG_COMMAND_OWNERS: Readonly<Record<string, string>> = {
   procurement: "economy",
   economy: "economy",
   characters: "characters",
-  hulls: "shipbuilding"
+  hulls: "shipbuilding",
+  fleet: "shipbuilding"
 };
 
 /** Commands that read the world; run as functions because an unchanged command returns no commit. */

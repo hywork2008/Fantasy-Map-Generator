@@ -1,0 +1,8 @@
+[
+  { "command": "debug.find", "payload": { "kind": "state", "where": { "hasStateShipyard": true }, "order": "population" }, "as": "state" },
+  { "command": "debug.find", "payload": { "kind": "burg", "where": { "state": "$state", "shipyard": "state" } }, "as": "yard" },
+  { "command": "debug.find", "payload": { "kind": "market", "where": { "burg": "$yard" } }, "as": "yardMarket" },
+  { "command": "debug.fleet.setTarget", "payload": { "stateId": "$state", "shortfall": 1 } },
+  { "command": "debug.economy.setStateTreasury", "payload": { "stateId": "$state", "amount": 5000, "mode": "add" } },
+  { "command": "debug.markets.setStock", "payload": { "marketId": "$yardMarket", "good": "Sails", "units": 0 } }
+]

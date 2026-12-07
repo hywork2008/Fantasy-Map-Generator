@@ -434,8 +434,10 @@ function register(api: SimulationExtensionAPI): () => void {
       return { changed: true };
     }
   });
-  const unregisterHullDebugCommands = registerHullDebugCommands(SHIPBUILDING_EXTENSION_ID, command =>
-    api.registerExtensionCommand(command)
+  const unregisterHullDebugCommands = registerHullDebugCommands(
+    SHIPBUILDING_EXTENSION_ID,
+    command => api.registerExtensionCommand(command),
+    getShipyardCandidates
   );
   const unregisterResetCommand = api.registerExtensionCommand({
     extensionId: SHIPBUILDING_EXTENSION_ID,

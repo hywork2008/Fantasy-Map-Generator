@@ -374,7 +374,7 @@ function dispatchMerchantHullChanged(hull: ShipHull): void {
  * warrant one — its state's capital or a fortified (citadel) port. Every other
  * shipyard candidate defaults to a commercial/merchant queue funded by local trade.
  */
-function determineOwner(burg: Burg): ShipHullOwner {
+export function determineOwner(burg: Burg): ShipHullOwner {
   return burg.state && (burg.capital || burg.citadel) ? "state" : "market";
 }
 
