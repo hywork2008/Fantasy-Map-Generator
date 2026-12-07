@@ -44,6 +44,7 @@ import type {
 import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedApproachAdoption";
 import type { CityDocument } from "@/city-editor/types/document";
 import { formatDistance } from "@/city-editor/utils/editorUnits";
+import { openCitySimulatorWithDocument } from "@/city-simulator/core/handoff";
 import { editorOptionText, editorText } from "@/i18n/editorMessages";
 import { div, text } from "./editorControls";
 import { buildMarketAreaControls } from "./marketAreaControls";
@@ -514,7 +515,19 @@ export function buildDocumentPanel(ctx: DocumentPanelContext) {
     else ctx.showNotice(editorText("cityEditor.messages.noMovableRiverRoadOrWallVerticesToSmooth"));
   });
   const actions = div("ce-icon-row");
-  actions.append(undoButton, redoButton, importButton, exportButton, exportSvgButton, exportBuildingInventoryButton);
+  const openSimulatorButton = ctx.makeIconButton("🚶", editorText("cityEditor.messages.openInCitySimulator"), () => {
+    openCitySimulatorWithDocument(ctx.documents.documentState);
+    ctx.showNotice(editorText("cityEditor.messages.openedInCitySimulator"));
+  });
+  actions.append(
+    undoButton,
+    redoButton,
+    importButton,
+    exportButton,
+    exportSvgButton,
+    exportBuildingInventoryButton,
+    openSimulatorButton
+  );
   ctx.toolbar.content.append(
     ctx.divider(),
     actions,

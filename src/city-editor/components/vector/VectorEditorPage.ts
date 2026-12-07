@@ -25,6 +25,8 @@ import type { FixedApproachProvider } from "@/city-editor/types/contracts/fixedA
 import type { CityDocument } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
+import { evaluateCeDocumentCoverage } from "@/city-simulator/core/ceImport";
+import { openCitySimulatorWithDocument } from "@/city-simulator/core/handoff";
 import { type EditorMessageKey, editorText } from "@/i18n/editorMessages";
 import { createVectorCitySettingsPanel } from "./VectorCitySettingsPanel";
 import { createVectorEditPanel } from "./VectorEditPanel";
@@ -243,11 +245,24 @@ export function mountVectorCityEditor(
     if (current()) exportCityMap(session.history.document);
   });
   save.className = "ce-vector-save";
+  const openSimulator = makeButton(editorText("cityEditor.vector.openCitySimulator"), () => {
+    openCitySimulatorWithDocument(session.history.document);
+  });
+  openSimulator.className = "ce-vector-open-simulator";
+  const checkComfort = makeButton(editorText("cityEditor.vector.checkComfort"), () => {
+    const { imported, coverage } = evaluateCeDocumentCoverage(session.history.document);
+    status.textContent = editorText("cityEditor.vector.comfortSummary")
+      .replace("{comfort}", String(Math.round(coverage.averageComfort * 100)))
+      .replace("{shops}", String(imported.shops.length))
+      .replace("{bakery}", String(Math.round(coverage.byType.bakery.coverageRatio * 100)))
+      .replace("{well}", String(Math.round(coverage.byType.well.coverageRatio * 100)));
+  });
+  checkComfort.className = "ce-vector-check-comfort";
   const back = makeButton(editorText("cityEditor.vector.returnToMesh"), options.returnToMesh);
   back.className = "ce-vector-return";
   const actions = document.createElement("div");
   actions.style.cssText = "display:flex;flex-direction:column;gap:8px";
-  actions.append(newDocument, sample, undo, redo, file, save, back);
+  actions.append(newDocument, sample, undo, redo, file, save, openSimulator, checkComfort, back);
   const release = document.createElement("p");
   release.className = "ce-vector-release-status";
   release.dataset.releaseChannel = VECTOR_RELEASE_CHANNEL;

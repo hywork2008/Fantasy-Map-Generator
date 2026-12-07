@@ -10,6 +10,9 @@
       "loadExample": "Load path example",
       "openDocument": "Open city document",
       "saveDocument": "Save meshless document",
+      "openCitySimulator": "Open in City Simulator",
+      "checkComfort": "Check comfort coverage",
+      "comfortSummary": "Comfort {comfort}% ({shops} shops, bakery {bakery}%, well {well}%)",
       "landUse": {
         "title": "Farmland",
         "mode": "Farmland is made",
@@ -1227,6 +1230,8 @@
       "exportEditableCityMapJSON": "Export editable city map (JSON)",
       "mapExported": "Map exported",
       "exportCityMapAsSVG": "Export city map as SVG",
+      "openInCitySimulator": "Open in City Simulator",
+      "openedInCitySimulator": "Opened current city in City Simulator.",
       "exportedSVGFromTheFailedGeneration": "Exported SVG from the failed generation",
       "sVGExported": "SVG exported",
       "exportBuildingInventoryCsv": "Export building inventory (CSV)",

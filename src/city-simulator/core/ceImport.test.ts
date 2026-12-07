@@ -1,0 +1,301 @@
+import { describe, expect, it } from "vitest";
+import type { CityDocument } from "@/city-editor/types/document";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import {
+  evaluateCeDocumentCoverage,
+  importMeshCityDocument,
+  importVectorCityDocument,
+  mapCeFacilityToShopType,
+  parseAndImportCeJson
+} from "./ceImport";
+
+function makeMinimalVectorDoc(): VectorCityDocument {
+  return {
+    format: "fmg-vector-city",
+    version: 8,
+    revision: 1,
+    frame: { extentMeters: 600 },
+    context: { historicalPeriod: "highMedieval", targetPopulation: 400 },
+    paths: {
+      wall1: {
+        id: "wall1",
+        revision: 1,
+        role: "wall",
+        origin: "automatic",
+        editPolicy: "editable",
+        source: {
+          kind: "preset",
+          preset: "ellipse",
+          center: [100, 50],
+          widthMeters: 360,
+          heightMeters: 360,
+          bearingDegrees: 0
+        },
+        width: { leftMeters: 2, rightMeters: 2, stations: [] }
+      },
+      road1: {
+        id: "road1",
+        revision: 1,
+        role: "road",
+        origin: "automatic",
+        editPolicy: "editable",
+        source: {
+          kind: "curve",
+          closed: false,
+          segments: [{ id: "s1", kind: "line", from: [-80, 50], to: [280, 50] }]
+        },
+        width: { leftMeters: 6, rightMeters: 6, stations: [] }
+      }
+    },
+    connections: {
+      nodes: {
+        n0: { id: "n0", position: [-80, 50], anchors: [] },
+        n1: { id: "n1", position: [100, 50], anchors: [] },
+        n2: { id: "n2", position: [280, 50], anchors: [] }
+      },
+      edges: {
+        e0: {
+          id: "e0",
+          pathId: "road1",
+          fromNodeId: "n0",
+          toNodeId: "n1",
+          from: { pathId: "road1", segmentId: "s1", t: 0 },
+          to: { pathId: "road1", segmentId: "s1", t: 0.5 }
+        },
+        e1: {
+          id: "e1",
+          pathId: "road1",
+          fromNodeId: "n1",
+          toNodeId: "n2",
+          from: { pathId: "road1", segmentId: "s1", t: 0.5 },
+          to: { pathId: "road1", segmentId: "s1", t: 1 }
+        }
+      },
+      gates: {
+        g0: {
+          id: "g0",
+          wallPathId: "wall1",
+          nodeId: "n0",
+          anchor: { pathId: "wall1", segmentId: "s0", t: 0 },
+          widthMeters: 8,
+          kind: "passage"
+        }
+      },
+      circuits: { c0: { id: "c0", pathId: "wall1" } },
+      bridges: {},
+      wallRoads: {}
+    },
+    regions: {},
+    placements: {
+      pBakery: {
+        id: "pBakery",
+        modelId: "medieval-bakery",
+        position: [105, 60],
+        facingDegrees: 0,
+        origin: "automatic",
+        editPolicy: "editable",
+        site: { outer: [], holes: [] },
+        accesses: [],
+        building: {
+          kind: "facility",
+          label: "Bakery",
+          pool: "baking",
+          districtId: "d1",
+          provenance: "bv",
+          dimensionSource: "bv",
+          footprint: [],
+          reserved: [],
+          entrances: [],
+          dwellings: 0,
+          floorFootprintMeters2: 60,
+          storeys: 1,
+          residentialShare: 0
+        }
+      },
+      pWell: {
+        id: "pWell",
+        modelId: "village-well",
+        position: [95, 45],
+        facingDegrees: 0,
+        origin: "automatic",
+        editPolicy: "editable",
+        site: { outer: [], holes: [] },
+        accesses: [],
+        building: {
+          kind: "facility",
+          label: "Town Well",
+          districtId: "d1",
+          provenance: "bv",
+          dimensionSource: "bv",
+          footprint: [],
+          reserved: [],
+          entrances: [],
+          dwellings: 0,
+          floorFootprintMeters2: 12,
+          storeys: 1,
+          residentialShare: 0
+        }
+      },
+      pHouse: {
+        id: "pHouse",
+        modelId: "townhouse",
+        position: [120, 70],
+        facingDegrees: 0,
+        origin: "automatic",
+        editPolicy: "editable",
+        site: { outer: [], holes: [] },
+        accesses: [],
+        building: {
+          kind: "housing",
+          label: "House",
+          districtId: "d1",
+          provenance: "bv",
+          dimensionSource: "bv",
+          footprint: [],
+          reserved: [],
+          entrances: [],
+          dwellings: 3,
+          floorFootprintMeters2: 80,
+          storeys: 2,
+          residentialShare: 1
+        }
+      }
+    },
+    fabric: {
+      algorithm: "vector-urban-v8",
+      districts: {},
+      cells: {
+        cell1: {
+          id: "cell1",
+          hash: "h",
+          districtId: "d1",
+          origin: [100, 50],
+          ring: [],
+          lanes: { widths: [], offsets: [], coords: [] },
+          attachments: [],
+          mouths: [],
+          houses: {
+            offsets: [0, 4],
+            coords: [0, 0, 1000, 0, 1000, 1000, 0, 1000, 2000, 0, 3000, 0, 3000, 1000, 2000, 1000],
+            storeys: [2, 1],
+            dwellings: [2, 1],
+            entrances: [],
+            draws: [0, 0]
+          },
+          detached: []
+        }
+      }
+    },
+    recipe: { algorithm: "vector-city-v1", seed: "test-seed" }
+  };
+}
+
+function makeMinimalMeshDoc(): CityDocument {
+  return {
+    format: "fmg-city-editor",
+    version: 6,
+    frame: { extentMeters: 500, cityRadiusMeters: 200, blockSizeMeters: 40 },
+    mesh: {
+      vertices: {
+        v0: { id: "v0", point: [0, 0], locked: false },
+        v1: { id: "v1", point: [100, 0], locked: false },
+        v2: { id: "v2", point: [100, 100], locked: false },
+        v3: { id: "v3", point: [0, 100], locked: false }
+      },
+      edges: {
+        e0: { id: "e0", a: "v0", b: "v1", leftFace: "f0", rightFace: null, locked: false },
+        e1: { id: "e1", a: "v1", b: "v2", leftFace: "f0", rightFace: null, locked: false },
+        e2: { id: "e2", a: "v2", b: "v3", leftFace: "f0", rightFace: null, locked: false },
+        e3: { id: "e3", a: "v3", b: "v0", leftFace: "f0", rightFace: null, locked: false }
+      },
+      faces: {
+        f0: {
+          id: "f0",
+          site: [50, 50],
+          boundary: [
+            { edgeId: "e0", forward: true },
+            { edgeId: "e1", forward: true },
+            { edgeId: "e2", forward: true },
+            { edgeId: "e3", forward: true }
+          ],
+          properties: { elevation: 10, water: "none", ward: "residential", buildable: true, locked: false }
+        }
+      }
+    },
+    featureGroups: [
+      {
+        id: "road0",
+        kind: "road",
+        name: "Main Street",
+        segments: [{ edgeId: "e0", forward: true }],
+        style: { widthMeters: 12, color: "#999" },
+        locked: false
+      },
+      {
+        id: "wall0",
+        kind: "wall",
+        name: "Outer Wall",
+        segments: [
+          { edgeId: "e0", forward: true },
+          { edgeId: "e1", forward: true },
+          { edgeId: "e2", forward: true },
+          { edgeId: "e3", forward: true }
+        ],
+        style: { widthMeters: 4, color: "#444" },
+        locked: false
+      }
+    ],
+    gates: [{ id: "g0", edgeId: "e0", name: "North Gate" }],
+    landmarks: [{ id: "population-facility:bakery-1", assetId: "bakery-workhome", center: [55, 20], rotation: 0 }],
+    markets: [
+      { id: "m0", center: [45, 50], radius: 20, stalls: [] } as unknown as NonNullable<CityDocument["markets"]>[number]
+    ],
+    elements: []
+  };
+}
+
+describe("CE import adapter", () => {
+  it("maps CE facility hints to City Simulator shop types", () => {
+    expect(mapCeFacilityToShopType({ pool: "baking" })).toBe("bakery");
+    expect(mapCeFacilityToShopType({ modelId: "village-well" })).toBe("well");
+    expect(mapCeFacilityToShopType({ label: "Guild Market Hall" })).toBe("market");
+    expect(mapCeFacilityToShopType({ label: "Coaching Inn" })).toBe("tavern");
+    expect(mapCeFacilityToShopType({ pool: "blacksmithing" })).toBe("smithy");
+    expect(mapCeFacilityToShopType({ label: "Empty Monument" })).toBeNull();
+  });
+
+  it("imports VectorCityDocument with wall, roads, fabric houses, and mapped shops", () => {
+    const doc = makeMinimalVectorDoc();
+    const { imported, coverage } = evaluateCeDocumentCoverage(doc);
+
+    expect(imported.summary.sourceFormat).toBe("vector-city");
+    expect(imported.layout.wallPolygon.length).toBeGreaterThanOrEqual(16);
+    expect(imported.layout.nodes.length).toBeGreaterThanOrEqual(3);
+    expect(imported.layout.edges.length).toBeGreaterThanOrEqual(2);
+    expect(imported.layout.houses.length).toBe(3); // 2 fabric houses + 1 housing placement
+    expect(imported.shops.map(s => s.type).sort()).toEqual(["bakery", "well"]);
+    expect(coverage.averageComfort).toBeGreaterThan(0.4);
+  });
+
+  it("imports mesh CityDocument via both direct call and JSON parser", () => {
+    const doc = makeMinimalMeshDoc();
+    const direct = importMeshCityDocument(doc);
+    expect(direct.summary.sourceFormat).toBe("city-editor");
+    expect(direct.layout.houses.length).toBe(1);
+    expect(direct.shops.map(s => s.type).sort()).toEqual(["bakery", "market"]);
+
+    const fromJson = parseAndImportCeJson(JSON.stringify(doc));
+    expect(fromJson).not.toBeNull();
+    expect(fromJson?.shops.length).toBe(2);
+    expect(parseAndImportCeJson("{invalid")).toBeNull();
+    expect(parseAndImportCeJson(JSON.stringify({ format: "unknown" }))).toBeNull();
+  });
+
+  it("handles VectorCityDocument JSON parsing round-trip", () => {
+    const doc = makeMinimalVectorDoc();
+    const res = parseAndImportCeJson(JSON.stringify(doc));
+    expect(res).not.toBeNull();
+    expect(res?.summary.sourceFormat).toBe("vector-city");
+    expect(importVectorCityDocument(doc).layout.totalPopulation).toBe(res?.layout.totalPopulation);
+  });
+});

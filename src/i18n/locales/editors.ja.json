@@ -10,6 +10,9 @@
       "loadExample": "線形状のサンプルを読み込む",
       "openDocument": "都市文書を開く",
       "saveDocument": "メッシュなし文書を保存",
+      "openCitySimulator": "City Simulator で開く",
+      "checkComfort": "快適性を診断",
+      "comfortSummary": "平均快適性 {comfort}%（店舗 {shops}軒・パン屋 {bakery}%・井戸 {well}%）",
       "landUse": {
         "title": "耕作地",
         "mode": "耕作地を作る時",
@@ -1227,6 +1230,8 @@
       "exportEditableCityMapJSON": "Export editable city map (JSON)",
       "mapExported": "Map exported",
       "exportCityMapAsSVG": "Export city map as SVG",
+      "openInCitySimulator": "City Simulator で開く",
+      "openedInCitySimulator": "現在の都市を City Simulator で開きました。",
       "exportedSVGFromTheFailedGeneration": "失敗時点のSVGをエクスポートしました",
       "sVGExported": "SVG exported",
       "exportBuildingInventoryCsv": "建物集計データをCSVで書き出す",

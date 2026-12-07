@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { type CeImportResult, parseAndImportCeJson } from "../core/ceImport";
 import { computeAllNodeNextHops, evaluateCoverage } from "../core/coverage";
+import { loadCitySimulatorHandoff } from "../core/handoff";
 import {
   buildEdgeClusteredShops,
   buildSpreadShops,
@@ -40,6 +42,12 @@ function formatPercent(ratio: number): string {
 function CitySimulatorApp() {
   const [preset, setPreset] = useState<WallPreset>("circle");
   const [seed, setSeed] = useState<number>(1);
+  const [importedCity, setImportedCity] = useState<CeImportResult | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("import") === "handoff" ? loadCitySimulatorHandoff() : null;
+  });
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [activeTool, setActiveTool] = useState<EditorTool>("bakery");
   const [paramType, setParamType] = useState<ShopTypeId>("bakery");
   const [shopSpecs, setShopSpecs] = useState<Record<ShopTypeId, ShopSpec>>(() => cloneShopSpecs());
@@ -56,7 +64,10 @@ function CitySimulatorApp() {
   const [showCarts, setShowCarts] = useState<boolean>(true);
   const [showShopRadii, setShowShopRadii] = useState<boolean>(false);
 
-  const baseLayout = useMemo(() => generateCityLayout(preset, seed, 320), [preset, seed]);
+  const baseLayout = useMemo(
+    () => (importedCity ? importedCity.layout : generateCityLayout(preset, seed, 320)),
+    [importedCity, preset, seed]
+  );
   const layout = useMemo(() => {
     const editedIds = Object.keys(roadEdits);
     if (editedIds.length === 0) return baseLayout;
@@ -69,19 +80,26 @@ function CitySimulatorApp() {
   const allNodeNextHops = useMemo(() => computeAllNodeNextHops(layout), [layout]);
   const edgeLookup = useMemo(() => buildEdgeLookup(layout), [layout]);
 
-  const [shops, setShops] = useState<ShopDot[]>(() => buildSpreadShops(generateCityLayout("circle", 1, 320)));
+  const [shops, setShops] = useState<ShopDot[]>(() =>
+    importedCity ? importedCity.shops : buildSpreadShops(generateCityLayout("circle", 1, 320))
+  );
   const nextShopIdRef = useRef<number>(100);
 
-  // Reset shops and road edits when baseLayout preset or seed changes
+  // Reset shops and road edits when baseLayout preset, seed, or importedCity changes
   const prevBaseLayoutRef = useRef(baseLayout);
   useEffect(() => {
     if (prevBaseLayoutRef.current !== baseLayout) {
       prevBaseLayoutRef.current = baseLayout;
       setRoadEdits({});
-      setShops(buildSpreadShops(baseLayout, nextShopIdRef.current));
-      nextShopIdRef.current += 50;
+      if (importedCity) {
+        setShops(importedCity.shops);
+        nextShopIdRef.current = Math.max(nextShopIdRef.current, importedCity.shops.length + 10);
+      } else {
+        setShops(buildSpreadShops(baseLayout, nextShopIdRef.current));
+        nextShopIdRef.current += 50;
+      }
     }
-  }, [baseLayout]);
+  }, [baseLayout, importedCity]);
 
   const coverage = useMemo(() => evaluateCoverage(layout, shops, shopSpecs), [layout, shops, shopSpecs]);
 
@@ -345,6 +363,30 @@ function CitySimulatorApp() {
     setShops([]);
   };
 
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const content = await file.text();
+      const result = parseAndImportCeJson(content);
+      if (!result) {
+        setImportError("Unsupported JSON (expected CE city or vector document).");
+        return;
+      }
+      setImportError(null);
+      setImportedCity(result);
+    } catch {
+      setImportError("Failed to read CE JSON file.");
+    }
+  };
+
+  const selectPreset = (nextPreset: WallPreset) => {
+    setImportedCity(null);
+    setImportError(null);
+    setPreset(nextPreset);
+  };
+
   const activeSpec = shopSpecs[paramType];
   const editedRoadCount = Object.keys(roadEdits).length;
 
@@ -353,29 +395,58 @@ function CitySimulatorApp() {
       <aside className="cs-sidebar">
         <header className="cs-header">
           <h1>City Simulator</h1>
-          <span className="cs-badge">Phase 2.5</span>
+          <span className="cs-badge">Phase 3</span>
         </header>
 
         <section className="cs-section">
-          <h2>City Outline</h2>
+          <h2>City Outline / CE Import</h2>
           <div className="cs-btn-row">
             {WALL_PRESETS.map(p => (
               <button
                 key={p.id}
                 type="button"
-                className={`cs-btn ${preset === p.id ? "is-active" : ""}`}
-                onClick={() => setPreset(p.id)}
+                className={`cs-btn ${!importedCity && preset === p.id ? "is-active" : ""}`}
+                onClick={() => selectPreset(p.id)}
               >
                 {p.label}
               </button>
             ))}
           </div>
           <div className="cs-inline-row">
-            <span className="cs-label">Seed: {seed}</span>
-            <button type="button" className="cs-btn cs-btn-sm" onClick={() => setSeed(s => s + 1)}>
-              Next Seed
-            </button>
+            <span className="cs-label">{importedCity ? "Imported CE City" : `Seed: ${seed}`}</span>
+            <div className="cs-btn-row">
+              {!importedCity && (
+                <button type="button" className="cs-btn cs-btn-sm" onClick={() => setSeed(s => s + 1)}>
+                  Next Seed
+                </button>
+              )}
+              <button type="button" className="cs-btn cs-btn-sm" onClick={() => fileInputRef.current?.click()}>
+                Import CE JSON
+              </button>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: "none" }}
+              onChange={e => void handleImportFile(e)}
+            />
           </div>
+          {importedCity && (
+            <div className="cs-import-banner">
+              <div className="cs-inline-row">
+                <strong>{importedCity.summary.title}</strong>
+                <button type="button" className="cs-btn cs-btn-sm" onClick={() => setImportedCity(null)}>
+                  Preset
+                </button>
+              </div>
+              <span className="cs-import-meta">
+                {importedCity.summary.sourceFormat} · {importedCity.summary.importedHouses} houses ·{" "}
+                {importedCity.summary.importedShops}/{importedCity.summary.originalFacilities} shops
+              </span>
+            </div>
+          )}
+          {importError && <div className="cs-import-error">{importError}</div>}
         </section>
 
         <section className="cs-section">

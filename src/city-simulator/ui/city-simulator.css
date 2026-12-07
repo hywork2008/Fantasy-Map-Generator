@@ -321,3 +321,24 @@ body,
   font-weight: 600;
   color: #e2e8f0;
 }
+
+.cs-import-banner {
+  background: #172554;
+  border: 1px solid #1d4ed8;
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.cs-import-meta {
+  color: #93c5fd;
+  font-size: 10px;
+}
+
+.cs-import-error {
+  color: #fca5a5;
+  font-size: 11px;
+}
