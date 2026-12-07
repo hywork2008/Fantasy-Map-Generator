@@ -82,6 +82,19 @@ export function registerRosterCommands(api: SimulationExtensionAPI): () => void 
           if (typeof v.planId !== "string") throw Error("Generation plan required");
           result = executePresetBatch(roster, v.planId).cursor;
           break;
+        case "presetRun": {
+          // Headless counterpart of the preset panel (scenario files, `npm run sim --commands`): plans the
+          // current preview and runs every batch at once, so a run needs neither the preview text nor a loop.
+          validatePresetQuery(v.query);
+          const plan = createPresetPlan(
+            roster,
+            v.query,
+            v.mode === "simulation" ? "simulation" : v.mode === "memo" ? "memo" : undefined
+          );
+          while (plan.cursor < plan.seats.length) executePresetBatch(roster, plan.id);
+          result = { id: plan.id, generated: plan.cursor, mode: plan.mode };
+          break;
+        }
         case "discardPresetPlan": {
           const plan = roster.presetPlans?.find(p => p.id === v.planId);
           if (!plan) throw Error("Unknown generation plan");
