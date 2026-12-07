@@ -17,7 +17,9 @@ import ts from "@typescript/typescript6";
  *   `addToast()`, the `title`, `message`, `content`, `confirm`, `cancel`, `description` and button `label` of their
  *   option objects (and of `openPopulationChangeDialog()`),
  *   and the `title` given to `openDialog()`.
- * Strings joined with `+` count as one.
+ * Strings joined with `+` count as one. The items of an array literal given to those attributes and functions, as
+ *   is or through `.join()`, count one by one (docs/plan/fmg-i18n-remaining-text.md, step J4). A table's values and
+ *   text kept in a variable first are not read.
  * A string counts when, without its `${…}` parts, it holds a word of three letters with a lower-case
  * one (acronyms such as SVG are left out).
  *
@@ -115,7 +117,28 @@ function branchTexts(node: ts.Expression): { node: ts.Node; text: string }[] {
 }
 function branchOrText(node: ts.Expression): { node: ts.Node; text: string }[] {
   const text = staticText(node);
-  return text === undefined ? branchTexts(node) : [{ node, text }];
+  if (text !== undefined) return [{ node, text }];
+  const parts = arrayParts(node);
+  return parts ? parts.flatMap(branchOrText) : branchTexts(node);
+}
+
+/**
+ * The items of an array literal, given as is or joined (`["Height: " + h, note].join("\n")`), with the items of
+ * a spread array literal (step J4); undefined for anything else.
+ */
+function arrayParts(node: ts.Expression): ts.Expression[] | undefined {
+  if (ts.isParenthesizedExpression(node)) return arrayParts(node.expression);
+  if (ts.isArrayLiteralExpression(node))
+    return node.elements.flatMap(element =>
+      ts.isSpreadElement(element) ? (arrayParts(element.expression) ?? []) : [element]
+    );
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === "join"
+  )
+    return arrayParts(node.expression.expression);
+  return undefined;
 }
 
 function attributeTexts(attribute: ts.JsxAttribute): { node: ts.Node; text: string }[] {
@@ -124,7 +147,7 @@ function attributeTexts(attribute: ts.JsxAttribute): { node: ts.Node; text: stri
   if (ts.isStringLiteral(value)) return [{ node: attribute, text: value.text }];
   if (ts.isJsxExpression(value) && value.expression) {
     const text = staticText(value.expression);
-    return text === undefined ? branchTexts(value.expression) : [{ node: attribute, text }];
+    return text === undefined ? branchOrText(value.expression) : [{ node: attribute, text }];
   }
   return [];
 }
