@@ -13,11 +13,13 @@
 
 import type { ShipbuildingKeelViabilityRequest } from "@/extensions/hostTypes";
 import { getShipyardPaybackYears, isShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
+import { getEconomySlice } from "../context/economyApi";
 import { getGoods, getMarkets } from "../context/trade";
 import { Markets } from "./markets-generator";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
 import {
   getPortHullWaitHistory,
+  getPortHullWaitMonthKey,
   getPortHullWaitOpenMonth,
   notePortHullWaitClock,
   type PortHullWaitMonth
@@ -184,13 +186,49 @@ export function estimateShipViability(request: ShipbuildingKeelViabilityRequest)
 }
 
 /**
+ * Keels refused this month, by source, yard, port and class (§10.4). The verdict reads the ended
+ * months of the port's record, so a keel asked about again in the month it was refused is refused
+ * without a new estimate. Kept in the economy slice so a map saved and loaded mid-month answers alike.
+ */
+const REFUSED_FIELD = "keelRefusals";
+
+function refusalKey(request: ShipbuildingKeelViabilityRequest): string {
+  return `${request.source}:${request.yardBurgId}:${request.portBurgId}:${request.shipClassId}`;
+}
+
+function getRefusals(): Record<string, number> | null {
+  const slice = getEconomySlice();
+  if (!slice) return null;
+  const existing = slice[REFUSED_FIELD];
+  if (existing && typeof existing === "object" && !Array.isArray(existing)) return existing as Record<string, number>;
+  const table: Record<string, number> = {};
+  slice[REFUSED_FIELD] = table;
+  return table;
+}
+
+function noteRefusal(key: string, monthKey: number): void {
+  const refusals = getRefusals();
+  if (!refusals) return;
+  for (const [entry, month] of Object.entries(refusals)) if (month !== monthKey) delete refusals[entry];
+  refusals[key] = monthKey;
+}
+
+/**
  * Answers Shipbuilding's question before a merchant keel: whether it pays back, and in which class.
  * While the check is off the keel is laid anyway, so it is estimated only for an observer.
  */
 export function answerKeelViability(request: ShipbuildingKeelViabilityRequest): void {
   notePortHullWaitClock();
-  if (!observer && !isShipyardViabilityCheckEnabled()) return;
+  const checking = isShipyardViabilityCheckEnabled();
+  if (!observer && !checking) return;
+  const monthKey = getPortHullWaitMonthKey();
+  const key = refusalKey(request);
+  if (checking && getRefusals()?.[key] === monthKey) {
+    request.result = { viable: false };
+    return;
+  }
   const estimate = estimateShipViability(request);
   observer?.(estimate);
   request.result = { viable: estimate.fastestViable, shipClassId: estimate.fastestClassId };
+  if (checking && !estimate.fastestViable) noteRefusal(key, monthKey);
 }

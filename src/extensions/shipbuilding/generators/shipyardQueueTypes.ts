@@ -11,6 +11,11 @@ export interface ShipyardQueueEntry {
   pendingWorkPoints: number;
   blockedReason?: ShipbuildingMaterialBlockedReason;
   missingMaterials?: ShipbuildingMaterialShortage;
+  /**
+   * The class a merchant keel passed the viability check in, kept until its first materials are
+   * drawn so a keel waiting for materials is not weighed again (shipbuilding-viability.md §10.4).
+   */
+  approvedKeelClassId?: string;
 }
 
 export interface SurplusShipyardQueueEntry extends Omit<ShipyardQueueEntry, "owner"> {

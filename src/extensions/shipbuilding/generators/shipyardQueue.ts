@@ -733,7 +733,8 @@ function advanceMerchantHullOrder(
   earnedWorkPoints: number,
   requestMaterials: RequestShipbuildingMaterialsFn,
   states: readonly State[],
-  checkKeel: KeelCheck = keepClass
+  checkKeel: KeelCheck = keepClass,
+  rememberKeel = false
 ): number {
   const order = findMerchantHullOrder(yard, orderYards, burgs);
   const sloop = getShipClass("sloop");
@@ -770,7 +771,8 @@ function advanceMerchantHullOrder(
       // market asks again if its cargo still waits.
       if (!chosen) withdraw();
       return chosen;
-    }
+    },
+    rememberKeel
   );
 }
 
@@ -968,7 +970,8 @@ export function runShipyardTick(
       buildPointsPerYear * deltaYears,
       requestMaterials,
       states,
-      keelCheck("order")
+      keelCheck("order"),
+      checkKeels
     );
     // A State yard lays a hull down while its State is short of its fleet; a merchant yard while its
     // port has a berth for it, counting its ships at sea (§5.1, §5.2). A hull laid down is finished.
@@ -990,7 +993,8 @@ export function runShipyardTick(
           completeHull(burg, entry.owner, entry.shipClassId, states);
           return mayLayDown();
         },
-        ownKeel && (shipClass => ownKeel(burgId, shipClass))
+        ownKeel && (shipClass => ownKeel(burgId, shipClass)),
+        checkKeels
       );
     }
     // A merchant yard's spare work, and a State yard's once its State has its fleet, build surplus
@@ -1005,7 +1009,8 @@ export function runShipyardTick(
         requestShipGoodStock,
         notifySurplusShipCompleted,
         portCapacity,
-        keelCheck("surplus")
+        keelCheck("surplus"),
+        checkKeels
       );
     }
     // The class is fixed when the keel is laid: a hull that has drawn materials keeps its class to
@@ -1101,7 +1106,8 @@ function advanceQueueWithMaterials(
   earnedWorkPoints: number,
   requestMaterials: RequestShipbuildingMaterialsFn,
   onComplete: () => boolean,
-  checkKeel?: (shipClass: ShipClass) => ShipClass | null
+  checkKeel?: (shipClass: ShipClass) => ShipClass | null,
+  rememberKeel = false
 ): number {
   let availableWorkPoints = entry.pendingWorkPoints + earnedWorkPoints;
   entry.pendingWorkPoints = 0;
@@ -1119,12 +1125,15 @@ function advanceQueueWithMaterials(
     }
 
     // Before a new hull draws its first materials, it is weighed and its class chosen (§9.7). Every
-    // class needs more than one draw of work, so the draw is the same in the chosen class.
+    // class needs more than one draw of work, so the draw is the same in the chosen class. A keel
+    // that passed keeps its class while it waits for materials, without being weighed again (§10.4).
     if (checkKeel && entry.progress <= EPSILON) {
-      const chosen = checkKeel(shipClass);
+      const approved = entry.approvedKeelClassId ? getShipClass(entry.approvedKeelClassId) : undefined;
+      const chosen = approved ?? checkKeel(shipClass);
       if (!chosen) return availableWorkPoints;
       shipClass = chosen;
       entry.shipClassId = chosen.id;
+      if (rememberKeel) entry.approvedKeelClassId = chosen.id;
     }
 
     const result = requestMaterials({
@@ -1152,6 +1161,7 @@ function advanceQueueWithMaterials(
 
     entry.blockedReason = undefined;
     entry.missingMaterials = undefined;
+    entry.approvedKeelClassId = undefined;
     entry.progress += requestedWorkPoints;
     availableWorkPoints -= requestedWorkPoints;
 
@@ -1177,7 +1187,8 @@ function advanceSurplusQueue(
   requestShipGoodStock: RequestShipGoodStockFn,
   notifySurplusShipCompleted: NotifySurplusShipCompletedFn,
   portCapacity: PortCapacity | undefined,
-  checkKeel: KeelCheck = keepClass
+  checkKeel: KeelCheck = keepClass,
+  rememberKeel = false
 ): void {
   if (!burg.market || !burg.i || !portCapacity) return;
 
@@ -1214,8 +1225,12 @@ function advanceSurplusQueue(
       return;
     }
 
-    // A surplus ship keeps the class the market's stock calls for; it is only weighed (§9.7).
-    if (entry.progress <= EPSILON && !checkKeel(burg.i, shipClass)) return;
+    // A surplus ship keeps the class the market's stock calls for; it is only weighed (§9.7), once
+    // while it waits for its first materials (§10.4).
+    if (entry.progress <= EPSILON && entry.approvedKeelClassId !== shipClass.id) {
+      if (!checkKeel(burg.i, shipClass)) return;
+      if (rememberKeel) entry.approvedKeelClassId = shipClass.id;
+    }
 
     const result = requestMaterials({
       burgId: burg.i,
@@ -1234,6 +1249,7 @@ function advanceSurplusQueue(
 
     entry.blockedReason = undefined;
     entry.missingMaterials = undefined;
+    entry.approvedKeelClassId = undefined;
     entry.progress += requested;
     workPoints -= requested;
     if (entry.progress + EPSILON < shipClass.buildPointsRequired) continue;

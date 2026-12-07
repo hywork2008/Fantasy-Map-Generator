@@ -1,9 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShipbuildingKeelViabilityRequest } from "@/extensions/hostTypes";
+import { setShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
 import type { PortHullWaitMonth } from "./portHullWaits";
-import { estimateShipViability, NO_RECORD_ANNUAL_INCREMENT } from "./shipViability";
+import {
+  answerKeelViability,
+  estimateShipViability,
+  NO_RECORD_ANNUAL_INCREMENT,
+  setShipViabilityObserver
+} from "./shipViability";
 
-const state = vi.hoisted(() => ({ history: [] as PortHullWaitMonth[], ballast: 0 }));
+const state = vi.hoisted(() => ({
+  history: [] as PortHullWaitMonth[],
+  ballast: 0,
+  monthKey: 0,
+  slice: {} as Record<string, unknown>
+}));
+
+vi.mock("../context/economyApi", () => ({ getEconomySlice: () => state.slice }));
 
 vi.mock("../context/trade", () => ({
   getMarkets: () => [{ i: 4 }],
@@ -20,6 +33,7 @@ vi.mock("./merchantTransportAssets", () => ({
 }));
 vi.mock("./portHullWaits", () => ({
   getPortHullWaitHistory: () => state.history,
+  getPortHullWaitMonthKey: () => state.monthKey,
   getPortHullWaitOpenMonth: () => undefined,
   notePortHullWaitClock: () => {}
 }));
@@ -53,6 +67,8 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
   beforeEach(() => {
     state.history = [];
     state.ballast = 0;
+    state.monthKey = 0;
+    state.slice = {};
   });
 
   it("prices each class's materials at the yard market and counts only the waiting cargo no other hull will take", () => {
@@ -93,6 +109,31 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     const estimate = estimateShipViability(request);
     expect(estimate.fastestClassId).toBeUndefined();
     expect([estimate.viable, estimate.fastestViable]).toEqual([false, false]);
+  });
+
+  it("refuses a keel asked about again in the month it was refused, without a new estimate (§10.4)", () => {
+    setShipyardViabilityCheckEnabled(true);
+    try {
+      state.history = [month([0, 0])];
+      const estimates: string[] = [];
+      setShipViabilityObserver(estimate => estimates.push(estimate.source));
+      const ask = () => {
+        const asked = { ...request, result: undefined };
+        answerKeelViability(asked);
+        return asked.result;
+      };
+      expect(ask()).toMatchObject({ viable: false });
+      state.history = [month([1000, 100])];
+      expect(ask()).toEqual({ viable: false });
+      expect(estimates).toHaveLength(1);
+      // A new month is weighed afresh.
+      state.monthKey += 1;
+      expect(ask()).toMatchObject({ viable: true });
+      expect(estimates).toHaveLength(2);
+    } finally {
+      setShipViabilityObserver(null);
+      setShipyardViabilityCheckEnabled(false);
+    }
   });
 
   it("stands the no-record statistic in for a port with no past", () => {

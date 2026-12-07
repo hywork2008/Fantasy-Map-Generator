@@ -247,6 +247,37 @@ describe("shipyardQueue", () => {
       tick(world, yearsFor(10), () => undefined);
       expect(getHulls()).toHaveLength(2);
     });
+
+    it("weighs a keel once while it waits for its first materials (§10.4)", () => {
+      const { burgs, candidates } = yard();
+      const asked: string[] = [];
+      let materials: "insufficientMaterials" | "fulfilled" = "insufficientMaterials";
+      const run = (years: number) =>
+        runShipyardTick(
+          candidates,
+          burgs,
+          [],
+          years,
+          noSkill,
+          () => (materials === "fulfilled" ? { status: "fulfilled" } : { status: materials, missing: { Wood: 1 } }),
+          undefined,
+          undefined,
+          new Map(),
+          request => {
+            asked.push(request.source);
+            request.result = { viable: true, shipClassId: "sloop" };
+          }
+        );
+      run(yearsFor(2.5));
+      run(yearsFor(2.5));
+      expect(asked).toEqual(["own"]);
+      expect(getQueueEntry(1)).toMatchObject({ progress: 0, approvedKeelClassId: "sloop" });
+      materials = "fulfilled";
+      run(yearsFor(2.5));
+      expect(asked).toEqual(["own"]);
+      expect(getQueueEntry(1)?.progress).toBeGreaterThan(0);
+      expect(getQueueEntry(1)?.approvedKeelClassId).toBeUndefined();
+    });
   });
 
   it("drains every hull completed within a single large tick, not just one", () => {
