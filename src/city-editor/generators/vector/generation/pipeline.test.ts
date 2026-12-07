@@ -4,6 +4,7 @@ import { createVectorDocument } from "@/city-editor/generators/vector/document";
 import { curveSource, replaceVectorPath } from "@/city-editor/generators/vector/editing/paths";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
@@ -394,5 +395,31 @@ describe("M4 input and skeleton", () => {
       result.generation!.blocks.length
     );
     expect(parseVectorDocument(serializeVectorDocument(result))).toEqual(result);
+  });
+
+  it("pulls rectangle and ellipse preset walls clear of coastal sea water", () => {
+    for (const wall of ["rectangle", "ellipse"] as const) {
+      const input = syntheticVectorInput(`coastal-${wall}`, 150, false);
+      const sea = [
+        polygon([
+          [40, -250],
+          [300, -250],
+          [300, 250],
+          [40, 250]
+        ])
+      ];
+      input.site!.water.push({ id: "sea:0", polygons: sea });
+      input.site!.domain = regionBoolean(input.site!.domain, sea, "difference");
+      const result = generateVectorSkeleton(input, {
+        ...DEFAULT_VECTOR_GENERATION,
+        seed: `coastal-${wall}`,
+        wall
+      }).document;
+      const wallPath = result.paths["auto-wall"];
+      expect(wallPath).toBeDefined();
+      const samples = samplePath(wallPath);
+      expect(samples.length).toBeGreaterThan(2);
+      expect(samples.every(s => !containsRegion(sea, s.point))).toBe(true);
+    }
   });
 });

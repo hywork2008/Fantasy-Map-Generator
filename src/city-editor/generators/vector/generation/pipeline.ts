@@ -1243,8 +1243,8 @@ function skeleton(
         open = openLine(ring, scale);
       return open ? curveSource(open, "polyline", false) : curveSource(ring, "polyline", true);
     };
-    const preset = (pathId: string, scale: number) =>
-      wallPath(
+    const preset = (pathId: string, scale: number) => {
+      const raw = wallPath(
         {
           kind: "preset",
           preset: shape as "rectangle" | "ellipse",
@@ -1255,6 +1255,14 @@ function skeleton(
         },
         pathId
       );
+      if (!seaRings.length) return raw;
+      const ring = samplePath(raw).map(s => s.point);
+      if (ring.length > 1 && distance(ring[0], ring.at(-1)!) < 1e-6) ring.pop();
+      const cleared = clearOfSea(ring);
+      if (cleared === ring) return raw;
+      const open = openCoast && pathId === id ? opened(cleared) : undefined;
+      return wallPath(open ? curveSource(open, "polyline", false) : curveSource(cleared, "polyline", true), pathId);
+    };
     if (isVectorWallShape(shape)) {
       // A shape is turned (48 steps) until every road and river crosses it at a gate-worthy angle (P4a); the mesh editor
       // squares the wall at rivers instead, which an outline drawn on the site has no cells to do.
