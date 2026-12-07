@@ -94,6 +94,13 @@ F1 の後で、塩の流通（`getSaltRoute()`）と照合の運び賃（`Market
 - 川を使う3枚では、川の出発が5〜11%、川で運んだ枠が7〜20%増えた。塩・人口・物価・値段の開きはほとんど変わらない。
 - 2106 の照合の運び賃が増えたのは、川沿いの取引が増えたためで、運び賃の率は下がっている。
 
+## 造船の採算への効き
+
+[shipbuilding-viability.md](../plan/shipbuilding-viability.md) §8 の集計（`docs/analytics/raw/ship-earnings-20261207/agg.py`）を、変える前（before）と F3（after3）の出力にかけた。4枚を合わせた数は `pool.py` で出した。結果の表は shipbuilding-viability.md §8.4 にある。
+
+- スループを1隻増やした時に増える1年の運び賃（船を待った荷のある港の町×月）は、中央値 0.59 → 4.9、75%点 9.0 → 57。
+- C（約173）を5年で回収できる港の町×月は、3/40 → 19/64。
+
 ## 生の出力
 
 docs/analytics/raw/freight-per-km-20261207/（Git 管理外、52 MB）
@@ -122,5 +129,8 @@ docs/analytics/raw/freight-per-km-20261207/（Git 管理外、52 MB）
 | compare-after-after2.json（後と F2b） | 58c6f65d24a34150b650903b03ebda1baecef3a4adeed586730ab8b6ba4acd6b |
 | compare-after3.json（前と F3） | 76ab9eb7d553fe60da5681cadecf92bf599e235946b6a8c20d33cb6fa7e10806 |
 | compare-after2-after3.json（F2b と F3） | 4d9677a8dca2f3b8fe88286580376818dd85040532ab82135e125e5c7cbb8898 |
+| pool.py | 4cec9e5330666079303e12fc6f73f4b44bbfd70282d86932510bcd1f35d5138b |
+| ship-summary-before.json（agg.py、変える前） | 38013f0369dbfa2cc1a3ddabf1d2f4a266269b1358bccaf18eeb6bb67753fe55 |
+| ship-summary-after3.json（agg.py、F3） | 4132d8c949b0e028b1672443a1ae5745f6585f1f369737d26c97acc71daca317 |
 
 `compare.py` は、お金の変化の上位25件の並びが同じ値の時に実行ごとに変わっていたので、項目名でも並べるように直した（表の数値は変わらない）。`compare.json` は直した後に作り直した。

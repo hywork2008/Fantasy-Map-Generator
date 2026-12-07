@@ -179,6 +179,7 @@ import { noWriteOffs, payRemovedTown, reportWriteOffs } from "./orphanedAssets";
 import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
 import { getPeatGood } from "./peatFuel";
 import { supplyRuralPeat } from "./peatSupply";
+import { recordPortHullWait } from "./portHullWaits";
 import { expectedPortStorageUnitCost } from "./portWarehouses";
 import { applyPriceElasticity, relaxMarketPrice, roundMarketPrice } from "./priceElasticity";
 import {
@@ -3682,9 +3683,11 @@ export class MarketsModule {
           const cargoSlots = units * slotsPerUnit - seaSlots;
           const portBurgId = seaDeparturePortBurgId(opportunity.routeSegments);
           MerchantTransportAssets.recordSeaHullShortfall(opportunity.exporter.i, cargoSlots, portBurgId);
+          const shortfallFreight = seaFreightOf(opportunity.transportCost / slotsPerUnit, opportunity.routeSegments);
+          recordPortHullWait("trade", portBurgId, cargoSlots, shortfallFreight.seaFreightPerSlot * cargoSlots);
           seaFreight?.({
             kind: "shortfall",
-            ...seaFreightOf(opportunity.transportCost / slotsPerUnit, opportunity.routeSegments),
+            ...shortfallFreight,
             goodId: good.i,
             exporterId: opportunity.exporter.i,
             importerId: opportunity.importer.i,

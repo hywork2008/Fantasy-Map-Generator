@@ -1018,6 +1018,11 @@ export type CaravanLoadingState = {
    * sails or is sold (port-freight-queue-and-warehouses.md §4.4).
    */
   portSpoiledUnits?: Record<number, number>;
+  /**
+   * Month (year * 12 + month - 1) this cargo between a town and its market was last counted as
+   * waiting in port for a hull, so that it is counted once a month (shipbuilding-viability.md §9.2).
+   */
+  hullWaitMonthKey?: number;
 };
 
 export interface Caravan {

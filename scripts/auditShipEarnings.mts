@@ -14,6 +14,8 @@
  *   matching's gate counts and struck deals, cargo departures by way (land, river, sea), money posted
  *   by account kind and channel, the merchants' grain runs, the spread of ln price across markets,
  *   population and household money.
+ * - `portHullWaits`: per port burg, the last ended month of the saved hull-wait record
+ *   (`portHullWaits.ts`, §9.2): trade cargo and town cargo that waited for a hull, slots and sea freight.
  * The first line holds the classes and every port burg's berth capacity. Only observers are
  * attached; the simulation runs unchanged.
  * Usage: tsx scripts/auditShipEarnings.mts <archive.fmg> <output.jsonl> [months=36]
@@ -28,6 +30,7 @@ import { getMarketPriceLevel } from "../src/extensions/economy/generators/curren
 import { Markets } from "../src/extensions/economy/generators/markets-generator";
 import { MerchantYardMaterials } from "../src/extensions/economy/generators/merchantYardMaterials";
 import { nominal } from "../src/extensions/economy/generators/moneyScale";
+import { getPortHullWaitHistory, getPortHullWaitPortIds } from "../src/extensions/economy/generators/portHullWaits";
 import {
   setCargoDepartureObserver,
   setSeaFreightObserver,
@@ -401,7 +404,23 @@ const snapshot = () => {
     moneyScale: nominal(1),
     yardCost,
     shipbuildingMoney: Object.fromEntries([...shipbuildingMoney].map(([key, value]) => [key, round(value, 2)])),
-    economy: economySnapshot()
+    economy: economySnapshot(),
+    portHullWaits: getPortHullWaitPortIds().flatMap(burgId => {
+      const last = getPortHullWaitHistory(burgId, 1)[0];
+      if (!last || last.tradeSlots + last.townSlots <= 0) return [];
+      return [
+        {
+          burgId,
+          monthKey: last.monthKey,
+          tradeSlots: round(last.tradeSlots, 2),
+          tradeSeaFreight: round(last.tradeSeaFreight),
+          townSlots: round(last.townSlots, 2),
+          townSeaFreight: round(last.townSeaFreight),
+          townFirstSlots: round(last.townFirstSlots, 2),
+          townFirstSeaFreight: round(last.townFirstSeaFreight)
+        }
+      ];
+    })
   };
 };
 

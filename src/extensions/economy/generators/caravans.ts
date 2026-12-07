@@ -59,6 +59,7 @@ import {
   recordStaleSaleAtPort
 } from "./merchantTradeCapital";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
+import { getPortHullWaitMonthKey, recordPortHullWait } from "./portHullWaits";
 import {
   accruePortStorage,
   portWarehouseOwner,
@@ -84,6 +85,8 @@ import { TradeLogisticsSettings } from "./tradeLogisticsSettings";
 import {
   getCaravanMaintenanceCost,
   getRouteMaxTemperatureC,
+  getSeaFreightShare,
+  getTransportCost,
   isGoodTradePermitted,
   isGoodTradePermittedForShipment,
   MIN_TRADE_PROFIT
@@ -676,6 +679,27 @@ function waitForTransport(caravan: Caravan): "waiting" | "cancelled" {
   return "cancelled";
 }
 
+/**
+ * Cargo between a town and its market books no trade, so matching never sees it wait for a hull:
+ * it is counted here, once a month, with the freight its sea legs would charge
+ * (shipbuilding-viability.md §8.5, §9.2).
+ */
+function recordTownCargoHullWait(caravan: Caravan): void {
+  if (!caravan.loading || (caravan.sellerType !== "burg" && caravan.buyerType !== "burg")) return;
+  const monthKey = getPortHullWaitMonthKey();
+  if (caravan.loading.hullWaitMonthKey === monthKey) return;
+  const first = caravan.loading.hullWaitMonthKey === undefined;
+  caravan.loading.hullWaitMonthKey = monthKey;
+  const routeKm = getRouteDistanceKm(caravan.routeSegments, getWorldContext().distanceScale);
+  const seaShare = getSeaFreightShare(caravan.routeSegments);
+  let seaFreight = 0;
+  for (const item of caravan.payload) {
+    const good = getGoods().find(candidate => candidate.i === item.goodId);
+    if (good) seaFreight += getTransportCost(routeKm, good, caravan.routeSegments) * item.units * seaShare;
+  }
+  recordPortHullWait("town", waitingPortBurgId(caravan), payloadUsedSlots(caravan), seaFreight, first);
+}
+
 function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "cancelled" {
   if (caravan.state !== "loading" || !caravan.loading) return "waiting";
 
@@ -762,6 +786,7 @@ function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "ca
     reservationItinerary(caravan, caravan.routeSegments)
   );
   if (!canDepartWithTransportAssets(allocations, reservation, segments)) {
+    if (routeNeedsSeaHulls(segments) && !reservationHasShipHulls(reservation)) recordTownCargoHullWait(caravan);
     return waitForTransport(caravan);
   }
 
