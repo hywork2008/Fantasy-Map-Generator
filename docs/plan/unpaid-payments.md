@@ -1,6 +1,6 @@
 # 誰も払っていない支払いを払う
 
-状態: 実装済み・計測前（2026-12-08）
+状態: 完了（2026-12-08）
 
 [economy/navy-wage-rounding.md](economy/navy-wage-rounding.md) §8 に残した「払われていない支払い」のうち、運び賃（[carrier-freight-payment.md](carrier-freight-payment.md)）の後に残った5つを払う形にする。
 
@@ -71,6 +71,10 @@
 
 [economy/navy-wage-rounding.md](economy/navy-wage-rounding.md) §8 に記録する。
 
-## 6. 次の作業
+## 6. 計測（2026-12-08）
 
-world の4枚の36か月で、前（コミット 654947db3）と後を比べる。新しいチャネル（`food.coLoadPrice`・`procurement.freight`・`procurement.shipbuildingSale`・`shipbuilding.surplusSale`、国の `shipbuilding.materials`）の月の額と、国庫・市場の財布・国の造船所と余りの船の `insufficientFunds` の日数を見る。
+world-2101・2103・2104・2113 の36か月で、変更前（654947db3）と後（adb083ce6）を比べた（[unpaid-payments-20261208](../analytics/unpaid-payments-20261208.md)）。計測が1枚だけ長くかかった world-2106 は world-2113 に替えた。
+
+- 相乗りの主食の代金は1か月に830〜1,720払われ、相乗りの運び賃と同じくらいの額になった。
+- 余りの船の代金は1か月に0〜53。2101 では市場の財布が小さく、できた船が造船所で待った（造船所×日で939）。
+- 国の調達の運び賃は1か月0.4以下。国の船の材料と、国が調達した造船の材料を市場が買う支払いは0（国の造船所が艦隊の目標に届いて起工しない）。家畜の群れの運び賃も0（町の荷で車を使わずに歩く荷が出ない）。これらは、起きる地図での確認が残る。

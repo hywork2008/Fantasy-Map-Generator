@@ -13,6 +13,9 @@
  * and money posted on the channels that frame them (towns' sales and purchases, trade freight).
  * Since F2 the carriage is paid (`carrierFreight.ts`): `paid` holds what each kind of payer owed and
  * paid by way, from `setCarrierFreightObserver`, and the payment channels are among the watched ones.
+ * Since unpaid-payments.md the co-load staple price, the State's procurement and its carriage, State
+ * ship materials and surplus ships are paid too: their channels are watched, with the States' and
+ * markets' cash and the yard-days held for want of money (`stalled`).
  * Usage: tsx scripts/auditCarrierFreight.mts <archive.fmg> <output.jsonl> [months=36]
  * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 and
  * caravan raids are off, as in scripts/auditShipEarnings.mts.
@@ -177,12 +180,19 @@ const WATCHED = new Set([
   "trade.seaFreight",
   "freight.townCargo",
   "freight.coLoad",
-  "shipbuilding.materials"
+  "shipbuilding.materials",
+  "food.coLoadPrice",
+  "procurement.strategic",
+  "procurement.freight",
+  "procurement.shipbuildingSale",
+  "shipbuilding.surplusSale"
 ]);
 setMoneyLedger({
   post(kind, channel, delta) {
     if (!delta || !WATCHED.has(channel)) return;
     channels.set(`${kind}|${channel}`, (channels.get(`${kind}|${channel}`) ?? 0) + delta);
+    // A transfer between two accounts of one kind nets to zero: its received side is kept apart too.
+    if (delta > 0) channels.set(`${kind}|${channel}|in`, (channels.get(`${kind}|${channel}|in`) ?? 0) + delta);
   }
 });
 
@@ -194,12 +204,28 @@ const burgMoney = () => {
   };
 };
 
+const sum = (values: number[]) => round(values.reduce((total, value) => total + value, 0), 1);
+const cash = () => ({
+  states: sum((world().pack.states ?? []).filter((state: any) => state?.i && !state.removed).map((state: any) => state.treasury ?? 0)),
+  markets: sum(getMarkets().map(market => market.marketTreasury?.balance ?? 0))
+});
+/** Yard-days a queue waited for money, by queue (`state`/`market` own queues, `surplus`). */
+let stalled = { state: 0, market: 0, surplus: 0 };
+const countStalled = () => {
+  const runtime = getShipbuildingRuntimeState() as any;
+  for (const entry of Object.values(runtime.queues ?? {}) as any[])
+    if (entry?.blockedReason === "insufficientFunds") stalled[entry.owner === "state" ? "state" : "market"]++;
+  for (const entry of Object.values(runtime.surplusQueues ?? {}) as any[])
+    if (entry?.blockedReason === "insufficientFunds") stalled.surplus++;
+};
+
 const sim = host.simulation as any;
 for (let month = 1; month <= months; month++) {
   const startMonth = sim.currentMonth;
   let days = 0;
   do {
     await advanceWorld(host, { days: 1 });
+    countStalled();
     days++;
   } while (sim.currentMonth === startMonth && days < 40);
   const line = {
@@ -231,7 +257,9 @@ for (let month = 1; month <= months; month++) {
         }
       ])
     ),
-    towns: burgMoney()
+    towns: burgMoney(),
+    cash: cash(),
+    stalled
   };
   appendFileSync(output, `${JSON.stringify(line)}\n`);
   console.error(`[carrier-freight] month ${month} (${days} days)`);
@@ -241,6 +269,7 @@ for (let month = 1; month <= months; month++) {
   tradeSeaMoves = { sameTown: 0, otherTown: 0 };
   channels = new Map();
   paid = new Map();
+  stalled = { state: 0, market: 0, surplus: 0 };
 }
 setCargoDepartureObserver(null);
 setCarrierFreightObserver(null);
