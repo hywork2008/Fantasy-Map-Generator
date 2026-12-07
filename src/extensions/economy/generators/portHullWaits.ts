@@ -8,7 +8,13 @@
  * would otherwise fall back to the statistic meant for ports with no past (§8.5).
  */
 
-import { getEconomySlice, getSettlementMonth, getSimulationMonth, getSimulationYear } from "../context/economyApi";
+import {
+  getEconomySlice,
+  getSettlementMonth,
+  getSimulationMonth,
+  getSimulationYear,
+  getWorldContext
+} from "../context/economyApi";
 
 /** Months kept per port, the open one included. */
 export const PORT_HULL_WAIT_MONTHS = 13;
@@ -33,6 +39,16 @@ export type PortHullWaitRecord = { months: PortHullWaitMonth[] };
 const SLICE_FIELD = "portHullWaits";
 /** First month the record was kept in: a port with no row since then had nothing waiting. */
 const SINCE_FIELD = "portHullWaitsSince";
+/**
+ * The month each port town was first seen as a port, looked for once a month (`notePortHullWaitClock`).
+ * The ports there when the record started, or when a save without this field is first looked at, count
+ * from `SINCE_FIELD`; a town promoted or developed into a port later counts from the month it was
+ * found, and has no past to go by until a month of its own has ended (shipbuilding-viability.md §8.5 2,
+ * §10.5).
+ */
+const OPENED_FIELD = "portHullWaitsOpened";
+/** The month the ports were last looked for. */
+const SCANNED_FIELD = "portHullWaitsScanned";
 
 function emptyMonth(monthKey: number): PortHullWaitMonth {
   return {
@@ -66,10 +82,26 @@ function getTable(create: boolean): Record<number, PortHullWaitRecord> | null {
   return table;
 }
 
-/** Marks the month the record starts in, once. Called by whatever records or reads it. */
+/**
+ * Marks the month the record starts in, once, and once a month notes the towns that have become
+ * ports since. Called by whatever records or reads it.
+ */
 export function notePortHullWaitClock(): void {
   const slice = getEconomySlice();
-  if (slice && typeof slice[SINCE_FIELD] !== "number") slice[SINCE_FIELD] = getPortHullWaitMonthKey();
+  if (!slice) return;
+  const current = getPortHullWaitMonthKey();
+  if (typeof slice[SINCE_FIELD] !== "number") slice[SINCE_FIELD] = current;
+  if (slice[SCANNED_FIELD] === current) return;
+  slice[SCANNED_FIELD] = current;
+  const existing = slice[OPENED_FIELD];
+  const first = !existing || typeof existing !== "object" || Array.isArray(existing);
+  const opened = (first ? {} : existing) as Record<number, number>;
+  slice[OPENED_FIELD] = opened;
+  const since = slice[SINCE_FIELD] as number;
+  for (const burg of getWorldContext().pack?.burgs ?? []) {
+    if (!burg?.i || burg.removed || !burg.port || opened[burg.i] !== undefined) continue;
+    opened[burg.i] = first ? since : current;
+  }
 }
 
 /** The month row for `monthKey`, opening it (and dropping the oldest) when the month is new. */
@@ -120,16 +152,19 @@ export function recordPortHullWait(
 /**
  * The port's ended months before the current one, oldest first, up to `months` of them, from the
  * month the record started in (`notePortHullWaitClock`). A month with nothing waiting is a row of
- * zeros, a port that never waited included. Empty before a month of record has ended: the port then
+ * zeros, a port that never waited included. A port that opened after the record started counts from
+ * the month it was found (`OPENED_FIELD`). Empty before a month of record has ended: the port then
  * has no past to go by (shipbuilding-viability.md §8.5).
  */
 export function getPortHullWaitHistory(portBurgId: number, months = PORT_HULL_WAIT_MONTHS - 1): PortHullWaitMonth[] {
-  const since = getEconomySlice()?.[SINCE_FIELD];
+  const slice = getEconomySlice();
+  const since = slice?.[SINCE_FIELD];
   if (typeof since !== "number") return [];
+  const opened = (slice?.[OPENED_FIELD] as Record<number, number> | undefined)?.[portBurgId];
   const record = getTable(false)?.[portBurgId];
   const current = getPortHullWaitMonthKey();
   const byKey = new Map((record?.months ?? []).map(row => [row.monthKey, row]));
-  const firstKey = Math.max(since, current - months);
+  const firstKey = Math.max(since, opened ?? since, current - months);
   const history: PortHullWaitMonth[] = [];
   for (let key = firstKey; key < current; key++) history.push(byKey.get(key) ?? emptyMonth(key));
   return history;

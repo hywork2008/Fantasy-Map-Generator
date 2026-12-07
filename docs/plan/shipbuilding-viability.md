@@ -1,6 +1,6 @@
 # 造船の採算
 
-状態: 完了（2026-12-08）。Phase V4 まで済み（§10）。判定（`fmg-shipyard-viability-check`）は新しい地図で既定オン、回収の年数（`fmg-shipyard-payback-years`）は既定5年。
+状態: 完了（2026-12-08）。Phase V4 まで済み（§10）。港が開いた月の記録（§10.5）も足した。判定（`fmg-shipyard-viability-check`）は新しい地図で既定オン、回収の年数（`fmg-shipyard-payback-years`）は既定5年。
 
 - 関わる設計: [shipyard-material-pricing.md](shipyard-material-pricing.md)（造船の材料の値段、この前の作業）、[merchant-yard-material-supply.md](merchant-yard-material-supply.md)、[shipyard-build-speed.md](shipyard-build-speed.md)、[port-freight-queue-and-warehouses.md](port-freight-queue-and-warehouses.md)
 
@@ -409,3 +409,15 @@ V4 の判定の回数を、造船所と起工の元（余りの船・自分の�
 - 判定は締めた月の記録を使うので、同じ月の中で答えが変わるのは、起工中・注文中の船と空荷で向かう船（§3）が動いた時だけである。
 - 断った記録は保存データに入れたので、月の途中で保存して読み直しても答えは同じになる。
 - golden: day-365 の経済の区分が変わった。断った記録を保存データの外に置くと前の golden と一致したので、変わったのは新しい欄だけで、1年の振る舞いは変わっていない。
+
+### 10.5 港が開いた月を記録すること（2026-12-08）
+
+§8.5 の2では、記録の無い港の代わり（`NO_RECORD_ANNUAL_INCREMENT`、0.58）を「港を開いたばかりで本当に過去の無い港」に使うと決めた。V3 の実装では、記録を始めた月（`portHullWaitsSince`）より後に港になった町も、記録を始めた月から待った荷0の月を数えていて、代わりの値を使っていなかった。
+
+町は時間進行の中でも港になる。村が町に上がる時（`promoteRuralSettlements()`、`developPort: true`）、海を渡った入植（`advanceFrontierExpansion()`）、年に1回の国の港の開発（`advancePortDevelopment()`）、Burg Editor での変更である。
+
+- 記録を始めた月の後、月が替わって最初に記録を触った時（`notePortHullWaitClock()`）に、港の町を一度だけ調べ、新しく港になった町にその月を持たせる（経済の保存データ `portHullWaitsOpened`）。調べた月は `portHullWaitsScanned` に持つ。
+- 記録を始めた時にあった港と、この欄の無い保存データを初めて調べた時にあった港は、記録を始めた月から数える。
+- 港の記録（`getPortHullWaitHistory()`）は、港になった月より前の月を数えない。港になった月が締まるまでは記録の月数が0で、代わりの値を使う。
+- 知らせ（`fmg:settlement-promoted`）は国の港の開発では出ないので、知らせでなく港の町を調べる形にした。月の途中で港になった町は、次の月に見つかり、その月から数える。
+- golden: day-365 の経済の区分だけが変わった（新しい欄）。船・町などほかの区分は同じで、golden の1年では起工の判定は変わらなかった。

@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI } from "@/extensions/hostTypes";
-import { getPortHullWaitHistory, PORT_HULL_WAIT_MONTHS, recordPortHullWait } from "./portHullWaits";
+import {
+  getPortHullWaitHistory,
+  notePortHullWaitClock,
+  PORT_HULL_WAIT_MONTHS,
+  recordPortHullWait
+} from "./portHullWaits";
 
 describe("port hull waits (shipbuilding-viability.md §9.2)", () => {
   beforeEach(() => {
@@ -51,5 +56,25 @@ describe("port hull waits (shipbuilding-viability.md §9.2)", () => {
     const history = getPortHullWaitHistory(5);
     expect(history).toHaveLength(PORT_HULL_WAIT_MONTHS - 1);
     expect(history.every(row => row.tradeSlots === 1)).toBe(true);
+  });
+
+  it("counts a town that became a port later from the month it was found (§10.5)", () => {
+    const pack = worldContext.pack as unknown as { burgs: unknown[] };
+    const saved = pack.burgs;
+    pack.burgs = [{ i: 0 }, { i: 5, port: 1 }, { i: 6, port: 0 }];
+    try {
+      notePortHullWaitClock();
+      simulationContext.currentMonth = 6;
+      (pack.burgs[2] as { port: number }).port = 2;
+      notePortHullWaitClock();
+      // The new port has no past of its own yet: the no-record statistic stands in.
+      expect(getPortHullWaitHistory(6)).toEqual([]);
+      expect(getPortHullWaitHistory(5)).toHaveLength(2);
+      simulationContext.currentMonth = 8;
+      expect(getPortHullWaitHistory(6).map(row => row.monthKey % 12)).toEqual([5, 6]);
+      expect(getPortHullWaitHistory(5)).toHaveLength(4);
+    } finally {
+      pack.burgs = saved;
+    }
   });
 });
