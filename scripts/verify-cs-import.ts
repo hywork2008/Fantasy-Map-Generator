@@ -62,6 +62,12 @@ if (jsonMode) {
       `  - edge#${c.edgeId} CE(${c.ceA[0]},${c.ceA[1]})->(${c.ceB[0]},${c.ceB[1]}) nearestBridge=${c.nearestBridgeDistMeters}m`
     );
   }
+  console.log(`Wall Over Water: ${report.wallWaterViolations.length}`);
+  for (const w of report.wallWaterViolations) {
+    console.log(
+      `  - [${w.kind}] ${w.wallId} in ${w.waterId}: submerged=${w.submergedLengthMeters}m maxDepth=${w.maxDepthMeters}m CE(${w.ceSample[0]}, ${w.ceSample[1]})`
+    );
+  }
   console.log(
     `Facilities: ${report.facilities.importedShops} imported, ${report.facilities.unmappedPlacements.length} unmapped | Housing: ${report.housing.importedHouses}/${report.housing.originalHouses} (pop ${report.housing.totalPopulation})`
   );

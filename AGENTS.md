@@ -63,6 +63,13 @@ FMG・RE・CEにおいて、河川を通過する橋は河川の進行方向と�
 川と平行に近い橋、川の上で折れ曲がる橋はどの時代でも禁止。上限を守れない地点には橋を架けず、道を曲げて直角に入るか別の地点・渡し船とする。
 基準値と判定は src/utils/bridgeSkewPolicy.ts に一本化する（根拠: docs/plan/bridge-skew-policy.md）。
 
+### 水辺の都市と城壁
+
+CEにおいて、城壁（`role === "wall"`）は海・湖などの非河川水域（`site.water` のうち `riverPathId` を持たない水域）の上へ張り出してはならない。
+海壁（`wallCoast === "seaWall"`）として海岸線に沿う場合でも、城壁は陸側または汀線付近にとどめ、水域の内側へ `2.0 m` を超えて入り込む城壁はバグとみなす。
+河川（`riverPathId` を持つ水域）との交差は水門などでの短距離の横断のみ許容し、川に沿って水中に走る城壁は禁止する。
+自動検知は `src/city-simulator/core/ceImportVerify.ts` の `verifyCeImportFidelity`（`wallWaterViolations`）で行う。
+
 ### MV の3Dモデル作製
 
 - MV（Model Viewer）の3Dモデルを新規作製、または既存モデルの別AI版を追加する時は、`author`（MV上の `Created by`）に**実際にそのモデルを作製した AI モデルの名称**を設定する。名称は `src/buildings/authors.ts` の `AUTHORS` に従い、未登録の AI モデルであれば `AUTHORS` に追記してから使う（省略すると `DEFAULT_AUTHOR` 扱いになるため省略しない）。

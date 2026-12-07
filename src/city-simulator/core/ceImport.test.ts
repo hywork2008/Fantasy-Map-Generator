@@ -586,5 +586,101 @@ describe("CE import adapter", () => {
     expect(report.missingRoads.count).toBe(0);
     expect(report.phantomEdges.count).toBe(0);
     expect(report.unbridgedRiverCrossings).toHaveLength(0);
+    expect(report.wallWaterViolations).toHaveLength(0);
+  });
+
+  it("flags walls protruding over sea water while allowing shoreline sea-walls and short river crossings", () => {
+    // 1. Wall protruding into sea (fmg-coast:0) must fail verification
+    const seaDoc = makeMinimalVectorDoc();
+    seaDoc.site = {
+      domain: { outer: [], holes: [] },
+      water: [
+        {
+          id: "fmg-coast:0",
+          polygons: [
+            {
+              outer: [
+                [150, -300],
+                [500, -300],
+                [500, 300],
+                [150, 300]
+              ],
+              holes: []
+            }
+          ]
+        }
+      ],
+      fixedPaths: []
+    };
+    const seaReport = verifyCeImportFidelity(seaDoc);
+    expect(seaReport.ok).toBe(false);
+    expect(seaReport.wallWaterViolations).toHaveLength(1);
+    expect(seaReport.wallWaterViolations[0].kind).toBe("sea");
+    expect(seaReport.wallWaterViolations[0].wallId).toBe("wall1");
+    expect(seaReport.wallWaterViolations[0].maxDepthMeters).toBeGreaterThan(100);
+
+    // 2. Sea boundary touching the outer wall edge within 1m must be allowed
+    const shoreDoc = makeMinimalVectorDoc();
+    shoreDoc.site = {
+      domain: { outer: [], holes: [] },
+      water: [
+        {
+          id: "fmg-coast:0",
+          polygons: [
+            {
+              outer: [
+                [399, -300],
+                [600, -300],
+                [600, 300],
+                [399, 300]
+              ],
+              holes: []
+            }
+          ]
+        }
+      ],
+      fixedPaths: []
+    };
+    const shoreReport = verifyCeImportFidelity(shoreDoc);
+    expect(shoreReport.wallWaterViolations).toHaveLength(0);
+
+    // 3. Narrow river crossing the wall perpendicularly must be allowed
+    const riverDoc = makeMinimalVectorDoc();
+    riverDoc.paths.river1 = {
+      id: "river1",
+      role: "river",
+      revision: 0,
+      origin: "automatic",
+      editPolicy: "editable",
+      width: { leftMeters: 8, rightMeters: 8, stations: [] },
+      source: {
+        kind: "curve",
+        closed: false,
+        segments: [{ id: "rs0", kind: "line", from: [100, -300], to: [100, 300] }]
+      }
+    };
+    riverDoc.site = {
+      domain: { outer: [], holes: [] },
+      water: [
+        {
+          id: "river-water:0",
+          riverPathId: "river1",
+          polygons: [
+            {
+              outer: [
+                [92, -300],
+                [108, -300],
+                [108, 300],
+                [92, 300]
+              ],
+              holes: []
+            }
+          ]
+        }
+      ],
+      fixedPaths: []
+    };
+    const riverReport = verifyCeImportFidelity(riverDoc);
+    expect(riverReport.wallWaterViolations).toHaveLength(0);
   });
 });

@@ -33,6 +33,15 @@ export interface UnbridgedCrossingIssue {
   nearestBridgeDistMeters: number;
 }
 
+export interface WallWaterViolation {
+  wallId: string;
+  waterId: string;
+  kind: "sea" | "river";
+  submergedLengthMeters: number;
+  maxDepthMeters: number;
+  ceSample: [number, number];
+}
+
 export interface CeImportVerificationReport {
   ok: boolean;
   title: string;
@@ -65,6 +74,7 @@ export interface CeImportVerificationReport {
     samples: PhantomEdgeIssue[];
   };
   unbridgedRiverCrossings: UnbridgedCrossingIssue[];
+  wallWaterViolations: WallWaterViolation[];
   facilities: {
     importedShops: number;
     byType: Partial<Record<ShopTypeId, number>>;
@@ -171,6 +181,146 @@ function segmentsIntersect(a: Point2D, b: Point2D, c: Point2D, d: Point2D): bool
   return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
 }
 
+function pointInRing(px: number, py: number, ring: readonly Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function distToRing(px: number, py: number, ring: readonly Point[]): number {
+  let best = Number.POSITIVE_INFINITY;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const d = pointToSegmentDist(px, py, ring[j][0], ring[j][1], ring[i][0], ring[i][1]);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+function depthInWaterPolygon(
+  px: number,
+  py: number,
+  poly: { outer: readonly Point[]; holes: readonly Point[][] }
+): number {
+  if (poly.outer.length < 3 || !pointInRing(px, py, poly.outer)) return 0;
+  for (const hole of poly.holes) {
+    if (hole.length >= 3 && pointInRing(px, py, hole)) return 0;
+  }
+  let best = distToRing(px, py, poly.outer);
+  for (const hole of poly.holes) {
+    if (hole.length >= 3) {
+      const d = distToRing(px, py, hole);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
+function detectWallWaterViolations(doc: VectorCityDocument, depthThresholdMeters: number): WallWaterViolation[] {
+  const siteWater = doc.site?.water ?? [];
+  if (siteWater.length === 0) return [];
+  const walls = Object.values(doc.paths).filter(p => p.role === "wall");
+  if (walls.length === 0) return [];
+
+  const violations: WallWaterViolation[] = [];
+  const stepMeters = 2;
+
+  for (const wall of walls) {
+    const pts = samplePathPoints(wall);
+    if (pts.length < 2) continue;
+    const closed = wall.source.kind === "preset" || wall.source.closed;
+    const samples: Array<{ x: number; y: number; len: number }> = [];
+    const edgeCount = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < edgeCount; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const edgeLen = Math.hypot(b.x - a.x, b.y - a.y);
+      if (edgeLen < 1e-6) continue;
+      const steps = Math.max(1, Math.ceil(edgeLen / stepMeters));
+      const subLen = edgeLen / steps;
+      for (let s = 0; s < steps; s++) {
+        const t = (s + 0.5) / steps;
+        samples.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, len: subLen });
+      }
+    }
+    if (samples.length === 0) continue;
+
+    for (const water of siteWater) {
+      if (water.polygons.length === 0) continue;
+      const kind: "sea" | "river" = water.riverPathId ? "river" : "sea";
+      let totalSubmerged = 0;
+      let maxDepth = 0;
+      let deepest: Point2D | null = null;
+      let currentRun = 0;
+      let maxRun = 0;
+      let firstRun = 0;
+      let allSubmerged = true;
+      let seenDry = false;
+
+      for (const sample of samples) {
+        let depth = 0;
+        for (const poly of water.polygons) {
+          const d = depthInWaterPolygon(sample.x, sample.y, poly);
+          if (d > depth) depth = d;
+        }
+        if (depth > depthThresholdMeters) {
+          totalSubmerged += sample.len;
+          currentRun += sample.len;
+          if (!seenDry) firstRun += sample.len;
+          if (currentRun > maxRun) maxRun = currentRun;
+          if (depth > maxDepth) {
+            maxDepth = depth;
+            deepest = { x: sample.x, y: sample.y };
+          }
+        } else {
+          allSubmerged = false;
+          seenDry = true;
+          currentRun = 0;
+        }
+      }
+      if (closed && !allSubmerged && currentRun > 0 && firstRun > 0) {
+        const wrapped = currentRun + firstRun;
+        if (wrapped > maxRun) maxRun = wrapped;
+      }
+
+      if (!deepest) continue;
+      if (kind === "sea") {
+        violations.push({
+          wallId: wall.id,
+          waterId: water.id,
+          kind,
+          submergedLengthMeters: Number(totalSubmerged.toFixed(1)),
+          maxDepthMeters: Number(maxDepth.toFixed(1)),
+          ceSample: [Number(deepest.x.toFixed(1)), Number(deepest.y.toFixed(1))]
+        });
+      } else {
+        const riverPath = water.riverPathId ? doc.paths[water.riverPathId] : undefined;
+        const riverWidth = riverPath ? riverPath.width.leftMeters + riverPath.width.rightMeters : 18;
+        const maxCrossingRun = Math.max(45, riverWidth * 2.5);
+        if (maxRun > maxCrossingRun) {
+          violations.push({
+            wallId: wall.id,
+            waterId: water.id,
+            kind,
+            submergedLengthMeters: Number(maxRun.toFixed(1)),
+            maxDepthMeters: Number(maxDepth.toFixed(1)),
+            ceSample: [Number(deepest.x.toFixed(1)), Number(deepest.y.toFixed(1))]
+          });
+        }
+      }
+    }
+  }
+
+  return violations;
+}
+
 function collectFabricSegments(
   out: RoadSegmentSample[],
   source: "street" | "lane",
@@ -195,10 +345,16 @@ function collectFabricSegments(
 
 export function verifyCeImportFidelity(
   doc: VectorCityDocument,
-  options?: { toleranceMeters?: number; bridgeToleranceMeters?: number; maxSamples?: number }
+  options?: {
+    toleranceMeters?: number;
+    bridgeToleranceMeters?: number;
+    wallWaterDepthMeters?: number;
+    maxSamples?: number;
+  }
 ): CeImportVerificationReport {
   const toleranceMeters = options?.toleranceMeters ?? 2.5;
   const bridgeToleranceMeters = options?.bridgeToleranceMeters ?? 25;
+  const wallWaterDepthMeters = options?.wallWaterDepthMeters ?? 2.0;
   const maxSamples = options?.maxSamples ?? 15;
 
   const t0 = performance.now();
@@ -356,6 +512,9 @@ export function verifyCeImportFidelity(
     }
   }
 
+  // 4b. Walls protruding over water (sea / non-river water, or running along a river)
+  const wallWaterViolations = detectWallWaterViolations(doc, wallWaterDepthMeters);
+
   // 5. Connectivity
   const nodeCount = imported.layout.nodes.length;
   const adj: number[][] = Array.from({ length: nodeCount }, () => []);
@@ -412,7 +571,11 @@ export function verifyCeImportFidelity(
     }
   }
 
-  const ok = missingList.length === 0 && phantomList.length === 0 && unbridgedRiverCrossings.length === 0;
+  const ok =
+    missingList.length === 0 &&
+    phantomList.length === 0 &&
+    unbridgedRiverCrossings.length === 0 &&
+    wallWaterViolations.length === 0;
 
   return {
     ok,
@@ -446,6 +609,7 @@ export function verifyCeImportFidelity(
       samples: phantomList.slice(0, maxSamples)
     },
     unbridgedRiverCrossings,
+    wallWaterViolations,
     facilities: {
       importedShops: imported.shops.length,
       byType,

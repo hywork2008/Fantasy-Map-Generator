@@ -153,7 +153,7 @@ for (let i = 0; i < count; i++) {
       );
       if (verification && !verification.ok) {
         console.log(
-          `    missing=${verification.missingRoads.count} (${verification.missingRoads.totalLengthMeters}m) phantom=${verification.phantomEdges.count} unbridged=${verification.unbridgedRiverCrossings.length} unmapped=${verification.facilities.unmappedPlacements.length}`
+          `    missing=${verification.missingRoads.count} (${verification.missingRoads.totalLengthMeters}m) phantom=${verification.phantomEdges.count} unbridged=${verification.unbridgedRiverCrossings.length} wallWater=${verification.wallWaterViolations.length} unmapped=${verification.facilities.unmappedPlacements.length}`
         );
       } else if (verification) {
         console.log(
