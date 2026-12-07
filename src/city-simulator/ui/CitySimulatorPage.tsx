@@ -1,0 +1,453 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { computeAllNodeNextHops, evaluateCoverage } from "../core/coverage";
+import {
+  buildEdgeClusteredShops,
+  buildSpreadShops,
+  findNearestRoadNode,
+  generateCityLayout,
+  pointInPolygon
+} from "../core/presets";
+import { buildEdgeLookup, createSimulationState, stepSimulation } from "../core/simulation";
+import {
+  type Point2D,
+  SHOP_SPECS,
+  SHOP_TYPE_ORDER,
+  type ShopDot,
+  type ShopTypeId,
+  type SimulationState,
+  type WallPreset
+} from "../core/types";
+import { renderCitySimulator, screenToWorld, type ViewportTransform } from "../render/canvasRenderer";
+
+const WALL_PRESETS: ReadonlyArray<{ id: WallPreset; label: string }> = [
+  { id: "circle", label: "O Circle" },
+  { id: "square", label: "[] Square" },
+  { id: "star", label: "* Star" }
+];
+
+function formatPercent(ratio: number): string {
+  return `${Math.round(ratio * 100)}%`;
+}
+
+function CitySimulatorApp() {
+  const [preset, setPreset] = useState<WallPreset>("circle");
+  const [seed, setSeed] = useState<number>(1);
+  const [activeTool, setActiveTool] = useState<ShopTypeId | "erase">("bakery");
+  const [running, setRunning] = useState<boolean>(true);
+  const [speed, setSpeed] = useState<number>(1.5);
+  const [agentCount, setAgentCount] = useState<number>(360);
+
+  const [showComfort, setShowComfort] = useState<boolean>(true);
+  const [showTraffic, setShowTraffic] = useState<boolean>(true);
+  const [showAgents, setShowAgents] = useState<boolean>(true);
+  const [showShopRadii, setShowShopRadii] = useState<boolean>(false);
+
+  const layout = useMemo(() => generateCityLayout(preset, seed, 320), [preset, seed]);
+  const allNodeNextHops = useMemo(() => computeAllNodeNextHops(layout), [layout]);
+  const edgeLookup = useMemo(() => buildEdgeLookup(layout), [layout]);
+
+  const [shops, setShops] = useState<ShopDot[]>(() => buildSpreadShops(generateCityLayout("circle", 1, 320)));
+  const nextShopIdRef = useRef<number>(100);
+
+  // Reset shops when layout preset or seed changes
+  const prevLayoutRef = useRef(layout);
+  useEffect(() => {
+    if (prevLayoutRef.current !== layout) {
+      prevLayoutRef.current = layout;
+      setShops(buildSpreadShops(layout, nextShopIdRef.current));
+      nextShopIdRef.current += 50;
+    }
+  }, [layout]);
+
+  const coverage = useMemo(() => evaluateCoverage(layout, shops), [layout, shops]);
+
+  const simDepsRef = useRef({ layout, shops, coverage, allNodeNextHops, edgeLookup, running, speed });
+  simDepsRef.current = { layout, shops, coverage, allNodeNextHops, edgeLookup, running, speed };
+
+  const simRef = useRef<SimulationState>(createSimulationState(layout, shops, coverage, agentCount, seed));
+  const [liveStats, setLiveStats] = useState({ activeWalkers: 0, peakCongestion: 0, tripsCompleted: 0 });
+
+  // Rebuild simulation agents when layout, agentCount, or seed changes
+  useEffect(() => {
+    const deps = simDepsRef.current;
+    simRef.current = createSimulationState(layout, deps.shops, deps.coverage, agentCount, seed + 17);
+  }, [layout, agentCount, seed]);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<ViewportTransform>({ cx: 400, cy: 300, scale: 1 });
+  const hoverWorldRef = useRef<Point2D | null>(null);
+  const hoverSnappedRef = useRef<number | null>(null);
+
+  const renderOptionsRef = useRef({
+    showComfort,
+    showTraffic,
+    showAgents,
+    showShopRadii,
+    activeTool
+  });
+  renderOptionsRef.current = { showComfort, showTraffic, showAgents, showShopRadii, activeTool };
+
+  // Main animation loop
+  useEffect(() => {
+    let rafId = 0;
+    let lastTs = performance.now();
+    let statsTimer = 0;
+
+    const frame = (ts: number) => {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const deps = simDepsRef.current;
+      if (deps.running) {
+        stepSimulation(
+          simRef.current,
+          deps.layout,
+          deps.shops,
+          deps.coverage,
+          deps.allNodeNextHops,
+          deps.edgeLookup,
+          dt * deps.speed
+        );
+      }
+
+      const canvas = canvasRef.current;
+      const container = containerRef.current;
+      if (canvas && container) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = container.getBoundingClientRect();
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.save();
+          ctx.scale(dpr, dpr);
+          const opts = renderOptionsRef.current;
+          viewportRef.current = renderCitySimulator(ctx, w, h, deps.layout, deps.shops, deps.coverage, simRef.current, {
+            showComfort: opts.showComfort,
+            showTraffic: opts.showTraffic,
+            showAgents: opts.showAgents,
+            showShopRadii: opts.showShopRadii,
+            activeTool: opts.activeTool,
+            hoverWorld: hoverWorldRef.current,
+            hoverSnappedNodeId: hoverSnappedRef.current,
+            selectedShopId: null
+          });
+          ctx.restore();
+        }
+      }
+
+      statsTimer += dt;
+      if (statsTimer >= 0.25) {
+        statsTimer = 0;
+        const s = simRef.current;
+        let activeWalkers = 0;
+        for (const a of s.agents) {
+          if (a.phase === "toShop" || a.phase === "toHome") activeWalkers++;
+        }
+        let peakCongestion = 0;
+        for (let i = 0; i < s.edgeCongestion.length; i++) {
+          if (s.edgeCongestion[i] > peakCongestion) peakCongestion = s.edgeCongestion[i];
+        }
+        setLiveStats({ activeWalkers, peakCongestion, tripsCompleted: s.tripsCompleted });
+      }
+
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  const getWorldFromMouse = useCallback((e: React.MouseEvent<HTMLCanvasElement>): Point2D | null => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return screenToWorld(e.clientX - rect.left, e.clientY - rect.top, viewportRef.current);
+  }, []);
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const world = getWorldFromMouse(e);
+      if (!world) return;
+      hoverWorldRef.current = world;
+      const snap = findNearestRoadNode(layout, world);
+      hoverSnappedRef.current = snap ? snap.id : null;
+    },
+    [getWorldFromMouse, layout]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    hoverWorldRef.current = null;
+    hoverSnappedRef.current = null;
+  }, []);
+
+  const removeNearestShop = useCallback((world: Point2D, maxDist = 24) => {
+    setShops(prev => {
+      let bestIdx = -1;
+      let bestD = maxDist;
+      for (let i = 0; i < prev.length; i++) {
+        const d = Math.hypot(prev[i].x - world.x, prev[i].y - world.y);
+        if (d < bestD) {
+          bestD = d;
+          bestIdx = i;
+        }
+      }
+      if (bestIdx === -1) return prev;
+      return [...prev.slice(0, bestIdx), ...prev.slice(bestIdx + 1)];
+    });
+  }, []);
+
+  const handleCanvasClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const world = getWorldFromMouse(e);
+      if (!world) return;
+
+      if (activeTool === "erase") {
+        removeNearestShop(world, 28);
+        return;
+      }
+
+      if (!pointInPolygon(world, layout.wallPolygon)) return;
+      const nearestNode = findNearestRoadNode(layout, world);
+      if (!nearestNode) return;
+
+      const id = nextShopIdRef.current++;
+      setShops(prev => [...prev, { id, type: activeTool, x: world.x, y: world.y, roadNodeId: nearestNode.id }]);
+    },
+    [activeTool, getWorldFromMouse, layout, removeNearestShop]
+  );
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      e.preventDefault();
+      const world = getWorldFromMouse(e);
+      if (!world) return;
+      removeNearestShop(world, 28);
+    },
+    [getWorldFromMouse, removeNearestShop]
+  );
+
+  const applyClusteredLayout = () => {
+    setShops(buildEdgeClusteredShops(layout, nextShopIdRef.current));
+    nextShopIdRef.current += 50;
+  };
+
+  const applySpreadLayout = () => {
+    setShops(buildSpreadShops(layout, nextShopIdRef.current));
+    nextShopIdRef.current += 50;
+  };
+
+  const clearShops = () => {
+    setShops([]);
+  };
+
+  return (
+    <div className="cs-root">
+      <aside className="cs-sidebar">
+        <header className="cs-header">
+          <h1>City Simulator</h1>
+          <span className="cs-badge">Prototype</span>
+        </header>
+
+        <section className="cs-section">
+          <h2>City Outline</h2>
+          <div className="cs-btn-row">
+            {WALL_PRESETS.map(p => (
+              <button
+                key={p.id}
+                type="button"
+                className={`cs-btn ${preset === p.id ? "is-active" : ""}`}
+                onClick={() => setPreset(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="cs-inline-row">
+            <span className="cs-label">Seed: {seed}</span>
+            <button type="button" className="cs-btn cs-btn-sm" onClick={() => setSeed(s => s + 1)}>
+              Next Seed
+            </button>
+          </div>
+        </section>
+
+        <section className="cs-section">
+          <h2>Place Shop (Click / Right-Click Erase)</h2>
+          <div className="cs-shop-grid">
+            {SHOP_TYPE_ORDER.map(type => {
+              const spec = SHOP_SPECS[type];
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  className={`cs-shop-btn ${activeTool === type ? "is-active" : ""}`}
+                  onClick={() => setActiveTool(type)}
+                >
+                  <span className="cs-dot" style={{ backgroundColor: spec.color }} />
+                  <span className="cs-shop-name">{spec.label}</span>
+                  <span className="cs-shop-meta">
+                    {spec.serviceRadiusMeters}m / {spec.capacityPeople}p
+                  </span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className={`cs-shop-btn ${activeTool === "erase" ? "is-active" : ""}`}
+              onClick={() => setActiveTool("erase")}
+            >
+              <span className="cs-dot cs-dot-erase" />
+              <span className="cs-shop-name">Erase</span>
+              <span className="cs-shop-meta">Remove shop</span>
+            </button>
+          </div>
+          <div className="cs-btn-row">
+            <button type="button" className="cs-btn cs-btn-sm" onClick={applyClusteredLayout}>
+              Cluster at Edge
+            </button>
+            <button type="button" className="cs-btn cs-btn-sm" onClick={applySpreadLayout}>
+              Auto Spread
+            </button>
+            <button type="button" className="cs-btn cs-btn-sm" onClick={clearShops}>
+              Clear
+            </button>
+          </div>
+        </section>
+
+        <section className="cs-section">
+          <h2>Simulation &amp; Layers</h2>
+          <div className="cs-btn-row">
+            <button type="button" className="cs-btn" onClick={() => setRunning(r => !r)}>
+              {running ? "Pause" : "Resume"}
+            </button>
+            {[0.5, 1.5, 3].map(s => (
+              <button
+                key={s}
+                type="button"
+                className={`cs-btn cs-btn-sm ${speed === s ? "is-active" : ""}`}
+                onClick={() => setSpeed(s)}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
+          <label className="cs-slider-row">
+            <span>Residents: {agentCount}</span>
+            <input
+              type="range"
+              min={100}
+              max={1000}
+              step={20}
+              value={agentCount}
+              onChange={e => setAgentCount(Number(e.target.value))}
+            />
+          </label>
+          <div className="cs-toggles">
+            <label>
+              <input type="checkbox" checked={showComfort} onChange={e => setShowComfort(e.target.checked)} />
+              House Comfort
+            </label>
+            <label>
+              <input type="checkbox" checked={showTraffic} onChange={e => setShowTraffic(e.target.checked)} />
+              Road Traffic
+            </label>
+            <label>
+              <input type="checkbox" checked={showAgents} onChange={e => setShowAgents(e.target.checked)} />
+              Resident Dots
+            </label>
+            <label>
+              <input type="checkbox" checked={showShopRadii} onChange={e => setShowShopRadii(e.target.checked)} />
+              Service Radii
+            </label>
+          </div>
+        </section>
+
+        <section className="cs-section cs-metrics">
+          <h2>City Comfort &amp; Flow</h2>
+          <div className="cs-kpi-grid">
+            <div className="cs-kpi">
+              <span className="cs-kpi-label">Avg Comfort</span>
+              <strong className="cs-kpi-value">{formatPercent(coverage.averageComfort)}</strong>
+            </div>
+            <div className="cs-kpi">
+              <span className="cs-kpi-label">Population</span>
+              <strong className="cs-kpi-value">{layout.totalPopulation.toLocaleString()}</strong>
+            </div>
+            <div className="cs-kpi">
+              <span className="cs-kpi-label">Walkers</span>
+              <strong className="cs-kpi-value">{liveStats.activeWalkers}</strong>
+            </div>
+            <div className="cs-kpi">
+              <span className="cs-kpi-label">Peak Flow</span>
+              <strong className="cs-kpi-value">{formatPercent(liveStats.peakCongestion)}</strong>
+            </div>
+          </div>
+
+          <table className="cs-table">
+            <thead>
+              <tr>
+                <th>Shop</th>
+                <th>Count</th>
+                <th>Cover</th>
+                <th>Load</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SHOP_TYPE_ORDER.map(type => {
+                const s = coverage.byType[type];
+                const spec = SHOP_SPECS[type];
+                return (
+                  <tr key={type}>
+                    <td>
+                      <span className="cs-dot cs-dot-inline" style={{ backgroundColor: spec.color }} />
+                      {spec.label}
+                    </td>
+                    <td>
+                      {s.count}/{s.recommendedCount}
+                    </td>
+                    <td>{formatPercent(s.coverageRatio)}</td>
+                    <td>{formatPercent(s.averageUtilization)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      </aside>
+
+      <main className="cs-viewport" ref={containerRef}>
+        <canvas
+          ref={canvasRef}
+          className="cs-canvas"
+          onMouseMove={handleMouseMove}
+          onMouseLeave={handleMouseLeave}
+          onClick={handleCanvasClick}
+          onContextMenu={handleContextMenu}
+        />
+        <div className="cs-legend">
+          <span>
+            <i className="cs-swatch" style={{ background: "#22c55e" }} /> High Comfort
+          </span>
+          <span>
+            <i className="cs-swatch" style={{ background: "#ef4444" }} /> Unserved / Disamenity
+          </span>
+          <span>
+            <i className="cs-swatch" style={{ background: "#f97316" }} /> Unsatisfied Walker
+          </span>
+          <span>Trips: {liveStats.tripsCompleted}</span>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export function mountCitySimulator(container: HTMLElement): void {
+  const root = createRoot(container);
+  root.render(<CitySimulatorApp />);
+}
