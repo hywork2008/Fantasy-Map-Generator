@@ -7,11 +7,13 @@
 | FMG | Fantasy Map Generator | src/app.ts 起点 | 世界地図 |
 | RE | Region Editor | src/region-editor | FMGのProvince相当の地図を描く |
 | CE | City Editor | src/city-editor | FMGのBurg相当の地図を描く。Generation methodは mesh-first（メッシュあり）と meshless（メッシュなし） |
+| CS | City Simulator | src/city-simulator | 店舗カバレッジ・快適性・道路流量を検証する独立サブシステム。CE の都市 JSON を取り込んで診断できる |
 | DE | Dungeon Editor | src/dungeon-editor | 屋内・中庭の平面図を描く |
 | MV | Model Viewer（旧称BV / Building Viewer） | src/model-viewer | 建物・乗り物・船・兵器・樹木・小物など、CEで使用する3Dモデルを閲覧する |
 | CG | City Generator | src/city-generator（ページの入口は src/city） | ※廃止予定なのでCGのソースコードは見る必要も編集する必要も無い |
 
 - CEのURL: http://{host}:{port}/Fantasy-Map-Generator/city-editor/
+- CSのURL: http://{host}:{port}/Fantasy-Map-Generator/city-simulator/ （CE→CS 差分検証ループ `npm run cs:loop -- --count 10 --strict` の手順は [docs/tools/cs-import-verification-loop.md](docs/tools/cs-import-verification-loop.md) を参照）
 - MVのURL: http://{host}:{port}/Fantasy-Map-Generator/model-viewer/ （旧URL building-viewer/ は model-viewer/ へ転送する）
 - モデルIDや、CEの保存データ中の識別子（bvModel、bv-facility: など）は互換性の為に改名しない。
 - ビルドの入口の一覧は vite.config.ts の `rollupOptions.input`、FMGの詳しい構成は docs/this-project.md を見る。

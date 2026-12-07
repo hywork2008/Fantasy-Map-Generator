@@ -34,6 +34,8 @@ export interface CeImportResult {
   layout: CityLayout;
   shops: ShopDot[];
   summary: CeImportSummary;
+  /** CE world origin subtracted before Y-flip: cs.x = ce.x - originOffset.x, cs.y = -(ce.y - originOffset.y). */
+  originOffset: Point2D;
 }
 
 const MAX_IMPORTED_HOUSES = 600;
@@ -506,6 +508,7 @@ function finalizeImportedLayout(params: {
   return {
     layout: tempLayout,
     shops,
+    originOffset: { x: cx, y: cy },
     summary: {
       sourceFormat,
       title,

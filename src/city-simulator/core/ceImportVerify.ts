@@ -193,29 +193,6 @@ function collectFabricSegments(
   }
 }
 
-function computeImportCentroid(doc: VectorCityDocument): Point2D {
-  const circuits = Object.values(doc.connections.circuits);
-  const outerCircuit = circuits.find(c => !c.parentCircuitId) ?? circuits[0];
-  let anchorPts: Point2D[] = [];
-  if (outerCircuit && doc.paths[outerCircuit.pathId]) {
-    anchorPts = samplePathPoints(doc.paths[outerCircuit.pathId]);
-  } else {
-    const wallPath = Object.values(doc.paths).find(p => p.role === "wall");
-    if (wallPath) anchorPts = samplePathPoints(wallPath);
-  }
-  if (anchorPts.length < 3) {
-    anchorPts = Object.values(doc.connections.nodes).map(n => ({ x: n.position[0], y: n.position[1] }));
-  }
-  if (anchorPts.length === 0) return { x: 0, y: 0 };
-  let cx = 0;
-  let cy = 0;
-  for (const p of anchorPts) {
-    cx += p.x;
-    cy += p.y;
-  }
-  return { x: cx / anchorPts.length, y: cy / anchorPts.length };
-}
-
 export function verifyCeImportFidelity(
   doc: VectorCityDocument,
   options?: { toleranceMeters?: number; bridgeToleranceMeters?: number; maxSamples?: number }
@@ -232,12 +209,11 @@ export function verifyCeImportFidelity(
   computeAllNodeNextHops(imported.layout);
   const t3 = performance.now();
 
-  const centroid = computeImportCentroid(doc);
+  const centroid = imported.originOffset;
   const toCe = (p: Point2D): [number, number] => [
     Number((p.x + centroid.x).toFixed(1)),
     Number((-p.y + centroid.y).toFixed(1))
   ];
-  const toCs = (p: Point2D): Point2D => ({ x: p.x - centroid.x, y: -(p.y - centroid.y) });
 
   // 1. Collect all CE road segments in CS coordinate space
   const ceRoadSegs: RoadSegmentSample[] = [];
@@ -435,9 +411,6 @@ export function verifyCeImportFidelity(
       unmappedPlacements.push({ id: p.id, modelId: p.modelId, label: p.building?.label });
     }
   }
-
-  // Silence unused helper warning if needed
-  void toCs;
 
   const ok = missingList.length === 0 && phantomList.length === 0 && unbridgedRiverCrossings.length === 0;
 
