@@ -31,7 +31,7 @@ export const RoutesEditorDialog: React.FC = () => {
             <span id="routeId">{routeId.replace(/^route/, "")}</span>
           </div>
           <div className="editor-row">
-            <label htmlFor="routeName">Name:</label>
+            <label htmlFor="routeName">{t("dialogs.routesEditor.name")}</label>
             <input
               id="routeName"
               type="text"
@@ -42,13 +42,13 @@ export const RoutesEditorDialog: React.FC = () => {
               type="button"
               id="routeGenerateName"
               className="icon-arrows-cw"
-              data-tip="Click to generate a new name"
+              data-tip={t("dialogs.routesEditor.clickGenerateNewName")}
               onClick={routesEditorActions.generateName}
             />
           </div>
 
           <div className="editor-row">
-            <label htmlFor="routeGroup">Group:</label>
+            <label htmlFor="routeGroup">{t("dialogs.routesEditor.group")}</label>
             <select id="routeGroup" value={routeGroup} onChange={e => routesEditorActions.changeGroup(e.target.value)}>
               {allGroups.map(group => (
                 <option key={group} value={group}>
@@ -60,20 +60,20 @@ export const RoutesEditorDialog: React.FC = () => {
               type="button"
               id="routeGroupEdit"
               className="icon-pencil"
-              data-tip="Click to edit route groups"
+              data-tip={t("dialogs.routesEditor.clickEditRouteGroups")}
               onClick={routesEditorActions.editRouteGroups}
             />
             <button
               type="button"
               id="routeEditStyle"
               className="icon-brush"
-              data-tip="Click to edit group style"
+              data-tip={t("dialogs.routesEditor.clickEditGroupStyle")}
               onClick={routesEditorActions.editRouteGroupStyle}
             />
           </div>
 
           <div className="editor-row">
-            <label htmlFor="routeLength">Length:</label>
+            <label htmlFor="routeLength">{t("dialogs.routesEditor.length")}</label>
             <span id="routeLength">{routeLength}</span>
           </div>
 
@@ -82,65 +82,65 @@ export const RoutesEditorDialog: React.FC = () => {
               type="button"
               id="routeCreateSelectingCells"
               className="icon-plus"
-              data-tip="Create a new route by clicking on cells"
+              data-tip={t("dialogs.routesEditor.createNewRouteClicking")}
               onClick={routesEditorActions.showCreationDialog}
             >
-              New Route
+              {t("dialogs.routesEditor.newRoute")}
             </button>
             <button
               type="button"
               id="routeSplit"
               className={`icon-scissors${isSplitMode ? " pressed" : ""}`}
-              data-tip="Click to activate split mode. Then click on a route control point to split the route in two parts"
+              data-tip={t("dialogs.routesEditor.clickActivateSplitMode")}
               onClick={routesEditorActions.toggleSplitMode}
             >
-              Split
+              {t("dialogs.routesEditor.split")}
             </button>
             <button
               type="button"
               id="routeJoin"
               className="icon-link"
-              data-tip="Join with another route"
+              data-tip={t("dialogs.routesEditor.joinAnotherRoute")}
               onClick={routesEditorActions.openJoinRoutesDialog}
             >
-              Join
+              {t("dialogs.routesEditor.join")}
             </button>
             <button
               type="button"
               id="routeElevationProfile"
               className="icon-level-up"
-              data-tip="Show route elevation profile"
+              data-tip={t("dialogs.routesEditor.showRouteElevationProfile")}
               onClick={routesEditorActions.showRouteElevationProfile}
               style={{ display: isWaterRoute ? "none" : "inline-block" }}
             >
-              Elevation
+              {t("dialogs.routesEditor.elevation")}
             </button>
             <button
               type="button"
               id="routeLegend"
               className="icon-list-bullet"
-              data-tip="Edit route legend"
+              data-tip={t("dialogs.routesEditor.editRouteLegend")}
               onClick={routesEditorActions.editRouteLegend}
             >
-              Legend
+              {t("dialogs.routesEditor.legend")}
             </button>
             <button
               type="button"
               id="routeLock"
               className={isLocked ? "icon-lock" : "icon-lock-open"}
-              data-tip="Lock/unlock route"
+              data-tip={t("dialogs.routesEditor.lockUnlockRoute")}
               onClick={routesEditorActions.toggleLockButton}
             >
-              Lock
+              {t("dialogs.routesEditor.lock")}
             </button>
             <button
               type="button"
               id="routeRemove"
               className="icon-trash-empty"
-              data-tip="Remove route"
+              data-tip={t("dialogs.routesEditor.removeRoute")}
               onClick={routesEditorActions.removeRoute}
             >
-              Remove
+              {t("common.remove")}
             </button>
           </div>
         </div>
@@ -157,7 +157,7 @@ export const RoutesEditorDialog: React.FC = () => {
       >
         <div id="routeCreator" className="editor-body">
           <div className="editor-row">
-            <label htmlFor="routeCreatorGroupSelect">Group:</label>
+            <label htmlFor="routeCreatorGroupSelect">{t("dialogs.routesEditor.group")}</label>
             <select
               id="routeCreatorGroupSelect"
               value={creatorGroup}
@@ -173,7 +173,7 @@ export const RoutesEditorDialog: React.FC = () => {
               type="button"
               id="routeCreatorGroupEdit"
               className="icon-pencil"
-              data-tip="Click to edit route groups"
+              data-tip={t("dialogs.routesEditor.clickEditRouteGroups")}
               onClick={routesEditorActions.editRouteGroups}
             />
           </div>
@@ -184,7 +184,7 @@ export const RoutesEditorDialog: React.FC = () => {
               return (
                 <div key={ptStr} className="d-grid">
                   <span>
-                    <b>Cell</b>: {pt.cellId}
+                    <b>{t("dialogs.routesEditor.cell")}</b>: {pt.cellId}
                   </span>
                   <span>
                     <b>X</b>: {pt.x}
@@ -193,7 +193,7 @@ export const RoutesEditorDialog: React.FC = () => {
                     <b>Y</b>: {pt.y}
                   </span>
                   <IconButton
-                    data-tip="Remove the point"
+                    data-tip={t("dialogs.routesEditor.removePoint")}
                     className="icon-trash-empty pointer"
                     onClick={() => routesEditorActions.removeCreatorPoint(ptStr)}
                   />
@@ -204,7 +204,7 @@ export const RoutesEditorDialog: React.FC = () => {
 
           <div className="editor-row d-flex">
             <button type="button" id="routeCreatorCancel" onClick={routesEditorActions.closeRouteCreator}>
-              Cancel
+              {t("common.cancel")}
             </button>
             <button
               type="button"
@@ -212,7 +212,7 @@ export const RoutesEditorDialog: React.FC = () => {
               className="primary"
               onClick={routesEditorActions.completeCreation}
             >
-              Complete
+              {t("dialogs.routesEditor.complete")}
             </button>
           </div>
         </div>

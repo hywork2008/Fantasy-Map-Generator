@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppPreferences } from "@/store/appPreferencesState";
 
 interface ZoomLevelChangedDetail {
@@ -14,6 +15,7 @@ function formatZoomLevel(scale: number): string {
 }
 
 export const ZoomLevelIndicator = () => {
+  const { t } = useTranslation();
   const showZoomLevel = useAppPreferences(state => state.showZoomLevel);
   const [scale, setScale] = useState(getInitialScale);
 
@@ -33,8 +35,12 @@ export const ZoomLevelIndicator = () => {
   const zoomLevel = formatZoomLevel(scale);
 
   return (
-    <div id="zoomLevelIndicator" role="status" aria-label={`Current zoom level: ${zoomLevel}`}>
-      Zoom {zoomLevel}
+    <div
+      id="zoomLevelIndicator"
+      role="status"
+      aria-label={t("components.zoomLevelIndicator.currentZoomLevel", { zoomLevel })}
+    >
+      {t("components.zoomLevelIndicator.zoom")} {zoomLevel}
     </div>
   );
 };

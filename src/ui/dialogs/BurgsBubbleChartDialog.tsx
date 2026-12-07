@@ -216,14 +216,14 @@ export const BurgsBubbleChartDialog: React.FC = () => {
       isOpen={true}
       title={t("dialogs.titles.burgsChart")}
       onClose={handleClose}
-      buttons={[{ label: "Close", onClick: handleClose }]}
+      buttons={[{ label: t("common.close"), onClick: handleClose }]}
     >
       <div>
         <select value={grouping} onChange={e => setGrouping(e.target.value as GroupingType)} className="d-block">
-          <option value="states">Group by state</option>
-          <option value="cultures">Group by culture</option>
-          <option value="parent">Group by province and state</option>
-          <option value="provinces">Group by province</option>
+          <option value="states">{t("dialogs.burgsBubbleChart.groupState")}</option>
+          <option value="cultures">{t("dialogs.burgsBubbleChart.groupCulture")}</option>
+          <option value="parent">{t("dialogs.burgsBubbleChart.groupProvinceState")}</option>
+          <option value="provinces">{t("dialogs.burgsBubbleChart.groupProvince")}</option>
         </select>
         <div ref={infoRef} className="chartInfo">
           &#8205;

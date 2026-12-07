@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
 import { type ExtensionStyleConfig, type ExtensionStyleProps, useStyleState } from "@/extensions/hostUi";
 import { getViewApi } from "./economyContext";
 
 export function EconomyStyleBody({ visibility }: ExtensionStyleProps) {
+  const { t } = useTranslation();
   const showCircle = useStyleState(state => state.values.styleGoodsCircle === "1");
 
   const handleChange = (checked: boolean) => {
@@ -14,7 +16,7 @@ export function EconomyStyleBody({ visibility }: ExtensionStyleProps) {
 
   return (
     <tbody id="styleGoods" style={{ display: visibility.styleGoods ? "block" : "none" }}>
-      <tr data-tip="Show or hide circle around good icons">
+      <tr data-tip={t("extensions.economyStyleConfig.showHideCircleAround")}>
         <td colSpan={2}>
           <input
             id="styleGoodsCircle"
@@ -24,7 +26,7 @@ export function EconomyStyleBody({ visibility }: ExtensionStyleProps) {
             onChange={e => handleChange(e.target.checked)}
           />
           <label htmlFor="styleGoodsCircle" className="checkbox-label">
-            Show circle
+            {t("extensions.economyStyleConfig.showCircle")}
           </label>
         </td>
       </tr>

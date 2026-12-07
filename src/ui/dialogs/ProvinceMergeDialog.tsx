@@ -1,6 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { provincesEditorActions } from "@/controllers/provinces-editor";
 import { useProvincesEditorState } from "@/store/provincesEditorState";
 import { FillBox } from "@/ui/components/FillBox";
@@ -46,14 +46,13 @@ export const ProvinceMergeDialog: React.FC = () => {
       title={t("dialogs.titles.mergeProvinces")}
       onClose={handleClose}
       buttons={[
-        { label: "Merge", onClick: handleApply },
-        { label: "Cancel", onClick: handleClose }
+        { label: t("dialogs.provinceMerge.merge"), onClick: handleApply },
+        { label: t("common.cancel"), onClick: handleClose }
       ]}
     >
       <div>
         <p>
-          Check the <b>checkbox</b> next to each province you want to merge. Use the <b>radio button</b> to pick the{" "}
-          <em>primary province</em> that will absorb all others. Hover over a row to highlight the province on the map.
+          <Trans i18nKey="dialogs.provinceMerge.help" components={{ b: <b />, em: <em /> }} />
         </p>
         <div className="d-grid">
           {mergeDialog.map(p => (

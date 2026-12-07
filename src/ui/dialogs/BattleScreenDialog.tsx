@@ -302,7 +302,7 @@ const SideHeader: React.FC<SideHeaderProps> = ({
       </div>
       <div>
         <meter
-          data-tip={`${label} morale: ${morale}`}
+          data-tip={t("dialogs.battleScreen.morale", { label, morale })}
           min={0}
           max={100}
           low={33}
@@ -311,7 +311,7 @@ const SideHeader: React.FC<SideHeaderProps> = ({
           value={morale}
         />
         <div
-          data-tip={`${label} strength during this phase. Strength defines dealt damage`}
+          data-tip={t("dialogs.battleScreen.strengthDuringPhaseStrength", { label })}
           className="d-inline-block icon-button-power"
         >
           {power}
@@ -320,7 +320,7 @@ const SideHeader: React.FC<SideHeaderProps> = ({
         <FormationPicker side={side} currentFormation={formation} advantage={advantage} />
         <button
           type="button"
-          data-tip={`Random factor for ${label.toLowerCase()}. Click to re-roll`}
+          data-tip={t("dialogs.battleScreen.randomFactorClickRe", { labelLower: label.toLowerCase() })}
           className="icon-button-die"
           onClick={() => battleAction_rollDie(side)}
         >
@@ -352,7 +352,7 @@ const RegimentTable: React.FC<RegimentTableProps> = ({ regiments, militaryUnitNa
               </th>
             );
           })}
-          <th data-tip="Total military">Total</th>
+          <th data-tip={t("dialogs.battleScreen.totalMilitary")}>{t("common.total")}</th>
         </tr>
       </thead>
       <tbody>
@@ -376,31 +376,33 @@ const RegimentTable: React.FC<RegimentTableProps> = ({ regiments, militaryUnitNa
                   {r.regimentName.slice(0, 24)}
                 </td>
                 {militaryUnitNames.map(u => (
-                  <td key={u.name} data-tip="Initial forces">
+                  <td key={u.name} data-tip={t("dialogs.battleScreen.initialForces")}>
                     {r.initialUnits[u.name] || 0}
                   </td>
                 ))}
-                <td data-tip="Initial forces">{r.initialTotal}</td>
+                <td data-tip={t("dialogs.battleScreen.initialForces")}>{r.initialTotal}</td>
               </tr>
               <tr className="battleCasualties">
                 <td />
                 <td data-tip={r.stateFullName}>{r.stateFullName.slice(0, 26)}</td>
                 {militaryUnitNames.map(u => (
-                  <td key={u.name} data-tip="Casualties">
+                  <td key={u.name} data-tip={t("dialogs.battleScreen.casualties")}>
                     {r.casualties[u.name] || 0}
                   </td>
                 ))}
-                <td data-tip="Casualties">{totalCasualties}</td>
+                <td data-tip={t("dialogs.battleScreen.casualties")}>{totalCasualties}</td>
               </tr>
               <tr className="battleSurvivors">
                 <td />
-                <td data-tip="Supply line length, affects morale">Distance to base: {r.distanceLabel}</td>
+                <td data-tip={t("dialogs.battleScreen.supplyLineLengthAffects")}>
+                  {t("dialogs.battleScreen.distanceBase")} {r.distanceLabel}
+                </td>
                 {militaryUnitNames.map(u => (
-                  <td key={u.name} data-tip="Survivors">
+                  <td key={u.name} data-tip={t("dialogs.battleScreen.survivors")}>
                     {r.survivors[u.name] || 0}
                   </td>
                 ))}
-                <td data-tip="Survivors">{totalSurvivors}</td>
+                <td data-tip={t("dialogs.battleScreen.survivors")}>{totalSurvivors}</td>
               </tr>
             </React.Fragment>
           );
@@ -464,10 +466,10 @@ export const RegimentSelectorScreenDialog: React.FC = () => {
         closeDialog("regimentSelectorScreen");
       }}
       buttons={[
-        { label: "Add to attackers", onClick: () => addClicked("attackers") },
-        { label: "Add to defenders", onClick: () => addClicked("defenders") },
+        { label: t("dialogs.battleScreen.addAttackers"), onClick: () => addClicked("attackers") },
+        { label: t("dialogs.battleScreen.addDefenders"), onClick: () => addClicked("defenders") },
         {
-          label: "Cancel",
+          label: t("common.cancel"),
           onClick: () => {
             setSelected(new Set());
             closeDialog("regimentSelectorScreen");
@@ -490,21 +492,29 @@ export const RegimentSelectorScreenDialog: React.FC = () => {
             }}
           >
             <tr className="header">
-              <th data-tip="Click to sort by state name" className="sortable alphabetically" data-sortby="state">
-                State
-              </th>
-              <th data-tip="Click to sort by regiment name" className="sortable alphabetically" data-sortby="regiment">
-                Regiment
-              </th>
-              <th data-tip="Click to sort by total military forces" className="sortable" data-sortby="total">
-                Total
+              <th
+                data-tip={t("dialogs.battleScreen.clickSortStateName")}
+                className="sortable alphabetically"
+                data-sortby="state"
+              >
+                {t("dialogs.battleScreen.state")}
               </th>
               <th
-                data-tip="Click to sort by distance to the battlefield"
+                data-tip={t("dialogs.battleScreen.clickSortRegimentName")}
+                className="sortable alphabetically"
+                data-sortby="regiment"
+              >
+                {t("dialogs.battleScreen.regiment")}
+              </th>
+              <th data-tip={t("dialogs.battleScreen.clickSortTotalMilitary")} className="sortable" data-sortby="total">
+                {t("common.total")}
+              </th>
+              <th
+                data-tip={t("dialogs.battleScreen.clickSortDistanceBattlefield")}
                 className="sortable icon-sort-number-up"
                 data-sortby="distance"
               >
-                Distance
+                {t("dialogs.battleScreen.distance")}
               </th>
             </tr>
           </thead>
@@ -522,7 +532,7 @@ export const RegimentSelectorScreenDialog: React.FC = () => {
                   data-state={s.name}
                   data-regiment={r.name}
                   data-total={r.a}
-                  data-tip="Click to select regiment"
+                  data-tip={t("dialogs.battleScreen.clickSelectRegiment")}
                   onClick={() => toggleSelect(key, isAdded)}
                   style={{ cursor: isAdded ? "default" : "pointer" }}
                 >
@@ -562,7 +572,7 @@ export const BattleScreenDialog: React.FC = () => {
         <div>
           <div id="battleBody">
             <SideHeader
-              label="Attackers"
+              label={t("dialogs.battleScreen.attackers")}
               side="attackers"
               morale={attackers.morale}
               power={attackers.power}
@@ -576,7 +586,7 @@ export const BattleScreenDialog: React.FC = () => {
             <RegimentTable regiments={attackers.regiments} militaryUnitNames={unitNames} />
 
             <SideHeader
-              label="Defenders"
+              label={t("dialogs.battleScreen.defenders")}
               side="defenders"
               morale={defenders.morale}
               power={defenders.power}
@@ -608,7 +618,7 @@ export const BattleScreenDialog: React.FC = () => {
             {!nameSectionVisible && (
               <button
                 type="button"
-                data-tip="Set battle name"
+                data-tip={t("dialogs.battleScreen.setBattleName")}
                 className="icon-font"
                 onClick={battleAction_showNameSection}
               />
@@ -617,29 +627,29 @@ export const BattleScreenDialog: React.FC = () => {
               <div id="battleNameSection">
                 <button
                   type="button"
-                  data-tip="Hide the battle name section"
+                  data-tip={t("dialogs.battleScreen.hideBattleNameSection")}
                   className="icon-font"
                   onClick={battleAction_hideNameSection}
                 />
                 <input
-                  data-tip="Type place name"
+                  data-tip={t("dialogs.battleScreen.typePlaceName")}
                   value={place}
                   onChange={e => battleAction_changePlace(e.target.value)}
                 />
                 <input
-                  data-tip="Type full battle name"
+                  data-tip={t("dialogs.battleScreen.typeFullBattleName")}
                   value={name}
                   onChange={e => battleAction_changeName(e.target.value)}
                 />
                 <button
                   type="button"
-                  data-tip="Generate culture-specific name for place and battle"
+                  data-tip={t("dialogs.battleScreen.generateCultureSpecificName")}
                   className="icon-book"
                   onClick={() => battleAction_generateName("culture")}
                 />
                 <button
                   type="button"
-                  data-tip="Generate random name for place and battle"
+                  data-tip={t("dialogs.battleScreen.generateRandomNamePlace")}
                   className="icon-globe"
                   onClick={() => battleAction_generateName("random")}
                 />
@@ -648,32 +658,37 @@ export const BattleScreenDialog: React.FC = () => {
 
             <button
               type="button"
-              data-tip="Add regiment to the battle"
+              data-tip={t("dialogs.battleScreen.addRegimentBattle")}
               className="icon-user-plus"
               onClick={battleAction_addSide}
             />
             <button
               type="button"
-              data-tip="Roll dice to update random factor"
+              data-tip={t("dialogs.battleScreen.rollDiceUpdateRandom")}
               className="icon-die"
               onClick={battleAction_randomize}
             />
-            <button type="button" data-tip="Iterate battle" className="icon-play" onClick={battleAction_run} />
             <button
               type="button"
-              data-tip="End battle: apply current results and close the screen"
+              data-tip={t("dialogs.battleScreen.iterateBattle")}
+              className="icon-play"
+              onClick={battleAction_run}
+            />
+            <button
+              type="button"
+              data-tip={t("dialogs.battleScreen.endBattleApplyCurrent")}
               className="icon-check"
               onClick={battleAction_applyResults}
             />
             <button
               type="button"
-              data-tip="Cancel battle: roll back results and close the screen"
+              data-tip={t("dialogs.battleScreen.cancelBattleRollBack")}
               className="icon-cancel"
               onClick={battleAction_cancelResults}
             />
             <button
               type="button"
-              data-tip="Open Battle Simulation Tutorial"
+              data-tip={t("dialogs.battleScreen.openBattleSimulationTutorial")}
               className="icon-info"
               onClick={battleAction_wiki}
             />
@@ -696,13 +711,14 @@ const BATTLE_TYPES = [
 ];
 
 const BattleTypePicker: React.FC<{ currentType: string }> = ({ currentType }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
     <>
       <button
         type="button"
-        data-tip="Battle type. Click to change"
+        data-tip={t("dialogs.battleScreen.battleTypeClickChange")}
         className={`icon-button-${currentType}`}
         onClick={ev => {
           ev.stopPropagation();

@@ -110,17 +110,21 @@ export const MarkersOverviewDialog: React.FC = () => {
           <table className="fmg-table">
             <thead>
               <tr id="markersHeader">
-                <th data-tip="Click to sort by marker type" className="sortable alphabetically" data-sortby="type">
-                  Type
+                <th
+                  data-tip={t("dialogs.markersOverview.clickSortMarkerType")}
+                  className="sortable alphabetically"
+                  data-sortby="type"
+                >
+                  {t("dialogs.markersOverview.type")}
                 </th>
                 <th
                   className="icon-pin pointer"
-                  data-tip="Click to invert pin state for all markers"
+                  data-tip={t("dialogs.markersOverview.clickInvertPinState")}
                   onClick={handleInvertPin}
                 />
                 <th
                   className="icon-lock pointer"
-                  data-tip="Click to invert lock state for all markers"
+                  data-tip={t("dialogs.markersOverview.clickInvertLockState")}
                   onClick={handleInvertLock}
                 />
                 <th></th>
@@ -133,16 +137,20 @@ export const MarkersOverviewDialog: React.FC = () => {
                 <tr key={i} className="states" data-i={i} data-type={type}>
                   <td className="d-flex">
                     {icon.startsWith("http") || icon.startsWith("data:image") ? (
-                      <img src={icon} data-tip="Marker icon" alt="marker icon" />
+                      <img
+                        src={icon}
+                        data-tip={t("dialogs.markersOverview.markerIcon")}
+                        alt={t("dialogs.markersOverview.markerIcon2")}
+                      />
                     ) : (
-                      <span data-tip="Marker icon">{icon}</span>
+                      <span data-tip={t("dialogs.markersOverview.markerIcon")}>{icon}</span>
                     )}
-                    <div data-tip="Marker type">{type}</div>
+                    <div data-tip={t("dialogs.markersOverview.markerType")}>{type}</div>
                   </td>
                   <td>
                     <IconButton
                       className={`icon-pin pointer${pinned ? "" : " inactive"}`}
-                      data-tip="Pin marker (display only pinned markers)"
+                      data-tip={t("dialogs.markersOverview.pinMarkerDisplayOnly")}
                       onClick={() => handlePinClick(i)}
                     />
                   </td>
@@ -156,19 +164,19 @@ export const MarkersOverviewDialog: React.FC = () => {
                   <td>
                     <IconButton
                       className="icon-target pointer"
-                      data-tip="Locate the marker"
+                      data-tip={t("dialogs.markersOverview.locateMarker")}
                       onClick={() => markerHighlightById(i)}
                     />
                     <IconButton
                       className="icon-pencil pointer"
-                      data-tip="Edit marker"
+                      data-tip={t("dialogs.markersOverview.editMarker")}
                       onClick={() => {
                         markerZoomTo(i);
                         editMarker(i);
                       }}
                     />
                     <IconButton
-                      data-tip="Remove marker"
+                      data-tip={t("dialogs.markersOverview.removeMarker")}
                       className="icon-trash-empty pointer"
                       onClick={() => handleRemove(i)}
                     />
@@ -180,24 +188,29 @@ export const MarkersOverviewDialog: React.FC = () => {
         </div>
 
         <div id="markersSearchRow">
-          <label htmlFor="markersSearch" data-tip="Filter by type">
-            Search:{" "}
+          <label htmlFor="markersSearch" data-tip={t("dialogs.markersOverview.filterType")}>
+            {t("dialogs.markersOverview.search")}{" "}
             <input id="markersSearch" type="search" value={searchText} onChange={e => setSearchText(e.target.value)} />
           </label>
         </div>
 
         <div id="markersTotal" className="totalLine">
-          <div data-tip="Markers number">
-            Markers: {filteredMarkers.length} of {worldContext.pack?.markers?.length ?? 0}
+          <div data-tip={t("dialogs.markersOverview.markersNumber")}>
+            {t("dialogs.markersOverview.markers")} {filteredMarkers.length} of {worldContext.pack?.markers?.length ?? 0}
           </div>
         </div>
 
         <div id="markersFooter" className="footer">
-          <button type="button" data-tip="Refresh the Overview screen" className="icon-cw" onClick={refresh} />
+          <button
+            type="button"
+            data-tip={t("dialogs.markersOverview.refreshOverviewScreen")}
+            className="icon-cw"
+            onClick={refresh}
+          />
           <span id="markerTypeSelectorWrapper" className="d-inline-block">
             <button
               type="button"
-              data-tip="Select marker type for newly added markers."
+              data-tip={t("dialogs.markersOverview.selectMarkerTypeNewly")}
               onClick={() => setTypeMenuOpen(!typeMenuOpen)}
             >
               {addedMarkerIcon}
@@ -214,25 +227,25 @@ export const MarkersOverviewDialog: React.FC = () => {
           </span>
           <button
             type="button"
-            data-tip="Add a new marker. Hold Shift to add multiple"
+            data-tip={t("dialogs.markersOverview.addNewMarkerHold")}
             className="icon-plus"
             onClick={handleAddMarkerMode}
           />
           <button
             type="button"
-            data-tip="Config markers generation options"
+            data-tip={t("dialogs.markersOverview.configMarkersGenerationOptions")}
             className="icon-cog"
             onClick={configMarkersGeneration}
           />
           <button
             type="button"
-            data-tip="Remove all unlocked markers"
+            data-tip={t("dialogs.markersOverview.removeAllUnlockedMarkers")}
             className="icon-trash"
             onClick={handleRemoveAll}
           />
           <button
             type="button"
-            data-tip="Save markers data as a text file (.csv)"
+            data-tip={t("dialogs.markersOverview.saveMarkersDataText")}
             className="icon-download"
             onClick={exportMarkers}
           />

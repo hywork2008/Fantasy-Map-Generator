@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import { listGuildsForBurg } from "@/extensions/economy/controllers/burgGuilds";
 import { getEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
 import { useBurgEditorState } from "@/extensions/hostUi";
@@ -6,6 +7,7 @@ import { getCraftDomainLabel } from "@/i18n/craftDomainNames";
 
 /** Read-only guild presence ledger for the Burg currently open in Edit Burg. */
 export const BurgEditorGuildsTab: FC = () => {
+  const { t } = useTranslation();
   const burgId = useBurgEditorState(state => state.burgData?.id);
   const applyCalibration = getEconomyCalibrationState().applyCalibration;
   const rows = burgId === undefined ? [] : listGuildsForBurg(burgId);
@@ -16,38 +18,42 @@ export const BurgEditorGuildsTab: FC = () => {
   if (!rows.length) {
     return (
       <div id="burgGuildsTab" role="status">
-        No guilds or craft practitioners recorded in this burg.
+        {t("extensions.burgEditorGuildsTab.noGuildsCraftPractitioners")}
       </div>
     );
   }
 
   return (
     <div id="burgGuildsTab">
-      <p data-tip="Formal guild halls are organizational presences. Informal rows record active craft practitioners without a formal hall.">
-        Guild presence
+      <p data-tip={t("extensions.burgEditorGuildsTab.formalGuildHallsOrganizational")}>
+        {t("extensions.burgEditorGuildsTab.guildPresence")}
       </p>
       <div className="table" style={{ overflow: "auto" }}>
         <table id="burgGuildsTable" className="fmg-table">
           <thead>
             <tr>
-              <th scope="col">Domain</th>
-              <th scope="col">Status</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.domain")}</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.status")}</th>
               <th scope="col" data-tip={workersTip}>
-                Workers
+                {t("extensions.burgEditorGuildsTab.workers")}
               </th>
-              <th scope="col">Stock</th>
-              <th scope="col">Bonus</th>
-              <th scope="col">Treasury</th>
-              <th scope="col">Master</th>
-              <th scope="col">Mastery</th>
-              <th scope="col">Founded</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.stock")}</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.bonus")}</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.treasury")}</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.master")}</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.mastery")}</th>
+              <th scope="col">{t("extensions.burgEditorGuildsTab.founded")}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(row => (
               <tr key={row.domain}>
                 <td>{getCraftDomainLabel(row.domain)}</td>
-                <td>{row.status === "chapter" ? "Chapter" : "Informal"}</td>
+                <td>
+                  {row.status === "chapter"
+                    ? t("extensions.burgEditorGuildsTab.chapter")
+                    : t("extensions.burgEditorGuildsTab.informal")}
+                </td>
                 <td className="numeric">{formatWorkers(row.workers)}</td>
                 <td>{row.stock.toFixed(3)}</td>
                 <td>{row.bonus.toFixed(3)}</td>
@@ -66,7 +72,7 @@ export const BurgEditorGuildsTab: FC = () => {
                         ]
                           .filter((value): value is string => value !== null)
                           .join(". ")
-                      : "Practical mastery and aptitude; personal techniques appear here when learned"
+                      : t("extensions.burgEditorGuildsTab.practicalMasteryAptitudePersonal")
                   }
                 >
                   {row.masterProficiency === null ? "—" : `${row.masterProficiency.toFixed(1)} · ${row.masterAptitude}`}

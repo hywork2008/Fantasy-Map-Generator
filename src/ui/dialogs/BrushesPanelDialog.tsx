@@ -40,7 +40,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushRaise" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushRaise")}
-              data-tip="Raise brush: increase height of cells in radius by Power value"
+              data-tip={t("dialogs.brushesPanel.raiseBrushIncreaseHeight")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path d="m20,39 h60 M50,85 v-35 l-12,8 m12,-8 l12,8" fill="none" stroke="#000" strokeWidth={5} />
@@ -50,7 +50,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushElevate" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushElevate")}
-              data-tip="Elevate brush: drag to gradually increase height of cells in radius by Power value"
+              data-tip={t("dialogs.brushesPanel.elevateBrushDragGradually")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path
@@ -65,7 +65,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushLower" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushLower")}
-              data-tip="Lower brush: drag to decrease height of cells in radius by Power value"
+              data-tip={t("dialogs.brushesPanel.lowerBrushDragDecrease")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path d="M50,30 v35 l-12,-8 m12,8 l12,-8 M20,78 h60" fill="none" stroke="#000" strokeWidth={5} />
@@ -75,7 +75,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushDepress" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushDepress")}
-              data-tip="Depress brush: drag to gradually decrease height of cells in radius by Power value"
+              data-tip={t("dialogs.brushesPanel.depressBrushDragGradually")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path
@@ -90,7 +90,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushAlign" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushAlign")}
-              data-tip="Align brush: drag to set height of cells in radius to height of the cell at mousepoint"
+              data-tip={t("dialogs.brushesPanel.alignBrushDragSet")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path d="m20,50 h56 m0,20 h-56" fill="none" stroke="#000" strokeWidth={5} />
@@ -100,7 +100,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushSmooth" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushSmooth")}
-              data-tip="Smooth brush: drag to level height of cells in radius to height of adjacent cells"
+              data-tip={t("dialogs.brushesPanel.smoothBrushDragLevel")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path d="m15,60 q15,-15 30,0 q15,15 35,0" fill="none" stroke="#000" strokeWidth={5} />
@@ -110,7 +110,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushDisrupt" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushDisrupt")}
-              data-tip="Disrupt brush: drag to randomize height of cells in radius based on Power value"
+              data-tip={t("dialogs.brushesPanel.disruptBrushDragRandomize")}
             >
               <svg viewBox="15 15 70 70" height="1em" width="1.6em" aria-hidden="true">
                 <path d="m15,63 l15,-13 15,20 15,-20 15,19 15,-14" fill="none" stroke="#000" strokeWidth={5} />
@@ -120,7 +120,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushFill" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushFill")}
-              data-tip="Fill: click enclosed water or same-height land area to create a cone blob"
+              data-tip={t("dialogs.brushesPanel.fillClickEnclosedWater")}
             >
               <svg viewBox="20 10 60 60" height="1em" width="1.6em" aria-hidden="true">
                 <path d="M30,70 h40 M30,70 q0,-20 20,-20 q20,0 20,20" fill="none" stroke="#000" strokeWidth={5} />
@@ -131,7 +131,7 @@ export const BrushesPanelDialog: React.FC = () => {
               type="button"
               className={brushMode === "brushLine" ? "pressed" : ""}
               onClick={() => handleBrushClick("brushLine")}
-              data-tip="Line: select two points to change heights along the line"
+              data-tip={t("dialogs.brushesPanel.lineSelectTwoPoints")}
             >
               <svg viewBox="0 -5 100 100" height="1em" width="1.6em" aria-hidden="true">
                 <path d="M0 90 L100 10" fill="none" stroke="#000" strokeWidth={7} />
@@ -139,51 +139,54 @@ export const BrushesPanelDialog: React.FC = () => {
             </button>
           </div>
           <div style={{ display: brushMode && brushMode !== "brushLine" ? "block" : "none" }}>
-            <div data-tip="Change brush size" style={{ display: brushMode === "brushFill" ? "none" : "block" }}>
+            <div
+              data-tip={t("dialogs.brushesPanel.changeBrushSize")}
+              style={{ display: brushMode === "brushFill" ? "none" : "block" }}
+            >
               <SliderInput
                 min={1}
                 max={100}
                 value={brushRadius}
                 onChange={v => setHeightmapEditorState({ brushRadius: Number(v) })}
               >
-                <div>Radius:</div>
+                <div>{t("dialogs.brushesPanel.radius")}</div>
               </SliderInput>
             </div>
-            <div data-tip="Change brush power">
+            <div data-tip={t("dialogs.brushesPanel.changeBrushPower")}>
               <SliderInput
                 min={1}
                 max={10}
                 value={brushPower}
                 onChange={v => setHeightmapEditorState({ brushPower: Number(v) })}
               >
-                <div>Power:</div>
+                <div>{t("dialogs.brushesPanel.power")}</div>
               </SliderInput>
             </div>
           </div>
           <div style={{ display: brushMode === "brushLine" ? "block" : "none" }}>
-            <div data-tip="Change tool power. Shortcut: + to increase; – to decrease">
+            <div data-tip={t("dialogs.brushesPanel.changeToolPowerShortcut")}>
               <SliderInput
                 min={-100}
                 max={100}
                 value={linePower}
                 onChange={v => setHeightmapEditorState({ linePower: Number(v) })}
               >
-                <div>Power:</div>
+                <div>{t("dialogs.brushesPanel.power")}</div>
               </SliderInput>
             </div>
           </div>
-          <div data-tip="Restrict brush to specific cell types">
+          <div data-tip={t("dialogs.brushesPanel.restrictBrushSpecificCell")}>
             <label htmlFor="cellTypeFilter">
-              <i>Cells to change:</i>
+              <i>{t("dialogs.brushesPanel.cellsChange")}</i>
             </label>
             <select
               id="cellTypeFilter"
               value={cellTypeFilter}
               onChange={e => setHeightmapEditorState({ cellTypeFilter: e.target.value as "all" | "land" | "water" })}
             >
-              <option value="all">all cells</option>
-              <option value="land">only land cells</option>
-              <option value="water">only water cells</option>
+              <option value="all">{t("dialogs.brushesPanel.allCells")}</option>
+              <option value="land">{t("dialogs.brushesPanel.onlyLandCells")}</option>
+              <option value="water">{t("dialogs.brushesPanel.onlyWaterCells")}</option>
             </select>
           </div>
           {rescaleMode === null && (
@@ -191,45 +194,45 @@ export const BrushesPanelDialog: React.FC = () => {
               <button
                 type="button"
                 onClick={HeightmapEditorActions.undoHistory}
-                data-tip="Undo the latest action (Ctrl + Z)"
+                data-tip={t("dialogs.brushesPanel.undoLatestActionCtrl")}
                 className="icon-ccw"
                 disabled={!canUndo}
               />
               <button
                 type="button"
                 onClick={HeightmapEditorActions.redoHistory}
-                data-tip="Redo the action (Ctrl + Y)"
+                data-tip={t("dialogs.brushesPanel.redoActionCtrlY")}
                 className="icon-cw"
                 disabled={!canRedo}
               />
               <button
                 type="button"
                 onClick={() => setHeightmapEditorState({ rescaleMode: "slider" })}
-                data-tip="Show rescaler slider"
+                data-tip={t("dialogs.brushesPanel.showRescalerSlider")}
                 className="icon-exchange"
               />
               <button
                 type="button"
                 onClick={() => setHeightmapEditorState({ rescaleMode: "condition" })}
-                data-tip="Rescaler: change height if condition is fulfilled"
+                data-tip={t("dialogs.brushesPanel.rescalerChangeHeightIf")}
                 className="icon-if"
               />
               <button
                 type="button"
                 onClick={HeightmapEditorActions.smoothAllHeights}
-                data-tip="Smooth all heights a bit"
+                data-tip={t("dialogs.brushesPanel.smoothAllHeightsBit")}
                 className="icon-smooth"
               />
               <button
                 type="button"
                 onClick={HeightmapEditorActions.disruptAllHeights}
-                data-tip="Disrupt (randomize) heights a bit"
+                data-tip={t("dialogs.brushesPanel.disruptRandomizeHeightsBit")}
                 className="icon-disrupt"
               />
               <button
                 type="button"
                 onClick={HeightmapEditorActions.startFromScratch}
-                data-tip="Set height for all cells to 0 (erase the map)"
+                data-tip={t("dialogs.brushesPanel.setHeightAllCells")}
                 className="icon-eraser"
               />
             </div>
@@ -239,11 +242,11 @@ export const BrushesPanelDialog: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setHeightmapEditorState({ rescaleMode: null })}
-                data-tip="Hide rescaler slider"
+                data-tip={t("dialogs.brushesPanel.hideRescalerSlider")}
                 className="icon-exchange"
               />
               <input
-                data-tip="Change height for all cells"
+                data-tip={t("dialogs.brushesPanel.changeHeightAllCells")}
                 type="range"
                 min={-10}
                 max={10}
@@ -267,11 +270,11 @@ export const BrushesPanelDialog: React.FC = () => {
             </div>
           )}
           {rescaleMode === "condition" && (
-            <div data-tip="If height is greater or equal to X and less or equal to Y, then perform an operation Z with operand V">
+            <div data-tip={t("dialogs.brushesPanel.ifHeightGreaterEqual")}>
               <button
                 type="button"
                 onClick={() => setHeightmapEditorState({ rescaleMode: null })}
-                data-tip="Hide rescaler"
+                data-tip={t("dialogs.brushesPanel.hideRescaler")}
                 className="icon-if"
               />
               <span>h ≥</span>
@@ -314,7 +317,7 @@ export const BrushesPanelDialog: React.FC = () => {
               <button
                 type="button"
                 onClick={HeightmapEditorActions.rescaleWithCondition}
-                data-tip="Click to perform an operation"
+                data-tip={t("dialogs.brushesPanel.clickPerformOperation")}
                 className="icon-play-circled2"
               />
             </div>

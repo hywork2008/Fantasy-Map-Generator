@@ -22,16 +22,12 @@ export const BurgsRenamingDialog: React.FC = () => {
       title={t("dialogs.titles.burgsRenaming")}
       onClose={close}
       buttons={[
-        { label: "Download", onClick: download },
-        { label: "Upload", onClick: upload },
-        { label: "Cancel", onClick: close }
+        { label: t("dialogs.burgsRenaming.download"), onClick: download },
+        { label: t("dialogs.burgsRenaming.upload"), onClick: upload },
+        { label: t("common.cancel"), onClick: close }
       ]}
     >
-      <p>
-        Download burgs list as a text file, make changes and re-upload the file. Make sure the file is a plain text
-        document with each name on its own line (the delimiter is CRLF). If you do not want to change the name, just
-        leave it as is.
-      </p>
+      <p>{t("dialogs.burgsRenaming.downloadBurgsListText")}</p>
     </Dialog>
   );
 };

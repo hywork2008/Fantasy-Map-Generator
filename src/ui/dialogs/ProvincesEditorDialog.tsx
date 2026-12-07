@@ -59,43 +59,43 @@ export const ProvincesEditorDialog: React.FC = () => {
             <>
               <button
                 type="button"
-                data-tip="Refresh the Editor"
+                data-tip={t("dialogs.provincesEditor.refreshEditor")}
                 className="icon-cw"
                 onClick={provincesEditorActions.changeFilter.bind(null, filterState)}
               />
               <button
                 type="button"
-                data-tip="Edit provinces style in Style Editor"
+                data-tip={t("dialogs.provincesEditor.editProvincesStyleStyle")}
                 className="icon-adjust"
                 onClick={provincesEditorActions.editStyle}
               />
               <button
                 type="button"
-                data-tip="Recolor listed provinces based on state color"
+                data-tip={t("dialogs.provincesEditor.recolorListedProvincesBased")}
                 className="icon-paint-roller"
                 onClick={provincesEditorActions.recolorProvinces}
               />
               <button
                 type="button"
-                data-tip="Toggle percentage / absolute values views"
+                data-tip={t("dialogs.provincesEditor.togglePercentageAbsoluteValues")}
                 className={`icon-percent ${isPercentageMode ? "pressed" : ""}`}
                 onClick={provincesEditorActions.togglePercentageMode}
               />
               <button
                 type="button"
-                data-tip="Show provinces chart"
+                data-tip={t("dialogs.provincesEditor.showProvincesChart")}
                 className="icon-chart-area"
                 onClick={provincesEditorActions.showChart}
               />
               <button
                 type="button"
-                data-tip="Toggle province labels. Change size in Menu ⭢ Style ⭢ Provinces"
+                data-tip={t("dialogs.provincesEditor.toggleProvinceLabelsChange")}
                 className="icon-font"
                 onClick={provincesEditorActions.toggleLabels}
               />
               <button
                 type="button"
-                data-tip="Save provinces-related data as a text file (.csv)"
+                data-tip={t("dialogs.provincesEditor.saveProvincesRelatedData")}
                 className="icon-download"
                 onClick={provincesEditorActions.downloadProvincesData}
               />
@@ -104,15 +104,15 @@ export const ProvincesEditorDialog: React.FC = () => {
 
           <button
             type="button"
-            data-tip="Manually re-assign provinces"
+            data-tip={t("dialogs.provincesEditor.manuallyReAssignProvinces")}
             className={`icon-brush ${customization === 11 ? "pressed" : ""}`}
             onClick={provincesEditorActions.enterProvincesManualAssignment}
             style={{ display: customization === 11 ? "none" : "inline-block" }}
           />
 
           <div id="provincesManuallyButtons" style={{ display: customization === 11 ? "inline-block" : "none" }}>
-            <div data-tip="Change brush size. Shortcut: + to increase; – to decrease" className="d-inline-block">
-              Brush size:
+            <div data-tip={t("dialogs.provincesEditor.changeBrushSizeShortcut")} className="d-inline-block">
+              {t("dialogs.provincesEditor.brushSize")}
               <input
                 type="range"
                 id="provincesBrush"
@@ -124,13 +124,13 @@ export const ProvincesEditorDialog: React.FC = () => {
             </div>
             <button
               type="button"
-              data-tip="Apply assignment"
+              data-tip={t("dialogs.provincesEditor.applyAssignment")}
               className="icon-check"
               onClick={provincesEditorActions.applyProvincesManualAssignment}
             />
             <button
               type="button"
-              data-tip="Cancel assignment"
+              data-tip={t("dialogs.provincesEditor.cancelAssignment")}
               className="icon-cancel"
               onClick={provincesEditorActions.exitProvincesManualAssignment}
             />
@@ -140,29 +140,29 @@ export const ProvincesEditorDialog: React.FC = () => {
             <>
               <button
                 type="button"
-                data-tip="Release all provinces. It will make all provinces with burgs independent"
+                data-tip={t("dialogs.provincesEditor.releaseAllProvincesMake")}
                 className="icon-flag"
                 onClick={provincesEditorActions.triggerProvincesRelease}
               />
               <button
                 type="button"
-                data-tip="Add a new province. Hold Shift to add multiple"
+                data-tip={t("dialogs.provincesEditor.addNewProvinceHold")}
                 className={`icon-plus ${customization === 12 ? "pressed" : ""}`}
                 onClick={provincesEditorActions.enterAddProvinceMode}
               />
               <button
                 type="button"
-                data-tip="Merge several provinces into one"
+                data-tip={t("dialogs.provincesEditor.mergeSeveralProvincesInto")}
                 className="icon-layer-group"
                 onClick={provincesEditorActions.openProvinceMergeDialog}
               />
               <button
                 type="button"
-                data-tip="Remove all provinces. States will remain as they are"
+                data-tip={t("dialogs.provincesEditor.removeAllProvincesStates")}
                 className="icon-trash"
                 onClick={provincesEditorActions.removeAllProvinces}
               />
-              <span>State: </span>
+              <span>{t("dialogs.provincesEditor.state")} </span>
               <select
                 id="provincesFilterState"
                 value={filterState}

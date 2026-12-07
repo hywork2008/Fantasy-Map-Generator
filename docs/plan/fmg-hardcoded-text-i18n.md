@@ -1,6 +1,6 @@
 # FMG の画面に直書きした英語の多言語化
 
-2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11））
+2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11）、I3 を実装（§12））
 
 ## 1. 目的と範囲
 
@@ -125,7 +125,7 @@
 | I0（済） | 直書きの英語を拾う検査（`lint:i18n`）を足し、今ある物を許可リストに載せる。許可リストは減る方向にしか変えられない（`scripts/layer-allowlist.json` と同じ）。拾う物は `.tsx` の JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip`・`tip` の属性と、ボタンの一覧の `label`、それらの属性と JSX の子に書いた条件の式（`a ? "…" : "…"`・`&&`・`||`・`??`）の文字列。訳語のファイルの分け方（決めること7）もここで決める | `npm run lint` に入り、新しい直書きで落ちる |
 | I1（済） | 翻訳を一度も使っていない20ダイアログ（§3.1） | 許可リストからその20ファイルが消える |
 | I2（済） | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
-| I3 | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
+| I3（済） | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
 | I4 | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
 | I5 | 生成器が書く英語（§3.3）を、表示の時に訳す関数で訳す。決めること1・2による | 決めた対象が日本語で出る |
 
@@ -216,3 +216,20 @@ Gemini のレビューの指摘を、コードで確かめて反映した。
   - 関数が返して画面に出す文（I3）: `PlayerCharacterPanel.tsx` の仕事の状態（"Applying hunt (3d)"、"No job openings here" など）。検査は属性と JSX に直に書いた文字列だけを拾うので、許可リストには載っていない。
   - 保存データの値（I5）: 所領の方針・工事の対象（`balanced`・`walls` など）、兵種名など。
 - 次の段は I3（残りの React の部品）。
+
+## 12. I3 の結果（2026-12-08）
+
+- 許可リストに残っていた83ファイル（約1,180か所）を訳語の一覧へ移し、`scripts/i18n-allowlist.json` は空になった（`lint:i18n` は215ファイルで0か所）。
+- 進め方: 構文木を読んで直書きの文字列を `t()` に置き換える使い捨ての道具で、ファイルごとにキーを作り、和訳を付けて書き換えた。同じ英語のキーが既に有れば使い回し、既に有るキーの和訳は変えていない。`t` の無い部品には `useTranslation()` を足した（足した先は、JSX として描く部品であることを確かめた）。
+- 訳語の置き場: ダイアログは `dialogs.<ダイアログ>`、拡張のタブ・部品は `extensions.<部品>`、共有の部品（`FrontierStatusPanel`・`ZoomLevelIndicator`・`PopulationPyramid`・表など）は新しい最上位の区画 `components.<部品>` に置いた。
+- 文の中に太字・リンク・改行・部品が入る説明（`ProvinceMergeDialog`・`StateMergeDialog`・`IconSelectorDialog`・`HeightmapEditModeDialog`・`FontDialog`・`RacePersonNamesDialog`・`ImageConverterCloseDialog` など）は、`Trans` の `components` で訳した。
+- 手で書き直した物:
+  - `FrontierStatusPanel.tsx`: 段の名前の表 `STAGE_LABELS` を `STAGE_KEYS` にし、候補・工事・次の段の文を `components.frontierStatusPanel.*` の文として組み立てる形に直した。年数・次の段までの年は `_one`・`_other` の複数形。
+  - `BurgEditorDialog` の港の吹き出しは英語と日本語を並べて書いていた（"Sea port / 海港"）ので、英語だけにして訳語の一覧で訳した。
+  - Nobility の `PlayerCharacterPanel.tsx` の、関数が返して画面に出す仕事・研究の状態（"Applying hunt (3d)"、"No job openings here" など）と使える額の内訳を `extensions.playerCharacterPanel.status.*` へ移した（§11 で I3 に残した物）。
+- 例の URL、テンプレートの ID、書き出す画像の形式（.svg・.png・.jpeg）は `i18n-ignore` にした。
+- I3 で残した物:
+  - `tip()` の通知（I4）。I4 で `lint:i18n` に `tip()` などの文字列の引数を足すと拾われる。
+  - 保存データやシミュレーションが書く英語（I5）: 開拓の結果・失敗の理由・拡張を止めた理由、`formatDisaster` の災害の名前、所領の方針・工事の対象の名前など。
+  - 検査が拾わない、関数の中で組み立てて画面に出す文は、`PlayerCharacterPanel.tsx` の他にも残っている見込みがある。I4 で検査を関数の引数へ広げる時に合わせて洗い出す。
+- 次の段は I4（React の外: `tip()`・`openConfirm()` など。始める時に `lint:i18n` の拾う物を関数の引数へ広げる）。

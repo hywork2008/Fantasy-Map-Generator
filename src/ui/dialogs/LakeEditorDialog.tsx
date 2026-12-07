@@ -26,46 +26,46 @@ export const LakeEditorDialog: React.FC = () => {
           <span id="lakeId">{lakeData.id}</span>
         </div>
         <div>
-          <div className="label">Name:</div>
+          <div className="label">{t("dialogs.lakeEditor.name")}</div>
           <IconButton
-            data-tip="Generate culture-specific name for the lake"
+            data-tip={t("dialogs.lakeEditor.generateCultureSpecificName")}
             className="icon-book pointer"
             onClick={() => lakeEditorActions.generateNameCulture()}
           ></IconButton>
           <IconButton
-            data-tip="Generate random name for the lake"
+            data-tip={t("dialogs.lakeEditor.generateRandomNameLake")}
             className="icon-globe pointer"
             onClick={() => lakeEditorActions.generateNameRandom()}
           ></IconButton>
           <input
-            data-tip="Type to rename the lake"
+            data-tip={t("dialogs.lakeEditor.typeRenameLake")}
             autoCorrect="off"
             spellCheck="false"
             value={lakeData.name}
             onChange={e => lakeEditorActions.changeName(e.target.value)}
           />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <span data-tip={t("dialogs.lakeEditor.speakNameChangeVoice")} className="speaker">
             🔊
           </span>
         </div>
 
-        <div data-tip="Type to change lake type (group)">
-          <div className="label">Type:</div>
+        <div data-tip={t("dialogs.lakeEditor.typeChangeLakeType")}>
+          <div className="label">{t("dialogs.lakeEditor.type")}</div>
           <IconButton
-            data-tip="Remove the group"
+            data-tip={t("dialogs.lakeEditor.removeGroup")}
             className="icon-trash-empty pointer"
             onClick={() => lakeEditorActions.removeLakeGroup()}
           ></IconButton>
           <IconButton
-            data-tip="Create a new type (group) for the lake"
+            data-tip={t("dialogs.lakeEditor.createNewTypeGroup")}
             className="icon-plus pointer"
             onClick={() => setIsNewGroupInputOpen(!isNewGroupInputOpen)}
           ></IconButton>
 
           {isNewGroupInputOpen ? (
             <input
-              placeholder="type name"
-              data-tip="Provide a name for the new group"
+              placeholder={t("dialogs.lakeEditor.typeName")}
+              data-tip={t("dialogs.lakeEditor.provideNameNewGroup")}
               autoFocus
               onBlur={() => setIsNewGroupInputOpen(false)}
               onKeyDown={e => {
@@ -79,7 +79,7 @@ export const LakeEditorDialog: React.FC = () => {
             />
           ) : (
             <select
-              data-tip="Select lake type (group)"
+              data-tip={t("dialogs.lakeEditor.selectLakeTypeGroup")}
               value={lakeData.group}
               onChange={e => lakeEditorActions.changeLakeGroup(e.target.value)}
             >
@@ -92,61 +92,61 @@ export const LakeEditorDialog: React.FC = () => {
           )}
 
           <IconButton
-            data-tip="Edit lake group style in Style Editor"
+            data-tip={t("dialogs.lakeEditor.editLakeGroupStyle")}
             className="icon-brush pointer"
             onClick={() => lakeEditorActions.editGroupStyle()}
           ></IconButton>
         </div>
 
-        <div data-tip="Lake area in selected units">
-          <div className="label">Area:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeAreaSelectedUnits")}>
+          <div className="label">{t("dialogs.lakeEditor.area")}</div>
           <input disabled value={`${Math.round(lakeData.area).toLocaleString()} ${getAreaUnit()}`} />
         </div>
 
-        <div data-tip="Lake shore length in selected units">
-          <div className="label">Shore length:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeShoreLengthSelected")}>
+          <div className="label">{t("dialogs.lakeEditor.shoreLength")}</div>
           <input disabled value={`${Math.round(lakeData.shoreLength).toLocaleString()} km`} />
         </div>
 
-        <div data-tip="Lake elevation in selected units">
-          <div className="label">Elevation:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeElevationSelectedUnits")}>
+          <div className="label">{t("dialogs.lakeEditor.elevation")}</div>
           <input disabled value={`${lakeData.elevation} ft`} />
         </div>
 
-        <div data-tip="Lake average depth in selected units">
-          <div className="label">Average depth:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeAverageDepthSelected")}>
+          <div className="label">{t("dialogs.lakeEditor.averageDepth")}</div>
           <input disabled value={`${lakeData.averageDepth} ft`} />
         </div>
 
-        <div data-tip="Lake maximum depth in selected units">
-          <div className="label">Max depth:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeMaximumDepthSelected")}>
+          <div className="label">{t("dialogs.lakeEditor.maxDepth")}</div>
           <input disabled value={`${lakeData.maxDepth} ft`} />
         </div>
 
-        <div data-tip="Lake water supply. If supply > evaporation and there is an outlet, the lake water is fresh. If supply is very low, the lake becomes dry">
-          <div className="label">Supply:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeWaterSupplyIf")}>
+          <div className="label">{t("dialogs.lakeEditor.supply")}</div>
           <input disabled value={lakeData.flux} />
         </div>
 
-        <div data-tip="Evaporation from lake surface. If evaporation > supply, the lake water is saline. If difference is high, the lake becomes dry">
-          <div className="label">Evaporation:</div>
+        <div data-tip={t("dialogs.lakeEditor.evaporationLakeSurfaceIf")}>
+          <div className="label">{t("dialogs.lakeEditor.evaporation")}</div>
           <input disabled value={lakeData.evaporation} />
         </div>
 
-        <div data-tip="Number of lake inlet rivers">
-          <div className="label">Inlets:</div>
+        <div data-tip={t("dialogs.lakeEditor.numberLakeInletRivers")}>
+          <div className="label">{t("dialogs.lakeEditor.inlets")}</div>
           <input disabled value={lakeData.inlets.length || "no"} title={lakeData.inlets.join(", ")} />
         </div>
 
-        <div data-tip="Lake outlet river">
-          <div className="label">Outlet:</div>
+        <div data-tip={t("dialogs.lakeEditor.lakeOutletRiver")}>
+          <div className="label">{t("dialogs.lakeEditor.outlet")}</div>
           <input disabled value={lakeData.outlet ?? "no"} />
         </div>
       </div>
       <div id="lakeFooter">
         <button
           type="button"
-          data-tip="Edit free text notes (legend) for the lake"
+          data-tip={t("dialogs.lakeEditor.editFreeTextNotes")}
           className="icon-edit"
           onClick={() => lakeEditorActions.editLakeLegend()}
         ></button>

@@ -89,9 +89,9 @@ export const AiGeneratorDialog: React.FC = () => {
       title={t("dialogs.titles.aiGenerator")}
       onClose={() => closeDialog("aiGenerator")}
       buttons={[
-        { label: "Generate", onClick: handleGenerate },
-        { label: "Apply", onClick: handleApply },
-        { label: "Close", onClick: () => closeDialog("aiGenerator") }
+        { label: t("dialogs.aiGenerator.generate"), onClick: handleGenerate },
+        { label: t("common.apply"), onClick: handleApply },
+        { label: t("common.close"), onClick: () => closeDialog("aiGenerator") }
       ]}
     >
       <div id="aiGeneratorContainer">
@@ -99,7 +99,7 @@ export const AiGeneratorDialog: React.FC = () => {
           <div className="d-flex">
             <textarea
               id="aiGeneratorResult"
-              placeholder="Generated text will appear here"
+              placeholder={t("dialogs.aiGenerator.generatedTextAppearHere")}
               cols={30}
               rows={10}
               value={result}
@@ -108,7 +108,7 @@ export const AiGeneratorDialog: React.FC = () => {
             />
             <textarea
               id="aiGeneratorPrompt"
-              placeholder="Type a prompt here"
+              placeholder={t("dialogs.aiGenerator.typePromptHere")}
               cols={30}
               rows={5}
               value={prompt}
@@ -116,7 +116,7 @@ export const AiGeneratorDialog: React.FC = () => {
             />
             <div className="d-flex">
               <label htmlFor="aiGeneratorModel">
-                Model:
+                {t("dialogs.aiGenerator.model")}
                 <select id="aiGeneratorModel" value={model} onChange={handleModelChange}>
                   {Object.keys(AI_MODELS).map(m => (
                     <option key={m} value={m}>
@@ -127,9 +127,9 @@ export const AiGeneratorDialog: React.FC = () => {
               </label>
               <label
                 htmlFor="aiGeneratorTemperature"
-                data-tip="Temperature controls response randomness; higher values mean more creativity, lower values mean more predictability"
+                data-tip={t("dialogs.aiGenerator.temperatureControlsResponseRandomness")}
               >
-                Temperature:
+                {t("dialogs.aiGenerator.temperature")}
                 <input
                   id="aiGeneratorTemperature"
                   type="number"
@@ -142,20 +142,20 @@ export const AiGeneratorDialog: React.FC = () => {
                 />
               </label>
               <label htmlFor="aiGeneratorKey">
-                Key:
+                {t("dialogs.aiGenerator.key")}
                 <input
                   id="aiGeneratorKey"
-                  placeholder="Enter API key"
+                  placeholder={t("dialogs.aiGenerator.enterApiKey")}
                   className="icon-key"
                   value={apiKey}
                   onChange={e => setApiKey(e.target.value)}
-                  data-tip="Enter API key. Note: the Generator doesn't store the key or any generated data"
+                  data-tip={t("dialogs.aiGenerator.enterApiKeyNote")}
                 />
                 <button
                   type="button"
                   id="aiGeneratorKeyHelp"
                   className="icon-help-circled"
-                  data-tip="Click to see the usage instructions"
+                  data-tip={t("dialogs.aiGenerator.clickSeeUsageInstructions")}
                   onClick={() => openURL(AI_PROVIDERS[AI_MODELS[model]]?.keyLink)}
                 ></button>
               </label>

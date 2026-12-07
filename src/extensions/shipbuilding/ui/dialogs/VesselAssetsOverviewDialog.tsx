@@ -130,37 +130,37 @@ export const VesselAssetsOverviewDialog: React.FC = () => {
                 />
                 <SortableHeader
                   field="statusLabel"
-                  label="Status"
-                  tip="Idle = berthed waiting; Patrol = navy training voyage; At sea / Loading = cargo; Maintenance = repairing"
+                  label={t("extensions.vessels.status")}
+                  tip={t("extensions.vessels.idleBerthedWaitingPatrol")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSort}
                 />
                 <SortableHeader
                   field="locationLabel"
-                  label="Location"
-                  tip="Current port, or sea progress toward the next port"
+                  label={t("extensions.vessels.location")}
+                  tip={t("extensions.vessels.currentPortSeaProgress")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSort}
                 />
                 <SortableHeader
                   field="nextPortLabel"
-                  label="Next port"
+                  label={t("extensions.vessels.nextPort")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSort}
                 />
                 <SortableHeader
                   field="cargoLabel"
-                  label="Cargo / Caravan"
+                  label={t("extensions.vessels.cargoCaravan")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSort}
                 />
                 <SortableHeader
                   field="navalCrewCapacity"
-                  label="Naval crew"
+                  label={t("extensions.vessels.navalCrew2")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSort}

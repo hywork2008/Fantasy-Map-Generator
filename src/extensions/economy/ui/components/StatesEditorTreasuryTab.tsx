@@ -1,5 +1,6 @@
 import type React from "react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getTradeSecurityLedgers, getWorldContext } from "@/extensions/economy/economyContext";
 import { setStateCash } from "@/extensions/economy/generators/accounts";
 import { TradeSecurity } from "@/extensions/economy/generators/tradeSecurity";
@@ -28,11 +29,12 @@ function SortHeader({
   sortOrder: "asc" | "desc";
   handleSort: (field: string) => void;
 }) {
+  const { t } = useTranslation();
   const isActive = sortBy === field;
   const directionIcon = sortOrder === "asc" ? "icon-sort-number-up" : "icon-sort-number-down";
   return (
     <th
-      data-tip={`Click to sort by ${tip}`}
+      data-tip={t("extensions.statesEditorTreasuryTab.clickSort", { tip })}
       className={`sortable ${isActive ? "sort-active" : ""}`}
       onClick={() => handleSort(field)}
     >
@@ -67,6 +69,7 @@ const DepartmentBudgetCell: React.FC<{
   label: string;
   onChange: () => void;
 }> = ({ state, department, label, onChange }) => {
+  const { t } = useTranslation();
   const current = state.departmentBudgetMultiplier?.[department] ?? 1;
   const isCut = current < 1;
   const cutLine = COUNCIL_CUT_LINE_BY_DEPARTMENT[department];
@@ -82,8 +85,8 @@ const DepartmentBudgetCell: React.FC<{
         step="5"
         data-tip={
           isBlocked
-            ? `${label} cut blocked — the assembly has not approved this cut. It stays at the baseline budget this cycle; edit the % and wait for support to shift, or try again next cycle.`
-            : `${label} budget, as a % of this state's governance-form baseline. Below 100% frees that cash as real treasury savings instead of spending it — traded for a lower ${label.toLowerCase()} service level next cycle, and needs assembly approval to take effect.`
+            ? t("extensions.statesEditorTreasuryTab.cutBlockedAssemblyHas", { label })
+            : t("extensions.statesEditorTreasuryTab.budgetStateSGovernance", { label, labelLower: label.toLowerCase() })
         }
         style={{ width: "4.5em", ...(isBlocked ? { borderColor: "#b33", color: "#b33" } : undefined) }}
         value={rn(current * 100, 0)}
@@ -97,12 +100,13 @@ const DepartmentBudgetCell: React.FC<{
           onChange();
         }}
       />{" "}
-      %{isBlocked && <span style={{ color: "#b33" }}> (blocked)</span>}
+      %{isBlocked && <span style={{ color: "#b33" }}> {t("extensions.statesEditorTreasuryTab.blocked")}</span>}
     </td>
   );
 };
 
 export const StatesEditorTreasuryTab: React.FC = () => {
+  const { t } = useTranslation();
   const worldContext = getWorldContext();
   const pack = worldContext.pack;
   const states = pack.states.filter(s => s.i && !s.removed);
@@ -147,21 +151,21 @@ export const StatesEditorTreasuryTab: React.FC = () => {
         <thead>
           <tr>
             <th
-              data-tip="Click to sort by name"
+              data-tip={t("extensions.statesEditorTreasuryTab.clickSortName")}
               className={`sortable alphabetically ${sortBy === "name" ? "sort-active" : ""}`}
               onClick={() => handleSort("name")}
             >
-              State
+              {t("extensions.statesEditorTreasuryTab.state")}
               {sortBy === "name" && (
                 <span className={sortOrder === "asc" ? "icon-sort-name-up" : "icon-sort-name-down"} />
               )}
             </th>
             <th
-              data-tip="Click to sort by form"
+              data-tip={t("extensions.statesEditorTreasuryTab.clickSortForm")}
               className={`sortable alphabetically ${sortBy === "formName" ? "sort-active" : ""}`}
               onClick={() => handleSort("formName")}
             >
-              Form
+              {t("extensions.statesEditorTreasuryTab.form")}
               {sortBy === "formName" && (
                 <span className={sortOrder === "asc" ? "icon-sort-name-up" : "icon-sort-name-down"} />
               )}
@@ -171,52 +175,56 @@ export const StatesEditorTreasuryTab: React.FC = () => {
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="salesTax"
-              label="Sales Tax"
-              tip="sales tax rate"
+              label={t("extensions.statesEditorTreasuryTab.salesTax")}
+              tip={t("extensions.statesEditorTreasuryTab.salesTaxRate")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="pollTax"
-              label="Poll Tax"
-              tip="poll tax rate"
+              label={t("extensions.statesEditorTreasuryTab.pollTax")}
+              tip={t("extensions.statesEditorTreasuryTab.pollTaxRate")}
             />
             <SortHeader
               sortBy={sortBy}
               sortOrder={sortOrder}
               handleSort={handleSort}
               field="treasury"
-              label="Treasury"
-              tip="state treasury"
+              label={t("extensions.statesEditorTreasuryTab.treasury")}
+              tip={t("extensions.statesEditorTreasuryTab.stateTreasury")}
             />
-            <th data-tip="Share of the total treasury held by all states">Share</th>
-            <th data-tip="State-funded road and caravan security investment; paid monthly from the treasury">
-              Trade Security
+            <th data-tip={t("extensions.statesEditorTreasuryTab.shareTotalTreasuryHeld")}>{t("common.share")}</th>
+            <th data-tip={t("extensions.statesEditorTreasuryTab.stateFundedRoadCaravan")}>
+              {t("extensions.statesEditorTreasuryTab.tradeSecurity")}
             </th>
-            <th data-tip="Security upkeep paid during the current production month">Upkeep</th>
-            <th data-tip="Caravans lost while travelling to this state during the current production month">Lost</th>
-            <th data-tip="Chancery (diplomacy/law) budget as a % of baseline — a deliberate cut lever, not redistributed elsewhere">
-              Chancery
+            <th data-tip={t("extensions.statesEditorTreasuryTab.securityUpkeepPaidDuring")}>
+              {t("extensions.statesEditorTreasuryTab.upkeep")}
             </th>
-            <th data-tip="Stewardship (administration/tax collection) budget as a % of baseline — a deliberate cut lever, not redistributed elsewhere">
-              Stewardship
+            <th data-tip={t("extensions.statesEditorTreasuryTab.caravansLostWhileTravelling")}>
+              {t("extensions.statesEditorTreasuryTab.lost")}
             </th>
-            <th data-tip="Spymastery (intelligence) budget as a % of baseline — a deliberate cut lever, not redistributed elsewhere">
-              Spymastery
+            <th data-tip={t("extensions.statesEditorTreasuryTab.chanceryDiplomacyLawBudget")}>
+              {t("extensions.statesEditorTreasuryTab.chancery")}
             </th>
-            <th data-tip="Ecclesiastica (religious patronage) budget as a % of baseline — a deliberate cut lever, not redistributed elsewhere">
-              Ecclesiastica
+            <th data-tip={t("extensions.statesEditorTreasuryTab.stewardshipAdministrationTaxCollection")}>
+              {t("extensions.statesEditorTreasuryTab.stewardship")}
             </th>
-            <th data-tip="Public works (roads, harbours, granaries) budget as a % of baseline — a deliberate cut lever, not redistributed elsewhere">
-              Public Works
+            <th data-tip={t("extensions.statesEditorTreasuryTab.spymasteryIntelligenceBudgetBaseline")}>
+              {t("extensions.statesEditorTreasuryTab.spymastery")}
+            </th>
+            <th data-tip={t("extensions.statesEditorTreasuryTab.ecclesiasticaReligiousPatronageBudget")}>
+              {t("extensions.statesEditorTreasuryTab.ecclesiastica")}
+            </th>
+            <th data-tip={t("extensions.statesEditorTreasuryTab.publicWorksRoadsHarbours")}>
+              {t("extensions.statesEditorTreasuryTab.publicWorks")}
             </th>
           </tr>
         </thead>
         <tbody>
           {sortedStates.length === 0 ? (
             <tr>
-              <td colSpan={14}>No states found</td>
+              <td colSpan={14}>{t("extensions.statesEditorTreasuryTab.noStatesFound")}</td>
             </tr>
           ) : (
             sortedStates.map(s => {
@@ -231,7 +239,7 @@ export const StatesEditorTreasuryTab: React.FC = () => {
                       min="0"
                       max="100"
                       step="0.1"
-                      data-tip="Sales tax rate, charged on the seller for every local and inter-market trade deal"
+                      data-tip={t("extensions.statesEditorTreasuryTab.salesTaxRateCharged")}
                       style={{ width: "4.5em" }}
                       value={rn((s.salesTax || 0) * 100, 1)}
                       onChange={e => {
@@ -247,7 +255,7 @@ export const StatesEditorTreasuryTab: React.FC = () => {
                       min="0"
                       max="100"
                       step="0.1"
-                      data-tip="Poll tax rate, a flat levy per head of population collected once per production cycle"
+                      data-tip={t("extensions.statesEditorTreasuryTab.pollTaxRateFlat")}
                       style={{ width: "4.5em" }}
                       value={rn((s.pollTax || 0) * 100, 1)}
                       onChange={e => {
@@ -261,7 +269,7 @@ export const StatesEditorTreasuryTab: React.FC = () => {
                     <input
                       type="number"
                       step="1"
-                      data-tip="Accumulated treasury. Recomputed from sales and poll tax on the next production regeneration; edit to override"
+                      data-tip={t("extensions.statesEditorTreasuryTab.accumulatedTreasuryRecomputedSales")}
                       style={{ width: "6em" }}
                       value={rn(s.treasury || 0, 2)}
                       onChange={e => {
@@ -277,7 +285,7 @@ export const StatesEditorTreasuryTab: React.FC = () => {
                       min="0"
                       max="100"
                       step="1"
-                      data-tip="Investment reduces caravan bandit risk. Its configured level stays in place when the treasury cannot fully fund it."
+                      data-tip={t("extensions.statesEditorTreasuryTab.investmentReducesCaravanBandit")}
                       style={{ width: "4.5em" }}
                       value={rn((tradeSecurity?.investmentLevel ?? 0) * 100, 1)}
                       onChange={e => {
@@ -291,16 +299,36 @@ export const StatesEditorTreasuryTab: React.FC = () => {
                   </td>
                   <td>{formatPrice(tradeSecurity?.monthlyUpkeepPaid ?? 0)}</td>
                   <td>{tradeSecurity?.lastCaravansLost ?? 0}</td>
-                  <DepartmentBudgetCell state={s} department="chancery" label="Chancery" onChange={rerender} />
-                  <DepartmentBudgetCell state={s} department="stewardship" label="Stewardship" onChange={rerender} />
-                  <DepartmentBudgetCell state={s} department="spymastery" label="Spymastery" onChange={rerender} />
+                  <DepartmentBudgetCell
+                    state={s}
+                    department="chancery"
+                    label={t("extensions.statesEditorTreasuryTab.chancery")}
+                    onChange={rerender}
+                  />
+                  <DepartmentBudgetCell
+                    state={s}
+                    department="stewardship"
+                    label={t("extensions.statesEditorTreasuryTab.stewardship")}
+                    onChange={rerender}
+                  />
+                  <DepartmentBudgetCell
+                    state={s}
+                    department="spymastery"
+                    label={t("extensions.statesEditorTreasuryTab.spymastery")}
+                    onChange={rerender}
+                  />
                   <DepartmentBudgetCell
                     state={s}
                     department="ecclesiastica"
-                    label="Ecclesiastica"
+                    label={t("extensions.statesEditorTreasuryTab.ecclesiastica")}
                     onChange={rerender}
                   />
-                  <DepartmentBudgetCell state={s} department="publicWorks" label="Public works" onChange={rerender} />
+                  <DepartmentBudgetCell
+                    state={s}
+                    department="publicWorks"
+                    label={t("extensions.statesEditorTreasuryTab.publicWorks2")}
+                    onChange={rerender}
+                  />
                 </tr>
               );
             })
@@ -308,8 +336,9 @@ export const StatesEditorTreasuryTab: React.FC = () => {
         </tbody>
       </table>
       <div className="totalLine">
-        <div data-tip="Combined treasury of all states">
-          Total Treasury:<span>{formatPrice(totalTreasury)}</span>
+        <div data-tip={t("extensions.statesEditorTreasuryTab.combinedTreasuryAllStates")}>
+          {t("extensions.statesEditorTreasuryTab.totalTreasury")}
+          <span>{formatPrice(totalTreasury)}</span>
         </div>
       </div>
     </div>

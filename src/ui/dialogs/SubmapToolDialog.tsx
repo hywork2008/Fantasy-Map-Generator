@@ -38,18 +38,15 @@ export const SubmapToolDialog: React.FC = () => {
       title={t("dialogs.titles.submap")}
       onClose={() => closeDialog("submapTool")}
       buttons={[
-        { label: "Submap", onClick: handleGenerate },
-        { label: "Cancel", onClick: () => closeDialog("submapTool") }
+        { label: t("dialogs.submapTool.submap"), onClick: handleGenerate },
+        { label: t("common.cancel"), onClick: () => closeDialog("submapTool") }
       ]}
     >
-      <p>
-        This operation is destructive and irreversible. It will create a completely new map based on the current one.
-        Don't forget to save the .map file to your machine first!
-      </p>
+      <p>{t("dialogs.submapTool.thisOperationDestructiveIrreversible")}</p>
 
       <div className="d-flex">
-        <div data-tip="Set points (cells) number of the submap" className="d-flex">
-          <div>Points number</div>
+        <div data-tip={t("dialogs.submapTool.setPointsCellsNumber")} className="d-flex">
+          <div>{t("dialogs.submapTool.pointsNumber")}</div>
           <div>
             <input
               id="submapPointsInput"
@@ -65,7 +62,7 @@ export const SubmapToolDialog: React.FC = () => {
           </div>
         </div>
 
-        <div data-tip="Check to fit burg styles (icon and label size) to the submap scale">
+        <div data-tip={t("dialogs.submapTool.checkFitBurgStyles")}>
           <input
             type="checkbox"
             className="checkbox"
@@ -74,7 +71,7 @@ export const SubmapToolDialog: React.FC = () => {
             onChange={e => setRescaleBurgStyles(e.target.checked)}
           />
           <label htmlFor="submapRescaleBurgStyles" className="checkbox-label">
-            Rescale burg styles
+            {t("dialogs.submapTool.rescaleBurgStyles")}
           </label>
         </div>
       </div>

@@ -475,72 +475,91 @@ export const PlayerCharacterPanel: React.FC = () => {
   };
 
   const pendingLabel =
-    pendingTravel && pendingTravel.remainingDays > 0 ? `Travelling · ${pendingTravel.remainingDays}d left` : null;
+    pendingTravel && pendingTravel.remainingDays > 0
+      ? t("extensions.playerCharacterPanel.status.travelling", { days: pendingTravel.remainingDays })
+      : null;
 
   const workLabel = (() => {
     if (workStatus?.escortContract) {
       const c = workStatus.escortContract;
       const days = Math.ceil(c.missionDaysRemaining);
-      return `Escort: ${c.label} · ${days}d left`;
+      return t("extensions.playerCharacterPanel.status.escort", { label: c.label, days });
     }
     if (workStatus?.escortPendingApp) {
-      return `Applying escort (${Math.ceil(workStatus.escortPendingApp.daysRemaining)}d)`;
+      return t("extensions.playerCharacterPanel.status.applyingEscort", {
+        days: Math.ceil(workStatus.escortPendingApp.daysRemaining)
+      });
     }
     if (workStatus?.cullContract) {
       const c = workStatus.cullContract;
       const days = Math.ceil(c.missionDaysRemaining);
-      return `Hunt: ${c.target.label} · ${days}d left`;
+      return t("extensions.playerCharacterPanel.status.hunt", { label: c.target.label, days });
     }
     if (workStatus?.cullPendingApp) {
-      return `Applying hunt (${Math.ceil(workStatus.cullPendingApp.daysRemaining)}d)`;
+      return t("extensions.playerCharacterPanel.status.applyingHunt", {
+        days: Math.ceil(workStatus.cullPendingApp.daysRemaining)
+      });
     }
     if (workStatus?.onInjuryCooldown) {
-      return `Recovering from injury (${workStatus.cooldownDaysLeft}d)`;
+      return t("extensions.playerCharacterPanel.status.recovering", { days: workStatus.cooldownDaysLeft });
     }
     if (workStatus?.researchSeat) {
       const role =
         workStatus.researchSeat.role === "workshopResearcher"
-          ? "workshop researcher"
+          ? t("extensions.playerCharacterPanel.status.roles.workshopResearcher")
           : workStatus.researchSeat.role === "mineLaborer"
-            ? "mine laborer"
+            ? t("extensions.playerCharacterPanel.status.roles.mineLaborer")
             : workStatus.researchSeat.role;
-      return `${role} @ burg ${workStatus.researchSeat.burgId}`;
+      return t("extensions.playerCharacterPanel.status.seatAtBurg", { role, burg: workStatus.researchSeat.burgId });
     }
     if (workStatus?.researchPendingApp) {
       const role =
         workStatus.researchPendingApp.role === "workshopResearcher"
-          ? "workshop"
+          ? t("extensions.playerCharacterPanel.status.openings.workshop")
           : workStatus.researchPendingApp.role === "mineLaborer"
-            ? "mine labor"
+            ? t("extensions.playerCharacterPanel.status.openings.mineLabor")
             : workStatus.researchPendingApp.role;
-      return `Applying ${role} (${Math.ceil(workStatus.researchPendingApp.daysRemaining)}d)`;
+      return t("extensions.playerCharacterPanel.status.applyingRole", {
+        role,
+        days: Math.ceil(workStatus.researchPendingApp.daysRemaining)
+      });
     }
     if (workStatus?.seat) {
-      return `${workStatus.seat.role} @ burg ${workStatus.seat.burgId}`;
+      return t("extensions.playerCharacterPanel.status.seatAtBurg", {
+        role: workStatus.seat.role,
+        burg: workStatus.seat.burgId
+      });
     }
     if (workStatus?.pendingApp) {
-      return `Applying (${workStatus.pendingApp.role}, ${Math.ceil(workStatus.pendingApp.daysRemaining)}d)`;
+      return t("extensions.playerCharacterPanel.status.applyingConstruction", {
+        role: workStatus.pendingApp.role,
+        days: Math.ceil(workStatus.pendingApp.daysRemaining)
+      });
     }
     const parts: string[] = [];
     if (workStatus?.posting && workStatus.posting.openSeats > 0) {
-      parts.push(`${workStatus.posting.openSeats} construction`);
+      parts.push(
+        t("extensions.playerCharacterPanel.status.openings.construction", { count: workStatus.posting.openSeats })
+      );
     }
     if (workStatus?.openCullPosts?.length) {
-      parts.push(`${workStatus.openCullPosts.length} hunt`);
+      parts.push(t("extensions.playerCharacterPanel.status.openings.hunt", { count: workStatus.openCullPosts.length }));
     }
     if (workStatus?.openEscortPosts?.length) {
-      parts.push(`${workStatus.openEscortPosts.length} escort`);
+      parts.push(
+        t("extensions.playerCharacterPanel.status.openings.escort", { count: workStatus.openEscortPosts.length })
+      );
     }
-    if (workStatus?.hasWorkshop) parts.push("workshop");
-    if (workStatus?.hasMine) parts.push("mine labor");
-    if (parts.length) return `${parts.join(" · ")} job(s) here`;
-    return "No job openings here";
+    if (workStatus?.hasWorkshop) parts.push(t("extensions.playerCharacterPanel.status.openings.workshop"));
+    if (workStatus?.hasMine) parts.push(t("extensions.playerCharacterPanel.status.openings.mineLabor"));
+    if (parts.length) return t("extensions.playerCharacterPanel.status.jobsHere", { jobs: parts.join(" · ") });
+    return t("extensions.playerCharacterPanel.status.noJobs");
   })();
 
   const workTip = (() => {
     if (workStatus?.escortContract) {
       const c = workStatus.escortContract;
-      return `On escort: ${c.label} (fee ${c.fee}). Arrive at destination on success.`;
+      return t("extensions.playerCharacterPanel.status.onEscort", { label: c.label, fee: c.fee });
     }
     if (workStatus?.cullContract) {
       const c = workStatus.cullContract;
@@ -548,12 +567,22 @@ export const PlayerCharacterPanel: React.FC = () => {
         c.target.kind === "pest" || c.target.kind === "biomePredator"
           ? ` ${t("extensions.playerCharacterPanel.pestHuntTip")}`
           : "";
-      return `On mission: ${c.target.label} (bounty ${c.bounty}).${pestNote}`;
+      return t("extensions.playerCharacterPanel.status.onMission", {
+        label: c.target.label,
+        bounty: c.bounty,
+        note: pestNote
+      });
     }
     if (workStatus?.openEscortPosts?.length) {
       const labels = workStatus.openEscortPosts
         .slice(0, 3)
-        .map(p => `${p.label} · fee ${p.fee} (${p.marketRate})`)
+        .map(p =>
+          t("extensions.playerCharacterPanel.status.escortPost", {
+            label: p.label,
+            fee: p.fee,
+            marketRate: p.marketRate
+          })
+        )
         .join("; ");
       return labels;
     }
@@ -563,11 +592,15 @@ export const PlayerCharacterPanel: React.FC = () => {
         .map(p => {
           const kind =
             p.target.kind === "pest" || p.target.kind === "biomePredator"
-              ? "pest"
+              ? t("extensions.playerCharacterPanel.status.huntKinds.pest")
               : p.macroCellId != null
-                ? "royal hunt"
-                : "cull";
-          return `${p.target.label} (${kind}, ${p.bounty})`;
+                ? t("extensions.playerCharacterPanel.status.huntKinds.royalHunt")
+                : t("extensions.playerCharacterPanel.status.huntKinds.cull");
+          return t("extensions.playerCharacterPanel.status.huntPost", {
+            label: p.target.label,
+            kind,
+            bounty: p.bounty
+          });
         })
         .join("; ");
       const hasPest = workStatus.openCullPosts.some(p => p.target.kind === "pest" || p.target.kind === "biomePredator");
@@ -637,38 +670,48 @@ export const PlayerCharacterPanel: React.FC = () => {
 
   const researchStatusLabel = (() => {
     if (workStatus?.instructMission) {
-      return `${workStatus.instructMission.kind === "teach" ? "Teaching" : "Copying notes"} (${Math.ceil(workStatus.instructMission.daysRemaining)}d)`;
+      return t(
+        workStatus.instructMission.kind === "teach"
+          ? "extensions.playerCharacterPanel.status.teaching"
+          : "extensions.playerCharacterPanel.status.copyingNotes",
+        {
+          days: Math.ceil(workStatus.instructMission.daysRemaining)
+        }
+      );
     }
     if (workStatus?.researchSeat) {
       const role =
         workStatus.researchSeat.role === "workshopResearcher"
-          ? "Workshop researcher"
+          ? t("extensions.playerCharacterPanel.status.roles.workshopResearcher")
           : workStatus.researchSeat.role === "mineLaborer"
-            ? "Mine laborer"
+            ? t("extensions.playerCharacterPanel.status.roles.mineLaborer")
             : workStatus.researchSeat.role === "trialMachinist"
-              ? "Trial machinist"
+              ? t("extensions.playerCharacterPanel.status.roles.trialMachinist")
               : workStatus.researchSeat.role;
-      return `${role} @ burg ${workStatus.researchSeat.burgId}`;
+      return t("extensions.playerCharacterPanel.status.seatAtBurg", { role, burg: workStatus.researchSeat.burgId });
     }
     if (workStatus?.researchPendingApp) {
       const role =
         workStatus.researchPendingApp.role === "workshopResearcher"
-          ? "workshop"
+          ? t("extensions.playerCharacterPanel.status.openings.workshop")
           : workStatus.researchPendingApp.role === "mineLaborer"
-            ? "mine labor"
+            ? t("extensions.playerCharacterPanel.status.openings.mineLabor")
             : workStatus.researchPendingApp.role === "trialMachinist"
-              ? "trial"
+              ? t("extensions.playerCharacterPanel.status.openings.trial")
               : workStatus.researchPendingApp.role;
-      return `Applying ${role} (${Math.ceil(workStatus.researchPendingApp.daysRemaining)}d)`;
+      return t("extensions.playerCharacterPanel.status.applyingRole", {
+        role,
+        days: Math.ceil(workStatus.researchPendingApp.daysRemaining)
+      });
     }
     if (workStatus?.hasWorkshop || workStatus?.hasMine || workStatus?.hasTrial) {
       const parts: string[] = [];
-      if (workStatus.hasWorkshop) parts.push("workshop");
-      if (workStatus.hasMine) parts.push("mine labor");
-      if (workStatus.hasTrial) parts.push("trial");
-      return `${parts.join(" · ")} available`;
+      if (workStatus.hasWorkshop) parts.push(t("extensions.playerCharacterPanel.status.openings.workshop"));
+      if (workStatus.hasMine) parts.push(t("extensions.playerCharacterPanel.status.openings.mineLabor"));
+      if (workStatus.hasTrial) parts.push(t("extensions.playerCharacterPanel.status.openings.trial"));
+      return t("extensions.playerCharacterPanel.status.available", { jobs: parts.join(" · ") });
     }
-    return "No research openings here";
+    return t("extensions.playerCharacterPanel.status.noResearch");
   })();
   const canTrade = Boolean(summary?.location) && !pendingTravel && getApi().isExtensionEnabled(ECONOMY_EXTENSION_ID);
 
@@ -983,10 +1026,18 @@ export const PlayerCharacterPanel: React.FC = () => {
                 <dt>{t("extensions.playerCharacterPanel.spendable")}</dt>
                 <dd
                   title={[
-                    `Personal ${formatPrice(fiscal.spendableBreakdown.personal)}`,
-                    `Household ${formatPrice(fiscal.spendableBreakdown.household)}`,
-                    `Public ${formatPrice(fiscal.spendableBreakdown.public)}`,
-                    `Domain ${formatPrice(fiscal.spendableBreakdown.domain)}`,
+                    t("extensions.playerCharacterPanel.status.spendPersonal", {
+                      amount: formatPrice(fiscal.spendableBreakdown.personal)
+                    }),
+                    t("extensions.playerCharacterPanel.status.spendHousehold", {
+                      amount: formatPrice(fiscal.spendableBreakdown.household)
+                    }),
+                    t("extensions.playerCharacterPanel.status.spendPublic", {
+                      amount: formatPrice(fiscal.spendableBreakdown.public)
+                    }),
+                    t("extensions.playerCharacterPanel.status.spendDomain", {
+                      amount: formatPrice(fiscal.spendableBreakdown.domain)
+                    }),
                     ...fiscal.notes
                   ].join(" · ")}
                 >

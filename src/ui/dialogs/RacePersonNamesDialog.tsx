@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import {
   configurablePersonNameRaces,
   DEFAULT_ALLOWED_RACE_KEYS,
@@ -143,18 +143,18 @@ export const RacePersonNamesDialog: React.FC = () => {
       onClose={() => closeDialog("racePersonNames")}
       style={{ minWidth: "32em", maxWidth: "42em" }}
       buttons={[
-        { label: "Reset defaults", onClick: handleReset },
-        { label: "Cancel", onClick: () => closeDialog("racePersonNames") },
-        { label: "Save", onClick: handleSave }
+        { label: t("dialogs.racePersonNames.resetDefaults"), onClick: handleReset },
+        { label: t("common.cancel"), onClick: () => closeDialog("racePersonNames") },
+        { label: t("common.save"), onClick: handleSave }
       ]}
     >
-      <div data-tip="Assign a cultural name sphere to each race. Long-lived races use CC0 mythic/ancient names from that sphere only.">
+      <div data-tip={t("dialogs.racePersonNames.assignCulturalNameSphere")}>
         {charactersReady ? (
           <label
             htmlFor="charactersAbilitySystem"
             style={{ display: "flex", alignItems: "center", gap: "0.5em", marginBottom: "0.75em" }}
           >
-            Ability system
+            {t("dialogs.racePersonNames.abilitySystem")}
             <select
               id="charactersAbilitySystem"
               value={abilityPresetId}
@@ -169,31 +169,23 @@ export const RacePersonNamesDialog: React.FC = () => {
           </label>
         ) : null}
         <p style={{ marginTop: 0 }}>
-          Choose which <strong>person-name sphere</strong> each race uses when generating High/Dark Fantasy cultures.
-          Place names still use the culture namesbase. Changes apply on the next map generation (or regenerate
-          cultures).
+          <Trans i18nKey="dialogs.racePersonNames.intro" components={{ strong: <strong /> }} />
         </p>
         <p style={{ fontSize: "0.9em", opacity: 0.85, marginBottom: "0.75em" }}>{summary}</p>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr>
-              <th style={{ textAlign: "left" }}>Race</th>
+              <th style={{ textAlign: "left" }}>{t("dialogs.racePersonNames.race")}</th>
               {charactersReady ? (
-                <th
-                  style={{ textAlign: "left" }}
-                  data-tip="Enabled races may be selected for new characters and generated for new residents or NPCs"
-                >
-                  Available
+                <th style={{ textAlign: "left" }} data-tip={t("dialogs.racePersonNames.enabledRacesMaySelected")}>
+                  {t("dialogs.racePersonNames.available")}
                 </th>
               ) : null}
-              <th style={{ textAlign: "left" }} data-tip="Used for the first culture of this race">
-                Primary sphere
+              <th style={{ textAlign: "left" }} data-tip={t("dialogs.racePersonNames.usedFirstCultureRace")}>
+                {t("dialogs.racePersonNames.primarySphere")}
               </th>
-              <th
-                style={{ textAlign: "left" }}
-                data-tip="Optional: used for a second culture of the same race (e.g. Eldar vs Quenian)"
-              >
-                Alternate
+              <th style={{ textAlign: "left" }} data-tip={t("dialogs.racePersonNames.optionalUsedSecondCulture")}>
+                {t("dialogs.racePersonNames.alternate")}
               </th>
             </tr>
           </thead>
@@ -210,7 +202,7 @@ export const RacePersonNamesDialog: React.FC = () => {
                         checked={allowedRaceKeys.has(race.key)}
                         disabled={allowedRaceKeys.has(race.key) && allowedRaceKeys.size === 1}
                         onChange={() => toggleAllowedRace(race.key)}
-                        aria-label={`${race.name} available for characters`}
+                        aria-label={t("dialogs.racePersonNames.availableCharacters", { name: race.name })}
                       />
                     </td>
                   ) : null}
@@ -218,7 +210,7 @@ export const RacePersonNamesDialog: React.FC = () => {
                     <select
                       value={sphereSelectValue(cfg.primary)}
                       onChange={e => updateRace(race.key, "primary", parseSphereSelectValue(e.target.value))}
-                      aria-label={`${race.name} primary person-name sphere`}
+                      aria-label={t("dialogs.racePersonNames.primaryPersonNameSphere", { name: race.name })}
                     >
                       {PERSON_NAME_SPHERE_OPTIONS.map(opt => (
                         <option key={String(opt.id)} value={sphereSelectValue(opt.id)}>
@@ -235,9 +227,9 @@ export const RacePersonNamesDialog: React.FC = () => {
                         if (raw === "none") updateRace(race.key, "alternate", undefined);
                         else updateRace(race.key, "alternate", parseSphereSelectValue(raw));
                       }}
-                      aria-label={`${race.name} alternate person-name sphere`}
+                      aria-label={t("dialogs.racePersonNames.alternatePersonNameSphere", { name: race.name })}
                     >
-                      <option value="none">— same as primary —</option>
+                      <option value="none">{t("dialogs.racePersonNames.samePrimary")}</option>
                       {PERSON_NAME_SPHERE_OPTIONS.map(opt => (
                         <option key={String(opt.id)} value={sphereSelectValue(opt.id)}>
                           {opt.label}
@@ -251,8 +243,7 @@ export const RacePersonNamesDialog: React.FC = () => {
           </tbody>
         </table>
         <p style={{ fontSize: "0.85em", opacity: 0.8, marginBottom: 0 }}>
-          <strong>Markov</strong> keeps short-lived races on place-name generation. Mythic spheres only apply when the
-          race lifespan is long enough (≥ 150 years).
+          <Trans i18nKey="dialogs.racePersonNames.markovNote" components={{ strong: <strong /> }} />
         </p>
       </div>
     </Dialog>

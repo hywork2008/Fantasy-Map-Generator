@@ -93,17 +93,17 @@ export const MarkerConfigDialog: React.FC = () => {
       title={t("dialogs.titles.markerConfig")}
       onClose={handleClose}
       buttons={[
-        { label: "Regenerate", onClick: handleRegenerateAndRefresh },
-        { label: "Close", onClick: handleClose }
+        { label: t("dialogs.markerConfig.regenerate"), onClick: handleRegenerateAndRefresh },
+        { label: t("common.close"), onClick: handleClose }
       ]}
     >
       <table className="fmg-table">
         <thead>
           <tr>
-            <td data-tip="Marker type name">Type</td>
-            <td data-tip="Marker icon">Icon</td>
-            <td data-tip="Marker number multiplier">Multiplier</td>
-            <td data-tip="Number of markers of that type on the current map">Number</td>
+            <td data-tip={t("dialogs.markerConfig.markerTypeName")}>{t("dialogs.markerConfig.type")}</td>
+            <td data-tip={t("dialogs.markerConfig.markerIcon")}>{t("dialogs.markerConfig.icon")}</td>
+            <td data-tip={t("dialogs.markerConfig.markerNumberMultiplier")}>{t("dialogs.markerConfig.multiplier")}</td>
+            <td data-tip={t("dialogs.markerConfig.numberMarkersTypeCurrent")}>{t("dialogs.markerConfig.number")}</td>
           </tr>
         </thead>
         <tbody>

@@ -1,13 +1,15 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import type { PopulationAgeBands } from "@/services/populationAgeBands";
 
 function Row({ label, male, female, scale }: { label: string; male: number; female: number; scale: number }) {
+  const { t } = useTranslation();
   return (
     <div style={{ display: "flex", alignItems: "center", marginBottom: "2px", fontSize: "0.8em" }}>
       {/* Male Side */}
       <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", paddingRight: "4px" }}>
         <div
-          data-tip={`${male.toLocaleString()} Males`}
+          data-tip={t("components.populationPyramid.males", { male: male.toLocaleString() })}
           style={{
             height: "14px",
             backgroundColor: "#4a90e2",
@@ -22,7 +24,7 @@ function Row({ label, male, female, scale }: { label: string; male: number; fema
       {/* Female Side */}
       <div style={{ flex: 1, display: "flex", justifyContent: "flex-start", paddingLeft: "4px" }}>
         <div
-          data-tip={`${female.toLocaleString()} Females`}
+          data-tip={t("components.populationPyramid.females", { female: female.toLocaleString() })}
           style={{
             height: "14px",
             backgroundColor: "#e24a8d",
@@ -51,6 +53,7 @@ export const PopulationPyramid: React.FC<PopulationPyramidProps> = ({
   elders,
   ageBands
 }) => {
+  const { t } = useTranslation();
   const mAdults = Math.round(maleAdults);
   const fAdults = Math.round(femaleAdults);
   const adultTotal = mAdults + fAdults;
@@ -89,8 +92,8 @@ export const PopulationPyramid: React.FC<PopulationPyramidProps> = ({
           padding: "0 45px"
         }}
       >
-        <span>Male</span>
-        <span>Female</span>
+        <span>{t("components.populationPyramid.male")}</span>
+        <span>{t("components.populationPyramid.female")}</span>
       </div>
       <Row scale={scale} label={ageBands.elders} male={maleElders} female={femaleElders} />
       <Row scale={scale} label={ageBands.adults} male={mAdults} female={fAdults} />

@@ -58,15 +58,15 @@ export const FeaturesSelectionDialog: React.FC<FeaturesSelectionDialogProps> = (
       <table className="fmg-table fmg-property-table">
         <thead>
           <tr>
-            <td>Features</td>
-            <td>True</td>
-            <td>False</td>
-            <td>Any</td>
+            <td>{t("dialogs.featuresSelection.features")}</td>
+            <td>{t("dialogs.featuresSelection.true")}</td>
+            <td>{t("dialogs.featuresSelection.false")}</td>
+            <td>{t("dialogs.featuresSelection.any")}</td>
           </tr>
         </thead>
         <tbody>
           {FEATURES.map(f => (
-            <tr key={f.name} title={`Select limitation for burg feature: ${f.name}`}>
+            <tr key={f.name} title={t("dialogs.featuresSelection.selectLimitationBurgFeature", { name: f.name })}>
               <td>
                 <span className={f.icon} />
                 <span>{f.name}</span>

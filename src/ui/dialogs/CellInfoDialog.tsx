@@ -275,7 +275,7 @@ export const CellInfoDialog: React.FC = () => {
               <td>
                 <details>
                   <summary>
-                    {info.climateNormals.annualPrecipitationMm.toFixed(1)} mm/year ·{" "}
+                    {info.climateNormals.annualPrecipitationMm.toFixed(1)} {t("dialogs.cellInfo.mmYear")}{" "}
                     {info.climateNormals.precipitationSeasonalitySource} ·{" "}
                     {Math.round(info.climateNormals.precipitationSeasonalityConfidence * 100)}%
                   </summary>
@@ -284,7 +284,7 @@ export const CellInfoDialog: React.FC = () => {
                       <tr>
                         <th>{t("dialogs.cellInfo.month", "Month")}</th>
                         <th>°C</th>
-                        <th>mm/month</th>
+                        <th>{t("dialogs.cellInfo.mmMonth")}</th>
                         <th>{t("dialogs.cellInfo.moistureSupply", "Ocean supply")}</th>
                       </tr>
                     </thead>
@@ -326,7 +326,9 @@ export const CellInfoDialog: React.FC = () => {
                         : dry.status;
                     })()}
                   </p>
-                  {info.climateNormals.invalidAnnualPrecipitation && <p>invalidAnnualPrecipitation</p>}
+                  {info.climateNormals.invalidAnnualPrecipitation && (
+                    <p>{t("dialogs.cellInfo.invalidAnnualPrecipitation")}</p>
+                  )}
                   {info.climateNormals.precipitationOutsideEarthlikeTilt && (
                     <p>{t("dialogs.cellInfo.outsideEarthlikeTilt", "Axial tilt outside the Earth-like model range")}</p>
                   )}

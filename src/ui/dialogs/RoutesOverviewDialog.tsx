@@ -194,28 +194,28 @@ export const RoutesOverviewDialog: React.FC = () => {
               <tr id="routesHeader">
                 <SortableHeader
                   field="name"
-                  label="Route"
+                  label={t("dialogs.routesOverview.route")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
-                  tip="Click to sort by route name"
+                  tip={t("dialogs.routesOverview.clickSortRouteName")}
                 />
                 <SortableHeader
                   field="group"
-                  label="Group"
+                  label={t("dialogs.routesOverview.group")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
-                  tip="Click to sort by route group"
+                  tip={t("dialogs.routesOverview.clickSortRouteGroup")}
                 />
                 <SortableHeader
                   field="length"
-                  label="Length"
+                  label={t("dialogs.routesOverview.length")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
                   numeric
-                  tip="Click to sort by route length"
+                  tip={t("dialogs.routesOverview.clickSortRouteLength")}
                 />
                 <th></th>
               </tr>
@@ -237,33 +237,33 @@ export const RoutesOverviewDialog: React.FC = () => {
                     <td>
                       <div className="d-flex">
                         <IconButton
-                          data-tip="Locate the route"
+                          data-tip={t("dialogs.routesOverview.locateRoute")}
                           className="icon-target pointer"
                           onClick={() => handleZoomToRoute(route.i)}
                         />
-                        <div data-tip="Route name">{route.name}</div>
+                        <div data-tip={t("dialogs.routesOverview.routeName")}>{route.name}</div>
                       </div>
                     </td>
                     <td>
-                      <div data-tip="Route group">{route.group}</div>
+                      <div data-tip={t("dialogs.routesOverview.routeGroup")}>{route.group}</div>
                     </td>
                     <td className="numeric">
-                      <div data-tip="Route length">{lengthStr}</div>
+                      <div data-tip={t("dialogs.routesOverview.routeLength")}>{lengthStr}</div>
                     </td>
                     <td>
                       <div className="d-flex">
                         <IconButton
-                          data-tip="Edit route"
+                          data-tip={t("dialogs.routesOverview.editRoute")}
                           className="icon-pencil pointer"
                           onClick={() => handleOpenEditor(route.i)}
                         />
                         <IconButton
                           className={`locks pointer ${route.lock ? "icon-lock" : "icon-lock-open inactive"}`}
-                          data-tip="Toggle lock status"
+                          data-tip={t("dialogs.routesOverview.toggleLockStatus")}
                           onClick={() => handleToggleLock(route.i)}
                         />
                         <IconButton
-                          data-tip="Remove route"
+                          data-tip={t("dialogs.routesOverview.removeRoute")}
                           className="icon-trash-empty pointer"
                           onClick={() => handleRemoveRoute(route.i)}
                         />
@@ -276,12 +276,12 @@ export const RoutesOverviewDialog: React.FC = () => {
           </table>
         </div>
         <div id="routesTotal" className="totalLine">
-          <div data-tip="Routes number">
-            Routes:
+          <div data-tip={t("dialogs.routesOverview.routesNumber")}>
+            {t("dialogs.routesOverview.routes")}
             <span id="routesFooterNumber">{`${filteredRoutes.length} of ${worldContext.pack?.routes?.length || 0}`}</span>
           </div>
-          <div data-tip="Average length">
-            Average length:
+          <div data-tip={t("dialogs.routesOverview.averageLength")}>
+            {t("dialogs.routesOverview.averageLength2")}
             <span id="routesFooterLength">{`${averageLength * worldContext.distanceScale} ${distanceUnit}`}</span>
           </div>
         </div>
@@ -289,40 +289,41 @@ export const RoutesOverviewDialog: React.FC = () => {
           <button
             type="button"
             id="routesOverviewRefresh"
-            data-tip="Refresh the Editor"
+            data-tip={t("dialogs.routesOverview.refreshEditor")}
             className="icon-cw"
             onClick={refresh}
           />
           <button
             type="button"
             id="routesCreateNew"
-            data-tip="Create a new route selecting route cells"
+            data-tip={t("dialogs.routesOverview.createNewRouteSelecting")}
             className="icon-map-pin"
             onClick={handleCreateNew}
           />
           <button
             type="button"
             id="routesExport"
-            data-tip="Save routes-related data as a text file (.csv)"
+            data-tip={t("dialogs.routesOverview.saveRoutesRelatedData")}
             className="icon-download"
             onClick={handleExport}
           />
           <button
             type="button"
             id="routesLockAll"
-            data-tip="Lock or unlock all routes"
+            data-tip={t("dialogs.routesOverview.lockUnlockAllRoutes")}
             className={allLocked ? "icon-lock" : "icon-lock-open"}
             onClick={handleLockAll}
           />
           <button
             type="button"
             id="routesRemoveAll"
-            data-tip="Remove all unlocked routes (locked routes are kept)"
+            data-tip={t("dialogs.routesOverview.removeAllUnlockedRoutes")}
             className="icon-trash"
             onClick={handleRemoveAll}
           />
-          <label htmlFor="routesSearch" data-tip="Filter by name or group">
-            Search: <input id="routesSearch" type="search" value={search} onChange={e => setSearch(e.target.value)} />
+          <label htmlFor="routesSearch" data-tip={t("dialogs.routesOverview.filterNameGroup")}>
+            {t("dialogs.routesOverview.search")}{" "}
+            <input id="routesSearch" type="search" value={search} onChange={e => setSearch(e.target.value)} />
           </label>
         </div>
       </div>

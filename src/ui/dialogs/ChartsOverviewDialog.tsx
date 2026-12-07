@@ -154,6 +154,7 @@ const VirtualChart: React.FC<{ chart: BuiltChart }> = ({ chart }) => {
 };
 
 const ChartFigure: React.FC<ChartFigureProps> = ({ chart, figureNo, onRemove }) => {
+  const { t } = useTranslation();
   function downloadCsv(): void {
     const name = `${getFileName(chart.title)}.csv`;
     const headers = "Name,Group,Value\n";
@@ -174,22 +175,30 @@ const ChartFigure: React.FC<ChartFigureProps> = ({ chart, figureNo, onRemove }) 
       {tall ? <VirtualChart chart={chart} /> : <FullChart chart={chart} />}
       <figcaption className="d-flex fmg-chart-figure__caption">
         <div>
-          <strong>Figure {figureNo}</strong>. {chart.title}
+          <strong>
+            {t("dialogs.chartsOverview.figure")} {figureNo}
+          </strong>
+          . {chart.title}
         </div>
         <div className="d-flex">
           <button
             type="button"
-            data-tip="Download chart data as a text file (.csv)"
+            data-tip={t("dialogs.chartsOverview.downloadChartDataText")}
             className="icon-download"
             onClick={downloadCsv}
           />
           <button
             type="button"
-            data-tip="Download the chart in svg format"
+            data-tip={t("dialogs.chartsOverview.downloadChartSvgFormat")}
             className="icon-chart-bar"
             onClick={downloadSvg}
           />
-          <button type="button" data-tip="Remove the chart" className="icon-trash" onClick={() => onRemove(chart.id)} />
+          <button
+            type="button"
+            data-tip={t("dialogs.chartsOverview.removeChart")}
+            className="icon-trash"
+            onClick={() => onRemove(chart.id)}
+          />
         </div>
       </figcaption>
     </figure>
@@ -268,10 +277,14 @@ export const ChartsOverviewDialog: React.FC = () => {
           className="d-grid fmg-charts-dialog__form"
         >
           <div className="d-flex">
-            <button data-tip="Add a chart" type="submit">
-              Plot
+            <button data-tip={t("dialogs.chartsOverview.addChart")} type="submit">
+              {t("dialogs.chartsOverview.plot")}
             </button>
-            <select data-tip="Select entity (y axis)" value={entity} onChange={e => setEntity(e.target.value)}>
+            <select
+              data-tip={t("dialogs.chartsOverview.selectEntityYAxis")}
+              value={entity}
+              onChange={e => setEntity(e.target.value)}
+            >
               {entityOptions.map(o => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -281,7 +294,7 @@ export const ChartsOverviewDialog: React.FC = () => {
             <label className="d-flex">
               by
               <select
-                data-tip="Select value to plot by (x axis)"
+                data-tip={t("dialogs.chartsOverview.selectValuePlotX")}
                 value={plotBy}
                 onChange={e => setPlotBy(e.target.value)}
               >
@@ -293,19 +306,19 @@ export const ChartsOverviewDialog: React.FC = () => {
               </select>
             </label>
             <label className="d-flex">
-              grouped by
+              {t("dialogs.chartsOverview.groupedBy")}
               <select
                 data-tip={
                   tradeByTag
-                    ? "Trade volume is stacked by each good's trade heading"
-                    : "Select entity to group by. If you don't need grouping, set it the same as the entity"
+                    ? t("dialogs.chartsOverview.tradeVolumeStackedEach")
+                    : t("dialogs.chartsOverview.selectEntityGroupIf")
                 }
                 value={tradeByTag ? "tags" : groupBy}
                 disabled={tradeByTag}
                 onChange={e => setGroupBy(e.target.value)}
               >
                 {tradeByTag ? (
-                  <option value="tags">Trade heading</option>
+                  <option value="tags">{t("dialogs.chartsOverview.tradeHeading")}</option>
                 ) : (
                   ENTITY_OPTIONS.map(o => (
                     <option key={o.value} value={o.value}>
@@ -315,22 +328,22 @@ export const ChartsOverviewDialog: React.FC = () => {
                 )}
               </select>
             </label>
-            <label data-tip="Sorting type" className="d-flex">
-              sorted
+            <label data-tip={t("dialogs.chartsOverview.sortingType")} className="d-flex">
+              {t("dialogs.chartsOverview.sorted")}
               <select value={sorting} onChange={e => setSorting(e.target.value)}>
-                <option value="value">by value</option>
-                <option value="name">by name</option>
-                <option value="natural">naturally</option>
+                <option value="value">{t("dialogs.chartsOverview.byValue")}</option>
+                <option value="name">{t("dialogs.chartsOverview.byName")}</option>
+                <option value="natural">{t("dialogs.chartsOverview.naturally")}</option>
               </select>
             </label>
           </div>
           <div className="d-flex">
-            <span data-tip="Chart type">Type</span>
+            <span data-tip={t("dialogs.chartsOverview.chartType")}>{t("dialogs.chartsOverview.type")}</span>
             <select value={chartType} onChange={e => setChartType(e.target.value)}>
-              <option value="stackedBar">Stacked Bar</option>
-              <option value="normalizedStackedBar">Normalized Stacked Bar</option>
+              <option value="stackedBar">{t("dialogs.chartsOverview.stackedBar")}</option>
+              <option value="normalizedStackedBar">{t("dialogs.chartsOverview.normalizedStackedBar")}</option>
             </select>
-            <span data-tip="Columns to display">Columns</span>
+            <span data-tip={t("dialogs.chartsOverview.columnsDisplay")}>{t("dialogs.chartsOverview.columns")}</span>
             <select value={viewColumns} onChange={e => setViewColumns(e.target.value)}>
               <option value="1">1</option>
               <option value="2">2</option>
@@ -340,10 +353,10 @@ export const ChartsOverviewDialog: React.FC = () => {
             {economyOn ? (
               <button
                 type="button"
-                data-tip="Open Goods Balance: every good's supply and uses over the last twelve months"
+                data-tip={t("dialogs.chartsOverview.openGoodsBalanceEvery")}
                 onClick={() => openDialog("goodsAnnualBalance")}
               >
-                Goods balance
+                {t("dialogs.chartsOverview.goodsBalance")}
               </button>
             ) : null}
           </div>

@@ -38,6 +38,7 @@ export const ExportMapDialog: React.FC = () => {
         <div>{t("dialogs.export.downloadImage")}</div>
         <div>
           <button type="button" onClick={exportToSvg} data-tip={t("dialogs.export.svgTip")}>
+            {/* i18n-ignore: file extension */}
             .svg
           </button>
           <button
@@ -45,6 +46,7 @@ export const ExportMapDialog: React.FC = () => {
             onClick={() => exportToPng({ resolution: pngResolution })}
             data-tip={t("dialogs.export.pngTip")}
           >
+            {/* i18n-ignore: file extension */}
             .png
           </button>
           <button
@@ -52,6 +54,7 @@ export const ExportMapDialog: React.FC = () => {
             onClick={() => exportToJpeg({ resolution: pngResolution })}
             data-tip={t("dialogs.export.jpegTip")}
           >
+            {/* i18n-ignore: file extension */}
             .jpeg
           </button>
           <button

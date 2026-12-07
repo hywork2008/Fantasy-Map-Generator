@@ -142,26 +142,30 @@ export const ProvinceEditorDialog: React.FC = () => {
                 type="button"
                 className={`icon-target${isProvinceFocused ? " pressed" : ""}`}
                 aria-pressed={isProvinceFocused}
-                data-tip={isProvinceFocused ? "Restore the full map view" : "Narrow the map view to only this province"}
+                data-tip={
+                  isProvinceFocused
+                    ? t("dialogs.provinceEditor.restoreFullMapView")
+                    : t("dialogs.provinceEditor.narrowMapViewOnly")
+                }
                 onClick={() => (isProvinceFocused ? exitFocus() : enterFocus("province", provinceId))}
               >
-                Focus this province
+                {t("dialogs.provinceEditor.focusProvince")}
               </button>
               <button
                 type="button"
                 className="icon-map"
-                data-tip="Open and edit this region in Region Editor (Sword Coast / Perilous Shores style). Shift+click: recompute land-use geometry instead of using the saved one"
+                data-tip={t("dialogs.provinceEditor.openEditRegionRegion")}
                 onClick={e => openRegionEditor(provinceId, { freshLandUse: e.shiftKey })}
               >
-                Open in Region Editor
+                {t("dialogs.provinceEditor.openRegionEditor")}
               </button>
               <button
                 type="button"
                 className="icon-shuffle"
-                data-tip="Regenerate non-capital burgs and redistribute rural population, preserving totals"
+                data-tip={t("dialogs.provinceEditor.regenerateNonCapitalBurgs")}
                 onClick={handleRegenerate}
               >
-                Regenerate burgs &amp; population
+                {t("dialogs.provinceEditor.regenerateBurgsPopulation")}
               </button>
             </>
           ) : undefined
@@ -176,29 +180,29 @@ export const ProvinceEditorDialog: React.FC = () => {
                   <td id="provinceId">{provinceId}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Form</th>
+                  <th scope="row">{t("dialogs.provinceEditor.form")}</th>
                   <td>{provinceRow.formName}</td>
                 </tr>
                 <tr>
-                  <th scope="row">State</th>
+                  <th scope="row">{t("dialogs.provinceEditor.state")}</th>
                   <td>{provinceRow.stateName}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Capital</th>
+                  <th scope="row">{t("dialogs.provinceEditor.capital")}</th>
                   <td>{provinceRow.capitalName}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Burgs</th>
+                  <th scope="row">{t("dialogs.provinceEditor.burgs")}</th>
                   <td>{provinceRow.burgCount}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Area</th>
+                  <th scope="row">{t("dialogs.provinceEditor.area")}</th>
                   <td>
                     {si(provinceRow.area)} {areaUnit}
                   </td>
                 </tr>
                 <tr>
-                  <th scope="row">Population</th>
+                  <th scope="row">{t("dialogs.provinceEditor.population")}</th>
                   <td>{si(provinceRow.population)}</td>
                 </tr>
               </tbody>

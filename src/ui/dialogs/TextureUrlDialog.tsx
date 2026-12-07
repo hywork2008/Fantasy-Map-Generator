@@ -45,14 +45,15 @@ export const TextureUrlDialog: React.FC = () => {
       title={t("dialogs.titles.textureUrl")}
       onClose={close}
       buttons={[
-        { label: "Apply", onClick: apply },
-        { label: "Cancel", onClick: close }
+        { label: t("common.apply"), onClick: apply },
+        { label: t("common.cancel"), onClick: close }
       ]}
     >
       <div>
-        <p>Provide a texture image URL:</p>
+        <p>{t("dialogs.textureUrl.provideTextureImageUrl")}</p>
         <input
           type="url"
+          // i18n-ignore: example URL
           placeholder="http://www.example.com/image.jpg"
           value={url}
           onChange={e => onUrlChange(e.target.value)}

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { hideDataTip, showDataTip } from "@/services/tooltipService";
 import { useViewState } from "@/store";
 import { debounce } from "@/utils";
@@ -15,6 +16,7 @@ import { DebugSnapshotDialog } from "./dialogs/DebugSnapshotDialog";
 import { DialogsContainer } from "./dialogs/DialogsContainer";
 
 export const App = () => {
+  const { t } = useTranslation();
   const openDialogs = useViewState(state => state.openDialogs);
 
   const handleMouseMove = useMemo(
@@ -48,7 +50,9 @@ export const App = () => {
       <NotesBox />
 
       {/* Development Overlay */}
-      {import.meta.env.DEV && <div>{openDialogs.length > 0 && ` | Open Dialogs: ${openDialogs.join(", ")}`}</div>}
+      {import.meta.env.DEV && (
+        <div>{openDialogs.length > 0 && t("components.app.openDialogs", { openDialogs: openDialogs.join(", ") })}</div>
+      )}
     </div>
   );
 };

@@ -30,7 +30,7 @@ export const LabelEditorDialog: React.FC = () => {
           <button
             type="button"
             id="labelGroupShow"
-            data-tip="Show the group selection"
+            data-tip={t("dialogs.labelEditor.showGroupSelection")}
             className={`icon-tags ${activeSection === "group" ? "pressed" : ""}`}
             style={{ display: activeSection === "group" ? "none" : "inline-block" }}
             onClick={() => labelsEditorActions.toggleSection("group")}
@@ -40,7 +40,7 @@ export const LabelEditorDialog: React.FC = () => {
               <button
                 type="button"
                 id="labelGroupHide"
-                data-tip="Hide the group selection"
+                data-tip={t("dialogs.labelEditor.hideGroupSelection")}
                 className="icon-tags"
                 onClick={() => labelsEditorActions.toggleSection(null)}
               ></button>
@@ -48,7 +48,7 @@ export const LabelEditorDialog: React.FC = () => {
               {!isNewGroup ? (
                 <select
                   id="labelGroupSelect"
-                  data-tip="Select a group for this label"
+                  data-tip={t("dialogs.labelEditor.selectGroupLabel")}
                   value={group}
                   onChange={e => labelsEditorActions.changeGroup(e.target.value)}
                 >
@@ -61,8 +61,8 @@ export const LabelEditorDialog: React.FC = () => {
               ) : (
                 <input
                   id="labelGroupInput"
-                  placeholder="new group name"
-                  data-tip="Provide a name for the new group"
+                  placeholder={t("dialogs.labelEditor.newGroupName")}
+                  data-tip={t("dialogs.labelEditor.provideNameNewGroup")}
                   value={newGroupName}
                   onChange={e => labelsEditorActions.changeNewGroupName(e.target.value)}
                   onKeyDown={e => e.key === "Enter" && labelsEditorActions.createNewGroup()}
@@ -71,13 +71,13 @@ export const LabelEditorDialog: React.FC = () => {
 
               <IconButton
                 id="labelGroupNew"
-                data-tip="Create a new group for this label"
+                data-tip={t("dialogs.labelEditor.createNewGroupLabel")}
                 className={`icon-plus pointer ${isNewGroup ? "pressed" : ""}`}
                 onClick={labelsEditorActions.toggleNewGroupInput}
               ></IconButton>
               <IconButton
                 id="labelGroupRemove"
-                data-tip="Remove the Group with all labels"
+                data-tip={t("dialogs.labelEditor.removeGroupAllLabels")}
                 className="icon-trash-empty pointer"
                 onClick={labelsEditorActions.removeLabelsGroup}
               ></IconButton>
@@ -88,7 +88,7 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelTextShow"
-        data-tip="Show the edit label text section"
+        data-tip={t("dialogs.labelEditor.showEditLabelText")}
         className={`icon-pencil ${activeSection === "text" ? "pressed" : ""}`}
         style={{
           display:
@@ -107,22 +107,22 @@ export const LabelEditorDialog: React.FC = () => {
           <button
             type="button"
             id="labelTextHide"
-            data-tip="Hide the edit label text section"
+            data-tip={t("dialogs.labelEditor.hideEditLabelText")}
             className="icon-pencil"
             onClick={() => labelsEditorActions.toggleSection(null)}
           ></button>
           <input
             id="labelText"
-            data-tip='Type to change the label. Enter "|" to move to a new line'
+            data-tip={t("dialogs.labelEditor.typeChangeLabelEnter")}
             value={text}
             onChange={e => labelsEditorActions.changeText(e.target.value)}
           />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <span data-tip={t("dialogs.labelEditor.speakNameChangeVoice")} className="speaker">
             🔊
           </span>
           <IconButton
             id="labelTextRandom"
-            data-tip="Generate random name"
+            data-tip={t("dialogs.labelEditor.generateRandomName")}
             className="icon-shuffle pointer"
             onClick={labelsEditorActions.generateRandomName}
           ></IconButton>
@@ -131,7 +131,7 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelEditStyle"
-        data-tip="Edit label group style in Style Editor"
+        data-tip={t("dialogs.labelEditor.editLabelGroupStyle")}
         className="icon-brush"
         style={{ display: activeSection ? "none" : "inline-block" }}
         onClick={labelsEditorActions.editGroupStyle}
@@ -139,7 +139,7 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelSizeShow"
-        data-tip="Show the font size section"
+        data-tip={t("dialogs.labelEditor.showFontSizeSection")}
         className={`icon-text-height ${activeSection === "size" ? "pressed" : ""}`}
         style={{ display: activeSection ? "none" : "inline-block" }}
         onClick={() => labelsEditorActions.toggleSection("size")}
@@ -149,14 +149,14 @@ export const LabelEditorDialog: React.FC = () => {
           <button
             type="button"
             id="labelSizeHide"
-            data-tip="Hide the font size section"
+            data-tip={t("dialogs.labelEditor.hideFontSizeSection")}
             className="icon-text-height"
             onClick={() => labelsEditorActions.toggleSection(null)}
           ></button>
-          <span data-tip="Set relative size for the particular label">Size:</span>
+          <span data-tip={t("dialogs.labelEditor.setRelativeSizeParticular")}>{t("dialogs.labelEditor.size")}</span>
           <input
             id="labelRelativeSize"
-            data-tip="Set relative size for the particular label (% of group default)"
+            data-tip={t("dialogs.labelEditor.setRelativeSizeParticular2")}
             type="number"
             min="30"
             max="300"
@@ -169,7 +169,7 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelOffsetShow"
-        data-tip="Show the label offset section"
+        data-tip={t("dialogs.labelEditor.showLabelOffsetSection")}
         className={`icon-sliders ${activeSection === "offset" ? "pressed" : ""}`}
         style={{ display: activeSection ? "none" : "inline-block" }}
         onClick={() => labelsEditorActions.toggleSection("offset")}
@@ -179,14 +179,14 @@ export const LabelEditorDialog: React.FC = () => {
           <button
             type="button"
             id="labelOffsetHide"
-            data-tip="Hide the label offset section"
+            data-tip={t("dialogs.labelEditor.hideLabelOffsetSection")}
             className="icon-sliders"
             onClick={() => labelsEditorActions.toggleSection(null)}
           ></button>
-          <span data-tip="Set starting offset for the particular label">Offset:</span>
+          <span data-tip={t("dialogs.labelEditor.setStartingOffsetParticular")}>{t("dialogs.labelEditor.offset")}</span>
           <input
             id="labelStartOffset"
-            data-tip="Set starting offset for the particular label (% along the path)"
+            data-tip={t("dialogs.labelEditor.setStartingOffsetParticular2")}
             type="range"
             min="20"
             max="80"
@@ -199,7 +199,7 @@ export const LabelEditorDialog: React.FC = () => {
             min="20"
             max="80"
             step="1"
-            data-tip="Set starting offset numerically"
+            data-tip={t("dialogs.labelEditor.setStartingOffsetNumerically")}
             value={startOffset}
             onChange={e => labelsEditorActions.changeStartOffset(Number(e.target.value))}
           />
@@ -208,7 +208,7 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelLetterSpacingShow"
-        data-tip="Show the letter spacing section"
+        data-tip={t("dialogs.labelEditor.showLetterSpacingSection")}
         className={`icon-text-width ${activeSection === "letterSpacing" ? "pressed" : ""}`}
         style={{ display: activeSection ? "none" : "inline-block" }}
         onClick={() => labelsEditorActions.toggleSection("letterSpacing")}
@@ -218,7 +218,7 @@ export const LabelEditorDialog: React.FC = () => {
           <button
             type="button"
             id="labelLetterSpacingHide"
-            data-tip="Hide the letter spacing section"
+            data-tip={t("dialogs.labelEditor.hideLetterSpacingSection")}
             className="icon-text-width"
             onClick={() => labelsEditorActions.toggleSection(null)}
           ></button>
@@ -230,7 +230,7 @@ export const LabelEditorDialog: React.FC = () => {
             step=".01"
             value={letterSpacing}
             onChange={e => labelsEditorActions.changeLetterSpacingSize(Number(e.target.value))}
-            data-tip="Set the letter spacing size for this label"
+            data-tip={t("dialogs.labelEditor.setLetterSpacingSize")}
             className="d-inline-block"
           />
         </div>
@@ -238,7 +238,7 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelAlign"
-        data-tip="Turn text path into a straight line"
+        data-tip={t("dialogs.labelEditor.turnTextPathInto")}
         className="icon-resize-horizontal"
         style={{ display: activeSection ? "none" : "inline-block" }}
         onClick={labelsEditorActions.editLabelAlign}
@@ -246,14 +246,14 @@ export const LabelEditorDialog: React.FC = () => {
       <button
         type="button"
         id="labelLegend"
-        data-tip="Edit free text notes (legend) for this label"
+        data-tip={t("dialogs.labelEditor.editFreeTextNotes")}
         className="icon-edit"
         style={{ display: activeSection ? "none" : "inline-block" }}
         onClick={labelsEditorActions.editLabelLegend}
       ></button>
       <button
         id="labelRemoveSingle"
-        data-tip="Remove the label"
+        data-tip={t("dialogs.labelEditor.removeLabel")}
         data-shortcut="Delete"
         className="icon-trash fastDelete"
         type="button"

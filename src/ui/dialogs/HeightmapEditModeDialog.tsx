@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { dialogStore } from "@/store/dialogState";
 import { heightmapEditModeStore, useHeightmapEditModeState } from "@/store/heightmapDialogState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -38,46 +38,50 @@ export const HeightmapEditModeDialog: React.FC = () => {
       title={t("dialogs.titles.editHeightmap")}
       onClose={() => handle(onCancel)}
       buttons={[
-        { label: "Erase", onClick: () => handle(onErase) },
-        { label: "Keep", onClick: () => handle(onKeep) },
-        { label: "Risk", onClick: () => handle(onRisk) },
-        { label: "Cancel", onClick: () => handle(onCancel) }
+        { label: t("dialogs.heightmapEditMode.erase"), onClick: () => handle(onErase) },
+        { label: t("dialogs.heightmapEditMode.keep"), onClick: () => handle(onKeep) },
+        { label: t("dialogs.heightmapEditMode.risk"), onClick: () => handle(onRisk) },
+        { label: t("common.cancel"), onClick: () => handle(onCancel) }
       ]}
     >
       <div>
-        Heightmap is a core element on which all other data (rivers, burgs, states etc) is based. So the best edit
-        approach is to <i>erase</i> the secondary data and let the system automatically regenerate it on edit
-        completion.
+        <Trans i18nKey="dialogs.heightmapEditMode.intro" components={{ i: <i /> }} />
         <p>
-          <i>Erase</i> mode also allows you Convert an Image into a heightmap or use Template Editor.
+          <Trans i18nKey="dialogs.heightmapEditMode.eraseHelp" components={{ i: <i /> }} />
         </p>
         <p>
-          You can <i>keep</i> the data, but you won't be able to change the coastline.
+          <Trans i18nKey="dialogs.heightmapEditMode.keepHelp" components={{ i: <i /> }} />
         </p>
         <p>
-          Try <i>risk</i> mode to change the coastline and keep the data. The data will be restored as much as possible,
-          but it can cause unpredictable errors.
+          <Trans i18nKey="dialogs.heightmapEditMode.riskHelp" components={{ i: <i /> }} />
         </p>
         <p>
-          Please{" "}
-          <IconButton
-            className="pseudoLink"
-            onClick={() => (window as unknown as Record<string, (arg: string) => void>).saveMap?.("machine")}
-          >
-            save the map
-          </IconButton>{" "}
-          before editing the heightmap!
+          <Trans
+            i18nKey="dialogs.heightmapEditMode.save"
+            components={{
+              save: (
+                <IconButton
+                  className="pseudoLink"
+                  onClick={() => (window as unknown as Record<string, (arg: string) => void>).saveMap?.("machine")}
+                />
+              )
+            }}
+          />
         </p>
         <p>
-          Check out{" "}
-          <a
-            href="https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Heightmap-viewContext.customization"
-            rel="noopener"
-            target="_blank"
-          >
-            wiki
-          </a>{" "}
-          for guidance.
+          <Trans
+            i18nKey="dialogs.heightmapEditMode.wiki"
+            components={{
+              link: (
+                // biome-ignore lint/a11y/useAnchorContent: Trans fills the link text
+                <a
+                  href="https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Heightmap-viewContext.customization"
+                  rel="noopener"
+                  target="_blank"
+                />
+              )
+            }}
+          />
         </p>
       </div>
     </Dialog>

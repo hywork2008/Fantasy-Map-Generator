@@ -38,19 +38,19 @@ export const ExportToPngTilesDialog: React.FC = () => {
       onClose={() => closeDialog("exportToPngTilesScreen")}
       buttons={[
         {
-          label: "Export",
+          label: t("dialogs.exportToPngTiles.export"),
           onClick: handleExport
         },
         {
-          label: "Cancel",
+          label: t("common.cancel"),
           onClick: () => closeDialog("exportToPngTilesScreen")
         }
       ]}
     >
-      <p>Map will be split into tiles and downloaded as a single zip file. Avoid saving too large images</p>
+      <p>{t("dialogs.exportToPngTiles.mapSplitIntoTiles")}</p>
 
-      <div data-tip="Number of columns">
-        <div className="label">Columns:</div>
+      <div data-tip={t("dialogs.exportToPngTiles.numberColumns")}>
+        <div className="label">{t("dialogs.exportToPngTiles.columns")}</div>
         <input
           id="tileColsInput"
           data-stored="tileCols"
@@ -70,8 +70,8 @@ export const ExportToPngTilesDialog: React.FC = () => {
         />
       </div>
 
-      <div data-tip="Number of rows">
-        <div className="label">Rows:</div>
+      <div data-tip={t("dialogs.exportToPngTiles.numberRows")}>
+        <div className="label">{t("dialogs.exportToPngTiles.rows")}</div>
         <input
           id="tileRowsInput"
           data-stored="tileRows"
@@ -91,8 +91,8 @@ export const ExportToPngTilesDialog: React.FC = () => {
         />
       </div>
 
-      <div data-tip="Tile output scale">
-        <div className="label">Scale:</div>
+      <div data-tip={t("dialogs.exportToPngTiles.tileOutputScale")}>
+        <div className="label">{t("dialogs.exportToPngTiles.scale")}</div>
         <input
           id="tileScaleInput"
           data-stored="tileScale"
@@ -115,7 +115,7 @@ export const ExportToPngTilesDialog: React.FC = () => {
       </div>
 
       <p>
-        Total image size:{" "}
+        {t("dialogs.exportToPngTiles.totalImageSize")}{" "}
         <span id="tileSize" style={{ color: sizeColor }}>
           {sizeLabel}
         </span>

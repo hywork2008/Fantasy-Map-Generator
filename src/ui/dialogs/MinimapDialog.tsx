@@ -72,7 +72,7 @@ export const MinimapDialog: React.FC = () => {
           ref={svgRef}
           viewBox={viewBox}
           preserveAspectRatio="xMidYMid meet"
-          aria-label="Map minimap"
+          aria-label={t("dialogs.minimap.mapMinimap")}
           onClick={handleClick}
         >
           <use id="minimapMapUse" href="#viewbox" transform={transform} />

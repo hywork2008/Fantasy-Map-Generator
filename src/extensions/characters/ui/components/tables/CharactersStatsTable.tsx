@@ -1,6 +1,7 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type React from "react";
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import type { AbilityPreset, AbilityStatDef } from "@/extensions/characters/characterTypes";
 import type { CharacterRowData } from "@/extensions/characters/controllers/characters-overview";
 import { getAbilityValue } from "@/extensions/characters/personFactory";
@@ -24,6 +25,7 @@ function SortHeader({
   sortOrder: "asc" | "desc";
   onSort: (field: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <SortableHeader
       field={field}
@@ -32,7 +34,7 @@ function SortHeader({
       sortOrder={sortOrder}
       onSort={onSort}
       numeric
-      tip={`Click to sort by ${tip}`}
+      tip={t("extensions.charactersStatsTable.clickSort", { tip })}
       style={{
         width: width ?? `${ABILITY_COLUMN_WIDTH_EM}em`,
         minWidth: width ?? `${ABILITY_COLUMN_WIDTH_EM}em`,
@@ -134,6 +136,7 @@ export const CharactersStatsTable: React.FC<CharactersStatsTableProps> = ({
   onCharacterClick,
   abilityPreset
 }) => {
+  const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
@@ -159,11 +162,11 @@ export const CharactersStatsTable: React.FC<CharactersStatsTableProps> = ({
           <tr>
             <SortableHeader
               field="name"
-              label="Name"
+              label={t("extensions.charactersStatsTable.name")}
               sortBy={sortBy}
               sortOrder={sortOrder}
               onSort={onSort}
-              tip="Click to sort by name"
+              tip={t("extensions.charactersStatsTable.clickSortName")}
               style={{ width: "12em", minWidth: "12em" }}
             />
             {displayedStats.map(stat => (
@@ -182,7 +185,7 @@ export const CharactersStatsTable: React.FC<CharactersStatsTableProps> = ({
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={colSpan}>No characters found</td>
+              <td colSpan={colSpan}>{t("extensions.charactersStatsTable.noCharactersFound")}</td>
             </tr>
           ) : (
             <>

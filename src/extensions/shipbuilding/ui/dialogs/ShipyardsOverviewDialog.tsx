@@ -123,23 +123,23 @@ export const ShipyardsOverviewDialog: React.FC = () => {
                 />
                 <SortableHeader
                   field="strategicMaterialSummary"
-                  label="Strategic stock"
+                  label={t("extensions.shipyards.strategicStock")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
-                  tip="Each material is shown as local stock / yearly construction demand / 365-day reserve target"
+                  tip={t("extensions.shipyards.eachMaterialShownLocal")}
                 />
                 <SortableHeader
                   field="procurementStatus"
-                  label="Procurement"
+                  label={t("extensions.shipyards.procurement")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
-                  tip="Strategic procurement orders and cargo tracking begin in Phase 9.2"
+                  tip={t("extensions.shipyards.strategicProcurementOrdersCargo")}
                 />
                 <SortableHeader
                   field="completedHulls"
-                  label="Completed hulls"
+                  label={t("extensions.shipyards.completedHulls")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
@@ -147,20 +147,20 @@ export const ShipyardsOverviewDialog: React.FC = () => {
                 />
                 <SortableHeader
                   field="portOccupancyLabel"
-                  label="Port (docked/capacity)"
+                  label={t("extensions.shipyards.portDockedCapacity")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
-                  tip="Docked / port capacity, by size tier"
+                  tip={t("extensions.shipyards.dockedPortCapacitySize")}
                 />
                 <SortableHeader
                   field="atSeaCount"
-                  label="At sea"
+                  label={t("extensions.shipyards.atSea")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
                   numeric
-                  tip="Hulls out on a trade/training voyage, not occupying a berth"
+                  tip={t("extensions.shipyards.hullsOutTradeTraining")}
                 />
               </tr>
             </thead>
@@ -170,7 +170,7 @@ export const ShipyardsOverviewDialog: React.FC = () => {
               renderRow={(row: ShipyardOverviewRow) => (
                 <tr
                   key={row.burgId}
-                  data-tip="Click to zoom to shipyard"
+                  data-tip={t("extensions.shipyards.clickZoomShipyard")}
                   className="states pointer"
                   onClick={() => onZoom(row.x, row.y)}
                 >

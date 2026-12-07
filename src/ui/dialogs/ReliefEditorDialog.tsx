@@ -114,41 +114,41 @@ export const ReliefEditorDialog: React.FC = () => {
 
   return (
     <Dialog isOpen={isOpen} title={t("dialogs.titles.reliefEditor")} onClose={() => closeDialog("reliefEditor")}>
-      <div data-tip="Select mode of operation">
-        <div className="reliefEditorLabel">Mode:</div>
+      <div data-tip={t("dialogs.reliefEditor.selectModeOperation")}>
+        <div className="reliefEditorLabel">{t("dialogs.reliefEditor.mode")}</div>
         <button
           type="button"
-          data-tip="Edit individual selected icon"
+          data-tip={t("dialogs.reliefEditor.editIndividualSelectedIcon")}
           className={`icon-info ${mode === "individual" ? "pressed" : ""}`}
           onClick={reliefEditorActions.enterIndividualMode}
         />
         <button
           type="button"
-          data-tip="Place icons in a bulk"
+          data-tip={t("dialogs.reliefEditor.placeIconsBulk")}
           className={`icon-brush ${mode === "bulkAdd" ? "pressed" : ""}`}
           onClick={reliefEditorActions.enterBulkAddMode}
         />
         <button
           type="button"
-          data-tip="Remove icons in a bulk"
+          data-tip={t("dialogs.reliefEditor.removeIconsBulk")}
           className={`icon-eraser ${mode === "bulkRemove" ? "pressed" : ""}`}
           onClick={reliefEditorActions.enterBulkRemoveMode}
         />
 
-        <div>Set:</div>
+        <div>{t("dialogs.reliefEditor.set")}</div>
         <select
           value={iconSet}
           onChange={e => reliefEditorActions.changeIconSet(e.currentTarget.value as ReliefIconSet)}
         >
-          <option value="simple">Simple</option>
-          <option value="colored">Colored</option>
-          <option value="gray">Gray</option>
+          <option value="simple">{t("dialogs.reliefEditor.simple")}</option>
+          <option value="colored">{t("dialogs.reliefEditor.colored")}</option>
+          <option value="gray">{t("dialogs.reliefEditor.gray")}</option>
         </select>
       </div>
 
       {mode !== "bulkRemove" && (
-        <div data-tip="Set icon size for individual icon or for bulk placement">
-          <div className="reliefEditorLabel">Size:</div>
+        <div data-tip={t("dialogs.reliefEditor.setIconSizeIndividual")}>
+          <div className="reliefEditorLabel">{t("dialogs.reliefEditor.size")}</div>
           <input
             type="range"
             min="2"
@@ -166,8 +166,8 @@ export const ReliefEditorDialog: React.FC = () => {
       )}
 
       {mode !== "individual" && (
-        <div data-tip="Set brush radius for icons placement or deletion">
-          <div className="reliefEditorLabel">Radius:</div>
+        <div data-tip={t("dialogs.reliefEditor.setBrushRadiusIcons")}>
+          <div className="reliefEditorLabel">{t("dialogs.reliefEditor.radius")}</div>
           <input
             type="range"
             min="1"
@@ -185,8 +185,8 @@ export const ReliefEditorDialog: React.FC = () => {
       )}
 
       {mode === "bulkAdd" && (
-        <div data-tip="Set spacing between relief icons">
-          <div className="reliefEditorLabel">Spacing:</div>
+        <div data-tip={t("dialogs.reliefEditor.setSpacingBetweenRelief")}>
+          <div className="reliefEditorLabel">{t("dialogs.reliefEditor.spacing")}</div>
           <input
             type="range"
             min="2"
@@ -203,12 +203,12 @@ export const ReliefEditorDialog: React.FC = () => {
         </div>
       )}
 
-      <div id="reliefIconsDiv" data-tip="Select icon">
+      <div id="reliefIconsDiv" data-tip={t("dialogs.reliefEditor.selectIcon")}>
         {icons.map(({ type, tip: tipText, x, y, width, height }) => (
           <svg
             key={type}
             data-type={type}
-            data-tip={`Select ${tipText} icon`}
+            data-tip={t("dialogs.reliefEditor.selectIcon2", { tipText })}
             aria-hidden="true"
             className={selectedIconType === type ? "pressed" : undefined}
             onClick={() => reliefEditorActions.changeIcon(type)}
@@ -220,13 +220,13 @@ export const ReliefEditorDialog: React.FC = () => {
         {mode === "bulkRemove" && (
           <svg
             id="reliefIconsSeletionAny"
-            data-tip="Select any type of icons"
+            data-tip={t("dialogs.reliefEditor.selectAnyTypeIcons")}
             aria-hidden="true"
             className={selectedIconType === null ? "pressed" : undefined}
             onClick={reliefEditorActions.selectAnyIcon}
           >
             <text x="50%" y="50%">
-              Any
+              {t("dialogs.reliefEditor.any")}
             </text>
           </svg>
         )}
@@ -235,30 +235,30 @@ export const ReliefEditorDialog: React.FC = () => {
       <div id="reliefFooter">
         <button
           type="button"
-          data-tip="Edit Relief Icons style in Style Editor"
+          data-tip={t("dialogs.reliefEditor.editReliefIconsStyle")}
           className="icon-adjust"
           onClick={reliefEditorActions.editStyle}
         />
         <button
           type="button"
-          data-tip="Copy selected relief icon"
+          data-tip={t("dialogs.reliefEditor.copySelectedReliefIcon")}
           className="icon-clone"
           onClick={reliefEditorActions.copyIcon}
         />
         <button
           type="button"
-          data-tip="Move selected relief icon to front"
+          data-tip={t("dialogs.reliefEditor.moveSelectedReliefIcon")}
           className="icon-level-up"
           onClick={reliefEditorActions.moveIconFront}
         />
         <button
           type="button"
-          data-tip="Move selected relief icon back"
+          data-tip={t("dialogs.reliefEditor.moveSelectedReliefIcon2")}
           className="icon-level-down"
           onClick={reliefEditorActions.moveIconBack}
         />
         <button
-          data-tip="Remove selected relief icon or icon type"
+          data-tip={t("dialogs.reliefEditor.removeSelectedReliefIcon")}
           data-shortcut="Delete"
           className="icon-trash fastDelete"
           type="button"

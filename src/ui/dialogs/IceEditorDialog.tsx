@@ -16,7 +16,7 @@ export const IceEditorDialog: React.FC = () => {
       <button
         type="button"
         id="iceEditStyle"
-        data-tip="Edit style in Style Editor"
+        data-tip={t("dialogs.iceEditor.editStyleStyleEditor")}
         className="icon-brush"
         onClick={iceEditorActions.openStyleEditor}
       ></button>
@@ -26,13 +26,13 @@ export const IceEditorDialog: React.FC = () => {
           <button
             type="button"
             id="iceRandomize"
-            data-tip="Randomize Iceberg shape"
+            data-tip={t("dialogs.iceEditor.randomizeIcebergShape")}
             className="icon-shuffle"
             onClick={iceEditorActions.randomizeShape}
           ></button>
           <input
             id="iceSize"
-            data-tip="Change Iceberg size"
+            data-tip={t("dialogs.iceEditor.changeIcebergSize")}
             type="range"
             min=".05"
             max="2"
@@ -46,14 +46,14 @@ export const IceEditorDialog: React.FC = () => {
       <button
         type="button"
         id="iceNew"
-        data-tip="Add an Iceberg (click on map)"
+        data-tip={t("dialogs.iceEditor.addIcebergClickMap")}
         className={`icon-plus ${isAdding ? "pressed" : ""}`}
         onClick={iceEditorActions.toggleAdd}
       ></button>
 
       <button
         id="iceRemove"
-        data-tip="Remove the element"
+        data-tip={t("dialogs.iceEditor.removeElement")}
         data-shortcut="Delete"
         className="icon-trash fastDelete"
         type="button"

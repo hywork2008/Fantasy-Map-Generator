@@ -923,7 +923,10 @@ export const CharacterDetailsDialog: React.FC = () => {
                             gap: "3px"
                           }}
                         >
-                          ⚔️ <span style={{ fontSize: "0.85em" }}>{t("common.details") || "Details"}</span>
+                          ⚔️{" "}
+                          <span style={{ fontSize: "0.85em" }}>
+                            {t("common.details") || t("extensions.characterDetailsDialog.details")}
+                          </span>
                         </button>
                       )}
                     </li>

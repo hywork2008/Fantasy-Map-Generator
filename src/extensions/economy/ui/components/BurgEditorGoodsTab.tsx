@@ -26,7 +26,7 @@ export const BurgEditorGoodsTab: FC = () => {
   if (!snapshot) {
     return (
       <div id="burgGoodsTab" role="status">
-        This burg does not have an active market.
+        {t("extensions.burgEditorGoodsTab.thisBurgDoesNot")}
       </div>
     );
   }
@@ -34,25 +34,25 @@ export const BurgEditorGoodsTab: FC = () => {
   if (!stockedRows.length) {
     return (
       <div id="burgGoodsTab" role="status">
-        No goods are currently available on this burg's market shelves.
+        {t("extensions.burgEditorGoodsTab.noGoodsCurrentlyAvailable")}
       </div>
     );
   }
 
   return (
     <div id="burgGoodsTab">
-      <p data-tip="These are the quantities immediately available for a character to buy in this burg. Prices are the local retail prices used by Trade.">
-        {snapshot.marketName} market inventory
+      <p data-tip={t("extensions.burgEditorGoodsTab.theseQuantitiesImmediatelyAvailable")}>
+        {snapshot.marketName} {t("extensions.burgEditorGoodsTab.marketInventory")}
       </p>
       <div className="table" style={{ overflow: "auto" }}>
         <table id="burgGoodsTable" className="fmg-table">
           <thead>
             <tr>
-              <th scope="col">Good</th>
-              <th scope="col">Merchant</th>
-              <th scope="col">Available locally</th>
-              <th scope="col">Ask</th>
-              <th scope="col">Bid</th>
+              <th scope="col">{t("extensions.burgEditorGoodsTab.good")}</th>
+              <th scope="col">{t("extensions.burgEditorGoodsTab.merchant")}</th>
+              <th scope="col">{t("extensions.burgEditorGoodsTab.availableLocally")}</th>
+              <th scope="col">{t("extensions.burgEditorGoodsTab.ask")}</th>
+              <th scope="col">{t("extensions.burgEditorGoodsTab.bid")}</th>
             </tr>
           </thead>
           <tbody>

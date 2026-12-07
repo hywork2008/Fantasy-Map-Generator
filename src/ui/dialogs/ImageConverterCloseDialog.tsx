@@ -1,5 +1,5 @@
 import type React from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { imageConverterCloseStore, useImageConverterCloseState } from "@/store/heightmapDialogState";
 import { Dialog } from "./Dialog";
 
@@ -16,16 +16,16 @@ export const ImageConverterCloseDialog: React.FC = () => {
       title={t("dialogs.titles.imageConverterClose")}
       onClose={close}
       buttons={[
-        { label: "Cancel", onClick: close },
+        { label: t("common.cancel"), onClick: close },
         {
-          label: "Complete",
+          label: t("dialogs.imageConverterClose.complete"),
           onClick: () => {
             close();
             onComplete();
           }
         },
         {
-          label: "Close",
+          label: t("common.close"),
           onClick: () => {
             close();
             onClose();
@@ -34,13 +34,7 @@ export const ImageConverterCloseDialog: React.FC = () => {
       ]}
     >
       <p>
-        Are you sure you want to close the Image Converter?
-        <br />
-        Click <b>Cancel</b> to keep editing.
-        <br />
-        Click <b>Complete</b> to apply the conversion and close the tool.
-        <br />
-        Click <b>Close</b> to discard the conversion and restore the previous heightmap.
+        <Trans i18nKey="dialogs.imageConverterClose.help" components={{ b: <b />, br: <br /> }} />
       </p>
     </Dialog>
   );

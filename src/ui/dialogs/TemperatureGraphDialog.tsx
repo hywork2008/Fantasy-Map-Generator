@@ -166,7 +166,7 @@ export const TemperatureGraphDialog: React.FC = () => {
       isOpen={true}
       title={t("dialogs.titles.temperatureGraph", { name: config.burgName })}
       onClose={handleClose}
-      buttons={[{ label: "Close", onClick: handleClose }]}
+      buttons={[{ label: t("common.close"), onClick: handleClose }]}
     >
       <div ref={containerRef} />
     </Dialog>

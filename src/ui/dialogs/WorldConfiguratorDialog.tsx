@@ -482,8 +482,8 @@ export const WorldConfiguratorDialog: React.FC = () => {
             <fieldset id="worldControls" onInput={handleControlsChange}>
               <div>
                 <LockIconButton id="temperatureEquator" />
-                <label data-tip="Set temperature at equator">
-                  <i>Equator:</i>
+                <label data-tip={t("dialogs.worldConfig.equatorTip")}>
+                  <i>{t("dialogs.worldConfig.equator")}</i>
                   <input
                     id="temperatureEquatorInput"
                     data-stored="temperatureEquator"
@@ -508,9 +508,9 @@ export const WorldConfiguratorDialog: React.FC = () => {
                 </label>
               </div>
               <div>
-                <label data-tip="Set the North Pole average yearly temperature">
+                <label data-tip={t("dialogs.worldConfig.northPoleTip")}>
                   <LockIconButton id="temperatureNorthPole" />
-                  <i>North Pole:</i>
+                  <i>{t("dialogs.worldConfig.northPole")}</i>
                   <input
                     id="temperatureNorthPoleInput"
                     data-stored="temperatureNorthPole"
@@ -535,9 +535,9 @@ export const WorldConfiguratorDialog: React.FC = () => {
                 </label>
               </div>
               <div>
-                <label data-tip="Set the South Pole average yearly temperature">
+                <label data-tip={t("dialogs.worldConfig.setSouthPoleAverage")}>
                   <LockIconButton id="temperatureSouthPole" />
-                  <i>South Pole:</i>
+                  <i>{t("dialogs.worldConfig.southPole")}</i>
                   <input
                     id="temperatureSouthPoleInput"
                     data-stored="temperatureSouthPole"
@@ -629,8 +629,8 @@ export const WorldConfiguratorDialog: React.FC = () => {
               </div>
               <div>
                 <LockIconButton id="axialTilt" />
-                <label data-tip="Set the world's axial tilt (obliquity). 0° means no seasons; larger values widen the seasonal temperature swing">
-                  <i>Axial tilt:</i>
+                <label data-tip={t("dialogs.worldConfig.setWorldSAxial")}>
+                  <i>{t("dialogs.worldConfig.axialTilt")}</i>
                   <input
                     id="axialTiltInput"
                     data-stored="axialTilt"
@@ -656,8 +656,8 @@ export const WorldConfiguratorDialog: React.FC = () => {
               </div>
               <div>
                 <LockIconButton id="mapSize" />
-                <label data-tip="Set map width as a share of Earth's equatorial circumference">
-                  <i>Map size:</i>
+                <label data-tip={t("dialogs.worldConfig.setMapWidthShare")}>
+                  <i>{t("dialogs.worldConfig.mapSize")}</i>
                   <input
                     id="mapSizeInput"
                     data-stored="mapSize"
@@ -683,8 +683,8 @@ export const WorldConfiguratorDialog: React.FC = () => {
               </div>
               <div>
                 <LockIconButton id="latitude" />
-                <label data-tip="Set the map's central latitude. The slider keeps the map on the globe: North Pole is 90°, Equator is 0°, and South Pole is -90°.">
-                  <i>Latitude:</i>
+                <label data-tip={t("dialogs.worldConfig.setMapSCentral")}>
+                  <i>{t("dialogs.worldConfig.latitude")}</i>
                   <input
                     id="latitudeInput"
                     data-stored="latitude"
@@ -713,8 +713,8 @@ export const WorldConfiguratorDialog: React.FC = () => {
               </div>
               <div>
                 <LockIconButton id="longitude" />
-                <label data-tip="Set the map's central longitude. The slider covers the hemisphere visible on the globe (±90° from the blue line).">
-                  <i>Longitudes:</i>
+                <label data-tip={t("dialogs.worldConfig.setMapSCentral2")}>
+                  <i>{t("dialogs.worldConfig.longitudes")}</i>
                   <input
                     id="longitudeInput"
                     data-stored="longitude"
@@ -742,9 +742,9 @@ export const WorldConfiguratorDialog: React.FC = () => {
                 </label>
               </div>
               <div>
-                <label data-tip="Set global atmospheric moisture. 100% is the standard climate; higher values produce wetter maps. This is a 0–255 map proxy, not millimetres of annual rainfall.">
+                <label data-tip={t("dialogs.worldConfig.setGlobalAtmosphericMoisture")}>
                   <LockIconButton id="prec" />
-                  <i>Precipitation:</i>
+                  <i>{t("dialogs.worldConfig.precipitation")}</i>
                   <input id="precInput" data-stored="prec" type="number" value={prec} onChange={handleControlsChange} />
                   %
                   <input
@@ -758,34 +758,30 @@ export const WorldConfiguratorDialog: React.FC = () => {
                   />
                 </label>
               </div>
-              <div data-tip="Canvas size. Can be changed in general options on new map generation">
-                <i>Canvas size:</i>
+              <div data-tip={t("dialogs.worldConfig.canvasSizeChangedGeneral")}>
+                <i>{t("dialogs.worldConfig.canvasSize")}</i>
                 <br />
                 <span id="mapSize">{globeStats.mapSizeText}</span> px ={" "}
                 <span id="mapSizeFriendly">{globeStats.mapSizeFriendly}</span>
               </div>
               <div>
-                <i data-tip="Length of Meridian. Almost half of the equator length">Meridian length:</i>
+                <i data-tip={t("dialogs.worldConfig.lengthMeridianAlmostHalf")}>
+                  {t("dialogs.worldConfig.meridianLength")}
+                </i>
                 <br />
-                <span id="meridianLength" data-tip="Length of Meridian in pixels">
+                <span id="meridianLength" data-tip={t("dialogs.worldConfig.lengthMeridianPixels")}>
                   {globeStats.meridianLength}
                 </span>{" "}
                 px =
-                <span
-                  id="meridianLengthFriendly"
-                  data-tip="Length of Meridian is friendly units (depends on user configuration)"
-                >
+                <span id="meridianLengthFriendly" data-tip={t("dialogs.worldConfig.lengthMeridianFriendlyUnits")}>
                   {globeStats.meridianLengthFriendly}
                 </span>
-                <span
-                  id="meridianLengthEarth"
-                  data-tip="Fantasy world Meridian length relative to real-world Earth (20k km)"
-                >
+                <span id="meridianLengthEarth" data-tip={t("dialogs.worldConfig.fantasyWorldMeridianLength")}>
                   {globeStats.meridianLengthEarth}
                 </span>
               </div>
-              <div data-tip="Map coordinates on globe">
-                <i>Coords:</i> <span id="mapCoordinates">{globeStats.mapCoordinates}</span>
+              <div data-tip={t("dialogs.worldConfig.mapCoordinatesGlobe")}>
+                <i>{t("dialogs.worldConfig.coords")}</i> <span id="mapCoordinates">{globeStats.mapCoordinates}</span>
               </div>
             </fieldset>
             <div className="world-configurator__globe-column">
@@ -794,7 +790,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
                 id="globe"
                 width="22em"
                 style={{ cursor: "crosshair" }}
-                data-tip="Click the globe to set the map's latitude and longitude"
+                data-tip={t("dialogs.worldConfig.clickGlobeSetMap")}
                 onClick={handleGlobeClick}
                 viewBox="-20 -25 240 252"
                 aria-hidden="true"
@@ -821,7 +817,7 @@ export const WorldConfiguratorDialog: React.FC = () => {
                 </g>
                 <g
                   id="globeWindArrows"
-                  data-tip="Click to change wind direction"
+                  data-tip={t("dialogs.worldConfig.clickChangeWindDirection")}
                   strokeLinejoin="round"
                   onClick={handleWindChange}
                 >
@@ -840,10 +836,10 @@ export const WorldConfiguratorDialog: React.FC = () => {
                 </g>
                 <g id="globaAxisLabels">
                   <text x="82%" y="-4%">
-                    wind
+                    {t("dialogs.worldConfig.wind")}
                   </text>
                   <text x="-8%" y="-4%">
-                    latitude
+                    {t("dialogs.worldConfig.latitude2")}
                   </text>
                 </g>
                 <g id="globeLatLabels">
@@ -881,9 +877,9 @@ export const WorldConfiguratorDialog: React.FC = () => {
               </svg>
               <label
                 className="world-configurator__globe-meridian"
-                data-tip="Longitude represented by the blue line, in 15° steps. 0° is the Prime Meridian; 135°E is UTC+9 (Japan)."
+                data-tip={t("dialogs.worldConfig.longitudeRepresentedBlueLine")}
               >
-                <i>Meridian:</i>
+                <i>{t("dialogs.worldConfig.meridian")}</i>
                 <input
                   id="globeMeridianInput"
                   type="number"
@@ -908,51 +904,51 @@ export const WorldConfiguratorDialog: React.FC = () => {
               <button
                 type="button"
                 id="restoreWinds"
-                data-tip="Click to restore default (Earth-based) wind directions"
+                data-tip={t("dialogs.worldConfig.clickRestoreDefaultEarth")}
                 onClick={restoreDefaultWinds}
               >
-                Restore winds
+                {t("dialogs.worldConfig.restoreWinds")}
               </button>
             </div>
           </div>
           <div className="world-configurator__presets">
-            <i>Presets:</i>
+            <i>{t("dialogs.worldConfig.presets")}</i>
             <button
               type="button"
               id="wcWholeWorld"
-              data-tip="Click to set map size to cover the whole world"
+              data-tip={t("dialogs.worldConfig.clickSetMapSize")}
               onClick={() => applyWorldPreset(100, 0)}
             >
-              Whole world
+              {t("dialogs.worldConfig.wholeWorld")}
             </button>
             <button
               type="button"
               id="wcNorthern"
-              data-tip="Click to set map size to cover the Northern latitudes"
+              data-tip={t("dialogs.worldConfig.clickSetMapSize2")}
               onClick={() => applyWorldPreset(12.9, 38.5)}
             >
-              Northern
+              {t("dialogs.worldConfig.northern")}
             </button>
             <button
               type="button"
               id="wcTropical"
-              data-tip="Click to set map size to cover the Tropical latitudes"
+              data-tip={t("dialogs.worldConfig.clickSetMapSize3")}
               onClick={() => applyWorldPreset(12.9, 0)}
             >
-              Tropical
+              {t("dialogs.worldConfig.tropical")}
             </button>
             <button
               type="button"
               id="wcSouthern"
-              data-tip="Click to set map size to cover the Southern latitudes"
+              data-tip={t("dialogs.worldConfig.clickSetMapSize4")}
               onClick={() => applyWorldPreset(12.9, -38.5)}
             >
-              Southern
+              {t("dialogs.worldConfig.southern")}
             </button>
           </div>
         </div>
         <div className="fmg-dialog-buttonpane d-flex">
-          <div className="dontAsk" data-tip="Automatically update world on input changes and button clicks">
+          <div className="dontAsk" data-tip={t("dialogs.worldConfig.automaticallyUpdateWorldInput")}>
             <input
               id="wcAutoChange"
               className="checkbox"
@@ -961,11 +957,11 @@ export const WorldConfiguratorDialog: React.FC = () => {
               onChange={e => setAutoChange(e.target.checked)}
             />
             <label htmlFor="wcAutoChange" className="checkbox-label">
-              <i>auto-apply changes</i>
+              <i>{t("dialogs.worldConfig.autoApplyChanges")}</i>
             </label>
           </div>
           <button type="button" className="fmg-dialog-button" onClick={applyWorldUpdate}>
-            Update world
+            {t("dialogs.worldConfig.updateWorld")}
           </button>
         </div>
       </div>

@@ -241,13 +241,19 @@ export const CharactersTable: React.FC<CharactersTableProps> = ({
                     <td className="numeric">{formatCharacterAge(c)}</td>
                     <td className="numeric">{c.appearance}</td>
                     <td className="numeric">{c.prestige}</td>
-                    <td className="numeric" data-tip="Personal wealth (held money)">
+                    <td className="numeric" data-tip={t("extensions.charactersOverview.personalWealthHeldMoney")}>
                       {formatPrice(c.wealth ?? 0)}
                     </td>
                     {showRace && <td>{raceName}</td>}
                     {showArcane && <td className="numeric">{c.arcane ?? ""}</td>}
                     <td>{c.gender}</td>
-                    {showFamily ? <td>{(c.family?.spouses ?? 0) > 0 ? "Married" : "Unmarried"}</td> : null}
+                    {showFamily ? (
+                      <td>
+                        {(c.family?.spouses ?? 0) > 0
+                          ? t("extensions.charactersOverview.married")
+                          : t("extensions.charactersOverview.unmarried")}
+                      </td>
+                    ) : null}
                     {showFamily ? <td className="numeric">{c.family?.children ?? 0}</td> : null}
                     <td>{title}</td>
                     <td>{stateName}</td>

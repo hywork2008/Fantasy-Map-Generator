@@ -182,11 +182,11 @@ export const MilitaryOverviewDialog: React.FC = () => {
               <tr id="militaryHeader">
                 <SortableHeader
                   field="state"
-                  label="State"
+                  label={t("dialogs.militaryOverview.state")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
-                  tip="State name. Click to sort"
+                  tip={t("dialogs.militaryOverview.stateNameClickSort")}
                 />
                 {militaryOptions.map(u => (
                   <SortableHeader
@@ -197,44 +197,44 @@ export const MilitaryOverviewDialog: React.FC = () => {
                     sortOrder={sortOrder}
                     onSort={toggleSortBy}
                     numeric
-                    tip={`State ${u.name} units number. Click to sort`}
+                    tip={t("dialogs.militaryOverview.stateUnitsNumberClick", { name: u.name })}
                   />
                 ))}
                 <SortableHeader
                   field="total"
-                  label="Total"
+                  label={t("common.total")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
                   numeric
-                  tip="Total military personnel (considering crew). Click to sort"
+                  tip={t("dialogs.militaryOverview.totalMilitaryPersonnelConsidering")}
                 />
                 <SortableHeader
                   field="population"
-                  label="Population"
+                  label={t("dialogs.militaryOverview.population")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
                   numeric
-                  tip="State population. Click to sort"
+                  tip={t("dialogs.militaryOverview.statePopulationClickSort")}
                 />
                 <SortableHeader
                   field="rate"
-                  label="Rate"
+                  label={t("dialogs.militaryOverview.rate")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
                   numeric
-                  tip="Military personnel rate (% of state population). Depends on war alert. Click to sort"
+                  tip={t("dialogs.militaryOverview.militaryPersonnelRateState")}
                 />
                 <SortableHeader
                   field="alert"
-                  label="War Alert"
+                  label={t("dialogs.militaryOverview.warAlert")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={toggleSortBy}
                   numeric
-                  tip="War Alert. Modifier to military forces number, depends of political situation. Click to sort"
+                  tip={t("dialogs.militaryOverview.warAlertModifierMilitary")}
                 />
                 <th></th>
               </tr>
@@ -256,25 +256,26 @@ export const MilitaryOverviewDialog: React.FC = () => {
                     <input data-tip={l.fullName} value={l.name} readOnly />
                   </td>
                   {militaryOptions.map(u => (
-                    <td key={u.name} className="numeric" data-tip={`State ${u.name} units number`}>
+                    <td
+                      key={u.name}
+                      className="numeric"
+                      data-tip={t("dialogs.militaryOverview.stateUnitsNumber", { name: u.name })}
+                    >
                       {getDisplayValue(l.unitsData[u.name], totals.sumUnits[u.name])}
                     </td>
                   ))}
-                  <td className="numeric" data-tip="Total state military personnel (considering crew)">
+                  <td className="numeric" data-tip={t("dialogs.militaryOverview.totalStateMilitaryPersonnel")}>
                     {getDisplayValueSi(l.total, totals.total)}
                   </td>
-                  <td className="numeric" data-tip="State population">
+                  <td className="numeric" data-tip={t("dialogs.militaryOverview.statePopulation")}>
                     {getDisplayValueSi(l.population, totals.sumPopulation)}
                   </td>
-                  <td
-                    className="numeric"
-                    data-tip="Military personnel rate (% of state population). Depends on war alert"
-                  >
+                  <td className="numeric" data-tip={t("dialogs.militaryOverview.militaryPersonnelRateState2")}>
                     {rn(l.rate, 2)}%
                   </td>
                   <td className="numeric">
                     <input
-                      data-tip="War Alert. Editable modifier to military forces number, depends of political situation"
+                      data-tip={t("dialogs.militaryOverview.warAlertEditableModifier")}
                       type="number"
                       min="0"
                       step=".01"
@@ -284,7 +285,7 @@ export const MilitaryOverviewDialog: React.FC = () => {
                   </td>
                   <td>
                     <IconButton
-                      data-tip="Show regiments list"
+                      data-tip={t("dialogs.militaryOverview.showRegimentsList")}
                       className="icon-list-bullet pointer"
                       onClick={() => overviewRegiments(l.id)}
                     />
@@ -295,69 +296,74 @@ export const MilitaryOverviewDialog: React.FC = () => {
           </table>
         </div>
         <div id="militaryTotal" className="totalLine">
-          <div data-tip="States number">
-            States:<span>{totals.statesNumber}</span>
+          <div data-tip={t("dialogs.militaryOverview.statesNumber")}>
+            {t("dialogs.militaryOverview.states")}
+            <span>{totals.statesNumber}</span>
           </div>
-          <div data-tip="Total military forces">
-            Total forces:<span>{si(totals.total)}</span>
+          <div data-tip={t("dialogs.militaryOverview.totalMilitaryForces")}>
+            {t("dialogs.militaryOverview.totalForces")}
+            <span>{si(totals.total)}</span>
           </div>
-          <div data-tip="Average military forces per state">
-            Average forces:<span>{si(totals.averageForces)}</span>
+          <div data-tip={t("dialogs.militaryOverview.averageMilitaryForcesPer")}>
+            {t("dialogs.militaryOverview.averageForces")}
+            <span>{si(totals.averageForces)}</span>
           </div>
-          <div data-tip="Average forces rate per state">
-            Average rate:<span>{rn(totals.averageRate, 2)}%</span>
+          <div data-tip={t("dialogs.militaryOverview.averageForcesRatePer")}>
+            {t("dialogs.militaryOverview.averageRate")}
+            <span>{rn(totals.averageRate, 2)}%</span>
           </div>
-          <div data-tip="Average War Alert">
-            Average alert:<span>{rn(totals.averageAlert, 2)}</span>
+          <div data-tip={t("dialogs.militaryOverview.averageWarAlert")}>
+            {t("dialogs.militaryOverview.averageAlert")}
+            <span>{rn(totals.averageAlert, 2)}</span>
           </div>
         </div>
         <div id="militaryFooter" className="footer">
           <button
             type="button"
             id="militaryOverviewRefresh"
-            data-tip="Refresh the overview screen"
+            data-tip={t("dialogs.militaryOverview.refreshOverviewScreen")}
             className="icon-cw"
             onClick={refresh}
           />
           <button
             type="button"
             id="militaryOptionsButton"
-            data-tip="Edit Military units"
+            data-tip={t("dialogs.militaryOverview.editMilitaryUnits")}
             className="icon-cog"
             onClick={() => dialogStore.getState().openDialog("militaryOptions")}
           />
           <button
             type="button"
             id="militaryRegimentsList"
-            data-tip="Show regiments list"
+            data-tip={t("dialogs.militaryOverview.showRegimentsList")}
             className="icon-list-bullet"
             onClick={() => overviewRegiments(-1)}
           />
           <button
             type="button"
             id="militaryPercentage"
-            data-tip="Toggle percentage / absolute values views"
+            data-tip={t("dialogs.militaryOverview.togglePercentageAbsoluteValues")}
             className="icon-percent"
             onClick={togglePercentageMode}
           />
           <button
             type="button"
             id="militaryOverviewRecalculate"
-            data-tip="Recalculate military forces based on current options"
+            data-tip={t("dialogs.militaryOverview.recalculateMilitaryForcesBased")}
             className="icon-retweet"
             onClick={militaryRecalculate}
           />
           <button
             type="button"
             id="militaryExport"
-            data-tip="Save military-related data as a text file (.csv)"
+            data-tip={t("dialogs.militaryOverview.saveMilitaryRelatedData")}
             className="icon-download"
             onClick={handleExport}
           />
           <button
             type="button"
             id="militaryWiki"
-            data-tip="Open Military Forces Tutorial"
+            data-tip={t("dialogs.militaryOverview.openMilitaryForcesTutorial")}
             className="icon-info"
             onClick={() => wiki("Military-Forces")}
           />

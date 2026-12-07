@@ -59,18 +59,18 @@ export const DebugSnapshotDialog: React.FC = () => {
       onClose={() => setIsOpen(false)}
       style={{ width: "500px", maxWidth: "90vw" }}
       buttons={[
-        { label: `Export Selected (${selectedIds.size})`, onClick: handleExportSelected },
-        { label: "Delete Unlocked", onClick: clearUnlocked }
+        { label: t("dialogs.debugSnapshot.exportSelected", { size: selectedIds.size }), onClick: handleExportSelected },
+        { label: t("dialogs.debugSnapshot.deleteUnlocked"), onClick: clearUnlocked }
       ]}
     >
       <div style={{ overflowY: "auto", maxHeight: "60vh" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
           <thead>
             <tr style={{ borderBottom: "1px solid #555" }}>
-              <th style={{ padding: "8px" }}>Select</th>
-              <th>Year (Tick)</th>
-              <th>Label</th>
-              <th>Actions</th>
+              <th style={{ padding: "8px" }}>{t("dialogs.debugSnapshot.select")}</th>
+              <th>{t("dialogs.debugSnapshot.yearTick")}</th>
+              <th>{t("dialogs.debugSnapshot.label")}</th>
+              <th>{t("dialogs.debugSnapshot.actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -90,13 +90,26 @@ export const DebugSnapshotDialog: React.FC = () => {
                 </td>
                 <td>{s.label}</td>
                 <td style={{ display: "flex", gap: "4px", padding: "4px 0" }}>
-                  <button type="button" onClick={() => handleRestore(s.id)} title="Restore Map to this state">
+                  <button
+                    type="button"
+                    onClick={() => handleRestore(s.id)}
+                    title={t("dialogs.debugSnapshot.restoreMapState")}
+                  >
                     🔙
                   </button>
-                  <button type="button" onClick={() => toggleLock(s.id)} title={s.isLocked ? "Unlock" : "Lock"}>
+                  <button
+                    type="button"
+                    onClick={() => toggleLock(s.id)}
+                    title={s.isLocked ? t("dialogs.debugSnapshot.unlock") : t("dialogs.debugSnapshot.lock")}
+                  >
                     {s.isLocked ? "🔒" : "🔓"}
                   </button>
-                  <button type="button" onClick={() => removeSnapshot(s.id)} title="Delete" disabled={s.isLocked}>
+                  <button
+                    type="button"
+                    onClick={() => removeSnapshot(s.id)}
+                    title={t("dialogs.debugSnapshot.delete")}
+                    disabled={s.isLocked}
+                  >
                     🗑️
                   </button>
                 </td>
@@ -105,7 +118,7 @@ export const DebugSnapshotDialog: React.FC = () => {
             {snapshots.length === 0 && (
               <tr>
                 <td colSpan={4} style={{ textAlign: "center", padding: "16px" }}>
-                  No snapshots yet. Generate map or advance time.
+                  {t("dialogs.debugSnapshot.noSnapshotsYetGenerate")}
                 </td>
               </tr>
             )}

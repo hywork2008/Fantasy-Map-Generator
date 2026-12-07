@@ -36,7 +36,7 @@ const StateEditorTabBar: React.FC<{
 }> = ({ tabs, activeTab, onSelect }) => {
   const { t } = useTranslation();
   return (
-    <div className="tab-row d-flex" role="tablist" aria-label="State editor sections">
+    <div className="tab-row d-flex" role="tablist" aria-label={t("dialogs.stateEditor.stateEditorSections")}>
       {TABS.map(tab => (
         <button
           key={tab.id}
@@ -209,18 +209,18 @@ export const StateEditorDialog: React.FC = () => {
               <button
                 type="button"
                 className="icon-target"
-                data-tip="Narrow the map view to only this state"
+                data-tip={t("dialogs.stateEditor.narrowMapViewOnly")}
                 onClick={() => enterFocus("state", stateId)}
               >
-                Focus this state
+                {t("dialogs.stateEditor.focusState")}
               </button>
               <button
                 type="button"
                 className="icon-shuffle"
-                data-tip="Regenerate non-capital burgs and redistribute rural population, preserving totals"
+                data-tip={t("dialogs.stateEditor.regenerateNonCapitalBurgs")}
                 onClick={handleRegenerate}
               >
-                Regenerate burgs &amp; population
+                {t("dialogs.stateEditor.regenerateBurgsPopulation")}
               </button>
             </>
           ) : undefined
@@ -235,60 +235,67 @@ export const StateEditorDialog: React.FC = () => {
                   <td id="stateId">{stateId}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Form</th>
+                  <th scope="row">{t("dialogs.stateEditor.form")}</th>
                   <td>{stateRow.formName}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Capital</th>
+                  <th scope="row">{t("dialogs.stateEditor.capital")}</th>
                   <td>{stateRow.capitalName}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Culture</th>
+                  <th scope="row">{t("dialogs.stateEditor.culture")}</th>
                   <td>{stateRow.cultureName}</td>
                 </tr>
                 {polityAge && (
                   <tr
                     data-tip={
                       polityAge.status === "ok"
-                        ? `${polityAge.note} Assumes closed birth growth (no migration/conquest absorption), full juvenile survival, and mono-race majority. Order-of-magnitude only.`
+                        ? t("dialogs.stateEditor.assumesClosedBirthGrowth", { note: polityAge.note })
                         : polityAge.note
                     }
                   >
-                    <th scope="row">Dominant race</th>
+                    <th scope="row">{t("dialogs.stateEditor.dominantRace")}</th>
                     <td>{polityAge.raceName}</td>
                   </tr>
                 )}
                 <tr>
-                  <th scope="row">Type</th>
+                  <th scope="row">{t("dialogs.stateEditor.type")}</th>
                   <td>{stateRow.type}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Provinces</th>
+                  <th scope="row">{t("dialogs.stateEditor.provinces")}</th>
                   <td>{provincesData.totalProvinces}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Burgs</th>
+                  <th scope="row">{t("dialogs.stateEditor.burgs")}</th>
                   <td>{stateRow.burgs}</td>
                 </tr>
                 <tr>
-                  <th scope="row">Area</th>
+                  <th scope="row">{t("dialogs.stateEditor.area")}</th>
                   <td>
                     {si(stateRow.area)} {areaUnit}
                   </td>
                 </tr>
                 <tr>
-                  <th scope="row">Population</th>
+                  <th scope="row">{t("dialogs.stateEditor.population")}</th>
                   <td>{si(stateRow.population)}</td>
                 </tr>
                 {polityAge && (
                   <tr
                     data-tip={
                       polityAge.status === "ok"
-                        ? `Estimated years if the realm grew from ${FOUNDING_COUPLES_DEFAULT} fertile ${polityAge.raceName} couples (N₀=${polityAge.foundingPopulation}) under average lifetime births R_max≈${polityAge.rMax.toFixed(2)} and generation length T≈${Math.round(polityAge.generationYears)} years. Ignores war, famine, migration, and carrying capacity. Hover note: ${polityAge.note}`
+                        ? t("dialogs.stateEditor.estimatedYearsIfRealm", {
+                            couples: FOUNDING_COUPLES_DEFAULT,
+                            raceName: polityAge.raceName,
+                            foundingPopulation: polityAge.foundingPopulation,
+                            rMax: polityAge.rMax.toFixed(2),
+                            generationYears: Math.round(polityAge.generationYears),
+                            note: polityAge.note
+                          })
                         : polityAge.note
                     }
                   >
-                    <th scope="row">Est. polity age</th>
+                    <th scope="row">{t("dialogs.stateEditor.estPolityAge")}</th>
                     <td>
                       {polityAge.status === "ok" ? (
                         <>
@@ -296,12 +303,15 @@ export const StateEditorDialog: React.FC = () => {
                           {polityAge.generations !== null && (
                             <span style={{ opacity: 0.75 }}>
                               {" "}
-                              (≈ {polityAge.generations} gen. from {FOUNDING_COUPLES_DEFAULT} couples)
+                              {t("dialogs.stateEditor.generationsFrom", {
+                                generations: polityAge.generations,
+                                couples: FOUNDING_COUPLES_DEFAULT
+                              })}
                             </span>
                           )}
                         </>
                       ) : polityAge.status === "too_small" ? (
-                        <>Recent founding ({formatPolityAgeYears(0)})</>
+                        t("dialogs.stateEditor.recentFounding", { years: formatPolityAgeYears(0) })
                       ) : (
                         <>
                           — <span style={{ opacity: 0.8 }}>{polityAge.note}</span>

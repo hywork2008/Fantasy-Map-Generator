@@ -102,17 +102,14 @@ export const TransformToolDialog: React.FC = () => {
       title={t("dialogs.titles.transformTool")}
       onClose={() => closeDialog("transformTool")}
       buttons={[
-        { label: "Transform", onClick: handleTransform },
-        { label: "Cancel", onClick: () => closeDialog("transformTool") }
+        { label: t("dialogs.transformTool.transform"), onClick: handleTransform },
+        { label: t("common.cancel"), onClick: () => closeDialog("transformTool") }
       ]}
     >
-      <div>
-        This operation is destructive and irreversible. It will create a completely new map based on the current one.
-        Don't forget to save the .map file to your machine first!
-      </div>
+      <div>{t("dialogs.transformTool.thisOperationDestructiveIrreversible")}</div>
 
       <div style={{ display: "grid" }}>
-        <div>Points number</div>
+        <div>{t("dialogs.transformTool.pointsNumber")}</div>
         <div>
           <input
             type="range"
@@ -124,7 +121,7 @@ export const TransformToolDialog: React.FC = () => {
           <output style={{ color: cellsColor }}>{cells / 1000}K</output>
         </div>
 
-        <div>Shift</div>
+        <div>{t("dialogs.transformTool.shift")}</div>
         <div>
           <label>
             X: <input type="number" size={4} value={shiftX} onChange={e => setShiftX(Number(e.target.value))} />
@@ -134,13 +131,13 @@ export const TransformToolDialog: React.FC = () => {
           </label>
         </div>
 
-        <div>Rotate</div>
+        <div>{t("dialogs.transformTool.rotate")}</div>
         <div>
           <input type="range" min="0" max="359" value={angleDeg} onChange={e => setAngleDeg(Number(e.target.value))} />
           <output>{angleDeg}°</output>
         </div>
 
-        <div>Scale</div>
+        <div>{t("dialogs.transformTool.scale")}</div>
         <div>
           <input
             type="range"
@@ -152,7 +149,7 @@ export const TransformToolDialog: React.FC = () => {
           <output>{scaleVal}x</output>
         </div>
 
-        <div>Mirror</div>
+        <div>{t("dialogs.transformTool.mirror")}</div>
         <div className="d-flex">
           <input
             type="checkbox"
@@ -162,7 +159,7 @@ export const TransformToolDialog: React.FC = () => {
             onChange={e => setMirrorH(e.target.checked)}
           />
           <label htmlFor="transformMirrorH" className="checkbox-label">
-            horizontally
+            {t("dialogs.transformTool.horizontally")}
           </label>
           <input
             type="checkbox"
@@ -172,7 +169,7 @@ export const TransformToolDialog: React.FC = () => {
             onChange={e => setMirrorV(e.target.checked)}
           />
           <label htmlFor="transformMirrorV" className="checkbox-label">
-            vertically
+            {t("dialogs.transformTool.vertically")}
           </label>
         </div>
       </div>
