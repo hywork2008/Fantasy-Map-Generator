@@ -2,6 +2,7 @@ import { drag, pointer } from "d3";
 import { zoomIntoBurg as zoomIntoBurgAction } from "@/actions";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { removeBurgCOA } from "@/renderers";
 import { COArenderer } from "@/renderers/emblem-renderer";
 import { type BurgFacility, legacyMutation, moveBurg, patchBurg, removeBurg } from "@/runtime/worldRuntime";
@@ -70,7 +71,7 @@ export function editBurg(id?: number): void {
         )
         .on("drag", function (this: SVGTextElement, event: import("d3").D3DragEvent<SVGTextElement, unknown, unknown>) {
           this.setAttribute("transform", `translate(${_bdx + event.x},${_bdy + event.y})`);
-          tip('Use dragging for fine-tuning only, to actually move burg use "Relocate" button', false, "warn");
+          tip(i18n.t("messages.burgEditor.useDraggingFineTuning"), false, "warn");
         })
     )
     .classed("draggable", true);
@@ -79,7 +80,6 @@ export function editBurg(id?: number): void {
   burgEditorInternal.updateBurgValues();
 
   openDialog("burgEditor", {
-    title: "Edit Burg",
     resizable: false,
     onClose: burgEditorInternal.closeBurgEditor,
     position: { my: "left top", at: "left+10 top+10", of: "svg", collision: "fit" }
@@ -222,18 +222,18 @@ const burgEditorInternal = {
     const burg = worldContext.pack.burgs[burgId];
 
     if (cells.h[cellId] < 20) {
-      tip("Cannot place burg into the water! Select a land cell", false, "error");
+      tip(i18n.t("messages.burgEditor.cannotPlaceBurgInto"), false, "error");
       return;
     }
     if (cells.burg[cellId] && cells.burg[cellId] !== burgId) {
-      tip("There is already a burg in this cell. Please select a free cell", false, "error");
+      tip(i18n.t("messages.burgEditor.thereAlreadyBurgCell"), false, "error");
       return;
     }
 
     const newState = cells.state[cellId];
     const oldState = burg.state;
     if (newState !== oldState && burg.capital) {
-      tip("Capital cannot be relocated into another state!", false, "error");
+      tip(i18n.t("messages.burgEditor.capitalCannotRelocatedInto"), false, "error");
       return;
     }
 
@@ -361,7 +361,7 @@ export const burgEditorActions = {
         const haven = worldContext.pack.cells.haven[burg.cell];
         const riverFeature = feature === "riverPort" ? GenerationPipeline.Rivers.resolveDrainFeature(burg.cell) : 0;
         const portFeature = riverFeature || (haven ? worldContext.pack.cells.f[haven] : -1);
-        if (portFeature === -1) tip("Port haven is not found, system won't be able to make a searoute", false, "warn");
+        if (portFeature === -1) tip(i18n.t("messages.burgEditor.portHavenFoundSystem"), false, "warn");
         legacyMutation(() => {
           burg.port = portFeature;
           updateBurgWaterAccess(burg, worldContext.pack);
@@ -379,12 +379,12 @@ export const burgEditorActions = {
       }
     } else if (feature === "capital") {
       if (burg.capital) {
-        tip("To change capital please assign a capital status to another burg of this state", false, "error");
+        tip(i18n.t("messages.burgEditor.changeCapitalAssignCapital"), false, "error");
         return;
       }
       const stateId = burg.state;
       if (!stateId) {
-        tip("Neutral lands cannot have a capital", false, "error");
+        tip(i18n.t("messages.burgEditor.neutralLandsCannotHave"), false, "error");
         return;
       }
 
@@ -404,7 +404,7 @@ export const burgEditorActions = {
       });
     } else {
       if (!isBurgFacility(feature)) {
-        tip(`Unknown burg feature: ${feature}`, false, "error");
+        tip(i18n.t("messages.burgEditor.unknownBurgFeature", { feature }), false, "error");
         return;
       }
       patchBurg({ burgId, facilities: { [feature]: !burg[feature] } });
@@ -434,13 +434,13 @@ export const burgEditorActions = {
     const burgId = burgEditorInternal.getBurgId();
     const descriptor = getBurgSiteDescriptor(burgId);
     if (!descriptor) {
-      tip("Cannot build the site descriptor for this burg", false, "error");
+      tip(i18n.t("messages.burgEditor.cannotBuildSiteDescriptor"), false, "error");
       return;
     }
     navigator.clipboard
       .writeText(JSON.stringify(descriptor, null, 2))
-      .then(() => tip("City Generator site input is copied to clipboard as JSON", false, "success", 4000))
-      .catch(() => tip("Failed to copy the site input to clipboard", false, "error"));
+      .then(() => tip(i18n.t("messages.burgEditor.cityGeneratorSiteInput"), false, "success", 4000))
+      .catch(() => tip(i18n.t("messages.burgEditor.failedCopySiteInput"), false, "error"));
   },
 
   openCityGenerator(): void {
@@ -459,8 +459,7 @@ export const burgEditorActions = {
     const burg = worldContext.pack.burgs[burgId];
 
     openPrompt({
-      message:
-        "Provide custom URL to the burg map. It can be a link to a generator or just an image. Leave empty to use the default map preview",
+      message: i18n.t("messages.burgEditor.provideCustomUrlBurg"),
       default: GenerationPipeline.Burgs.getPreview(burg).link ?? "",
       onConfirm: link => {
         const url = String(link);
@@ -488,7 +487,7 @@ export const burgEditorActions = {
     if (isRelocating) {
       view.viewbox.style("cursor", "crosshair");
       interactionManager.setClickHandler(burgEditorInternal.relocateBurgOnClick);
-      tip("Click on map to relocate burg. Hold Shift for continuous move", true);
+      tip(i18n.t("messages.burgEditor.clickMapRelocateBurg"), true);
       if (!layerIsOn("toggleCells")) {
         toggleCells();
         cellsWasForced = true;
@@ -520,12 +519,14 @@ export const burgEditorActions = {
     const burg = worldContext.pack.burgs[burgId];
 
     if (burg.capital) {
-      openAlert("You cannot remove the capital. You must change the state capital first", { title: "Remove burg" });
+      openAlert(i18n.t("messages.burgEditor.cannotRemoveCapitalMust"), {
+        title: i18n.t("messages.burgEditor.removeBurg")
+      });
     } else {
       confirmationDialog({
-        title: "Remove burg",
-        message: "Are you sure you want to remove the burg? <br>This action cannot be reverted",
-        confirm: "Remove",
+        title: i18n.t("messages.burgEditor.removeBurg"),
+        message: i18n.t("messages.burgEditor.sureWantRemoveBurg"),
+        confirm: i18n.t("common.remove"),
         onConfirm: () => {
           const commit = removeBurg({ burgId });
           if (commit?.result.removedCoa) removeBurgCOA(viewContext, burgId);

@@ -1,6 +1,6 @@
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
-
+import i18n from "@/i18n";
 import { removeRoute } from "@/renderers/draw-routes";
 import { removeRouteCommand } from "@/runtime/worldRuntime";
 import { tip } from "@/services/tooltipService";
@@ -31,7 +31,6 @@ export function editRouteGroups(): void {
   refreshRouteGroups();
 
   openDialog("routeGroupsEditor", {
-    title: "Edit Route groups",
     resizable: false,
     position: { my: "left top", at: "left+10 top+140", of: "#map" },
     onClose: () => {
@@ -44,7 +43,7 @@ export const DEFAULT_ROUTE_GROUPS = ["roads", "trails", "searoutes", "railways"]
 
 export function routeGroupsAddGroup(): void {
   openPrompt({
-    message: "Type group name",
+    message: i18n.t("messages.routeGroupEditor.typeGroupName"),
     default: "route-group-new",
     onConfirm: value => {
       let group = String(value)
@@ -52,11 +51,12 @@ export function routeGroupsAddGroup(): void {
         .replace(/ /g, "_")
         .replace(/[^\w\s]/gi, "");
 
-      if (!group) return tip("Invalid group name", false, "error");
+      if (!group) return tip(i18n.t("messages.routeGroupEditor.invalidGroupName"), false, "error");
       if (!group.startsWith("route-")) group = `route-${group}`;
       if (getElementById(group))
-        return tip("Element with this name already exists. Provide a unique name", false, "error");
-      if (Number.isFinite(+group.charAt(0))) return tip("Group name should start with a letter", false, "error");
+        return tip(i18n.t("messages.routeGroupEditor.elementNameAlreadyExists"), false, "error");
+      if (Number.isFinite(+group.charAt(0)))
+        return tip(i18n.t("messages.routeGroupEditor.groupNameShouldStart"), false, "error");
 
       view.routes
         .append("g")
@@ -79,10 +79,9 @@ export function routeGroupsAddGroup(): void {
 
 export function routeGroupsRemoveGroup(group: string): void {
   confirmationDialog({
-    title: "Remove route group",
-    message:
-      "Are you sure you want to remove the entire route group? All routes in this group will be removed.<br>This action can't be reverted",
-    confirm: "Remove",
+    title: i18n.t("messages.routeGroupEditor.removeRouteGroup"),
+    message: i18n.t("messages.routeGroupEditor.sureWantRemoveEntire"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       // Route deletion must cross the WorldRuntime seam so the SVG cleanup
       // and WebGL/network invalidation observe the same committed mutation.

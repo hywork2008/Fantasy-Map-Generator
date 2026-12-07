@@ -185,8 +185,6 @@ async function enter3dView(type: string): Promise<void> {
   if (type === "heightmap3DView") {
     getRequiredElementById<HTMLElement>("preview3d").appendChild(canvas);
     openDialog("preview3d", {
-      title: "3D Preview",
-
       position: { my: "left bottom", at: "left+10 bottom-20", of: "svg" },
       resizeStop: resize3d,
       onClose: enterStandardView
@@ -220,8 +218,6 @@ export function toggle3dOptions(): void {
     return;
   }
   openDialog("options3d", {
-    title: "3D mode settings",
-
     width: fitContent(),
     position: { my: "right top", at: "right-30 top+10", of: "svg", collision: "fit" }
   });

@@ -37,9 +37,9 @@ export const DebugSnapshotDialog: React.FC = () => {
     const success = await exportSnapshotsToAPI(selected);
     const { addToast } = useToastStore.getState();
     if (success) {
-      addToast("Successfully exported to temp/debug/", "success");
+      addToast(t("messages.debugSnapshotDialog.successfullyExportedTempDebug"), "success");
     } else {
-      addToast("Failed to export. Check console.", "error");
+      addToast(t("messages.debugSnapshotDialog.failedExportCheckConsole"), "error");
     }
   };
 
@@ -48,7 +48,12 @@ export const DebugSnapshotDialog: React.FC = () => {
     if (snapshot) {
       restoreSnapshot(snapshot.data);
       setLastRestoredId(id);
-      useToastStore.getState().addToast(`Restored to Year ${snapshot.year} (${snapshot.label})`, "success");
+      useToastStore
+        .getState()
+        .addToast(
+          t("messages.debugSnapshotDialog.restoredYear", { year: snapshot.year, label: snapshot.label }),
+          "success"
+        );
     }
   };
 

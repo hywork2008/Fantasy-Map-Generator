@@ -38,7 +38,7 @@ export const UnitsEditorDialog: React.FC = () => {
   const handleWeightUnitChange = (value: string) => {
     if (value === "custom_name") {
       openPrompt({
-        message: "Provide a custom name for a weight unit",
+        message: t("messages.unitsEditorDialog.provideCustomNameWeight"),
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
@@ -55,7 +55,7 @@ export const UnitsEditorDialog: React.FC = () => {
   const handleDistanceUnitChange = (value: string) => {
     if (value === "custom_name") {
       openPrompt({
-        message: "Provide a custom name for a distance unit",
+        message: t("messages.unitsEditorDialog.provideCustomNameDistance"),
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);
@@ -72,7 +72,7 @@ export const UnitsEditorDialog: React.FC = () => {
   const handleHeightUnitChange = (value: string) => {
     if (value === "custom_name") {
       openPrompt({
-        message: "Provide a custom name for a height unit",
+        message: t("messages.unitsEditorDialog.provideCustomNameHeight"),
         default: "",
         onConfirm: customValue => {
           const custom = String(customValue);

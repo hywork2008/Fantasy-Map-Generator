@@ -63,9 +63,9 @@ export const MarkersOverviewDialog: React.FC = () => {
   }
 
   function handleRemove(i: number): void {
-    openConfirm("Are you sure you want to remove this marker? The action cannot be reverted", {
-      title: "Remove marker",
-      confirm: "Remove",
+    openConfirm(t("messages.markersOverviewDialog.sureWantRemoveMarker"), {
+      title: t("messages.markersOverviewDialog.removeMarker"),
+      confirm: t("common.remove"),
       onConfirm: () => {
         removeMarkerById(i);
         refresh();
@@ -74,9 +74,9 @@ export const MarkersOverviewDialog: React.FC = () => {
   }
 
   function handleRemoveAll(): void {
-    openConfirm("Are you sure you want to remove all non-locked markers? The action cannot be reverted", {
-      title: "Remove all markers",
-      confirm: "Remove all",
+    openConfirm(t("messages.markersOverviewDialog.sureWantRemoveAll"), {
+      title: t("messages.markersOverviewDialog.removeAllMarkers"),
+      confirm: t("messages.markersOverviewDialog.removeAll"),
       onConfirm: () => {
         removeAllUnlockedMarkers();
         refresh();

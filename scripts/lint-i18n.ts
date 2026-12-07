@@ -4,14 +4,20 @@ import path from "node:path";
 import ts from "@typescript/typescript6";
 
 /**
- * English written straight into FMG's React components instead of the i18n catalogs
- * (docs/plan/fmg-hardcoded-text-i18n.md, step I0). It finds, in the .tsx files of the FMG UI:
+ * English written straight into FMG's UI instead of the i18n catalogs (docs/plan/fmg-hardcoded-text-i18n.md,
+ * steps I0 and I4). It finds, in the .ts and .tsx files of the FMG UI:
  * - JSX text,
  * - the attributes title, placeholder, aria-label, alt, label, data-tip and tip (the tooltip prop of
  *   SortableHeader and other shared components) given a string,
  * - `label: "…"` in the object list of a `buttons` attribute,
  * - the string branches of `a ? "…" : "…"`, `a && "…"`, `a || "…"` and `a ?? "…"` given to those attributes or
- *   written as a JSX child.
+ *   written as a JSX child,
+ * - outside JSX too (step I4), the text given to the messages and dialogs that are shown once: the string arguments
+ *   of `tip()`, `openConfirm()`, `openAlert()`, `openPrompt()`, `openRichDialog()`, `confirmationDialog()` and
+ *   `addToast()`, the `title`, `message`, `content`, `confirm`, `cancel`, `description` and button `label` of their
+ *   option objects (and of `openPopulationChangeDialog()`),
+ *   and the `title` given to `openDialog()`.
+ * Strings joined with `+` count as one.
  * A string counts when, without its `${…}` parts, it holds a word of three letters with a lower-case
  * one (acronyms such as SVG are left out).
  *
@@ -29,8 +35,8 @@ import ts from "@typescript/typescript6";
 const ROOT = path.join(import.meta.dirname, "..");
 const ALLOWLIST_PATH = path.join(ROOT, "scripts/i18n-allowlist.json");
 
-/** Folders holding FMG's React UI. The editors (CE, RE, DE, MV) and labs are outside. */
-const ROOTS = ["src/ui", "src/extensions", "src/store"];
+/** Folders and files holding FMG's UI. The editors (CE, RE, DE, MV), labs and the generators are outside. */
+const ROOTS = ["src/ui", "src/extensions", "src/store", "src/controllers", "src/io", "src/services", "src/main.ts"];
 
 /** Files kept in their original language on purpose. */
 const EXCLUDED_FILES: Record<string, string> = {
@@ -39,6 +45,22 @@ const EXCLUDED_FILES: Record<string, string> = {
 };
 
 const ATTRIBUTES = new Set(["title", "placeholder", "aria-label", "alt", "label", "data-tip", "tip"]);
+/**
+ * Functions that show their text to the user once (plan §3.2): the argument that holds the text, if any; the option
+ * objects are read wherever they are. Other arguments (the toast type "warn", "success") are not text.
+ */
+const MESSAGE_FUNCTIONS = new Map<string, number | undefined>([
+  ["tip", 0],
+  ["openConfirm", 0],
+  ["openAlert", 0],
+  ["openPrompt", undefined],
+  ["openRichDialog", undefined],
+  ["confirmationDialog", undefined],
+  ["addToast", 0],
+  ["openPopulationChangeDialog", undefined]
+]);
+/** Properties of their option objects that are shown. */
+const MESSAGE_PROPERTIES = new Set(["title", "message", "content", "confirm", "cancel", "description"]);
 /** A word of three letters with a lower-case one: acronyms such as SVG or CSV are left out. */
 const hasWord = (text: string): boolean => (text.match(/[A-Za-z]{3,}/g) ?? []).some(word => /[a-z]/.test(word));
 
@@ -48,14 +70,17 @@ interface Finding {
   text: string;
 }
 
+const isSourceFile = (name: string): boolean =>
+  /\.tsx?$/.test(name) && !/\.d\.ts$/.test(name) && !/\.(test|spec|stories)\.tsx?$/.test(name);
+
 function listFiles(directory: string): string[] {
   const absolute = path.join(ROOT, directory);
   if (!fs.existsSync(absolute)) return [];
+  if (fs.statSync(absolute).isFile()) return isSourceFile(directory) ? [directory] : [];
   return fs.readdirSync(absolute, { withFileTypes: true }).flatMap(entry => {
     const file = `${directory}/${entry.name}`;
     if (entry.isDirectory()) return listFiles(file);
-    if (!entry.name.endsWith(".tsx") || /\.(test|stories)\.tsx$/.test(entry.name)) return [];
-    return [file];
+    return isSourceFile(entry.name) ? [file] : [];
   });
 }
 
@@ -65,6 +90,12 @@ function staticText(node: ts.Node | undefined): string | undefined {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
   if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.map(span => span.literal.text)].join(" ");
   if (ts.isParenthesizedExpression(node)) return staticText(node.expression);
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = staticText(node.left);
+    const right = staticText(node.right);
+    if (left === undefined && right === undefined) return undefined;
+    return [left, right].filter(text => text !== undefined).join(" ");
+  }
   return undefined;
 }
 
@@ -98,6 +129,42 @@ function attributeTexts(attribute: ts.JsxAttribute): { node: ts.Node; text: stri
   return [];
 }
 
+/** The callee's own name: `tip` for `tip(…)` and `store.addToast(…)`. */
+function calleeName(call: ts.CallExpression): string | undefined {
+  const callee = call.expression;
+  if (ts.isIdentifier(callee)) return callee.text;
+  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
+  return undefined;
+}
+
+/** The shown text of a message call: string arguments and the shown properties of option objects. */
+function callTexts(call: ts.CallExpression): { node: ts.Node; text: string }[] {
+  const name = calleeName(call);
+  if (name === "openDialog") {
+    const options = call.arguments[1];
+    if (!options || !ts.isObjectLiteralExpression(options)) return [];
+    return objectTexts(options, new Set(["title"]));
+  }
+  if (!name || !MESSAGE_FUNCTIONS.has(name)) return [];
+  const textIndex = MESSAGE_FUNCTIONS.get(name);
+  return call.arguments.flatMap((argument, index) => {
+    if (ts.isObjectLiteralExpression(argument)) return objectTexts(argument, MESSAGE_PROPERTIES);
+    return index === textIndex ? branchOrText(argument) : [];
+  });
+}
+
+function objectTexts(object: ts.ObjectLiteralExpression, names: Set<string>): { node: ts.Node; text: string }[] {
+  return object.properties.flatMap(property => {
+    if (!ts.isPropertyAssignment(property)) return [];
+    const name = property.name.getText();
+    if (name === "buttons" && ts.isArrayLiteralExpression(property.initializer))
+      return property.initializer.elements.flatMap(button =>
+        ts.isObjectLiteralExpression(button) ? objectTexts(button, new Set(["label"])) : []
+      );
+    return names.has(name) ? branchOrText(property.initializer) : [];
+  });
+}
+
 function attributeName(attribute: ts.JsxAttribute): string {
   return attribute.name.getText();
 }
@@ -105,7 +172,8 @@ function attributeName(attribute: ts.JsxAttribute): string {
 function findInFile(file: string): Finding[] {
   const source = fs.readFileSync(path.join(ROOT, file), "utf8");
   const lines = source.split("\n");
-  const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const kind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind);
   const findings: Finding[] = [];
   const report = (node: ts.Node, text: string) => {
     if (!hasWord(text)) return;
@@ -115,6 +183,7 @@ function findInFile(file: string): Finding[] {
   };
   const visit = (node: ts.Node, inButtons: boolean) => {
     if (ts.isJsxText(node)) report(node, node.text);
+    else if (ts.isCallExpression(node)) for (const found of callTexts(node)) report(found.node, found.text);
     else if (ts.isJsxAttribute(node)) {
       const name = attributeName(node);
       if (ATTRIBUTES.has(name)) for (const found of attributeTexts(node)) report(found.node, found.text);

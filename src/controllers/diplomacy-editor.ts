@@ -6,6 +6,7 @@ import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { worldContext } from "@/context/worldContext";
 import { generateWarCasusBelli } from "@/generators/warCasusBelli";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { StatesRenderer } from "@/renderers";
 import { legacyMutation } from "@/runtime/worldRuntime";
@@ -40,7 +41,7 @@ export { type RelationKey, relations };
 export function editDiplomacy(): void {
   if (view.customization) return;
   if (worldContext.pack.states.filter(s => s.i && !s.removed).length < 2) {
-    tip("There should be at least 2 states to edit the diplomacy", false, "error");
+    tip(i18n.t("messages.diplomacyEditor.thereShouldLeast2"), false, "error");
     return;
   }
 
@@ -253,7 +254,6 @@ function openMatrix(): void {
 
   refreshDiplomacyEditor();
   openDialog("diplomacyMatrix", {
-    title: "Relations matrix",
     position: { my: "center", at: "center", of: "svg" },
     buttons: {}
   });

@@ -5,6 +5,7 @@ import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
 import { Rivers } from "@/generators/river-generator";
+import i18n from "@/i18n";
 import { drawScaleBar, fitScaleBar } from "@/renderers/index";
 import { layerIsOn } from "@/runtime/layerVisibility";
 import { getCellPopulation } from "@/services/cellInfoService";
@@ -108,7 +109,14 @@ export async function exportToSvg(): Promise<void> {
     tip(message, true, "success", 5000);
   } catch (error) {
     ERROR && console.error(error);
-    tip(`SVG export failed: ${(error as Error)?.message || "Unknown error"}`, true, "error", 5000);
+    tip(
+      i18n.t("messages.export.svgExportFailed", {
+        value: (error as Error)?.message || i18n.t("messages.common.unknownError")
+      }),
+      true,
+      "error",
+      5000
+    );
   } finally {
     TIME && console.timeEnd("exportToSvg");
   }
@@ -128,15 +136,17 @@ export async function exportToPng(options: ImageExportOptions = {}): Promise<voi
       revokeObjectURL(link.href);
     }, 1000);
 
-    tip(
-      `${link.download} is saved. Open 'Downloads' screen (CTRL + J) to check. You can set image scale in options`,
-      true,
-      "success",
-      5000
-    );
+    tip(i18n.t("messages.export.savedOpenDownloadsScreen", { download: link.download }), true, "success", 5000);
   } catch (error) {
     ERROR && console.error(error);
-    tip(`PNG export failed: ${(error as Error)?.message || "Unknown error"}`, true, "error", 5000);
+    tip(
+      i18n.t("messages.export.pngExportFailed", {
+        value: (error as Error)?.message || i18n.t("messages.common.unknownError")
+      }),
+      true,
+      "error",
+      5000
+    );
   } finally {
     TIME && console.timeEnd("exportToPng");
   }
@@ -153,11 +163,18 @@ export async function exportToJpeg(options: ImageExportOptions = {}): Promise<vo
     link.download = `${getFileName()}.jpeg`;
     link.href = createObjectURL(blob);
     link.click();
-    tip(`${link.download} is saved. Open "Downloads" screen (CTRL + J) to check`, true, "success", 7000);
+    tip(i18n.t("messages.export.savedOpenDownloadsScreen2", { download: link.download }), true, "success", 7000);
     revokeObjectURL(link.href, 5000);
   } catch (error) {
     ERROR && console.error(error);
-    tip(`JPEG export failed: ${(error as Error)?.message || "Unknown error"}`, true, "error", 5000);
+    tip(
+      i18n.t("messages.export.jpegExportFailed", {
+        value: (error as Error)?.message || i18n.t("messages.common.unknownError")
+      }),
+      true,
+      "error",
+      5000
+    );
   } finally {
     TIME && console.timeEnd("exportToJpeg");
   }
@@ -243,7 +260,14 @@ export async function exportToPngTiles(options: PngTilesExportOptions = {}): Pro
     .catch((error: Error) => {
       ERROR && console.error(error);
       setStatus("Tiles export failed");
-      tip(`PNG tiles export failed: ${error?.message || "Unknown error"}`, true, "error", 5000);
+      tip(
+        i18n.t("messages.export.pngTilesExportFailed", {
+          value: error?.message || i18n.t("messages.common.unknownError")
+        }),
+        true,
+        "error",
+        5000
+      );
     });
 }
 

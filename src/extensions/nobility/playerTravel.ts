@@ -39,8 +39,13 @@ export function applyCharacterArrival(characterId: number, destinationBurgId: nu
   character.location = destinationBurgId;
   playerCharacterStore.getState().bumpRefreshToken();
 
-  const name = burg.name || `Burg ${destinationBurgId}`;
-  simulationView.tip(`${character.name} arrived at ${name}`, false, "success");
+  simulationView.tip(
+    burg.name
+      ? { key: "messages.playerTravel.arrivedAt", values: { character: character.name, burg: burg.name } }
+      : { key: "messages.playerTravel.arrivedAtBurgId", values: { character: character.name, id: destinationBurgId } },
+    false,
+    "success"
+  );
 }
 
 /** Drops a pending journey (the extension was disabled or unloaded). */

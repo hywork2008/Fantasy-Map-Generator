@@ -433,7 +433,7 @@ export const RegimentSelectorScreenDialog: React.FC = () => {
 
   const toggleSelect = (key: string, isAdded: boolean) => {
     if (isAdded) {
-      tip("Regiment is already in the battle", false, "error");
+      tip(t("messages.battleScreenDialog.regimentAlreadyBattle"), false, "error");
       return;
     }
     setSelected(prev => {
@@ -446,7 +446,7 @@ export const RegimentSelectorScreenDialog: React.FC = () => {
 
   const addClicked = (side: BattleSide) => {
     if (!selected.size) {
-      tip("Please select a regiment first", false, "error");
+      tip(t("messages.battleScreenDialog.selectRegimentFirst"), false, "error");
       return;
     }
     for (const key of selected) {

@@ -4,6 +4,7 @@ import type { AppServices } from "@/context/appServices";
 import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import {
   BiomesRenderer,
   BordersRenderer,
@@ -229,9 +230,7 @@ function drawCoastlineVertices(): void {
     .attr("r", 0.4)
     .attr("data-v", (d: number) => d)
     .call(drag<SVGCircleElement, number>().on("drag", handleVertexDrag).on("end", handleVertexDragEnd))
-    .on("mousemove", () =>
-      tip("Drag to move the vertex. Please use for fine-tuning only. Edit heightmap to change actual cell heights!")
-    );
+    .on("mousemove", () => tip(i18n.t("messages.coastlineEditor.dragMoveVertexUse")));
 
   updateCoastlineFeatureData();
 }
@@ -335,7 +334,7 @@ export const coastlineEditorActions = {
     import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
       const { newGroupName: name } = getCoastlineEditorState();
       if (!name) {
-        tip("Please provide a valid group name");
+        tip(i18n.t("messages.coastlineEditor.provideValidGroupName"));
         return;
       }
 
@@ -345,11 +344,11 @@ export const coastlineEditorActions = {
         .replace(/[^\w\s]/gi, "");
 
       if (getCoastlineGroups().includes(group)) {
-        tip("Element with this id already exists. Please provide a unique name", false, "error");
+        tip(i18n.t("messages.coastlineEditor.elementIdAlreadyExists"), false, "error");
         return;
       }
       if (Number.isFinite(+group.charAt(0))) {
-        tip("Group name should start with a letter", false, "error");
+        tip(i18n.t("messages.coastlineEditor.groupNameShouldStart"), false, "error");
         return;
       }
 
@@ -361,28 +360,25 @@ export const coastlineEditorActions = {
   removeGroup: () => {
     const group = getCoastlineGroup();
     if (DEFAULT_COASTLINE_GROUPS.includes(group)) {
-      tip("This is one of the default groups, it cannot be removed", false, "error");
+      tip(i18n.t("messages.coastlineEditor.oneDefaultGroupsCannot"), false, "error");
       return;
     }
 
     const featuresInGroup = worldContext.pack.features.filter(
       feature => feature && feature.type !== "lake" && feature.type !== "ocean" && feature.group === group
     );
-    openConfirm(
-      `Are you sure you want to remove the group? All coastline elements of the group (${featuresInGroup.length}) will be moved under <i>sea_island</i> group`,
-      {
-        title: "Remove coastline group",
-        confirm: "Remove",
-        onConfirm: () => {
-          for (const feature of featuresInGroup) patchFeature({ featureId: feature.i, group: "sea_island" });
-          updateCoastlineFeatureData();
-          refreshCoastlinePresentation();
-          import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
-            getCoastlineEditorState().setFeatureData({ group: "sea_island" });
-          });
-        }
+    openConfirm(i18n.t("messages.coastlineEditor.sureWantRemoveGroup", { length: featuresInGroup.length }), {
+      title: i18n.t("messages.coastlineEditor.removeCoastlineGroup"),
+      confirm: i18n.t("common.remove"),
+      onConfirm: () => {
+        for (const feature of featuresInGroup) patchFeature({ featureId: feature.i, group: "sea_island" });
+        updateCoastlineFeatureData();
+        refreshCoastlinePresentation();
+        import("@/store/coastlineEditorState").then(({ getCoastlineEditorState }) => {
+          getCoastlineEditorState().setFeatureData({ group: "sea_island" });
+        });
       }
-    );
+    });
   },
 
   editStyle: () => {
@@ -653,7 +649,6 @@ class CoastlineEditorModule {
     if (layerIsOn("toggleCells")) toggleCells();
 
     openDialog("coastlineEditor", {
-      title: "Edit Coastline",
       resizable: false,
       position: { my: "center top+20", at: "top", of: event ?? "#map", collision: "fit" },
       onClose: closeCoastlineEditor
@@ -677,7 +672,6 @@ class CoastlineEditorModule {
     closeDialogs("#culturesEditor, .stable");
 
     openDialog("coastlineSettingsDialog", {
-      title: "Coastline Settings Editor",
       resizable: false,
       width: "auto",
       position: { my: "right top", at: "right-10 top+10", of: "svg" },

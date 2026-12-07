@@ -323,6 +323,7 @@ export function moveCircle(x: number, y: number, r = 20): void {
   }
 }
 
+import i18n from "@/i18n";
 import { registerWebglDragAvailability, registerWebglDragTargetPredicate } from "@/renderers/webgl/deckRenderer";
 import { onMouseMove, shouldSuppressWebglPickChooserClick } from "@/services/mapInteraction";
 import { tip } from "@/services/tooltipService";
@@ -541,7 +542,7 @@ export function highlightElement(element: Element, zoom?: number): void {
 
 export function selectIcon(initial: string, callback: (value: string) => void): void {
   if (!callback) return;
-  openDialog("iconSelector", { title: "Select Icon", onClose: () => callback(initial) });
+  openDialog("iconSelector", { onClose: () => callback(initial) });
 
   const table = getRequiredElementById<HTMLTableElement>("iconTable");
   const iconInput = getRequiredElementById<HTMLInputElement>("iconInput");
@@ -770,7 +771,7 @@ export function selectIcon(initial: string, callback: (value: string) => void): 
 
   table.onmouseover = (e: MouseEvent) => {
     const td = e.target as HTMLElement;
-    if (td.tagName === "TD") tip(`Click to select ${td.textContent} icon`);
+    if (td.tagName === "TD") tip(i18n.t("messages.editors.clickSelectIcon", { textContent: td.textContent }));
   };
 
   function addExternalImage(url: string) {
@@ -785,8 +786,9 @@ export function selectIcon(initial: string, callback: (value: string) => void): 
   addImageBtn.onclick = () => {
     const urlInput = addImageBtn.previousElementSibling as HTMLInputElement;
     const url = urlInput.value;
-    if (!url) return tip("Enter image URL to add", false, "error", 4000);
-    if (!url.match(/^((http|https):\/\/)|data:image\//)) return tip("Enter valid URL", false, "error", 4000);
+    if (!url) return tip(i18n.t("messages.editors.enterImageUrlAdd"), false, "error", 4000);
+    if (!url.match(/^((http|https):\/\/)|data:image\//))
+      return tip(i18n.t("messages.editors.enterValidUrl"), false, "error", 4000);
     addExternalImage(url);
     callback(url);
     urlInput.value = "";

@@ -18,6 +18,7 @@ import { COA } from "@/generators/emblem/generator";
 import { applyCanvasSize, applyCultureSetDefaults } from "@/generators/generationPrepare";
 import { Names } from "@/generators/names-generator";
 import { syncSimulationClockFromOptions, syncSimulationEraFromOptions } from "@/generators/timeEngine";
+import i18n from "@/i18n";
 import { Cloud } from "@/io/cloud";
 import { loadMapFromURL } from "@/io/load";
 import { StatesRenderer } from "@/renderers";
@@ -85,8 +86,9 @@ export async function showSupporters(): Promise<void> {
   const columns = view.svgWidth < 800 ? 2 : 5;
 
   openAlert(
+    // i18n-ignore: markup around the supporters' names
     `<ul style='column-count: ${columns}; column-gap: 2em'>${list.map((n: string) => `<li>${n}</li>`).join("")}</ul>`,
-    { title: "Patreon Supporters" }
+    { title: i18n.t("messages.options.patreonSupporters") }
   );
 }
 
@@ -114,8 +116,12 @@ function mapSizeInputChange(): void {
   const tooHigh = canvasSize.mapHeight > view.svgHeight;
 
   if (tooWide || tooHigh) {
-    const message = `Canvas size is larger than window size (${view.svgWidth} x ${view.svgHeight}). It can affect performance`;
-    tip(message, false, "warn", 4000);
+    tip(
+      i18n.t("messages.options.canvasLargerThanWindow", { width: view.svgWidth, height: view.svgHeight }),
+      false,
+      "warn",
+      4000
+    );
   }
 }
 
@@ -169,7 +175,7 @@ function testSpeaker(): void {
 
 function generateMapWithSeed(): void {
   if (generationRequestStore.getState().seed === worldContext.seed) {
-    tip("The current map already has this seed", false, "error");
+    tip(i18n.t("messages.options.currentMapAlreadyHas"), false, "error");
     return;
   }
   regeneratePrompt({ seed: generationRequestStore.getState().seed });
@@ -178,10 +184,18 @@ function generateMapWithSeed(): void {
 export function showSeedHistoryDialog(): void {
   const lines = worldContext.mapHistory.map((h, i) => {
     const created = new Date(h.created).toLocaleTimeString();
-    const button = `<button type="button" aria-label="Restore seed" data-tip="Click to generate a map with this seed" onclick="restoreSeed(${i})" class="icon-btn icon-history optionsSeedRestore"></button>`;
-    return `<li>Seed: ${h.seed} ${button}. Size: ${h.width}x${h.height}. Template: ${h.template}. Created: ${created}</li>`;
+    const button = `<button type="button" aria-label="${i18n.t("messages.options.restoreSeed")}" data-tip="${i18n.t("messages.options.restoreSeedTip")}" onclick="restoreSeed(${i})" class="icon-btn icon-history optionsSeedRestore"></button>`;
+    const line = i18n.t("messages.options.seedLine", {
+      seed: h.seed,
+      button,
+      width: h.width,
+      height: h.height,
+      template: h.template,
+      created
+    });
+    return `<li>${line}</li>`;
   });
-  openAlert(`<ol>${lines.join("")}</ol>`, { title: "Seed history" });
+  openAlert(`<ol>${lines.join("")}</ol>`, { title: i18n.t("messages.options.seedHistory") });
 }
 
 export function restoreSeed(id: number): void {
@@ -199,8 +213,8 @@ export function copyMapURL(): void {
   const search = `?seed=${worldContext.seed}&width=${graphWidth}&height=${graphHeight}${lockedCount ? "" : "&options=default"}`;
   navigator.clipboard
     .writeText(location.host + location.pathname + search)
-    .then(() => tip("Map URL is copied to clipboard", false, "success", 3000))
-    .catch((err: Error) => tip(`Could not copy URL: ${err}`, false, "error", 5000));
+    .then(() => tip(i18n.t("messages.options.mapUrlCopiedClipboard"), false, "success", 3000))
+    .catch((err: Error) => tip(i18n.t("messages.options.couldCopyUrl", { err }), false, "error", 5000));
 }
 
 export const cellsDensityMap: Record<number, number> = {
@@ -556,7 +570,7 @@ function openTemplateSelectionDialog(): void {
 
 export function regeneratePrompt(opts?: { seed?: string }): void {
   if (view.customization) {
-    tip("New map cannot be generated when edit mode is active, please exit the mode and retry", false, "error");
+    tip(i18n.t("messages.options.newMapCannotGenerated"), false, "error");
     return;
   }
   // A map loaded before the initial generation has no generated-map history.
@@ -574,24 +588,21 @@ export function regeneratePrompt(opts?: { seed?: string }): void {
     return;
   }
 
-  openConfirm(
-    `Are you sure you want to generate a new map?<br />All unsaved changes made to the current map will be lost`,
-    {
-      title: "Generate new map",
-      confirm: "Generate",
-      cancel: "Cancel",
-      onConfirm: () => {
-        closeAllDialogs();
-        document.dispatchEvent(new CustomEvent("fmg:regenerate-map", { detail: opts }));
-      }
+  openConfirm(i18n.t("messages.options.sureWantGenerateNew"), {
+    title: i18n.t("messages.options.generateNewMap"),
+    confirm: i18n.t("messages.options.generate"),
+    cancel: i18n.t("common.cancel"),
+    onConfirm: () => {
+      closeAllDialogs();
+      document.dispatchEvent(new CustomEvent("fmg:regenerate-map", { detail: opts }));
     }
-  );
+  });
 }
 
 // ─── Save / export / load panes ───────────────────────────────────────────────
 
 export function showSavePane(): void {
-  openDialog("saveMapData", { title: "Save map" });
+  openDialog("saveMapData");
 }
 
 export function copyLinkToClickboard(): void {
@@ -600,18 +611,18 @@ export function copyLinkToClickboard(): void {
   const link = stateLink || (domLink && domLink !== "#" ? domLink : "");
 
   if (!link) {
-    tip("Generate a sharable Dropbox link first", true, "warn", 3000);
+    tip(i18n.t("messages.options.generateSharableDropboxLink"), true, "warn", 3000);
     return;
   }
 
   navigator.clipboard
     .writeText(link)
-    .then(() => tip("Link is copied to the clipboard", true, "success", 8000))
-    .catch(() => tip("Failed to copy the link", true, "error", 3000));
+    .then(() => tip(i18n.t("messages.options.linkCopiedClipboard"), true, "success", 8000))
+    .catch(() => tip(i18n.t("messages.options.failedCopyLink"), true, "error", 3000));
 }
 
 export function showExportPane(): void {
-  openDialog("exportMapData", { title: "Export map data" });
+  openDialog("exportMapData");
 }
 
 export function exportToJson(type: string): void {
@@ -619,7 +630,7 @@ export function exportToJson(type: string): void {
 }
 
 export async function showLoadPane(): Promise<void> {
-  openDialog("loadMapData", { title: "Load map" });
+  openDialog("loadMapData");
 
   const dropbox = Cloud.providers.dropbox;
   if (dropbox.api) {
@@ -659,7 +670,6 @@ export function openExportToPngTiles(): void {
   closeDialogs();
 
   openDialog("exportToPngTilesScreen", {
-    title: "Download tiles",
     width: "23em"
   });
 }

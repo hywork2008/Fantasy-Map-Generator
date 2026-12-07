@@ -16,7 +16,7 @@ export const RegimentEditorDialog: React.FC = () => {
   const handleCopyIds = () => {
     const codeSnippet = `\`window.fmg.world.pack.states[${stateId}].military.find(r => r.i === ${regimentId})\``;
     navigator.clipboard.writeText(codeSnippet);
-    tip("Copied to clipboard", true, "success", 2000);
+    tip(t("messages.regimentEditorDialog.copiedClipboard"), true, "success", 2000);
   };
 
   if (!isOpen) return null;

@@ -2,6 +2,7 @@ import { pointer } from "d3";
 import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { drawBurgIcon, drawBurgLabel, drawRoute } from "@/renderers";
 import { patchBurg } from "@/runtime/worldRuntime";
@@ -177,17 +178,17 @@ export function overviewBurgs(settings: { stateId?: number | null; cultureId?: n
 export function startAddBurgMode(onDone: () => void): void {
   view.setCustomization(3);
   view.viewbox.style("cursor", "crosshair");
-  tip("Click on the map to create a new burg. Hold Shift to add multiple", true, "warn");
+  tip(i18n.t("messages.burgsOverview.clickMapCreateNew"), true, "warn");
   interactionManager.setClickHandler(function (this: SVGElement, event: MouseEvent) {
     const point = pointer(event, this) as [number, number];
     const cell = findCell(point[0], point[1]);
 
     if (worldContext.pack.cells.h[cell] < 20) {
-      tip("You cannot place state into the water. Please click on a land cell", false, "error");
+      tip(i18n.t("messages.burgsOverview.cannotPlaceStateInto"), false, "error");
       return;
     }
     if (worldContext.pack.cells.burg![cell]) {
-      tip("There is already a burg in this cell. Please select a free cell", false, "error");
+      tip(i18n.t("messages.burgsOverview.thereAlreadyBurgCell"), false, "error");
       return;
     }
 
@@ -325,7 +326,7 @@ export function renameBurgsInBulk(onUpload?: () => void): void {
 
 export function importBurgNames(dataLoaded: string, refresh: () => void): void {
   if (!dataLoaded) {
-    tip("Cannot load the file, please check the format", false, "error");
+    tip(i18n.t("messages.burgsOverview.cannotLoadFileCheck"), false, "error");
     return;
   }
   const data = dataLoaded
@@ -333,13 +334,12 @@ export function importBurgNames(dataLoaded: string, refresh: () => void): void {
     .split("\n")
     .filter(Boolean);
   if (!data.length) {
-    tip("Cannot parse the list, please check the file format", false, "error");
+    tip(i18n.t("messages.burgsOverview.cannotParseListCheck"), false, "error");
     return;
   }
 
   const change: { id: number; name: string }[] = [];
-  let message = `GenerationPipeline.Burgs to be renamed as below:`;
-  message += `<table class="overflow-table"><tr><th>Id</th><th>Current name</th><th>New Name</th></tr>`;
+  let message = i18n.t("messages.burgsOverview.renameTable");
 
   const validBurgs = worldContext.pack.burgs.filter(b => b.i && !b.removed);
   for (let i = 0; i < data.length && i <= validBurgs.length; i++) {
@@ -350,12 +350,12 @@ export function importBurgNames(dataLoaded: string, refresh: () => void): void {
   }
   message += `</tr></table>`;
 
-  if (!change.length) message = "No changes found in the file. Please change some names to get a result";
+  if (!change.length) message = i18n.t("messages.burgsOverview.noChangesFound");
 
   confirmationDialog({
-    title: "GenerationPipeline.Burgs bulk renaming",
+    title: i18n.t("messages.burgsOverview.burgsBulkRenaming"),
     message,
-    confirm: "Rename",
+    confirm: i18n.t("messages.burgsOverview.rename"),
     onConfirm: () => {
       for (const { id, name } of change) {
         if (!patchBurg({ burgId: id, name })) continue;
@@ -412,7 +412,7 @@ export function showBurgsChart(): void {
 
   const data: ChartDatum[] = [...states, ...burgs];
   if (data.length < 2) {
-    tip("No burgs to show", false, "error");
+    tip(i18n.t("messages.burgsOverview.noBurgsShow"), false, "error");
     return;
   }
 

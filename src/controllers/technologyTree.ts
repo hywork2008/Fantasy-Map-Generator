@@ -5,7 +5,5 @@ import { closeDialogs, openDialog } from "@/ui/dialogs/dialogService";
 export function openTechnologyTree(input: { stateId?: number | null; technologyId?: string | null } = {}): void {
   useTechnologyTreeState.getState().request(input);
   closeDialogs("#technologyTree, .stable");
-  openDialog("technologyTree", {
-    title: "Technology Tree"
-  });
+  openDialog("technologyTree");
 }

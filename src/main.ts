@@ -311,11 +311,11 @@ export async function initMain(drawMap: boolean = true): Promise<void> {
     createViewLayers();
     populateSizeRects();
 
-    viewContext.scaleBar.node()?.addEventListener("mousemove", () => tip("Click to open Units Editor"));
+    viewContext.scaleBar.node()?.addEventListener("mousemove", () => tip(i18n.t("messages.main.clickOpenUnitsEditor")));
     viewContext.scaleBar.node()?.addEventListener("click", () => EditorBus.editUnits());
     viewContext.legend
       .node()
-      ?.addEventListener("mousemove", () => tip("Drag to change the position. Click to hide the legend"));
+      ?.addEventListener("mousemove", () => tip(i18n.t("messages.main.dragChangePositionClick")));
     viewContext.legend.node()?.addEventListener("click", () => EditorBus.clearLegend());
   }
 
@@ -325,10 +325,7 @@ export async function initMain(drawMap: boolean = true): Promise<void> {
   registerWorldRecalculateHandler();
 
   if (!location.hostname) {
-    openAlert(
-      `Fantasy Map Generator cannot run serverless. Follow the <a href="https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Run-FMG-locally" target="_blank">instructions</a> on how you can easily run a local web-server`,
-      { title: "Loading error" }
-    );
+    openAlert(i18n.t("messages.main.fantasyMapGeneratorCannot"), { title: i18n.t("messages.main.loadingError") });
   } else {
     hideLoading();
     await checkLoadParameters(drawMap);
@@ -337,15 +334,7 @@ export async function initMain(drawMap: boolean = true): Promise<void> {
   initiateAutosave();
   // Shared map server (optional): tell this tab when the editor replaces the server map.
   void probeMapServer().then(status => {
-    if (status)
-      watchMapServer(() =>
-        tip(
-          "The shared map was updated on the server. Use Load > Map server to refresh.",
-          true,
-          "warning" as never,
-          15000
-        )
-      );
+    if (status) watchMapServer(() => tip(i18n.t("messages.main.sharedMapWasUpdated"), true, "warning" as never, 15000));
   });
   initTourPromptButton();
   document.addEventListener("fmg:regenerate-map", (e: Event) => {
@@ -464,12 +453,9 @@ function registerMapFileInput(): void {
     if (!file) return;
 
     if (!file.name.endsWith(".map") && !file.name.endsWith(".gz") && !file.name.endsWith(".fmg")) {
-      openAlert(
-        "Please upload a map file (<i>.fmg</i>, <i>.map</i>, or <i>.gz</i> formats) you have previously downloaded",
-        {
-          title: "Invalid file format"
-        }
-      );
+      openAlert(i18n.t("messages.main.uploadMapFileFmg"), {
+        title: i18n.t("messages.main.invalidFileFormat")
+      });
       return;
     }
 
@@ -684,7 +670,7 @@ function findBurgForMFCG(params: URLSearchParams) {
 
   zoomTo(b.x, b.y, 8, 1600);
   invokeActiveZooming();
-  tip(`Here stands the glorious city of ${b.name}`, true, "success", 15000);
+  tip(i18n.t("messages.main.hereStandsGloriousCity", { name: b.name }), true, "success", 15000);
 }
 
 // ─── Zoom helpers ─────────────────────────────────────────────────────────────
@@ -973,12 +959,9 @@ void (function addDragToUpload() {
     if (!file) return;
 
     if (!file.name.endsWith(".map") && !file.name.endsWith(".gz") && !file.name.endsWith(".fmg")) {
-      openAlert(
-        "Please upload a map file (<i>.fmg</i>, <i>.map</i>, or <i>.gz</i> formats) you have previously downloaded",
-        {
-          title: "Invalid file format"
-        }
-      );
+      openAlert(i18n.t("messages.main.uploadMapFileFmg"), {
+        title: i18n.t("messages.main.invalidFileFormat")
+      });
       return;
     }
 

@@ -3,6 +3,7 @@ import { estimateWorldLandUse, usesFantasyForestDefaults } from "@/generators/la
 import { Rivers } from "@/generators/river-generator";
 import { calculateBuiltAreaHa, resolveLandUseProfile } from "@/generators/settlementClearance";
 import { getStateBridgeSkewLimit } from "@/generators/technologyProgress";
+import i18n from "@/i18n";
 import type { Point, RegionSiteCell, RegionSiteDescriptor } from "@/region-editor/core/types";
 import { REGION_SITE_VERSION } from "@/region-editor/core/types";
 import { saveRegionSite } from "@/region-editor/io/siteStore";
@@ -511,7 +512,7 @@ export function buildRegionSiteDescriptor(
 export async function openRegionEditor(provinceId: number, options: { freshLandUse?: boolean } = {}): Promise<void> {
   const descriptor = buildRegionSiteDescriptor(provinceId, options);
   if (!descriptor) {
-    tip("この地域（Province）のデータを構築できませんでした", false, "error");
+    tip(i18n.t("messages.regionEditorHandshake.buildRegionData"), false, "error");
     return;
   }
   try {
@@ -519,6 +520,6 @@ export async function openRegionEditor(provinceId: number, options: { freshLandU
     window.open(`${import.meta.env.BASE_URL}region-editor/`, "_blank");
   } catch (err) {
     console.error("Failed to open Region Editor:", err);
-    tip("Region Editor を起動できませんでした", false, "error");
+    tip(i18n.t("messages.regionEditorHandshake.startRegionEditor"), false, "error");
   }
 }

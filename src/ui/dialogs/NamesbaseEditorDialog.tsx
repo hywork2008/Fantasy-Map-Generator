@@ -199,7 +199,7 @@ export const NamesbaseEditorContent: React.FC = () => {
     if (!activeBase) return;
 
     if (val.split(",").length < 3) {
-      tip("The names data provided is too short or incorrect", false, "error");
+      tip(t("messages.namesbaseEditorDialog.namesDataProvidedToo"), false, "error");
     } else {
       const securedNamesData = val.replace(/[/|]/g, "");
       activeBase.b = securedNamesData;
@@ -217,7 +217,7 @@ export const NamesbaseEditorContent: React.FC = () => {
 
   const handleMinChange = (val: number) => {
     if (activeBase && val > activeBase.max) {
-      tip("Minimal length cannot be greater than maximal", false, "error");
+      tip(t("messages.namesbaseEditorDialog.minimalLengthCannotGreater"), false, "error");
       return;
     }
     setMinLen(val);
@@ -226,7 +226,7 @@ export const NamesbaseEditorContent: React.FC = () => {
 
   const handleMaxChange = (val: number) => {
     if (activeBase && val < activeBase.min) {
-      tip("Maximal length should be greater than minimal", false, "error");
+      tip(t("messages.namesbaseEditorDialog.maximalLengthShouldGreater"), false, "error");
       return;
     }
     setMaxLen(val);
@@ -254,7 +254,7 @@ export const NamesbaseEditorContent: React.FC = () => {
   const handleAnalyze = () => {
     const data = NamesbaseEditor.analyzeNamesbase(namesData);
     if (!data) {
-      tip("Names data should not be empty", false, "error");
+      tip(t("messages.namesbaseEditorDialog.namesDataShouldEmpty"), false, "error");
     } else {
       setAnalysisData(data);
     }

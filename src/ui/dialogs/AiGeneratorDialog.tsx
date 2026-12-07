@@ -39,14 +39,15 @@ export const AiGeneratorDialog: React.FC = () => {
   }, [isOpen, model, setApiKey]);
 
   const handleGenerate = async () => {
-    if (!apiKey) return tip("Please enter an API key", true, "error", 4000);
-    if (!model) return tip("Please select a model", true, "error", 4000);
-    if (!prompt) return tip("Please enter a prompt", true, "error", 4000);
-    if (Number.isNaN(temperature)) return tip("Temperature must be a number", true, "error", 4000);
+    if (!apiKey) return tip(t("messages.aiGeneratorDialog.enterApiKey"), true, "error", 4000);
+    if (!model) return tip(t("messages.aiGeneratorDialog.selectModel"), true, "error", 4000);
+    if (!prompt) return tip(t("messages.aiGeneratorDialog.enterPrompt"), true, "error", 4000);
+    if (Number.isNaN(temperature))
+      return tip(t("messages.aiGeneratorDialog.temperatureMustNumber"), true, "error", 4000);
 
     const providerName = AI_MODELS[model];
     const provider = AI_PROVIDERS[providerName];
-    if (!provider) return tip("Invalid provider configuration", true, "error", 4000);
+    if (!provider) return tip(t("messages.aiGeneratorDialog.invalidProviderConfiguration"), true, "error", 4000);
 
     localStorage.setItem(`fmg-ai-kl-${providerName}`, apiKey);
 
@@ -69,7 +70,7 @@ export const AiGeneratorDialog: React.FC = () => {
   };
 
   const handleApply = () => {
-    if (!result) return tip("No result to apply", true, "error", 4000);
+    if (!result) return tip(t("messages.aiGeneratorDialog.noResultApply"), true, "error", 4000);
     if (onApply) onApply(result);
   };
 

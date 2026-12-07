@@ -5,7 +5,7 @@ import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { worldContext } from "@/context/worldContext";
-
+import i18n from "@/i18n";
 import {
   BiomesRenderer,
   BordersRenderer,
@@ -110,7 +110,6 @@ function openLakeEditor(featureId: number, node?: SVGElement, event?: MouseEvent
   if (layerIsOn("toggleCells")) toggleCells();
 
   openDialog("lakeEditor", {
-    title: "Edit Lake",
     resizable: false,
     position: { my: "center top+20", at: "top", of: event ?? "#map", collision: "fit" },
     onClose: closeLakesEditor
@@ -155,9 +154,7 @@ function drawLakeVertices(): void {
     .attr("r", 0.4)
     .attr("data-v", (d: number) => d)
     .call(drag<SVGCircleElement, number>().on("drag", handleVertexDrag).on("end", handleVertexDragEnd))
-    .on("mousemove", () =>
-      tip("Drag to move the vertex. Please use for fine-tuning only! Edit heightmap to change actual cell heights")
-    );
+    .on("mousemove", () => tip(i18n.t("messages.lakesEditor.dragMoveVertexUse")));
 }
 
 function handleVertexDrag(this: SVGCircleElement, event: D3DragEvent<SVGCircleElement, unknown, unknown>): void {
@@ -245,7 +242,7 @@ export const lakeEditorActions = {
 
   createNewGroup(newGroupName: string): void {
     if (!newGroupName) {
-      tip("Please provide a valid group name");
+      tip(i18n.t("messages.lakesEditor.provideValidGroupName"));
       return;
     }
     const group = newGroupName
@@ -254,12 +251,12 @@ export const lakeEditorActions = {
       .replace(/[^\w\s]/gi, "");
 
     if (getLakeEditorState().groups.includes(group)) {
-      tip("Element with this id already exists. Please provide a unique name", false, "error");
+      tip(i18n.t("messages.lakesEditor.elementIdAlreadyExists"), false, "error");
       return;
     }
 
     if (Number.isFinite(+group.charAt(0))) {
-      tip("Group name should start with a letter", false, "error");
+      tip(i18n.t("messages.lakesEditor.groupNameShouldStart"), false, "error");
       return;
     }
 
@@ -270,26 +267,23 @@ export const lakeEditorActions = {
   removeLakeGroup(): void {
     const group = getLakeGroup();
     if (DEFAULT_LAKE_GROUPS.includes(group)) {
-      tip("This is one of the default groups, it cannot be removed", false, "error");
+      tip(i18n.t("messages.lakesEditor.oneDefaultGroupsCannot"), false, "error");
       return;
     }
 
     const lakesInGroup = worldContext.pack.features.filter(
       feature => feature?.type === "lake" && feature.group === group
     );
-    openConfirm(
-      `Are you sure you want to remove the group? All lakes of the group (${lakesInGroup.length}) will be turned into Freshwater`,
-      {
-        title: "Remove lake group",
-        confirm: "Remove",
-        onConfirm: () => {
-          for (const lake of lakesInGroup) patchFeature({ featureId: lake.i, group: "freshwater" });
-          getLakeEditorState().updateLakeData({ group: "freshwater" });
-          updateLakeGroups();
-          refreshLakePresentation();
-        }
+    openConfirm(i18n.t("messages.lakesEditor.sureWantRemoveGroup", { length: lakesInGroup.length }), {
+      title: i18n.t("messages.lakesEditor.removeLakeGroup"),
+      confirm: i18n.t("common.remove"),
+      onConfirm: () => {
+        for (const lake of lakesInGroup) patchFeature({ featureId: lake.i, group: "freshwater" });
+        getLakeEditorState().updateLakeData({ group: "freshwater" });
+        updateLakeGroups();
+        refreshLakePresentation();
       }
-    );
+    });
   },
 
   editGroupStyle(): void {

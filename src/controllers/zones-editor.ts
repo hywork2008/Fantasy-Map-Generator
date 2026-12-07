@@ -3,6 +3,7 @@ import type { AppServices } from "@/context/appServices";
 import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { PopulationRenderer, ZonesRenderer } from "@/renderers";
 import { createZone, patchZone, removeZone } from "@/runtime/worldRuntime";
@@ -199,7 +200,7 @@ function enterZonesManualAssignent(): void {
   view.setCustomization(10);
   setZonesEditorState({ customizationMode: 10 });
 
-  tip("Click to select a zone, drag to paint a zone", true);
+  tip(i18n.t("messages.zonesEditor.clickSelectZoneDrag"), true);
   view.viewbox
     .style("cursor", "crosshair")
     .on("click", selectZoneOnMapClick)
@@ -413,7 +414,7 @@ function changeType(zone: Zone, value: string): void {
 function changePopulation(zone: Zone): void {
   const landCells = zone.cells.filter(i => worldContext.pack.cells.h[i] >= 20);
   if (!landCells.length) {
-    tip("Zone does not have any land cells, cannot change population", false, "error");
+    tip(i18n.t("messages.zonesEditor.zoneDoesHaveAny"), false, "error");
     return;
   }
 
@@ -434,8 +435,8 @@ function changePopulation(zone: Zone): void {
   const l = (n: number) => Number(n).toLocaleString();
 
   openPopulationChangeDialog({
-    title: "Change zone population",
-    description: `Total: ${l(total)}`,
+    title: i18n.t("messages.zonesEditor.changeZonePopulation"),
+    description: i18n.t("messages.zonesEditor.total", { l: l(total) }),
     oldRural: rural,
     oldUrban: urban,
     cells: landCells,
@@ -449,9 +450,9 @@ function changePopulation(zone: Zone): void {
 
 function zoneRemove(zone: Zone): void {
   confirmationDialog({
-    title: "Remove zone",
-    message: "Are you sure you want to remove the zone? <br>This action cannot be reverted",
-    confirm: "Remove",
+    title: i18n.t("messages.zonesEditor.removeZone"),
+    message: i18n.t("messages.zonesEditor.sureWantRemoveZone"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       removeZone({ zoneId: zone.i });
       view.zones.select(`#zone${zone.i}`).remove();

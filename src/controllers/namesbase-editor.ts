@@ -1,5 +1,6 @@
 import { max as d3max, min as d3min, mean, median } from "d3";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -102,9 +103,9 @@ class NamesbaseEditorModule {
   }
 
   namesbaseRestoreDefault(onConfirm: () => void): void {
-    openConfirm(`Are you sure you want to restore default namesbase?`, {
-      title: "Restore default data",
-      confirm: "Restore",
+    openConfirm(i18n.t("messages.namesbaseEditor.sureWantRestoreDefault"), {
+      title: i18n.t("messages.namesbaseEditor.restoreDefaultData"),
+      confirm: i18n.t("common.restore"),
       onConfirm: () => {
         GenerationPipeline.Names.clearChains();
         worldContext.nameBases = GenerationPipeline.Names.getNameBases();

@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 /**
  * Client for the simulation channel server (`npm run sim:server`, docs/plan/simulation-channel-server.md §13).
  * Publishing copies the current map into a new server channel, which AI agents and scripts then
@@ -60,10 +62,10 @@ export async function publishToSimServer(
   extensions: readonly string[]
 ): Promise<PublishedChannel> {
   const status = await probeSimServer();
-  if (!status) throw new Error("The simulation server is not reachable");
+  if (!status) throw new Error(i18n.t("messages.simServer.notReachable"));
   if (status.auth && !readToken()) {
-    const token = window.prompt("Simulation server token");
-    if (!token) throw new Error("No simulation server token");
+    const token = window.prompt(i18n.t("messages.simServer.tokenPrompt"));
+    if (!token) throw new Error(i18n.t("messages.simServer.noToken"));
     writeToken(token);
   }
   const token = readToken();
@@ -77,7 +79,8 @@ export async function publishToSimServer(
   );
   const body = (await response.json().catch(() => ({}))) as Partial<PublishedChannel> & { error?: string };
   if (response.status === 401) writeToken("");
-  if (!response.ok || !body.id) throw new Error(body.error ?? `Simulation server returned ${response.status}`);
+  if (!response.ok || !body.id)
+    throw new Error(body.error ?? i18n.t("messages.simServer.returned", { status: response.status }));
   return { id: body.id, name: body.name ?? body.id, api: body.api ?? `${base}/api/sim/channels/${body.id}` };
 }
 
@@ -106,14 +109,14 @@ export async function listSimChannels(): Promise<ChannelInfo[]> {
 
 export async function fetchSimChannelArchive(id: string): Promise<Blob> {
   const response = await fetch(`${base}/api/sim/channels/${encodeURIComponent(id)}/archive`);
-  if (!response.ok) throw new Error(`Simulation server returned ${response.status}`);
+  if (!response.ok) throw new Error(i18n.t("messages.simServer.returned", { status: response.status }));
   return response.blob();
 }
 
 /** Anyone may delete a channel; the server needs no token for it. */
 export async function deleteSimChannel(id: string): Promise<void> {
   const response = await fetch(`${base}/api/sim/channels/${encodeURIComponent(id)}`, { method: "DELETE" });
-  if (!response.ok) throw new Error(`Simulation server returned ${response.status}`);
+  if (!response.ok) throw new Error(i18n.t("messages.simServer.returned", { status: response.status }));
 }
 
 export interface ChannelWatchHandlers {

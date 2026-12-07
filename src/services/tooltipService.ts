@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
 import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
+import i18n from "@/i18n";
 import { findFeatureUnderCoastline } from "@/services/svgHitPriority";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { appPreferencesStore } from "@/state/appPreferencesStore";
@@ -18,7 +19,6 @@ import {
   getPopulationTip
 } from "./cellInfoService";
 import { getFriendlyHeight } from "./heightFormat";
-
 import { tooltipExtensions } from "./tooltipExtensions";
 
 export { tooltipExtensions };
@@ -120,7 +120,7 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
   const land = worldContext.pack.cells.h[i] >= 20;
 
   if (group === "armies") {
-    tip(`${(e.target as HTMLElement).parentElement!.dataset.name}. Click to edit`);
+    tip(i18n.t("messages.tooltipService.clickEdit", { name: (e.target as HTMLElement).parentElement!.dataset.name }));
     return;
   }
 
@@ -142,7 +142,7 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     const entity = g2[idx];
     if (!entity) return;
     const name = entity.fullName || entity.name;
-    tip(`${name} ${type} emblem. Click to edit. Hold Shift to show associated area or place`);
+    tip(i18n.t(`messages.tooltipService.emblem.${type}`, { name }));
     return;
   }
 
@@ -156,7 +156,7 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     const river = +hoverTarget.id.slice(5);
     const r = worldContext.pack.rivers.find(r => r.i === river);
     const name = r ? `${r.name} ${r.type}` : "";
-    tip(`${name}. Click to edit`);
+    tip(i18n.t("messages.tooltipService.clickEdit", { name }));
     const riversOverviewEl = getVisibleDialogElement("riversOverview");
     if (riversOverviewEl) highlightEditorLine(riversOverviewEl, river, 5000);
     return;
@@ -167,16 +167,16 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     const route = worldContext.pack.routes.find(route => route.i === routeId);
     if (route) {
       if (route.name) {
-        tip(`${route.name}. Click to edit the Route`);
+        tip(i18n.t("messages.tooltipService.clickEditRoute", { name: route.name }));
         return;
       }
-      tip("Click to edit the Route");
+      tip(i18n.t("messages.tooltipService.clickEditRoute2"));
       return;
     }
   }
 
   if (group === "terrain") {
-    tip("Click to edit the Relief Icon");
+    tip(i18n.t("messages.tooltipService.clickEditReliefIcon"));
     return;
   }
 
@@ -201,7 +201,14 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
           if (nearby > 0) garrisonNote = ` Nearby troops: ${si(Math.round(nearby))}.`;
         }
       }
-      tip(`${burg.name} ${burg.group}. Population: ${population}.${garrisonNote} Click to edit`);
+      tip(
+        i18n.t("messages.tooltipService.populationClickEdit", {
+          name: burg.name,
+          group: burg.group,
+          population,
+          garrisonNote
+        })
+      );
       const burgsOverviewEl = getVisibleDialogElement("burgsOverview");
       if (burgsOverviewEl) highlightEditorLine(burgsOverviewEl, burgId, 5000);
       return;
@@ -209,11 +216,11 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
   }
 
   if (group === "labels") {
-    tip("Click to edit the Label");
+    tip(i18n.t("messages.tooltipService.clickEditLabel"));
     return;
   }
   if (group === "markers") {
-    tip("Click to edit the Marker. Hold Shift to not close the assosiated note");
+    tip(i18n.t("messages.tooltipService.clickEditMarkerHold"));
     return;
   }
 
@@ -223,37 +230,37 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     const tag = (e.target as SVGElement).tagName;
     const className = (e.target as SVGElement).getAttribute("class");
     if (tag === "circle" && className === "edge") {
-      tip("Drag to adjust. Hold Ctrl and drag to add a point");
+      tip(i18n.t("messages.tooltipService.dragAdjustHoldCtrl"));
       return;
     }
     if (tag === "circle" && className === "control") {
-      tip("Drag to adjust. Hold Shift and drag to keep axial direction. Click to remove the point");
+      tip(i18n.t("messages.tooltipService.dragAdjustHoldShift"));
       return;
     }
     if (tag === "circle") {
-      tip("Drag to adjust the measurer");
+      tip(i18n.t("messages.tooltipService.dragAdjustMeasurer"));
       return;
     }
     if (tag === "polyline") {
-      tip("Click on drag to add a control point");
+      tip(i18n.t("messages.tooltipService.clickDragAddControl"));
       return;
     }
     if (tag === "path") {
-      tip("Drag to move the measurer");
+      tip(i18n.t("messages.tooltipService.dragMoveMeasurer"));
       return;
     }
     if (tag === "text") {
-      tip("Drag to move, click to remove the measurer");
+      tip(i18n.t("messages.tooltipService.dragMoveClickRemove"));
       return;
     }
   }
 
   if (subgroup === "burgIcons") {
-    tip("Click to edit the Burg");
+    tip(i18n.t("messages.tooltipService.clickEditBurg"));
     return;
   }
   if (subgroup === "burgLabels") {
-    tip("Click to edit the Burg");
+    tip(i18n.t("messages.tooltipService.clickEditBurg"));
     return;
   }
 
@@ -261,11 +268,11 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     const lakeId = +(e.target as HTMLElement).dataset.f!;
     const name = worldContext.pack.features[lakeId]?.name;
     const fullName = subgroup === "freshwater" ? name : `${name} ${subgroup}`;
-    tip(`${fullName} lake. Click to edit`);
+    tip(i18n.t("messages.tooltipService.lakeClickEdit", { fullName }));
     return;
   }
   if (group === "coastline") {
-    tip("Click to edit the coastline");
+    tip(i18n.t("messages.tooltipService.clickEditCoastline"));
     return;
   }
 
@@ -285,17 +292,22 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
   }
 
   if (group === "ice") {
-    tip("Click to edit the Ice");
+    tip(i18n.t("messages.tooltipService.clickEditIce"));
     return;
   }
 
   if (layerIsOn("togglePrecipitation") && land) tip(getDisplayedPrecipitation(i));
   else if (layerIsOn("toggleCombatDeaths")) tip(getCombatDeathsTip(i));
   else if (layerIsOn("togglePopulation")) tip(getPopulationTip(i));
-  else if (layerIsOn("toggleTemperature")) tip(`Temperature: ${convertTemperature(worldContext.grid.cells.temp[g])}`);
+  else if (layerIsOn("toggleTemperature"))
+    tip(
+      i18n.t("messages.tooltipService.temperature", {
+        convertTemperature: convertTemperature(worldContext.grid.cells.temp[g])
+      })
+    );
   else if (layerIsOn("toggleBiomes") && worldContext.pack.cells.biomeCode[i]) {
     const biome = worldContext.pack.cells.biomeCode[i];
-    tip(`Biome: ${worldContext.biomesData.name[biome]}`);
+    tip(i18n.t("messages.tooltipService.biome", { name: worldContext.biomesData.name[biome] }));
     const biomesEditorEl = getVisibleDialogElement("biomesEditor");
     if (biomesEditorEl) highlightEditorLine(biomesEditorEl, biome);
   } else if (layerIsOn("toggleCoastalHabitats")) {
@@ -304,9 +316,14 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     const code = isLand ? (cells.coastalHabitat?.[i] ?? 0) : (cells.nearshoreHabitat?.[i] ?? 0);
     if (code) {
       const def = isLand ? getCoastalHabitatDefinition(code) : getNearshoreHabitatDefinition(code);
-      tip(`${isLand ? "Coastal" : "Nearshore"} habitat: ${def.label} — ${def.contentHint}`);
+      tip(
+        i18n.t(isLand ? "messages.tooltipService.coastalHabitat" : "messages.tooltipService.nearshoreHabitat", {
+          label: def.label,
+          hint: def.contentHint
+        })
+      );
     } else {
-      tip("No coastal/nearshore habitat on this cell");
+      tip(i18n.t("messages.tooltipService.noCoastalNearshoreHabitat"));
     }
   } else if (layerIsOn("toggleReligions") && worldContext.pack.cells.religion[i]) {
     const religion = worldContext.pack.cells.religion[i];
@@ -331,10 +348,11 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     if (mergeStatesForm) highlightEditorLine(mergeStatesForm, state);
   } else if (layerIsOn("toggleCultures") && worldContext.pack.cells.culture[i]) {
     const culture = worldContext.pack.cells.culture[i];
-    tip(`Culture: ${worldContext.pack.cultures[culture].name}`);
+    tip(i18n.t("messages.tooltipService.culture", { name: worldContext.pack.cultures[culture].name }));
     const culturesEditorEl = getVisibleDialogElement("culturesEditor");
     if (culturesEditorEl) highlightEditorLine(culturesEditorEl, culture);
-  } else if (layerIsOn("toggleHeight")) tip(`Height: ${getFriendlyHeight(point)}`);
+  } else if (layerIsOn("toggleHeight"))
+    tip(i18n.t("messages.tooltipService.height", { getFriendlyHeight: getFriendlyHeight(point) }));
 }
 export function highlightEditorLine(editor: HTMLElement, id: number, timeout = 10000): void {
   for (const el of editor.getElementsByClassName("hovered")) el.classList.remove("hovered");

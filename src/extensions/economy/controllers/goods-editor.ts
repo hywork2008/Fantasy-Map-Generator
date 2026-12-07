@@ -42,6 +42,7 @@ import { setGoodsTagsDialogState } from "@/extensions/economy/store/goodsTagsDia
 import { clearMainTip, tip } from "@/extensions/hostServices";
 import { confirmationDialog, downloadFile, getFileName, layerIsOn } from "@/extensions/hostUi";
 import { findCell, rn, unique } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 import { csvDocument } from "./economyCsv";
 import { DistributionEditor } from "./goods-distribution-editor";
 
@@ -283,9 +284,9 @@ export function openTagsVisibilityDialog(): void {
 
 export function goodsRestoreDefaults(): void {
   confirmationDialog({
-    title: "Restore default goods",
-    message: "Are you sure you want to restore default goods? <br>This action cannot be reverted",
-    confirm: "Restore",
+    title: i18n.t("messages.goodsEditor.restoreDefaultGoods"),
+    message: i18n.t("messages.goodsEditor.sureWantRestoreDefault"),
+    confirm: i18n.t("common.restore"),
     onConfirm: () => {
       Goods.restoreDefaults();
       Goods.generate();
@@ -296,10 +297,9 @@ export function goodsRestoreDefaults(): void {
 
 export function resetGoodsCumulativeMarketIntake(): void {
   confirmationDialog({
-    title: "Reset cumulative market intake",
-    message:
-      "Are you sure you want to reset the cumulative market-intake counter for every good? <br>This action cannot be reverted",
-    confirm: "Reset",
+    title: i18n.t("messages.goodsEditor.resetCumulativeMarketIntake"),
+    message: i18n.t("messages.goodsEditor.sureWantResetCumulative"),
+    confirm: i18n.t("messages.goodsEditor.reset"),
     onConfirm: () => {
       resetCumulativeMarketIntake();
       goodsEditorAddLines();
@@ -330,7 +330,7 @@ export function enterResourceAssignMode(): void {
     getViewApi().toggleLayerById("toggleCells");
   }
 
-  tip("Select good line in editor, click on cells to remove or add a bonus resource", true);
+  tip(i18n.t("messages.goodsEditor.selectGoodLineEditor"), true);
   viewbox().on("click.goodsAssign", (event: MouseEvent) => {
     const point = pointer(event, getViewContext().viewbox.node()!);
     const cellId = findCell(point[0], point[1]);
@@ -471,10 +471,9 @@ export function toggleAllDisplayed(show: boolean): void {
 
 export function requestGoodsRegeneration(): void {
   confirmationDialog({
-    title: "Regenerate bonus goods",
-    message:
-      "Are you sure you want to regenerate bonus goods placement? Generation will be based on the current Goods settings and won't affect production or trade",
-    confirm: "Regenerate",
+    title: i18n.t("messages.goodsEditor.regenerateBonusGoods"),
+    message: i18n.t("messages.goodsEditor.sureWantRegenerateBonus"),
+    confirm: i18n.t("messages.goodsEditor.regenerate"),
     onConfirm: () => {
       Goods.generate();
       refreshEditor();
@@ -488,10 +487,9 @@ export function requestProductionRegeneration(): void {
     return;
   }
   confirmationDialog({
-    title: "Regenerate production",
-    message:
-      "Are you sure you want to regenerate production and trade for all goods? Generation will be based on the current Goods settings and bonus goods placement",
-    confirm: "Regenerate",
+    title: i18n.t("messages.goodsEditor.regenerateProduction"),
+    message: i18n.t("messages.goodsEditor.sureWantRegenerateProduction"),
+    confirm: i18n.t("messages.goodsEditor.regenerate"),
     onConfirm: () => {
       Production.produce();
       restartSettlementPeriod();
@@ -574,9 +572,9 @@ export function removeGood(goodId: number): void {
   if (!good) return;
 
   confirmationDialog({
-    title: "Remove resource",
-    message: "Are you sure you want to remove the resource? <br>This action cannot be reverted",
-    confirm: "Remove",
+    title: i18n.t("messages.goodsEditor.removeResource"),
+    message: i18n.t("messages.goodsEditor.sureWantRemoveResource"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const commit = getApi().dispatchExtensionCommand({
         extensionId: "economy",

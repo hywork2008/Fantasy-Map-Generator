@@ -1,0 +1,858 @@
+{
+  "messages": {
+    "battleScreen": {
+      "attackersArmyDestroyed": "Attackers army destroyed",
+      "defendersArmyDestroyed": "Defenders army destroyed",
+      "isOver": "{{name}} is over. {{result}}"
+    },
+    "biomesEditor": {
+      "provideValidNumberRange": "Please provide a valid number in range 0-9999",
+      "fillBiomeName": "Please fill in the biome name",
+      "maximumNumberBiomesReached": "Maximum number of biomes reached (255), data cleansing is required",
+      "clickBiomeSelectDrag": "Click on biome to select, drag the circle to change biome — or switch to habitat brush",
+      "paintCoastalHabitatsLand": "Paint coastal habitats on land cells next to water (beach, rock, flat, dune)",
+      "paintNearshoreHabitatsWater": "Paint nearshore habitats on water cells next to land (reef, seagrass)",
+      "clickBiomeSelectDrag2": "Click on biome to select, drag the circle to change biome",
+      "cannotReassignWaterVia": "You cannot reassign water via biomes. Please edit the Heightmap to change water",
+      "coastalHabitatsPaintedLand": "Coastal habitats are painted on land coast cells",
+      "nearshoreHabitatsPaintedWater": "Nearshore habitats are painted on water cells next to land"
+    },
+    "burgEditor": {
+      "useDraggingFineTuning": "Use dragging for fine-tuning only, to actually move burg use \"Relocate\" button",
+      "cannotPlaceBurgInto": "Cannot place burg into the water! Select a land cell",
+      "thereAlreadyBurgCell": "There is already a burg in this cell. Please select a free cell",
+      "capitalCannotRelocatedInto": "Capital cannot be relocated into another state!",
+      "portHavenFoundSystem": "Port haven is not found, system won't be able to make a searoute",
+      "changeCapitalAssignCapital": "To change capital please assign a capital status to another burg of this state",
+      "neutralLandsCannotHave": "Neutral lands cannot have a capital",
+      "unknownBurgFeature": "Unknown burg feature: {{feature}}",
+      "cannotBuildSiteDescriptor": "Cannot build the site descriptor for this burg",
+      "cityGeneratorSiteInput": "City Generator site input is copied to clipboard as JSON",
+      "failedCopySiteInput": "Failed to copy the site input to clipboard",
+      "provideCustomUrlBurg": "Provide custom URL to the burg map. It can be a link to a generator or just an image. Leave empty to use the default map preview",
+      "clickMapRelocateBurg": "Click on map to relocate burg. Hold Shift for continuous move",
+      "cannotRemoveCapitalMust": "You cannot remove the capital. You must change the state capital first",
+      "removeBurg": "Remove burg",
+      "sureWantRemoveBurg": "Are you sure you want to remove the burg? <br>This action cannot be reverted"
+    },
+    "burgsOverview": {
+      "clickMapCreateNew": "Click on the map to create a new burg. Hold Shift to add multiple",
+      "cannotPlaceStateInto": "You cannot place state into the water. Please click on a land cell",
+      "thereAlreadyBurgCell": "There is already a burg in this cell. Please select a free cell",
+      "cannotLoadFileCheck": "Cannot load the file, please check the format",
+      "cannotParseListCheck": "Cannot parse the list, please check the file format",
+      "burgsBulkRenaming": "Burgs bulk renaming",
+      "rename": "Rename",
+      "noBurgsShow": "No burgs to show",
+      "renameTable": "Burgs to be renamed as below:<table class=\"overflow-table\"><tr><th>Id</th><th>Current name</th><th>New Name</th></tr>",
+      "noChangesFound": "No changes found in the file. Please change some names to get a result"
+    },
+    "chartsOverview": {
+      "groupingSupported": "Grouping is not supported for {{plotBy}}",
+      "economyDataAvailable": "Economy data is not available",
+      "noRecordedTradePlot": "No recorded trade to plot"
+    },
+    "cityEditorHandshake": {
+      "cannotBuildSiteDescriptor": "Cannot build the site descriptor for this burg",
+      "couldStashSiteDescriptor": "Could not stash the site descriptor (storage blocked)"
+    },
+    "coastlineEditor": {
+      "dragMoveVertexUse": "Drag to move the vertex. Please use for fine-tuning only. Edit heightmap to change actual cell heights!",
+      "provideValidGroupName": "Please provide a valid group name",
+      "elementIdAlreadyExists": "Element with this id already exists. Please provide a unique name",
+      "groupNameShouldStart": "Group name should start with a letter",
+      "oneDefaultGroupsCannot": "This is one of the default groups, it cannot be removed",
+      "sureWantRemoveGroup": "Are you sure you want to remove the group? All coastline elements of the group ({{length}}) will be moved under <i>sea_island</i> group",
+      "removeCoastlineGroup": "Remove coastline group"
+    },
+    "culturesEditor": {
+      "namesbaseDefinedSelectValid": "Namesbase is not defined, please select a valid namesbase",
+      "cultureDoesHaveAny": "Culture does not have any cells, cannot change population",
+      "changeCulturePopulation": "Change culture population",
+      "changePopulationAllCells": "Change population of all cells assigned to the culture",
+      "namesBurgsRegenerated": "Names for {{length}} burgs are regenerated",
+      "removeCulture": "Remove culture",
+      "sureWantRemoveCulture": "Are you sure you want to remove the culture? <br>This action cannot be reverted",
+      "clickCultureSelectDrag": "Click on culture to select, drag the circle to change culture",
+      "clickMapAddNew": "Click on the map to add a new culture",
+      "cannotPlaceCultureCenter": "You cannot place culture center into the water. Please click on a land cell",
+      "cellAlreadyCultureCenter": "This cell is already a culture center. Please select a different cell"
+    },
+    "diplomacyEditor": {
+      "thereShouldLeast2": "There should be at least 2 states to edit the diplomacy"
+    },
+    "editors": {
+      "clickSelectIcon": "Click to select {{textContent}} icon",
+      "enterImageUrlAdd": "Enter image URL to add",
+      "enterValidUrl": "Enter valid URL"
+    },
+    "elevationProfile": {
+      "elevationProfileNoData": "Elevation profile: no data"
+    },
+    "emblemsEditor": {
+      "preparingDownload": "Preparing for download...",
+      "invalidSvg": "The file is not a valid SVG. Please use Armoria or other relevant tools"
+    },
+    "exportJson": {
+      "dataCannotExportedWhen": "Data cannot be exported when edit mode is active, please exit the mode and retry",
+      "savedOpenDownloadsScreen": "{{download}} is saved. Open \"Downloads\" screen (CTRL + J) to check"
+    },
+    "heightmapBrushes": {
+      "powerShouldZero": "Power should not be zero",
+      "fillBrushAvailableOnly": "Fill brush is not available with 'only water cells' filter",
+      "landFilterActiveWater": "Land filter is active, water areas cannot be filled",
+      "noEnclosedAreaFound": "No enclosed area found to fill",
+      "selectedWaterAreaOpen": "Selected water area is open to map border and is not enclosed",
+      "operandShouldNumber": "Operand should be a number",
+      "operandShouldInteger": "Operand should be an integer",
+      "allowedWhenOnlyLand": "Not allowed when 'only land cells' filter is set",
+      "allowedWhenOnlyWater": "Not allowed when 'only water cells' filter is set",
+      "heightmapAlreadyClearedDo": "Heightmap is already cleared, please do not click twice if not required"
+    },
+    "heightmapEditor": {
+      "heightmapEditModeActive": "Heightmap edit mode is active. Click on \"Exit Customization\" to finalize the heightmap",
+      "insufficientLandAreaThere": "Insufficient land area. There should be at least 200 land cells!",
+      "exitImageConversionMode": "Please exit the Image Conversion mode first",
+      "cellsChanged": "Cells changed: {{changed}}",
+      "heightmapPreviewClickDownload": "Heightmap preview. Click to download a screen-sized image"
+    },
+    "heightmapImage": {
+      "noUnassignedColorsLoad": "No unassigned colors. Please load an image and click the button again",
+      "setMaximumNumberColors": "Please set maximum number of colors. An actual number is usually lower and depends on color scheme",
+      "assignColorsHeightsFirst": "Please assign colors to heights first",
+      "heightmapEditModeActive": "Heightmap edit mode is active. Click on \"Exit Customization\" to finalize the heightmap"
+    },
+    "heightmapTemplate": {
+      "cannotParseTemplateCheck": "Cannot parse the template, please check the file",
+      "heightmapTemplateNoSteps": "Heightmap template: no steps defined"
+    },
+    "hierarchyTree": {
+      "hierarchyDataIssue": "Hierarchy data issue. {{error}}",
+      "dragOtherNodeAdd": "Drag to other node to add parent, click to edit",
+      "notEnough": {
+        "cultures": "Not enough cultures to show hierarchy",
+        "religions": "Not enough religions to show hierarchy"
+      }
+    },
+    "iceEditor": {
+      "clickMapCreateIceberg": "Click on map to create an iceberg. Hold Shift to add multiple",
+      "sureWantRemove": {
+        "glacier": "Are you sure you want to remove the glacier?",
+        "iceberg": "Are you sure you want to remove the iceberg?"
+      },
+      "remove": {
+        "glacier": "Remove glacier",
+        "iceberg": "Remove iceberg"
+      }
+    },
+    "labelsEditor": {
+      "dragShiftLabel": "Drag to shift the label",
+      "dragMoveClickDelete": "Drag to move, click to delete the control point",
+      "clickAddControlPoint": "Click to add a control point",
+      "provideValidGroupName": "Please provide a valid group name",
+      "elementIdAlreadyExists": "Element with this id already exists. Please provide a unique name",
+      "groupNameShouldStart": "Group name should start with a letter",
+      "removeLabelGroup": "Remove label group",
+      "useStatesEditorChange": "Use States Editor to change an actual state name, not just a label",
+      "labelOffset": "Label offset: {{val}}%",
+      "labelRelativeSize": "Label relative size: {{value}}%",
+      "labelLetterSpacingSize": "Label letter-spacing size: {{value}}px",
+      "sureWantRemoveLabel": "Are you sure you want to remove the label?",
+      "removeLabel": "Remove label",
+      "removeGroupElements": "Are you sure you want to remove all elements in the group? <br /><br />Labels to be removed: {{count}}",
+      "removeEntireGroup": "Are you sure you want to remove the entire label group? <br /><br />Labels to be removed: {{count}}"
+    },
+    "lakesEditor": {
+      "dragMoveVertexUse": "Drag to move the vertex. Please use for fine-tuning only! Edit heightmap to change actual cell heights",
+      "provideValidGroupName": "Please provide a valid group name",
+      "elementIdAlreadyExists": "Element with this id already exists. Please provide a unique name",
+      "groupNameShouldStart": "Group name should start with a letter",
+      "oneDefaultGroupsCannot": "This is one of the default groups, it cannot be removed",
+      "sureWantRemoveGroup": "Are you sure you want to remove the group? All lakes of the group ({{length}}) will be turned into Freshwater",
+      "removeLakeGroup": "Remove lake group"
+    },
+    "layers": {
+      "providePresetName": "Please provide a preset name",
+      "cannotTurnOffLayer": "You cannot turn off the layer when heightmap is in edit mode"
+    },
+    "markersEditor": {
+      "removeMarker": "Remove marker",
+      "sureWantRemoveMarker": "Are you sure you want to remove this marker? The action cannot be reverted"
+    },
+    "militaryOverview": {
+      "sureWantRecalculateMilitary": "Are you sure you want to recalculate military forces for all states?<br>Regiments for all states will be regenerated",
+      "recalculateMilitary": "Recalculate military",
+      "recalculate": "Recalculate"
+    },
+    "namesbaseEditor": {
+      "sureWantRestoreDefault": "Are you sure you want to restore default namesbase?",
+      "restoreDefaultData": "Restore default data"
+    },
+    "notesEditor": {
+      "noteElementFound": "Note element is not found",
+      "elementFound": "Element not found",
+      "noteElementFoundWould": "Note element is not found. Would you like to remove the note?",
+      "keep": "Keep",
+      "cannotLoadFileCheck": "Cannot load the file. Please check the data format",
+      "removeNote": "Remove note",
+      "sureWantRemoveSelected": "Are you sure you want to remove the selected note? There is no way to undo this action"
+    },
+    "options": {
+      "patreonSupporters": "Patreon Supporters",
+      "currentMapAlreadyHas": "The current map already has this seed",
+      "seedHistory": "Seed history",
+      "mapUrlCopiedClipboard": "Map URL is copied to clipboard",
+      "couldCopyUrl": "Could not copy URL: {{err}}",
+      "newMapCannotGenerated": "New map cannot be generated when edit mode is active, please exit the mode and retry",
+      "sureWantGenerateNew": "Are you sure you want to generate a new map?<br />All unsaved changes made to the current map will be lost",
+      "generateNewMap": "Generate new map",
+      "generate": "Generate",
+      "generateSharableDropboxLink": "Generate a sharable Dropbox link first",
+      "linkCopiedClipboard": "Link is copied to the clipboard",
+      "failedCopyLink": "Failed to copy the link",
+      "canvasLargerThanWindow": "Canvas size is larger than window size ({{width}} x {{height}}). It can affect performance",
+      "restoreSeed": "Restore seed",
+      "restoreSeedTip": "Click to generate a map with this seed",
+      "seedLine": "Seed: {{seed}} {{button}}. Size: {{width}}x{{height}}. Template: {{template}}. Created: {{created}}"
+    },
+    "provincesEditor": {
+      "declareIndependence": "Declare independence",
+      "sureWantDeclareProvince": "Are you sure you want to declare province independence? <br>It will turn province into a new state",
+      "declare": "Declare",
+      "cannotDeclareIndependenceProvince": "Cannot declare independence of a province having capital burg. Please change capital first",
+      "cannotDeclareIndependenceProvince2": "Cannot declare independence of a province without burg",
+      "provinceDoesHaveAny": "Province does not have any cells, cannot change population",
+      "changeProvincePopulation": "Change province population",
+      "total": "Total: {{l}}",
+      "sureWantRemoveProvince": "Are you sure you want to remove the province? <br />This action cannot be reverted",
+      "removeProvince": "Remove province",
+      "releaseProvinces": "Release provinces",
+      "sureWantReleaseAll": "Are you sure you want to release all provinces?\n        </br>It will turn all separable provinces into independent states.\n        </br>Capital province and provinces without any burgs will state as they are",
+      "release": "Release",
+      "clickProvinceSelectDrag": "Click on a province to select, drag the circle to change province",
+      "cannotSelectProvinceIf": "You cannot select a province if it is not in the Editor list",
+      "provinceCenterCannotAssigned": "Province center cannot be assigned to a different region. Please remove the province first",
+      "clickMapPlaceNew": "Click on the map to place a new province center",
+      "cannotPlaceProvinceInto": "You cannot place province into the water. Please click on a land cell",
+      "cellAlreadyCenterDifferent": "The cell is already a center of a different province. Select other cell",
+      "cannotCreateProvinceNeutral": "You cannot create a province in neutral lands. Please assign this land to a state first",
+      "sureWantRemoveAll": "Are you sure you want to remove all provinces? <br />This action cannot be reverted",
+      "removeAllProvinces": "Remove all provinces",
+      "selectSpecificStateFilter": "Please select a specific state from the filter to merge provinces within that state.",
+      "mergeProvinces": "Merge Provinces",
+      "enoughProvincesSelectedState": "Not enough provinces in the selected state to merge."
+    },
+    "regimentEditor": {
+      "dragRotateRegiment": "Drag to rotate the regiment",
+      "enoughForcesSplit": "Not enough forces to split",
+      "clickMapCreateNew": "Click on map to create new regiment or fleet",
+      "clickAnotherRegimentInitiate": "Click on another regiment to initiate battle",
+      "clickAnotherRegimentUnite": "Click on another regiment to unite both regiments. The current regiment will be removed",
+      "sureWantRemoveRegiment": "Are you sure you want to remove the regiment?",
+      "removeRegiment": "Remove regiment",
+      "clickRegimentAttack": "Please click on a regiment to attack",
+      "regimentCannotAttackItself": "Regiment cannot attack itself",
+      "cannotAttackFraternalRegiment": "Cannot attack fraternal regiment",
+      "regimentHasNoTroops": "Regiment has no troops to battle",
+      "clickRegiment": "Please click on a regiment",
+      "cannotAttachRegimentItself": "Cannot attach regiment to itself. Please click on another regiment"
+    },
+    "regimentsOverview": {
+      "selectStateList": "Please select state from the list",
+      "clickMapCreateNew": "Click on map to create new regiment or fleet"
+    },
+    "regionEditorHandshake": {
+      "buildRegionData": "Could not build the data of this region (Province)",
+      "startRegionEditor": "Could not start the Region Editor"
+    },
+    "reliefEditor": {
+      "selectIcon": "Please select an icon",
+      "dragPlaceReliefIcons": "Drag to place relief icons within radius",
+      "dragRemoveReliefIcons": "Drag to remove relief icons in radius",
+      "removeReliefIcons": "Remove relief icons",
+      "removeIcon": "Are you sure you want to remove the icon?",
+      "removeAllOfType": "Are you sure you want to remove all {{type}} icons ({{size}})?",
+      "removeAllIcons": "Are you sure you want to remove all icons ({{size}})?"
+    },
+    "religionsEditor": {
+      "clickReligionSelectDrag": "Click on religion to select, drag the circle to change religion",
+      "religionDoesHaveAny": "Religion does not have any cells, cannot change population",
+      "changeBelieversNumber": "Change believers number",
+      "allPopulationReligionTerritory": "All population of religion territory is considered believers of this religion. It means believers number change will directly affect population",
+      "removeReligion": "Remove religion",
+      "sureWantRemoveReligion": "Are you sure you want to remove the religion? <br>This action cannot be reverted",
+      "dragMoveReligionCenter": "{{name}}. Drag to move the religion center",
+      "clickMapAddNew": "Click on the map to add a new religion or spread an existing one",
+      "cannotPlaceReligionCenter": "You cannot place religion center into the water. Please click on a land cell",
+      "cellAlreadyReligionCenter": "This cell is already a religion center. Please select a different cell"
+    },
+    "riversCreator": {
+      "clickAddRiverPoint": "Click to add river point, click again to remove. The higher end becomes the source",
+      "addLeast2Cells": "Add at least 2 cells"
+    },
+    "riversEditor": {
+      "sureWantRemoveRiver": "Are you sure you want to remove the river and all its tributaries",
+      "removeRiverTributaries": "Remove river and tributaries",
+      "dragControlPointsChange": "Drag control points to change the river course. Click on point to remove it. Click on river to add additional control point. For major changes please create a new river instead"
+    },
+    "routeGroupEditor": {
+      "typeGroupName": "Type group name",
+      "invalidGroupName": "Invalid group name",
+      "elementNameAlreadyExists": "Element with this name already exists. Provide a unique name",
+      "groupNameShouldStart": "Group name should start with a letter",
+      "removeRouteGroup": "Remove route group",
+      "sureWantRemoveEntire": "Are you sure you want to remove the entire route group? All routes in this group will be removed.<br>This action can't be reverted"
+    },
+    "routesEditor": {
+      "dragControlPointsChange": "Drag control points to change the route. Click on point to remove it. Click on the route to add additional control point. For major changes please create a new route instead",
+      "clickAddRoutePoint": "Click to add route point, click again to remove",
+      "routesJoined": "Routes joined",
+      "noRoutesJoinRoute": "No routes to join with. Route must start or end at current route's start or end cell",
+      "removeRoute": "Remove route",
+      "sureWantRemoveRoute": "Are you sure you want to remove the route? <br>This action cannot be reverted",
+      "addLeast2Points": "Add at least 2 points"
+    },
+    "statesEditor": {
+      "clickMapCreateNew": "Click on the map to create a new capital or promote an existing burg",
+      "stateDoesHaveAny": "State does not have any cells, cannot change population",
+      "changeStatePopulation": "Change state population",
+      "changePopulationAllCells": "Change population of all cells assigned to the state",
+      "removeState": "Remove state",
+      "sureWantRemoveState": "Are you sure you want to remove the state? <br>This action cannot be reverted",
+      "thereNoStatesShow": "There are no states to show",
+      "clickStateSelectDrag": "Click on state to select, drag the circle to change state",
+      "cannotPlaceStateInto": "You cannot place state into the water. Please click on a land cell",
+      "existingCapitalCannotSelected": "Existing capital cannot be selected as a new state capital! Select other cell"
+    },
+    "style": {
+      "schemeAlreadyExists": "This scheme already exists",
+      "changeStylePreset": "Change style preset",
+      "sureWantChangeStyle": "Are you sure you want to change the style preset? All unsaved style changes will be lost",
+      "change": "Change",
+      "cannotRemoveSystemPreset": "Cannot remove system preset",
+      "removeStylePreset": "Remove style preset",
+      "sureWantRemoveStyle": "Are you sure you want to remove the style preset? This action cannot be undone.",
+      "provideStyleJson": "Please provide a style JSON",
+      "jsonStringValidCheck": "JSON string is not valid, please check the format",
+      "providePresetName": "Please provide a preset name",
+      "cannotOverwriteDefaultPreset": "You cannot overwrite default preset, please change the name",
+      "stylePresetSavedApplied": "Style preset is saved and applied",
+      "cannotLoadFileCheck": "Cannot load the file. Please check the data format",
+      "loadedDataValidJson": "Loaded data is not a valid JSON, please check the format",
+      "stylePresetUploaded": "Style preset is uploaded"
+    },
+    "tools": {
+      "exitCustomizationModeFirst": "Please exit the customization mode first",
+      "noEmblemsEditGenerate": "No emblems to edit, please generate states and burgs first",
+      "statesNumberOption": "<i>States Number</i> option value is zero. No counties are generated",
+      "thereNoAnyBurgs": "There are no any burgs to generate states. Please create burgs first",
+      "enoughBurgsGenerateStates": "Not enough burgs to generate {{statesCount}} states. Will generate only {{length}} states",
+      "unableRegenerateAllStates": "Unable to regenerate as all states are locked",
+      "provideZonesNumberMultiplier": "Please provide zones number multiplier",
+      "clickMapPlaceLabel": "Click on map to place label. Hold Shift to add multiple",
+      "clickMapPlaceNew": "Click on map to place new river or extend an existing one. Hold Shift to place multiple rivers",
+      "thereAlreadyRiverHere": "There is already a river here",
+      "cannotCreateRiverWater": "Cannot create river in water cell",
+      "cellDepressedRiverCannot": "Cell {{i}} is depressed, river cannot flow further",
+      "clickMapAddMarker": "Click on map to add a marker. Hold Shift to add multiple"
+    },
+    "unitsEditor": {
+      "drawCurveMeasureLength": "Draw a curve to measure length. Hold Shift to disallow path optimization",
+      "drawCurveAlongRoutes": "Draw a curve along routes to measure length. Hold Shift to measure away from roads.",
+      "mustStartCellRoute": "Must start in a cell with a route in it",
+      "drawCurveMeasureIts": "Draw a curve to measure its area. Hold Shift to disallow path optimization",
+      "sureWantRemoveAll": "Are you sure you want to remove all placed rulers?\n      <br />If you just want to hide rulers, toggle the Rulers layer off in Menu",
+      "removeAllRulers": "Remove all rulers"
+    },
+    "zonesEditor": {
+      "clickSelectZoneDrag": "Click to select a zone, drag to paint a zone",
+      "zoneDoesHaveAny": "Zone does not have any land cells, cannot change population",
+      "changeZonePopulation": "Change zone population",
+      "total": "Total: {{l}}",
+      "removeZone": "Remove zone",
+      "sureWantRemoveZone": "Are you sure you want to remove the zone? <br>This action cannot be reverted"
+    },
+    "characterMarket": {
+      "selectedCharacterBurgActive": "The selected character is not in a burg with an active market."
+    },
+    "goodsEditor": {
+      "restoreDefaultGoods": "Restore default goods",
+      "sureWantRestoreDefault": "Are you sure you want to restore default goods? <br>This action cannot be reverted",
+      "resetCumulativeMarketIntake": "Reset cumulative market intake",
+      "sureWantResetCumulative": "Are you sure you want to reset the cumulative market-intake counter for every good? <br>This action cannot be reverted",
+      "reset": "Reset",
+      "selectGoodLineEditor": "Select good line in editor, click on cells to remove or add a bonus resource",
+      "regenerateBonusGoods": "Regenerate bonus goods",
+      "sureWantRegenerateBonus": "Are you sure you want to regenerate bonus goods placement? Generation will be based on the current Goods settings and won't affect production or trade",
+      "regenerate": "Regenerate",
+      "regenerateProduction": "Regenerate production",
+      "sureWantRegenerateProduction": "Are you sure you want to regenerate production and trade for all goods? Generation will be based on the current Goods settings and bonus goods placement",
+      "removeResource": "Remove resource",
+      "sureWantRemoveResource": "Are you sure you want to remove the resource? <br>This action cannot be reverted"
+    },
+    "marketDealsOverview": {
+      "invalidMarketSelectedMarket": "Invalid market. The selected market does not exist"
+    },
+    "marketOverview": {
+      "invalidMarketSelectedMarket": "Invalid market. The selected market does not exist",
+      "enterPositiveWholeQuantity": "Enter a positive whole quantity and a non-negative budget limit",
+      "saltPolicyProposalWas": "The Salt policy proposal was rejected or invalid. The current policy remains in force",
+      "selectedSaltOwnerUnavailable": "The selected Salt owner is unavailable. Ownership has not changed",
+      "selectedMineOwnerUnavailable": "The selected mine owner is unavailable. Ownership has not changed",
+      "selectedOwnerUnavailableOwnership": "The selected owner is unavailable. Ownership has not changed",
+      "invalidMarketSelectedMarket2": "Invalid market. The selected market has no center burg"
+    },
+    "marketsOverview": {
+      "clickMarketRowNo": "Click a market row (or \"No market\") to select it, then drag on the map to repaint territory",
+      "clickBurgMapCreate": "Click on a burg on the map to create a new market there. Hold Shift to add multiple",
+      "clickBurgCreateNew": "Click on a burg to create a new market — no burg found here",
+      "burgAlreadyMarketCenter": "This burg is already a market center"
+    },
+    "productionOverview": {
+      "invalidBurgSelectedBurg": "Invalid burg. The selected burg does not exist"
+    },
+    "tooltipHandler": {
+      "marketClickView": "{{name}} market. Click to view",
+      "bonusResourceClickOpen": "{{name}} bonus resource. Click to open Goods Editor and select displayed goods",
+      "cellRuralProductionClick": "Cell rural production: {{produced}}. Click to select displayed goods in Goods Editor",
+      "urbanProductionClickView": "{{name}} urban production: {{produced}}. Click to view"
+    },
+    "outfitterActions": {
+      "outfitterSellsOnlyLiving": "The outfitter sells only to a living character in a burg."
+    },
+    "playerCharacterTravel": {
+      "characterMovementOnlyAvailable": "Character movement is only available in SVG map mode",
+      "characterAlreadyTravelling": "This character is already travelling",
+      "noPlayerCharacterSelected": "No player character selected",
+      "playerCharacterAvailableTravel": "Player character is not available for travel",
+      "playerCharacterHasNo": "Player character has no known location",
+      "clickBurgMapSet": "Click a burg on the map to set the travel destination. Click Move again to cancel.",
+      "travelCancelled": "Travel cancelled",
+      "clickBurgChooseDestination": "Click on a burg to choose a destination",
+      "invalidDestinationBurg": "Invalid destination burg",
+      "burgAvailable": "That burg is not available",
+      "travelNeedsEconomyExtension": "Travel needs the Economy extension enabled to plan a route",
+      "noTradeRouteConnects": "No trade route connects the current location to that burg",
+      "alreadyLocation": "Already at this location",
+      "arrivedAt": "Arrived at {{destinationName}}",
+      "travel": "Travel",
+      "move": "Move",
+      "travelTakeMove_one": "Travel will take {{count}} day. Move to {{destinationName}}?",
+      "travelTakeMove_other": "Travel will take {{count}} days. Move to {{destinationName}}?"
+    },
+    "index": {
+      "enableNobilityCharactersTravel": "Enable Nobility & Characters to travel with a player character",
+      "invalidDestinationBurg": "Invalid destination burg"
+    },
+    "playerCharacterPanel": {
+      "enableEconomyExtensionApply": "Enable the Economy extension to apply for work.",
+      "enableEconomyExtensionApply2": "Enable the Economy extension to apply for hunt work.",
+      "enableEconomyExtensionApply3": "Enable the Economy extension to apply for escort work.",
+      "enableEconomyExtensionApply4": "Enable the Economy extension to apply for research work.",
+      "cannotKitCharacter": "Cannot kit this character.",
+      "enableCharactersExtensionApply": "Enable the Characters extension to apply prep kits.",
+      "appliedPrepKit": "Applied prep kit: {{value}}.",
+      "noStateLedgerCharacter": "No state ledger for this character.",
+      "drewHouseholdPurse": "Drew {{paid}} from the household purse.",
+      "couldDrawHouseholdFunds": "Could not draw household funds.",
+      "seizedPublicTreasury": "Seized {{paid}} from the public treasury.",
+      "couldSeizePublicFunds": "Could not seize public funds.",
+      "spentDomainTreasury": "Spent {{paid}} from the domain treasury.",
+      "couldSpendDomainFunds": "Could not spend domain funds.",
+      "remittedDomainStateTreasury": "Remitted {{paid}} from the domain to the state treasury.",
+      "couldRemitDomainFunds": "Could not remit domain funds.",
+      "warFootingEnabledNext": "War footing enabled — next tax cycle favors marshalcy (AI will not override while locked).",
+      "warFootingDisabled": "War footing disabled.",
+      "couldChangeWarFooting": "Could not change war footing.",
+      "domainPolicySet": "Domain policy set to {{policy}}.",
+      "couldChangeDomainPolicy": "Could not change domain policy.",
+      "domainLevySet": "Domain levy set to ×{{levyRate}}.",
+      "couldChangeDomainLevy": "Could not change domain levy.",
+      "issuedPublicDebtInto": "Issued {{paid}} public debt into the treasury.",
+      "couldIssueDebt": "Could not issue debt.",
+      "repaidPublicDebt": "Repaid {{paid}} public debt.",
+      "couldRepayDebt": "Could not repay debt.",
+      "negotiatedCheaperCreditCycle": "Negotiated cheaper credit ({{value}}%/cycle).",
+      "acceptedHarsherTermsCycle": "Accepted harsher terms ({{value}}%/cycle).",
+      "couldRenegotiate": "Could not renegotiate.",
+      "couldIssueForeignDebt": "Could not issue foreign debt.",
+      "domainWorksTarget": "Domain works target: {{target}}.",
+      "couldChangeWorksTarget": "Could not change works target.",
+      "fundedWorksProgress100": "Funded works ({{paid}}); progress {{value}}/100.",
+      "couldFundWorks": "Could not fund works.",
+      "borrowedFrom": "Borrowed {{paid}} from {{creditor}}.",
+      "foreignCreditor": "a foreign creditor",
+      "worksCompletedBuilt": "Works completed — built {{target}}.",
+      "structure": "structure"
+    },
+    "export": {
+      "svgExportFailed": "SVG export failed: {{value}}",
+      "savedOpenDownloadsScreen": "{{download}} is saved. Open 'Downloads' screen (CTRL + J) to check. You can set image scale in options",
+      "pngExportFailed": "PNG export failed: {{value}}",
+      "savedOpenDownloadsScreen2": "{{download}} is saved. Open \"Downloads\" screen (CTRL + J) to check",
+      "jpegExportFailed": "JPEG export failed: {{value}}",
+      "pngTilesExportFailed": "PNG tiles export failed: {{value}}"
+    },
+    "exportGenerationOptions": {
+      "savedOpenDownloadsScreen": "{{fileName}} is saved. Open \"Downloads\" screen (CTRL + J) to check"
+    },
+    "load": {
+      "noMapStoredSave": "No map stored. Save map to browser storage first",
+      "selectMapFileFirst": "Please select a map file first",
+      "dropboxApiErrorCreate": "Dropbox API error. Can not create link.",
+      "sureWantLoadSaved": "Are you sure you want to load saved map?<br />All unsaved changes made to the current map will be lost",
+      "loadSavedMap": "Load saved map",
+      "cannotLoadLastSaved": "Cannot load last saved map",
+      "loadingError": "Loading error",
+      "clearCache": "Clear cache",
+      "mapSuccessfullyLoaded": "Map is successfully loaded",
+      "mapWasCreatedNewer": "The map was created in a newer version ({{mapVersion}}) and was loaded in compatibility mode.<br>The following newer-format content is not supported by this project and was not loaded:<ul>{{items}}</ul>",
+      "newerMapLoadedOmissions": "Newer map loaded with omissions",
+      "clickOpenUnitsEditor": "Click to open Units Editor",
+      "dragChangePositionClick": "Drag to change the position. Click to hide the legend",
+      "cannotLoadMapEnsure": "Cannot load map from the {{link}}. {{generated}}Please ensure the linked file is reachable and CORS is allowed on server side",
+      "linkProvided": "link provided",
+      "randomMapGenerated": "A new random map is generated. ",
+      "invalidSaveFile": "The file does not look like a valid save file.<br>Please check the data format",
+      "invalidFile": "Invalid file",
+      "archivedVersion": "archived version",
+      "mapTooOld": "The map version you are trying to load ({{mapVersion}}) is too old and cannot be updated to the current version.<br>Please keep using an {{archive}}",
+      "ancientFile": "Ancient file"
+    },
+    "save": {
+      "mapSavedBrowserStorage": "Map is saved to the browser storage",
+      "mapSavedDownloadsFolder": "Map is saved to the \"Downloads\" folder (CTRL + J to open)",
+      "mapSavedMapServer": "Map is saved to the map server",
+      "serverMapWasChanged": "The server map was changed by someone else. Load it again before saving.",
+      "publishedChannelServerHolds": "Published as channel <b>{{id}}</b>. The server holds its own copy: changes made here are not sent to it.<p>API: <code>{{api}}</code></p>",
+      "publishedSimulationServer": "Published to simulation server",
+      "copyApiUrl": "Copy API URL",
+      "mapSavedYourDropbox": "Map is saved to your Dropbox",
+      "mapStillPreparingExtension": "Map is still preparing extension data. Please wait before saving.",
+      "mapCannotSavedEdit": "Map cannot be saved in EDIT mode, please complete the edit and retry",
+      "errorOccurredWhileSaving": "An error occurred while saving the map. If the issue persists, please copy the message below and report it on {{link}}. <p id=\"errorBox\">{{parseError}}</p>",
+      "savingError": "Saving error",
+      "retry": "Retry",
+      "autosaveMapCannotSaved": "Autosave: map cannot be saved in edit mode",
+      "autosaveSavingMap": "Autosave: saving map...",
+      "autosaveMapSaved": "Autosave: map is saved",
+      "autosaveFailed": "Autosave failed: {{value}}",
+      "saveReminderTurnedOff": "Save reminder is turned off. Press CTRL+Q again to re-initiate",
+      "saveReminderTurnedPress": "Save reminder is turned on. Press CTRL+Q to turn off"
+    },
+    "main": {
+      "clickOpenUnitsEditor": "Click to open Units Editor",
+      "dragChangePositionClick": "Drag to change the position. Click to hide the legend",
+      "fantasyMapGeneratorCannot": "Fantasy Map Generator cannot run serverless. Follow the <a href=\"https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Run-FMG-locally\" target=\"_blank\">instructions</a> on how you can easily run a local web-server",
+      "loadingError": "Loading error",
+      "sharedMapWasUpdated": "The shared map was updated on the server. Use Load > Map server to refresh.",
+      "uploadMapFileFmg": "Please upload a map file (<i>.fmg</i>, <i>.map</i>, or <i>.gz</i> formats) you have previously downloaded",
+      "invalidFileFormat": "Invalid file format",
+      "hereStandsGloriousCity": "Here stands the glorious city of {{name}}"
+    },
+    "fonts": {
+      "cannotFetchGoogleFont": "Cannot fetch Google font for this value",
+      "googleFontLoading": "Google font {{family}} is loading...",
+      "googleFontAddedList": "Google font {{family}} is added to the list",
+      "failedLoadGoogleFont": "Failed to load Google font {{family}}",
+      "localFontAddedFonts": "Local font {{family}} is added to the fonts list",
+      "fontAddedList": "Font {{family}} is added to the list"
+    },
+    "tooltipService": {
+      "clickEdit": "{{name}}. Click to edit",
+      "clickEditRoute": "{{name}}. Click to edit the Route",
+      "clickEditRoute2": "Click to edit the Route",
+      "clickEditReliefIcon": "Click to edit the Relief Icon",
+      "populationClickEdit": "{{name}} {{group}}. Population: {{population}}.{{garrisonNote}} Click to edit",
+      "clickEditLabel": "Click to edit the Label",
+      "clickEditMarkerHold": "Click to edit the Marker. Hold Shift to not close the assosiated note",
+      "dragAdjustHoldCtrl": "Drag to adjust. Hold Ctrl and drag to add a point",
+      "dragAdjustHoldShift": "Drag to adjust. Hold Shift and drag to keep axial direction. Click to remove the point",
+      "dragAdjustMeasurer": "Drag to adjust the measurer",
+      "clickDragAddControl": "Click on drag to add a control point",
+      "dragMoveMeasurer": "Drag to move the measurer",
+      "dragMoveClickRemove": "Drag to move, click to remove the measurer",
+      "clickEditBurg": "Click to edit the Burg",
+      "lakeClickEdit": "{{fullName}} lake. Click to edit",
+      "clickEditCoastline": "Click to edit the coastline",
+      "clickEditIce": "Click to edit the Ice",
+      "temperature": "Temperature: {{convertTemperature}}",
+      "biome": "Biome: {{name}}",
+      "noCoastalNearshoreHabitat": "No coastal/nearshore habitat on this cell",
+      "culture": "Culture: {{name}}",
+      "height": "Height: {{getFriendlyHeight}}",
+      "emblem": {
+        "burg": "{{name}} burg emblem. Click to edit. Hold Shift to show associated area or place",
+        "province": "{{name}} province emblem. Click to edit. Hold Shift to show associated area or place",
+        "state": "{{name}} state emblem. Click to edit. Hold Shift to show associated area or place"
+      },
+      "coastalHabitat": "Coastal habitat: {{label}} — {{hint}}",
+      "nearshoreHabitat": "Nearshore habitat: {{label}} — {{hint}}"
+    },
+    "aiGeneratorDialog": {
+      "enterApiKey": "Please enter an API key",
+      "selectModel": "Please select a model",
+      "enterPrompt": "Please enter a prompt",
+      "temperatureMustNumber": "Temperature must be a number",
+      "invalidProviderConfiguration": "Invalid provider configuration",
+      "noResultApply": "No result to apply"
+    },
+    "battleScreenDialog": {
+      "regimentAlreadyBattle": "Regiment is already in the battle",
+      "selectRegimentFirst": "Please select a regiment first"
+    },
+    "burgsBubbleChartDialog": {
+      "clickZoomIntoView": "Click to zoom into view"
+    },
+    "burgsOverviewDialog": {
+      "cannotRemoveCapitalChange": "You cannot remove the capital. Please change the state capital first",
+      "sureWantRemoveBurg": "Are you sure you want to remove the burg? This action cannot be reverted",
+      "removeBurg": "Remove burg",
+      "sureWantRemoveAll": "Are you sure you want to remove all <i>unlocked</i> burgs except for capitals?<br><i>To remove a capital you have to remove its state first</i>",
+      "removeBurgs": "Remove {{count}} burgs"
+    },
+    "debugSnapshotDialog": {
+      "successfullyExportedTempDebug": "Successfully exported to temp/debug/",
+      "failedExportCheckConsole": "Failed to export. Check console.",
+      "restoredYear": "Restored to Year {{year}} ({{label}})"
+    },
+    "fontDialog": {
+      "provideFontName": "Please provide a font name",
+      "fontAlreadyAdded": "The font is already added"
+    },
+    "hierarchyTreeDialog": {
+      "abbreviationMust3Characters": "Abbreviation must be 3 characters or less",
+      "abbreviationCannotEmpty": "Abbreviation cannot be empty"
+    },
+    "markersOverviewDialog": {
+      "sureWantRemoveMarker": "Are you sure you want to remove this marker? The action cannot be reverted",
+      "removeMarker": "Remove marker",
+      "sureWantRemoveAll": "Are you sure you want to remove all non-locked markers? The action cannot be reverted",
+      "removeAllMarkers": "Remove all markers",
+      "removeAll": "Remove all"
+    },
+    "namesbaseEditorDialog": {
+      "namesDataProvidedToo": "The names data provided is too short or incorrect",
+      "minimalLengthCannotGreater": "Minimal length cannot be greater than maximal",
+      "maximalLengthShouldGreater": "Maximal length should be greater than minimal",
+      "namesDataShouldEmpty": "Names data should not be empty"
+    },
+    "provinceEditorDialog": {
+      "cannotRemoveCapitalChange": "You cannot remove the capital. Please change the state capital first",
+      "sureWantRemoveBurg": "Are you sure you want to remove the burg? This action cannot be reverted",
+      "removeBurg": "Remove burg",
+      "repositionNonCapitalNon": "This will reposition non-capital, non-locked burgs and redistribute rural population within this province — the province's total population is preserved. Continue?",
+      "regenerateBurgsPopulation": "Regenerate burgs & population",
+      "regenerate": "Regenerate"
+    },
+    "regimentEditorDialog": {
+      "copiedClipboard": "Copied to clipboard"
+    },
+    "riversOverviewDialog": {
+      "sureWantRemoveRiver": "Are you sure you want to remove the river? All tributaries will be auto-removed",
+      "removeRiver": "Remove river",
+      "sureWantRemoveAll": "Are you sure you want to remove all rivers?",
+      "removeAllRivers": "Remove all rivers"
+    },
+    "routesOverviewDialog": {
+      "thereNoRoutesRemove": "There are no routes to remove",
+      "allRoutesLockedUnlock": "All routes are locked. Unlock routes to remove them, or use Lock all to unlock first.",
+      "removeAllUnlockedRoutes": "Remove all <b>unlocked</b> routes ({{length}})? <b>{{lockedCount}}</b> locked route(s) will be kept. This cannot be undone.",
+      "sureWantRemoveAll": "Are you sure you want to remove all routes? This action can't be undone",
+      "removeUnlockedRoutes": "Remove unlocked routes",
+      "removeAllRoutes": "Remove all routes",
+      "allRoutesNowLocked": "All routes are now locked; nothing was removed.",
+      "removeRoute": "Remove route",
+      "sureWantRemoveRoute": "Are you sure you want to remove the route? <br>This action cannot be reverted"
+    },
+    "stateEditorDialog": {
+      "cannotRemoveCapitalChange": "You cannot remove the capital. Please change the state capital first",
+      "sureWantRemoveBurg": "Are you sure you want to remove the burg? This action cannot be reverted",
+      "removeBurg": "Remove burg",
+      "repositionNonCapitalNon": "This will reposition non-capital, non-locked burgs and redistribute rural population within this state — the state's total population is preserved. Continue?",
+      "regenerateBurgsPopulation": "Regenerate burgs & population",
+      "regenerate": "Regenerate"
+    },
+    "textureUrlDialog": {
+      "provideValidUrl": "Please provide a valid URL"
+    },
+    "unitsEditorDialog": {
+      "provideCustomNameWeight": "Provide a custom name for a weight unit",
+      "provideCustomNameDistance": "Provide a custom name for a distance unit",
+      "provideCustomNameHeight": "Provide a custom name for a height unit"
+    },
+    "common": {
+      "unknownError": "Unknown error",
+      "error": "Error"
+    },
+    "temperatureGraphDialog": {
+      "average": {
+        "daily": "Average daily temperature in {{month}}: {{temp}}",
+        "night": "Average night temperature in {{month}}: {{temp}}",
+        "day": "Average day temperature in {{month}}: {{temp}}"
+      }
+    },
+    "mergeHelpers": {
+      "state": {
+        "selectRuling": "Please select a state to merge into",
+        "selectSeveral": "Please select several states to merge",
+        "title": "Merge states",
+        "message": "<p>The following states will be <strong>removed</strong>: {{removed}}.</p><p>Removed states data (burgs, provinces, regiments) will be assigned to {{ruling}}.</p><p>Are you sure you want to merge states? This action cannot be reverted.</p>"
+      },
+      "province": {
+        "selectRuling": "Please select a province to merge into",
+        "selectSeveral": "Please select several provinces to merge",
+        "title": "Merge provinces",
+        "message": "<p>The following provinces will be <strong>removed</strong>: {{removed}}.</p><p>Removed provinces data (burgs and cells) will be assigned to {{ruling}}.</p><p>Are you sure you want to merge provinces? This action cannot be reverted.</p>"
+      },
+      "merge": "Merge"
+    },
+    "generationReports": {
+      "notices": "Generation notices"
+    },
+    "culturesGenerator": {
+      "extremeClimate": "Extreme climate warning",
+      "noPopulatedCells": "The climate is harsh and people cannot live in this world.<br />No cultures, states and burgs will be created.<br />Please consider changing climate settings in the World Configurator",
+      "fewPopulatedCells": "There are only {{populated}} populated cells and it's insufficient livable area.<br />Only {{count}} out of {{requested}} requested cultures will be generated.<br />Please consider changing climate settings in the World Configurator"
+    },
+    "nobilitySimulation": {
+      "conflictPlansSuspended_one": "{{count}} autonomous conflict plan suspended",
+      "conflictPlansSuspended_other": "{{count}} autonomous conflict plans suspended",
+      "conflictPlansSuspendedFor_one": "{{count}} autonomous conflict plan suspended ({{pairs}})",
+      "conflictPlansSuspendedFor_other": "{{count}} autonomous conflict plans suspended ({{pairs}})"
+    },
+    "playerTravel": {
+      "arrivedAt": "{{character}} arrived at {{burg}}",
+      "arrivedAtBurgId": "{{character}} arrived at Burg {{id}}"
+    },
+    "charactersSimulation": {
+      "bulkClearBlocked": "Bulk clear is blocked by unresolved roles or assets. Transfer them first, or detach individual details in Organizations & families. Funded characters require financial custody."
+    },
+    "burgsGenerator": {
+      "burgNotFound": "Burg {{id}} not found"
+    },
+    "namesGenerator": {
+      "namesbaseIncorrect": "Namesbase {{base}} is incorrect. Please check in namesbase editor",
+      "namesbaseNotFound": "Namesbase is not found"
+    },
+    "uiTour": {
+      "welcomeToFantasyMapGenerator": {
+        "title": "Welcome to Fantasy Map Generator",
+        "description": "This quick tour covers the essential controls. Use Next/Previous to navigate, or press Esc to exit at any time."
+      },
+      "navigateTheMap": {
+        "title": "Navigate the Map",
+        "description": "Scroll the mouse wheel to zoom in and out. Click and drag on the map to pan. Double-click a location to center on it."
+      },
+      "hoverTooltips": {
+        "title": "Hover Tooltips",
+        "description": "Move your mouse over the map (when the tour is over), the tooltip bar at the bottom updates with information about cells, burgs, states, and more. Click Next when you're ready to continue."
+      },
+      "openTheOptionsMenu": {
+        "title": "Open the Options Menu",
+        "description": "Click this arrow button to open the main options panel where all configuration tabs live."
+      },
+      "layersTab": {
+        "title": "Layers Tab",
+        "description": "The Layers tab controls which map elements are visible on the map."
+      },
+      "layerPresets": {
+        "title": "Layer Presets",
+        "description": "Choose a preset to instantly show or hide common layer combinations: Political, Physical, Religions, and more."
+      },
+      "toggleIndividualLayers": {
+        "title": "Toggle Individual Layers",
+        "description": "Click any layer name to toggle it on or off. Layers can be reordered by dragging and dropping them."
+      },
+      "styleTab": {
+        "title": "Style Tab",
+        "description": "The Style tab controls the visual appearance of the map — color schemes, opacity, line weights, and other properties for each map element."
+      },
+      "stylePresets": {
+        "title": "Style Presets",
+        "description": "Pick a color scheme preset for the map including Default, Ancient, Pale, and others. The entire map's color palette updates instantly."
+      },
+      "individualStyleSettings": {
+        "title": "Individual Style Settings",
+        "description": "Select a specific map element from this dropdown to adjust its colors, opacity, stroke width, and other visual properties."
+      },
+      "optionsTab": {
+        "title": "Options Tab",
+        "description": "The Options tab lets you configure world generation parameters like the number of states, cultures, religions, and other settings that shape the generated world."
+      },
+      "generationOptions": {
+        "title": "Generation Options",
+        "description": "Set world parameters like the number of cultures, states, and religions before generating a new map. UI preferences like tooltips and autosave are also here."
+      },
+      "configureWorld": {
+        "title": "Configure World",
+        "description": "This button opens the World Configurator where you can set the map's position on the globe, adjust equatorial and polar temperatures, and configure precipitation to shape the world's climate."
+      },
+      "worldConfigurator": {
+        "title": "World Configurator",
+        "description": "Here you can set temperatures at the equator and poles, control wind direction and precipitation, and position the map on the globe. Changes affect biome and climate generation."
+      },
+      "toolsTab": {
+        "title": "Tools Tab",
+        "description": "The Tools tab gives you direct access to all of the map's editors: terrain, biomes, states, cultures, religions, routes, and more."
+      },
+      "editTheHeightmap": {
+        "title": "Edit the Heightmap",
+        "description": "Open the Heightmap editor to manually sculpt terrain by raising or lowering elevation. Changes here reshape coastlines, rivers, and biomes."
+      },
+      "heightmapEditor": {
+        "title": "Heightmap Editor",
+        "description": "The Heightmap editor panel lets you paint terrain directly on the map. You can raise or lower land, apply templates, convert an image into a heightmap, or preview the terrain in 3D."
+      },
+      "aboutTab": {
+        "title": "About Tab",
+        "description": "The About tab has links to documentation, video tutorials, the community Discord, and version information."
+      },
+      "aboutResources": {
+        "title": "About & Resources",
+        "description": "Find the Quick Start guide, video tutorials, hotkey reference, Discord community, and changelog here. The project is open source and actively maintained."
+      },
+      "export": {
+        "title": "Export",
+        "description": "Click Export to open the export dialog where you can download the map as an SVG, PNG, or JPEG image, split it into tiles, export the world data as JSON, or download the current generation options."
+      },
+      "exportOptions": {
+        "title": "Export Options",
+        "description": "Download the map as a vector SVG, raster PNG or JPEG, or tiled PNG set. You can also export the full world data as JSON, or download the current generation options."
+      },
+      "saveAndLoadMaps": {
+        "title": "Save and Load Maps",
+        "description": "Click Save to download a .map file preserving your entire world. Click Load to open a previously saved file, or to apply exported generation options."
+      },
+      "buttons": {
+        "next": "Next",
+        "previous": "Previous",
+        "done": "Done",
+        "progress": "{{current}} of {{total}}"
+      }
+    },
+    "editorHelpers": {
+      "confirmAction": "Confirm action",
+      "sureToContinue": "Are you sure you want to continue? <br>The action cannot be reverted",
+      "continue": "Continue"
+    },
+    "simServer": {
+      "notReachable": "The simulation server is not reachable",
+      "tokenPrompt": "Simulation server token",
+      "noToken": "No simulation server token",
+      "returned": "Simulation server returned {{status}}"
+    },
+    "mapServer": {
+      "readTokenPrompt": "Map server read token",
+      "requiresToken": "The map server requires a token",
+      "returned": "Map server returned {{status}}",
+      "editorTokenPrompt": "Map server editor token",
+      "noEditorToken": "No editor token",
+      "notReachable": "Map server is not reachable"
+    },
+    "cloud": {
+      "invalidResponse": "Invalid response from Dropbox.",
+      "unknownAuthError": "Unknown auth error"
+    }
+  }
+}

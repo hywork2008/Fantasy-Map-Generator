@@ -6,6 +6,7 @@ import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { createDefaultRaces, HUMAN_RACE_ID } from "@/data/races";
 import { setCultureFuneralRite } from "@/generators/cultureBurialProfile";
+import i18n from "@/i18n";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { CulturesRenderer, PopulationRenderer } from "@/renderers";
 import { COArenderer, type Emblem as RendererEmblem } from "@/renderers/emblem-renderer";
@@ -71,7 +72,6 @@ export function open(): void {
   drawCultureCenters();
 
   openDialog("culturesEditor", {
-    title: "GenerationPipeline.Cultures Editor",
     resizable: false,
     onClose: closeCulturesEditor,
     position: { my: "right top", at: "right-10 top+10", of: "svg" }
@@ -266,7 +266,7 @@ export const culturesEditorActions = {
   regenerateName(i: number): void {
     const base = (worldContext.pack.cultures[i] as Culture).base;
     if (!worldContext.nameBases[base]) {
-      tip("Namesbase is not defined, please select a valid namesbase", false, "error", 5000);
+      tip(i18n.t("messages.culturesEditor.namesbaseDefinedSelectValid"), false, "error", 5000);
       return;
     }
     const name = GenerationPipeline.Names.getCultureShort(worldContext, viewContext, appServices, i);
@@ -369,7 +369,7 @@ export const culturesEditorActions = {
   changePopulation(i: number): void {
     const c = worldContext.pack.cultures[i] as Culture;
     if (!c.cells) {
-      tip("Culture does not have any cells, cannot change population", false, "error");
+      tip(i18n.t("messages.culturesEditor.cultureDoesHaveAny"), false, "error");
       return;
     }
 
@@ -379,8 +379,8 @@ export const culturesEditorActions = {
     const burgList = (worldContext.pack.burgs as Burg[]).filter((b: Burg) => !b.removed && b.culture === i);
 
     openPopulationChangeDialog({
-      title: "Change culture population",
-      description: "Change population of all cells assigned to the culture",
+      title: i18n.t("messages.culturesEditor.changeCulturePopulation"),
+      description: i18n.t("messages.culturesEditor.changePopulationAllCells"),
       oldRural: rural,
       oldUrban: urban,
       cells,
@@ -397,7 +397,7 @@ export const culturesEditorActions = {
 
     const base = (worldContext.pack.cultures[i] as Culture).base;
     if (!worldContext.nameBases[base]) {
-      tip("Namesbase is not defined, please select a valid namesbase", false, "error", 5000);
+      tip(i18n.t("messages.culturesEditor.namesbaseDefinedSelectValid"), false, "error", 5000);
       return;
     }
 
@@ -408,7 +408,7 @@ export const culturesEditorActions = {
       b.name = GenerationPipeline.Names.getCulture(i);
       view.labels.select(`[data-id='${b.i}']`).text(b.name);
     });
-    tip(`GenerationPipeline.Names for ${cultureBurgs.length} burgs are regenerated`, false, "success");
+    tip(i18n.t("messages.culturesEditor.namesBurgsRegenerated", { length: cultureBurgs.length }), false, "success");
   },
 
   cultureHighlightOn(i: number): void {
@@ -431,9 +431,9 @@ export const culturesEditorActions = {
   triggerRemove(i: number): void {
     if (view.customization) return;
     confirmationDialog({
-      title: "Remove culture",
-      message: "Are you sure you want to remove the culture? <br>This action cannot be reverted",
-      confirm: "Remove",
+      title: i18n.t("messages.culturesEditor.removeCulture"),
+      message: i18n.t("messages.culturesEditor.sureWantRemoveCulture"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => removeCulture(i)
     });
   },
@@ -452,7 +452,7 @@ export const culturesEditorActions = {
     view.cults.append("g").attr("id", "temp");
     view.debug.select("#cultureCenters").style("display", "none");
 
-    tip("Click on culture to select, drag the circle to change culture", true);
+    tip(i18n.t("messages.culturesEditor.clickCultureSelectDrag"), true);
     view.viewbox
       .style("cursor", "crosshair")
       .on("click", selectCultureOnMapClick)
@@ -497,7 +497,7 @@ export const culturesEditorActions = {
     }
     view.setCustomization(9);
     setCulturesEditorState({ customization: 9 });
-    tip("Click on the map to add a new culture", true);
+    tip(i18n.t("messages.culturesEditor.clickMapAddNew"), true);
     view.viewbox.style("cursor", "crosshair");
     interactionManager.setClickHandler(addCulture);
   },
@@ -829,13 +829,13 @@ function addCulture(this: SVGElement, event: MouseEvent): void {
   const center = findCell(point[0], point[1]);
 
   if (worldContext.pack.cells.h[center] < 20) {
-    tip("You cannot place culture center into the water. Please click on a land cell", false, "error");
+    tip(i18n.t("messages.culturesEditor.cannotPlaceCultureCenter"), false, "error");
     return;
   }
 
   const occupied = (worldContext.pack.cultures as Culture[]).some((c: Culture) => !c.removed && c.center === center);
   if (occupied) {
-    tip("This cell is already a culture center. Please select a different cell", false, "error");
+    tip(i18n.t("messages.culturesEditor.cellAlreadyCultureCenter"), false, "error");
     return;
   }
 

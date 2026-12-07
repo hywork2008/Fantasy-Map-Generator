@@ -3,7 +3,7 @@ import type { AppServices } from "@/context/appServices";
 import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
-
+import i18n from "@/i18n";
 import { redrawGlacier, redrawIceberg } from "@/renderers/index";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { clearMainTip, tip } from "@/services/tooltipService";
@@ -160,7 +160,7 @@ function toggleAdd(): void {
   if (nextIsAdding) {
     view.viewbox.style("cursor", "crosshair");
     interactionManager.setClickHandler(addIcebergOnClick);
-    tip("Click on map to create an iceberg. Hold Shift to add multiple", true);
+    tip(i18n.t("messages.iceEditor.clickMapCreateIceberg"), true);
   } else {
     clearMainTip();
     interactionManager.resetClickHandler();
@@ -172,9 +172,10 @@ function removeIce(): void {
   const { type, selectedId } = getIceEditorState();
   if (selectedId === null) return;
 
-  openConfirm(`Are you sure you want to remove the ${type}?`, {
-    title: `Remove ${type}`,
-    confirm: "Remove",
+  const kind = type === "Glacier" ? "glacier" : "iceberg";
+  openConfirm(i18n.t(`messages.iceEditor.sureWantRemove.${kind}`), {
+    title: i18n.t(`messages.iceEditor.remove.${kind}`),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const removedType = GenerationPipeline.Ice.removeIce(selectedId);
       if (removedType === "glacier") redrawGlacier(worldContext, viewContext, appServices, selectedId);

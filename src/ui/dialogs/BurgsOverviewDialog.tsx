@@ -154,12 +154,12 @@ export const BurgsOverviewDialog: React.FC = () => {
 
   function handleRemoveBurg(burgId: number): void {
     if (worldContext.pack.burgs[burgId]?.capital) {
-      tip("You cannot remove the capital. Please change the state capital first", false, "error");
+      tip(t("messages.burgsOverviewDialog.cannotRemoveCapitalChange"), false, "error");
       return;
     }
-    openConfirm("Are you sure you want to remove the burg? This action cannot be reverted", {
-      title: "Remove burg",
-      confirm: "Remove",
+    openConfirm(t("messages.burgsOverviewDialog.sureWantRemoveBurg"), {
+      title: t("messages.burgsOverviewDialog.removeBurg"),
+      confirm: t("common.remove"),
       onConfirm: () => {
         legacyMutation(() => {
           Burgs.remove(burgId);
@@ -172,22 +172,19 @@ export const BurgsOverviewDialog: React.FC = () => {
 
   function handleRemoveAll(): void {
     const count = (worldContext.pack?.burgs ?? []).filter(b => b.i && !b.removed && !b.capital && !b.lock).length;
-    openConfirm(
-      `Are you sure you want to remove all <i>unlocked</i> burgs except for capitals?<br><i>To remove a capital you have to remove its state first</i>`,
-      {
-        title: `Remove ${count} burgs`,
-        confirm: "Remove",
-        onConfirm: () => {
-          legacyMutation(() => {
-            for (const b of (worldContext.pack?.burgs ?? []).filter(b => b.i && !(b.capital || b.lock))) {
-              Burgs.remove(b.i!);
-            }
-            return { result: undefined, topics: ["map.settlements", "map.annotations", "simulation.burgs"] };
-          });
-          refresh();
-        }
+    openConfirm(t("messages.burgsOverviewDialog.sureWantRemoveAll"), {
+      title: t("messages.burgsOverviewDialog.removeBurgs", { count }),
+      confirm: t("common.remove"),
+      onConfirm: () => {
+        legacyMutation(() => {
+          for (const b of (worldContext.pack?.burgs ?? []).filter(b => b.i && !(b.capital || b.lock))) {
+            Burgs.remove(b.i!);
+          }
+          return { result: undefined, topics: ["map.settlements", "map.annotations", "simulation.burgs"] };
+        });
+        refresh();
       }
-    );
+    });
   }
 
   return (

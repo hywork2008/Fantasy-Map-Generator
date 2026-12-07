@@ -15,13 +15,13 @@ export const FontDialog: React.FC = () => {
   const [src, setSrc] = useState("");
 
   const handleAdd = () => {
-    if (!family) return tip("Please provide a font name", false, "error");
+    if (!family) return tip(t("messages.fontDialog.provideFontName"), false, "error");
 
     const existingFont =
       method === "fontURL"
         ? fonts.find(font => font.family === family && font.src === src)
         : fonts.find(font => font.family === family);
-    if (existingFont) return tip("The font is already added", false, "error");
+    if (existingFont) return tip(t("messages.fontDialog.fontAlreadyAdded"), false, "error");
 
     if (method === "fontURL") addWebFont(family, src);
     else if (method === "googleFont") addGoogleFont(family);

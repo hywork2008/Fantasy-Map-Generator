@@ -1,6 +1,6 @@
 # FMG の画面に直書きした英語の多言語化
 
-2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11）、I3 を実装（§12））
+2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11）、I3 を実装（§12）、I4 を実装（§13））
 
 ## 1. 目的と範囲
 
@@ -126,7 +126,7 @@
 | I1（済） | 翻訳を一度も使っていない20ダイアログ（§3.1） | 許可リストからその20ファイルが消える |
 | I2（済） | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
 | I3（済） | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
-| I4 | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
+| I4（済） | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
 | I5 | 生成器が書く英語（§3.3）を、表示の時に訳す関数で訳す。決めること1・2による | 決めた対象が日本語で出る |
 
 - 一つの段は、ダイアログか領域のまとまりごとに分けて進め、1回の変更を確かめられる大きさに保つ。
@@ -233,3 +233,28 @@ Gemini のレビューの指摘を、コードで確かめて反映した。
   - 保存データやシミュレーションが書く英語（I5）: 開拓の結果・失敗の理由・拡張を止めた理由、`formatDisaster` の災害の名前、所領の方針・工事の対象の名前など。
   - 検査が拾わない、関数の中で組み立てて画面に出す文は、`PlayerCharacterPanel.tsx` の他にも残っている見込みがある。I4 で検査を関数の引数へ広げる時に合わせて洗い出す。
 - 次の段は I4（React の外: `tip()`・`openConfirm()` など。始める時に `lint:i18n` の拾う物を関数の引数へ広げる）。
+
+## 13. I4 の結果（2026-12-08）
+
+- 検査（`lint:i18n`）を広げた。
+  - 調べる場所に `src/controllers`・`src/io`・`src/services`・`src/main.ts` を足し、`.ts` のファイルも読む。
+  - 一度だけ出す通知・確認の文を拾う。`tip()`・`openConfirm()`・`openAlert()`・`addToast()` の文の引数（通知の種類 `"warn"` などの引数は数えない）、`openPrompt()`・`openRichDialog()`・`confirmationDialog()`・`openPopulationChangeDialog()` の設定の `title`・`message`・`content`・`confirm`・`cancel`・`description` とボタンの `label`、`openDialog()` に渡す `title`。
+  - `+` でつないだ文字列も一つの文として数える。
+  - 前から有った物（88ファイル・607か所）を一度許可リストに載せてから移し、許可リストは再び空になった（1,182ファイルで0か所）。
+- 訳語の置き場: 新しい区画 `messages.<ファイル>`（`messages.provincesEditor` など）を `messages.en.json`・`messages.ja.json` に置いた（決めること7の案B）。同じ英語は `common.*`（Remove・Cancel など）を使い回した。`src/i18n/index.test.ts` の未訳の検査にこのファイルを足した。
+- React の外は呼ぶ時に `i18n.t()`、React の部品の中の通知は部品の `t()` を使う。d3 の描画の中で `t` を使う `BurgsBubbleChartDialog`・`TemperatureGraphDialog` は、フックの依存に `t` を足した。
+- 部品が読まないダイアログの題（`openDialog(id, { title: "Rivers Overview" })` など34か所）は、訳さずに消した（§4 7）。
+- シミュレーションのコアからの通知: コアは i18n を読めない（`lint:sim-boundary`）ので、`SimulationViewPort.tip()` と生成の報告（`GenerationReport`）が、文字列の他にキーと値（`SimulationMessage`）も受け取るようにした。画面の側（`app.ts` が入れる `tip`、`showGenerationReports`）が `translateSimulationText()`（`src/i18n/simulationText.ts`）で訳す。ブラウザーの無い時はキーと値をログに出す。対象: 旅の到着（`playerTravel.ts`）、自動の争いの計画を止めた知らせ（Nobility の `simulation.ts`）、人物のまとめ消しを止めた知らせ（Characters の `simulation.ts`）、気候の警告（`cultures-generator.ts`）、都市・名前台帳が見つからない時（`burgs-generator.ts`・`names-generator.ts`）。Characters の `clear` コマンドの結果の `message` は英語のまま返す。
+- 検査が拾わない形も直した: 変数に入れてから渡す文（`load.ts` の読み込みの誤り、`relief-editor.ts`・`emblems-editor.ts`・`burgs-overview.ts`・`options.ts` の通知）、`confirmationDialog()` の既定の文、画面の案内（`ui-tour.ts` の22の題と本文、driver.js のボタン）、地図とシミュレーションのサーバー・Dropbox の誤り（`mapServer.ts`・`simServer.ts`・`cloud.ts`、`window.prompt` の文を含む）。
+- 英語と日本語を足し合わせる文は、文ごとのキーにした: 統合の確認（国家・州）、氷河・氷山、階層の木（文化・宗教）、紋章（都市・州・国家）、海岸・沿岸の生息地、気温のグラフ（1日・昼・夜。月の名前は `Intl.DateTimeFormat` で表示の言語に合わせる）、旅の日数（複数形）。
+- 見つけて直した英語の誤り:
+  - 以前の一括置換で `GenerationPipeline.` が付いた文（"GenerationPipeline.Routes joined" など5か所）を、本来の英語に戻して訳した。
+  - ラベルのグループを削除する確認の題が "Remove route group" だったので "Remove label group" にした。
+  - `region-editor-handshake.ts` の通知はソースに日本語で書いてあったので、英語をソースの言語にし、日本語は訳語の一覧に移した。
+- 英語のままにした物: Azgaar の紹介（`infoDialog.ts`、§6 5）と Patreon の支援者の一覧の枠は `i18n-ignore`。"OK" のボタン。
+- I4 で残した物:
+  - シミュレーションや操作の関数が返す誤りの文（`result.error`・`outcome.message` を `tip()` にそのまま渡す約50か所。台帳・Nobility・Economy の操作など）。§4 4・5 に従い、返す側でキーと値にする。
+  - 通知以外の画面の文字列で `.ts` に書いた物: Charts Overview の指標の名前（`charts-overview.ts`）、Goods Distribution の生息地の名前、水利の吹き出し（`drawDams.ts`・`drawLevees.ts`）など。
+  - 画面に出る `throw new Error()` のうち、上のサーバー以外の物（`BurgCityPreview.tsx` など）。コードの誤りでしか起きない例外は英語のまま（§3.4）。
+  - 保存データやシミュレーションが書く英語（I5）: 都市のグループ名、生息地の名前と説明、所領の工事の対象など。
+- 次の段は I5（生成器が書く英語を表示の時に訳す）。

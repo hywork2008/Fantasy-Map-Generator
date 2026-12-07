@@ -1,4 +1,5 @@
 import { driver } from "driver.js";
+import i18n from "@/i18n";
 import { closeDialogs } from "@/ui/dialogs/dialogService";
 import "driver.js/dist/driver.css";
 import { editWorld } from "@/controllers/world-configurator";
@@ -13,6 +14,11 @@ class UITourModule {
 
     const tour = driver({
       showProgress: true,
+      nextBtnText: i18n.t("messages.uiTour.buttons.next"),
+      prevBtnText: i18n.t("messages.uiTour.buttons.previous"),
+      doneBtnText: i18n.t("messages.uiTour.buttons.done"),
+      // driver.js fills {{current}} and {{total}} itself, so they are given back as written.
+      progressText: i18n.t("messages.uiTour.buttons.progress", { current: "{{current}}", total: "{{total}}" }),
       allowClose: true,
       popoverClass: "fmg-tour",
       overlayColor: "rgb(0,0,0)",
@@ -49,9 +55,8 @@ class UITourModule {
         {
           element: "#map",
           popover: {
-            title: "Welcome to Fantasy Map Generator",
-            description:
-              "This quick tour covers the essential controls. Use Next/Previous to navigate, or press Esc to exit at any time.",
+            title: i18n.t("messages.uiTour.welcomeToFantasyMapGenerator.title"),
+            description: i18n.t("messages.uiTour.welcomeToFantasyMapGenerator.description"),
             side: "top",
             align: "center"
           }
@@ -59,9 +64,8 @@ class UITourModule {
         {
           element: "#map",
           popover: {
-            title: "Navigate the Map",
-            description:
-              "Scroll the mouse wheel to zoom in and out. Click and drag on the map to pan. Double-click a location to center on it.",
+            title: i18n.t("messages.uiTour.navigateTheMap.title"),
+            description: i18n.t("messages.uiTour.navigateTheMap.description"),
             onNextClick: () => {
               document.body.classList.add("tour-free-roam");
               tour.moveNext();
@@ -74,9 +78,8 @@ class UITourModule {
             document.body.classList.add("tour-free-roam");
           },
           popover: {
-            title: "Hover Tooltips",
-            description:
-              "Move your mouse over the map (when the tour is over), the tooltip bar at the bottom updates with information about cells, burgs, states, and more. Click Next when you're ready to continue.",
+            title: i18n.t("messages.uiTour.hoverTooltips.title"),
+            description: i18n.t("messages.uiTour.hoverTooltips.description"),
             side: "top",
             align: "center"
           }
@@ -88,8 +91,8 @@ class UITourModule {
             this.closeOptionsPanel();
           },
           popover: {
-            title: "Open the Options Menu",
-            description: "Click this arrow button to open the main options panel where all configuration tabs live.",
+            title: i18n.t("messages.uiTour.openTheOptionsMenu.title"),
+            description: i18n.t("messages.uiTour.openTheOptionsMenu.description"),
             side: "right",
             onNextClick: () => {
               this.openOptionsPanel();
@@ -105,8 +108,8 @@ class UITourModule {
             this.clickTab("layersTab");
           },
           popover: {
-            title: "Layers Tab",
-            description: "The Layers tab controls which map elements are visible on the map.",
+            title: i18n.t("messages.uiTour.layersTab.title"),
+            description: i18n.t("messages.uiTour.layersTab.description"),
             side: "bottom"
           }
         },
@@ -116,9 +119,8 @@ class UITourModule {
             this.clickTab("layersTab");
           },
           popover: {
-            title: "Layer Presets",
-            description:
-              "Choose a preset to instantly show or hide common layer combinations: Political, Physical, Religions, and more.",
+            title: i18n.t("messages.uiTour.layerPresets.title"),
+            description: i18n.t("messages.uiTour.layerPresets.description"),
             side: "bottom"
           }
         },
@@ -128,9 +130,8 @@ class UITourModule {
             this.clickTab("layersTab");
           },
           popover: {
-            title: "Toggle Individual Layers",
-            description:
-              "Click any layer name to toggle it on or off. Layers can be reordered by dragging and dropping them.",
+            title: i18n.t("messages.uiTour.toggleIndividualLayers.title"),
+            description: i18n.t("messages.uiTour.toggleIndividualLayers.description"),
             side: "right"
           }
         },
@@ -142,9 +143,8 @@ class UITourModule {
             this.clickTab("styleTab");
           },
           popover: {
-            title: "Style Tab",
-            description:
-              "The Style tab controls the visual appearance of the map — color schemes, opacity, line weights, and other properties for each map element.",
+            title: i18n.t("messages.uiTour.styleTab.title"),
+            description: i18n.t("messages.uiTour.styleTab.description"),
             side: "bottom"
           }
         },
@@ -154,9 +154,8 @@ class UITourModule {
             this.clickTab("styleTab");
           },
           popover: {
-            title: "Style Presets",
-            description:
-              "Pick a color scheme preset for the map including Default, Ancient, Pale, and others. The entire map's color palette updates instantly.",
+            title: i18n.t("messages.uiTour.stylePresets.title"),
+            description: i18n.t("messages.uiTour.stylePresets.description"),
             side: "bottom"
           }
         },
@@ -166,9 +165,8 @@ class UITourModule {
             this.clickTab("styleTab");
           },
           popover: {
-            title: "Individual Style Settings",
-            description:
-              "Select a specific map element from this dropdown to adjust its colors, opacity, stroke width, and other visual properties.",
+            title: i18n.t("messages.uiTour.individualStyleSettings.title"),
+            description: i18n.t("messages.uiTour.individualStyleSettings.description"),
             side: "bottom"
           }
         },
@@ -180,9 +178,8 @@ class UITourModule {
             this.clickTab("optionsTab");
           },
           popover: {
-            title: "Options Tab",
-            description:
-              "The Options tab lets you configure world generation parameters like the number of states, cultures, religions, and other settings that shape the generated world.",
+            title: i18n.t("messages.uiTour.optionsTab.title"),
+            description: i18n.t("messages.uiTour.optionsTab.description"),
             side: "bottom"
           }
         },
@@ -192,9 +189,8 @@ class UITourModule {
             this.clickTab("optionsTab");
           },
           popover: {
-            title: "Generation Options",
-            description:
-              "Set world parameters like the number of cultures, states, and religions before generating a new map. UI preferences like tooltips and autosave are also here.",
+            title: i18n.t("messages.uiTour.generationOptions.title"),
+            description: i18n.t("messages.uiTour.generationOptions.description"),
             side: "right"
           }
         },
@@ -205,9 +201,8 @@ class UITourModule {
             this.clickTab("optionsTab");
           },
           popover: {
-            title: "Configure World",
-            description:
-              "This button opens the World Configurator where you can set the map's position on the globe, adjust equatorial and polar temperatures, and configure precipitation to shape the world's climate.",
+            title: i18n.t("messages.uiTour.configureWorld.title"),
+            description: i18n.t("messages.uiTour.configureWorld.description"),
             side: "right",
             onNextClick: () => {
               tour.moveNext();
@@ -221,9 +216,8 @@ class UITourModule {
             editWorld();
           },
           popover: {
-            title: "World Configurator",
-            description:
-              "Here you can set temperatures at the equator and poles, control wind direction and precipitation, and position the map on the globe. Changes affect biome and climate generation.",
+            title: i18n.t("messages.uiTour.worldConfigurator.title"),
+            description: i18n.t("messages.uiTour.worldConfigurator.description"),
             side: "right",
             onNextClick: () => {
               closeDialogs();
@@ -240,9 +234,8 @@ class UITourModule {
             this.clickTab("toolsTab");
           },
           popover: {
-            title: "Tools Tab",
-            description:
-              "The Tools tab gives you direct access to all of the map's editors: terrain, biomes, states, cultures, religions, routes, and more.",
+            title: i18n.t("messages.uiTour.toolsTab.title"),
+            description: i18n.t("messages.uiTour.toolsTab.description"),
             side: "bottom"
           }
         },
@@ -253,9 +246,8 @@ class UITourModule {
             this.hideHeightmapCustomizationPanel();
           },
           popover: {
-            title: "Edit the Heightmap",
-            description:
-              "Open the Heightmap editor to manually sculpt terrain by raising or lowering elevation. Changes here reshape coastlines, rivers, and biomes.",
+            title: i18n.t("messages.uiTour.editTheHeightmap.title"),
+            description: i18n.t("messages.uiTour.editTheHeightmap.description"),
             side: "right",
             onNextClick: () => {
               tour.moveNext();
@@ -272,9 +264,8 @@ class UITourModule {
             this.hideHeightmapCustomizationPanel();
           },
           popover: {
-            title: "Heightmap Editor",
-            description:
-              "The Heightmap editor panel lets you paint terrain directly on the map. You can raise or lower land, apply templates, convert an image into a heightmap, or preview the terrain in 3D.",
+            title: i18n.t("messages.uiTour.heightmapEditor.title"),
+            description: i18n.t("messages.uiTour.heightmapEditor.description"),
             side: "right"
           }
         },
@@ -286,9 +277,8 @@ class UITourModule {
             this.clickTab("aboutTab");
           },
           popover: {
-            title: "About Tab",
-            description:
-              "The About tab has links to documentation, video tutorials, the community Discord, and version information.",
+            title: i18n.t("messages.uiTour.aboutTab.title"),
+            description: i18n.t("messages.uiTour.aboutTab.description"),
             side: "bottom"
           }
         },
@@ -298,9 +288,8 @@ class UITourModule {
             this.clickTab("aboutTab");
           },
           popover: {
-            title: "About & Resources",
-            description:
-              "Find the Quick Start guide, video tutorials, hotkey reference, Discord community, and changelog here. The project is open source and actively maintained.",
+            title: i18n.t("messages.uiTour.aboutResources.title"),
+            description: i18n.t("messages.uiTour.aboutResources.description"),
             side: "right"
           }
         },
@@ -312,9 +301,8 @@ class UITourModule {
             closeDialogs();
           },
           popover: {
-            title: "Export",
-            description:
-              "Click Export to open the export dialog where you can download the map as an SVG, PNG, or JPEG image, split it into tiles, export the world data as JSON, or download the current generation options.",
+            title: i18n.t("messages.uiTour.export.title"),
+            description: i18n.t("messages.uiTour.export.description"),
             side: "top",
             onNextClick: () => {
               tour.moveNext();
@@ -328,9 +316,8 @@ class UITourModule {
             EditorBus.showExportPane();
           },
           popover: {
-            title: "Export Options",
-            description:
-              "Download the map as a vector SVG, raster PNG or JPEG, or tiled PNG set. You can also export the full world data as JSON, or download the current generation options.",
+            title: i18n.t("messages.uiTour.exportOptions.title"),
+            description: i18n.t("messages.uiTour.exportOptions.description"),
             side: "top",
             onNextClick: () => {
               closeDialogs();
@@ -341,9 +328,8 @@ class UITourModule {
         {
           element: "#saveButton",
           popover: {
-            title: "Save and Load Maps",
-            description:
-              "Click Save to download a .map file preserving your entire world. Click Load to open a previously saved file, or to apply exported generation options.",
+            title: i18n.t("messages.uiTour.saveAndLoadMaps.title"),
+            description: i18n.t("messages.uiTour.saveAndLoadMaps.description"),
             side: "top",
             onNextClick: () => {
               tour.destroy();

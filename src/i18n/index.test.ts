@@ -69,8 +69,10 @@ describe("internationalization", () => {
             flatten(nested, prefix ? `${prefix}.${key}` : key)
           )
         : [[prefix, value]];
-    const japanese = new Map(flatten({ ...CATALOG_FILES.ja.fmg, ...CATALOG_FILES.ja.dialogs }));
-    const untranslated = flatten({ ...CATALOG_FILES.en.fmg, ...CATALOG_FILES.en.dialogs })
+    const japanese = new Map(
+      flatten({ ...CATALOG_FILES.ja.fmg, ...CATALOG_FILES.ja.dialogs, ...CATALOG_FILES.ja.messages })
+    );
+    const untranslated = flatten({ ...CATALOG_FILES.en.fmg, ...CATALOG_FILES.en.dialogs, ...CATALOG_FILES.en.messages })
       .filter(([key, value]) => typeof value === "string" && japanese.get(key) === value && !typedAsWritten.has(key))
       .filter(([, value]) => /[A-Za-z]{4,}/.test((value as string).replace(/\{\{[^}]*\}\}/g, "")))
       .map(([key]) => key);

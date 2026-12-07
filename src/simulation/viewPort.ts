@@ -8,9 +8,26 @@ import type { Emblem } from "@/generators/emblem/generator";
  */
 export type SimulationTipType = "info" | "warn" | "error" | "success";
 
+/**
+ * Text for the user named by an i18n key and its values, so the core never reads the catalogs
+ * (docs/plan/fmg-hardcoded-text-i18n.md §4 5). The browser translates it when it shows it.
+ */
+export interface SimulationMessage {
+  key: string;
+  values?: Record<string, string | number>;
+}
+
+/** Plain text (as typed or saved) or a message the browser translates. */
+export type SimulationText = string | SimulationMessage;
+
+/** The text to log without a browser: plain text as is, a message as its key and values. */
+export function simulationTextForLog(text: SimulationText): string {
+  return typeof text === "string" ? text : `${text.key} ${JSON.stringify(text.values ?? {})}`;
+}
+
 export interface SimulationViewPort {
   /** User-facing notice (the browser shows it as a tooltip/toast). */
-  tip(message: string, main?: boolean, type?: SimulationTipType, time?: number): void;
+  tip(message: SimulationText, main?: boolean, type?: SimulationTipType, time?: number): void;
   /** A burg was created after generation; the browser registers its emblem for drawing. */
   burgAdded(burgId: number, coa: Emblem, x: number, y: number): void;
   /** A burg was removed; the browser drops its icon and label. */
@@ -19,8 +36,8 @@ export interface SimulationViewPort {
 
 const headlessViewPort: SimulationViewPort = {
   tip: (message, _main, type) => {
-    if (type === "error") console.error(message);
-    else if (type === "warn") console.warn(message);
+    if (type === "error") console.error(simulationTextForLog(message));
+    else if (type === "warn") console.warn(simulationTextForLog(message));
   },
   burgAdded: () => {},
   burgRemoved: () => {}
@@ -34,9 +51,9 @@ export function installSimulationViewPort(port: SimulationViewPort): void {
 
 /** A message for the user that waits until the generation is over (upstream `report`). */
 export interface GenerationReport {
-  title: string;
+  title: SimulationText;
   /** HTML, as the alert dialog shows it. */
-  message: string;
+  message: SimulationText;
 }
 
 const pendingReports: GenerationReport[] = [];

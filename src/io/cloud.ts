@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 import { DEBUG } from "@/utils/debug";
 // Cloud provider implementations (Dropbox only)
 
@@ -69,7 +70,7 @@ const DBP = {
   async load(path: string): Promise<Blob> {
     const resp = (await this.call("filesDownload", { path })) as DropboxResponse<{ fileBlob: Blob }>;
     const blob = resp.result.fileBlob;
-    if (!blob) throw new Error("Invalid response from dropbox.");
+    if (!blob) throw new Error(i18n.t("messages.cloud.invalidResponse"));
     return blob;
   },
 
@@ -107,7 +108,7 @@ const DBP = {
           await this.setDropBoxToken(data.token);
           resolve();
         } else {
-          this.returnError(data.description ?? "Unknown auth error");
+          this.returnError(data.description ?? i18n.t("messages.cloud.unknownAuthError"));
           reject(new Error(data.description));
         }
       };

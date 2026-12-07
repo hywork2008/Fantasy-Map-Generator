@@ -144,12 +144,12 @@ export const StateEditorDialog: React.FC = () => {
 
   function handleRemoveBurg(burgId: number): void {
     if (worldContext.pack.burgs[burgId]?.capital) {
-      tip("You cannot remove the capital. Please change the state capital first", false, "error");
+      tip(t("messages.stateEditorDialog.cannotRemoveCapitalChange"), false, "error");
       return;
     }
-    openConfirm("Are you sure you want to remove the burg? This action cannot be reverted", {
-      title: "Remove burg",
-      confirm: "Remove",
+    openConfirm(t("messages.stateEditorDialog.sureWantRemoveBurg"), {
+      title: t("messages.stateEditorDialog.removeBurg"),
+      confirm: t("common.remove"),
       onConfirm: () => {
         legacyMutation(() => {
           Burgs.remove(burgId);
@@ -168,18 +168,15 @@ export const StateEditorDialog: React.FC = () => {
   }
 
   function handleRegenerate(): void {
-    openConfirm(
-      "This will reposition non-capital, non-locked burgs and redistribute rural population within this state — the state's total population is preserved. Continue?",
-      {
-        title: "Regenerate burgs & population",
-        confirm: "Regenerate",
-        onConfirm: () => {
-          const { cells } = worldContext.pack;
-          regeneratePopulationAndBurgs(cells.i.filter(i => cells.state[i] === stateId));
-          refresh();
-        }
+    openConfirm(t("messages.stateEditorDialog.repositionNonCapitalNon"), {
+      title: t("messages.stateEditorDialog.regenerateBurgsPopulation"),
+      confirm: t("messages.stateEditorDialog.regenerate"),
+      onConfirm: () => {
+        const { cells } = worldContext.pack;
+        regeneratePopulationAndBurgs(cells.i.filter(i => cells.state[i] === stateId));
+        refresh();
       }
-    );
+    });
   }
 
   if (!isOpen || !stateRow) return null;

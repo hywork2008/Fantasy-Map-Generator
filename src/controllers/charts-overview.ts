@@ -5,6 +5,7 @@ import {
   readTradeContributions,
   type TradeChartBasis
 } from "@/extensions/economy/generators/tradeChartSeries";
+import i18n from "@/i18n";
 import { getPrecipitation } from "@/services/cellInfoService";
 import { getHeight } from "@/services/heightFormat";
 import { tip } from "@/services/tooltipService";
@@ -315,7 +316,7 @@ export function buildChart({ entity, plotBy, groupBy, sorting, type }: ChartOpti
   if (!quantization) return null;
   let resolvedGroupBy = groupBy;
   if (!quantization.stackable && groupBy !== entity) {
-    tip(`Grouping is not supported for ${plotBy}`, false, "warn", 4000);
+    tip(i18n.t("messages.chartsOverview.groupingSupported", { plotBy }), false, "warn", 4000);
     resolvedGroupBy = entity;
   }
 
@@ -328,11 +329,11 @@ function renderTradeChart({ entity, plotBy, groupBy, sorting, type }: ChartOptio
   const resolvedGroup = basis === "tags" || !isTradeChartEntity(groupBy) ? entity : groupBy;
   const contributions = readTradeContributions({ basis, entity, groupBy: resolvedGroup });
   if (!contributions) {
-    tip("Economy data is not available", false, "warn", 4000);
+    tip(i18n.t("messages.chartsOverview.economyDataAvailable"), false, "warn", 4000);
     return null;
   }
   if (!contributions.length) {
-    tip("No recorded trade to plot", false, "warn", 4000);
+    tip(i18n.t("messages.chartsOverview.noRecordedTradePlot"), false, "warn", 4000);
     return null;
   }
 

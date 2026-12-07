@@ -271,7 +271,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     });
     const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
     if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
-    else if (!result) tip("Enable the Economy extension to apply for work.", false, "error");
+    else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -297,7 +297,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     });
     const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
     if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
-    else if (!result) tip("Enable the Economy extension to apply for hunt work.", false, "error");
+    else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply2"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -335,7 +335,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     });
     const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
     if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
-    else if (!result) tip("Enable the Economy extension to apply for escort work.", false, "error");
+    else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply3"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -399,7 +399,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     });
     const outcome = result?.result as { ok?: boolean; message?: string } | undefined;
     if (outcome?.message) tip(outcome.message, false, outcome.ok ? "success" : "error");
-    else if (!result) tip("Enable the Economy extension to apply for research work.", false, "error");
+    else if (!result) tip(t("messages.playerCharacterPanel.enableEconomyExtensionApply4"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -742,7 +742,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const character = pack.characters?.find(c => c.i === playerCharacterId);
     if (!character || character.dead) {
-      tip("Cannot kit this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.cannotKitCharacter"), false, "error");
       return;
     }
 
@@ -753,7 +753,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         payload: { characterId: playerCharacterId, templateId }
       });
       if (!result) {
-        tip("Enable the Characters extension to apply prep kits.", false, "error");
+        tip(t("messages.playerCharacterPanel.enableCharactersExtensionApply"), false, "error");
         return;
       }
     } catch (error) {
@@ -767,7 +767,7 @@ export const PlayerCharacterPanel: React.FC = () => {
     }
 
     const def = PREP_TEMPLATES.find(t => t.id === templateId);
-    tip(`Applied prep kit: ${def?.label ?? templateId}.`, false, "success");
+    tip(t("messages.playerCharacterPanel.appliedPrepKit", { value: def?.label ?? templateId }), false, "success");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -776,12 +776,13 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = drawHouseholdPurseToPersonal(state, playerCharacterId, HOUSEHOLD_DRAW_ACTION_CAP);
-    if (result.ok) tip(`Drew ${formatPrice(result.paid)} from the household purse.`, false, "success");
-    else tip(result.error || "Could not draw household funds.", false, "error");
+    if (result.ok)
+      tip(t("messages.playerCharacterPanel.drewHouseholdPurse", { paid: formatPrice(result.paid) }), false, "success");
+    else tip(result.error || t("messages.playerCharacterPanel.couldDrawHouseholdFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -790,28 +791,39 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = seizePublicTreasuryToPersonal(state, playerCharacterId, PUBLIC_SEIZE_ACTION_CAP);
-    if (result.ok) tip(`Seized ${formatPrice(result.paid)} from the public treasury.`, false, "success");
-    else tip(result.error || "Could not seize public funds.", false, "error");
+    if (result.ok)
+      tip(
+        t("messages.playerCharacterPanel.seizedPublicTreasury", { paid: formatPrice(result.paid) }),
+        false,
+        "success"
+      );
+    else tip(result.error || t("messages.playerCharacterPanel.couldSeizePublicFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const handleSpendDomain = () => {
     if (playerCharacterId === null) return;
     const result = spendDomainTreasury(playerCharacterId, DOMAIN_SPEND_ACTION_CAP);
-    if (result.ok) tip(`Spent ${formatPrice(result.paid)} from the domain treasury.`, false, "success");
-    else tip(result.error || "Could not spend domain funds.", false, "error");
+    if (result.ok)
+      tip(t("messages.playerCharacterPanel.spentDomainTreasury", { paid: formatPrice(result.paid) }), false, "success");
+    else tip(result.error || t("messages.playerCharacterPanel.couldSpendDomainFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const handleRemitDomain = () => {
     if (playerCharacterId === null) return;
     const result = remitDomainToStateTreasury(playerCharacterId, DOMAIN_REMIT_ACTION_CAP);
-    if (result.ok) tip(`Remitted ${formatPrice(result.paid)} from the domain to the state treasury.`, false, "success");
-    else tip(result.error || "Could not remit domain funds.", false, "error");
+    if (result.ok)
+      tip(
+        t("messages.playerCharacterPanel.remittedDomainStateTreasury", { paid: formatPrice(result.paid) }),
+        false,
+        "success"
+      );
+    else tip(result.error || t("messages.playerCharacterPanel.couldRemitDomainFunds"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -820,20 +832,20 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = toggleWarFootingForRuler(state, playerCharacterId);
     if (result.ok) {
       tip(
         result.warFooting
-          ? "War footing enabled — next tax cycle favors marshalcy (AI will not override while locked)."
-          : "War footing disabled.",
+          ? t("messages.playerCharacterPanel.warFootingEnabledNext")
+          : t("messages.playerCharacterPanel.warFootingDisabled"),
         false,
         "success"
       );
     } else {
-      tip(result.error || "Could not change war footing.", false, "error");
+      tip(result.error || t("messages.playerCharacterPanel.couldChangeWarFooting"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -842,9 +854,9 @@ export const PlayerCharacterPanel: React.FC = () => {
     if (playerCharacterId === null) return;
     const result = cycleDomainPolicyForLord(playerCharacterId);
     if (result.ok && result.policy) {
-      tip(`Domain policy set to ${result.policy}.`, false, "success");
+      tip(t("messages.playerCharacterPanel.domainPolicySet", { policy: result.policy }), false, "success");
     } else {
-      tip(result.error || "Could not change domain policy.", false, "error");
+      tip(result.error || t("messages.playerCharacterPanel.couldChangeDomainPolicy"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -853,9 +865,9 @@ export const PlayerCharacterPanel: React.FC = () => {
     if (playerCharacterId === null) return;
     const result = adjustDomainLevyForLord(playerCharacterId, direction);
     if (result.ok && result.levyRate != null) {
-      tip(`Domain levy set to ×${result.levyRate}.`, false, "success");
+      tip(t("messages.playerCharacterPanel.domainLevySet", { levyRate: result.levyRate }), false, "success");
     } else {
-      tip(result.error || "Could not change domain levy.", false, "error");
+      tip(result.error || t("messages.playerCharacterPanel.couldChangeDomainLevy"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -865,12 +877,17 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = issuePublicDebtForRuler(state, playerCharacterId);
-    if (result.ok) tip(`Issued ${formatPrice(result.paid)} public debt into the treasury.`, false, "success");
-    else tip(result.error || "Could not issue debt.", false, "error");
+    if (result.ok)
+      tip(
+        t("messages.playerCharacterPanel.issuedPublicDebtInto", { paid: formatPrice(result.paid) }),
+        false,
+        "success"
+      );
+    else tip(result.error || t("messages.playerCharacterPanel.couldIssueDebt"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -879,12 +896,13 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = repayPublicDebtForRuler(state, playerCharacterId);
-    if (result.ok) tip(`Repaid ${formatPrice(result.paid)} public debt.`, false, "success");
-    else tip(result.error || "Could not repay debt.", false, "error");
+    if (result.ok)
+      tip(t("messages.playerCharacterPanel.repaidPublicDebt", { paid: formatPrice(result.paid) }), false, "success");
+    else tip(result.error || t("messages.playerCharacterPanel.couldRepayDebt"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -893,20 +911,20 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = negotiateDebtRateForRuler(state, playerCharacterId, direction);
     if (result.ok && result.rate != null) {
       tip(
         direction < 0
-          ? `Negotiated cheaper credit (${(result.rate * 100).toFixed(2)}%/cycle).`
-          : `Accepted harsher terms (${(result.rate * 100).toFixed(2)}%/cycle).`,
+          ? t("messages.playerCharacterPanel.negotiatedCheaperCreditCycle", { value: (result.rate * 100).toFixed(2) })
+          : t("messages.playerCharacterPanel.acceptedHarsherTermsCycle", { value: (result.rate * 100).toFixed(2) }),
         false,
         "success"
       );
     } else {
-      tip(result.error || "Could not renegotiate.", false, "error");
+      tip(result.error || t("messages.playerCharacterPanel.couldRenegotiate"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -928,18 +946,21 @@ export const PlayerCharacterPanel: React.FC = () => {
     const { pack } = getWorldContext();
     const state = pack.states?.[summary.stateId];
     if (!state?.i) {
-      tip("No state ledger for this character.", false, "error");
+      tip(t("messages.playerCharacterPanel.noStateLedgerCharacter"), false, "error");
       return;
     }
     const result = issueForeignDebtForRuler(state, playerCharacterId);
     if (result.ok) {
       tip(
-        `Borrowed ${formatPrice(result.paid)} from ${result.creditorName || "a foreign creditor"}.`,
+        t("messages.playerCharacterPanel.borrowedFrom", {
+          paid: formatPrice(result.paid),
+          creditor: result.creditorName || t("messages.playerCharacterPanel.foreignCreditor")
+        }),
         false,
         "success"
       );
     } else {
-      tip(result.error || "Could not issue foreign debt.", false, "error");
+      tip(result.error || t("messages.playerCharacterPanel.couldIssueForeignDebt"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -947,8 +968,9 @@ export const PlayerCharacterPanel: React.FC = () => {
   const handleCycleWorksTarget = () => {
     if (playerCharacterId === null) return;
     const result = cycleDomainWorksTargetForLord(playerCharacterId);
-    if (result.ok && result.target) tip(`Domain works target: ${result.target}.`, false, "success");
-    else tip(result.error || "Could not change works target.", false, "error");
+    if (result.ok && result.target)
+      tip(t("messages.playerCharacterPanel.domainWorksTarget", { target: result.target }), false, "success");
+    else tip(result.error || t("messages.playerCharacterPanel.couldChangeWorksTarget"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
@@ -957,12 +979,25 @@ export const PlayerCharacterPanel: React.FC = () => {
     const result = fundDomainWorksForLord(playerCharacterId, 5);
     if (result.ok) {
       if (result.completed) {
-        tip(`Works completed — built ${result.target ?? "structure"}.`, false, "success");
+        tip(
+          t("messages.playerCharacterPanel.worksCompletedBuilt", {
+            target: result.target ?? t("messages.playerCharacterPanel.structure")
+          }),
+          false,
+          "success"
+        );
       } else {
-        tip(`Funded works (${formatPrice(result.paid)}); progress ${result.progress ?? 0}/100.`, false, "success");
+        tip(
+          t("messages.playerCharacterPanel.fundedWorksProgress100", {
+            paid: formatPrice(result.paid),
+            value: result.progress ?? 0
+          }),
+          false,
+          "success"
+        );
       }
     } else {
-      tip(result.error || "Could not fund works.", false, "error");
+      tip(result.error || t("messages.playerCharacterPanel.couldFundWorks"), false, "error");
     }
     usePlayerCharacterState.getState().bumpRefreshToken();
   };

@@ -11,6 +11,7 @@ import { getFormationMatchupFactor, getTacticalSkill, resolveBattleFormations } 
 import type { Character } from "@/extensions/characters/characterTypes";
 import { isLichRaceKey, raceKeyForId } from "@/extensions/characters/lichPolicy";
 import { applyDemographicCasualties } from "@/generators/demography-simulator";
+import i18n from "@/i18n";
 import { battleCampaignAnchor } from "@/renderers/campaignFocus";
 import { CombatDeathsRenderer, moveRegiment } from "@/renderers/index";
 import { createMarker } from "@/runtime/worldRuntime";
@@ -207,9 +208,7 @@ export class Battle {
   }
 
   addSide(): void {
-    openDialog("regimentSelectorScreen", {
-      title: "Add regiment to the battle"
-    });
+    openDialog("regimentSelectorScreen");
   }
 
   showNameSection(): void {
@@ -739,11 +738,11 @@ export class Battle {
 
   run(): void {
     if (!this.attackers.power) {
-      tip("Attackers army destroyed", false, "warn");
+      tip(i18n.t("messages.battleScreen.attackersArmyDestroyed"), false, "warn");
       return;
     }
     if (!this.defenders.power) {
-      tip("Defenders army destroyed", false, "warn");
+      tip(i18n.t("messages.battleScreen.defendersArmyDestroyed"), false, "warn");
       return;
     }
 
@@ -980,7 +979,7 @@ export class Battle {
       note: { id: `marker${markerI}`, name: this.name, legend }
     });
 
-    tip(`${this.name} is over. ${result}`, true, "success", 4000);
+    tip(i18n.t("messages.battleScreen.isOver", { name: this.name, result }), true, "success", 4000);
 
     if (layerIsOn("toggleCombatDeaths")) {
       CombatDeathsRenderer.render(worldContext, viewContext, appServices);

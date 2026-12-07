@@ -32,7 +32,7 @@ export const TextureUrlDialog: React.FC = () => {
 
   const apply = () => {
     if (!url) {
-      tip("Please provide a valid URL", false, "error");
+      tip(t("messages.textureUrlDialog.provideValidUrl"), false, "error");
       return;
     }
     textureUrlDialogStore.getState().onApply(url);

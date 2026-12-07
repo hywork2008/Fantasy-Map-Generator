@@ -1,3 +1,5 @@
+import i18n from "@/i18n";
+
 /**
  * Client for the shared map server (`npm run map:server`, docs/plan/map-server.md).
  * The browser keeps working standalone: every call here fails soft when no server answers.
@@ -51,12 +53,12 @@ export async function probeMapServer(): Promise<MapServerStatus | null> {
 export async function fetchMapFromServer(): Promise<Blob> {
   const response = await fetch(`${base}/api/map`, { headers: authHeaders() });
   if (response.status === 401) {
-    const token = window.prompt("Map server read token");
-    if (!token) throw new Error("The map server requires a token");
+    const token = window.prompt(i18n.t("messages.mapServer.readTokenPrompt"));
+    if (!token) throw new Error(i18n.t("messages.mapServer.requiresToken"));
     writeToken(token);
     return fetchMapFromServer();
   }
-  if (!response.ok) throw new Error(`Map server returned ${response.status}`);
+  if (!response.ok) throw new Error(i18n.t("messages.mapServer.returned", { status: response.status }));
   knownVersion = response.headers.get("ETag");
   return response.blob();
 }
@@ -66,12 +68,12 @@ export type SaveToServerResult = { ok: true; version: string } | { ok: false; st
 /** `knownVersion` null means this tab never loaded the server map; the save then needs a fresh version. */
 export async function saveMapToServer(archive: Blob): Promise<SaveToServerResult> {
   if (readToken() === "") {
-    const token = window.prompt("Map server editor token");
-    if (!token) return { ok: false, status: 0, message: "No editor token" };
+    const token = window.prompt(i18n.t("messages.mapServer.editorTokenPrompt"));
+    if (!token) return { ok: false, status: 0, message: i18n.t("messages.mapServer.noEditorToken") };
     writeToken(token);
   }
   const status = await probeMapServer();
-  if (!status) return { ok: false, status: 0, message: "Map server is not reachable" };
+  if (!status) return { ok: false, status: 0, message: i18n.t("messages.mapServer.notReachable") };
   const response = await fetch(`${base}/api/map`, {
     method: "PUT",
     headers: { ...authHeaders(), "If-Match": knownVersion ?? status.version },

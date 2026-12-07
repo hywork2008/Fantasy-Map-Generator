@@ -193,7 +193,7 @@ function register(api: SimulationExtensionAPI): () => void {
       if (characters.some(character => !canRemoveCharacterFinance(character))) {
         const message =
           "Bulk clear is blocked by unresolved roles or assets. Transfer them first, or detach individual details in Organizations & families. Funded characters require financial custody.";
-        simulationView.tip(message, false, "warn", 8000);
+        simulationView.tip({ key: "messages.charactersSimulation.bulkClearBlocked" }, false, "warn", 8000);
         return { changed: false, result: { blocked: true, message } };
       }
       clearCharacters();

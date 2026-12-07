@@ -213,9 +213,13 @@ function register(api: SimulationExtensionAPI): () => void {
         : undefined;
     const suspended = applyConflictAutonomy(mode);
     if (suspended) {
-      const affected = suspended.statePairs.length ? ` (${suspended.statePairs.join(", ")})` : "";
       simulationView.tip(
-        `${suspended.goalCount} autonomous conflict plan${suspended.goalCount === 1 ? "" : "s"} suspended${affected}`,
+        suspended.statePairs.length
+          ? {
+              key: "messages.nobilitySimulation.conflictPlansSuspendedFor",
+              values: { count: suspended.goalCount, pairs: suspended.statePairs.join(", ") }
+            }
+          : { key: "messages.nobilitySimulation.conflictPlansSuspended", values: { count: suspended.goalCount } },
         false,
         "info",
         6000

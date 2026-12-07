@@ -4,6 +4,7 @@ import type { ViewContext } from "@/context/viewContext";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { lockRegimentForBattle, unlockRegimentForBattle } from "@/generators/battleLock";
+import i18n from "@/i18n";
 import { regimentCampaignAnchor } from "@/renderers/campaignFocus";
 import { campaignSidePx, kmPerMapPixel } from "@/renderers/campaignWindow";
 import { drawRegiment, moveRegiment } from "@/renderers/index";
@@ -161,7 +162,7 @@ function drawRotationControl(): void {
     .attr("cursor", "alias")
     .attr("transform", `rotate(${reg.angle || 0})`)
     .attr("transform-origin", `${reg.x}px ${reg.y}px`)
-    .on("mouseenter", () => tip("Drag to rotate the regiment", true))
+    .on("mouseenter", () => tip(i18n.t("messages.regimentEditor.dragRotateRegiment"), true))
     .on("mouseleave", () => tip("", true))
     .call(drag<SVGCircleElement, unknown>().on("drag", rotateRegimentDrag));
 }
@@ -311,7 +312,6 @@ function openRegimentEditor(stateId: number, regimentId: number, rawEl: SVGGElem
   setRegimentEditorState({ isOpen: true, mode: "normal" });
 
   openDialog("regimentEditor", {
-    title: "Edit Regiment",
     resizable: false,
     onClose: closeEditor,
     position: { my: "left top", at: "left+10 top+10", of: "#map" }
@@ -402,7 +402,7 @@ export const regimentEditorActions = {
     });
     const a = sum(Object.values(u2) as number[]);
     if (!a) {
-      tip("Not enough forces to split", false, "error");
+      tip(i18n.t("messages.regimentEditor.enoughForcesSplit"), false, "error");
       return;
     }
 
@@ -464,7 +464,7 @@ export const regimentEditorActions = {
       setRegimentEditorState({ mode: "adding" });
       view.viewbox.style("cursor", "crosshair");
       interactionManager.setClickHandler(addRegimentOnClick);
-      tip("Click on map to create new regiment or fleet", true);
+      tip(i18n.t("messages.regimentEditor.clickMapCreateNew"), true);
     }
   },
 
@@ -480,7 +480,7 @@ export const regimentEditorActions = {
       setRegimentEditorState({ mode: "attacking" });
       view.viewbox.style("cursor", "crosshair");
       interactionManager.setClickHandler(attackRegimentOnClick);
-      tip("Click on another regiment to initiate battle", true);
+      tip(i18n.t("messages.regimentEditor.clickAnotherRegimentInitiate"), true);
       view.armies.selectAll(":scope > g").classed("draggable", false);
     }
   },
@@ -497,7 +497,7 @@ export const regimentEditorActions = {
       setRegimentEditorState({ mode: "attaching" });
       view.viewbox.style("cursor", "crosshair");
       interactionManager.setClickHandler(attachRegimentOnClick);
-      tip("Click on another regiment to unite both regiments. The current regiment will be removed", true);
+      tip(i18n.t("messages.regimentEditor.clickAnotherRegimentUnite"), true);
       view.armies.selectAll(":scope > g").classed("draggable", false);
     }
   },
@@ -539,9 +539,9 @@ export const regimentEditorActions = {
   },
 
   removeRegiment(): void {
-    openConfirm("Are you sure you want to remove the regiment?", {
-      title: "Remove regiment",
-      confirm: "Remove",
+    openConfirm(i18n.t("messages.regimentEditor.sureWantRemoveRegiment"), {
+      title: i18n.t("messages.regimentEditor.removeRegiment"),
+      confirm: i18n.t("common.remove"),
       onConfirm: () => {
         const military = worldContext.pack.states[getRegimentEditorState().stateId!].military ?? [];
         const reg = getRegiment();
@@ -586,15 +586,15 @@ function attackRegimentOnClick(this: SVGElement, event: MouseEvent): void {
   const newState = +regSelected.dataset.state!;
 
   if (army.parentElement!.id !== "armies") {
-    tip("Please click on a regiment to attack", false, "error");
+    tip(i18n.t("messages.regimentEditor.clickRegimentAttack"), false, "error");
     return;
   }
   if ((regSelected as Node) === (getRegEl() as Node)) {
-    tip("Regiment cannot attack itself", false, "error");
+    tip(i18n.t("messages.regimentEditor.regimentCannotAttackItself"), false, "error");
     return;
   }
   if (oldState === newState) {
-    tip("Cannot attack fraternal regiment", false, "error");
+    tip(i18n.t("messages.regimentEditor.cannotAttackFraternalRegiment"), false, "error");
     return;
   }
 
@@ -603,7 +603,7 @@ function attackRegimentOnClick(this: SVGElement, event: MouseEvent): void {
     (r: MilitaryRegiment) => r.i === +regSelected.dataset.id!
   ) as BattleRegiment | undefined;
   if (!attacker.a || !defender?.a) {
-    tip("Regiment has no troops to battle", false, "error");
+    tip(i18n.t("messages.regimentEditor.regimentHasNoTroops"), false, "error");
     return;
   }
 
@@ -662,11 +662,11 @@ function attachRegimentOnClick(this: SVGElement, event: MouseEvent): void {
   const newState = +regSelected.dataset.state!;
 
   if (army.parentElement!.id !== "armies") {
-    tip("Please click on a regiment", false, "error");
+    tip(i18n.t("messages.regimentEditor.clickRegiment"), false, "error");
     return;
   }
   if ((regSelected as Node) === (getRegEl() as Node)) {
-    tip("Cannot attach regiment to itself. Please click on another regiment", false, "error");
+    tip(i18n.t("messages.regimentEditor.cannotAttachRegimentItself"), false, "error");
     return;
   }
 

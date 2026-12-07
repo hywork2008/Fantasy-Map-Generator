@@ -2,6 +2,7 @@ import { worldContext } from "@/context/worldContext";
 import { mapExtentFromCoordinates } from "@/data/earthConfig";
 import { BUILTIN_SIMULATION_EXTENSIONS } from "@/extensions/simulation";
 import { Names } from "@/generators/names-generator";
+import i18n from "@/i18n";
 import { appendOceanPathsToSaveSVG } from "@/renderers/ocean-layers";
 import { presentationData } from "@/runtime/presentationData";
 import { ChunkedWorldCodecAdapter } from "@/runtime/worldArchive";
@@ -366,7 +367,7 @@ function prepareMapDataFromSvg(): string {
 
 export async function saveToStorage(archive: Blob, showTip = false): Promise<void> {
   await ldb.set("lastMap", archive);
-  if (showTip) tip("Map is saved to the browser storage", false, "success");
+  if (showTip) tip(i18n.t("messages.save.mapSavedBrowserStorage"), false, "success");
 }
 
 export function saveToMachine(archive: Blob, filename: string): void {
@@ -375,15 +376,14 @@ export function saveToMachine(archive: Blob, filename: string): void {
   a.download = filename;
   a.href = URL;
   a.click();
-  tip('Map is saved to the "Downloads" folder (CTRL + J to open)', true, "success", 8000);
+  tip(i18n.t("messages.save.mapSavedDownloadsFolder"), true, "success", 8000);
   revokeObjectURL(URL, 5000);
 }
 
 async function saveToMapServer(archive: Blob): Promise<void> {
   const result = await saveMapToServer(archive);
-  if (result.ok) return tip("Map is saved to the map server", true, "success", 8000);
-  if (result.status === 409)
-    return tip("The server map was changed by someone else. Load it again before saving.", true, "error", 10000);
+  if (result.ok) return tip(i18n.t("messages.save.mapSavedMapServer"), true, "success", 8000);
+  if (result.status === 409) return tip(i18n.t("messages.save.serverMapWasChanged"), true, "error", 10000);
   throw new Error(result.message);
 }
 
@@ -391,30 +391,25 @@ async function publishToSimulationServer(archive: Blob): Promise<void> {
   const host = getSimulationHost();
   const extensions = BUILTIN_SIMULATION_EXTENSIONS.map(ext => ext.id).filter(id => host.enablement.isEnabled(id));
   const channel = await publishToSimServer(archive, mapName() || "FMG map", extensions);
-  openConfirm(
-    `Published as channel <b>${channel.id}</b>. The server holds its own copy: changes made here are not sent to it.` +
-      `<p>API: <code>${channel.api}</code></p>`,
-    {
-      title: "Published to simulation server",
-      confirm: "Copy API URL",
-      cancel: "Close",
-      onConfirm: () => void navigator.clipboard?.writeText(channel.api)
-    }
-  );
+  openConfirm(i18n.t("messages.save.publishedChannelServerHolds", { id: channel.id, api: channel.api }), {
+    title: i18n.t("messages.save.publishedSimulationServer"),
+    confirm: i18n.t("messages.save.copyApiUrl"),
+    cancel: i18n.t("common.close"),
+    onConfirm: () => void navigator.clipboard?.writeText(channel.api)
+  });
 }
 
 async function saveToDropbox(archive: Blob, filename: string): Promise<void> {
   await Cloud.providers.dropbox.save(filename, archive);
-  tip("Map is saved to your Dropbox", true, "success", 8000);
+  tip(i18n.t("messages.save.mapSavedYourDropbox"), true, "success", 8000);
 }
 
 // ─── Main save entry point ────────────────────────────────────────────────────
 
 export async function saveMap(method: string): Promise<void> {
   if (useMapReadyTaskState.getState().isRunning)
-    return tip("Map is still preparing extension data. Please wait before saving.", false, "warning" as never);
-  if (view.customization)
-    return tip("Map cannot be saved in EDIT mode, please complete the edit and retry", false, "error");
+    return tip(i18n.t("messages.save.mapStillPreparingExtension"), false, "warning" as never);
+  if (view.customization) return tip(i18n.t("messages.save.mapCannotSavedEdit"), false, "error");
   closeDialogs("#alert");
 
   try {
@@ -429,14 +424,14 @@ export async function saveMap(method: string): Promise<void> {
   } catch (error) {
     ERROR && console.error(error);
     openConfirm(
-      `An error occurred while saving the map. If the issue persists, please copy the message below and report it on ${link(
-        "https://github.com/Azgaar/Fantasy-Map-Generator/issues",
-        "GitHub"
-      )}. <p id="errorBox">${parseError(error)}</p>`,
+      i18n.t("messages.save.errorOccurredWhileSaving", {
+        link: link("https://github.com/Azgaar/Fantasy-Map-Generator/issues", "GitHub"),
+        parseError: parseError(error)
+      }),
       {
-        title: "Saving error",
-        confirm: "Retry",
-        cancel: "Close",
+        title: i18n.t("messages.save.savingError"),
+        confirm: i18n.t("messages.save.retry"),
+        cancel: i18n.t("common.close"),
         onConfirm: () => saveMap(method)
       }
     );
@@ -458,17 +453,24 @@ export async function initiateAutosave(): Promise<void> {
 
     const diffInMinutes = (Date.now() - lastSavedAt) / MINUTE;
     if (diffInMinutes < timeoutMinutes) return;
-    if (view.customization) return tip("Autosave: map cannot be saved in edit mode", false, "warning" as never, 2000);
+    if (view.customization) return tip(i18n.t("messages.save.autosaveMapCannotSaved"), false, "warning" as never, 2000);
 
     try {
-      tip("Autosave: saving map...", false, "warning" as never, 3000);
+      tip(i18n.t("messages.save.autosaveSavingMap"), false, "warning" as never, 3000);
       const archive = await prepareWorldArchive();
       await saveToStorage(archive);
-      tip("Autosave: map is saved", false, "success", 2000);
+      tip(i18n.t("messages.save.autosaveMapSaved"), false, "success", 2000);
       lastSavedAt = Date.now();
     } catch (error) {
       ERROR && console.error(error);
-      tip(`Autosave failed: ${(error as Error)?.message || "Unknown error"}`, true, "error", 4000);
+      tip(
+        i18n.t("messages.save.autosaveFailed", {
+          value: (error as Error)?.message || i18n.t("messages.common.unknownError")
+        }),
+        true,
+        "error",
+        4000
+      );
     }
   }
 
@@ -504,12 +506,12 @@ const saveReminderState = saveReminder ?? { reminderId: 0, status: 0 };
 
 export function toggleSaveReminder(): void {
   if (saveReminderState.status) {
-    tip("Save reminder is turned off. Press CTRL+Q again to re-initiate", true, "warn" as never, 2000);
+    tip(i18n.t("messages.save.saveReminderTurnedOff"), true, "warn" as never, 2000);
     clearInterval(saveReminderState.reminderId);
     localStorage.setItem("noReminder", "true");
     saveReminderState.status = 0;
   } else {
-    tip("Save reminder is turned on. Press CTRL+Q to turn off", true, "warn" as never, 2000);
+    tip(i18n.t("messages.save.saveReminderTurnedPress"), true, "warn" as never, 2000);
     localStorage.removeItem("noReminder");
     saveReminderState.status = 1;
     saveReminderState.reminderId = setInterval(

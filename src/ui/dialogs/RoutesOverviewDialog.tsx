@@ -91,9 +91,9 @@ export const RoutesOverviewDialog: React.FC = () => {
     const toRemove = worldContext.pack.routes.filter(route => !route.lock);
     if (!toRemove.length) {
       if (!worldContext.pack.routes.length) {
-        tip("There are no routes to remove", false, "error");
+        tip(t("messages.routesOverviewDialog.thereNoRoutesRemove"), false, "error");
       } else {
-        tip("All routes are locked. Unlock routes to remove them, or use Lock all to unlock first.", false, "error");
+        tip(t("messages.routesOverviewDialog.allRoutesLockedUnlock"), false, "error");
       }
       return;
     }
@@ -101,18 +101,21 @@ export const RoutesOverviewDialog: React.FC = () => {
     const lockedCount = worldContext.pack.routes.length - toRemove.length;
     openConfirm(
       lockedCount > 0
-        ? `Remove all <b>unlocked</b> routes (${toRemove.length})? <b>${lockedCount}</b> locked route(s) will be kept. This cannot be undone.`
-        : `Are you sure you want to remove all routes? This action can't be undone`,
+        ? t("messages.routesOverviewDialog.removeAllUnlockedRoutes", { length: toRemove.length, lockedCount })
+        : t("messages.routesOverviewDialog.sureWantRemoveAll"),
       {
-        title: lockedCount > 0 ? "Remove unlocked routes" : "Remove all routes",
-        confirm: "Remove",
+        title:
+          lockedCount > 0
+            ? t("messages.routesOverviewDialog.removeUnlockedRoutes")
+            : t("messages.routesOverviewDialog.removeAllRoutes"),
+        confirm: t("common.remove"),
         onConfirm: () => {
           const routesToRemove = worldContext.pack.routes.filter(route => !route.lock);
           if (!routesToRemove.length) {
             if (!worldContext.pack.routes.length) {
-              tip("There are no routes to remove", false, "error");
+              tip(t("messages.routesOverviewDialog.thereNoRoutesRemove"), false, "error");
             } else {
-              tip("All routes are now locked; nothing was removed.", false, "error");
+              tip(t("messages.routesOverviewDialog.allRoutesNowLocked"), false, "error");
             }
             return;
           }
@@ -162,9 +165,9 @@ export const RoutesOverviewDialog: React.FC = () => {
 
   const handleRemoveRoute = (routeId: number) => {
     confirmationDialog({
-      title: "Remove route",
-      message: "Are you sure you want to remove the route? <br>This action cannot be reverted",
-      confirm: "Remove",
+      title: t("messages.routesOverviewDialog.removeRoute"),
+      message: t("messages.routesOverviewDialog.sureWantRemoveRoute"),
+      confirm: t("common.remove"),
       onConfirm: () => {
         const route = worldContext.pack.routes.find(r => r.i === routeId);
         if (route) {

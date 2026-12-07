@@ -6,6 +6,8 @@ import editorsEn from "./locales/editors.en.json";
 import editorsJa from "./locales/editors.ja.json";
 import en from "./locales/en.json";
 import ja from "./locales/ja.json";
+import messagesEn from "./locales/messages.en.json";
+import messagesJa from "./locales/messages.ja.json";
 
 export const LANGUAGE_STORAGE_KEY = "fmg-language";
 export const SUPPORTED_LANGUAGES = ["en", "ja"] as const;
@@ -29,8 +31,8 @@ function setDocumentLanguage(language: SupportedLanguage): void {
  * They are joined into one namespace, so a section must not appear in two files of a language.
  */
 export const CATALOG_FILES = {
-  en: { fmg: en, dialogs: dialogsEn, editors: editorsEn },
-  ja: { fmg: ja, dialogs: dialogsJa, editors: editorsJa }
+  en: { fmg: en, dialogs: dialogsEn, editors: editorsEn, messages: messagesEn },
+  ja: { fmg: ja, dialogs: dialogsJa, editors: editorsJa, messages: messagesJa }
 } as const;
 
 const initialLanguage = getInitialLanguage();

@@ -5,6 +5,7 @@ import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { getTemplateDistanceScale } from "@/data/earthRegions";
 import { currentMapExtent } from "@/generators/mapCoordinates";
+import i18n from "@/i18n";
 import { drawTemperature } from "@/renderers";
 import { refreshLabeledContourLabels } from "@/renderers/draw-heightmap";
 import { drawScaleBar, fitScaleBar } from "@/renderers/index";
@@ -38,7 +39,6 @@ export function editUnits(): void {
   setUnitsEditorState({ isOpen: true, rulerMode: "none" });
 
   openDialog("unitsEditor", {
-    title: "Units Editor",
     onClose: () => {
       setUnitsEditorState({ isOpen: false });
       modules.editUnits = false;
@@ -179,7 +179,7 @@ export const unitsEditorActions = {
       return;
     }
     if (!layerIsOn("toggleRulers")) toggleRulers();
-    tip("Draw a curve to measure length. Hold Shift to disallow path optimization", true);
+    tip(i18n.t("messages.unitsEditor.drawCurveMeasureLength"), true);
     setUnitsEditorState({ rulerMode: "opisometer" });
     view.viewbox.style("cursor", "crosshair").call(
       drag<SVGGElement, unknown>().on(
@@ -213,7 +213,7 @@ export const unitsEditorActions = {
       return;
     }
     if (!layerIsOn("toggleRulers")) toggleRulers();
-    tip("Draw a curve along routes to measure length. Hold Shift to measure away from roads.", true);
+    tip(i18n.t("messages.unitsEditor.drawCurveAlongRoutes"), true);
     setUnitsEditorState({ rulerMode: "routeOpisometer" });
 
     view.viewbox.style("cursor", "crosshair").call(
@@ -251,7 +251,7 @@ export const unitsEditorActions = {
             EditorBus.restoreDefaultEvents();
             clearMainTip();
             setUnitsEditorState({ rulerMode: "none" });
-            tip("Must start in a cell with a route in it", false, "error");
+            tip(i18n.t("messages.unitsEditor.mustStartCellRoute"), false, "error");
           }
         }
       )
@@ -267,7 +267,7 @@ export const unitsEditorActions = {
       return;
     }
     if (!layerIsOn("toggleRulers")) toggleRulers();
-    tip("Draw a curve to measure its area. Hold Shift to disallow path optimization", true);
+    tip(i18n.t("messages.unitsEditor.drawCurveMeasureIts"), true);
     setUnitsEditorState({ rulerMode: "planimeter" });
     view.viewbox.style("cursor", "crosshair").call(
       drag<SVGGElement, unknown>().on(
@@ -294,19 +294,15 @@ export const unitsEditorActions = {
 
   removeAllRulers(): void {
     if (!rulers.data.length) return;
-    openConfirm(
-      `Are you sure you want to remove all placed rulers?
-      <br />If you just want to hide rulers, toggle the Rulers layer off in Menu`,
-      {
-        title: "Remove all rulers",
-        confirm: "Remove",
-        onConfirm: () => {
-          rulers.undraw();
-          setRulers(new Rulers());
-          resetDistanceSession();
-        }
+    openConfirm(i18n.t("messages.unitsEditor.sureWantRemoveAll"), {
+      title: i18n.t("messages.unitsEditor.removeAllRulers"),
+      confirm: i18n.t("common.remove"),
+      onConfirm: () => {
+        rulers.undraw();
+        setRulers(new Rulers());
+        resetDistanceSession();
       }
-    );
+    });
   }
 };
 

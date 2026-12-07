@@ -39,14 +39,14 @@ export interface TemperatureGraphConfig {
 const DIALOG_ID = "temperatureGraph";
 
 export const TemperatureGraphDialog: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const config = useDialogState(s => s.dialogConfigs[DIALOG_ID]) as unknown as TemperatureGraphConfig | undefined;
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!config || !containerRef.current) return;
 
-    const { chartWidth, chartHeight, xOffset, yOffset, tempMean, tempMin, tempMax, minT, maxT, months } = config;
+    const { chartWidth, chartHeight, xOffset, yOffset, tempMean, tempMin, tempMax, minT, maxT } = config;
 
     const year = new Date().getFullYear();
     const xscale = scaleTime()
@@ -133,8 +133,9 @@ export const TemperatureGraphDialog: React.FC = () => {
       const [x, y] = pointer(event, this);
       const type = this.getAttribute("data-type");
       const temp = convertTemperature(yscale.invert(y - yOffset));
-      const month = months[rn(((x - xOffset) / chartWidth) * 12)] || months[0];
-      tip(`Average ${type} temperature in ${month}: ${temp}`);
+      const monthIndex = Math.min(11, Math.max(0, rn(((x - xOffset) / chartWidth) * 12)));
+      const month = new Intl.DateTimeFormat(i18n.language, { month: "long" }).format(new Date(2000, monthIndex, 1));
+      tip(t(`messages.temperatureGraphDialog.average.${type}`, { month, temp }));
     }
 
     curves
@@ -155,7 +156,7 @@ export const TemperatureGraphDialog: React.FC = () => {
       .attr("data-type", "day")
       .attr("stroke", "red")
       .on("mousemove", printVal);
-  }, [config]);
+  }, [config, t, i18n]);
 
   const handleClose = () => closeDialog(DIALOG_ID);
 

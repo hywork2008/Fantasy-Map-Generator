@@ -54,6 +54,7 @@ import { tip } from "@/extensions/hostServices";
 import type { Burg } from "@/extensions/hostTypes";
 import { downloadFile, getFileName, openDialog } from "@/extensions/hostUi";
 import { rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 import { open as openMarketDealsOverview } from "./market-deals-overview";
 import { open as openMarketTradeOpportunities } from "./marketTradeOpportunities";
 
@@ -62,7 +63,7 @@ let activeMarketId = 0;
 export function open(marketId: number): void {
   const market = Markets.get(marketId);
   if (!market) {
-    tip("Invalid market. The selected market does not exist", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.invalidMarketSelectedMarket"), true, "error", 5000);
     return;
   }
 
@@ -117,7 +118,7 @@ export function createPlayerTransportOrder({
     requestedBy: "player"
   });
   if (!order) {
-    tip("Enter a positive whole quantity and a non-negative budget limit", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.enterPositiveWholeQuantity"), true, "error", 5000);
     return false;
   }
   refreshMarketOverview();
@@ -149,8 +150,7 @@ export function proposeActiveSaltPolicy(
 ): boolean {
   if (!saltPolicyStateIds().has(stateId)) return false;
   const accepted = configureSaltPolicy(stateId, mode, taxRate, compulsory);
-  if (!accepted)
-    tip("The Salt policy proposal was rejected or invalid. The current policy remains in force", true, "error", 5000);
+  if (!accepted) tip(i18n.t("messages.marketOverview.saltPolicyProposalWas"), true, "error", 5000);
   refreshMarketOverview();
   return accepted;
 }
@@ -165,7 +165,7 @@ export function assignSaltworksOwner(operationId: number, value: string): boolea
   const operation = getSaltworks().find(o => o.i === operationId && o.marketId === activeMarketId);
   if (!operation || !match) return false;
   if (!setSaltworksOwner(operationId, { kind: match[1] as SaltworksOwner["kind"], id: Number(match[2]) })) {
-    tip("The selected Salt owner is unavailable. Ownership has not changed", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.selectedSaltOwnerUnavailable"), true, "error", 5000);
     refreshMarketOverview();
     return false;
   }
@@ -178,7 +178,7 @@ export function assignMineOwner(operationId: number, value: string): boolean {
   const operation = getMineOperations().find(o => o.i === operationId && o.marketId === activeMarketId);
   if (!operation || !match) return false;
   if (!setMineOwner(operationId, { kind: match[1] as RightOwner["kind"], id: Number(match[2]) })) {
-    tip("The selected mine owner is unavailable. Ownership has not changed", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.selectedMineOwnerUnavailable"), true, "error", 5000);
     refreshMarketOverview();
     return false;
   }
@@ -191,7 +191,7 @@ export function assignTownRightOwner(kind: "mill" | "market", burgId: number, va
   const burg = getWorldContext().pack.burgs[burgId];
   if (!match || !burg?.i || burg.removed || burg.market !== activeMarketId) return false;
   if (!setTownRightOwner(kind, burgId, { kind: match[1] as RightOwner["kind"], id: Number(match[2]) })) {
-    tip("The selected owner is unavailable. Ownership has not changed", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.selectedOwnerUnavailableOwnership"), true, "error", 5000);
     refreshMarketOverview();
     return false;
   }
@@ -202,13 +202,13 @@ export function assignTownRightOwner(kind: "mill" | "market", burgId: number, va
 export function refreshMarketOverview(): void {
   const market = Markets.get(activeMarketId);
   if (!market) {
-    tip("Invalid market. The selected market does not exist", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.invalidMarketSelectedMarket"), true, "error", 5000);
     return;
   }
 
   const centerBurg = getWorldContext().pack.burgs[market.centerBurgId] as Burg | undefined;
   if (!centerBurg || centerBurg.removed) {
-    tip("Invalid market. The selected market has no center burg", true, "error", 5000);
+    tip(i18n.t("messages.marketOverview.invalidMarketSelectedMarket2"), true, "error", 5000);
     return;
   }
 

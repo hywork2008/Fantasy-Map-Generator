@@ -157,7 +157,7 @@ export const BurgsBubbleChartDialog: React.FC = () => {
           infoRef.current.textContent = `${d.data.name}. ${d.parent?.data.name}. Population: ${population}`;
         }
         if (d.data.i != null) burgHighlightOn(d.data.i);
-        tip("Click to zoom into view");
+        tip(t("messages.burgsBubbleChartDialog.clickZoomIntoView"));
       })
       .on("mouseleave", (event: MouseEvent) => {
         burgHighlightOff();
@@ -174,7 +174,7 @@ export const BurgsBubbleChartDialog: React.FC = () => {
       svgRef.current = null;
       nodeRef.current = null;
     };
-  }, [config, w, h, width, height, getBaseData]);
+  }, [config, w, h, width, height, getBaseData, t]);
 
   // Update chart when grouping changes (after initial render)
   useEffect(() => {

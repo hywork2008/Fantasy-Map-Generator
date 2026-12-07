@@ -170,8 +170,9 @@ export const HierarchyTreeDialog: React.FC = () => {
                   value={selectedNode.code ?? ""}
                   onChange={e => {
                     if (e.target.value.length > 3)
-                      return tip("Abbreviation must be 3 characters or less", false, "error", 3000);
-                    if (!e.target.value.length) return tip("Abbreviation cannot be empty", false, "error", 3000);
+                      return tip(t("messages.hierarchyTreeDialog.abbreviationMust3Characters"), false, "error", 3000);
+                    if (!e.target.value.length)
+                      return tip(t("messages.hierarchyTreeDialog.abbreviationCannotEmpty"), false, "error", 3000);
                     updateElementCode(selectedNode.i, e.target.value);
                     // Force text update in D3 node immediately
                     if (svgRef.current) {

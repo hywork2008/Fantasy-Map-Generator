@@ -8,6 +8,7 @@ import { toggleRivers } from "@/controllers/layers";
 import { createRiver } from "@/controllers/rivers-creator";
 import { editRiver } from "@/controllers/rivers-editor";
 import { toggleAddRiver } from "@/controllers/tools";
+import i18n from "@/i18n";
 import { removeRivers } from "@/renderers/draw-rivers";
 import { clearRivers, removeRiver } from "@/runtime/worldRuntime";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -36,9 +37,9 @@ function zoomToRiver(id: number): void {
 }
 
 function triggerRiverRemove(id: number, refresh: () => void): void {
-  openConfirm(`Are you sure you want to remove the river? All tributaries will be auto-removed`, {
-    title: "Remove river",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.riversOverviewDialog.sureWantRemoveRiver"), {
+    title: i18n.t("messages.riversOverviewDialog.removeRiver"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const commit = removeRiver({ riverId: id });
       if (commit) removeRivers(viewContext, [...commit.result.riverIds]);
@@ -48,9 +49,9 @@ function triggerRiverRemove(id: number, refresh: () => void): void {
 }
 
 function triggerAllRiversRemove(refresh: () => void): void {
-  openConfirm(`Are you sure you want to remove all rivers?`, {
-    title: "Remove all rivers",
-    confirm: "Remove",
+  openConfirm(i18n.t("messages.riversOverviewDialog.sureWantRemoveAll"), {
+    title: i18n.t("messages.riversOverviewDialog.removeAllRivers"),
+    confirm: i18n.t("common.remove"),
     onConfirm: () => {
       const commit = clearRivers();
       if (commit) removeRivers(viewContext, [...commit.result.riverIds]);

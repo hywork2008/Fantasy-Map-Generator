@@ -16,6 +16,7 @@ export function showInfo(): void {
   const VideoTutorial = link("https://youtube.com/playlist?list=PLtgiuDC8iVR2gIG8zMTRn7T_L0arl9h1C", "Video tutorial");
 
   openAlert(
+    // i18n-ignore: Azgaar's own introduction and community links stay as written (plan §6 5)
     `<b>Fantasy Map Generator</b> (FMG) is a free open-source application. It means that you own all created maps and can use them as
     you wish.
 

@@ -11,6 +11,7 @@ import { tip } from "@/extensions/hostServices";
 import type { Burg } from "@/extensions/hostTypes";
 import { downloadFile, getFileName, openDialog } from "@/extensions/hostUi";
 import { rn } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 
 let activeMarketId = 0;
 let activeFilter: MarketDealsFilter = "all";
@@ -18,7 +19,7 @@ let activeFilter: MarketDealsFilter = "all";
 export function open(marketId: number): void {
   const market = Markets.get(marketId);
   if (!market) {
-    tip("Invalid market. The selected market does not exist", true, "error", 5000);
+    tip(i18n.t("messages.marketDealsOverview.invalidMarketSelectedMarket"), true, "error", 5000);
     return;
   }
 
@@ -30,7 +31,7 @@ export function open(marketId: number): void {
 export function refreshMarketDeals(): void {
   const market = Markets.get(activeMarketId);
   if (!market) {
-    tip("Invalid market. The selected market does not exist", true, "error", 5000);
+    tip(i18n.t("messages.marketDealsOverview.invalidMarketSelectedMarket"), true, "error", 5000);
     return;
   }
 

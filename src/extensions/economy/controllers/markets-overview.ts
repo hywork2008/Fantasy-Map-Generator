@@ -36,6 +36,7 @@ import {
   getVertexPath,
   rn
 } from "@/extensions/hostUtils";
+import i18n from "@/i18n";
 import { open as openMarketsGoodCompare } from "./marketsGoodCompare";
 import { open as openMarketTradeOpportunities } from "./marketTradeOpportunities";
 
@@ -53,7 +54,6 @@ export function open(): void {
 
   setMarketsOverviewState({ isOpen: true, mode: "default" });
   openDialog("marketsOverview", {
-    title: "Markets Overview",
     resizable: false,
     width: "auto",
     onClose: () => {
@@ -169,7 +169,7 @@ function enterMarketsManualAssignment(): void {
   const firstMarketId = getMarketsOverviewState().markets.find(row => !row.isNoMarket)?.i ?? 0;
   setMarketsOverviewState({ mode: "manual", selectedMarketId: firstMarketId });
 
-  tip('Click a market row (or "No market") to select it, then drag on the map to repaint territory', true);
+  tip(i18n.t("messages.marketsOverview.clickMarketRowNo"), true);
 
   getViewContext()
     .viewbox.style("cursor", "crosshair")
@@ -328,7 +328,7 @@ function exitMarketsManualAssignment(apply: boolean): void {
 function enterAddMarketMode(): void {
   getViewContext().customization = 16;
   setMarketsOverviewState({ mode: "add" });
-  tip("Click on a burg on the map to create a new market there. Hold Shift to add multiple", true);
+  tip(i18n.t("messages.marketsOverview.clickBurgMapCreate"), true);
   getViewContext().viewbox.style("cursor", "crosshair").on("click", addMarketOnClick);
 }
 
@@ -346,12 +346,12 @@ function addMarketOnClick(this: SVGGElement, event: MouseEvent): void {
 
   const burgId = getWorldContext().pack.cells.burg[cellId];
   if (!burgId) {
-    tip("Click on a burg to create a new market — no burg found here", false, "error");
+    tip(i18n.t("messages.marketsOverview.clickBurgCreateNew"), false, "error");
     return;
   }
 
   if (getMarkets().some(m => m.centerBurgId === burgId)) {
-    tip("This burg is already a market center", false, "error");
+    tip(i18n.t("messages.marketsOverview.burgAlreadyMarketCenter"), false, "error");
     return;
   }
 

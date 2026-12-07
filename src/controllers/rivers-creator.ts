@@ -2,6 +2,7 @@ import { pointer } from "d3";
 import { viewContext } from "@/context/viewContext";
 import type { WorldContext } from "@/context/worldContext";
 import { refreshRiverHydrology } from "@/generators/riverHydrology";
+import i18n from "@/i18n";
 import { createRiverCommand, setRiverFlux } from "@/runtime/worldRuntime";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { clearMainTip, tip } from "@/services/tooltipService";
@@ -30,7 +31,7 @@ export function createRiver(): void {
   cellsWasForced = !layerIsOn("toggleCells");
   if (cellsWasForced) toggleCells();
 
-  tip("Click to add river point, click again to remove. The higher end becomes the source", true);
+  tip(i18n.t("messages.riversCreator.clickAddRiverPoint"), true);
   view.debug.append("g").attr("id", "controlCells");
   view.viewbox.style("cursor", "crosshair");
   interactionManager.setClickHandler(onCellClick);
@@ -39,7 +40,6 @@ export function createRiver(): void {
   setRiverCells([]);
 
   openDialog("riverCreator", {
-    title: "Create River",
     resizable: false,
     position: { my: "left top", at: "left+10 top+10", of: "#map" },
     onClose: closeRiverCreator
@@ -77,7 +77,7 @@ export function addRiver(): void {
   const selectedRiverCells = useRiverCreatorStore.getState().riverCells;
   const { rivers, cells } = worldContext.pack;
   if (selectedRiverCells.length < 2) {
-    tip("Add at least 2 cells", false, "error");
+    tip(i18n.t("messages.riversCreator.addLeast2Cells"), false, "error");
     return;
   }
 

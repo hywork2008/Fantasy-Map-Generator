@@ -40,6 +40,7 @@ import { installDebugSnapshotCapture } from "@/ui/helpers/aiDebugExporter";
 import { removeCircle } from "@/ui/helpers/domUtils";
 import { installHeightmapImageReader } from "./generators/heightmap-generator";
 import { getTickProfile, resetTickProfile } from "./generators/tickProfiler";
+import { translateSimulationText } from "./i18n/simulationText";
 import { buildGeoJsonZones, saveGeoJsonZones } from "./io/export";
 import { prepareWorldArchive } from "./io/save";
 import { generate, initMain, regenerateMap } from "./main";
@@ -218,7 +219,7 @@ function installBrowserSimulationViewPort(): void {
   installBrowserMasterReference();
   installHeightmapImageReader(readHeightmapImageWithCanvas);
   installSimulationViewPort({
-    tip,
+    tip: (message, main, type, time) => tip(translateSimulationText(message), main, type, time),
     burgAdded: (burgId, coa, x, y) => {
       COArenderer.add("burg", burgId, coa, x, y);
     },
