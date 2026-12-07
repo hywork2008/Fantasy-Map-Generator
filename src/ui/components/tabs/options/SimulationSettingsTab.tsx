@@ -204,8 +204,13 @@ import {
 } from "@/simulation/settlementRebuild";
 import {
   getShipyardBuildPointsPerYear,
+  getShipyardPaybackYears,
+  isShipyardViabilityCheckEnabled,
   SHIPYARD_BUILD_POINTS_LIMITS,
-  setShipyardBuildPointsPerYear
+  SHIPYARD_PAYBACK_YEARS_LIMITS,
+  setShipyardBuildPointsPerYear,
+  setShipyardPaybackYears,
+  setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
 import {
   getTreelessTownAleWoodland,
@@ -268,6 +273,8 @@ export const SimulationSettingsTab: React.FC = () => {
   const [townSoapKilograms, setTownSoapKilogramsState] = useState(getTownSoapKilograms);
   const [craftCreditMonths, setCraftCreditMonthsState] = useState(getCraftCreditMonths);
   const [shipyardBuildPoints, setShipyardBuildPointsState] = useState(getShipyardBuildPointsPerYear);
+  const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
+  const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
   const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
@@ -2571,6 +2578,37 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={v => {
                   const points = Number(v);
                   if (Number.isFinite(points)) setShipyardBuildPointsState(setShipyardBuildPointsPerYear(points));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardViabilityCheckTip")}>
+            <td />
+            <td>
+              <label htmlFor="shipyardViabilityCheck">{t("simulation.shipyardViabilityCheck")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="shipyardViabilityCheck"
+                type="checkbox"
+                checked={shipyardViabilityCheck}
+                onChange={e => setShipyardViabilityCheckState(setShipyardViabilityCheckEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardPaybackYearsTip")}>
+            <td />
+            <td>{t("simulation.shipyardPaybackYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipyardPaybackYears"
+                min={SHIPYARD_PAYBACK_YEARS_LIMITS.min}
+                max={SHIPYARD_PAYBACK_YEARS_LIMITS.max}
+                step={SHIPYARD_PAYBACK_YEARS_LIMITS.step}
+                value={shipyardPaybackYears}
+                onChange={v => {
+                  const years = Number(v);
+                  if (Number.isFinite(years)) setShipyardPaybackYearsState(setShipyardPaybackYears(years));
                 }}
               />
             </td>

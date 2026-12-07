@@ -47,6 +47,10 @@ export const WORLD_SETTING_KEYS = [
   "fmg-craft-credit-months",
   /** Build points one shipyard works in a year (docs/plan/shipyard-build-speed.md §7). */
   "fmg-shipyard-build-points-per-year",
+  /** "on": merchant keels are laid only when their port's freight pays them back (docs/plan/shipbuilding-viability.md §9.7). */
+  "fmg-shipyard-viability-check",
+  /** Years a new merchant hull has to earn its materials back in (shipbuilding-viability.md §7.3). */
+  "fmg-shipyard-payback-years",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */

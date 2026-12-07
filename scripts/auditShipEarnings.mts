@@ -59,7 +59,13 @@ const bytes = readFileSync(input);
 await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
 // FMG_CARAVAN_RAIDS=on measures lost voyages and repairs (shipbuilding-viability.md §8.5 3).
 const raids = process.env.FMG_CARAVAN_RAIDS === "on" ? "on" : "off";
-(host.simulation as any).worldSettings = { ...(host.simulation as any).worldSettings, "fmg-caravan-raids": raids };
+// FMG_SHIPYARD_VIABILITY_CHECK=on lays merchant keels only when they pay back (shipbuilding-viability.md §9.7, V4).
+const viabilityCheck = process.env.FMG_SHIPYARD_VIABILITY_CHECK === "on" ? "on" : "off";
+(host.simulation as any).worldSettings = {
+  ...(host.simulation as any).worldSettings,
+  "fmg-caravan-raids": raids,
+  "fmg-shipyard-viability-check": viabilityCheck
+};
 applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
 

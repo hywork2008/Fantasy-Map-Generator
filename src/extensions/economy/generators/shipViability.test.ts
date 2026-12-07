@@ -68,10 +68,12 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     expect(caravel.annual.withTown.mean).toBeCloseTo((30 / 4) * 12, 10);
     // Trade cargo alone: 200 waited, 100 left.
     expect(caravel.annual.trade.mean).toBeCloseTo((10 / 4) * 12, 10);
-    // Three quiet months in four: the lower quartile is nothing, so nothing is worth laying down.
+    // Three quiet months in four: the lower quartile is nothing, but the verdict takes the mean (§9.7 1).
     expect(caravel.annual.withTown.p25).toBe(0);
-    expect(estimate.fastestClassId).toBeUndefined();
-    expect(estimate.viable).toBe(false);
+    // Sloop: 30 a year for 20; caravel: 90 a year for 61. Both pay back in five years, the sloop sooner.
+    expect(estimate.fastestClassId).toBe("sloop");
+    expect(estimate.viable).toBe(true);
+    expect(estimate.fastestViable).toBe(true);
   });
 
   it("picks the class that pays back soonest and judges the one being laid down", () => {
@@ -84,6 +86,13 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     ]);
     expect(estimate.fastestClassId).toBe("sloop");
     expect(estimate.viable).toBe(true);
+  });
+
+  it("lays down nothing at a port whose cargo never waited", () => {
+    state.history = [month([0, 0]), month([0, 0])];
+    const estimate = estimateShipViability(request);
+    expect(estimate.fastestClassId).toBeUndefined();
+    expect([estimate.viable, estimate.fastestViable]).toEqual([false, false]);
   });
 
   it("stands the no-record statistic in for a port with no past", () => {

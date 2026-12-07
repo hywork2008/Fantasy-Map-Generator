@@ -19,6 +19,7 @@ import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { landTravelLegSpeeds } from "@/services/routeGrade";
 import { simEvents } from "@/simulation/events";
+import { isShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
 import { normalizeHeightExponent } from "@/utils/height";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import {
@@ -708,6 +709,11 @@ function recordTownCargoHullWait(
   }
   const portBurgId = waitingPortBurgId(caravan);
   recordPortHullWait("town", portBurgId, payloadUsedSlots(caravan), seaFreight, first);
+  // With the viability check on, a town's waiting cargo asks for a hull too (shipbuilding-viability.md §9.7 3).
+  const dispatcherMarketId =
+    caravan.transportDispatcherMarketId ?? MerchantTransportAssets.getDispatcherMarketId(caravan);
+  if (isShipyardViabilityCheckEnabled() && dispatcherMarketId !== null && portBurgId !== undefined)
+    MerchantTransportAssets.recordTownSeaHullWait(dispatcherMarketId, payloadUsedSlots(caravan), portBurgId);
   const observe = getTownHullWaitObserver();
   if (observe) {
     // The same port market the reservation looked in (`reservationItinerary`).

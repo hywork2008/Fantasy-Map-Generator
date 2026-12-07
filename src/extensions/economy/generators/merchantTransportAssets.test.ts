@@ -387,6 +387,16 @@ describe("merchant transport assets", () => {
     expect(reservation?.reservation.allocations).toMatchObject([{ shipHullIds: [50] }]);
   });
 
+  it("asks for a hull for town cargo that waited, at the port it waited in (shipbuilding-viability.md §9.7 3)", () => {
+    MerchantTransportAssets.recordSeaHullShortfall(2, 50, 1);
+    MerchantTransportAssets.recordTownSeaHullWait(2, 200, 2);
+    expect(MerchantTransportAssets.peekSeaShortfallPort(2)).toBe(2);
+    // Town cargo is no unbooked trade: the port backlog does not count it again.
+    expect([...MerchantTransportAssets.peekSeaShortfallByPortMarket()]).toEqual([[1, 50]]);
+    expect(MerchantTransportAssets.takeSeaHullShortfall(2)).toBe(250);
+    expect(MerchantTransportAssets.takeSeaHullShortfall(2)).toBe(0);
+  });
+
   it("orders a hull for a market without a port at the port its cargo sails from", () => {
     MerchantTransportAssets.recordSeaHullShortfall(2, 120, 1);
     MerchantTransportAssets.recordSeaHullShortfall(2, 30);

@@ -1359,6 +1359,15 @@ export class MerchantTransportAssetsModule {
     ledger.seaShortfallByPort[portBurgId] = (ledger.seaShortfallByPort[portBurgId] ?? 0) + cargoSlots;
   }
 
+  /** Town cargo that waited in port for a hull: it orders one as trade's shortfall does (§9.7 3). */
+  recordTownSeaHullWait(marketId: number, cargoSlots: number, portBurgId: number): void {
+    if (!(cargoSlots > 0)) return;
+    const ledger = this.ensureLedger(marketId);
+    if (!ledger) return;
+    ledger.townSeaWaitByPort ??= {};
+    ledger.townSeaWaitByPort[portBurgId] = (ledger.townSeaWaitByPort[portBurgId] ?? 0) + cargoSlots;
+  }
+
   /**
    * The sea shortfall recorded since the last replenishment, left in place, by the market whose
    * port the cargo sails from. Shortfall with no known port stays with the exporting market.
@@ -1390,11 +1399,15 @@ export class MerchantTransportAssetsModule {
     return entries;
   }
 
-  /** The port burg most of the market's unbooked sea cargo would have sailed from. */
+  /** The port burg most of the market's unbooked sea cargo, and town cargo waiting for a hull, would have sailed from. */
   peekSeaShortfallPort(marketId: number): number | undefined {
+    const ledger = findLedger(marketId);
+    const byPort = new Map<number, number>();
+    for (const table of [ledger?.seaShortfallByPort, ledger?.townSeaWaitByPort])
+      for (const [burgId, slots] of Object.entries(table ?? {}))
+        byPort.set(Number(burgId), (byPort.get(Number(burgId)) ?? 0) + slots);
     let best: { burgId: number; slots: number } | undefined;
-    for (const [burgId, slots] of Object.entries(findLedger(marketId)?.seaShortfallByPort ?? {}))
-      if (!best || slots > best.slots) best = { burgId: Number(burgId), slots };
+    for (const [burgId, slots] of byPort) if (!best || slots > best.slots) best = { burgId, slots };
     return best?.burgId;
   }
 
@@ -1402,9 +1415,11 @@ export class MerchantTransportAssetsModule {
   takeSeaHullShortfall(marketId: number): number {
     const ledger = findLedger(marketId);
     if (!ledger) return 0;
-    const shortfall = ledger.seaShortfallSlots ?? 0;
+    const townWait = Object.values(ledger.townSeaWaitByPort ?? {}).reduce((sum, slots) => sum + slots, 0);
+    const shortfall = (ledger.seaShortfallSlots ?? 0) + townWait;
     ledger.seaShortfallSlots = undefined;
     ledger.seaShortfallByPort = undefined;
+    ledger.townSeaWaitByPort = undefined;
     return shortfall;
   }
 

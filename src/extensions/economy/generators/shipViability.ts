@@ -1,17 +1,18 @@
 /**
  * Cost of a merchant keel against what one more hull would earn at its home port
- * (docs/plan/shipbuilding-viability.md §3, §9.2, Phase V3). Observation only: each estimate goes to
- * the observer, and the keel is laid whatever it says.
+ * (docs/plan/shipbuilding-viability.md §3, §9.2, §9.7). Shipbuilding follows the answer while the
+ * check (`fmg-shipyard-viability-check`) is on; each estimate also goes to the observer.
  *
  * C: the class's whole bill of materials at the yard market's buying prices (timber included, §2.3).
  * P: per ended month of the port's record (`portHullWaits.ts`), the sea freight of the cargo that
  * waited for a hull, less what hulls already on the slip, ordered or sailing in ballast for the port
- * could take, and no more than the class carries in a month; a statistic of those months times 12,
- * times the payback years. Freight carries neither price level nor money scale, and the material
+ * could take, and no more than the class carries in a month. The verdict takes the mean of those
+ * months times 12, town cargo counted (§9.7 1), times the payback years (`fmg-shipyard-payback-years`). Freight carries neither price level nor money scale, and the material
  * prices stood at price level 1.00 on every measured map (§8.1), so C and P are compared as they are.
  */
 
 import type { ShipbuildingKeelViabilityRequest } from "@/extensions/hostTypes";
+import { getShipyardPaybackYears, isShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
 import { getGoods, getMarkets } from "../context/trade";
 import { Markets } from "./markets-generator";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
@@ -21,9 +22,6 @@ import {
   notePortHullWaitClock,
   type PortHullWaitMonth
 } from "./portHullWaits";
-
-/** Years a hull has to earn its cost back in (§7.3). Becomes `fmg-shipyard-payback-years` in V4. */
-export const SHIP_PAYBACK_YEARS = 5;
 
 /**
  * Loaded voyages a new hull makes a month: a loaded passage was 13-15 days on the measured maps,
@@ -69,10 +67,12 @@ export type ShipViabilityEstimate = {
   pendingSlots: number;
   ballastInboundSlots: number;
   classes: ShipViabilityClassEstimate[];
-  /** The class with the shortest payback (C over the p25 year, town cargo counted), if any earns. */
+  /** The class with the shortest payback (C over the mean year, town cargo counted, §9.7), if any earns. */
   fastestClassId?: string;
-  /** Whether the class being laid down earns its C back in `SHIP_PAYBACK_YEARS` on that basis. */
+  /** Whether the class being laid down earns its C back in `fmg-shipyard-payback-years` on that basis. */
   viable: boolean;
+  /** Whether the fastest class does: the keel goes ahead in that class while the check is on. */
+  fastestViable: boolean;
 };
 
 type Observer = (estimate: ShipViabilityEstimate) => void;
@@ -159,7 +159,8 @@ export function estimateShipViability(request: ShipbuildingKeelViabilityRequest)
     };
   });
   const payback = (entry: ShipViabilityClassEstimate) =>
-    entry.annual.withTown.p25 > 0 ? entry.cost / entry.annual.withTown.p25 : Number.POSITIVE_INFINITY;
+    entry.annual.withTown.mean > 0 ? entry.cost / entry.annual.withTown.mean : Number.POSITIVE_INFINITY;
+  const years = getShipyardPaybackYears();
   const fastest = classes.reduce<ShipViabilityClassEstimate | undefined>(
     (best, entry) => (Number.isFinite(payback(entry)) && (!best || payback(entry) < payback(best)) ? entry : best),
     undefined
@@ -177,12 +178,19 @@ export function estimateShipViability(request: ShipbuildingKeelViabilityRequest)
     ballastInboundSlots,
     classes,
     fastestClassId: fastest?.id,
-    viable: Boolean(built) && payback(built!) <= SHIP_PAYBACK_YEARS
+    viable: Boolean(built) && payback(built!) <= years,
+    fastestViable: Boolean(fastest) && payback(fastest!) <= years
   };
 }
 
-/** Estimates the keel for the observer; does nothing without one, as the estimate changes nothing yet. */
-export function observeKeelViability(request: ShipbuildingKeelViabilityRequest): void {
+/**
+ * Answers Shipbuilding's question before a merchant keel: whether it pays back, and in which class.
+ * While the check is off the keel is laid anyway, so it is estimated only for an observer.
+ */
+export function answerKeelViability(request: ShipbuildingKeelViabilityRequest): void {
   notePortHullWaitClock();
-  if (observer) observer(estimateShipViability(request));
+  if (!observer && !isShipyardViabilityCheckEnabled()) return;
+  const estimate = estimateShipViability(request);
+  observer?.(estimate);
+  request.result = { viable: estimate.fastestViable, shipClassId: estimate.fastestClassId };
 }

@@ -350,8 +350,9 @@ export interface ShipbuildingSurplusShipRequest {
 }
 
 /**
- * A merchant keel being laid, for Economy to weigh its cost against what one more hull would earn
- * at its port (docs/plan/shipbuilding-viability.md §9.2). Observation only: the keel is laid either way.
+ * A merchant keel about to be laid, for Economy to weigh its cost against what one more hull would
+ * earn at its port (docs/plan/shipbuilding-viability.md §9.2, §9.7). Asked before the first materials
+ * are drawn. Shipbuilding follows `result` only while the check (`fmg-shipyard-viability-check`) is on.
  */
 export interface ShipbuildingKeelViabilityRequest {
   /** A market's hull order, a merchant yard's own queue, or a surplus ship for the market's stock. */
@@ -366,6 +367,8 @@ export interface ShipbuildingKeelViabilityRequest {
   classes: { id: string; cargoSlots: number; materials: ShipbuildingMaterials }[];
   /** Cargo slots of other hulls on the slip or ordered for this port. */
   pendingSlots: number;
+  /** Whether the keel pays back, and the class among `classes` that pays back soonest. Absent without Economy. */
+  result?: { viable: boolean; shipClassId?: string };
 }
 
 export function isShipbuildingKeelViabilityRequest(value: unknown): value is ShipbuildingKeelViabilityRequest {

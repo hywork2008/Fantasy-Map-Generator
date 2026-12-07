@@ -202,7 +202,7 @@ import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { closeSettlementPeriod, restartSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
-import { observeKeelViability } from "./generators/shipViability";
+import { answerKeelViability } from "./generators/shipViability";
 import { ShipyardPriceDemand } from "./generators/shipyardPriceDemand";
 import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
@@ -2050,7 +2050,7 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingKeelViabilityRequest(detail)) return;
-    observeKeelViability(detail);
+    answerKeelViability(detail);
   });
 
   on("fmg:shipbuilding-surplus-ship-completed", e => {

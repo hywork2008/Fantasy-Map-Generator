@@ -906,6 +906,12 @@ export type MerchantTransportLedger = {
    * market's port (port-freight-queue-and-warehouses.md §10.7). Reset with `seaShortfallSlots`.
    */
   seaShortfallByPort?: Record<number, number>;
+  /**
+   * Cargo between the market's towns and the market that waited in port for a hull since the last
+   * replenishment, by port burg, while the shipyard viability check is on (shipbuilding-viability.md
+   * §9.7 3). It asks for a hull as trade's shortfall does; kept apart, as it is no unbooked trade.
+   */
+  townSeaWaitByPort?: Record<number, number>;
 };
 
 /**

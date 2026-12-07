@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Burg, ShipbuildingKeelViabilityRequest, State } from "@/extensions/hostTypes";
 import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
 import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
-import { DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR } from "@/simulation/shipyardBuildSettings";
+import {
+  DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR,
+  setShipyardViabilityCheckEnabled
+} from "@/simulation/shipyardBuildSettings";
 import type { PortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import {
@@ -199,6 +202,51 @@ describe("shipyardQueue", () => {
       ["own", 1, 1],
       ["own", 2, 2]
     ]);
+  });
+
+  describe("with the viability check on (shipbuilding-viability.md §9.7)", () => {
+    beforeEach(() => setShipyardViabilityCheckEnabled(true));
+    afterEach(() => setShipyardViabilityCheckEnabled(false));
+
+    const yard = () => ({
+      burgs: makeBurgs([
+        { i: 1, state: 0, x: 0, y: 0, market: 5 },
+        { i: 2, state: 0, x: 100, y: 0, market: 7 }
+      ]),
+      candidates: [{ burgId: 1, forestRatio: 0.5 }] as ShipyardCandidate[]
+    });
+    const tick = (
+      { burgs, candidates }: ReturnType<typeof yard>,
+      years: number,
+      answer: (request: ShipbuildingKeelViabilityRequest) => ShipbuildingKeelViabilityRequest["result"]
+    ) =>
+      runShipyardTick(candidates, burgs, [], years, noSkill, undefined, undefined, undefined, new Map(), request => {
+        request.result = answer(request);
+      });
+
+    it("lays no hull that would not pay back, and withdraws the order it was for", () => {
+      const world = yard();
+      orderMerchantHull(7, 2);
+      const asked: string[] = [];
+      tick(world, yearsFor(20), request => {
+        asked.push(request.source);
+        return { viable: false };
+      });
+      expect(getHulls()).toHaveLength(0);
+      expect(getQueueEntry(1)?.progress ?? 0).toBe(0);
+      expect(getShipbuildingRuntimeState().merchantHullOrders?.[7]).toBeUndefined();
+      expect(asked).toContain("order");
+      expect(asked).toContain("own");
+    });
+
+    it("builds the class Economy finds pays back soonest, and lays down without Economy", () => {
+      const world = yard();
+      tick(world, yearsFor(10), () => ({ viable: true, shipClassId: "sloop" }));
+      expect(getHulls().map(hull => hull.shipClassId)).toEqual(["sloop"]);
+      // No answer (Economy off): the yard builds as before.
+      tick(world, yearsFor(10), () => undefined);
+      expect(getHulls()).toHaveLength(2);
+    });
   });
 
   it("drains every hull completed within a single large tick, not just one", () => {
