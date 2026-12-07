@@ -6,6 +6,7 @@ import {
   type TradeChartBasis
 } from "@/extensions/economy/generators/tradeChartSeries";
 import i18n from "@/i18n";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { getPrecipitation } from "@/services/cellInfoService";
 import { getHeight } from "@/services/heightFormat";
 import { tip } from "@/services/tooltipService";
@@ -744,12 +745,15 @@ function colorsGetter(entity: string) {
 }
 
 function biomeNameGetter(i: string | number): string {
-  return worldContext.biomesData.name[+i] || EMPTY_NAME;
+  return getBiomeNameLabel(worldContext.biomesData.name[+i]) || EMPTY_NAME;
 }
 
 function biomeColorsGetter(): Record<string, string> {
   return Object.fromEntries(
-    worldContext.biomesData.i.map(i => [worldContext.biomesData.name[i], worldContext.biomesData.color[i]])
+    worldContext.biomesData.i.map(i => [
+      getBiomeNameLabel(worldContext.biomesData.name[i]),
+      worldContext.biomesData.color[i]
+    ])
   );
 }
 

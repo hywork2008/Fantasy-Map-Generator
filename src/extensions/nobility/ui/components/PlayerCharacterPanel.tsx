@@ -74,6 +74,7 @@ import {
 import { isSvgRenderMode, togglePlayerMoveMode } from "@/extensions/nobility/controllers/playerCharacterTravel";
 import { getApi, getViewApi, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import "./playerCharacterPanel.css";
+import { getStateFormLabel } from "@/i18n/generatedNames";
 
 const ECONOMY_EXTENSION_ID = "economy";
 const CHARACTERS_EXTENSION_ID = "characters";
@@ -854,7 +855,13 @@ export const PlayerCharacterPanel: React.FC = () => {
     if (playerCharacterId === null) return;
     const result = cycleDomainPolicyForLord(playerCharacterId);
     if (result.ok && result.policy) {
-      tip(t("messages.playerCharacterPanel.domainPolicySet", { policy: result.policy }), false, "success");
+      tip(
+        t("messages.playerCharacterPanel.domainPolicySet", {
+          policy: t(`extensions.playerCharacterPanel.domainPolicies.${result.policy}`)
+        }),
+        false,
+        "success"
+      );
     } else {
       tip(result.error || t("messages.playerCharacterPanel.couldChangeDomainPolicy"), false, "error");
     }
@@ -969,7 +976,13 @@ export const PlayerCharacterPanel: React.FC = () => {
     if (playerCharacterId === null) return;
     const result = cycleDomainWorksTargetForLord(playerCharacterId);
     if (result.ok && result.target)
-      tip(t("messages.playerCharacterPanel.domainWorksTarget", { target: result.target }), false, "success");
+      tip(
+        t("messages.playerCharacterPanel.domainWorksTarget", {
+          target: t(`extensions.playerCharacterPanel.worksTargets.${result.target}`)
+        }),
+        false,
+        "success"
+      );
     else tip(result.error || t("messages.playerCharacterPanel.couldChangeWorksTarget"), false, "error");
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
@@ -981,7 +994,9 @@ export const PlayerCharacterPanel: React.FC = () => {
       if (result.completed) {
         tip(
           t("messages.playerCharacterPanel.worksCompletedBuilt", {
-            target: result.target ?? t("messages.playerCharacterPanel.structure")
+            target: result.target
+              ? t(`extensions.playerCharacterPanel.worksTargets.${result.target}`)
+              : t("messages.playerCharacterPanel.structure")
           }),
           false,
           "success"
@@ -1078,7 +1093,7 @@ export const PlayerCharacterPanel: React.FC = () => {
                 >
                   {formatPrice(fiscal.spendableAsRuler)}
                   <span className="dim" style={{ marginLeft: "0.35em", fontSize: "0.9em" }}>
-                    ({fiscal.form})
+                    ({getStateFormLabel(fiscal.form)})
                   </span>
                 </dd>
               </>
@@ -1260,14 +1275,19 @@ export const PlayerCharacterPanel: React.FC = () => {
             data-tip={
               fiscal.canSetDomainPolicy
                 ? t("extensions.playerCharacterPanel.cycleDomainPolicyNow", {
-                    value: fiscal.domainFiscalPolicy ?? "balanced"
+                    value: t(
+                      `extensions.playerCharacterPanel.domainPolicies.${fiscal.domainFiscalPolicy ?? "balanced"}`
+                    )
                   })
                 : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
             }
             disabled={!fiscal.canSetDomainPolicy}
             onClick={handleCycleDomainPolicy}
           >
-            {t("extensions.playerCharacterPanel.domain")} {fiscal.domainFiscalPolicy ?? "—"}
+            {t("extensions.playerCharacterPanel.domain")}{" "}
+            {fiscal.domainFiscalPolicy
+              ? t(`extensions.playerCharacterPanel.domainPolicies.${fiscal.domainFiscalPolicy}`)
+              : "—"}
           </button>
           <button
             type="button"
@@ -1407,14 +1427,17 @@ export const PlayerCharacterPanel: React.FC = () => {
             data-tip={
               fiscal.canSetDomainPolicy
                 ? t("extensions.playerCharacterPanel.cycleConstructionTargetNow", {
-                    value: fiscal.domainWorksTarget ?? "walls"
+                    value: t(`extensions.playerCharacterPanel.worksTargets.${fiscal.domainWorksTarget ?? "walls"}`)
                   })
                 : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
             }
             disabled={!fiscal.canSetDomainPolicy}
             onClick={handleCycleWorksTarget}
           >
-            {t("extensions.playerCharacterPanel.works")} {fiscal.domainWorksTarget ?? "—"}
+            {t("extensions.playerCharacterPanel.works")}{" "}
+            {fiscal.domainWorksTarget
+              ? t(`extensions.playerCharacterPanel.worksTargets.${fiscal.domainWorksTarget}`)
+              : "—"}
           </button>
           <button
             type="button"

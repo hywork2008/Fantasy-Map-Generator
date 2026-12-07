@@ -10,6 +10,7 @@ import { computeStateRows } from "@/controllers/states-editor";
 import { estimatePolityAgeForRace, FOUNDING_COUPLES_DEFAULT, formatPolityAgeYears } from "@/data/polityAgeEstimate";
 import { HUMAN_RACE_ID } from "@/data/races";
 import { Burgs } from "@/generators/burgs-generator";
+import { getStateFormNameLabel } from "@/i18n/generatedNames";
 import { legacyMutation, patchBurg } from "@/runtime/worldRuntime";
 import { tip } from "@/services/tooltipService";
 import { useDialogState } from "@/store/dialogState";
@@ -233,7 +234,7 @@ export const StateEditorDialog: React.FC = () => {
                 </tr>
                 <tr>
                   <th scope="row">{t("dialogs.stateEditor.form")}</th>
-                  <td>{stateRow.formName}</td>
+                  <td>{getStateFormNameLabel(stateRow.formName)}</td>
                 </tr>
                 <tr>
                   <th scope="row">{t("dialogs.stateEditor.capital")}</th>

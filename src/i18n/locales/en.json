@@ -4123,7 +4123,42 @@
       "laborPtLot": "Pt/lot",
       "share": "Share",
       "empty": "No burgs to diagnose",
-      "emptyFiltered": "No rows match the selected filters"
+      "emptyFiltered": "No rows match the selected filters",
+      "pools": {
+        "tailoring": "tailoring",
+        "weaving": "weaving",
+        "shoemaking": "shoemaking",
+        "tanning": "tanning",
+        "furriery": "furriery",
+        "leatherGoods": "leatherGoods",
+        "saddlery": "saddlery",
+        "smithing": "smithing",
+        "cutlery": "cutlery",
+        "metalwares": "metalwares",
+        "goldsmithing": "goldsmithing",
+        "cooperage": "cooperage",
+        "joinery": "joinery",
+        "bowyery": "bowyery",
+        "ropemaking": "ropemaking",
+        "limeAndTile": "limeAndTile",
+        "pottery": "pottery",
+        "glazing": "glazing",
+        "bookTrades": "bookTrades",
+        "printing": "printing",
+        "instrumentMaking": "instrumentMaking",
+        "butchery": "butchery",
+        "fishmongery": "fishmongery",
+        "chandlery": "chandlery",
+        "brewing": "brewing",
+        "baking": "baking",
+        "milling": "milling",
+        "constructionCarpenter": "constructionCarpenter",
+        "constructionMason": "constructionMason",
+        "administration": "administration",
+        "mining": "mining",
+        "smelting": "smelting",
+        "trade": "trade"
+      }
     },
     "employmentOverview": {
       "filterTip": "Filter employment rows by burg or state",
@@ -5590,6 +5625,16 @@
         "spendHousehold": "Household {{amount}}",
         "spendPublic": "Public {{amount}}",
         "spendDomain": "Domain {{amount}}"
+      },
+      "domainPolicies": {
+        "balanced": "balanced",
+        "extract": "extract",
+        "fortify": "fortify"
+      },
+      "worksTargets": {
+        "walls": "walls",
+        "citadel": "citadel",
+        "plaza": "plaza"
       }
     },
     "characterDetailsDialog": {
@@ -6296,6 +6341,88 @@
       "organized": "Organized",
       "cult": "Cult",
       "heresy": "Heresy"
+    },
+    "biomes": {
+      "marine": "Marine",
+      "hotDesert": "Hot desert",
+      "coldDesert": "Cold desert",
+      "savanna": "Savanna",
+      "grassland": "Grassland",
+      "tropicalSeasonalForest": "Tropical seasonal forest",
+      "temperateDeciduousForest": "Temperate deciduous forest",
+      "tropicalRainforest": "Tropical rainforest",
+      "temperateRainforest": "Temperate rainforest",
+      "taiga": "Taiga",
+      "tundra": "Tundra",
+      "glacier": "Glacier & perennial snowfield",
+      "wetland": "Wetland",
+      "centralEuropeanGreatForest": "Central European great forest",
+      "mediterraneanWoodlandScrub": "Mediterranean woodland & scrub",
+      "temperateConiferousForest": "Temperate coniferous forest",
+      "montaneForest": "Montane forest",
+      "alpineTundra": "Alpine tundra",
+      "mangrove": "Mangrove",
+      "xericShrubland": "Xeric shrubland",
+      "cloudForest": "Cloud forest",
+      "heathMoorland": "Heath & moorland",
+      "floodedForest": "Flooded forest & riparian woodland",
+      "coldSteppe": "Cold steppe & forest-steppe",
+      "tropicalDryForest": "Tropical dry forest & thorn woodland",
+      "borealPeatland": "Boreal peatland & muskeg",
+      "volcanicBarrens": "Volcanic barrens",
+      "lavaField": "Lava field",
+      "volcanicSoil": "Volcanic soil"
+    },
+    "cultureTypes": {
+      "generic": "Generic",
+      "hunting": "Hunting",
+      "highland": "Highland",
+      "river": "River",
+      "lake": "Lake",
+      "naval": "Naval",
+      "nomadic": "Nomadic",
+      "desert": "Desert",
+      "marsh": "Marsh",
+      "industrial": "Industrial",
+      "colonial": "Colonial"
+    },
+    "religionForms": {
+      "shamanism": "Shamanism",
+      "animism": "Animism",
+      "polytheism": "Polytheism",
+      "ancestorWorship": "Ancestor Worship",
+      "natureWorship": "Nature Worship",
+      "totemism": "Totemism",
+      "monotheism": "Monotheism",
+      "dualism": "Dualism",
+      "syncretism": "Syncretism",
+      "pantheism": "Pantheism",
+      "nonTheism": "Non-theism",
+      "philosophical": "Philosophical",
+      "ethical": "Ethical",
+      "deism": "Deism",
+      "henotheism": "Henotheism",
+      "cult": "Cult",
+      "darkCult": "Dark Cult",
+      "sect": "Sect",
+      "heresy": "Heresy"
+    },
+    "burgGroups": {
+      "capital": "capital",
+      "city": "city",
+      "fort": "fort",
+      "monastery": "monastery",
+      "caravanserai": "caravanserai",
+      "trading_post": "trading_post",
+      "village": "village",
+      "hamlet": "hamlet",
+      "town": "town"
+    },
+    "routeGroups": {
+      "roads": "roads",
+      "trails": "trails",
+      "searoutes": "searoutes",
+      "railways": "railways"
     }
   },
   "components": {
@@ -6439,7 +6566,48 @@
       "viableCandidates": "Viable candidates:",
       "candidate": "{{state}}: cell {{cell}} from {{sources}} — {{people}} people; {{sector}}; score {{score}}, setup {{setup}}, reserve {{reserve}}",
       "candidateSeaborne": "{{state}}: cell {{cell}} from {{sources}} — {{people}} people; seaborne expedition; {{sector}}; score {{score}}, setup {{setup}}, reserve {{reserve}}",
-      "blockedExpansion": "Blocked expansion:"
+      "blockedExpansion": "Blocked expansion:",
+      "outcomes": {
+        "maintained": "maintained",
+        "paused": "paused",
+        "settled": "settled",
+        "abandoned": "abandoned",
+        "cleared": "cleared",
+        "progress": "progress"
+      },
+      "policies": {
+        "balanced": "balanced",
+        "expansion": "expansion",
+        "defense": "defense",
+        "recovery": "recovery"
+      },
+      "investments": {
+        "granary": "granary",
+        "well": "well",
+        "road": "road",
+        "fort": "fort",
+        "sanitation": "sanitation"
+      },
+      "disasters": {
+        "drought": "Drought",
+        "flood": "Flood",
+        "epidemic": "Epidemic",
+        "bandits": "Bandit raids"
+      },
+      "reasons": {
+        "stateGone": "The sponsoring state no longer exists",
+        "noReserve": "The state lacks its protected frontier reserve",
+        "lowFood": "Local food capacity is too low for the settlement",
+        "danger": "Local danger exceeds the fort and patrol cover",
+        "recoveryUnfunded": "{{disaster}} recovery cannot be funded",
+        "sectorsActive": "All viable sites are in active frontier sectors",
+        "beachheads": "Existing overseas beachheads still have land to settle",
+        "populationReserve": "Population reserve {{available}} / {{required}} points",
+        "noSite": "No connected viable frontier site",
+        "slotsActive": "All {{slots}} frontier slots are active",
+        "atWar": "At war",
+        "treasuryReserve": "Treasury reserve {{budget}} / {{required}}"
+      }
     }
   }
 }

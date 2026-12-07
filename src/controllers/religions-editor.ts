@@ -190,7 +190,7 @@ export const religionsEditorActions = {
       .filter(r => r.i && !r.removed && r.area)
       .sort((a, b) => (b.area ?? 0) - (a.area ?? 0))
       .map(r => [r.i, r.color, r.name] as [number, string, string]);
-    EditorBus.drawLegend("GenerationPipeline.Religions", data);
+    EditorBus.drawLegend(i18n.t("messages.legend.religions"), data);
   },
 
   showHierarchy(): void {

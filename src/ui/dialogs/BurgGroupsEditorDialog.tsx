@@ -5,6 +5,7 @@ import { appServices } from "@/context/appServices";
 import { viewContext } from "@/context/viewContext";
 import { worldContext } from "@/context/worldContext";
 import { Burgs } from "@/generators/burgs-generator";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { BurgIconsRenderer, BurgLabelsRenderer } from "@/renderers";
 import { tip } from "@/services/tooltipService";
 import { writeStoredOption } from "@/state/optionLocks";
@@ -317,7 +318,7 @@ export const BurgGroupsEditorDialog: React.FC = () => {
                           .fill(null)
                           .map((_, i) => ({
                             i,
-                            name: worldContext.biomesData.name[i],
+                            name: getBiomeNameLabel(worldContext.biomesData.name[i]),
                             color: worldContext.biomesData.color[i]
                           }));
                         selectLimitation(index, t("dialogs.selection.targets.biomes"), biomes, group.biomes, "biomes");

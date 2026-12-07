@@ -4123,7 +4123,42 @@
       "laborPtLot": "pt/ロット",
       "share": "割合",
       "empty": "診断する都市がありません",
-      "emptyFiltered": "絞り込みに合う行がありません"
+      "emptyFiltered": "絞り込みに合う行がありません",
+      "pools": {
+        "tailoring": "仕立て",
+        "weaving": "機織り",
+        "shoemaking": "靴作り",
+        "tanning": "なめし",
+        "furriery": "毛皮作り",
+        "leatherGoods": "革製品",
+        "saddlery": "馬具作り",
+        "smithing": "鍛冶",
+        "cutlery": "刃物作り",
+        "metalwares": "金物",
+        "goldsmithing": "金細工",
+        "cooperage": "樽作り",
+        "joinery": "建具",
+        "bowyery": "弓作り",
+        "ropemaking": "縄作り",
+        "limeAndTile": "石灰と瓦",
+        "pottery": "陶器作り",
+        "glazing": "ガラス入れ",
+        "bookTrades": "書物の商い",
+        "printing": "印刷",
+        "instrumentMaking": "器具作り",
+        "butchery": "精肉",
+        "fishmongery": "魚売り",
+        "chandlery": "ろうそく作り",
+        "brewing": "醸造",
+        "baking": "パン焼き",
+        "milling": "製粉",
+        "constructionCarpenter": "建設の大工",
+        "constructionMason": "建設の石工",
+        "administration": "行政",
+        "mining": "採掘",
+        "smelting": "製錬",
+        "trade": "商い"
+      }
     },
     "employmentOverview": {
       "filterTip": "都市または国家で雇用行を絞り込み",
@@ -5590,6 +5625,16 @@
         "spendHousehold": "家計 {{amount}}",
         "spendPublic": "国庫 {{amount}}",
         "spendDomain": "所領 {{amount}}"
+      },
+      "domainPolicies": {
+        "balanced": "均衡",
+        "extract": "取り立て",
+        "fortify": "守り固め"
+      },
+      "worksTargets": {
+        "walls": "城壁",
+        "citadel": "城塞",
+        "plaza": "広場"
       }
     },
     "characterDetailsDialog": {
@@ -6296,6 +6341,88 @@
       "organized": "組織宗教",
       "cult": "カルト",
       "heresy": "異端"
+    },
+    "biomes": {
+      "marine": "海洋",
+      "hotDesert": "熱帯砂漠",
+      "coldDesert": "寒冷砂漠",
+      "savanna": "サバンナ",
+      "grassland": "草原",
+      "tropicalSeasonalForest": "熱帯季節林",
+      "temperateDeciduousForest": "温帯落葉樹林",
+      "tropicalRainforest": "熱帯雨林",
+      "temperateRainforest": "温帯雨林",
+      "taiga": "タイガ",
+      "tundra": "ツンドラ",
+      "glacier": "氷河・万年雪",
+      "wetland": "湿地",
+      "centralEuropeanGreatForest": "中央ヨーロッパ大森林",
+      "mediterraneanWoodlandScrub": "地中海性疎林・低木林",
+      "temperateConiferousForest": "温帯針葉樹林",
+      "montaneForest": "山地林",
+      "alpineTundra": "高山ツンドラ",
+      "mangrove": "マングローブ",
+      "xericShrubland": "乾燥低木林",
+      "cloudForest": "雲霧林",
+      "heathMoorland": "ヒース・荒野",
+      "floodedForest": "冠水林・河畔林",
+      "coldSteppe": "寒冷ステップ・森林ステップ",
+      "tropicalDryForest": "熱帯乾燥林・有刺林",
+      "borealPeatland": "北方泥炭地",
+      "volcanicBarrens": "火山荒地",
+      "lavaField": "溶岩原",
+      "volcanicSoil": "火山性土壌"
+    },
+    "cultureTypes": {
+      "generic": "一般",
+      "hunting": "狩猟",
+      "highland": "高地",
+      "river": "河川",
+      "lake": "湖沼",
+      "naval": "海洋",
+      "nomadic": "遊牧",
+      "desert": "砂漠",
+      "marsh": "湿地",
+      "industrial": "工業",
+      "colonial": "植民"
+    },
+    "religionForms": {
+      "shamanism": "シャーマニズム",
+      "animism": "アニミズム",
+      "polytheism": "多神教",
+      "ancestorWorship": "祖先崇拝",
+      "natureWorship": "自然崇拝",
+      "totemism": "トーテミズム",
+      "monotheism": "一神教",
+      "dualism": "二元論",
+      "syncretism": "習合",
+      "pantheism": "汎神論",
+      "nonTheism": "無神論",
+      "philosophical": "哲学",
+      "ethical": "倫理",
+      "deism": "理神論",
+      "henotheism": "単一神教",
+      "cult": "カルト",
+      "darkCult": "暗黒のカルト",
+      "sect": "分派",
+      "heresy": "異端"
+    },
+    "burgGroups": {
+      "capital": "首都",
+      "city": "市",
+      "fort": "砦",
+      "monastery": "修道院",
+      "caravanserai": "隊商宿",
+      "trading_post": "交易所",
+      "village": "村",
+      "hamlet": "集落",
+      "town": "町"
+    },
+    "routeGroups": {
+      "roads": "街道",
+      "trails": "小道",
+      "searoutes": "海路",
+      "railways": "鉄道"
     }
   },
   "components": {
@@ -6439,7 +6566,48 @@
       "viableCandidates": "見込みのある候補：",
       "candidate": "{{state}}：セル {{cell}}（元 {{sources}}）— {{people}} 人、{{sector}}、点 {{score}}、立ち上げ {{setup}}、備え {{reserve}}",
       "candidateSeaborne": "{{state}}：セル {{cell}}（元 {{sources}}）— {{people}} 人、海を渡る遠征、{{sector}}、点 {{score}}、立ち上げ {{setup}}、備え {{reserve}}",
-      "blockedExpansion": "止まった拡大："
+      "blockedExpansion": "止まった拡大：",
+      "outcomes": {
+        "maintained": "維持",
+        "paused": "停止",
+        "settled": "入植",
+        "abandoned": "放棄",
+        "cleared": "一掃",
+        "progress": "進行中"
+      },
+      "policies": {
+        "balanced": "均衡",
+        "expansion": "拡大",
+        "defense": "防衛",
+        "recovery": "復興"
+      },
+      "investments": {
+        "granary": "穀倉",
+        "well": "井戸",
+        "road": "道",
+        "fort": "砦",
+        "sanitation": "衛生"
+      },
+      "disasters": {
+        "drought": "干ばつ",
+        "flood": "洪水",
+        "epidemic": "疫病",
+        "bandits": "盗賊の襲撃"
+      },
+      "reasons": {
+        "stateGone": "後ろ盾の国家がもう無い",
+        "noReserve": "国家に開拓のための取り置きが無い",
+        "lowFood": "土地の食料が入植地には足りない",
+        "danger": "土地の危険が砦と巡回で守れる程度を超える",
+        "recoveryUnfunded": "{{disaster}}からの復興にお金を出せない",
+        "sectorsActive": "使える土地はすべて開拓中の区画にある",
+        "beachheads": "海外の拠点にまだ入植できる土地がある",
+        "populationReserve": "人口の余力 {{available}} / {{required}} 点",
+        "noSite": "つながった使える開拓地が無い",
+        "slotsActive": "開拓の枠 {{slots}} がすべて使われている",
+        "atWar": "戦争中",
+        "treasuryReserve": "国庫の余力 {{budget}} / {{required}}"
+      }
     }
   }
 }

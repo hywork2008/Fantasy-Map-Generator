@@ -16,6 +16,8 @@ import {
 } from "d3";
 import { zoomTo } from "@/actions";
 import type { WorldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { tip } from "@/services/tooltipService";
 import type { Burg, Province, State } from "@/types/models";
 import { rn } from "@/utils";
@@ -201,7 +203,7 @@ export const ElevationProfileRenderer = {
         .name;
       const cultureName = (worldContext.pack.cultures[worldContext.pack.cells.culture[cell]] as { name: string }).name;
       const dataTip = [
-        worldContext.biomesData.name[biome],
+        getBiomeNameLabel(worldContext.biomesData.name[biome]),
         provinceName,
         stateName,
         religionName,
@@ -386,9 +388,9 @@ export const ElevationProfileRenderer = {
         const burgId = chartData.burg[idx];
         tip(
           [
-            `${dist} ${distanceUnit} from start`,
-            `Elevation: ${chartData.height[idx]} ${heightUnit}`,
-            worldContext.biomesData.name[chartData.biome[idx]],
+            i18n.t("messages.elevationProfile.fromStart", { dist, unit: distanceUnit }),
+            i18n.t("messages.elevationProfile.elevation", { height: chartData.height[idx], unit: heightUnit }),
+            getBiomeNameLabel(worldContext.biomesData.name[chartData.biome[idx]]),
             burgId ? ((worldContext.pack.burgs[burgId] as Burg).name ?? null) : null
           ]
             .filter(Boolean)

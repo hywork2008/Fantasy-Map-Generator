@@ -1,5 +1,7 @@
 import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
+import i18n from "@/i18n";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { useCellInfoState } from "@/store/cellInfoState";
 import { generationProgressStore } from "@/store/generationProgressState";
 import { layerIsOn } from "@/store/layerUtils";
@@ -340,8 +342,8 @@ function parseTypedId(id: string): [string, number] | null {
 
 function formatBiomeTooltip(cellId: number): string {
   const biomeId = worldContext.pack.cells.biomeCode[cellId];
-  const name = worldContext.biomesData.name[biomeId] ?? `Biome ${biomeId}`;
-  return `Biome: ${name}`;
+  const name = getBiomeNameLabel(worldContext.biomesData.name[biomeId]) || `Biome ${biomeId}`;
+  return i18n.t("messages.tooltipService.biome", { name });
 }
 
 function formatCultureTooltip(cellId: number): string {

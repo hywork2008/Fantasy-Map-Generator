@@ -87,7 +87,9 @@
       "enterValidUrl": "正しい URL を入れてください"
     },
     "elevationProfile": {
-      "elevationProfileNoData": "標高の断面：データが無い"
+      "elevationProfileNoData": "標高の断面：データが無い",
+      "fromStart": "始点から {{dist}} {{unit}}",
+      "elevation": "標高：{{height}} {{unit}}"
     },
     "emblemsEditor": {
       "preparingDownload": "ダウンロードの準備中...",
@@ -853,6 +855,13 @@
     "cloud": {
       "invalidResponse": "Dropbox からの応答が正しくない。",
       "unknownAuthError": "不明な認証の誤り"
+    },
+    "legend": {
+      "biomes": "バイオーム",
+      "states": "国家",
+      "religions": "宗教",
+      "cultures": "文化",
+      "zones": "区域"
     }
   }
 }

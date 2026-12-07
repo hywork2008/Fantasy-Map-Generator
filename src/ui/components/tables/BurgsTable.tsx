@@ -5,6 +5,7 @@ import { zoomIntoBurg } from "@/actions";
 import { editBurg } from "@/controllers/burg-editor";
 import { burgHighlightOff, burgHighlightOn } from "@/controllers/burg-highlight";
 import type { BurgRowData } from "@/controllers/burgs-overview";
+import { getBurgGroupLabel } from "@/i18n/generatedNames";
 import { showElementLockTip } from "@/services/tooltipService";
 import { useExtensionState } from "@/store/extensionState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -159,7 +160,12 @@ export const BurgsTable: React.FC<BurgsTableProps> = ({
                   </td>
                 )}
                 <td>
-                  <input data-tip={t("components.burgsTable.burgGroup")} value={b.group ?? ""} disabled readOnly />
+                  <input
+                    data-tip={t("components.burgsTable.burgGroup")}
+                    value={getBurgGroupLabel(b.group)}
+                    disabled
+                    readOnly
+                  />
                 </td>
                 <td className="numeric">
                   <div className="d-flex">

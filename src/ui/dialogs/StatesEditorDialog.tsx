@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { worldContext } from "@/context/worldContext";
 import { statesEditorActions } from "@/controllers/states-editor";
+import { getStateFormNameLabel } from "@/i18n/generatedNames";
 import { useExtensionState } from "@/store/extensionState";
 import { useStatesEditorState } from "@/store/statesEditorState";
 import { FillBox } from "@/ui/components/FillBox";
@@ -276,7 +277,7 @@ export const StatesEditorContent: React.FC = () => {
                           <input
                             data-tip={t("dialogs.statesEditor.stateFormNameClick")}
                             className="stateForm name pointer"
-                            value={s.formName}
+                            value={getStateFormNameLabel(s.formName)}
                             readOnly
                             onClick={() => statesEditorActions.editStateName(s.i)}
                           />

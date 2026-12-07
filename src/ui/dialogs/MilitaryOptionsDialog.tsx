@@ -8,6 +8,7 @@ import { worldContext } from "@/context/worldContext";
 import { selectIcon } from "@/controllers/editors";
 import { setStoredMapSetting } from "@/controllers/simulationSettings";
 import { Military } from "@/generators/military-generator";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { tip } from "@/services/tooltipService";
 import { generationRequestStore } from "@/state/generationRequestStore";
 import { writeStoredOption } from "@/state/optionLocks";
@@ -321,7 +322,7 @@ export const MilitaryOptionsDialog: React.FC = () => {
                               biomes,
                               Array.from({ length: worldContext.biomesData.i.length }, (_, idx) => ({
                                 i: idx,
-                                name: worldContext.biomesData.name[idx]
+                                name: getBiomeNameLabel(worldContext.biomesData.name[idx])
                               }))
                             )}
                             onClick={() => {

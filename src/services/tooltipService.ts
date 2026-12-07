@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import { worldContext } from "@/context/worldContext";
 import { getCoastalHabitatDefinition, getNearshoreHabitatDefinition } from "@/data/coastalHabitatCatalog";
 import i18n from "@/i18n";
+import { getBiomeNameLabel, getBurgGroupLabel } from "@/i18n/generatedNames";
 import { findFeatureUnderCoastline } from "@/services/svgHitPriority";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { appPreferencesStore } from "@/state/appPreferencesStore";
@@ -204,7 +205,7 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
       tip(
         i18n.t("messages.tooltipService.populationClickEdit", {
           name: burg.name,
-          group: burg.group,
+          group: getBurgGroupLabel(burg.group),
           population,
           garrisonNote
         })
@@ -307,7 +308,7 @@ export function showMapTooltip(point: [number, number], e: MouseEvent, i: number
     );
   else if (layerIsOn("toggleBiomes") && worldContext.pack.cells.biomeCode[i]) {
     const biome = worldContext.pack.cells.biomeCode[i];
-    tip(i18n.t("messages.tooltipService.biome", { name: worldContext.biomesData.name[biome] }));
+    tip(i18n.t("messages.tooltipService.biome", { name: getBiomeNameLabel(worldContext.biomesData.name[biome]) }));
     const biomesEditorEl = getVisibleDialogElement("biomesEditor");
     if (biomesEditorEl) highlightEditorLine(biomesEditorEl, biome);
   } else if (layerIsOn("toggleCoastalHabitats")) {

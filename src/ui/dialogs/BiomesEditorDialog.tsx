@@ -24,6 +24,7 @@ import {
   biomesToggleLegend
 } from "@/controllers/biomes-editor";
 import { COASTAL_HABITAT_DEFINITIONS, NEARSHORE_HABITAT_DEFINITIONS } from "@/data/coastalHabitatCatalog";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { useBiomesEditorStore } from "@/store/biomesEditorStore";
 import { FillBox } from "@/ui/components/FillBox";
 import { IconButton } from "@/ui/components/IconButton";
@@ -169,14 +170,18 @@ export const BiomesEditorContent: React.FC = () => {
                     onClick={() => biomesChangeColor(row.i, row.color)}
                     disabled={isCustomizationMode}
                   />
+                  {/* The generator's English name is shown translated and saved only when the user changes it. */}
                   <input
+                    key={getBiomeNameLabel(row.name)}
                     data-tip={t("dialogs.biomesEditor.nameTip")}
                     className="biomeName"
-                    defaultValue={row.name}
+                    defaultValue={getBiomeNameLabel(row.name)}
                     autoCorrect="off"
                     spellCheck={false}
                     style={{ ...(innerPtr || {}) }}
-                    onBlur={e => biomesChangeName(row.i, e.target.value)}
+                    onBlur={e => {
+                      if (e.target.value !== getBiomeNameLabel(row.name)) biomesChangeName(row.i, e.target.value);
+                    }}
                   />
                 </td>
                 <td className="numeric">

@@ -8,6 +8,7 @@ import { regeneratePopulationAndBurgs } from "@/controllers/population-editor";
 import { computeProvinceRows } from "@/controllers/provinces-editor";
 import { openRegionEditor } from "@/controllers/region-editor-handshake";
 import { Burgs } from "@/generators/burgs-generator";
+import { getProvinceFormNameLabel } from "@/i18n/generatedNames";
 import { legacyMutation, patchBurg } from "@/runtime/worldRuntime";
 import { tip } from "@/services/tooltipService";
 import { useDialogState } from "@/store/dialogState";
@@ -178,7 +179,7 @@ export const ProvinceEditorDialog: React.FC = () => {
                 </tr>
                 <tr>
                   <th scope="row">{t("dialogs.provinceEditor.form")}</th>
-                  <td>{provinceRow.formName}</td>
+                  <td>{getProvinceFormNameLabel(provinceRow.formName)}</td>
                 </tr>
                 <tr>
                   <th scope="row">{t("dialogs.provinceEditor.state")}</th>

@@ -256,7 +256,7 @@ export const statesEditorActions = {
       .filter(s => s.i && !s.removed && s.cells)
       .sort((a, b) => (b.area ?? 0) - (a.area ?? 0))
       .map(s => [s.i, s.color ?? "", s.name] as [number, string, string]);
-    EditorBus.drawLegend("GenerationPipeline.States", data);
+    EditorBus.drawLegend(i18n.t("messages.legend.states"), data);
   },
 
   togglePercentageMode(): void {

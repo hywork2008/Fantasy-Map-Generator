@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FRONTIER_STAGE, simulationContext } from "@/context/simulationContext";
@@ -7,8 +8,8 @@ import {
   getFrontierCandidateSummaries,
   getFrontierProjectSlots
 } from "@/generators/frontierExpansion";
-import { formatDisaster } from "@/generators/frontierGovernance";
 import { getThreatCullProjectSummaries } from "@/generators/wildernessEcology";
+import i18n from "@/i18n";
 import { isFrontierExpansionPattern } from "@/utils/initialSettlementPattern";
 
 const STAGE_KEYS: Record<number, string> = {
@@ -17,6 +18,52 @@ const STAGE_KEYS: Record<number, string> = {
   [FRONTIER_STAGE.settlement]: "settlement",
   [FRONTIER_STAGE.incorporated]: "incorporated"
 };
+
+const P = "components.frontierStatusPanel";
+
+/** Fixed English reasons the frontier simulation saves or reports, by catalog key. */
+const REASON_KEYS: Record<string, string> = {
+  "The sponsoring state no longer exists": "stateGone",
+  "The state lacks its protected frontier reserve": "noReserve",
+  "Local food capacity is too low for the settlement": "lowFood",
+  "Local danger exceeds the fort and patrol cover": "danger",
+  "All viable sites are in active frontier sectors": "sectorsActive",
+  "Existing overseas beachheads still have land to settle": "beachheads",
+  "No connected viable frontier site": "noSite",
+  "At war": "atWar"
+};
+/** `formatDisaster()`'s English, by disaster id. */
+const DISASTER_IDS: Record<string, string> = {
+  Drought: "drought",
+  Flood: "flood",
+  Epidemic: "epidemic",
+  "Bandit raids": "bandits"
+};
+
+/**
+ * A reason in the display language when it is one the simulation writes (saved worlds keep the English,
+ * plan §4 3); any other text is shown as written.
+ */
+function translateReason(reason: string, t: TFunction): string {
+  const fixed = REASON_KEYS[reason];
+  if (fixed) return t(`${P}.reasons.${fixed}`);
+  const recovery = /^(.+) recovery cannot be funded$/.exec(reason);
+  if (recovery && DISASTER_IDS[recovery[1]])
+    return t(`${P}.reasons.recoveryUnfunded`, { disaster: t(`${P}.disasters.${DISASTER_IDS[recovery[1]]}`) });
+  const population = /^Population reserve (\S+) \/ (\S+) points$/.exec(reason);
+  if (population) return t(`${P}.reasons.populationReserve`, { available: population[1], required: population[2] });
+  const slots = /^All (\d+) frontier slots are active$/.exec(reason);
+  if (slots) return t(`${P}.reasons.slotsActive`, { slots: slots[1] });
+  const treasury = /^Treasury reserve (\S+) \/ (\S+)$/.exec(reason);
+  if (treasury) return t(`${P}.reasons.treasuryReserve`, { budget: treasury[1], required: treasury[2] });
+  return reason;
+}
+
+/** An id (outcome, policy, works) in the display language; an unknown id is shown as written. */
+function idLabel(group: string, id: string, t: TFunction): string {
+  const key = `${P}.${group}.${id}`;
+  return i18n.exists(key) ? t(key) : id;
+}
 
 /** A compact operational ledger: candidates, works, failures and the next legal transition. */
 export function FrontierStatusPanel() {
@@ -79,7 +126,7 @@ export function FrontierStatusPanel() {
                   : t("components.frontierStatusPanel.residualDanger")}
                 {" · "}
                 {t("components.frontierStatusPanel.years", { count: project.progressYears })}
-                {project.lastOutcome ? ` · ${project.lastOutcome}` : ""}
+                {project.lastOutcome ? ` · ${idLabel("outcomes", project.lastOutcome, t)}` : ""}
               </small>
             );
           })}
@@ -116,12 +163,12 @@ export function FrontierStatusPanel() {
               <br />
               <small>
                 {t("components.frontierStatusPanel.policy", {
-                  policy: governance?.policy ?? "balanced",
+                  policy: idLabel("policies", governance?.policy ?? "balanced", t),
                   works:
                     (governance &&
                       Object.entries(governance.investments)
                         .filter(([, level]) => level > 0)
-                        .map(([name, level]) => `${name} ${level}`)
+                        .map(([name, level]) => `${idLabel("investments", name, t)} ${level}`)
                         .join(", ")) ||
                     t("components.frontierStatusPanel.none")
                 })}
@@ -133,14 +180,16 @@ export function FrontierStatusPanel() {
               <small>{t("components.frontierStatusPanel.next", { step: nextStep })}</small>
               {status && (
                 <small style={{ display: "block" }}>
-                  {t("components.frontierStatusPanel.lastResult", { outcome: status.outcome })}
+                  {t("components.frontierStatusPanel.lastResult", { outcome: idLabel("outcomes", status.outcome, t) })}
                   {status.disaster
                     ? t("components.frontierStatusPanel.disaster", {
-                        disaster: formatDisaster(status.disaster),
+                        disaster: t(`${P}.disasters.${status.disaster}`),
                         cost: status.recoveryCost
                       })
                     : ""}
-                  {status.failureReasons.length ? `; ${status.failureReasons.join("; ")}` : ""}
+                  {status.failureReasons.length
+                    ? `; ${status.failureReasons.map(reason => translateReason(reason, t)).join("; ")}`
+                    : ""}
                 </small>
               )}
             </div>
@@ -182,7 +231,7 @@ export function FrontierStatusPanel() {
             return (
               <small key={blocker.stateId} style={{ display: "block" }}>
                 {state?.name ?? t("components.frontierStatusPanel.stateFallback", { id: blocker.stateId })}:{" "}
-                {blocker.reason}
+                {translateReason(blocker.reason, t)}
               </small>
             );
           })}

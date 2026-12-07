@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { worldContext } from "@/context/worldContext";
 import { downloadFile, getFileName } from "@/controllers/editors";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { ElevationProfileRenderer } from "@/renderers/elevation-profile-renderer";
 import { getHeight } from "@/services/heightFormat";
 import { viewLayerService as view } from "@/services/viewLayerService";
@@ -95,7 +96,7 @@ export const ElevationProfileDialog: React.FC = () => {
         rn(pop * worldContext.populationRate),
         burg?.name ?? "",
         burgPop,
-        worldContext.biomesData.name[worldContext.pack.cells.biomeCode[cell]],
+        getBiomeNameLabel(worldContext.biomesData.name[worldContext.pack.cells.biomeCode[cell]]),
         worldContext.biomesData.color[worldContext.pack.cells.biomeCode[cell]],
         culture.name,
         culture.color,

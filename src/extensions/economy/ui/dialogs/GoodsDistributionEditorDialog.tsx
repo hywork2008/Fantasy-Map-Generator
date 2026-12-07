@@ -36,6 +36,7 @@ import { getGoods, getWorldContext } from "@/extensions/economy/economyContext";
 import { useGoodsDistributionEditorState } from "@/extensions/economy/store/goodsDistributionEditorState";
 import { closeDialog, Dialog, useDialogState } from "@/extensions/hostUi";
 import "./goodsDistributionEditorDialog.css";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { toTranslate } from "@/utils/translate";
 
 function getSelectedValues(event: React.ChangeEvent<HTMLSelectElement>): string[] {
@@ -236,7 +237,7 @@ export const GoodsDistributionEditorDialog: React.FC = () => {
   const biomes = React.useMemo(() => {
     return (biomesData.i || []).map(id => ({
       id,
-      name: biomesData.name[id] || `Biome ${id}`,
+      name: getBiomeNameLabel(biomesData.name[id]) || `Biome ${id}`,
       color: biomesData.color[id] || "#ccc"
     }));
   }, [biomesData]);

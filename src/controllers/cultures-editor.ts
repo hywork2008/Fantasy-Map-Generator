@@ -202,7 +202,7 @@ export const culturesEditorActions = {
       .filter((c: Culture) => c.i && !c.removed && c.cells)
       .sort((a: Culture, b: Culture) => (b.area ?? 0) - (a.area ?? 0))
       .map((c: Culture) => [c.i, c.color, c.name] as [number, string, string]);
-    EditorBus.drawLegend("GenerationPipeline.Cultures", data);
+    EditorBus.drawLegend(i18n.t("messages.legend.cultures"), data);
   },
 
   showHierarchy(): void {

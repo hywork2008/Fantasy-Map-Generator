@@ -2,6 +2,7 @@ import type React from "react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { provincesEditorActions, selectProvinceOnLineClick } from "@/controllers/provinces-editor";
+import { getProvinceFormNameLabel } from "@/i18n/generatedNames";
 import type { ProvinceRowData } from "@/store/provincesEditorState";
 import { FillBox } from "@/ui/components/FillBox";
 import { IconButton } from "@/ui/components/IconButton";
@@ -207,7 +208,7 @@ export const ProvincesTable: React.FC<ProvincesTableProps> = ({
                         <input
                           data-tip={t("components.provincesTable.provinceFormNameClick")}
                           className="name pointer"
-                          value={p.formName}
+                          value={getProvinceFormNameLabel(p.formName)}
                           readOnly
                           onClick={() => provincesEditorActions.editProvinceName(p.i)}
                         />

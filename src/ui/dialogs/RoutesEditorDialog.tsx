@@ -1,6 +1,7 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { routesEditorActions } from "@/controllers/routes-editor";
+import { getRouteGroupLabel } from "@/i18n/generatedNames";
 import { useRoutesEditorState } from "@/store/routesEditorState";
 import { IconButton } from "@/ui/components/IconButton";
 import { Dialog } from "./Dialog";
@@ -52,7 +53,7 @@ export const RoutesEditorDialog: React.FC = () => {
             <select id="routeGroup" value={routeGroup} onChange={e => routesEditorActions.changeGroup(e.target.value)}>
               {allGroups.map(group => (
                 <option key={group} value={group}>
-                  {group}
+                  {getRouteGroupLabel(group)}
                 </option>
               ))}
             </select>
@@ -165,7 +166,7 @@ export const RoutesEditorDialog: React.FC = () => {
             >
               {allGroups.map(group => (
                 <option key={group} value={group}>
-                  {group}
+                  {getRouteGroupLabel(group)}
                 </option>
               ))}
             </select>

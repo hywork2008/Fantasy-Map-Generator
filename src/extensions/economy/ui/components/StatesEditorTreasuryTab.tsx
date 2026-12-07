@@ -12,6 +12,7 @@ import {
 } from "@/extensions/economy/generators/treasuryAllocation";
 import type { State } from "@/extensions/hostTypes";
 import { formatPrice, rn } from "@/extensions/hostUtils";
+import { getStateFormLabel, getStateFormNameLabel } from "@/i18n/generatedNames";
 
 /** PR-17f — maps each adjustable department to its council budget-cut line. */
 function SortHeader({
@@ -232,7 +233,7 @@ export const StatesEditorTreasuryTab: React.FC = () => {
               return (
                 <tr key={s.i} className="states">
                   <td>{s.name}</td>
-                  <td>{s.formName || s.form || ""}</td>
+                  <td>{s.formName ? getStateFormNameLabel(s.formName) : getStateFormLabel(s.form)}</td>
                   <td>
                     <input
                       type="number"

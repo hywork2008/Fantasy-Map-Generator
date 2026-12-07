@@ -1,6 +1,6 @@
 # FMG の画面に直書きした英語の多言語化
 
-2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11）、I3 を実装（§12）、I4 を実装（§13））
+2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11）、I3 を実装（§12）、I4 を実装（§13）、I5 を実装（§14））
 
 ## 1. 目的と範囲
 
@@ -127,7 +127,7 @@
 | I2（済） | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
 | I3（済） | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
 | I4（済） | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
-| I5 | 生成器が書く英語（§3.3）を、表示の時に訳す関数で訳す。決めること1・2による | 決めた対象が日本語で出る |
+| I5（済） | 生成器が書く英語（§3.3）を、表示の時に訳す関数で訳す。決めること1・2による | 決めた対象が日本語で出る |
 
 - 一つの段は、ダイアログか領域のまとまりごとに分けて進め、1回の変更を確かめられる大きさに保つ。
 - 各段で `src/i18n/index.test.ts`（キーの一致、未訳の検査）と `npm run lint`（`lint:sim-boundary` を含む）を通す。
@@ -258,3 +258,31 @@ Gemini のレビューの指摘を、コードで確かめて反映した。
   - 画面に出る `throw new Error()` のうち、上のサーバー以外の物（`BurgCityPreview.tsx` など）。コードの誤りでしか起きない例外は英語のまま（§3.4）。
   - 保存データやシミュレーションが書く英語（I5）: 都市のグループ名、生息地の名前と説明、所領の工事の対象など。
 - 次の段は I5（生成器が書く英語を表示の時に訳す）。
+
+## 14. I5 の結果（2026-12-08）
+
+- 生成器が書く名前を表示の時に訳す関数を `src/i18n/generatedNames.ts` に置いた（決めること1の案A）。
+  - `translateGeneratedName(section, name)` は、`formNames.<section>` の英語と一致した名前だけを訳し、利用者が書いた・名前を変えた物はそのまま返す。保存データは変えない。
+  - 区画: 国の形 `stateGroups`（`State.form`）、国の形の名前 `state`（`State.formName`）、州の形の名前 `province`、宗教の種類 `religionTypes`、宗教の形 `religionForms`（新設）、文化の型 `cultureTypes`（新設）、バイオーム `biomes`（新設。キーは `STANDARD_BIOME_DEFINITIONS` の `key`、訳は RE の訳と同じ）、町のグループ `burgGroups`（新設）、道のグループ `routeGroups`（新設）。
+  - 関数: `getStateFormLabel`・`getStateFormNameLabel`・`getProvinceFormNameLabel`・`getReligionTypeLabel`・`getReligionFormLabel`・`getCultureTypeLabel`・`getBiomeNameLabel`・`getBurgGroupLabel`・`getRouteGroupLabel`。
+  - 検査: `src/i18n/generatedNames.test.ts`（生成器の英語は訳し、利用者の名前はそのまま、英語の表示は変わらない）。
+- 当てた場所:
+  - 国と州の形: States Editor・Provinces の表（読むだけの欄）、State Editor・Province Editor、Treasury Overview、Council Session、Debt Negotiation、States Editor の Treasury のタブ、Nobility の HUD。
+  - 文化の型: Cultures Editor の選択肢（値は英語のまま）。
+  - バイオーム: Biomes Editor、地図の吹き出し（`tooltipService.ts`・`mapInteraction.ts`）、標高の断面（`elevation-profile-renderer.ts`・`ElevationProfileDialog`）、Charts Overview、Military Options・Burg Groups・Goods Distribution の選択の一覧。Biomes Editor の名前の欄は訳した名前を出し、利用者が書き換えた時だけ保存する。
+  - 町と道のグループ: Burgs の表、Burg Editor・Routes Editor の選択肢（値は識別子のまま）、Routes Overview、都市の吹き出し。
+  - 職種（`OccupationalPool`）: Craft Calibration の表と絞り込み（`extensions.calibrationOverview.pools.*`）。御用契約の分野: 人物の台帳の設定（`getCraftDomainLabel`）。
+- 凡例（決めること2）: 描く時に表示言語で題を出す（`messages.legend.*`）。バイオームの凡例は項目の名前も訳す。国家・文化・宗教・区域の名前は利用者の地図の名前なので訳さない。画面と書き出した絵は同じになる。スタイルを変えて描き直す時は、描いた時の言語の題を保つ。題に付いていた `GenerationPipeline.`（以前の一括置換の誤り、§13）もここで直った。
+- 前の段で I5 に回した物:
+  - 開拓の状態（`FrontierStatusPanel`）: 結果・方針・工事・災害の識別子を訳し、シミュレーションが書く理由の文（保存される失敗の理由と、その場で作る拡張を止めた理由）は、決まった英語と一致する時だけ訳す（`translateReason`）。生成器の `formatDisaster` は英語のまま。
+  - 所領の方針・工事の対象（Nobility の HUD とその通知）: `extensions.playerCharacterPanel.domainPolicies.*`・`worksTargets.*`。
+  - 地形のテンプレートの手順の種類（`TemplateEditorDialog`）: `dialogs.templateEditor.steps.*`。
+  - 標高の断面の吹き出しの「始点から」「標高」（I4 の検査が配列の中の文を拾わなかった物）。
+- 訳さなかった物:
+  - 決めたとおり訳さない物: マーカーの説明、目盛り、連隊・マーカーなど組み合わせて作る名前、国の正式名（`fullName`）。
+  - 書き換えるたびに保存する入力の欄（宗教の形 `Religion.form`）は、保存した文字を出す。
+- 残した物（決めること1の一覧の外）:
+  - 川の種類（`River.type`、"River"・"Creek" など）。
+  - 人物と経済: 称号の終わった理由（`TitleHolding.reason`、"Elevated by debt coup" など）、教会のメモ（`church.notes`）、研究の席の名前（`researchRoleLabel`）、生息地の名前と説明。
+  - 操作の関数が返す誤りの文（§13）と、CSV の書き出しのファイル名に付いた `GenerationPipeline.`。
+- この計画の段（I0〜I5）はこれで終わり。残した物は、必要になった時に別の計画で扱う。

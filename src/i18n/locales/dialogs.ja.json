@@ -2130,7 +2130,19 @@
       "findShareCustomTemplate": "Cartography Assets のポータルで独自のテンプレートを探す・共有する",
       "openTemplateEditorTutorial": "テンプレートの編集の手引きを開く",
       "lockSeedClickLock": "テンプレートで毎回同じ高さ地図を作りたい時は、シードを固定する（錠のアイコンをクリック）",
-      "seed": "シード："
+      "seed": "シード：",
+      "steps": {
+        "Add": "加算",
+        "Hill": "丘",
+        "Invert": "反転",
+        "Mask": "マスク",
+        "Multiply": "乗算",
+        "Pit": "窪地",
+        "Range": "山脈",
+        "Smooth": "平滑化",
+        "Strait": "海峡",
+        "Trough": "谷"
+      }
     },
     "namesbaseEditor": {
       "namesbaseContains30Names": "名前台帳の名前が30未満。まともなデータを作るには足りない",

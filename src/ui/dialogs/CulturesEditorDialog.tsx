@@ -3,6 +3,7 @@ import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { culturesEditorActions } from "@/controllers/cultures-editor";
 import { COA } from "@/generators/emblem/generator";
+import { getCultureTypeLabel } from "@/i18n/generatedNames";
 import { useCulturesEditorState } from "@/store/culturesEditorState";
 import { CULTURE_TYPES, FUNERAL_RITES } from "@/types/models";
 import { FillBox } from "@/ui/components/FillBox";
@@ -321,9 +322,9 @@ export const CulturesEditorDialog: React.FC = () => {
                         disabled={isNeutral}
                         onChange={e => culturesEditorActions.changeType(c.i, e.target.value)}
                       >
-                        {cultureTypes.map(t => (
-                          <option key={t} value={t}>
-                            {t}
+                        {cultureTypes.map(type => (
+                          <option key={type} value={type}>
+                            {getCultureTypeLabel(type)}
                           </option>
                         ))}
                       </select>

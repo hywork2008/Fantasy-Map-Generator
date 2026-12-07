@@ -13,6 +13,7 @@ import {
   useDialogState,
   VirtualTableBody
 } from "@/extensions/hostUi";
+import { getStateFormLabel } from "@/i18n/generatedNames";
 
 type SortField = keyof Omit<TreasuryOverviewRow, "id">;
 
@@ -598,7 +599,7 @@ const TreasuryRow: React.FC<{ row: TreasuryOverviewRow }> = ({ row }) => {
   return (
     <tr className="states" data-id={row.id} data-state={row.stateName}>
       <td data-tip={row.stateName}>{row.stateName}</td>
-      <td>{row.form}</td>
+      <td>{getStateFormLabel(row.form)}</td>
       <td className="numeric" data-tip={t("extensions.treasuryOverview.publicCell")}>
         {row.publicTreasury.toFixed(2)}
       </td>

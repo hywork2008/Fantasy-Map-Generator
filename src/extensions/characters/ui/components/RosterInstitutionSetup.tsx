@@ -6,6 +6,7 @@ import { ROLE_PURPOSES, type RolePurpose } from "@/extensions/characters/roster/
 import type { WorldRoster } from "@/extensions/characters/roster/types";
 import { getRosterRoleLabel } from "@/extensions/characters/utils/characterLabels";
 import { getRosterOrganizationLabel } from "@/extensions/characters/utils/rosterLabels";
+import { getCraftDomainLabel } from "@/i18n/craftDomainNames";
 
 export function RosterInstitutionSetup({
   roster,
@@ -276,7 +277,7 @@ export function RosterInstitutionSetup({
             .filter(c => c.endYear === undefined)
             .map(c => (
               <li key={c.id}>
-                {orgLabel(c.patronId)} → {orgLabel(c.supplierId)}: {c.domain}{" "}
+                {orgLabel(c.patronId)} → {orgLabel(c.supplierId)}: {getCraftDomainLabel(c.domain)}{" "}
                 <button type="button" onClick={() => command({ action: "endPatronage", contractId: c.id })}>
                   {tr("endContract")}
                 </button>

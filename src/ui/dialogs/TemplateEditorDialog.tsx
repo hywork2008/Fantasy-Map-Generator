@@ -2,6 +2,7 @@ import type React from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { HeightmapEditorActions } from "@/controllers/heightmapEditor";
+import i18n from "@/i18n";
 import { useDialogState } from "@/store/dialogState";
 import { setHeightmapEditorState, type TemplateStep, useHeightmapEditorState } from "@/store/heightmapEditorState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -97,7 +98,11 @@ export const TemplateEditorDialog: React.FC = () => {
           data-tip={t("dialogs.templateEditor.clickSkipStep")}
           onClick={() => handleToggleSkip(step.id)}
         />
-        <div>{step.type}</div>
+        <div>
+          {i18n.exists(`dialogs.templateEditor.steps.${step.type}`)
+            ? t(`dialogs.templateEditor.steps.${step.type}`)
+            : step.type}
+        </div>
         <IconButton
           className="icon-trash-empty pointer"
           data-tip={t("dialogs.templateEditor.removeStep")}

@@ -368,7 +368,7 @@ function toggleLegend(): void {
     (zone: Zone) => !zone.hidden && (!isFiltered || zone.type === filterBy)
   );
   const data = visibleZones.map(({ i, name, color }: Zone) => [`zone${i}`, color, name] as [string, string, string]);
-  EditorBus.drawLegend("Zones", data);
+  EditorBus.drawLegend(i18n.t("messages.legend.zones"), data);
 }
 
 function addZonesLayer(): void {

@@ -5,6 +5,7 @@ import { confirmationDialog, downloadFile, getFileName, highlightElement } from 
 import { toggleRoutes } from "@/controllers/layers";
 import { createRoute, editRoute } from "@/controllers/routes-editor";
 import { Routes } from "@/generators/routes-generator";
+import { getRouteGroupLabel } from "@/i18n/generatedNames";
 import { tip } from "@/services/tooltipService";
 import { viewLayerService as view } from "@/services/viewLayerService";
 import { useDialogState } from "@/store/dialogState";
@@ -248,7 +249,7 @@ export const RoutesOverviewDialog: React.FC = () => {
                       </div>
                     </td>
                     <td>
-                      <div data-tip={t("dialogs.routesOverview.routeGroup")}>{route.group}</div>
+                      <div data-tip={t("dialogs.routesOverview.routeGroup")}>{getRouteGroupLabel(route.group)}</div>
                     </td>
                     <td className="numeric">
                       <div data-tip={t("dialogs.routesOverview.routeLength")}>{lengthStr}</div>

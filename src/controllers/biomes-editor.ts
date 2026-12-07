@@ -11,6 +11,7 @@ import {
   getNearshoreHabitatDefinition
 } from "@/data/coastalHabitatCatalog";
 import i18n from "@/i18n";
+import { getBiomeNameLabel } from "@/i18n/generatedNames";
 import { downloadFile, getFileName } from "@/io/fileTransfer";
 import { BiomesRenderer, CoastalHabitatsRenderer, ReliefIconsRenderer } from "@/renderers";
 import { legacyMutation } from "@/runtime/worldRuntime";
@@ -229,8 +230,8 @@ export function biomesToggleLegend(): void {
   const data = Array.from(d.i)
     .filter(i => d.cells![i])
     .sort((a, b) => d.area![b] - d.area![a])
-    .map(i => [i, d.color[i], d.name[i]] as [number, string, string]);
-  EditorBus.drawLegend("GenerationPipeline.Biomes", data);
+    .map(i => [i, d.color[i], getBiomeNameLabel(d.name[i])] as [number, string, string]);
+  EditorBus.drawLegend(i18n.t("messages.legend.biomes"), data);
 }
 
 export function biomesToggleDisplayMode(): void {

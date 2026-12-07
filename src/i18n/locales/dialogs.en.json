@@ -2130,7 +2130,19 @@
       "findShareCustomTemplate": "Find or share custom template on Cartography Assets portal",
       "openTemplateEditorTutorial": "Open Template Editor Tutorial",
       "lockSeedClickLock": "Lock seed (click on lock icon) if you want template to generate the same heightmap each time",
-      "seed": "Seed:"
+      "seed": "Seed:",
+      "steps": {
+        "Add": "Add",
+        "Hill": "Hill",
+        "Invert": "Invert",
+        "Mask": "Mask",
+        "Multiply": "Multiply",
+        "Pit": "Pit",
+        "Range": "Range",
+        "Smooth": "Smooth",
+        "Strait": "Strait",
+        "Trough": "Trough"
+      }
     },
     "namesbaseEditor": {
       "namesbaseContains30Names": "Namesbase contains < 30 names - not enough to generate reasonable data",

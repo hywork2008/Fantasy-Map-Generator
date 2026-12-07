@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { burgEditorActions } from "@/controllers/burg-editor";
+import { getBurgGroupLabel } from "@/i18n/generatedNames";
 import { showElementLockTip } from "@/services/tooltipService";
 import { useBurgEditorState } from "@/store/burgEditorState";
 import { useDialogState } from "@/store/dialogState";
@@ -181,7 +182,7 @@ export const BurgEditorDialog: React.FC = () => {
                       >
                         {groups.map(g => (
                           <option key={g} value={g}>
-                            {g}
+                            {getBurgGroupLabel(g)}
                           </option>
                         ))}
                       </select>

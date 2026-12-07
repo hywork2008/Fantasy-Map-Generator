@@ -87,7 +87,9 @@
       "enterValidUrl": "Enter valid URL"
     },
     "elevationProfile": {
-      "elevationProfileNoData": "Elevation profile: no data"
+      "elevationProfileNoData": "Elevation profile: no data",
+      "fromStart": "{{dist}} {{unit}} from start",
+      "elevation": "Elevation: {{height}} {{unit}}"
     },
     "emblemsEditor": {
       "preparingDownload": "Preparing for download...",
@@ -853,6 +855,13 @@
     "cloud": {
       "invalidResponse": "Invalid response from Dropbox.",
       "unknownAuthError": "Unknown auth error"
+    },
+    "legend": {
+      "biomes": "Biomes",
+      "states": "States",
+      "religions": "Religions",
+      "cultures": "Cultures",
+      "zones": "Zones"
     }
   }
 }
