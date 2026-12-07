@@ -78,15 +78,13 @@ import "./playerCharacterPanel.css";
 const ECONOMY_EXTENSION_ID = "economy";
 const CHARACTERS_EXTENSION_ID = "characters";
 
-const PEST_HUNT_TIP = "Hinterland pests (local pressure; may not show on the danger map unless Rural threats is on).";
-
 /**
  * Always-visible top-right HUD for the nobility focus character.
  * Mounted via registerDialog so it only exists while the extension is enabled.
  * Uses the shared Dialog shell for drag, resize, and minimize like other UI panels.
  */
 export const PlayerCharacterPanel: React.FC = () => {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const playerCharacterId = usePlayerCharacterState(state => state.playerCharacterId);
   // Intentionally subscribed so in-place mutations (aging, succession) re-render the HUD.
   const refreshToken = usePlayerCharacterState(state => state.refreshToken);
@@ -247,8 +245,12 @@ export const PlayerCharacterPanel: React.FC = () => {
     const target = workStatus.openCullPosts[0].target;
     const difficulty = targetDifficulty(target);
     if (readiness.combatScoreEstimate >= difficulty - 15) return null;
-    return `Undergunned for ${target.label} (est. ${Math.round(readiness.combatScoreEstimate)} vs difficulty ${Math.round(difficulty)}). Day laborers may still apply.`;
-  }, [readiness, workStatus?.openCullPosts]);
+    return t("extensions.playerCharacterPanel.undergunned", {
+      target: target.label,
+      estimate: Math.round(readiness.combatScoreEstimate),
+      difficulty: Math.round(difficulty)
+    });
+  }, [readiness, workStatus?.openCullPosts, t]);
 
   const hasConstructionCommitment = Boolean(workStatus?.seat || workStatus?.pendingApp);
   const hasCullCommitment = Boolean(workStatus?.cullContract || workStatus?.cullPendingApp);
@@ -542,7 +544,10 @@ export const PlayerCharacterPanel: React.FC = () => {
     }
     if (workStatus?.cullContract) {
       const c = workStatus.cullContract;
-      const pestNote = c.target.kind === "pest" || c.target.kind === "biomePredator" ? ` ${PEST_HUNT_TIP}` : "";
+      const pestNote =
+        c.target.kind === "pest" || c.target.kind === "biomePredator"
+          ? ` ${t("extensions.playerCharacterPanel.pestHuntTip")}`
+          : "";
       return `On mission: ${c.target.label} (bounty ${c.bounty}).${pestNote}`;
     }
     if (workStatus?.openEscortPosts?.length) {
@@ -566,7 +571,7 @@ export const PlayerCharacterPanel: React.FC = () => {
         })
         .join("; ");
       const hasPest = workStatus.openCullPosts.some(p => p.target.kind === "pest" || p.target.kind === "biomePredator");
-      return `${labels}${hasPest ? ` — ${PEST_HUNT_TIP}` : ""}`;
+      return `${labels}${hasPest ? ` — ${t("extensions.playerCharacterPanel.pestHuntTip")}` : ""}`;
     }
     return workLabel;
   })();
@@ -920,9 +925,14 @@ export const PlayerCharacterPanel: React.FC = () => {
   };
 
   return (
-    <Dialog isOpen title="Player Character" showCloseAllDialogsButton={false} className="player-character-panel">
+    <Dialog
+      isOpen
+      title={t("extensions.playerCharacterPanel.playerCharacter")}
+      showCloseAllDialogsButton={false}
+      className="player-character-panel"
+    >
       {!summary ? (
-        <div className="pcp-empty">No ruling character available yet. Generate or enable Characters & Nobility.</div>
+        <div className="pcp-empty">{t("extensions.playerCharacterPanel.noRulingCharacterAvailable")}</div>
       ) : (
         <div className="pcp-content">
           <div className="pcp-name-row">
@@ -930,47 +940,47 @@ export const PlayerCharacterPanel: React.FC = () => {
             <button
               type="button"
               className="icon-cw"
-              data-tip="Select a different random character"
-              aria-label="Select a different random character"
+              data-tip={t("extensions.playerCharacterPanel.selectDifferentRandomCharacter")}
+              aria-label={t("extensions.playerCharacterPanel.selectDifferentRandomCharacter")}
               onClick={handleReroll}
             />
           </div>
           <dl className="pcp-fields">
-            <dt>Personal</dt>
-            <dd title="L0 personal wealth (Character.wealth) — pocket money, not the state treasury">
+            <dt>{t("extensions.playerCharacterPanel.personal")}</dt>
+            <dd title={t("extensions.playerCharacterPanel.l0PersonalWealthCharacter")}>
               {formatPrice(summary.wealth)}
             </dd>
-            <dt>Public treasury</dt>
+            <dt>{t("extensions.playerCharacterPanel.publicTreasury")}</dt>
             <dd
               title={
                 summary.isLandedRuler
-                  ? "L2 state.treasury — institutional cash for the realm. A thin personal purse does not mean a poor state."
-                  : "L2 state.treasury of this character's political state (read-only here)"
+                  ? t("extensions.playerCharacterPanel.l2StateTreasuryInstitutional")
+                  : t("extensions.playerCharacterPanel.l2StateTreasuryCharacter")
               }
             >
               {formatPrice(summary.publicTreasury)}
             </dd>
-            <dt>Household purse</dt>
+            <dt>{t("extensions.playerCharacterPanel.householdPurse")}</dt>
             <dd
               title={
                 summary.isLandedRuler
-                  ? "L1 crown household purse — court/institutional household cash. Personal stipend is paid from here, not the full purse."
-                  : "L1 crown household purse of this character's state (read-only here)"
+                  ? t("extensions.playerCharacterPanel.l1CrownHouseholdPurse")
+                  : t("extensions.playerCharacterPanel.l1CrownHouseholdPurse2")
               }
             >
               {formatPrice(summary.householdPurse)}
             </dd>
             {summary.domainTreasury !== null ? (
               <>
-                <dt>Domain treasury</dt>
-                <dd title="L3b burg.treasury at the lord's seat — domain operating funds (stipend source), not personal cash">
+                <dt>{t("extensions.playerCharacterPanel.domainTreasury")}</dt>
+                <dd title={t("extensions.playerCharacterPanel.l3bBurgTreasuryLord")}>
                   {formatPrice(summary.domainTreasury)}
                 </dd>
               </>
             ) : null}
             {fiscal ? (
               <>
-                <dt>Spendable</dt>
+                <dt>{t("extensions.playerCharacterPanel.spendable")}</dt>
                 <dd
                   title={[
                     `Personal ${formatPrice(fiscal.spendableBreakdown.personal)}`,
@@ -987,38 +997,41 @@ export const PlayerCharacterPanel: React.FC = () => {
                 </dd>
               </>
             ) : null}
-            <dt>Location</dt>
-            <dd className="pcp-location" title={summary.location?.label ?? "Unknown"}>
+            <dt>{t("extensions.playerCharacterPanel.location")}</dt>
+            <dd
+              className="pcp-location"
+              title={summary.location?.label ?? t("extensions.playerCharacterPanel.unknown")}
+            >
               {summary.location ? (
                 <>
                   <span
-                    data-tip="Click to zoom into view"
+                    data-tip={t("extensions.playerCharacterPanel.clickZoomIntoView")}
                     className="icon-dot-circled pointer"
                     onClick={handleZoomToLocation}
                   />
                   <span className="pcp-location-label">{summary.location.label}</span>
                 </>
               ) : (
-                "Unknown"
+                t("extensions.playerCharacterPanel.unknown")
               )}
             </dd>
             {pendingLabel ? (
               <>
-                <dt>Travel</dt>
+                <dt>{t("extensions.playerCharacterPanel.travel")}</dt>
                 <dd title={pendingLabel}>{pendingLabel}</dd>
               </>
             ) : null}
-            <dt>Title</dt>
+            <dt>{t("extensions.playerCharacterPanel.title")}</dt>
             <dd title={summary.title}>{summary.title}</dd>
-            <dt>State</dt>
+            <dt>{t("extensions.playerCharacterPanel.state")}</dt>
             <dd title={summary.stateName}>{summary.stateName}</dd>
-            <dt>Organization</dt>
+            <dt>{t("extensions.playerCharacterPanel.organization")}</dt>
             <dd title={summary.organization}>{summary.organization}</dd>
-            <dt>Work</dt>
+            <dt>{t("extensions.playerCharacterPanel.work")}</dt>
             <dd title={workTip}>{workLabel}</dd>
             {readiness ? (
               <>
-                <dt>Readiness</dt>
+                <dt>{t("extensions.playerCharacterPanel.readiness")}</dt>
                 <dd
                   title={[readiness.summaryLine, ...readiness.readinessTips].join("\n")}
                   data-tip={[readiness.summaryLine, ...readiness.readinessTips].join(" · ")}
@@ -1032,29 +1045,33 @@ export const PlayerCharacterPanel: React.FC = () => {
       )}
 
       {/* Information / inspection — not world actions. */}
-      <div className="pcp-actions" role="toolbar" aria-label="Player character information">
+      <div
+        className="pcp-actions"
+        role="toolbar"
+        aria-label={t("extensions.playerCharacterPanel.playerCharacterInformation")}
+      >
         <button
           type="button"
           className="pcp-action"
-          data-tip="Open character details"
+          data-tip={t("extensions.playerCharacterPanel.openCharacterDetails")}
           disabled={!summary}
           onClick={handleOpenDetails}
         >
-          Character Details
+          {t("extensions.playerCharacterPanel.characterDetails")}
         </button>
         <button
           type="button"
           className="pcp-action"
-          data-tip="Open the Loadout tab to equip garments and arms from inventory"
+          data-tip={t("extensions.playerCharacterPanel.openLoadoutTabEquip")}
           disabled={!summary}
           onClick={handlePrepare}
         >
-          Prepare…
+          {t("extensions.playerCharacterPanel.prepare")}
         </button>
         <select
           className="pcp-action"
-          aria-label="Apply adventurer prep template"
-          data-tip="Rearrange this character's kit and practice floors (does not spend wealth or mint goods)"
+          aria-label={t("extensions.playerCharacterPanel.applyAdventurerPrepTemplate")}
+          data-tip={t("extensions.playerCharacterPanel.rearrangeCharacterSKit")}
           disabled={!summary}
           defaultValue=""
           onChange={event => {
@@ -1064,7 +1081,7 @@ export const PlayerCharacterPanel: React.FC = () => {
           }}
         >
           <option value="" disabled>
-            Prep kit…
+            {t("extensions.playerCharacterPanel.prepKit")}
           </option>
           {PREP_TEMPLATES.map(t => (
             <option key={t.id} value={t.id} title={t.description}>
@@ -1076,58 +1093,62 @@ export const PlayerCharacterPanel: React.FC = () => {
 
       {/* Multi-ledger PR-4: first form-gated spend hooks */}
       {summary && fiscal && getApi().isExtensionEnabled(ECONOMY_EXTENSION_ID) ? (
-        <div className="pcp-actions pcp-actions-fiscal" role="toolbar" aria-label="Fiscal authority actions">
+        <div
+          className="pcp-actions pcp-actions-fiscal"
+          role="toolbar"
+          aria-label={t("extensions.playerCharacterPanel.fiscalAuthorityActions")}
+        >
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canDrawHouseholdToPersonal
-                ? `Draw up to ${HOUSEHOLD_DRAW_ACTION_CAP} SP from the crown household purse into personal wealth`
+                ? t("extensions.playerCharacterPanel.drawUpSpCrown", { cap: HOUSEHOLD_DRAW_ACTION_CAP })
                 : fiscal.notes.join(" ")
             }
             disabled={!fiscal.canDrawHouseholdToPersonal || fiscal.householdPurse <= 0 || !summary.isLandedRuler}
             onClick={handleDrawHousehold}
           >
-            Draw household
+            {t("extensions.playerCharacterPanel.drawHousehold")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canSpendPublicDirectly
-                ? `Seize up to ${PUBLIC_SEIZE_ACTION_CAP} SP from the public treasury (Anarchy war-chest)`
-                : "This polity does not allow free public-treasury spending from the ruler HUD"
+                ? t("extensions.playerCharacterPanel.seizeUpSpPublic", { cap: PUBLIC_SEIZE_ACTION_CAP })
+                : t("extensions.playerCharacterPanel.thisPolityDoesNot")
             }
             disabled={!fiscal.canSpendPublicDirectly || fiscal.publicTreasury <= 0 || !summary.isLandedRuler}
             onClick={handleSeizePublic}
           >
-            Seize public
+            {t("extensions.playerCharacterPanel.seizePublic")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canSpendDomain
-                ? `Spend up to ${DOMAIN_SPEND_ACTION_CAP} SP from the domain (burg) treasury — consumed, not pocketed`
-                : "No provincial domain seat with treasury"
+                ? t("extensions.playerCharacterPanel.spendUpSpDomain", { cap: DOMAIN_SPEND_ACTION_CAP })
+                : t("extensions.playerCharacterPanel.noProvincialDomainSeat")
             }
             disabled={!fiscal.canSpendDomain}
             onClick={handleSpendDomain}
           >
-            Spend domain
+            {t("extensions.playerCharacterPanel.spendDomain")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canRemitDomainToState
-                ? `Remit up to ${DOMAIN_REMIT_ACTION_CAP} SP from the domain seat to the state's public treasury (L3b→L2)`
-                : "No provincial domain seat with treasury"
+                ? t("extensions.playerCharacterPanel.remitUpSpDomain", { cap: DOMAIN_REMIT_ACTION_CAP })
+                : t("extensions.playerCharacterPanel.noProvincialDomainSeat")
             }
             disabled={!fiscal.canRemitDomainToState}
             onClick={handleRemitDomain}
           >
-            Remit domain
+            {t("extensions.playerCharacterPanel.remitDomain")}
           </button>
           <button
             type="button"
@@ -1135,454 +1156,497 @@ export const PlayerCharacterPanel: React.FC = () => {
             data-tip={
               fiscal.canToggleWarFooting
                 ? fiscal.warFooting
-                  ? "Disable war footing (restore peacetime department shares next tax cycle)"
-                  : "Enable war footing — reweights budgets toward marshalcy; overfund can boost troop targets"
-                : "Only the living ruler may set war footing"
+                  ? t("extensions.playerCharacterPanel.disableWarFootingRestore")
+                  : t("extensions.playerCharacterPanel.enableWarFootingReweights")
+                : t("extensions.playerCharacterPanel.onlyLivingRulerMay")
             }
             disabled={!fiscal.canToggleWarFooting}
             aria-pressed={fiscal.warFooting}
             onClick={handleToggleWarFooting}
           >
-            {fiscal.warFooting ? "War footing ON" : "War footing"}
+            {fiscal.warFooting
+              ? t("extensions.playerCharacterPanel.warFooting")
+              : t("extensions.playerCharacterPanel.warFooting2")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canSetDomainPolicy
-                ? `Cycle domain policy (now ${fiscal.domainFiscalPolicy ?? "balanced"}): balanced → extract → fortify`
-                : "No provincial domain seat"
+                ? t("extensions.playerCharacterPanel.cycleDomainPolicyNow", {
+                    value: fiscal.domainFiscalPolicy ?? "balanced"
+                  })
+                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
             }
             disabled={!fiscal.canSetDomainPolicy}
             onClick={handleCycleDomainPolicy}
           >
-            Domain: {fiscal.domainFiscalPolicy ?? "—"}
+            {t("extensions.playerCharacterPanel.domain")} {fiscal.domainFiscalPolicy ?? "—"}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canSetDomainPolicy
-                ? `Raise domain levy (now ×${fiscal.domainLevyRate ?? 1}) — scales extract/fortify intensity`
-                : "No provincial domain seat"
+                ? t("extensions.playerCharacterPanel.raiseDomainLevyNow", { value: fiscal.domainLevyRate ?? 1 })
+                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
             }
             disabled={!fiscal.canSetDomainPolicy}
             onClick={() => handleDomainLevy(1)}
           >
-            Levy+
+            {t("extensions.playerCharacterPanel.levy")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canSetDomainPolicy
-                ? `Lower domain levy (now ×${fiscal.domainLevyRate ?? 1})`
-                : "No provincial domain seat"
+                ? t("extensions.playerCharacterPanel.lowerDomainLevyNow", { value: fiscal.domainLevyRate ?? 1 })
+                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
             }
             disabled={!fiscal.canSetDomainPolicy}
             onClick={() => handleDomainLevy(-1)}
           >
-            Levy-
+            {t("extensions.playerCharacterPanel.levy2")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canIssuePublicDebt
-                ? `Borrow from credit pool into L2 (pool ${formatPrice(fiscal.creditPoolBalance)}; support ${fiscal.councilSupport}/100)`
-                : "Cannot issue debt (need ruler, assembly support, and non-empty credit pool)"
+                ? t("extensions.playerCharacterPanel.borrowCreditPoolInto", {
+                    price: formatPrice(fiscal.creditPoolBalance),
+                    support: fiscal.councilSupport
+                  })
+                : t("extensions.playerCharacterPanel.cannotIssueDebtNeed")
             }
             disabled={!fiscal.canIssuePublicDebt}
             onClick={handleIssueDebt}
           >
-            Issue debt
+            {t("extensions.playerCharacterPanel.issueDebt")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canRepayPublicDebt
-                ? `Repay public debt from L2 (owed ${formatPrice(fiscal.publicDebt)})`
-                : "No debt to repay or empty public treasury"
+                ? t("extensions.playerCharacterPanel.repayPublicDebtL2", { price: formatPrice(fiscal.publicDebt) })
+                : t("extensions.playerCharacterPanel.noDebtRepayEmpty")
             }
             disabled={!fiscal.canRepayPublicDebt}
             onClick={handleRepayDebt}
           >
-            Repay debt
+            {t("extensions.playerCharacterPanel.repayDebt")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canNegotiateDebtRate
-                ? `Press ${fiscal.primaryMoneylenderName} for cheaper credit (costs public treasury bribe)`
+                ? t("extensions.playerCharacterPanel.pressCheaperCreditCosts", {
+                    lender: fiscal.primaryMoneylenderName
+                  })
                 : fiscal.debtInDefault
-                  ? "Cannot renegotiate while in default"
-                  : "Only the living ruler may negotiate debt terms"
+                  ? t("extensions.playerCharacterPanel.cannotRenegotiateWhileDefault")
+                  : t("extensions.playerCharacterPanel.onlyLivingRulerMay2")
             }
             disabled={!fiscal.canNegotiateDebtRate}
             onClick={() => handleNegotiateRate(-1)}
           >
-            Rate −
+            {t("extensions.playerCharacterPanel.rate")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canNegotiateDebtRate
-                ? "Accept harsher credit terms (no bribe; raises interest)"
-                : "Only the living ruler may negotiate debt terms"
+                ? t("extensions.playerCharacterPanel.acceptHarsherCreditTerms")
+                : t("extensions.playerCharacterPanel.onlyLivingRulerMay2")
             }
             disabled={!fiscal.canNegotiateDebtRate}
             onClick={() => handleNegotiateRate(1)}
           >
-            Rate +
+            {t("extensions.playerCharacterPanel.rate2")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canNegotiateDebtRate || fiscal.publicDebt > 0 || fiscal.creditPoolBalance > 0
-                ? `Open debt negotiation with ${fiscal.primaryMoneylenderName}`
-                : "Open debt negotiation dialog (Banker / syndicate / votes)"
+                ? t("extensions.playerCharacterPanel.openDebtNegotiation", { lender: fiscal.primaryMoneylenderName })
+                : t("extensions.playerCharacterPanel.openDebtNegotiationDialog")
             }
             onClick={handleOpenDebtNegotiation}
           >
-            Terms…
+            {t("extensions.playerCharacterPanel.terms")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canIssueForeignDebt
-                ? `Borrow from Ally/Friendly foreign treasury (owed ${formatPrice(fiscal.foreignDebt)})`
-                : "Cannot issue foreign debt (need ruler, friendly creditor with surplus, not in default)"
+                ? t("extensions.playerCharacterPanel.borrowAllyFriendlyForeign", {
+                    price: formatPrice(fiscal.foreignDebt)
+                  })
+                : t("extensions.playerCharacterPanel.cannotIssueForeignDebt")
             }
             disabled={!fiscal.canIssueForeignDebt}
             onClick={handleIssueForeignDebt}
           >
-            Foreign debt
+            {t("extensions.playerCharacterPanel.foreignDebt")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip={`Open assembly session log${fiscal.councilSessionNumber ? ` (${fiscal.councilSessionNumber} sessions)` : ""}`}
+            data-tip={
+              fiscal.councilSessionNumber
+                ? t("extensions.playerCharacterPanel.openCouncilLogSessions", { count: fiscal.councilSessionNumber })
+                : t("extensions.playerCharacterPanel.openCouncilLog")
+            }
             onClick={handleOpenCouncilLog}
           >
-            Council log
+            {t("extensions.playerCharacterPanel.councilLog")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Open domain poll detail — per-burg levy contribution to state poll tax"
+            data-tip={t("extensions.playerCharacterPanel.openDomainPollDetail")}
             onClick={handleOpenDomainPoll}
           >
-            Domain poll
+            {t("extensions.playerCharacterPanel.domainPoll")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canSetDomainPolicy
-                ? `Cycle construction target (now ${fiscal.domainWorksTarget ?? "walls"}): walls → citadel → plaza`
-                : "No provincial domain seat"
+                ? t("extensions.playerCharacterPanel.cycleConstructionTargetNow", {
+                    value: fiscal.domainWorksTarget ?? "walls"
+                  })
+                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
             }
             disabled={!fiscal.canSetDomainPolicy}
             onClick={handleCycleWorksTarget}
           >
-            Works: {fiscal.domainWorksTarget ?? "—"}
+            {t("extensions.playerCharacterPanel.works")} {fiscal.domainWorksTarget ?? "—"}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               fiscal.canFundDomainWorks
-                ? `Fund domain works from L3b (5 SP → progress; now ${fiscal.domainWorksProgress ?? 0}/100)`
-                : "No domain cash to fund works"
+                ? t("extensions.playerCharacterPanel.fundDomainWorksL3b", { value: fiscal.domainWorksProgress ?? 0 })
+                : t("extensions.playerCharacterPanel.noDomainCashFund")
             }
             disabled={!fiscal.canFundDomainWorks}
             onClick={handleFundWorks}
           >
-            Fund works
+            {t("extensions.playerCharacterPanel.fundWorks")}
           </button>
         </div>
       ) : null}
 
       {/* World actions (travel, future diplomacy / military). SVG map mode only for Move. */}
       {showMoveAction ? (
-        <div className="pcp-actions pcp-actions-world" role="toolbar" aria-label="Player character actions">
+        <div
+          className="pcp-actions pcp-actions-world"
+          role="toolbar"
+          aria-label={t("extensions.playerCharacterPanel.playerCharacterActions")}
+        >
           <button
             type="button"
             className={`pcp-action${isMoveMode ? " pcp-action-active" : ""}`}
             data-tip={
               isMoveMode
-                ? "Cancel destination selection"
+                ? t("extensions.playerCharacterPanel.cancelDestinationSelection")
                 : pendingTravel
-                  ? "Travel already in progress"
+                  ? t("extensions.playerCharacterPanel.travelAlreadyProgress")
                   : workStatus?.cullContract
-                    ? "Cannot travel while on an active hunt mission (resign first)"
-                    : "Select a destination burg on the map"
+                    ? t("extensions.playerCharacterPanel.cannotTravelWhileActive")
+                    : t("extensions.playerCharacterPanel.selectDestinationBurgMap")
             }
             disabled={!canMove && !isMoveMode}
             aria-pressed={isMoveMode}
             onClick={handleToggleMove}
           >
-            {isMoveMode ? "Cancel Move" : "Move"}
+            {isMoveMode ? t("extensions.playerCharacterPanel.cancelMove") : t("extensions.playerCharacterPanel.move")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Buy or sell goods available on this burg's market shelves"
+            data-tip={t("extensions.playerCharacterPanel.buySellGoodsAvailable")}
             disabled={!canTrade}
             onClick={handleTrade}
           >
-            Trade
+            {t("extensions.playerCharacterPanel.trade")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Buy single pieces at recorded medieval prices. These are not the market's bulk lots."
+            data-tip={t("extensions.playerCharacterPanel.buySinglePiecesRecorded")}
             disabled={!canTrade}
             onClick={handleOutfitter}
           >
-            Outfitter
+            {t("extensions.playerCharacterPanel.outfitter")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Apply for a construction job in this burg (Economy). Hire resolves after 14 days. Cannot combine with a hunt."
+            data-tip={t("extensions.playerCharacterPanel.applyConstructionJobBurg")}
             disabled={!canApplyConstruction}
             onClick={handleApplyConstruction}
           >
-            Apply Construction
+            {t("extensions.playerCharacterPanel.applyConstruction")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending construction application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingConstructionApplication")}
             disabled={!canCancelApplication}
             onClick={handleCancelApplication}
           >
-            Cancel Application
+            {t("extensions.playerCharacterPanel.cancelApplication")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Leave construction work at this burg"
+            data-tip={t("extensions.playerCharacterPanel.leaveConstructionWorkBurg")}
             disabled={!canResignConstruction}
             onClick={handleResignConstruction}
           >
-            Resign Construction
+            {t("extensions.playerCharacterPanel.resignConstruction")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               workStatus?.openCullPosts?.[0]
-                ? `Apply for the top hunt/pest contract here (Economy). Decision in ${CULL_PLAYER_HIRE_LAG_DAYS} days. Cannot combine with construction.${
-                    workStatus.openCullPosts[0].target.kind === "pest" ||
-                    workStatus.openCullPosts[0].target.kind === "biomePredator"
-                      ? ` ${PEST_HUNT_TIP}`
-                      : ""
-                  }${huntUndergearedAdvisory ? ` ${huntUndergearedAdvisory}` : ""}`
-                : "Apply for a hunt or pest-control contract in this burg when the board has openings"
+                ? t("extensions.playerCharacterPanel.applyTopHuntPest", {
+                    days: CULL_PLAYER_HIRE_LAG_DAYS,
+                    pestNote:
+                      workStatus.openCullPosts[0].target.kind === "pest" ||
+                      workStatus.openCullPosts[0].target.kind === "biomePredator"
+                        ? ` ${t("extensions.playerCharacterPanel.pestHuntTip")}`
+                        : "",
+                    advisory: huntUndergearedAdvisory ? ` ${huntUndergearedAdvisory}` : ""
+                  })
+                : t("extensions.playerCharacterPanel.applyHuntPestControl")
             }
             disabled={!canApplyCull}
             onClick={handleApplyCull}
           >
-            Apply Hunt
+            {t("extensions.playerCharacterPanel.applyHunt")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending hunt application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingHuntApplication")}
             disabled={!canCancelCullApplication}
             onClick={handleCancelCullApplication}
           >
-            Cancel Hunt App
+            {t("extensions.playerCharacterPanel.cancelHuntApp")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Resign an active hunt mission (forfeits escrow; no bounty)"
+            data-tip={t("extensions.playerCharacterPanel.resignActiveHuntMission")}
             disabled={!canResignCull}
             onClick={handleResignCull}
           >
-            Resign Hunt
+            {t("extensions.playerCharacterPanel.resignHunt")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               workStatus?.openEscortPosts?.[0]
-                ? `Apply for the top escort contract (Economy). Decision in ${ESCORT_PLAYER_HIRE_LAG_DAYS} days. Fee ${workStatus.openEscortPosts[0].fee} (${workStatus.openEscortPosts[0].marketRate}). Protects trade or travelers; cannot combine with construction/hunt.`
-                : "Apply for an escort job in this burg when the board has openings (all culture sets)"
+                ? t("extensions.playerCharacterPanel.applyTopEscortContract", {
+                    days: ESCORT_PLAYER_HIRE_LAG_DAYS,
+                    fee: workStatus.openEscortPosts[0].fee,
+                    marketRate: workStatus.openEscortPosts[0].marketRate
+                  })
+                : t("extensions.playerCharacterPanel.applyEscortJobBurg")
             }
             disabled={!canApplyEscort}
             onClick={handleApplyEscort}
           >
-            Apply Escort
+            {t("extensions.playerCharacterPanel.applyEscort")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending escort application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingEscortApplication")}
             disabled={!canCancelEscortApplication}
             onClick={handleCancelEscortApplication}
           >
-            Cancel Escort App
+            {t("extensions.playerCharacterPanel.cancelEscortApp")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Resign an active escort mission (forfeits escrow; no fee)"
+            data-tip={t("extensions.playerCharacterPanel.resignActiveEscortMission")}
             disabled={!canResignEscort}
             onClick={handleResignEscort}
           >
-            Resign Escort
+            {t("extensions.playerCharacterPanel.resignEscort")}
           </button>
         </div>
       ) : (
-        <div className="pcp-actions pcp-actions-world" role="toolbar" aria-label="Player character work">
+        <div
+          className="pcp-actions pcp-actions-world"
+          role="toolbar"
+          aria-label={t("extensions.playerCharacterPanel.playerCharacterWork")}
+        >
           <button
             type="button"
             className="pcp-action"
-            data-tip="Buy or sell goods available on this burg's market shelves"
+            data-tip={t("extensions.playerCharacterPanel.buySellGoodsAvailable")}
             disabled={!canTrade}
             onClick={handleTrade}
           >
-            Trade
+            {t("extensions.playerCharacterPanel.trade")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Buy single pieces at recorded medieval prices. These are not the market's bulk lots."
+            data-tip={t("extensions.playerCharacterPanel.buySinglePiecesRecorded")}
             disabled={!canTrade}
             onClick={handleOutfitter}
           >
-            Outfitter
+            {t("extensions.playerCharacterPanel.outfitter")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Apply for a construction job in this burg (Economy). Hire resolves after 14 days. Cannot combine with a hunt."
+            data-tip={t("extensions.playerCharacterPanel.applyConstructionJobBurg")}
             disabled={!canApplyConstruction}
             onClick={handleApplyConstruction}
           >
-            Apply Construction
+            {t("extensions.playerCharacterPanel.applyConstruction")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending construction application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingConstructionApplication")}
             disabled={!canCancelApplication}
             onClick={handleCancelApplication}
           >
-            Cancel Application
+            {t("extensions.playerCharacterPanel.cancelApplication")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Leave construction work at this burg"
+            data-tip={t("extensions.playerCharacterPanel.leaveConstructionWorkBurg")}
             disabled={!canResignConstruction}
             onClick={handleResignConstruction}
           >
-            Resign Construction
+            {t("extensions.playerCharacterPanel.resignConstruction")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               workStatus?.openCullPosts?.[0]
-                ? `Apply for the top hunt/pest contract here (Economy). Decision in ${CULL_PLAYER_HIRE_LAG_DAYS} days. Cannot combine with construction.${
-                    workStatus.openCullPosts[0].target.kind === "pest" ||
-                    workStatus.openCullPosts[0].target.kind === "biomePredator"
-                      ? ` ${PEST_HUNT_TIP}`
-                      : ""
-                  }${huntUndergearedAdvisory ? ` ${huntUndergearedAdvisory}` : ""}`
-                : "Apply for a hunt or pest-control contract in this burg when the board has openings"
+                ? t("extensions.playerCharacterPanel.applyTopHuntPest", {
+                    days: CULL_PLAYER_HIRE_LAG_DAYS,
+                    pestNote:
+                      workStatus.openCullPosts[0].target.kind === "pest" ||
+                      workStatus.openCullPosts[0].target.kind === "biomePredator"
+                        ? ` ${t("extensions.playerCharacterPanel.pestHuntTip")}`
+                        : "",
+                    advisory: huntUndergearedAdvisory ? ` ${huntUndergearedAdvisory}` : ""
+                  })
+                : t("extensions.playerCharacterPanel.applyHuntPestControl")
             }
             disabled={!canApplyCull}
             onClick={handleApplyCull}
           >
-            Apply Hunt
+            {t("extensions.playerCharacterPanel.applyHunt")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending hunt application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingHuntApplication")}
             disabled={!canCancelCullApplication}
             onClick={handleCancelCullApplication}
           >
-            Cancel Hunt App
+            {t("extensions.playerCharacterPanel.cancelHuntApp")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Resign an active hunt mission (forfeits escrow; no bounty)"
+            data-tip={t("extensions.playerCharacterPanel.resignActiveHuntMission")}
             disabled={!canResignCull}
             onClick={handleResignCull}
           >
-            Resign Hunt
+            {t("extensions.playerCharacterPanel.resignHunt")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               workStatus?.openEscortPosts?.[0]
-                ? `Apply for the top escort contract (Economy). Decision in ${ESCORT_PLAYER_HIRE_LAG_DAYS} days. Fee ${workStatus.openEscortPosts[0].fee} (${workStatus.openEscortPosts[0].marketRate}). Protects trade or travelers; cannot combine with construction/hunt.`
-                : "Apply for an escort job in this burg when the board has openings (all culture sets)"
+                ? t("extensions.playerCharacterPanel.applyTopEscortContract", {
+                    days: ESCORT_PLAYER_HIRE_LAG_DAYS,
+                    fee: workStatus.openEscortPosts[0].fee,
+                    marketRate: workStatus.openEscortPosts[0].marketRate
+                  })
+                : t("extensions.playerCharacterPanel.applyEscortJobBurg")
             }
             disabled={!canApplyEscort}
             onClick={handleApplyEscort}
           >
-            Apply Escort
+            {t("extensions.playerCharacterPanel.applyEscort")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending escort application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingEscortApplication")}
             disabled={!canCancelEscortApplication}
             onClick={handleCancelEscortApplication}
           >
-            Cancel Escort App
+            {t("extensions.playerCharacterPanel.cancelEscortApp")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Resign an active escort mission (forfeits escrow; no fee)"
+            data-tip={t("extensions.playerCharacterPanel.resignActiveEscortMission")}
             disabled={!canResignEscort}
             onClick={handleResignEscort}
           >
-            Resign Escort
+            {t("extensions.playerCharacterPanel.resignEscort")}
           </button>
         </div>
       )}
 
       {summary && getApi().isExtensionEnabled(ECONOMY_EXTENSION_ID) ? (
-        <div className="pcp-actions pcp-actions-research" role="toolbar" aria-label="Research work">
+        <div
+          className="pcp-actions pcp-actions-research"
+          role="toolbar"
+          aria-label={t("extensions.playerCharacterPanel.researchWork")}
+        >
           <span className="pcp-research-status" title={researchStatusLabel}>
-            Research: {researchStatusLabel}
+            {t("extensions.playerCharacterPanel.research")} {researchStatusLabel}
           </span>
           <select
             className="pcp-action"
-            aria-label="Research job role"
-            data-tip="Choose workshop research (engineering 60+) or unskilled mine labor. Hire resolves after 14 days and cannot combine with other jobs."
+            aria-label={t("extensions.playerCharacterPanel.researchJobRole")}
+            data-tip={t("extensions.playerCharacterPanel.chooseWorkshopResearchEngineering")}
             value={researchRole}
             disabled={hasResearchCommitment}
             onChange={event => setResearchRole(event.target.value as ResearchAction)}
           >
-            <option value="workshopResearcher">Workshop</option>
-            <option value="mineLaborer">Mine labor</option>
-            <option value="trialMachinist">Trial</option>
-            <option value="teach">Teach</option>
-            <option value="copy">Copy notes</option>
+            <option value="workshopResearcher">{t("extensions.playerCharacterPanel.workshop")}</option>
+            <option value="mineLaborer">{t("extensions.playerCharacterPanel.mineLabor")}</option>
+            <option value="trialMachinist">{t("extensions.playerCharacterPanel.trial")}</option>
+            <option value="teach">{t("extensions.playerCharacterPanel.teach")}</option>
+            <option value="copy">{t("extensions.playerCharacterPanel.copyNotes")}</option>
           </select>
           {researchRole === "teach" || researchRole === "copy" ? (
             <input
               className="pcp-action"
-              aria-label="Technology ids"
-              data-tip="Comma-separated technology ids. Teach allows 1–3. Copy notes uses the first id."
+              aria-label={t("extensions.playerCharacterPanel.technologyIds")}
+              data-tip={t("extensions.playerCharacterPanel.commaSeparatedTechnologyIds")}
               value={teachIds.join(",")}
               onChange={event => {
                 const ids = event.target.value
@@ -1591,6 +1655,7 @@ export const PlayerCharacterPanel: React.FC = () => {
                   .filter(Boolean);
                 setTeachIds(ids.slice(0, researchRole === "copy" ? 1 : 3));
               }}
+              // i18n-ignore: technology ids are typed as written
               placeholder={researchRole === "copy" ? "technologyId" : "id,id,id"}
             />
           ) : null}
@@ -1599,68 +1664,74 @@ export const PlayerCharacterPanel: React.FC = () => {
             className="pcp-action"
             data-tip={
               researchRole === "workshopResearcher"
-                ? `Apply as a workshop researcher here (Economy). Requires engineering 60+ and an experimental workshop. Decision in ${RESEARCH_PLAYER_HIRE_LAG_DAYS} days.`
-                : `Apply as mine labor here (Economy). Requires an active mine. Decision in ${RESEARCH_PLAYER_HIRE_LAG_DAYS} days.`
+                ? t("extensions.playerCharacterPanel.applyWorkshopResearcherHere", {
+                    days: RESEARCH_PLAYER_HIRE_LAG_DAYS
+                  })
+                : t("extensions.playerCharacterPanel.applyMineLaborHere", { days: RESEARCH_PLAYER_HIRE_LAG_DAYS })
             }
             disabled={!canApplyResearch}
             onClick={handleApplyResearch}
           >
-            Apply
+            {t("common.apply")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Withdraw a pending research application"
+            data-tip={t("extensions.playerCharacterPanel.withdrawPendingResearchApplication")}
             disabled={!canCancelResearchApplication}
             onClick={handleCancelResearchApplication}
           >
-            Cancel
+            {t("common.cancel")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Leave research or mine-labor work at this burg"
+            data-tip={t("extensions.playerCharacterPanel.leaveResearchMineLabor")}
             disabled={!canResignResearch}
             onClick={handleResignResearch}
           >
-            Resign
+            {t("extensions.playerCharacterPanel.resign")}
           </button>
         </div>
       ) : null}
 
       {summary && getApi().isExtensionEnabled(ECONOMY_EXTENSION_ID) ? (
-        <div className="pcp-actions pcp-actions-patronage" role="toolbar" aria-label="Research patronage">
-          <span className="pcp-research-status">Patronage</span>
+        <div
+          className="pcp-actions pcp-actions-patronage"
+          role="toolbar"
+          aria-label={t("extensions.playerCharacterPanel.researchPatronage")}
+        >
+          <span className="pcp-research-status">{t("extensions.playerCharacterPanel.patronage")}</span>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Pay 16 gold toward this burg's experimental workshop (ruler treasury or personal wealth)."
+            data-tip={t("extensions.playerCharacterPanel.pay16GoldToward")}
             disabled={!summary.location || pendingTravel != null}
             onClick={handleFundWorkshop}
           >
-            Fund
+            {t("extensions.playerCharacterPanel.fund")}
           </button>
           <button
             type="button"
             className="pcp-action"
-            data-tip="Hire one extra workshop researcher for 8 gold. Requires an open workshop."
+            data-tip={t("extensions.playerCharacterPanel.hireOneExtraWorkshop")}
             disabled={!workStatus?.hasWorkshop || pendingTravel != null}
             onClick={handleHireResearchers}
           >
-            Hire
+            {t("extensions.playerCharacterPanel.hire")}
           </button>
           <button
             type="button"
             className="pcp-action"
             data-tip={
               workStatus?.hasTrial
-                ? "Reserve Coal/Tools/Iron for the next trial year. Gold is charged now; goods are not placed on the market."
-                : "Requires a steam pump trial in this burg."
+                ? t("extensions.playerCharacterPanel.reserveCoalToolsIron")
+                : t("extensions.playerCharacterPanel.requiresSteamPumpTrial")
             }
             disabled={!workStatus?.hasTrial || pendingTravel != null}
             onClick={handleFuelTrial}
           >
-            Fuel
+            {t("extensions.playerCharacterPanel.fuel")}
           </button>
         </div>
       ) : null}

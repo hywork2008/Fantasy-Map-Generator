@@ -94,17 +94,25 @@ export const TemplateEditorDialog: React.FC = () => {
       <>
         <IconButton
           className={step.skip ? "icon-check-empty" : "icon-check"}
-          data-tip="Click to skip the step"
+          data-tip={t("dialogs.templateEditor.clickSkipStep")}
           onClick={() => handleToggleSkip(step.id)}
         />
         <div>{step.type}</div>
         <IconButton
           className="icon-trash-empty pointer"
-          data-tip="Remove the step"
+          data-tip={t("dialogs.templateEditor.removeStep")}
           onClick={() => handleRemoveStep(step.id)}
         />
-        <IconButton className="icon-up-dir pointer" data-tip="Move up" onClick={() => handleMoveUp(index)} />
-        <IconButton className="icon-down-dir pointer" data-tip="Move down" onClick={() => handleMoveDown(index)} />
+        <IconButton
+          className="icon-up-dir pointer"
+          data-tip={t("dialogs.templateEditor.moveUp")}
+          onClick={() => handleMoveUp(index)}
+        />
+        <IconButton
+          className="icon-down-dir pointer"
+          data-tip={t("dialogs.templateEditor.moveDown")}
+          onClick={() => handleMoveDown(index)}
+        />
       </>
     );
 
@@ -116,7 +124,7 @@ export const TemplateEditorDialog: React.FC = () => {
             y:
             <input
               className="templateY"
-              data-tip="Y axis position in percentage (minY-maxY or Y)"
+              data-tip={t("dialogs.templateEditor.yAxisPositionPercentage")}
               value={step.y || ""}
               onChange={e => handleUpdateStep(step.id, "y", e.target.value)}
             />
@@ -125,7 +133,7 @@ export const TemplateEditorDialog: React.FC = () => {
             x:
             <input
               className="templateX"
-              data-tip="X axis position in percentage (minX-maxX or X)"
+              data-tip={t("dialogs.templateEditor.xAxisPositionPercentage")}
               value={step.x || ""}
               onChange={e => handleUpdateStep(step.id, "x", e.target.value)}
             />
@@ -134,7 +142,7 @@ export const TemplateEditorDialog: React.FC = () => {
             h:
             <input
               className="templateHeight"
-              data-tip="Blob maximum height, use hyphen to get a random number in range"
+              data-tip={t("dialogs.templateEditor.blobMaximumHeightUse")}
               value={step.h || ""}
               onChange={e => handleUpdateStep(step.id, "h", e.target.value)}
             />
@@ -143,7 +151,7 @@ export const TemplateEditorDialog: React.FC = () => {
             n:
             <input
               className="templateCount"
-              data-tip="Blobs to add, use hyphen to get a random number in range"
+              data-tip={t("dialogs.templateEditor.blobsAddUseHyphen")}
               value={step.n || ""}
               onChange={e => handleUpdateStep(step.id, "n", e.target.value)}
             />
@@ -160,19 +168,19 @@ export const TemplateEditorDialog: React.FC = () => {
             d:
             <select
               className="templateDist"
-              data-tip="Strait direction"
+              data-tip={t("dialogs.templateEditor.straitDirection")}
               value={step.dist || "vertical"}
               onChange={e => handleUpdateStep(step.id, "dist", e.target.value)}
             >
-              <option value="vertical">vertical</option>
-              <option value="horizontal">horizontal</option>
+              <option value="vertical">{t("dialogs.templateEditor.vertical")}</option>
+              <option value="horizontal">{t("dialogs.templateEditor.horizontal")}</option>
             </select>
           </span>
           <span>
             w:
             <input
               className="templateCount"
-              data-tip="Strait width, use hyphen to get a random number in range"
+              data-tip={t("dialogs.templateEditor.straitWidthUseHyphen")}
               value={step.n || ""}
               onChange={e => handleUpdateStep(step.id, "n", e.target.value)}
             />
@@ -189,20 +197,20 @@ export const TemplateEditorDialog: React.FC = () => {
             by:
             <select
               className="templateDist"
-              data-tip="Mirror heightmap along axis"
+              data-tip={t("dialogs.templateEditor.mirrorHeightmapAlongAxis")}
               value={step.dist || "x"}
               onChange={e => handleUpdateStep(step.id, "dist", e.target.value)}
             >
               <option value="x">x</option>
               <option value="y">y</option>
-              <option value="xy">both</option>
+              <option value="xy">{t("dialogs.templateEditor.both")}</option>
             </select>
           </span>
           <span>
             n:
             <input
               className="templateCount"
-              data-tip="Probability of inversion, range 0-1"
+              data-tip={t("dialogs.templateEditor.probabilityInversionRange0")}
               value={step.n || ""}
               onChange={e => handleUpdateStep(step.id, "n", e.target.value)}
             />
@@ -219,7 +227,7 @@ export const TemplateEditorDialog: React.FC = () => {
             f:
             <input
               className="templateCount"
-              data-tip="Set masking fraction"
+              data-tip={t("dialogs.templateEditor.setMaskingFraction")}
               type="number"
               min={-10}
               max={10}
@@ -239,13 +247,13 @@ export const TemplateEditorDialog: React.FC = () => {
             to:
             <select
               className="templateDist"
-              data-tip="Change only land or all cells"
+              data-tip={t("dialogs.templateEditor.changeOnlyLandAll")}
               value={step.dist || "all"}
               onChange={e => handleUpdateStep(step.id, "dist", e.target.value)}
             >
-              <option value="all">all cells</option>
-              <option value="land">land only</option>
-              <option value="interval">interval</option>
+              <option value="all">{t("dialogs.templateEditor.allCells")}</option>
+              <option value="land">{t("dialogs.templateEditor.landOnly")}</option>
+              <option value="interval">{t("dialogs.templateEditor.interval")}</option>
               {/* Note: In legacy it allowed setting an interval, we will keep it simple here */}
             </select>
           </span>
@@ -253,7 +261,7 @@ export const TemplateEditorDialog: React.FC = () => {
             v:
             <input
               className="templateCount"
-              data-tip="Value"
+              data-tip={t("dialogs.templateEditor.value")}
               type="number"
               value={step.n || ""}
               onChange={e => handleUpdateStep(step.id, "n", e.target.value)}
@@ -271,7 +279,7 @@ export const TemplateEditorDialog: React.FC = () => {
             f:
             <input
               className="templateCount"
-              data-tip="Set smooth fraction"
+              data-tip={t("dialogs.templateEditor.setSmoothFraction")}
               type="number"
               min={1}
               max={10}
@@ -291,40 +299,50 @@ export const TemplateEditorDialog: React.FC = () => {
       <div id="templateEditorContainer">
         <div>
           <div id="templateTop">
-            <i>Select template: </i>
+            <i>{t("dialogs.templateEditor.selectTemplate")} </i>
             <select
               id="templateSelect"
-              data-tip="Select base template"
+              data-tip={t("dialogs.templateEditor.selectBaseTemplate")}
               value={templateSelected}
               onChange={handleSelectTemplate}
             >
-              <option value="custom">Custom</option>
-              <option value="volcano">Volcano</option>
-              <option value="highIsland">High Island</option>
-              <option value="lowIsland">Low Island</option>
-              <option value="continents">Continents</option>
-              <option value="archipelago">Archipelago</option>
-              <option value="atoll">Atoll</option>
-              <option value="mediterranean">Mediterranean</option>
-              <option value="peninsula">Peninsula</option>
-              <option value="pangea">Pangea</option>
-              <option value="isthmus">Isthmus</option>
-              <option value="shattered">Shattered</option>
-              <option value="taklamakan">Taklamakan</option>
-              <option value="oldWorld">Old World</option>
-              <option value="fractious">Fractious</option>
+              <option value="custom">{t("dialogs.templateEditor.custom")}</option>
+              <option value="volcano">{t("dialogs.heightmapSelection.templates.volcano")}</option>
+              <option value="highIsland">{t("dialogs.heightmapSelection.templates.highIsland")}</option>
+              <option value="lowIsland">{t("dialogs.heightmapSelection.templates.lowIsland")}</option>
+              <option value="continents">{t("dialogs.heightmapSelection.templates.continents")}</option>
+              <option value="archipelago">{t("dialogs.heightmapSelection.templates.archipelago")}</option>
+              <option value="atoll">{t("dialogs.heightmapSelection.templates.atoll")}</option>
+              <option value="mediterranean">{t("dialogs.heightmapSelection.templates.mediterranean")}</option>
+              <option value="peninsula">{t("dialogs.heightmapSelection.templates.peninsula")}</option>
+              <option value="pangea">{t("dialogs.heightmapSelection.templates.pangea")}</option>
+              <option value="isthmus">{t("dialogs.heightmapSelection.templates.isthmus")}</option>
+              <option value="shattered">{t("dialogs.heightmapSelection.templates.shattered")}</option>
+              <option value="taklamakan">{t("dialogs.heightmapSelection.templates.taklamakan")}</option>
+              <option value="oldWorld">{t("dialogs.heightmapSelection.templates.oldWorld")}</option>
+              <option value="fractious">{t("dialogs.heightmapSelection.templates.fractious")}</option>
             </select>
           </div>
           <div id="templateTools">
-            <button data-type="Hill" data-tip="Hill: small blob" type="button" onClick={() => handleAddStep("Hill")}>
+            <button
+              data-type="Hill"
+              data-tip={t("dialogs.templateEditor.hillSmallBlob")}
+              type="button"
+              onClick={() => handleAddStep("Hill")}
+            >
               H
             </button>
-            <button data-type="Pit" data-tip="Pit: round depression" type="button" onClick={() => handleAddStep("Pit")}>
+            <button
+              data-type="Pit"
+              data-tip={t("dialogs.templateEditor.pitRoundDepression")}
+              type="button"
+              onClick={() => handleAddStep("Pit")}
+            >
               P
             </button>
             <button
               data-type="Range"
-              data-tip="Range: elongated elevation"
+              data-tip={t("dialogs.templateEditor.rangeElongatedElevation")}
               type="button"
               onClick={() => handleAddStep("Range")}
             >
@@ -332,7 +350,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Trough"
-              data-tip="Trough: elongated depression"
+              data-tip={t("dialogs.templateEditor.troughElongatedDepression")}
               type="button"
               onClick={() => handleAddStep("Trough")}
             >
@@ -340,7 +358,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Strait"
-              data-tip="Strait: centered vertical or horizontal depression"
+              data-tip={t("dialogs.templateEditor.straitCenteredVerticalHorizontal")}
               type="button"
               onClick={() => handleAddStep("Strait")}
             >
@@ -348,7 +366,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Mask"
-              data-tip="Mask: lower cells near edges or in map center"
+              data-tip={t("dialogs.templateEditor.maskLowerCellsNear")}
               type="button"
               onClick={() => handleAddStep("Mask")}
             >
@@ -356,7 +374,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Invert"
-              data-tip="Invert heightmap along the axes"
+              data-tip={t("dialogs.templateEditor.invertHeightmapAlongAxes")}
               type="button"
               onClick={() => handleAddStep("Invert")}
             >
@@ -364,7 +382,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Add"
-              data-tip="Add or subtract value from all heights in range"
+              data-tip={t("dialogs.templateEditor.addSubtractValueAll")}
               type="button"
               onClick={() => handleAddStep("Add")}
             >
@@ -372,7 +390,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Multiply"
-              data-tip="Multiply all heights in range by factor"
+              data-tip={t("dialogs.templateEditor.multiplyAllHeightsRange")}
               type="button"
               onClick={() => handleAddStep("Multiply")}
             >
@@ -380,7 +398,7 @@ export const TemplateEditorDialog: React.FC = () => {
             </button>
             <button
               data-type="Smooth"
-              data-tip="Smooth the map replacing cell heights by an average values of its neighbors"
+              data-tip={t("dialogs.templateEditor.smoothMapReplacingCell")}
               type="button"
               onClick={() => handleAddStep("Smooth")}
             >
@@ -394,14 +412,14 @@ export const TemplateEditorDialog: React.FC = () => {
             <button
               type="button"
               id="templateRun"
-              data-tip="Execute the template"
+              data-tip={t("dialogs.templateEditor.executeTemplate")}
               className="icon-play-circled2"
               onClick={HeightmapEditorActions.executeTemplate}
             />
             <button
               type="button"
               id="templateUndo"
-              data-tip="Undo the latest action"
+              data-tip={t("dialogs.templateEditor.undoLatestAction")}
               className="icon-ccw"
               onClick={HeightmapEditorActions.undoHistory}
               disabled={!canUndo}
@@ -409,7 +427,7 @@ export const TemplateEditorDialog: React.FC = () => {
             <button
               type="button"
               id="templateRedo"
-              data-tip="Redo the action"
+              data-tip={t("dialogs.templateEditor.redoAction")}
               className="icon-cw"
               onClick={HeightmapEditorActions.redoHistory}
               disabled={!canRedo}
@@ -417,14 +435,14 @@ export const TemplateEditorDialog: React.FC = () => {
             <button
               type="button"
               id="templateSave"
-              data-tip="Download the template as a text file"
+              data-tip={t("dialogs.templateEditor.downloadTemplateTextFile")}
               className="icon-download"
               onClick={HeightmapEditorActions.downloadTemplate}
             />
             <button
               type="button"
               id="templateLoad"
-              data-tip="Open previously downloaded template"
+              data-tip={t("dialogs.templateEditor.openPreviouslyDownloadedTemplate")}
               className="icon-upload"
               onClick={() => templateInputRef.current?.click()}
             />
@@ -438,7 +456,7 @@ export const TemplateEditorDialog: React.FC = () => {
             <button
               type="button"
               id="templateCA"
-              data-tip="Find or share custom template on Cartography Assets portal"
+              data-tip={t("dialogs.templateEditor.findShareCustomTemplate")}
               className="icon-drafting-compass"
               onClick={() =>
                 window.open("https://cartographyassets.com/assets/categories/fantasy-map-generator.99/", "_blank")
@@ -447,14 +465,14 @@ export const TemplateEditorDialog: React.FC = () => {
             <button
               type="button"
               id="templateTutorial"
-              data-tip="Open Template Editor Tutorial"
+              data-tip={t("dialogs.templateEditor.openTemplateEditorTutorial")}
               className="icon-info"
               onClick={() =>
                 window.open("https://github.com/Azgaar/Fantasy-Map-Generator/wiki/Template-Editor", "_blank")
               }
             />
-            <label data-tip="Lock seed (click on lock icon) if you want template to generate the same heightmap each time">
-              Seed:{" "}
+            <label data-tip={t("dialogs.templateEditor.lockSeedClickLock")}>
+              {t("dialogs.templateEditor.seed")}{" "}
               <input
                 id="templateSeed"
                 value={templateSeed}

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { worldContext } from "@/context/worldContext";
 import { type NamesbaseAnalysisData, NamesbaseEditor, type ParseError } from "@/controllers/namesbase-editor";
 import { Names } from "@/generators/names-generator";
@@ -15,49 +15,82 @@ const NamesbaseAnalysisDialog: React.FC<{ data: NamesbaseAnalysisData; onClose: 
   const getLengthQuality = () => {
     if (data.length < 30)
       return (
-        <span data-tip="Namesbase contains < 30 names - not enough to generate reasonable data">[not enough]</span>
+        <span data-tip={t("dialogs.namesbaseEditor.namesbaseContains30Names")}>
+          {t("dialogs.namesbaseEditor.notEnough")}
+        </span>
       );
     if (data.length < 100)
-      return <span data-tip="Namesbase contains < 100 names - not enough to generate good names">[low]</span>;
-    if (data.length <= 400) return <span data-tip="Namesbase contains a reasonable number of samples">[good]</span>;
+      return (
+        <span data-tip={t("dialogs.namesbaseEditor.namesbaseContains100Names")}>
+          {t("dialogs.namesbaseEditor.low")}
+        </span>
+      );
+    if (data.length <= 400)
+      return (
+        <span data-tip={t("dialogs.namesbaseEditor.namesbaseContainsReasonableNumber")}>
+          {t("dialogs.namesbaseEditor.good")}
+        </span>
+      );
     return (
-      <span data-tip="Namesbase contains > 400 names. That is too much, try to reduce it to ~300 names">
-        [overmuch]
+      <span data-tip={t("dialogs.namesbaseEditor.namesbaseContains400Names")}>
+        {t("dialogs.namesbaseEditor.overmuch")}
       </span>
     );
   };
 
   const getVarietyLevel = () => {
     if (data.variety < 15)
-      return <span data-tip="Namesbase average variety < 15 - generated names will be too repetitive">[low]</span>;
+      return (
+        <span data-tip={t("dialogs.namesbaseEditor.namesbaseAverageVariety15")}>
+          {t("dialogs.namesbaseEditor.low")}
+        </span>
+      );
     if (data.variety < 30)
-      return <span data-tip="Namesbase average variety < 30 - names can be too repetitive">[mean]</span>;
-    return <span data-tip="Namesbase variety is good">[good]</span>;
+      return (
+        <span data-tip={t("dialogs.namesbaseEditor.namesbaseAverageVariety30")}>
+          {t("dialogs.namesbaseEditor.mean")}
+        </span>
+      );
+    return (
+      <span data-tip={t("dialogs.namesbaseEditor.namesbaseVarietyGood")}>{t("dialogs.namesbaseEditor.good")}</span>
+    );
   };
 
   return (
     <Dialog isOpen={true} onClose={onClose} title={t("dialogs.titles.dataAnalysis")}>
       <div>
-        <div data-tip="Number of names provided">
-          Namesbase length: {data.length} {getLengthQuality()}
+        <div data-tip={t("dialogs.namesbaseEditor.numberNamesProvided")}>
+          {t("dialogs.namesbaseEditor.namesbaseLength")} {data.length} {getLengthQuality()}
         </div>
-        <div data-tip="Average number of generation variants for each key in the chain">
-          Namesbase variety: {data.variety} {getVarietyLevel()}
+        <div data-tip={t("dialogs.namesbaseEditor.averageNumberGenerationVariants")}>
+          {t("dialogs.namesbaseEditor.namesbaseVariety")} {data.variety} {getVarietyLevel()}
         </div>
         <hr />
-        <div data-tip="The shortest name length">Min name length: {data.minLength}</div>
-        <div data-tip="The longest name length">Max name length: {data.maxLength}</div>
-        <div data-tip="Average name length">Mean name length: {data.meanLength}</div>
-        <div data-tip="Common name length">Median name length: {data.medianLength}</div>
+        <div data-tip={t("dialogs.namesbaseEditor.theShortestNameLength")}>
+          {t("dialogs.namesbaseEditor.minNameLength")} {data.minLength}
+        </div>
+        <div data-tip={t("dialogs.namesbaseEditor.theLongestNameLength")}>
+          {t("dialogs.namesbaseEditor.maxNameLength")} {data.maxLength}
+        </div>
+        <div data-tip={t("dialogs.namesbaseEditor.averageNameLength")}>
+          {t("dialogs.namesbaseEditor.meanNameLength")} {data.meanLength}
+        </div>
+        <div data-tip={t("dialogs.namesbaseEditor.commonNameLength")}>
+          {t("dialogs.namesbaseEditor.medianNameLength")} {data.medianLength}
+        </div>
         <hr />
-        <div data-tip="Characters outside of Basic Latin have bad font support">
-          Non-basic chars: {data.nonBasicLatinChars}
+        <div data-tip={t("dialogs.namesbaseEditor.charactersOutsideBasicLatin")}>
+          {t("dialogs.namesbaseEditor.nonBasicChars")} {data.nonBasicLatinChars}
         </div>
-        <div data-tip="Characters that are frequently (more than 3 times) doubled">
-          Doubled chars: {data.doubledStr}
+        <div data-tip={t("dialogs.namesbaseEditor.charactersFrequentlyMoreThan")}>
+          {t("dialogs.namesbaseEditor.doubledChars")} {data.doubledStr}
         </div>
-        <div data-tip="Names used more than one time">Duplicates: {data.duplicates}</div>
-        <div data-tip="Percentage of names containing space character">Multi-word names: {data.multiwordRate}%</div>
+        <div data-tip={t("dialogs.namesbaseEditor.namesUsedMoreThan")}>
+          {t("dialogs.namesbaseEditor.duplicates")} {data.duplicates}
+        </div>
+        <div data-tip={t("dialogs.namesbaseEditor.percentageNamesContainingSpace")}>
+          {t("dialogs.namesbaseEditor.multiWordNames")} {data.multiwordRate}%
+        </div>
       </div>
     </Dialog>
   );
@@ -74,44 +107,27 @@ const NamesbaseUploadErrorDialog: React.FC<{ errors: ParseError[]; totalCount: n
       <div>
         <p>
           <strong>
-            File parsing error. Only {totalCount - errors.length} out of {totalCount} namebases added.
+            {t("dialogs.namesbaseEditor.parsing.summary", { added: totalCount - errors.length, total: totalCount })}
           </strong>
           <br />
-          Each namebase should be on its own line and follow the format: <code>name|min|max|duplication|m|names</code>.
-          Parameters should be separated with the <code>|</code> character, and this character should not be used within
-          the parameters. Another prohibited character is <code>/</code>. The most common issue is names and other
-          parameters being on two separate lines.
+          <Trans i18nKey="dialogs.namesbaseEditor.parsing.format" components={{ code: <code /> }} />
         </p>
         <ul>
-          <li>
-            <code>name</code>: name of the base.
-          </li>
-          <li>
-            <code>min</code>: minimal recommended length of generated names. It should be a number.
-          </li>
-          <li>
-            <code>max</code>: maximal recommended length of generated names. It should be a number greater than minimal
-            length.
-          </li>
-          <li>
-            <code>duplication</code>: characters that can be duplicated in generated names. For example <code>lkd</code>{" "}
-            means names like "Kalla", "Mikkor", "Dalddur" are possible. This parameter can be empty.
-          </li>
-          <li>
-            <code>m</code>: unused parameter, populate with <code>0</code>.
-          </li>
-          <li>
-            <code>names</code>: names data, separated with commas. It should contain at least 3 names to be valid.
-          </li>
+          {(["name", "min", "max", "duplication", "m", "names"] as const).map(field => (
+            <li key={field}>
+              <Trans i18nKey={`dialogs.namesbaseEditor.parsing.fields.${field}`} components={{ code: <code /> }} />
+            </li>
+          ))}
         </ul>
         <div>
           <ul>
             {errors.map(err => (
               <li key={err.id}>
                 <div>
-                  Line {err.id}: <span>{err.error}.</span> Data:
+                  {t("dialogs.namesbaseEditor.parsing.line", { line: err.id })} <span>{err.error}.</span>{" "}
+                  {t("dialogs.namesbaseEditor.parsing.data")}
                 </div>
-                <div>{err.line || "<empty line>"}</div>
+                <div>{err.line || t("dialogs.namesbaseEditor.parsing.emptyLine")}</div>
               </li>
             ))}
           </ul>
@@ -122,6 +138,7 @@ const NamesbaseUploadErrorDialog: React.FC<{ errors: ParseError[]; totalCount: n
 };
 
 export const NamesbaseEditorContent: React.FC = () => {
+  const { t } = useTranslation();
   const [activeBaseIndex, setActiveBaseIndex] = useState(0);
   const [analysisData, setAnalysisData] = useState<NamesbaseAnalysisData | null>(null);
   const [uploadErrors, setUploadErrors] = useState<{ errors: ParseError[]; totalCount: number } | null>(null);
@@ -267,10 +284,10 @@ export const NamesbaseEditorContent: React.FC = () => {
   return (
     <div id="namesbaseEditorContainer">
       <div id="namesbaseBasesTop">
-        <span>Select base: </span>
+        <span>{t("dialogs.namesbaseEditor.selectBase")} </span>
         <select
           id="namesbaseSelect"
-          data-tip="Select base to edit"
+          data-tip={t("dialogs.namesbaseEditor.selectBaseEdit")}
           value={activeBaseIndex}
           onChange={e => setActiveBaseIndex(+e.target.value)}
         >
@@ -280,34 +297,34 @@ export const NamesbaseEditorContent: React.FC = () => {
             </option>
           ))}
         </select>
-        <span>Names data: </span>
+        <span>{t("dialogs.namesbaseEditor.namesData")} </span>
       </div>
       <div id="namesbaseBody">
         <textarea
           id="namesbaseTextarea"
           rows={13}
-          data-tip="Names data: a comma separated list of source names used for names generation"
-          placeholder="Provide a names data: a comma separated list of source names"
+          data-tip={t("dialogs.namesbaseEditor.namesDataCommaSeparated")}
+          placeholder={t("dialogs.namesbaseEditor.provideNamesDataComma")}
           autoCorrect="off"
           spellCheck="false"
           value={namesData}
           onChange={e => handleNamesDataChange(e.target.value)}
         />
         <div>
-          <span>Name: </span>
+          <span>{t("dialogs.namesbaseEditor.name2")} </span>
           <input
             id="namesbaseName"
-            data-tip="Type to change a base name"
-            placeholder="Base name"
+            data-tip={t("dialogs.namesbaseEditor.typeChangeBaseName")}
+            placeholder={t("dialogs.namesbaseEditor.baseName")}
             autoCorrect="off"
             spellCheck="false"
             value={baseName}
             onChange={e => handleBaseNameChange(e.target.value)}
           />
-          <span>Length: </span>
+          <span>{t("dialogs.namesbaseEditor.length")} </span>
           <input
             id="namesbaseMin"
-            data-tip="Recommended minimum name length"
+            data-tip={t("dialogs.namesbaseEditor.recommendedMinimumNameLength")}
             type="number"
             min={2}
             max={100}
@@ -316,16 +333,16 @@ export const NamesbaseEditorContent: React.FC = () => {
           />
           <input
             id="namesbaseMax"
-            data-tip="Recommended maximum name length"
+            data-tip={t("dialogs.namesbaseEditor.recommendedMaximumNameLength")}
             type="number"
             min={2}
             value={maxLen}
             onChange={e => handleMaxChange(+e.target.value)}
           />
-          <span>Doubled: </span>
+          <span>{t("dialogs.namesbaseEditor.doubled")} </span>
           <input
             id="namesbaseDouble"
-            data-tip="Populate with letters that can be used twice in a row (geminates)"
+            data-tip={t("dialogs.namesbaseEditor.populateLettersUsedTwice")}
             autoCorrect="off"
             spellCheck="false"
             value={doubleStr}
@@ -333,11 +350,11 @@ export const NamesbaseEditorContent: React.FC = () => {
           />
         </div>
         <fieldset>
-          <legend>Generated examples:</legend>
+          <legend>{t("dialogs.namesbaseEditor.generatedExamples")}</legend>
           <button
             type="button"
             id="namesbaseExamples"
-            data-tip="Examples. Click to re-generate"
+            data-tip={t("dialogs.namesbaseEditor.examplesClickReGenerate")}
             onClick={generateExamples}
             className="d-block"
           >
@@ -349,49 +366,49 @@ export const NamesbaseEditorContent: React.FC = () => {
         <button
           type="button"
           id="namesbaseUpdateExamples"
-          data-tip="Re-generate examples based on provided data"
+          data-tip={t("dialogs.namesbaseEditor.reGenerateExamplesBased")}
           className="icon-arrows-cw"
           onClick={generateExamples}
         />
         <button
           type="button"
           id="namesbaseAdd"
-          data-tip="Add new namesbase"
+          data-tip={t("dialogs.namesbaseEditor.addNewNamesbase")}
           className="icon-plus"
           onClick={handleAddBase}
         />
         <button
           type="button"
           id="namesbaseDefault"
-          data-tip="Restore default namesbase"
+          data-tip={t("dialogs.namesbaseEditor.restoreDefaultNamesbase")}
           className="icon-cancel"
           onClick={handleRestoreDefault}
         />
         <button
           type="button"
           id="namesbaseDownload"
-          data-tip="Download namesbase to PC"
+          data-tip={t("dialogs.namesbaseEditor.downloadNamesbasePc")}
           className="icon-download"
           onClick={() => NamesbaseEditor.namesbaseDownload()}
         />
         <button
           type="button"
           id="namesbaseUpload"
-          data-tip="Upload a namesbase from PC, replacing the current set"
+          data-tip={t("dialogs.namesbaseEditor.uploadNamesbasePcReplacing")}
           className="icon-upload"
           onClick={() => triggerUpload(true)}
         />
         <button
           type="button"
           id="namesbaseUploadExtend"
-          data-tip="Upload a namesbase from PC, extending the current set"
+          data-tip={t("dialogs.namesbaseEditor.uploadNamesbasePcExtending")}
           className="icon-up-circled2"
           onClick={() => triggerUpload(false)}
         />
         <button
           type="button"
           id="namesbaseCA"
-          data-tip="Find or share custom namesbase on Cartography Assets portal"
+          data-tip={t("dialogs.namesbaseEditor.findShareCustomNamesbase")}
           className="icon-drafting-compass"
           onClick={() =>
             openURL("https://cartographyassets.com/asset-category/specific-assets/azgaars-generator/namebases/")
@@ -400,14 +417,14 @@ export const NamesbaseEditorContent: React.FC = () => {
         <button
           type="button"
           id="namesbaseAnalyze"
-          data-tip="Analyze namesbase to get a validity and quality overview"
+          data-tip={t("dialogs.namesbaseEditor.analyzeNamesbaseGetValidity")}
           className="icon-flask"
           onClick={handleAnalyze}
         />
         <button
           type="button"
           id="namesbaseSpeak"
-          data-tip="Speak the examples. You can change voice and language in options"
+          data-tip={t("dialogs.namesbaseEditor.speakExamplesChangeVoice")}
           className="icon-voice"
           onClick={() => speak(examples)}
         />

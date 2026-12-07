@@ -21,8 +21,8 @@ export const ProvinceNameEditorDialog: React.FC = () => {
       title={t("dialogs.titles.provinceNameEditor")}
       onClose={provincesEditorActions.nameEditorClose}
       buttons={[
-        { label: "Apply", onClick: provincesEditorActions.nameEditorApply },
-        { label: "Cancel", onClick: provincesEditorActions.nameEditorClose }
+        { label: t("common.apply"), onClick: provincesEditorActions.nameEditorApply },
+        { label: t("common.cancel"), onClick: provincesEditorActions.nameEditorClose }
       ]}
     >
       <div id="provinceNameEditorContainer">
@@ -31,39 +31,39 @@ export const ProvinceNameEditorDialog: React.FC = () => {
           <span id="provinceNameEditorId">{nameEditor.provinceId}</span>
         </div>
         <div>
-          <div data-tip="Province short name" className="label">
-            Short name:
+          <div data-tip={t("dialogs.provinceNameEditor.provinceShortName")} className="label">
+            {t("dialogs.provinceNameEditor.shortName")}
           </div>
           <input
-            data-tip="Type to change the short name"
+            data-tip={t("dialogs.provinceNameEditor.typeChangeShortName")}
             autoCorrect="off"
             spellCheck={false}
             value={shortName}
             onChange={e => provincesEditorActions.nameEditorUpdate({ shortName: e.target.value })}
           />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <span data-tip={t("dialogs.provinceNameEditor.speakNameChangeVoice")} className="speaker">
             🔊
           </span>
           <IconButton
-            data-tip="Generate culture-specific name for the province"
+            data-tip={t("dialogs.provinceNameEditor.generateCultureSpecificName")}
             className="icon-book pointer"
             onClick={provincesEditorActions.nameEditorGenerateShortCulture}
           />
           <IconButton
-            data-tip="Generate random name"
+            data-tip={t("dialogs.provinceNameEditor.generateRandomName")}
             className="icon-globe pointer"
             onClick={provincesEditorActions.nameEditorGenerateShortRandom}
           />
         </div>
 
-        <div data-tip="Select form name">
-          <div data-tip="Province form name" className="label">
-            Form name:
+        <div data-tip={t("dialogs.provinceNameEditor.selectFormName")}>
+          <div data-tip={t("dialogs.provinceNameEditor.provinceFormName")} className="label">
+            {t("dialogs.provinceNameEditor.formName")}
           </div>
           {isCustomFormMode ? (
             <input
-              placeholder="type form name"
-              data-tip="Enter custom form name"
+              placeholder={t("dialogs.provinceNameEditor.typeFormName")}
+              data-tip={t("dialogs.provinceNameEditor.enterCustomFormName")}
               value={customFormInput}
               onChange={e => provincesEditorActions.nameEditorUpdate({ customFormInput: e.target.value })}
             />
@@ -73,47 +73,47 @@ export const ProvinceNameEditorDialog: React.FC = () => {
               value={formName}
               onChange={e => provincesEditorActions.nameEditorUpdate({ formName: e.target.value })}
             >
-              <option value="">blank</option>
-              <option value="Area">Area</option>
-              <option value="Autonomy">Autonomy</option>
-              <option value="Barony">Barony</option>
-              <option value="Canton">Canton</option>
-              <option value="Captaincy">Captaincy</option>
-              <option value="Chiefdom">Chiefdom</option>
-              <option value="Clan">Clan</option>
-              <option value="Colony">Colony</option>
-              <option value="Council">Council</option>
-              <option value="County">County</option>
-              <option value="Deanery">Deanery</option>
-              <option value="Department">Department</option>
-              <option value="Dependency">Dependency</option>
-              <option value="Diaconate">Diaconate</option>
-              <option value="District">District</option>
-              <option value="Earldom">Earldom</option>
-              <option value="Governorate">Governorate</option>
-              <option value="Island">Island</option>
-              <option value="Islands">Islands</option>
-              <option value="Land">Land</option>
-              <option value="Landgrave">Landgrave</option>
-              <option value="Mandate">Mandate</option>
-              <option value="Margrave">Margrave</option>
-              <option value="Municipality">Municipality</option>
-              <option value="Occupation zone">Occupation zone</option>
-              <option value="Parish">Parish</option>
-              <option value="Prefecture">Prefecture</option>
-              <option value="Province">Province</option>
-              <option value="Region">Region</option>
-              <option value="Republic">Republic</option>
-              <option value="Reservation">Reservation</option>
-              <option value="Seneschalty">Seneschalty</option>
-              <option value="Shire">Shire</option>
-              <option value="State">State</option>
-              <option value="Territory">Territory</option>
-              <option value="Tribe">Tribe</option>
+              <option value="">{t("dialogs.provinceNameEditor.blank")}</option>
+              <option value="Area">{t("formNames.province.area")}</option>
+              <option value="Autonomy">{t("formNames.province.autonomy")}</option>
+              <option value="Barony">{t("formNames.province.barony")}</option>
+              <option value="Canton">{t("formNames.province.canton")}</option>
+              <option value="Captaincy">{t("formNames.province.captaincy")}</option>
+              <option value="Chiefdom">{t("formNames.province.chiefdom")}</option>
+              <option value="Clan">{t("formNames.province.clan")}</option>
+              <option value="Colony">{t("formNames.province.colony")}</option>
+              <option value="Council">{t("formNames.province.council")}</option>
+              <option value="County">{t("formNames.province.county")}</option>
+              <option value="Deanery">{t("formNames.province.deanery")}</option>
+              <option value="Department">{t("formNames.province.department")}</option>
+              <option value="Dependency">{t("formNames.province.dependency")}</option>
+              <option value="Diaconate">{t("formNames.province.diaconate")}</option>
+              <option value="District">{t("formNames.province.district")}</option>
+              <option value="Earldom">{t("formNames.province.earldom")}</option>
+              <option value="Governorate">{t("formNames.province.governorate")}</option>
+              <option value="Island">{t("formNames.province.island")}</option>
+              <option value="Islands">{t("formNames.province.islands")}</option>
+              <option value="Land">{t("formNames.province.land")}</option>
+              <option value="Landgrave">{t("formNames.province.landgrave")}</option>
+              <option value="Mandate">{t("formNames.province.mandate")}</option>
+              <option value="Margrave">{t("formNames.province.margrave")}</option>
+              <option value="Municipality">{t("formNames.province.municipality")}</option>
+              <option value="Occupation zone">{t("formNames.province.occupationZone")}</option>
+              <option value="Parish">{t("formNames.province.parish")}</option>
+              <option value="Prefecture">{t("formNames.province.prefecture")}</option>
+              <option value="Province">{t("formNames.province.province")}</option>
+              <option value="Region">{t("formNames.province.region")}</option>
+              <option value="Republic">{t("formNames.province.republic")}</option>
+              <option value="Reservation">{t("formNames.province.reservation")}</option>
+              <option value="Seneschalty">{t("formNames.province.seneschalty")}</option>
+              <option value="Shire">{t("formNames.province.shire")}</option>
+              <option value="State">{t("formNames.province.state")}</option>
+              <option value="Territory">{t("formNames.province.territory")}</option>
+              <option value="Tribe">{t("formNames.province.tribe")}</option>
             </select>
           )}
           <IconButton
-            data-tip="Click to add custom province form name to the list"
+            data-tip={t("dialogs.provinceNameEditor.clickAddCustomProvince")}
             className="icon-plus pointer"
             onClick={() => {
               if (isCustomFormMode) {
@@ -127,28 +127,29 @@ export const ProvinceNameEditorDialog: React.FC = () => {
         </div>
 
         <div>
-          <div data-tip="Province full name" className="label">
-            Full name:
+          <div data-tip={t("dialogs.provinceNameEditor.provinceFullName")} className="label">
+            {t("dialogs.provinceNameEditor.fullName")}
           </div>
           <input
-            data-tip="Type to change the full name"
+            data-tip={t("dialogs.provinceNameEditor.typeChangeFullName")}
             autoCorrect="off"
             spellCheck={false}
             value={fullName}
             onChange={e => provincesEditorActions.nameEditorUpdate({ fullName: e.target.value })}
           />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <span data-tip={t("dialogs.provinceNameEditor.speakNameChangeVoice")} className="speaker">
             🔊
           </span>
           <IconButton
-            data-tip="Click to re-generate full name"
+            data-tip={t("dialogs.provinceNameEditor.clickReGenerateFull")}
             className="icon-arrows-cw pointer"
             onClick={provincesEditorActions.nameEditorRegenerateFullName}
           />
         </div>
 
-        <div data-tip="Dominant culture in the province. This defines culture-based naming. Can be changed via the Cultures Editor">
-          Dominant culture:<span>{cultureName}</span>
+        <div data-tip={t("dialogs.provinceNameEditor.dominantCultureProvinceDefines")}>
+          {t("dialogs.provinceNameEditor.dominantCulture")}
+          <span>{cultureName}</span>
         </div>
       </div>
     </Dialog>

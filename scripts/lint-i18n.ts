@@ -9,7 +9,9 @@ import ts from "@typescript/typescript6";
  * - JSX text,
  * - the attributes title, placeholder, aria-label, alt, label, data-tip and tip (the tooltip prop of
  *   SortableHeader and other shared components) given a string,
- * - `label: "…"` in the object list of a `buttons` attribute.
+ * - `label: "…"` in the object list of a `buttons` attribute,
+ * - the string branches of `a ? "…" : "…"`, `a && "…"`, `a || "…"` and `a ?? "…"` given to those attributes or
+ *   written as a JSX child.
  * A string counts when, without its `${…}` parts, it holds a word of three letters with a lower-case
  * one (acronyms such as SVG are left out).
  *
@@ -66,12 +68,34 @@ function staticText(node: ts.Node | undefined): string | undefined {
   return undefined;
 }
 
-function attributeText(attribute: ts.JsxAttribute): string | undefined {
+const BRANCH_OPERATORS = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken
+]);
+
+/** The string branches of a conditional (`a ? "x" : "y"`, `a && "x"`, `a || "x"`, `a ?? "x"`), nested ones included. */
+function branchTexts(node: ts.Expression): { node: ts.Node; text: string }[] {
+  if (ts.isParenthesizedExpression(node)) return branchTexts(node.expression);
+  if (ts.isConditionalExpression(node)) return [...branchOrText(node.whenTrue), ...branchOrText(node.whenFalse)];
+  if (ts.isBinaryExpression(node) && BRANCH_OPERATORS.has(node.operatorToken.kind))
+    return [...branchOrText(node.left), ...branchOrText(node.right)];
+  return [];
+}
+function branchOrText(node: ts.Expression): { node: ts.Node; text: string }[] {
+  const text = staticText(node);
+  return text === undefined ? branchTexts(node) : [{ node, text }];
+}
+
+function attributeTexts(attribute: ts.JsxAttribute): { node: ts.Node; text: string }[] {
   const value = attribute.initializer;
-  if (!value) return undefined;
-  if (ts.isStringLiteral(value)) return value.text;
-  if (ts.isJsxExpression(value)) return staticText(value.expression);
-  return undefined;
+  if (!value) return [];
+  if (ts.isStringLiteral(value)) return [{ node: attribute, text: value.text }];
+  if (ts.isJsxExpression(value) && value.expression) {
+    const text = staticText(value.expression);
+    return text === undefined ? branchTexts(value.expression) : [{ node: attribute, text }];
+  }
+  return [];
 }
 
 function attributeName(attribute: ts.JsxAttribute): string {
@@ -93,12 +117,17 @@ function findInFile(file: string): Finding[] {
     if (ts.isJsxText(node)) report(node, node.text);
     else if (ts.isJsxAttribute(node)) {
       const name = attributeName(node);
-      const text = ATTRIBUTES.has(name) ? attributeText(node) : undefined;
-      if (text !== undefined) report(node, text);
+      if (ATTRIBUTES.has(name)) for (const found of attributeTexts(node)) report(found.node, found.text);
       if (name === "buttons") {
         ts.forEachChild(node, child => visit(child, true));
         return;
       }
+    } else if (
+      ts.isJsxExpression(node) &&
+      node.expression &&
+      (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
+    ) {
+      for (const found of branchTexts(node.expression)) report(found.node, found.text);
     } else if (inButtons && ts.isPropertyAssignment(node) && node.name.getText() === "label") {
       const text = staticText(node.initializer);
       if (text !== undefined) report(node, text);

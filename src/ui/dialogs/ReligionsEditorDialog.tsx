@@ -93,72 +93,72 @@ export const ReligionsEditorDialog: React.FC = () => {
               <tr id="religionsHeader">
                 <SortableHeader
                   field="name"
-                  label="Religion"
+                  label={t("dialogs.religionsEditor.religion")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={religionsEditorActions.changeSort}
-                  tip="Click to sort by religion name"
+                  tip={t("dialogs.religionsEditor.clickSortReligionName")}
                 />
                 <SortableHeader
                   field="type"
-                  label="Type"
+                  label={t("dialogs.religionsEditor.type")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={religionsEditorActions.changeSort}
-                  tip="Click to sort by religion type"
+                  tip={t("dialogs.religionsEditor.clickSortReligionType")}
                 />
                 <SortableHeader
                   field="form"
-                  label="Form"
+                  label={t("dialogs.religionsEditor.form")}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={religionsEditorActions.changeSort}
-                  tip="Click to sort by religion form"
+                  tip={t("dialogs.religionsEditor.clickSortReligionForm")}
                 />
                 {!isBrushMode && (
                   <>
                     <SortableHeader
                       field="deity"
-                      label="Supreme Deity"
+                      label={t("dialogs.religionsEditor.supremeDeity")}
                       sortBy={sortBy}
                       sortOrder={sortOrder}
                       onSort={religionsEditorActions.changeSort}
-                      tip="Click to sort by supreme deity"
+                      tip={t("dialogs.religionsEditor.clickSortSupremeDeity")}
                     />
                     <SortableHeader
                       field="area"
-                      label="Area"
+                      label={t("dialogs.religionsEditor.area")}
                       sortBy={sortBy}
                       sortOrder={sortOrder}
                       onSort={religionsEditorActions.changeSort}
                       numeric
-                      tip="Click to sort by religion area"
+                      tip={t("dialogs.religionsEditor.clickSortReligionArea")}
                     />
                     <SortableHeader
                       field="population"
-                      label="Believers"
+                      label={t("dialogs.religionsEditor.believers")}
                       sortBy={sortBy}
                       sortOrder={sortOrder}
                       onSort={religionsEditorActions.changeSort}
                       numeric
-                      tip="Click to sort by number of believers (religion area population)"
+                      tip={t("dialogs.religionsEditor.clickSortNumberBelievers")}
                     />
                     <SortableHeader
                       field="expansion"
-                      label="Potential"
+                      label={t("dialogs.religionsEditor.potential")}
                       sortBy={sortBy}
                       sortOrder={sortOrder}
                       onSort={religionsEditorActions.changeSort}
-                      tip="Click to sort by potential extent type"
+                      tip={t("dialogs.religionsEditor.clickSortPotentialExtent")}
                     />
                     <SortableHeader
                       field="expansionism"
-                      label="Expansion"
+                      label={t("dialogs.religionsEditor.expansion")}
                       sortBy={sortBy}
                       sortOrder={sortOrder}
                       onSort={religionsEditorActions.changeSort}
                       numeric
-                      tip="Click to sort by expansionism"
+                      tip={t("dialogs.religionsEditor.clickSortExpansionism")}
                     />
                     <th></th>
                   </>
@@ -193,13 +193,19 @@ export const ReligionsEditorDialog: React.FC = () => {
                       {r.i ? (
                         <FillBox fill={r.color} onClick={() => religionsEditorActions.changeFill(r.i)} />
                       ) : (
-                        <svg width="9" height="9" className="placeholder" aria-label="placeholder" role="img">
-                          <title>placeholder</title>
+                        <svg
+                          width="9"
+                          height="9"
+                          className="placeholder"
+                          aria-label={t("dialogs.religionsEditor.placeholder")}
+                          role="img"
+                        >
+                          <title>{t("dialogs.religionsEditor.placeholder")}</title>
                         </svg>
                       )}
 
                       <input
-                        data-tip="Religion name. Click and type to change"
+                        data-tip={t("dialogs.religionsEditor.religionNameClickType")}
                         className={`${r.i ? "religionName" : "religionName italic"}`}
                         value={r.name}
                         autoCorrect="off"
@@ -209,20 +215,20 @@ export const ReligionsEditorDialog: React.FC = () => {
                     </td>
                     <td>
                       <select
-                        data-tip="Religion type"
+                        data-tip={t("dialogs.religionsEditor.religionType")}
                         className={`${r.i ? "religionType" : "religionType placeholder"}`}
                         value={r.type}
                         onChange={e => religionsEditorActions.changeType(r.i, e.target.value)}
                       >
-                        <option value="Folk">Folk</option>
-                        <option value="Organized">Organized</option>
-                        <option value="Cult">Cult</option>
-                        <option value="Heresy">Heresy</option>
+                        <option value="Folk">{t("formNames.religionTypes.folk")}</option>
+                        <option value="Organized">{t("formNames.religionTypes.organized")}</option>
+                        <option value="Cult">{t("formNames.religionTypes.cult")}</option>
+                        <option value="Heresy">{t("formNames.religionTypes.heresy")}</option>
                       </select>
                     </td>
                     <td>
                       <input
-                        data-tip="Religion form"
+                        data-tip={t("dialogs.religionsEditor.religionForm")}
                         className={`${r.i ? "religionForm" : "religionForm placeholder"}`}
                         value={r.form}
                         autoCorrect="off"
@@ -235,12 +241,12 @@ export const ReligionsEditorDialog: React.FC = () => {
                         <td>
                           <div className="d-flex">
                             <IconButton
-                              data-tip="Click to re-generate supreme deity"
+                              data-tip={t("dialogs.religionsEditor.clickReGenerateSupreme")}
                               className={`icon-arrows-cw pointer ${r.i ? "" : "placeholder"}`}
                               onClick={() => r.i && religionsEditorActions.regenerateDeity(r.i)}
                             />
                             <input
-                              data-tip="Religion supreme deity"
+                              data-tip={t("dialogs.religionsEditor.religionSupremeDeity")}
                               className={`religionDeity ${r.i ? "" : "placeholder"}`}
                               value={r.deity}
                               autoCorrect="off"
@@ -251,8 +257,8 @@ export const ReligionsEditorDialog: React.FC = () => {
                         </td>
                         <td className="numeric">
                           <div className="d-flex">
-                            <span data-tip="Religion area" className="icon-map-o" />
-                            <div data-tip="Religion area" className="religionArea">
+                            <span data-tip={t("dialogs.religionsEditor.religionArea")} className="icon-map-o" />
+                            <div data-tip={t("dialogs.religionsEditor.religionArea")} className="religionArea">
                               {areaText}
                             </div>
                           </div>
@@ -271,19 +277,25 @@ export const ReligionsEditorDialog: React.FC = () => {
                               <td>
                                 <div className="d-flex">
                                   <span
-                                    data-tip="Folk religions do not expand"
+                                    data-tip={t("dialogs.religionsEditor.folkReligionsDoNot")}
                                     className="icon-resize-full-alt -religions-editor-dialog__padding-right-2px"
                                   />
-                                  <span data-tip="Folk religions do not expand" className="religionExtent">
-                                    culture
+                                  <span
+                                    data-tip={t("dialogs.religionsEditor.folkReligionsDoNot")}
+                                    className="religionExtent"
+                                  >
+                                    {t("dialogs.religionsEditor.culture")}
                                   </span>
                                 </div>
                               </td>
                               <td className="numeric">
                                 <div className="d-flex">
-                                  <span data-tip="Folk religions do not expand" className="icon-resize-full" />
+                                  <span
+                                    data-tip={t("dialogs.religionsEditor.folkReligionsDoNot")}
+                                    className="icon-resize-full"
+                                  />
                                   <input
-                                    data-tip="Folk religions do not expand"
+                                    data-tip={t("dialogs.religionsEditor.folkReligionsDoNot")}
                                     className="religionExpantion"
                                     disabled
                                     type="number"
@@ -297,29 +309,29 @@ export const ReligionsEditorDialog: React.FC = () => {
                               <td>
                                 <div className="d-flex">
                                   <span
-                                    data-tip="Potential religion extent"
+                                    data-tip={t("dialogs.religionsEditor.potentialReligionExtent")}
                                     className="icon-resize-full-alt -religions-editor-dialog__padding-right-2px"
                                   />
                                   <select
-                                    data-tip="Potential religion extent"
+                                    data-tip={t("dialogs.religionsEditor.potentialReligionExtent")}
                                     className="religionExtent"
                                     value={r.expansion}
                                     onChange={e => religionsEditorActions.changeExtent(r.i, e.target.value)}
                                   >
-                                    <option value="global">global</option>
-                                    <option value="state">state</option>
-                                    <option value="culture">culture</option>
+                                    <option value="global">{t("dialogs.religionsEditor.global")}</option>
+                                    <option value="state">{t("dialogs.religionsEditor.state")}</option>
+                                    <option value="culture">{t("dialogs.religionsEditor.culture")}</option>
                                   </select>
                                 </div>
                               </td>
                               <td className="numeric">
                                 <div className="d-flex">
                                   <span
-                                    data-tip="Religion expansionism. Defines competitive size"
+                                    data-tip={t("dialogs.religionsEditor.religionExpansionismDefinesCompetitive")}
                                     className="icon-resize-full"
                                   />
                                   <input
-                                    data-tip="Religion expansionism. Defines competitive size. Click to change, then click Recalculate to apply change"
+                                    data-tip={t("dialogs.religionsEditor.religionExpansionismDefinesCompetitive2")}
                                     className="religionExpantion"
                                     type="number"
                                     min="0"
@@ -344,17 +356,17 @@ export const ReligionsEditorDialog: React.FC = () => {
                           {r.i ? (
                             <div className="d-flex">
                               <IconButton
-                                data-tip="Locate the religion"
+                                data-tip={t("dialogs.religionsEditor.locateReligion")}
                                 className="icon-target pointer"
                                 onClick={() => religionsEditorActions.highlightReligion(r.i)}
                               />
                               <IconButton
-                                data-tip="Lock this religion"
+                                data-tip={t("dialogs.religionsEditor.lockReligion")}
                                 className={`icon-lock${r.lock ? "" : "-open"} pointer`}
                                 onClick={() => religionsEditorActions.updateLockStatus(r.i)}
                               />
                               <IconButton
-                                data-tip="Remove religion"
+                                data-tip={t("dialogs.religionsEditor.removeReligion")}
                                 className="icon-trash-empty pointer"
                                 onClick={() => religionsEditorActions.triggerRemove(r.i)}
                               />
@@ -371,23 +383,29 @@ export const ReligionsEditorDialog: React.FC = () => {
         </div>
 
         <div id="religionsTotal" className="totalLine" style={{ display: isBrushMode ? "none" : "block" }}>
-          <div data-tip="Total number of organized religions">
-            Organized:<span id="religionsOrganized">{totalOrganized}</span>
+          <div data-tip={t("dialogs.religionsEditor.totalNumberOrganizedReligions")}>
+            {t("dialogs.religionsEditor.organized2")}
+            <span id="religionsOrganized">{totalOrganized}</span>
           </div>
-          <div data-tip="Total number of heresies">
-            Heresies:<span id="religionsHeresies">{totalHeresies}</span>
+          <div data-tip={t("dialogs.religionsEditor.totalNumberHeresies")}>
+            {t("dialogs.religionsEditor.heresies")}
+            <span id="religionsHeresies">{totalHeresies}</span>
           </div>
-          <div data-tip="Total number of cults">
-            Cults:<span id="religionsCults">{totalCults}</span>
+          <div data-tip={t("dialogs.religionsEditor.totalNumberCults")}>
+            {t("dialogs.religionsEditor.cults")}
+            <span id="religionsCults">{totalCults}</span>
           </div>
-          <div data-tip="Total number of folk religions">
-            Folk:<span id="religionsFolk">{totalFolk}</span>
+          <div data-tip={t("dialogs.religionsEditor.totalNumberFolkReligions")}>
+            {t("dialogs.religionsEditor.folk2")}
+            <span id="religionsFolk">{totalFolk}</span>
           </div>
-          <div data-tip="Total land area">
-            Land Area:<span id="religionsFooterArea">{si(totalArea) + unit}</span>
+          <div data-tip={t("dialogs.religionsEditor.totalLandArea")}>
+            {t("dialogs.religionsEditor.landArea")}
+            <span id="religionsFooterArea">{si(totalArea) + unit}</span>
           </div>
-          <div data-tip="Total number of believers (population)">
-            Believers:<span id="religionsFooterPopulation">{si(totalPopulation)}</span>
+          <div data-tip={t("dialogs.religionsEditor.totalNumberBelieversPopulation")}>
+            {t("dialogs.religionsEditor.believers2")}
+            <span id="religionsFooterPopulation">{si(totalPopulation)}</span>
           </div>
         </div>
 
@@ -397,42 +415,42 @@ export const ReligionsEditorDialog: React.FC = () => {
               <button
                 type="button"
                 id="religionsEditorRefresh"
-                data-tip="Refresh the Editor"
+                data-tip={t("dialogs.religionsEditor.refreshEditor")}
                 className="icon-cw"
                 onClick={religionsEditorActions.refresh}
               />
               <button
                 type="button"
                 id="religionsEditStyle"
-                data-tip="Edit religions style in Style Editor"
+                data-tip={t("dialogs.religionsEditor.editReligionsStyleStyle")}
                 className="icon-adjust"
                 onClick={religionsEditorActions.editStyle}
               />
               <button
                 type="button"
                 id="religionsLegend"
-                data-tip="Toggle Legend box"
+                data-tip={t("dialogs.religionsEditor.toggleLegendBox")}
                 className="icon-list-bullet"
                 onClick={religionsEditorActions.toggleLegend}
               />
               <button
                 type="button"
                 id="religionsPercentage"
-                data-tip="Toggle percentage / absolute values display mode"
+                data-tip={t("dialogs.religionsEditor.togglePercentageAbsoluteValues")}
                 className={`icon-percent ${isPercentageMode ? "pressed" : ""}`}
                 onClick={religionsEditorActions.togglePercentageMode}
               />
               <button
                 type="button"
                 id="religionsHeirarchy"
-                data-tip="Show religions hierarchy tree"
+                data-tip={t("dialogs.religionsEditor.showReligionsHierarchyTree")}
                 className="icon-sitemap"
                 onClick={religionsEditorActions.showHierarchy}
               />
               <button
                 type="button"
                 id="religionsExtinct"
-                data-tip="Show/hide extinct religions (religions without cells)"
+                data-tip={t("dialogs.religionsEditor.showHideExtinctReligions")}
                 className={`icon-eye-off ${extinctVisible ? "pressed" : ""}`}
                 onClick={religionsEditorActions.toggleExtinct}
               />
@@ -442,18 +460,15 @@ export const ReligionsEditorDialog: React.FC = () => {
           <button
             type="button"
             id="religionsManually"
-            data-tip="Manually re-assign religions"
+            data-tip={t("dialogs.religionsEditor.manuallyReAssignReligions")}
             className={`icon-brush ${isBrushMode ? "pressed" : ""}`}
             onClick={religionsEditorActions.enterReligionsManualAssignent}
             style={{ display: isBrushMode ? "none" : "inline-block" }}
           />
 
           <div id="religionsManuallyButtons" style={{ display: isBrushMode ? "inline-block" : "none" }}>
-            <div
-              data-tip="Change brush size. Shortcuts: + or ] to increase; - or [ to decrease"
-              className="d-inline-block"
-            >
-              Brush size:
+            <div data-tip={t("dialogs.religionsEditor.changeBrushSizeShortcuts")} className="d-inline-block">
+              {t("dialogs.religionsEditor.brushSize")}
               <input
                 type="range"
                 id="religionsBrush"
@@ -466,18 +481,18 @@ export const ReligionsEditorDialog: React.FC = () => {
             <button
               type="button"
               id="religionsManuallyApply"
-              data-tip="Apply assignment"
+              data-tip={t("dialogs.religionsEditor.applyAssignment")}
               className="icon-check"
               onClick={religionsEditorActions.applyReligionsManualAssignent}
             />
             <button
               type="button"
               id="religionsManuallyCancel"
-              data-tip="Cancel assignment"
+              data-tip={t("dialogs.religionsEditor.cancelAssignment")}
               className="icon-cancel"
               onClick={religionsEditorActions.exitReligionsManualAssignment}
             />
-            <div data-tip="When enabled, only cells without religion can be painted" className="d-inline-block">
+            <div data-tip={t("dialogs.religionsEditor.whenEnabledOnlyCells")} className="d-inline-block">
               <input
                 id="religionsManuallyProtect"
                 className="checkbox"
@@ -486,7 +501,7 @@ export const ReligionsEditorDialog: React.FC = () => {
                 onChange={e => religionsEditorActions.toggleProtectExisting(e.target.checked)}
               />
               <label htmlFor="religionsManuallyProtect" className="checkbox-label">
-                <i>do not overwrite existing</i>
+                <i>{t("dialogs.religionsEditor.doNotOverwriteExisting")}</i>
               </label>
             </div>
           </div>
@@ -496,25 +511,25 @@ export const ReligionsEditorDialog: React.FC = () => {
               <button
                 type="button"
                 id="religionsAdd"
-                data-tip="Add a new religion. Hold Shift to add multiple"
+                data-tip={t("dialogs.religionsEditor.addNewReligionHold")}
                 className="icon-plus"
                 onClick={religionsEditorActions.enterAddReligionMode}
               />
               <button
                 type="button"
                 id="religionsExport"
-                data-tip="Download religions-related data"
+                data-tip={t("dialogs.religionsEditor.downloadReligionsRelatedData")}
                 className="icon-download"
                 onClick={religionsEditorActions.downloadReligionsCsv}
               />
               <button
                 type="button"
                 id="religionsRecalculate"
-                data-tip="Recalculate religions based on current values of growth-related attributes"
+                data-tip={t("dialogs.religionsEditor.recalculateReligionsBasedCurrent")}
                 className="icon-retweet"
                 onClick={religionsEditorActions.recalculateReligions}
               />
-              <span data-tip="Allow religion center, extent, and expansionism changes to take an immediate effect">
+              <span data-tip={t("dialogs.religionsEditor.allowReligionCenterExtent")}>
                 <input
                   id="religionsAutoChange"
                   className="checkbox"
@@ -523,7 +538,7 @@ export const ReligionsEditorDialog: React.FC = () => {
                   onChange={e => religionsEditorActions.setAutoChange(e.target.checked)}
                 />
                 <label htmlFor="religionsAutoChange" className="checkbox-label">
-                  <i>auto-apply changes</i>
+                  <i>{t("dialogs.religionsEditor.autoApplyChanges")}</i>
                 </label>
               </span>
             </>

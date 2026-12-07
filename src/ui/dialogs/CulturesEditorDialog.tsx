@@ -157,17 +157,17 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Culture"
+                  label={t("dialogs.culturesEditor.culture")}
                   col="name"
-                  tip="Click to sort by culture name"
+                  tip={t("dialogs.culturesEditor.clickSortCultureName")}
                   width="10em"
                 />
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Type"
+                  label={t("dialogs.culturesEditor.type")}
                   col="type"
-                  tip="Click to sort by type"
+                  tip={t("dialogs.culturesEditor.clickSortType")}
                   width="7em"
                 />
                 <SortHeader
@@ -181,25 +181,25 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Race"
+                  label={t("dialogs.culturesEditor.race")}
                   col="race"
-                  tip="Species / folk for this culture (independent of language and names). Click to sort"
+                  tip={t("dialogs.culturesEditor.speciesFolkCultureIndependent")}
                   width="8em"
                 />
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Namesbase"
+                  label={t("dialogs.culturesEditor.namesbase")}
                   col="base"
-                  tip="Click to sort by culture namesbase"
+                  tip={t("dialogs.culturesEditor.clickSortCultureNamesbase")}
                   width="9em"
                 />
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Cells"
+                  label={t("dialogs.culturesEditor.cells")}
                   col="cells"
-                  tip="Click to sort by culture cells count"
+                  tip={t("dialogs.culturesEditor.clickSortCultureCells")}
                   hide
                   numeric
                   width="4em"
@@ -207,9 +207,9 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Expansion"
+                  label={t("dialogs.culturesEditor.expansion")}
                   col="expansionism"
-                  tip="Click to sort by expansionism"
+                  tip={t("dialogs.culturesEditor.clickSortExpansionism")}
                   hide
                   numeric
                   width="8em"
@@ -217,9 +217,9 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Lot occ."
+                  label={t("dialogs.culturesEditor.lotOcc")}
                   col="lotOccupancy"
-                  tip="City Editor Lot occupancy guide (%). Empty uses the 80% default. Click to sort"
+                  tip={t("dialogs.culturesEditor.cityEditorLotOccupancy")}
                   hide
                   numeric
                   width="5em"
@@ -227,9 +227,9 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Area"
+                  label={t("dialogs.culturesEditor.area")}
                   col="area"
-                  tip="Click to sort by culture area"
+                  tip={t("dialogs.culturesEditor.clickSortCultureArea")}
                   hide
                   numeric
                   width="6em"
@@ -237,9 +237,9 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Population"
+                  label={t("dialogs.culturesEditor.population")}
                   col="population"
-                  tip="Click to sort by culture population"
+                  tip={t("dialogs.culturesEditor.clickSortCulturePopulation")}
                   hide
                   numeric
                   width="4em"
@@ -247,9 +247,9 @@ export const CulturesEditorDialog: React.FC = () => {
                 <SortHeader
                   sortBy={sortBy}
                   sortOrder={sortOrder}
-                  label="Emblems"
+                  label={t("dialogs.culturesEditor.emblems")}
                   col="emblems"
-                  tip="Click to sort by culture emblems shape"
+                  tip={t("dialogs.culturesEditor.clickSortCultureEmblems")}
                   hide
                   hidden={!selectShape}
                 />
@@ -293,8 +293,8 @@ export const CulturesEditorDialog: React.FC = () => {
                       <input
                         data-tip={
                           isNeutral
-                            ? "Neutral culture name. Click and type to change"
-                            : "Culture name. Click and type to change"
+                            ? t("dialogs.culturesEditor.neutralCultureNameClick")
+                            : t("dialogs.culturesEditor.cultureNameClickType")
                         }
                         className={`cultureName${isNeutral ? " italic" : ""}`}
                         value={c.name}
@@ -307,7 +307,7 @@ export const CulturesEditorDialog: React.FC = () => {
                         <span className="icon-cw placeholder" />
                       ) : (
                         <IconButton
-                          data-tip="Regenerate culture name"
+                          data-tip={t("dialogs.culturesEditor.regenerateCultureName")}
                           className="icon-cw hiddenIcon"
                           onClick={() => culturesEditorActions.regenerateName(c.i)}
                         />
@@ -315,7 +315,7 @@ export const CulturesEditorDialog: React.FC = () => {
                     </td>
                     <td>
                       <select
-                        data-tip={isNeutral ? undefined : "Culture type. Defines growth model. Click to change"}
+                        data-tip={isNeutral ? undefined : t("dialogs.culturesEditor.cultureTypeDefinesGrowth")}
                         className={`cultureType${isNeutral ? " placeholder" : ""}`}
                         value={c.type}
                         disabled={isNeutral}
@@ -346,11 +346,7 @@ export const CulturesEditorDialog: React.FC = () => {
                     </td>
                     <td>
                       <select
-                        data-tip={
-                          isNeutral
-                            ? undefined
-                            : "Race (species). Separate from culture name/language. Amazones race forces female characters."
-                        }
+                        data-tip={isNeutral ? undefined : t("dialogs.culturesEditor.raceSpeciesSeparateCulture")}
                         className={`cultureRace${isNeutral ? " placeholder" : ""}`}
                         value={c.race}
                         disabled={isNeutral}
@@ -361,19 +357,21 @@ export const CulturesEditorDialog: React.FC = () => {
                             {r.name}
                           </option>
                         ))}
-                        {!raceNameById.has(c.race) && <option value={c.race}>removed</option>}
+                        {!raceNameById.has(c.race) && (
+                          <option value={c.race}>{t("dialogs.culturesEditor.removed")}</option>
+                        )}
                       </select>
                     </td>
                     <td>
                       <div className="d-flex">
                         <IconButton
-                          data-tip="Click to re-generate names for burgs with this culture assigned"
+                          data-tip={t("dialogs.culturesEditor.clickReGenerateNames")}
                           className={`icon-arrows-cw hide${isNeutral ? "" : ""}`}
                           onClick={() => !isNeutral && culturesEditorActions.regenerateBurgs(c.i)}
                         />
 
                         <select
-                          data-tip="Culture namesbase. Click to change"
+                          data-tip={t("dialogs.culturesEditor.cultureNamesbaseClickChange")}
                           className="cultureBase"
                           value={c.base}
                           onChange={e => culturesEditorActions.changeBase(c.i, +e.target.value)}
@@ -383,24 +381,28 @@ export const CulturesEditorDialog: React.FC = () => {
                               {n.name}
                             </option>
                           ))}
-                          {!nameBases[c.base] && <option value={c.base}>removed</option>}
+                          {!nameBases[c.base] && <option value={c.base}>{t("dialogs.culturesEditor.removed")}</option>}
                         </select>
                       </div>
                     </td>
                     <td className="hide numeric">
-                      <span data-tip="Cells count" className="icon-check-empty" />
-                      <div data-tip="Cells count" className="cultureCells" style={{ display: "inline-block" }}>
+                      <span data-tip={t("dialogs.culturesEditor.cellsCount")} className="icon-check-empty" />
+                      <div
+                        data-tip={t("dialogs.culturesEditor.cellsCount")}
+                        className="cultureCells"
+                        style={{ display: "inline-block" }}
+                      >
                         {cellsText}
                       </div>
                     </td>
                     <td className="hide numeric">
                       <div className="d-flex">
                         <span
-                          data-tip="Culture expansionism. Defines competitive size"
+                          data-tip={t("dialogs.culturesEditor.cultureExpansionismDefinesCompetitive")}
                           className={`icon-resize-full${isNeutral ? " placeholder" : ""}`}
                         />
                         <input
-                          data-tip="Culture expansionism. Defines competitive size. Click to change, then click Recalculate to apply"
+                          data-tip={t("dialogs.culturesEditor.cultureExpansionismDefinesCompetitive2")}
                           className={`cultureExpan${isNeutral ? " placeholder" : ""}`}
                           type="number"
                           min="0"
@@ -414,7 +416,7 @@ export const CulturesEditorDialog: React.FC = () => {
                     </td>
                     <td className="hide numeric">
                       <input
-                        data-tip="Lot occupancy guide (%) for this culture's towns in City Editor. FMG sizes the town so its houses fill this share of lots. Empty uses the 80% default"
+                        data-tip={t("dialogs.culturesEditor.lotOccupancyGuideCulture")}
                         className="cultureLotOccupancy"
                         type="number"
                         min="1"
@@ -426,8 +428,12 @@ export const CulturesEditorDialog: React.FC = () => {
                       />
                     </td>
                     <td className="hide numeric">
-                      <span data-tip="Culture area" />
-                      <div data-tip="Culture area" className="cultureArea" style={{ display: "inline-block" }}>
+                      <span data-tip={t("dialogs.culturesEditor.cultureArea")} />
+                      <div
+                        data-tip={t("dialogs.culturesEditor.cultureArea")}
+                        className="cultureArea"
+                        style={{ display: "inline-block" }}
+                      >
                         {areaText}
                       </div>
                     </td>
@@ -440,7 +446,7 @@ export const CulturesEditorDialog: React.FC = () => {
                     {selectShape ? (
                       <td className="hide">
                         <select
-                          data-tip="Emblem shape associated with culture. Click to change"
+                          data-tip={t("dialogs.culturesEditor.emblemShapeAssociatedCulture")}
                           className="cultureEmblems"
                           value={c.shield}
                           onChange={e => culturesEditorActions.changeEmblemsShape(c.i, e.target.value)}
@@ -457,17 +463,17 @@ export const CulturesEditorDialog: React.FC = () => {
                       {!isNeutral && (
                         <>
                           <IconButton
-                            data-tip="Locate the culture"
+                            data-tip={t("dialogs.culturesEditor.locateCulture")}
                             className="icon-target"
                             onClick={() => culturesEditorActions.highlightCulture(c.i)}
                           />
                           <IconButton
-                            data-tip="Lock culture"
+                            data-tip={t("dialogs.culturesEditor.lockCulture")}
                             className={`icon-lock${c.lock ? "" : "-open"}`}
                             onClick={() => culturesEditorActions.updateLockStatus(c.i)}
                           />
                           <IconButton
-                            data-tip="Remove culture"
+                            data-tip={t("dialogs.culturesEditor.removeCulture")}
                             className="icon-trash-empty"
                             onClick={() => culturesEditorActions.triggerRemove(c.i)}
                           />
@@ -482,20 +488,23 @@ export const CulturesEditorDialog: React.FC = () => {
         </div>
 
         <div id="culturesTotal" className="totalLine" style={{ display: isBrushMode ? "none" : undefined }}>
-          <div data-tip="Cultures number">
-            Cultures:<span>{cultures.filter(c => c.i).length}</span>
+          <div data-tip={t("dialogs.culturesEditor.culturesNumber")}>
+            {t("dialogs.culturesEditor.cultures")}
+            <span>{cultures.filter(c => c.i).length}</span>
           </div>
-          <div data-tip="Total land cells number">
-            Cells:<span>{totalCells}</span>
+          <div data-tip={t("dialogs.culturesEditor.totalLandCellsNumber")}>
+            {t("dialogs.culturesEditor.cells2")}
+            <span>{totalCells}</span>
           </div>
-          <div data-tip="Total land area">
-            Land Area:
+          <div data-tip={t("dialogs.culturesEditor.totalLandArea")}>
+            {t("dialogs.culturesEditor.landArea")}
             <span>
               {si(totalArea)} {unit}
             </span>
           </div>
-          <div data-tip="Total population">
-            Population:<span>{si(totalPopulation)}</span>
+          <div data-tip={t("dialogs.culturesEditor.totalPopulation")}>
+            {t("dialogs.culturesEditor.population2")}
+            <span>{si(totalPopulation)}</span>
           </div>
         </div>
 
@@ -504,31 +513,31 @@ export const CulturesEditorDialog: React.FC = () => {
             <>
               <button
                 type="button"
-                data-tip="Refresh the Editor"
+                data-tip={t("dialogs.culturesEditor.refreshEditor")}
                 className="icon-cw"
                 onClick={culturesEditorActions.refresh}
               />
               <button
                 type="button"
-                data-tip="Edit cultures style in Style Editor"
+                data-tip={t("dialogs.culturesEditor.editCulturesStyleStyle")}
                 className="icon-adjust"
                 onClick={culturesEditorActions.editStyle}
               />
               <button
                 type="button"
-                data-tip="Toggle Legend box"
+                data-tip={t("dialogs.culturesEditor.toggleLegendBox")}
                 className="icon-list-bullet"
                 onClick={culturesEditorActions.toggleLegend}
               />
               <button
                 type="button"
-                data-tip="Toggle percentage / absolute values display mode"
+                data-tip={t("dialogs.culturesEditor.togglePercentageAbsoluteValues")}
                 className={`icon-percent${isPercentageMode ? " pressed" : ""}`}
                 onClick={culturesEditorActions.togglePercentageMode}
               />
               <button
                 type="button"
-                data-tip="Show cultures hierarchy tree"
+                data-tip={t("dialogs.culturesEditor.showCulturesHierarchyTree")}
                 className="icon-sitemap"
                 onClick={culturesEditorActions.showHierarchy}
               />
@@ -537,18 +546,15 @@ export const CulturesEditorDialog: React.FC = () => {
 
           <button
             type="button"
-            data-tip="Manually re-assign cultures"
+            data-tip={t("dialogs.culturesEditor.manuallyReAssignCultures")}
             className={`icon-brush${isBrushMode ? " pressed" : ""}`}
             style={{ display: isBrushMode ? "none" : "inline-block" }}
             onClick={culturesEditorActions.enterCultureManualAssignment}
           />
 
           <div id="culturesManuallyButtons" style={{ display: isBrushMode ? "inline-block" : "none" }}>
-            <div
-              data-tip="Change brush size. Shortcuts: + / ] to increase; - / [ to decrease"
-              className="d-inline-block"
-            >
-              Brush size:
+            <div data-tip={t("dialogs.culturesEditor.changeBrushSizeShortcuts")} className="d-inline-block">
+              {t("dialogs.culturesEditor.brushSize")}
               <input
                 type="range"
                 id="culturesBrush"
@@ -560,19 +566,19 @@ export const CulturesEditorDialog: React.FC = () => {
             </div>
             <button
               type="button"
-              data-tip="Undo last brush stroke"
+              data-tip={t("dialogs.culturesEditor.undoLastBrushStroke")}
               className="icon-ccw"
               onClick={culturesEditorActions.undoCultureManualAssignment}
             />
             <button
               type="button"
-              data-tip="Apply assignment"
+              data-tip={t("dialogs.culturesEditor.applyAssignment")}
               className="icon-check"
               onClick={culturesEditorActions.applyCultureManualAssignment}
             />
             <button
               type="button"
-              data-tip="Cancel assignment"
+              data-tip={t("dialogs.culturesEditor.cancelAssignment")}
               className="icon-cancel"
               onClick={culturesEditorActions.exitCultureManualAssignment}
             />
@@ -582,25 +588,25 @@ export const CulturesEditorDialog: React.FC = () => {
             <>
               <button
                 type="button"
-                data-tip="Edit a database used for names generation"
+                data-tip={t("dialogs.culturesEditor.editDatabaseUsedNames")}
                 className="icon-font"
                 onClick={culturesEditorActions.openNamesbaseEditor}
               />
               <button
                 type="button"
-                data-tip="Add a new culture. Hold Shift to add multiple"
+                data-tip={t("dialogs.culturesEditor.addNewCultureHold")}
                 className={`icon-plus${isAddMode ? " pressed" : ""}`}
                 onClick={culturesEditorActions.enterAddCulturesMode}
               />
               <button
                 type="button"
-                data-tip="Download cultures-related data"
+                data-tip={t("dialogs.culturesEditor.downloadCulturesRelatedData")}
                 className="icon-download"
                 onClick={culturesEditorActions.downloadCulturesCsv}
               />
               <button
                 type="button"
-                data-tip="Upload cultures-related data"
+                data-tip={t("dialogs.culturesEditor.uploadCulturesRelatedData")}
                 className="icon-upload"
                 onClick={() => fileInputRef.current?.click()}
               />
@@ -620,14 +626,11 @@ export const CulturesEditorDialog: React.FC = () => {
               />
               <button
                 type="button"
-                data-tip="Recalculate cultures based on current values of growth-related attributes"
+                data-tip={t("dialogs.culturesEditor.recalculateCulturesBasedCurrent")}
                 className="icon-retweet"
                 onClick={culturesEditorActions.recalculateCultures}
               />
-              <span
-                data-tip="Allow culture centers, expansion and type changes to take an immediate effect"
-                className="d-inline-flex"
-              >
+              <span data-tip={t("dialogs.culturesEditor.allowCultureCentersExpansion")} className="d-inline-flex">
                 <input
                   id="culturesAutoChange"
                   className="checkbox"
@@ -636,7 +639,7 @@ export const CulturesEditorDialog: React.FC = () => {
                   onChange={e => culturesEditorActions.setAutoChange(e.target.checked)}
                 />
                 <label htmlFor="culturesAutoChange" className="checkbox-label">
-                  <i>auto-apply changes</i>
+                  <i>{t("dialogs.culturesEditor.autoApplyChanges")}</i>
                 </label>
               </span>
             </>

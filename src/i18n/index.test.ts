@@ -52,8 +52,9 @@ describe("internationalization", () => {
   });
 
   it("translates every English word of the FMG catalog into Japanese", () => {
-    // Identifiers and syntax examples the user types as written, so Japanese keeps them in English.
+    // Identifiers and syntax examples the user types as written, and author names, so Japanese keeps them in English.
     const typedAsWritten = new Set([
+      "styleTab.controls.kiwiroo",
       "extensions.greatLibrary.knowledgeTip",
       "extensions.goodsDistribution.tagsPlaceholder",
       "extensions.goodsDistribution.paramTags",

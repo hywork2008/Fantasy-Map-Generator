@@ -1,6 +1,6 @@
 # FMG の画面に直書きした英語の多言語化
 
-2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10））
+2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10）、I2 を実装（§11））
 
 ## 1. 目的と範囲
 
@@ -122,9 +122,9 @@
 
 | 段 | 中身 | 終わりの条件 |
 | --- | --- | --- |
-| I0（済） | 直書きの英語を拾う検査（`lint:i18n`）を足し、今ある物を許可リストに載せる。許可リストは減る方向にしか変えられない（`scripts/layer-allowlist.json` と同じ）。拾う物は `.tsx` の JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip`・`tip` の属性と、ボタンの一覧の `label`。訳語のファイルの分け方（決めること7）もここで決める | `npm run lint` に入り、新しい直書きで落ちる |
+| I0（済） | 直書きの英語を拾う検査（`lint:i18n`）を足し、今ある物を許可リストに載せる。許可リストは減る方向にしか変えられない（`scripts/layer-allowlist.json` と同じ）。拾う物は `.tsx` の JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip`・`tip` の属性と、ボタンの一覧の `label`、それらの属性と JSX の子に書いた条件の式（`a ? "…" : "…"`・`&&`・`||`・`??`）の文字列。訳語のファイルの分け方（決めること7）もここで決める | `npm run lint` に入り、新しい直書きで落ちる |
 | I1（済） | 翻訳を一度も使っていない20ダイアログ（§3.1） | 許可リストからその20ファイルが消える |
-| I2 | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
+| I2（済） | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
 | I3 | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
 | I4 | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
 | I5 | 生成器が書く英語（§3.3）を、表示の時に訳す関数で訳す。決めること1・2による | 決めた対象が日本語で出る |
@@ -200,3 +200,19 @@ Gemini のレビューの指摘を、コードで確かめて反映した。
   - 操作のコードが作る文字列（I4）: バイオームの人口の説明 `populationTip`、紋章の持ち主の「Unknown」、人口の変更ダイアログに操作のコードが渡す題と説明、ほかの外交のダイアログの `inText` と関係の説明。
   - 保存データの名前（I5）: バイオーム名、道のグループ名、ゾーンの種類。
 - 次の段は I2（直書きの多い物）。
+
+## 11. I2 の結果（2026-12-08）
+
+- 検査を広げた。`title`・`data-tip` などの属性と JSX の子に書いた条件の式（`a ? "…" : "…"`、`a && "…"`、`a || "…"`、`a ?? "…"`）の文字列も数える。I2 の調べで、Nobility の `PlayerCharacterPanel.tsx` だけで60か所が条件の式の中にあり、検査から漏れていた。前から有った物を許可リストに足した（`--update --accept-new`、20ファイル・+50か所）。
+- 対象の12ファイルを訳語の一覧へ移し、許可リストから消えた: Style のタブ（`StyleElementControls.tsx`）、`StateNameEditorDialog`、`ProvinceNameEditorDialog`、UI 設定のタブ（`UiSettingsTab.tsx`）、`UnitsEditorDialog`、`Options3dDialog`、Nobility の `PlayerCharacterPanel.tsx`、`ReligionsEditorDialog`、`StatesEditorDialog`、`TemplateEditorDialog`、`CulturesEditorDialog`、`NamesbaseEditorDialog`（`BurgGroupsEditorDialog` は I1 で済）。許可リストは 1,182 か所・83 ファイルになった。
+- 訳語の置き場:
+  - ダイアログは `dialogs.<ダイアログ>`（`dialogs.*.json`）。Style のタブは `styleTab.controls`、Nobility の HUD は `extensions.playerCharacterPanel`（人物を作るダイアログの `extensions.playerCharacter` とは分けた）。
+  - 生成器が書く名前の選択肢は、I5 で表示の時に訳す関数からも使えるように、最上位の `formNames` に置いた: 国の形 `formNames.state`・その分類 `formNames.stateGroups`、州の形 `formNames.province`、宗教の種類 `formNames.religionTypes`。キーは英語の名前を camelCase にした物（"Grand Duchy" → `grandDuchy`）。
+  - 前の段のキーを使い回した: 国家の種類は `dialogs.burgEditor.types`、紋章の形は `dialogs.emblemEditor.shapes`（UI 設定の既定の紋章の形）、地形のテンプレートは `dialogs.heightmapSelection.templates`。
+- `NamesbaseEditorDialog` の名前の元の読み込みの誤りの説明は、`<code>` を含む文なので `Trans` の `components` で訳した。
+- 海の模様の作者名 "Kiwiroo" は訳さない値として `src/i18n/index.test.ts` の `typedAsWritten` に足した。技術の ID の入力例（`technologyId`、`id,id,id`）は `i18n-ignore` にした。
+- I2 で残した物:
+  - `tip()` の通知（I4）: `PlayerCharacterPanel.tsx` の財政・仕事の操作の結果など。
+  - 関数が返して画面に出す文（I3）: `PlayerCharacterPanel.tsx` の仕事の状態（"Applying hunt (3d)"、"No job openings here" など）。検査は属性と JSX に直に書いた文字列だけを拾うので、許可リストには載っていない。
+  - 保存データの値（I5）: 所領の方針・工事の対象（`balanced`・`walls` など）、兵種名など。
+- 次の段は I3（残りの React の部品）。

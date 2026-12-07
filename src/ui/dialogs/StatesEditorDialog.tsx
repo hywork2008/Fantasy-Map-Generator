@@ -125,65 +125,65 @@ export const StatesEditorContent: React.FC = () => {
                 <tr id="statesHeader">
                   <SortableHeader
                     field="name"
-                    label="State"
+                    label={t("dialogs.statesEditor.state")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
-                    tip="Click to sort by state name"
+                    tip={t("dialogs.statesEditor.clickSortStateName")}
                   />
                   <SortableHeader
                     field="formName"
-                    label="Form"
+                    label={t("dialogs.statesEditor.form")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
-                    tip="Click to sort by state form name"
+                    tip={t("dialogs.statesEditor.clickSortStateForm")}
                   />
                   <SortableHeader
                     field="capitalName"
-                    label="Capital"
+                    label={t("dialogs.statesEditor.capital")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
-                    tip="Click to sort by capital name"
+                    tip={t("dialogs.statesEditor.clickSortCapitalName")}
                   />
                   <SortableHeader
                     field="cultureName"
-                    label="Culture"
+                    label={t("dialogs.statesEditor.culture")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
-                    tip="Click to sort by state dominant culture"
+                    tip={t("dialogs.statesEditor.clickSortStateDominant")}
                     className="hide"
                   />
                   <SortableHeader
                     field="burgs"
-                    label="Burgs"
+                    label={t("dialogs.statesEditor.burgs")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
                     numeric
-                    tip="Click to sort by state burgs count"
+                    tip={t("dialogs.statesEditor.clickSortStateBurgs")}
                     className="hide"
                   />
                   <SortableHeader
                     field="area"
-                    label="Area"
+                    label={t("dialogs.statesEditor.area")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
                     numeric
-                    tip="Click to sort by state area"
+                    tip={t("dialogs.statesEditor.clickSortStateArea")}
                     className="hide"
                   />
                   <SortableHeader
                     field="population"
-                    label="Population"
+                    label={t("dialogs.statesEditor.population")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
                     numeric
-                    tip="Click to sort by state population"
+                    tip={t("dialogs.statesEditor.clickSortStatePopulation")}
                     className="hide"
                   />
                   {overviewColumns.map(column => (
@@ -201,31 +201,31 @@ export const StatesEditorContent: React.FC = () => {
                   ))}
                   <SortableHeader
                     field="type"
-                    label="Type"
+                    label={t("dialogs.statesEditor.type")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
-                    tip="Click to sort by state type"
+                    tip={t("dialogs.statesEditor.clickSortStateType")}
                     className="hidden show hide"
                   />
                   <SortableHeader
                     field="expansionism"
-                    label="Expansion"
+                    label={t("dialogs.statesEditor.expansion")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
                     numeric
-                    tip="Click to sort by state expansion value"
+                    tip={t("dialogs.statesEditor.clickSortStateExpansion")}
                     className="hidden show hide"
                   />
                   <SortableHeader
                     field="cells"
-                    label="Cells"
+                    label={t("dialogs.statesEditor.cells")}
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSort={statesEditorActions.changeSort}
                     numeric
-                    tip="Click to sort by state cells count"
+                    tip={t("dialogs.statesEditor.clickSortStateCells")}
                     className="hidden show hide"
                   />
                   <th></th>
@@ -263,7 +263,7 @@ export const StatesEditorContent: React.FC = () => {
                           />
                           <input
                             type="text"
-                            data-tip="State name. Click to change"
+                            data-tip={t("dialogs.statesEditor.stateNameClickChange")}
                             className="stateName name pointer"
                             value={s.name}
                             readOnly
@@ -274,7 +274,7 @@ export const StatesEditorContent: React.FC = () => {
                       <td>
                         {isNeutral ? null : (
                           <input
-                            data-tip="State form name. Click to change"
+                            data-tip={t("dialogs.statesEditor.stateFormNameClick")}
                             className="stateForm name pointer"
                             value={s.formName}
                             readOnly
@@ -286,12 +286,12 @@ export const StatesEditorContent: React.FC = () => {
                         {isNeutral ? null : (
                           <div className="d-flex">
                             <IconButton
-                              data-tip="Capital name. Click to zoom"
+                              data-tip={t("dialogs.statesEditor.capitalNameClickZoom")}
                               className="icon-star-empty pointer"
                               onClick={() => statesEditorActions.zoomCapital(s.i)}
                             />
                             <input
-                              data-tip="Capital name. Click and type to rename"
+                              data-tip={t("dialogs.statesEditor.capitalNameClickType")}
                               className="stateCapital"
                               value={s.capitalName}
                               onChange={e => statesEditorActions.changeCapitalName(s.i, e.target.value)}
@@ -301,7 +301,7 @@ export const StatesEditorContent: React.FC = () => {
                       </td>
                       <td className="hide">
                         <select
-                          data-tip="State dominant culture. Click to change"
+                          data-tip={t("dialogs.statesEditor.stateDominantCultureClick")}
                           className="stateCulture hide"
                           value={s.culture}
                           onChange={e => statesEditorActions.changeCulture(s.i, parseInt(e.target.value, 10))}
@@ -317,13 +317,19 @@ export const StatesEditorContent: React.FC = () => {
                         <div className="d-flex">
                           <IconButton
                             data-tip={
-                              isNeutral ? "Click to overview independent burgs" : "Click to overview state burgs"
+                              isNeutral
+                                ? t("dialogs.statesEditor.clickOverviewIndependentBurgs")
+                                : t("dialogs.statesEditor.clickOverviewStateBurgs")
                             }
                             className="icon-dot-circled pointer hide"
                             onClick={() => statesEditorActions.overviewBurgs(s.i)}
                           />
                           <span
-                            data-tip={isNeutral ? "Independent burgs on unclaimed land" : "Burgs count"}
+                            data-tip={
+                              isNeutral
+                                ? t("dialogs.statesEditor.independentBurgsUnclaimedLand")
+                                : t("dialogs.statesEditor.burgsCount")
+                            }
                             className="stateBurgs hide"
                           >
                             {s.burgs}
@@ -332,7 +338,11 @@ export const StatesEditorContent: React.FC = () => {
                       </td>
                       <td className="hide numeric">
                         <span
-                          data-tip={isNeutral ? "Independent burg cell area" : "State area"}
+                          data-tip={
+                            isNeutral
+                              ? t("dialogs.statesEditor.independentBurgCellArea")
+                              : t("dialogs.statesEditor.stateArea")
+                          }
                           className="stateArea hide"
                         >
                           {areaText}
@@ -343,7 +353,11 @@ export const StatesEditorContent: React.FC = () => {
                         onClick={() => (isNeutral ? null : statesEditorActions.changePopulation(s.i))}
                       >
                         <span
-                          data-tip={isNeutral ? "Independent burg cell population" : "State population"}
+                          data-tip={
+                            isNeutral
+                              ? t("dialogs.statesEditor.independentBurgCellPopulation")
+                              : t("dialogs.statesEditor.statePopulation")
+                          }
                           className="statePopulation pointer hide"
                         >
                           {populationText}
@@ -368,22 +382,22 @@ export const StatesEditorContent: React.FC = () => {
                       <td className="hidden show hide">
                         {isNeutral ? null : (
                           <select
-                            data-tip="State type. Click to change"
+                            data-tip={t("dialogs.statesEditor.stateTypeClickChange")}
                             className="stateType pointer hidden show hide"
                             value={s.type}
                             onChange={e => statesEditorActions.changeType(s.i, e.target.value)}
                           >
-                            <option value="Generic">Generic</option>
-                            <option value="River">River</option>
-                            <option value="Lake">Lake</option>
-                            <option value="Naval">Naval</option>
-                            <option value="Nomadic">Nomadic</option>
-                            <option value="Highland">Highland</option>
-                            <option value="Hunting">Hunting</option>
-                            <option value="Desert">Desert</option>
-                            <option value="Marsh">Marsh</option>
-                            <option value="Industrial">Industrial</option>
-                            <option value="Colonial">Colonial</option>
+                            <option value="Generic">{t("dialogs.burgEditor.types.generic")}</option>
+                            <option value="River">{t("dialogs.burgEditor.types.river")}</option>
+                            <option value="Lake">{t("dialogs.burgEditor.types.lake")}</option>
+                            <option value="Naval">{t("dialogs.burgEditor.types.naval")}</option>
+                            <option value="Nomadic">{t("dialogs.burgEditor.types.nomadic")}</option>
+                            <option value="Highland">{t("dialogs.burgEditor.types.highland")}</option>
+                            <option value="Hunting">{t("dialogs.burgEditor.types.hunting")}</option>
+                            <option value="Desert">{t("dialogs.burgEditor.types.desert")}</option>
+                            <option value="Marsh">{t("dialogs.burgEditor.types.marsh")}</option>
+                            <option value="Industrial">{t("dialogs.burgEditor.types.industrial")}</option>
+                            <option value="Colonial">{t("dialogs.burgEditor.types.colonial")}</option>
                           </select>
                         )}
                       </td>
@@ -394,7 +408,7 @@ export const StatesEditorContent: React.FC = () => {
                             min="0"
                             max="99"
                             step=".1"
-                            data-tip="Expansionism (base rate of country growth). Change to re-calculate borders"
+                            data-tip={t("dialogs.statesEditor.expansionismBaseRateCountry")}
                             className="stateExpansionism hidden show hide"
                             value={s.expansionism}
                             onChange={e => statesEditorActions.changeExpansionism(s.i, parseFloat(e.target.value))}
@@ -403,7 +417,11 @@ export const StatesEditorContent: React.FC = () => {
                       </td>
                       <td className="hidden show hide numeric">
                         <span
-                          data-tip={isNeutral ? "Independent burg cells" : "Cells count"}
+                          data-tip={
+                            isNeutral
+                              ? t("dialogs.statesEditor.independentBurgCells")
+                              : t("dialogs.statesEditor.cellsCount")
+                          }
                           className="stateCells hidden show hide"
                         >
                           {s.cells}
@@ -413,17 +431,17 @@ export const StatesEditorContent: React.FC = () => {
                         {isNeutral ? null : (
                           <div className="d-flex">
                             <IconButton
-                              data-tip="Lock the state"
+                              data-tip={t("dialogs.statesEditor.lockState")}
                               className={`stateLock ${s.isLocked ? "icon-pin" : "icon-pin-outline"} pointer`}
                               onClick={() => statesEditorActions.toggleLock(s.i)}
                             />
                             <IconButton
-                              data-tip="Edit state"
+                              data-tip={t("dialogs.statesEditor.editState")}
                               className="icon-pencil pointer"
                               onClick={() => statesEditorActions.openStateEditor(s.i)}
                             />
                             <IconButton
-                              data-tip="Remove the state"
+                              data-tip={t("dialogs.statesEditor.removeState")}
                               className="stateRemove icon-trash-empty pointer"
                               onClick={() => statesEditorActions.removeState(s.i)}
                             />
@@ -437,23 +455,27 @@ export const StatesEditorContent: React.FC = () => {
             </table>
           </div>
           <div id="statesTotal" className="totalLine">
-            <div data-tip="States number">
-              States:<span>{totalStates}</span>
+            <div data-tip={t("dialogs.statesEditor.statesNumber")}>
+              {t("dialogs.statesEditor.states")}
+              <span>{totalStates}</span>
             </div>
-            <div data-tip="Total land cells number">
-              Cells:<span>{totalCells}</span>
+            <div data-tip={t("dialogs.statesEditor.totalLandCellsNumber")}>
+              {t("dialogs.statesEditor.cells2")}
+              <span>{totalCells}</span>
             </div>
-            <div data-tip="Total burgs number">
-              Burgs:<span>{totalBurgs}</span>
+            <div data-tip={t("dialogs.statesEditor.totalBurgsNumber")}>
+              {t("dialogs.statesEditor.burgs2")}
+              <span>{totalBurgs}</span>
             </div>
-            <div data-tip="Total land area">
-              Land Area:
+            <div data-tip={t("dialogs.statesEditor.totalLandArea")}>
+              {t("dialogs.statesEditor.landArea")}
               <span>
                 {si(totalArea)} {areaUnit}
               </span>
             </div>
-            <div data-tip="Total population">
-              Population:<span>{si(totalPopulation)}</span>
+            <div data-tip={t("dialogs.statesEditor.totalPopulation")}>
+              {t("dialogs.statesEditor.population2")}
+              <span>{si(totalPopulation)}</span>
             </div>
           </div>
         </>
@@ -464,35 +486,35 @@ export const StatesEditorContent: React.FC = () => {
         <button
           type="button"
           id="statesEditorRefresh"
-          data-tip="Refresh the Editor"
+          data-tip={t("dialogs.statesEditor.refreshEditor")}
           className="icon-cw"
           onClick={statesEditorActions.refresh}
         />
         <button
           type="button"
           id="statesEditStyle"
-          data-tip="Edit states style in Style Editor"
+          data-tip={t("dialogs.statesEditor.editStatesStyleStyle")}
           className="icon-adjust"
           onClick={statesEditorActions.editStyle}
         />
         <button
           type="button"
           id="statesLegend"
-          data-tip="Toggle Legend box"
+          data-tip={t("dialogs.statesEditor.toggleLegendBox")}
           className="icon-list-bullet"
           onClick={statesEditorActions.toggleLegend}
         />
         <button
           type="button"
           id="statesPercentage"
-          data-tip="Toggle percentage / absolute values views"
+          data-tip={t("dialogs.statesEditor.togglePercentageAbsoluteValues")}
           className={`icon-percent ${isPercentageMode ? "pressed" : ""}`}
           onClick={statesEditorActions.togglePercentageMode}
         />
         <button
           type="button"
           id="statesChart"
-          data-tip="Show states bubble chart"
+          data-tip={t("dialogs.statesEditor.showStatesBubbleChart")}
           className="icon-chart-area"
           onClick={statesEditorActions.showStatesChart}
         />
@@ -500,7 +522,7 @@ export const StatesEditorContent: React.FC = () => {
         <button
           type="button"
           id="statesRegenerate"
-          data-tip="Show the regeneration menu and more data"
+          data-tip={t("dialogs.statesEditor.showRegenerationMenuMore")}
           className="icon-cog-alt"
           onClick={statesEditorActions.toggleRegenerationMenu}
           style={{ display: isRegenerationMenuOpen ? "none" : "inline-block" }}
@@ -510,18 +532,18 @@ export const StatesEditorContent: React.FC = () => {
           <button
             type="button"
             id="statesRegenerateBack"
-            data-tip="Hide the regeneration menu"
+            data-tip={t("dialogs.statesEditor.hideRegenerationMenu")}
             className="icon-cog-alt pressed"
             onClick={statesEditorActions.toggleRegenerationMenu}
           />
           <button
             type="button"
             id="statesRandomize"
-            data-tip="Randomize states Expansion value and re-calculate states and provinces"
+            data-tip={t("dialogs.statesEditor.randomizeStatesExpansionValue")}
             className="icon-shuffle"
             onClick={statesEditorActions.randomizeStatesExpansion}
           />
-          <div data-tip="Additional growth rate. Defines how many land cells remain neutral" className="d-inline-block">
+          <div data-tip={t("dialogs.statesEditor.additionalGrowthRateDefines")} className="d-inline-block">
             <SliderInput
               id="statesGrowthRate"
               min=".1"
@@ -530,20 +552,17 @@ export const StatesEditorContent: React.FC = () => {
               value={growthRate}
               onChange={value => statesEditorActions.changeGrowthRate(parseFloat(value))}
             >
-              Growth rate:
+              {t("dialogs.statesEditor.growthRate")}
             </SliderInput>
           </div>
           <button
             type="button"
             id="statesRecalculate"
-            data-tip="Recalculate states based on current values of growth-related attributes"
+            data-tip={t("dialogs.statesEditor.recalculateStatesBasedCurrent")}
             className="icon-retweet"
             onClick={() => statesEditorActions.recalculateStates(true)}
           />
-          <div
-            data-tip="Allow states neutral distance, expansion and type changes to take an immediate effect"
-            className="d-inline-block"
-          >
+          <div data-tip={t("dialogs.statesEditor.allowStatesNeutralDistance")} className="d-inline-block">
             <input
               id="statesAutoChange"
               className="checkbox"
@@ -552,10 +571,10 @@ export const StatesEditorContent: React.FC = () => {
               onChange={e => statesEditorActions.setAutoChange(e.target.checked)}
             />
             <label htmlFor="statesAutoChange" className="checkbox-label">
-              <i>auto-apply changes</i>
+              <i>{t("dialogs.statesEditor.autoApplyChanges")}</i>
             </label>
           </div>
-          <div data-tip="Allow system to change state labels when states data is change" className="d-inline-block">
+          <div data-tip={t("dialogs.statesEditor.allowSystemChangeState")} className="d-inline-block">
             <input
               id="adjustLabels"
               className="checkbox"
@@ -564,7 +583,7 @@ export const StatesEditorContent: React.FC = () => {
               onChange={e => statesEditorActions.setAdjustLabels(e.target.checked)}
             />
             <label htmlFor="adjustLabels" className="checkbox-label">
-              <i>auto-change labels</i>
+              <i>{t("dialogs.statesEditor.autoChangeLabels")}</i>
             </label>
           </div>
         </div>
@@ -572,14 +591,14 @@ export const StatesEditorContent: React.FC = () => {
         <button
           type="button"
           id="statesManually"
-          data-tip="Manually re-assign states"
+          data-tip={t("dialogs.statesEditor.manuallyReAssignStates")}
           className={`icon-brush ${customizationMode === 1 ? "pressed" : ""}`}
           onClick={statesEditorActions.toggleManualAssignment}
           style={{ display: isRegenerationMenuOpen ? "none" : "inline-block" }}
         />
 
         <div id="statesManuallyButtons" style={{ display: customizationMode === 1 ? "inline-block" : "none" }}>
-          <div data-tip="Change brush size. Shortcuts: + / ] to increase; - / [ to decrease" className="d-inline-block">
+          <div data-tip={t("dialogs.statesEditor.changeBrushSizeShortcuts")} className="d-inline-block">
             <SliderInput
               id="statesBrush"
               min="1"
@@ -587,31 +606,31 @@ export const StatesEditorContent: React.FC = () => {
               value={brushSize}
               onChange={value => statesEditorActions.changeBrushSize(parseInt(value, 10))}
             >
-              Brush size:
+              {t("dialogs.statesEditor.brushSize")}
             </SliderInput>
           </div>
           <button
             type="button"
             id="statesManuallyUndo"
-            data-tip="Undo last brush stroke"
+            data-tip={t("dialogs.statesEditor.undoLastBrushStroke")}
             className="icon-ccw"
             onClick={statesEditorActions.undoManualAssignment}
           />
           <button
             type="button"
             id="statesManuallyApply"
-            data-tip="Apply assignment"
+            data-tip={t("dialogs.statesEditor.applyAssignment")}
             className="icon-check"
             onClick={statesEditorActions.applyManualAssignment}
           />
           <button
             type="button"
             id="statesManuallyCancel"
-            data-tip="Cancel assignment"
+            data-tip={t("dialogs.statesEditor.cancelAssignment")}
             className="icon-cancel"
             onClick={statesEditorActions.cancelManualAssignment}
           />
-          <div data-tip="When enabled, only neutral cells can be painted" className="d-inline-block">
+          <div data-tip={t("dialogs.statesEditor.whenEnabledOnlyNeutral")} className="d-inline-block">
             <input
               id="statesManuallyProtect"
               className="checkbox"
@@ -620,7 +639,7 @@ export const StatesEditorContent: React.FC = () => {
               onChange={e => statesEditorActions.setProtectExisting(e.target.checked)}
             />
             <label htmlFor="statesManuallyProtect" className="checkbox-label">
-              <i>do not overwrite existing</i>
+              <i>{t("dialogs.statesEditor.doNotOverwriteExisting")}</i>
             </label>
           </div>
         </div>
@@ -628,7 +647,7 @@ export const StatesEditorContent: React.FC = () => {
         <button
           type="button"
           id="statesAdd"
-          data-tip="Add a new state. Hold Shift to add multiple"
+          data-tip={t("dialogs.statesEditor.addNewStateHold")}
           className={`icon-plus ${customizationMode === 2 ? "pressed" : ""}`}
           onClick={e => statesEditorActions.toggleAddStateMode(e.shiftKey)}
           style={{ display: isRegenerationMenuOpen || customizationMode === 1 ? "none" : "inline-block" }}
@@ -636,7 +655,7 @@ export const StatesEditorContent: React.FC = () => {
         <button
           type="button"
           id="statesMerge"
-          data-tip="Merge several states into one"
+          data-tip={t("dialogs.statesEditor.mergeSeveralStatesInto")}
           className={`icon-layer-group ${customizationMode === 3 ? "pressed" : ""}`}
           onClick={statesEditorActions.openStateMergeDialog}
           style={{ display: isRegenerationMenuOpen || customizationMode === 1 ? "none" : "inline-block" }}
@@ -644,7 +663,7 @@ export const StatesEditorContent: React.FC = () => {
         <button
           type="button"
           id="statesExport"
-          data-tip="Save state-related data as a text file (.csv)"
+          data-tip={t("dialogs.statesEditor.saveStateRelatedData")}
           className="icon-download"
           onClick={statesEditorActions.downloadStatesCsv}
           style={{ display: isRegenerationMenuOpen || customizationMode === 1 ? "none" : "inline-block" }}
