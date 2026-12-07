@@ -1,4 +1,5 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { coastlineEditorActions } from "@/controllers/coastline-editor";
 import { useCoastlineEditorState } from "@/store/coastlineEditorState";
 import { IconButton } from "@/ui/components/IconButton";
@@ -6,13 +7,14 @@ import { IconButton } from "@/ui/components/IconButton";
 export const CoastlineEditorContent: React.FC = () => {
   const { isGroupSectionVisible, isNewGroupInputVisible, group, groupOptions, newGroupName, areaUI } =
     useCoastlineEditorState();
+  const { t } = useTranslation();
 
   return (
     <>
       <button
         type="button"
         id="coastlineGroupsShow"
-        data-tip="Show the group selection"
+        data-tip={t("dialogs.coastlineEditor.showGroups")}
         className="icon-tags"
         onClick={coastlineEditorActions.showGroupSection}
         style={{ display: isGroupSectionVisible ? "none" : "inline-block" }}
@@ -21,13 +23,13 @@ export const CoastlineEditorContent: React.FC = () => {
         <button
           type="button"
           id="coastlineGroupsHide"
-          data-tip="Hide the group section"
+          data-tip={t("dialogs.coastlineEditor.hideGroups")}
           className="icon-tags"
           onClick={coastlineEditorActions.hideGroupSection}
         ></button>
         <select
           id="coastlineGroup"
-          data-tip="Select a group for this coastline"
+          data-tip={t("dialogs.coastlineEditor.selectGroup")}
           style={{ display: isNewGroupInputVisible ? "none" : "inline-block" }}
           value={group}
           onChange={e => coastlineEditorActions.changeGroup(e.target.value)}
@@ -40,8 +42,8 @@ export const CoastlineEditorContent: React.FC = () => {
         </select>
         <input
           id="coastlineGroupName"
-          placeholder="new group name"
-          data-tip="Provide a name for the new group"
+          placeholder={t("dialogs.coastlineEditor.newGroupPlaceholder")}
+          data-tip={t("dialogs.coastlineEditor.newGroupTip")}
           style={{ display: isNewGroupInputVisible ? "inline-block" : "none" }}
           value={newGroupName}
           onChange={e => coastlineEditorActions.setNewGroupName(e.target.value)}
@@ -52,20 +54,20 @@ export const CoastlineEditorContent: React.FC = () => {
         />
         <IconButton
           id="coastlineGroupAdd"
-          data-tip="Create a new group for this coastline"
+          data-tip={t("dialogs.coastlineEditor.addGroup")}
           className="icon-plus pointer"
           onClick={coastlineEditorActions.toggleNewGroupInput}
         ></IconButton>
         <IconButton
           id="coastlineGroupRemove"
-          data-tip="Remove the group"
+          data-tip={t("dialogs.coastlineEditor.removeGroup")}
           className="icon-trash-empty pointer"
           onClick={coastlineEditorActions.removeGroup}
         ></IconButton>
       </div>
       <button
         id="coastlineEditStyle"
-        data-tip="Edit coastline group style in Style Editor"
+        data-tip={t("dialogs.coastlineEditor.editStyle")}
         className="icon-brush"
         type="button"
         onClick={coastlineEditorActions.editStyle}
@@ -74,7 +76,7 @@ export const CoastlineEditorContent: React.FC = () => {
       <button
         type="button"
         id="coastlineArea"
-        data-tip="Landmass area in selected units"
+        data-tip={t("dialogs.coastlineEditor.area")}
         style={{ display: isGroupSectionVisible ? "none" : "inline-block" }}
       >
         {areaUI}

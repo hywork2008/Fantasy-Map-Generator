@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { diplomacyEditorActions } from "@/controllers/diplomacy-editor";
 import { type ConflictStatus, useDiplomacyEditorState } from "@/store/diplomacyEditorState";
 import { useMapValue } from "@/store/mapOptionsState";
@@ -8,36 +9,29 @@ import { VirtualTableBody } from "@/ui/components/VirtualTableBody";
 import { si } from "@/utils";
 import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 
-const conflictStatusCopy: Record<ConflictStatus, { label: string; tip: string; color: string }> = {
-  autonomous: {
-    label: "Autonomous",
-    tip: "This Enemy relationship may be advanced by the political AI.",
-    color: "#4f6f52"
-  },
-  player: {
-    label: "Player-directed",
-    tip: "This conflict was explicitly authorized by the player and may advance during time simulation.",
-    color: "#7656a6"
-  },
-  suspended: {
-    label: "Suspended",
-    tip: "Player-directed mode prevents this Enemy relationship from advancing until the player explicitly authorizes it.",
-    color: "#9a6a20"
-  },
-  none: { label: "—", tip: "No active conflict", color: "#777777" }
+/** Badge colors; label and tip are dialogs.diplomacyEditor.conflictStatus.<status>. */
+const conflictStatusColor: Record<ConflictStatus, string> = {
+  autonomous: "#4f6f52",
+  player: "#7656a6",
+  suspended: "#9a6a20",
+  none: "#777777"
 };
 
 const ConflictStatusBadge: React.FC<{ status: ConflictStatus }> = ({ status }) => {
-  const { label, tip, color } = conflictStatusCopy[status];
+  const { t } = useTranslation();
   return (
-    <span data-tip={tip} style={{ color, fontSize: "0.85em", fontWeight: 600, whiteSpace: "nowrap" }}>
-      {label}
+    <span
+      data-tip={t(`dialogs.diplomacyEditor.conflictStatus.${status}.tip`)}
+      style={{ color: conflictStatusColor[status], fontSize: "0.85em", fontWeight: 600, whiteSpace: "nowrap" }}
+    >
+      {t(`dialogs.diplomacyEditor.conflictStatus.${status}.label`)}
     </span>
   );
 };
 
 export const DiplomacyEditorContent: React.FC = () => {
   const { states, selectedStateId } = useDiplomacyEditorState();
+  const { t } = useTranslation();
   const conflictAutonomy = useMapValue(world => normalizeConflictAutonomy(world.options?.conflictAutonomy));
 
   useEffect(() => {
@@ -70,20 +64,24 @@ export const DiplomacyEditorContent: React.FC = () => {
         <table className="fmg-table">
           <thead>
             <tr id="diplomacyHeader">
-              <th data-tip="Click to sort by state name" className="sortable alphabetically" data-sortby="name">
-                State
+              <th
+                data-tip={t("dialogs.diplomacyEditor.sortState")}
+                className="sortable alphabetically"
+                data-sortby="name"
+              >
+                {t("dialogs.diplomacyEditor.state")}
               </th>
               <th
-                data-tip="Click to sort by diplomatical relations"
+                data-tip={t("dialogs.diplomacyEditor.sortRelations")}
                 className="sortable alphabetically"
                 data-sortby="relations"
               >
-                Relations
+                {t("dialogs.diplomacyEditor.relations")}
               </th>
-              <th data-tip="Click to sort by total military forces" className="sortable" data-sortby="totalForces">
-                Total Forces
+              <th data-tip={t("dialogs.diplomacyEditor.sortForces")} className="sortable" data-sortby="totalForces">
+                {t("dialogs.diplomacyEditor.totalForces")}
               </th>
-              <th data-tip="Shows whether this state pair may advance a conflict as time passes">Conflict</th>
+              <th data-tip={t("dialogs.diplomacyEditor.conflictTip")}>{t("dialogs.diplomacyEditor.conflict")}</th>
             </tr>
           </thead>
           <VirtualTableBody
@@ -97,12 +95,12 @@ export const DiplomacyEditorContent: React.FC = () => {
                     key={s.i}
                     className="states Self"
                     data-id={s.i}
-                    data-tip={`List below shows relations to ${s.name}`}
+                    data-tip={t("dialogs.diplomacyEditor.selfTip", { name: s.name })}
                   >
                     <td className="d-flex">
                       <div>{s.fullName}</div>
                       <svg className="coaIcon" viewBox="0 0 200 200">
-                        <title>Coat of Arms for {s.fullName || s.name}</title>
+                        <title>{t("dialogs.diplomacyEditor.coa", { name: s.fullName || s.name })}</title>
                         <use href={`#stateCOA${s.i}`} />
                       </svg>
                     </td>
@@ -115,9 +113,12 @@ export const DiplomacyEditorContent: React.FC = () => {
                 );
               }
 
-              const tipText = `${s.name} ${s.inText} ${states.find(st => st.i === selectedStateId)?.name}`;
-              const tipSelect = `${tipText}. Click to see relations to ${s.name}`;
-              const tipChange = `Click to change relations. ${tipText}`;
+              const tipText = t(`dialogs.diplomacy.sentences.${s.relation}`, {
+                subject: s.name,
+                object: states.find(st => st.i === selectedStateId)?.name
+              });
+              const tipSelect = t("dialogs.diplomacyEditor.selectTip", { relation: tipText, name: s.name });
+              const tipChange = t("dialogs.diplomacyEditor.changeTip", { relation: tipText });
 
               return (
                 <tr
@@ -133,7 +134,7 @@ export const DiplomacyEditorContent: React.FC = () => {
                 >
                   <td className="d-flex">
                     <svg data-tip={tipSelect} className="coaIcon" viewBox="0 0 200 200">
-                      <title>Coat of Arms for {s.fullName || s.name}</title>
+                      <title>{t("dialogs.diplomacyEditor.coa", { name: s.fullName || s.name })}</title>
                       <use href={`#stateCOA${s.i}`} />
                     </svg>
                     <div data-tip={tipSelect}>{s.name}</div>
@@ -150,10 +151,10 @@ export const DiplomacyEditorContent: React.FC = () => {
                       <svg width=".9em" height=".9em" aria-hidden="true" style={{ flexShrink: 0 }}>
                         <rect x={0} y={0} width="100%" height="100%" fill={s.color} stroke="#666666" strokeWidth={2} />
                       </svg>
-                      {s.relation}
+                      {t(`dialogs.diplomacy.relations.${s.relation}`)}
                     </IconButton>
                   </td>
-                  <td className="numeric" data-tip={`${s.name} total military forces`}>
+                  <td className="numeric" data-tip={t("dialogs.diplomacyEditor.forcesTip", { name: s.name })}>
                     {si(s.totalForces)}
                   </td>
                   <td>
@@ -166,70 +167,61 @@ export const DiplomacyEditorContent: React.FC = () => {
         </table>
       </div>
       <div className="info-line">
-        Conflict policy:{" "}
-        {conflictAutonomy === "autonomous"
-          ? "Autonomous"
-          : conflictAutonomy === "peace"
-            ? "Peace (calibration)"
-            : "Player-directed"}
-        .{" "}
-        {conflictAutonomy === "autonomous"
-          ? "Rulers may advance eligible conflicts."
-          : conflictAutonomy === "peace"
-            ? "No conflict advances and no state is at war."
-            : "Only explicitly authorized Enemy relationships advance."}
+        {t(
+          `dialogs.diplomacyEditor.policy.${conflictAutonomy === "autonomous" || conflictAutonomy === "peace" ? conflictAutonomy : "player"}`
+        )}
         <br />
-        Click on state name to see relations.
+        {t("dialogs.diplomacyEditor.helpState")}
         <br />
-        Click on relations name to change it
+        {t("dialogs.diplomacyEditor.helpRelation")}
       </div>
       <div id="diplomacyFooter" className="footer">
         <button
           type="button"
           id="diplomacyEditorRefresh"
-          data-tip="Refresh the Editor"
+          data-tip={t("dialogs.diplomacyEditor.refresh")}
           className="icon-cw"
           onClick={diplomacyEditorActions.refreshDiplomacyEditor}
         />
         <button
           type="button"
           id="diplomacyEditStyle"
-          data-tip="Edit states (including diplomacy view) style in Style Editor"
+          data-tip={t("dialogs.diplomacyEditor.editStyle")}
           className="icon-adjust"
           onClick={() => diplomacyEditorActions.editStyle("regions")}
         />
         <button
           type="button"
           id="diplomacyRegenerate"
-          data-tip="Regenerate diplomatical relations"
+          data-tip={t("dialogs.diplomacyEditor.regenerate")}
           className="icon-retweet"
           onClick={diplomacyEditorActions.regenerateRelations}
         />
         <button
           type="button"
           id="diplomacyReset"
-          data-tip="Reset diplomatical relations of selected state to Neutral"
+          data-tip={t("dialogs.diplomacyEditor.reset")}
           className="icon-eraser"
           onClick={diplomacyEditorActions.resetRelations}
         />
         <button
           type="button"
           id="diplomacyHistory"
-          data-tip="Show relations history"
+          data-tip={t("dialogs.diplomacyEditor.history")}
           className="icon-hourglass-1"
           onClick={diplomacyEditorActions.showRelationsHistory}
         />
         <button
           type="button"
           id="diplomacyShowMatrix"
-          data-tip="Show relations matrix"
+          data-tip={t("dialogs.diplomacyEditor.matrix")}
           className="icon-list-bullet"
           onClick={diplomacyEditorActions.openMatrix}
         />
         <button
           type="button"
           id="diplomacyExport"
-          data-tip="Save state relations matrix as a text file (.csv)"
+          data-tip={t("dialogs.diplomacyEditor.export")}
           className="icon-download"
           onClick={diplomacyEditorActions.downloadDiplomacyData}
         />

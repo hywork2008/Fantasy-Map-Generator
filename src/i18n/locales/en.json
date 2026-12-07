@@ -1843,7 +1843,11 @@
     "clear": "Clear",
     "share": "Share",
     "connect": "Connect",
-    "apply": "Apply"
+    "apply": "Apply",
+    "add": "Add",
+    "restore": "Restore",
+    "remove": "Remove",
+    "invert": "Invert"
   },
   "menu": {
     "layers": "Layers",

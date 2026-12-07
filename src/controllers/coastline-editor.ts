@@ -46,10 +46,9 @@ const DRAG_LAND_FILL_REDRAW_MS = 50;
 let worldContext: WorldContext;
 let appServices: AppServices;
 
+/** Slider of the Coastline Settings Editor; its label and tip are dialogs.coastlineSettings.sliders.<id>. */
 export interface SliderDef {
   id: string;
-  label: string;
-  tip: string;
   min: number;
   max: number;
   step: number;
@@ -59,8 +58,6 @@ export interface SliderDef {
 export const SLIDER_DEFS: SliderDef[] = [
   {
     id: "coastMaxDepth",
-    label: "Detail depth",
-    tip: "Maximum recursion levels per edge. Each +1 can double point count in rough zones.",
     min: 1,
     max: 5,
     step: 1,
@@ -68,8 +65,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastBaseAmplitude",
-    label: "Roughness amplitude",
-    tip: "Peak perpendicular displacement. Scales with √(edge length) so large edges stay proportional.",
     min: 0.2,
     max: 4,
     step: 0.1,
@@ -77,8 +72,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastAmplitudeDecay",
-    label: "Amplitude decay",
-    tip: "Amplitude multiplier per recursion level (Hurst exponent). Lower = more jagged finer detail.",
     min: 0.01,
     max: 0.99,
     step: 0.01,
@@ -86,8 +79,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastMinEdge",
-    label: "Minimum edge",
-    tip: "Edges shorter than this (map units) are never subdivided regardless of roughness.",
     min: 0.1,
     max: 10,
     step: 0.1,
@@ -95,8 +86,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastSmoothThreshold",
-    label: "Smooth threshold",
-    tip: "Profile values below this receive zero displacement → glassy arc. Controls calm-coast coverage.",
     min: 0.01,
     max: 0.5,
     step: 0.01,
@@ -104,8 +93,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastRoughnessContrast",
-    label: "Roughness contrast",
-    tip: "Power applied to the roughness profile. Higher = sharper calm/rough transition.",
     min: 0.5,
     max: 10,
     step: 0.1,
@@ -113,8 +100,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastProfileHarmonics",
-    label: "Roughness zones",
-    tip: "Number of cosine harmonics shaping the roughness envelope. 1 = one large concentrated patch; 8 = many small scattered zones.",
     min: 1,
     max: 8,
     step: 1,
@@ -122,8 +107,6 @@ export const SLIDER_DEFS: SliderDef[] = [
   },
   {
     id: "coastLakeSmoothThreshMult",
-    label: "Lake smooth multiplier",
-    tip: "Smooth-threshold multiplier for lake shores. 1 = same roughness as ocean.",
     min: 0.1,
     max: 5,
     step: 0.1,

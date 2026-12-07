@@ -1,4 +1,5 @@
 import type React from "react";
+import { useTranslation } from "react-i18next";
 import { showElementLockTip } from "@/services/tooltipService";
 import { useDialogState } from "@/store/dialogState";
 import { Dialog } from "./Dialog";
@@ -6,28 +7,37 @@ import { closeDialog } from "./dialogService";
 
 export const RouteEditorDialog: React.FC = () => {
   const isOpen = useDialogState(state => state.openDialogs.has("routeEditor"));
+  const { t } = useTranslation();
 
   return (
-    <Dialog isOpen={isOpen} title="Route Editor" onClose={() => closeDialog("routeEditor")}>
+    <Dialog isOpen={isOpen} title={t("dialogs.routeEditor.title")} onClose={() => closeDialog("routeEditor")}>
       <div id="routeBody">
         <div>
-          <div className="label">Name:</div>
-          <input id="routeName" data-tip="Type to rename the route" autoCorrect="off" spellCheck="false" />
-          <span data-tip="Speak the name. You can change voice and language in options" className="speaker">
+          <div className="label">{t("dialogs.routeEditor.name")}</div>
+          <input id="routeName" data-tip={t("dialogs.routeEditor.renameTip")} autoCorrect="off" spellCheck="false" />
+          <span data-tip={t("dialogs.routeEditor.speak")} className="speaker">
             🔊
           </span>
-          <span id="routeGenerateName" data-tip="Generate route name" className="icon-globe pointer"></span>
+          <span
+            id="routeGenerateName"
+            data-tip={t("dialogs.routeEditor.generateName")}
+            className="icon-globe pointer"
+          ></span>
         </div>
 
-        <div data-tip="Select route group">
-          <div className="label">Group:</div>
+        <div data-tip={t("dialogs.routeEditor.groupTip")}>
+          <div className="label">{t("dialogs.routeEditor.group")}</div>
           <select id="routeGroup"></select>
-          <span id="routeGroupEdit" data-tip="Edit route groups" className="icon-pencil pointer"></span>
-          <span id="routeEditStyle" data-tip="Edit style for the route group" className="icon-brush pointer"></span>
+          <span
+            id="routeGroupEdit"
+            data-tip={t("dialogs.routeEditor.editGroups")}
+            className="icon-pencil pointer"
+          ></span>
+          <span id="routeEditStyle" data-tip={t("dialogs.routeEditor.editStyle")} className="icon-brush pointer"></span>
         </div>
 
-        <div data-tip="Route length in selected units">
-          <div className="label">Length:</div>
+        <div data-tip={t("dialogs.routeEditor.lengthTip")}>
+          <div className="label">{t("dialogs.routeEditor.length")}</div>
           <input id="routeLength" disabled />
         </div>
       </div>
@@ -35,32 +45,27 @@ export const RouteEditorDialog: React.FC = () => {
       <div id="routeFooter">
         <button
           id="routeCreateSelectingCells"
-          data-tip="Create a new route selecting route cells"
+          data-tip={t("dialogs.routeEditor.createCells")}
           className="icon-map-pin"
           type="button"
         ></button>
-        <button
-          id="routeJoin"
-          data-tip="Click to join the route to another route that starts or ends at the same cell"
-          className="icon-link"
-          type="button"
-        ></button>
+        <button id="routeJoin" data-tip={t("dialogs.routeEditor.join")} className="icon-link" type="button"></button>
         <button
           id="routeSplit"
-          data-tip="Click on a control point to split the route there"
+          data-tip={t("dialogs.routeEditor.split")}
           className="icon-unlink"
           type="button"
         ></button>
         <button
           id="routeElevationProfile"
-          data-tip="Show the elevation profile for the route"
+          data-tip={t("dialogs.routeEditor.elevation")}
           className="icon-chart-area"
           type="button"
         ></button>
         <button
           type="button"
           id="routeLegend"
-          data-tip="Edit free text notes (legend) for the route"
+          data-tip={t("dialogs.routeEditor.legend")}
           className="icon-edit"
         ></button>
         <button
@@ -71,7 +76,7 @@ export const RouteEditorDialog: React.FC = () => {
         ></button>
         <button
           id="routeRemove"
-          data-tip="Remove route"
+          data-tip={t("dialogs.routeEditor.remove")}
           data-shortcut="Delete"
           className="icon-trash fastDelete"
           type="button"

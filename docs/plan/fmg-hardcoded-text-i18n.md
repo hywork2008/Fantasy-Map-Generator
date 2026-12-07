@@ -1,6 +1,6 @@
 # FMG の画面に直書きした英語の多言語化
 
-2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9））
+2026-12-08（同日、Gemini のレビューを確かめて反映（§8）、決めることを推奨案で決め（§6）、I0 を実装（§9）、I1 を実装（§10））
 
 ## 1. 目的と範囲
 
@@ -122,8 +122,8 @@
 
 | 段 | 中身 | 終わりの条件 |
 | --- | --- | --- |
-| I0（済） | 直書きの英語を拾う検査（`lint:i18n`）を足し、今ある物を許可リストに載せる。許可リストは減る方向にしか変えられない（`scripts/layer-allowlist.json` と同じ）。拾う物は `.tsx` の JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip` の属性と、ボタンの一覧の `label`。訳語のファイルの分け方（決めること7）もここで決める | `npm run lint` に入り、新しい直書きで落ちる |
-| I1 | 翻訳を一度も使っていない20ダイアログ（§3.1） | 許可リストからその20ファイルが消える |
+| I0（済） | 直書きの英語を拾う検査（`lint:i18n`）を足し、今ある物を許可リストに載せる。許可リストは減る方向にしか変えられない（`scripts/layer-allowlist.json` と同じ）。拾う物は `.tsx` の JSX の文字と、`title`・`placeholder`・`aria-label`・`alt`・`label`・`data-tip`・`tip` の属性と、ボタンの一覧の `label`。訳語のファイルの分け方（決めること7）もここで決める | `npm run lint` に入り、新しい直書きで落ちる |
+| I1（済） | 翻訳を一度も使っていない20ダイアログ（§3.1） | 許可リストからその20ファイルが消える |
 | I2 | 直書きの多い物: Style のタブ、State・Province の Name Editor、UI 設定、UnitsEditor、Options3d、Nobility の `PlayerCharacterPanel`、`data-tip` の多い Editor（Religions・States・Template・Cultures・BurgGroups・Namesbase） | 同上 |
 | I3 | 残りの React の部品（§3.1 の残り、共有の部品、人物・経済のタブ） | `src/ui`・`src/extensions` の `.tsx` の許可リストが空 |
 | I4 | React の外（§3.2）。始める時に `lint:i18n` の拾う物に `tip()`・`openConfirm()`・`openAlert()`・`openPrompt()`・`confirmationDialog()`・`addToast()` の文字列の引数と `title` を足す。`src/controllers` → `src/io` → `src/services` → `src/main.ts` の順。部品が読まない題は消す | 許可リストが空 |
@@ -188,3 +188,15 @@ Gemini のレビューの指摘を、コードで確かめて反映した。
 - 許可リスト `scripts/i18n-allowlist.json`（ファイル → 数）に、今ある 2,484 か所・112 ファイルを載せた。数が増えると落ち、減ったのに許可リストが古いままでも落ちる。直した後は `npm run lint:i18n -- --update` で縮める。`--list [file]` で拾った物の行と文字列を出せる。
 - 訳語のファイルを分けた（決めること7）。`dialogs.*` を移した後も、合わせた一覧の中身が前と同じであることを確かめた。
 - 次の段は I1（翻訳を一度も使っていない20ダイアログ）。
+
+## 10. I1 の結果（2026-12-08）
+
+- 検査を2点直した。`SortableHeader` などの共有の部品が説明の吹き出しを受け取る `tip` の属性を拾う物に足し、許可リストを 2,560 か所に増やした（`--update --accept-new`、新しい直書きではなく前から有った物）。英字が3文字続いても小文字を含まない物（SVG・PNG などの略語）は数えないようにした。
+- 20のダイアログと、それらが共に使う `SelectionDialog.tsx` を訳語の一覧へ移し、許可リストから21ファイルが消えた。I1 の作業中に `OrganizationRosterPanel.tsx` の1か所も消えた。許可リストは 2,151 か所・91 ファイルになった。
+- 訳語は `dialogs.en.json`・`dialogs.ja.json` の `dialogs.<ダイアログ>` に置いた。複数のダイアログが使う物は共有のキーにした: 峠の分類 `dialogs.passClass`（`ElevationProfileDialog`・`DirectionsDialog`）、国の関係 `dialogs.diplomacy.relations`・`sentences`、選ぶダイアログ `dialogs.selection`、ボタンの「追加」「戻す」「削除」「反転」は `common`。
+- `SelectionDialog` の `byLabel` は、呼ぶ側が訳した文字列を渡す形にした（`BurgGroupsEditorDialog`・`MilitaryOptionsDialog`）。
+- 使われていなかった英語は訳さずに消した（§4）: 海岸線の設定のスライダーの `SliderDef` の `label`・`tip`（`src/controllers/coastline-editor.ts`、画面は訳語の一覧から出す）、`src/services/routeGrade.ts` の `passClassLabel`（とそのテスト）。
+- I1 で残した物:
+  - 操作のコードが作る文字列（I4）: バイオームの人口の説明 `populationTip`、紋章の持ち主の「Unknown」、人口の変更ダイアログに操作のコードが渡す題と説明、ほかの外交のダイアログの `inText` と関係の説明。
+  - 保存データの名前（I5）: バイオーム名、道のグループ名、ゾーンの種類。
+- 次の段は I2（直書きの多い物）。

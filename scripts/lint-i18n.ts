@@ -7,9 +7,11 @@ import ts from "@typescript/typescript6";
  * English written straight into FMG's React components instead of the i18n catalogs
  * (docs/plan/fmg-hardcoded-text-i18n.md, step I0). It finds, in the .tsx files of the FMG UI:
  * - JSX text,
- * - the attributes title, placeholder, aria-label, alt, label and data-tip given a string,
+ * - the attributes title, placeholder, aria-label, alt, label, data-tip and tip (the tooltip prop of
+ *   SortableHeader and other shared components) given a string,
  * - `label: "…"` in the object list of a `buttons` attribute.
- * A string counts when, without its `${…}` parts, it holds a run of three letters.
+ * A string counts when, without its `${…}` parts, it holds a word of three letters with a lower-case
+ * one (acronyms such as SVG are left out).
  *
  * Existing findings live in scripts/i18n-allowlist.json (file → count) and may only shrink:
  *
@@ -34,8 +36,9 @@ const EXCLUDED_FILES: Record<string, string> = {
   "src/ui/components/tabs/UpstreamAboutContent.tsx": "upstream attribution"
 };
 
-const ATTRIBUTES = new Set(["title", "placeholder", "aria-label", "alt", "label", "data-tip"]);
-const WORD = /[A-Za-z]{3,}/;
+const ATTRIBUTES = new Set(["title", "placeholder", "aria-label", "alt", "label", "data-tip", "tip"]);
+/** A word of three letters with a lower-case one: acronyms such as SVG or CSV are left out. */
+const hasWord = (text: string): boolean => (text.match(/[A-Za-z]{3,}/g) ?? []).some(word => /[a-z]/.test(word));
 
 interface Finding {
   file: string;
@@ -81,7 +84,7 @@ function findInFile(file: string): Finding[] {
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const findings: Finding[] = [];
   const report = (node: ts.Node, text: string) => {
-    if (!WORD.test(text)) return;
+    if (!hasWord(text)) return;
     const line = ast.getLineAndCharacterOfPosition(node.getStart(ast)).line;
     if (lines[line]?.includes("i18n-ignore") || lines[line - 1]?.includes("i18n-ignore")) return;
     findings.push({ file, line: line + 1, text: text.replace(/\s+/g, " ").trim() });

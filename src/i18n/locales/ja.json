@@ -1843,7 +1843,11 @@
     "clear": "消去",
     "share": "共有",
     "connect": "接続",
-    "apply": "適用"
+    "apply": "適用",
+    "add": "追加",
+    "restore": "復元",
+    "remove": "削除",
+    "invert": "反転"
   },
   "menu": {
     "layers": "レイヤー",

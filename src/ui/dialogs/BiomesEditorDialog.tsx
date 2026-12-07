@@ -1,5 +1,6 @@
 import type React from "react";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   biomesAddCustomBiome,
   biomesApplyChange,
@@ -48,6 +49,7 @@ export const BiomesEditorContent: React.FC = () => {
     setSelectedCoastalCode,
     setSelectedNearshoreCode
   } = useBiomesEditorStore();
+  const { t } = useTranslation();
 
   const [sortBy, setSortBy] = useState<SortKey>("cells");
   const [sortDesc, setSortDesc] = useState(true);
@@ -96,50 +98,50 @@ export const BiomesEditorContent: React.FC = () => {
             <tr>
               <SortableHeader
                 field="name"
-                label="Biome"
+                label={t("dialogs.biomesEditor.biome")}
                 sortBy={sortBy}
                 sortOrder={sortDesc ? "desc" : "asc"}
                 onSort={col => handleSort(col as SortKey, true)}
-                tip="Click to sort by biome name"
+                tip={t("dialogs.biomesEditor.sortName")}
               />
               <SortableHeader
                 field="habitability"
-                label="Habitability"
+                label={t("dialogs.biomesEditor.habitability")}
                 sortBy={sortBy}
                 sortOrder={sortDesc ? "desc" : "asc"}
                 onSort={col => handleSort(col as SortKey, false)}
                 numeric
-                tip="Click to sort by biome habitability"
+                tip={t("dialogs.biomesEditor.sortHabitability")}
                 className={hc()}
               />
               <SortableHeader
                 field="cells"
-                label="Cells"
+                label={t("dialogs.biomesEditor.cells")}
                 sortBy={sortBy}
                 sortOrder={sortDesc ? "desc" : "asc"}
                 onSort={col => handleSort(col as SortKey, false)}
                 numeric
-                tip="Click to sort by biome cells number"
+                tip={t("dialogs.biomesEditor.sortCells")}
                 className={hc()}
               />
               <SortableHeader
                 field="area"
-                label="Area"
+                label={t("dialogs.biomesEditor.area")}
                 sortBy={sortBy}
                 sortOrder={sortDesc ? "desc" : "asc"}
                 onSort={col => handleSort(col as SortKey, false)}
                 numeric
-                tip="Click to sort by biome area"
+                tip={t("dialogs.biomesEditor.sortArea")}
                 className={hc()}
               />
               <SortableHeader
                 field="population"
-                label="Population"
+                label={t("dialogs.biomesEditor.population")}
                 sortBy={sortBy}
                 sortOrder={sortDesc ? "desc" : "asc"}
                 onSort={col => handleSort(col as SortKey, false)}
                 numeric
-                tip="Click to sort by biome population"
+                tip={t("dialogs.biomesEditor.sortPopulation")}
                 className={hc()}
               />
               <th></th>
@@ -168,7 +170,7 @@ export const BiomesEditorContent: React.FC = () => {
                     disabled={isCustomizationMode}
                   />
                   <input
-                    data-tip="Biome name. Click and type to change"
+                    data-tip={t("dialogs.biomesEditor.nameTip")}
                     className="biomeName"
                     defaultValue={row.name}
                     autoCorrect="off"
@@ -178,11 +180,11 @@ export const BiomesEditorContent: React.FC = () => {
                   />
                 </td>
                 <td className="numeric">
-                  <span data-tip="Biome habitability percent" className={hc()} style={innerPtr}>
+                  <span data-tip={t("dialogs.biomesEditor.habitabilityTip")} className={hc()} style={innerPtr}>
                     %
                   </span>
                   <input
-                    data-tip="Biome habitability percent. Click and set new value to change"
+                    data-tip={t("dialogs.biomesEditor.habitabilityEditTip")}
                     type="number"
                     min={0}
                     max={9999}
@@ -193,9 +195,13 @@ export const BiomesEditorContent: React.FC = () => {
                   />
                 </td>
                 <td className="numeric">
-                  <span data-tip="Cells count" className={hc("icon-check-empty")} style={{ ...(innerPtr || {}) }} />
+                  <span
+                    data-tip={t("dialogs.biomesEditor.cellsTip")}
+                    className={hc("icon-check-empty")}
+                    style={{ ...(innerPtr || {}) }}
+                  />
                   <div
-                    data-tip="Cells count"
+                    data-tip={t("dialogs.biomesEditor.cellsTip")}
                     className={hc("biomeCells")}
                     style={{ display: "inline-block", ...(innerPtr || {}) }}
                   >
@@ -203,9 +209,13 @@ export const BiomesEditorContent: React.FC = () => {
                   </div>
                 </td>
                 <td className="numeric">
-                  <span data-tip="Biome area" className={hc("icon-map-o")} style={{ ...(innerPtr ?? {}) }} />
+                  <span
+                    data-tip={t("dialogs.biomesEditor.areaTip")}
+                    className={hc("icon-map-o")}
+                    style={{ ...(innerPtr ?? {}) }}
+                  />
                   <div
-                    data-tip="Biome area"
+                    data-tip={t("dialogs.biomesEditor.areaTip")}
                     className={hc("biomeArea")}
                     style={{ display: "inline-block", ...(innerPtr || {}) }}
                   >
@@ -224,14 +234,14 @@ export const BiomesEditorContent: React.FC = () => {
                 </td>
                 <td>
                   <IconButton
-                    data-tip="Open Wikipedia article about the biome"
+                    data-tip={t("dialogs.biomesEditor.wikiTip")}
                     className={hc("icon-info-circled pointer")}
                     style={innerPtr}
                     onClick={() => biomesOpenWiki(row.name)}
                   />
                   {row.canRemove && (
                     <IconButton
-                      data-tip="Remove the custom biome"
+                      data-tip={t("dialogs.biomesEditor.removeTip")}
                       className={hc("icon-trash-empty")}
                       style={innerPtr}
                       onClick={() => biomesRemoveCustomBiome(row.i)}
@@ -244,24 +254,28 @@ export const BiomesEditorContent: React.FC = () => {
         </table>
       </div>
       <div id="biomesTotal" className="totalLine" style={{ display: isCustomizationMode ? "none" : undefined }}>
-        <div data-tip="Number of land biomes">
-          Biomes:<span id="biomesFooterBiomes">{footer.biomes}</span>
+        <div data-tip={t("dialogs.biomesEditor.footerBiomesTip")}>
+          {t("dialogs.biomesEditor.footerBiomes")}
+          <span id="biomesFooterBiomes">{footer.biomes}</span>
         </div>
-        <div data-tip="Total land cells number">
-          Cells:<span id="biomesFooterCells">{footer.cells}</span>
+        <div data-tip={t("dialogs.biomesEditor.footerCellsTip")}>
+          {t("dialogs.biomesEditor.footerCells")}
+          <span id="biomesFooterCells">{footer.cells}</span>
         </div>
-        <div data-tip="Total land area">
-          Land Area:<span id="biomesFooterArea">{footerArea}</span>
+        <div data-tip={t("dialogs.biomesEditor.footerAreaTip")}>
+          {t("dialogs.biomesEditor.footerArea")}
+          <span id="biomesFooterArea">{footerArea}</span>
         </div>
-        <div data-tip="Total population">
-          Population:<span id="biomesFooterPopulation">{si(footer.totalPopulation)}</span>
+        <div data-tip={t("dialogs.biomesEditor.footerPopulationTip")}>
+          {t("dialogs.biomesEditor.footerPopulation")}
+          <span id="biomesFooterPopulation">{si(footer.totalPopulation)}</span>
         </div>
       </div>
       <div id="biomesFooter" className="footer">
         <button
           type="button"
           id="biomesEditorRefresh"
-          data-tip="Refresh the Editor"
+          data-tip={t("dialogs.biomesEditor.refresh")}
           className="icon-cw"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesRefresh}
@@ -269,7 +283,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesEditStyle"
-          data-tip="Edit biomes style in Style Editor"
+          data-tip={t("dialogs.biomesEditor.editStyle")}
           className="icon-adjust"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesEditStyle}
@@ -277,7 +291,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesLegend"
-          data-tip="Toggle Legend box"
+          data-tip={t("dialogs.biomesEditor.legend")}
           className="icon-list-bullet"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesToggleLegend}
@@ -285,7 +299,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesPercentage"
-          data-tip="Toggle percentage / absolute values views"
+          data-tip={t("dialogs.biomesEditor.percentage")}
           className="icon-percent"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesToggleDisplayMode}
@@ -293,28 +307,28 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesManually"
-          data-tip="Manually re-assign biomes to not follow the default moisture/temperature pattern"
+          data-tip={t("dialogs.biomesEditor.manually")}
           className="icon-brush"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesEnterCustomization}
         />
         <div id="biomesManuallyButtons" style={{ display: isCustomizationMode ? undefined : "none" }}>
-          <div data-tip="What the brush writes: climate biome or coastal/nearshore habitat attributes">
-            Paint:
+          <div data-tip={t("dialogs.biomesEditor.paintTip")}>
+            {t("dialogs.biomesEditor.paint")}
             <select
               id="biomesPaintTarget"
               value={paintTarget}
               onChange={e => biomesSetPaintTarget(e.target.value as "biome" | "coastal" | "nearshore")}
               style={{ marginLeft: 4 }}
             >
-              <option value="biome">Biome</option>
-              <option value="coastal">Coastal habitat</option>
-              <option value="nearshore">Nearshore habitat</option>
+              <option value="biome">{t("dialogs.biomesEditor.biome")}</option>
+              <option value="coastal">{t("dialogs.biomesEditor.coastalHabitat")}</option>
+              <option value="nearshore">{t("dialogs.biomesEditor.nearshoreHabitat")}</option>
             </select>
           </div>
           {paintTarget === "coastal" && (
-            <div data-tip="Coastal habitat type for land cells (beach, rock, flat, dune)">
-              Habitat:
+            <div data-tip={t("dialogs.biomesEditor.coastalTip")}>
+              {t("dialogs.biomesEditor.habitat")}
               <select
                 id="biomesCoastalSelect"
                 value={selectedCoastalCode}
@@ -323,15 +337,15 @@ export const BiomesEditorContent: React.FC = () => {
               >
                 {COASTAL_HABITAT_DEFINITIONS.map((def, code) => (
                   <option key={def.key} value={code}>
-                    {def.label}
+                    {t(`dialogs.biomesEditor.coastalHabitats.${def.key}`)}
                   </option>
                 ))}
               </select>
             </div>
           )}
           {paintTarget === "nearshore" && (
-            <div data-tip="Nearshore habitat type for shallow water cells">
-              Habitat:
+            <div data-tip={t("dialogs.biomesEditor.nearshoreTip")}>
+              {t("dialogs.biomesEditor.habitat")}
               <select
                 id="biomesNearshoreSelect"
                 value={selectedNearshoreCode}
@@ -340,14 +354,14 @@ export const BiomesEditorContent: React.FC = () => {
               >
                 {NEARSHORE_HABITAT_DEFINITIONS.map((def, code) => (
                   <option key={def.key} value={code}>
-                    {def.label}
+                    {t(`dialogs.biomesEditor.nearshoreHabitats.${def.key}`)}
                   </option>
                 ))}
               </select>
             </div>
           )}
-          <div data-tip="Change brush size. Shortcut: + to increase; – to decrease">
-            Brush size:
+          <div data-tip={t("dialogs.biomesEditor.brushTip")}>
+            {t("dialogs.biomesEditor.brushSize")}
             <SliderInput
               id="biomesBrush"
               min={1}
@@ -359,14 +373,14 @@ export const BiomesEditorContent: React.FC = () => {
           <button
             type="button"
             id="biomesManuallyApply"
-            data-tip="Apply current assignment"
+            data-tip={t("dialogs.biomesEditor.apply")}
             className="icon-check"
             onClick={biomesApplyChange}
           />
           <button
             type="button"
             id="biomesManuallyCancel"
-            data-tip="Cancel assignment"
+            data-tip={t("dialogs.biomesEditor.cancel")}
             className="icon-cancel"
             onClick={() => biomesExitCustomization()}
           />
@@ -374,7 +388,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesAdd"
-          data-tip="Add a custom biome"
+          data-tip={t("dialogs.biomesEditor.add")}
           className="icon-plus"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesAddCustomBiome}
@@ -382,7 +396,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesRestore"
-          data-tip="Restore the defaults and re-define biomes based on current moisture and temperature"
+          data-tip={t("dialogs.biomesEditor.restore")}
           className="icon-history"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesRestoreDefaults}
@@ -390,7 +404,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesRegenerateReliefIcons"
-          data-tip="Regenerate relief icons based on current biomes and elevation"
+          data-tip={t("dialogs.biomesEditor.regenerateIcons")}
           className="icon-tree"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={biomesRegenerateIcons}
@@ -398,7 +412,7 @@ export const BiomesEditorContent: React.FC = () => {
         <button
           type="button"
           id="biomesExport"
-          data-tip="Save biomes-related data as a text file (.csv)"
+          data-tip={t("dialogs.biomesEditor.export")}
           className="icon-download"
           style={{ display: isCustomizationMode ? "none" : undefined }}
           onClick={() => biomesDownloadData(sortedRows)}

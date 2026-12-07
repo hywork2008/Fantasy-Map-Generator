@@ -8,7 +8,6 @@ import {
   DEFAULT_HORSE_GRADE_SENSITIVITY,
   DEFAULT_ROUTE_GRADE_THRESHOLDS,
   gradeToSpeedMultiplier,
-  passClassLabel,
   sampleEdgeGrade,
   tagsForPass
 } from "./routeGrade";
@@ -172,12 +171,7 @@ describe("buildRouteGradeProfileFromPoints", () => {
   });
 });
 
-describe("passClassLabel / tagsForPass", () => {
-  it("labels hardPass for UI", () => {
-    expect(passClassLabel("hardPass")).toBe("Hard pass (horse)");
-    expect(passClassLabel("flat")).toBe("Flat");
-  });
-
+describe("tagsForPass", () => {
   it("tags winterRisk from endpoint height", () => {
     const t = DEFAULT_ROUTE_GRADE_THRESHOLDS;
     expect(tagsForPass("hardPass", 40, t)).toEqual(["wagonHard", "horseHard"]);

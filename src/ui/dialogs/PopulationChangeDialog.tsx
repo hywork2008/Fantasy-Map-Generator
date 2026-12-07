@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useDialogState } from "@/store/dialogState";
 import { rn } from "@/utils/numberUtils";
 import { Dialog } from "./Dialog";
@@ -19,6 +20,7 @@ export const PopulationChangeDialog: React.FC = () => {
     | PopulationChangeConfig
     | undefined;
 
+  const { t } = useTranslation();
   const [rural, setRural] = useState(0);
   const [urban, setUrban] = useState(0);
 
@@ -59,15 +61,16 @@ export const PopulationChangeDialog: React.FC = () => {
       title={config.title}
       onClose={handleClose}
       buttons={[
-        { label: "Apply", onClick: handleApply },
-        { label: "Cancel", onClick: handleClose }
+        { label: t("common.apply"), onClick: handleApply },
+        { label: t("common.cancel"), onClick: handleClose }
       ]}
     >
       <div>
         <i>{config.description}</i>
         <div>
-          Rural: <input type="number" min={0} step={1} value={rural} onChange={e => setRural(e.target.valueAsNumber)} />{" "}
-          Urban:{" "}
+          {t("dialogs.populationChange.rural")}{" "}
+          <input type="number" min={0} step={1} value={rural} onChange={e => setRural(e.target.valueAsNumber)} />{" "}
+          {t("dialogs.populationChange.urban")}{" "}
           <input
             type="number"
             min={0}
@@ -78,8 +81,11 @@ export const PopulationChangeDialog: React.FC = () => {
           />
         </div>
         <div>
-          Total population: {format(total)} ⇒ {format(Number.isNaN(totalNew) ? total : totalNew)} (
-          {Number.isNaN(perc) ? 100 : perc}%)
+          {t("dialogs.populationChange.total", {
+            before: format(total),
+            after: format(Number.isNaN(totalNew) ? total : totalNew),
+            percent: Number.isNaN(perc) ? 100 : perc
+          })}
         </div>
       </div>
     </Dialog>
