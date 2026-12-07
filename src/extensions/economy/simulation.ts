@@ -201,6 +201,7 @@ import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { closeSettlementPeriod, restartSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
+import { ShipyardPriceDemand } from "./generators/shipyardPriceDemand";
 import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
 import { settleStartMoney } from "./generators/startMoney";
@@ -1419,6 +1420,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       MerchantTransportAssets.clear();
       TransportAssetOrders.clear();
       MerchantYardMaterials.clear();
+      ShipyardPriceDemand.clear();
       setBurgMarketLedgers([]);
       clearMerchantOrganizations();
       clearMerchantHullOwnerships();
@@ -2076,6 +2078,8 @@ function register(api: SimulationExtensionAPI): () => void {
     StrategicProcurement.handleShipbuildingHullOutlook(detail);
     // Hulls the State does not own become their market's material demand (merchant-yard-material-supply.md §4).
     MerchantYardMaterials.update(detail.yards ?? []);
+    // Every yard's coming month enters its market's price (shipyard-material-pricing.md).
+    ShipyardPriceDemand.update(detail.hulls, detail.yards ?? []);
   });
 
   // New-map initial-stock warm-up only (§4.6). Unlike the reactive demand handler above, this

@@ -198,6 +198,7 @@ import {
   recordContainerFilling
 } from "./returnableContainers";
 import { seaDeparturePortBurgId } from "./seaRoutePorts";
+import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
 import { postStock, setStock } from "./stockMoves";
 import {
@@ -754,6 +755,7 @@ export class MarketsModule {
     MerchantTransportAssets.clear();
     TransportAssetOrders.clear();
     MerchantYardMaterials.clear();
+    ShipyardPriceDemand.clear();
     // Market ids are regenerated together with territories, so a cohort tied to a
     // previous market map must not be reused for a different settlement network.
     setStrategicLaborMarkets([]);
@@ -2291,7 +2293,7 @@ export class MarketsModule {
 
         const consumerDemand = consumerDemandFactors[good.i] || 0;
         const industrialDemand = industrialDemandFactors[good.i] || 0;
-        const demand =
+        const householdDemand =
           townTargets && getGoodDemandCalibration(good.name)?.householdPurchase
             ? (townTargets.get(market.i)?.get(good.i) ?? 0)
             : isOrchardDrink(good.name) || isPricedByHouseholdDemand(good)
@@ -2306,6 +2308,9 @@ export class MarketsModule {
                   market.i,
                   textileOrders
                 );
+        // The yards' coming month of sails, ropes and tar: no household asks for them, so without it
+        // their price stayed at cost on an empty stock (shipyard-material-pricing.md).
+        const demand = householdDemand + (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0);
         recordAnnualDemand(market, good.i, demand);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         if (

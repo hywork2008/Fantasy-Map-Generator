@@ -195,6 +195,8 @@ export interface ShipbuildingYardMaterialOutlook {
   materials: ShipbuildingMaterials;
   /** Woodland cell the yard fells first; its fellable Wood is taken off the Wood demand. */
   timberCellId?: number;
+  /** The yard's work in a year, so Economy can take a month of the window (shipyard-material-pricing.md §3). */
+  workPointsPerYear?: number;
 }
 
 export type ShipbuildingProcurementBlockedReason =
@@ -446,7 +448,8 @@ function isShipbuildingYardMaterialOutlook(value: unknown): value is Shipbuildin
     (yard.marketId ?? 0) > 0 &&
     isNonNegative(yard.workPoints) &&
     isMaterials(yard.materials) &&
-    (yard.timberCellId === undefined || Number.isInteger(yard.timberCellId))
+    (yard.timberCellId === undefined || Number.isInteger(yard.timberCellId)) &&
+    (yard.workPointsPerYear === undefined || isNonNegative(yard.workPointsPerYear))
   );
 }
 

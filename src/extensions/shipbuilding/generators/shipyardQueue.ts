@@ -845,7 +845,8 @@ export function getYardMaterialOutlook(
       marketId: burg.market,
       workPoints,
       materials,
-      timberCellId: candidate.loggingCellId
+      timberCellId: candidate.loggingCellId,
+      workPointsPerYear: getShipyardBuildPointsPerYear()
     });
   }
   return yards;

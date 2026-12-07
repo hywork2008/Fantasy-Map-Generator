@@ -40,6 +40,7 @@ import type { Caravan, Market, TransportReservation } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
+import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { getWardrobesPerPersonYear } from "./textileHouseholdPolicy";
 
 vi.mock("./goods-generator", async importOriginal => {
@@ -882,6 +883,61 @@ describe("MarketsModule", () => {
       expect(costBasis).toBeGreaterThan(0);
       expect(scarcePrice).toBeGreaterThan(glutPrice);
       expect(glutPrice - costBasis!).toBeLessThan(scarcePrice - costBasis!);
+    });
+
+    it("prices a yard material from the yards' coming month on an empty stock (shipyard-material-pricing.md)", () => {
+      const ropes = {
+        i: 1,
+        name: "Ropes",
+        value: 6,
+        tags: [],
+        unit: "coil",
+        icon: "icon",
+        color: "#fff",
+        recipes: [{ 0: 1 }]
+      };
+      worldContext.pack = { ...worldContext.pack, goods: [...getGoods(), ropes] } as unknown as PackedGraph;
+      Goods.sync();
+      const yardMarket: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 0: { stock: 10, price: 1 }, 1: { stock: 0, price: 6 } }
+      };
+      const otherMarket: Market = {
+        i: 2,
+        centerBurgId: 2,
+        color: "#00ff00",
+        goods: { 0: { stock: 10, price: 1 }, 1: { stock: 0, price: 6 } }
+      };
+      setMarkets([yardMarket, otherMarket]);
+      worldContext.pack.burgs = [
+        { i: 0 } as unknown as Burg,
+        { i: 1, population: 100, market: 1 } as unknown as Burg,
+        { i: 2, population: 100, market: 2 } as unknown as Burg
+      ];
+      // A merchant yard with three months of work holding 7.5 coils: 2.5 coils a month.
+      ShipyardPriceDemand.update(
+        [],
+        [
+          {
+            burgId: 1,
+            stateId: 0,
+            marketId: 1,
+            workPoints: 7.5,
+            workPointsPerYear: 30,
+            materials: { Wood: 0, Sails: 0, Ropes: 7.5, Tar: 0 }
+          }
+        ]
+      );
+
+      try {
+        marketsModule.initializeMarketPrices();
+      } finally {
+        ShipyardPriceDemand.clear();
+      }
+
+      expect(yardMarket.goods[1].price).toBeGreaterThan(otherMarket.goods[1].price);
     });
 
     it("relaxes prices toward the demand/stock target instead of snapping (L1)", () => {
