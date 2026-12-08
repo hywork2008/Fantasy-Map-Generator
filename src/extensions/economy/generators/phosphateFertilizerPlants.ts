@@ -76,7 +76,7 @@ export class PhosphateFertilizerPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(PHOSPHATE_FERTILIZER_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(PHOSPHATE_FERTILIZER_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -91,7 +91,13 @@ export class PhosphateFertilizerPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(PHOSPHATE_FERTILIZER_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(
+          state.i,
+          rn(nominal(PHOSPHATE_FERTILIZER_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2),
+          plant.burgId
+        )
+      ) {
         plant.active = false;
         const trial = trials.find(
           entry => entry.kind === "phosphateFertilizerPlant" && entry.stateId === state.i && entry.status === "running"
@@ -109,8 +115,8 @@ export class PhosphateFertilizerPlantsModule {
       const marketId = marketIdForBurg(plant.burgId);
       // Ratio matches the Phosphate Fertilizer craft recipe (goods-generator.ts): 1 Phosphate
       // Rock : 0.6 Sulfuric Acid.
-      const phosphateRock = consumeNamed(marketId, "Phosphate Rock", 0.5);
-      const sulfuricAcid = consumeNamed(marketId, "Sulfuric Acid", 0.3);
+      const phosphateRock = consumeNamed(marketId, "Phosphate Rock", 0.5, state.i);
+      const sulfuricAcid = consumeNamed(marketId, "Sulfuric Acid", 0.3, state.i);
       const coverage = Math.min(1, phosphateRock / 0.5, sulfuricAcid / 0.3);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

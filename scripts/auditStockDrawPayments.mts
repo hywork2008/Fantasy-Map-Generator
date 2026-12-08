@@ -10,7 +10,8 @@
  * - `construction`: mean `buildingStock` and summed `dwellingStock`; `military`: the States' unmet supply demand
  *   and supplies drawn by resource; `metallurg`: State and town orders' outstanding units.
  * Also used for docs/plan/construction-wages.md (the builders' wages and the town treasury's flows) and
- * docs/plan/uneaten-live-animal-payment.md (the farms paid for horses and camels, `farmReturn` among the draws).
+ * docs/plan/uneaten-live-animal-payment.md (the farms paid for horses and camels, `farmReturn` among the draws) and
+ * docs/plan/state-facility-payments.md (State facilities' wages and materials).
  * Usage: tsx scripts/auditStockDrawPayments.mts <archive.fmg> <output.jsonl> [months=36]
  * As scripts/auditCarrierFreight.mts: FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy, harvest
  * variability is 0 and caravan raids are off. It runs unchanged before the change, where the new channels are 0.
@@ -74,7 +75,11 @@ const CHANNELS = new Set([
   // keep (docs/plan/uneaten-live-animal-payment.md), beside the other rural goods' farmgate payment.
   "rural.liveAnimalPurchase",
   "rural.liveAnimalReturn",
-  "rural.goodsPurchase"
+  "rural.goodsPurchase",
+  // State facilities' budgets paid as wages to their towns' households, and their materials
+  // (docs/plan/state-facility-payments.md).
+  "chemMed.spend",
+  "chemMed.materials"
 ]);
 
 let draws = new Map<string, number>();

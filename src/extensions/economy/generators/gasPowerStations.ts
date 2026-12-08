@@ -52,7 +52,7 @@ export class GasPowerStationsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(GAS_POWER_STATION_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(GAS_POWER_STATION_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -68,7 +68,7 @@ export class GasPowerStationsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(GAS_POWER_STATION_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (!debitTreasury(state.i, rn(nominal(GAS_POWER_STATION_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
         plant.active = false;
         plant.lastFailureReason = "fundingCut";
         plant.generationCapacity = 0;
@@ -82,9 +82,9 @@ export class GasPowerStationsModule {
       // than Coal, so this plant consumes less of it per year (LNG 3 vs PowerStations' Coal 4).
       // Copper Wire/Machine Parts are wiring and turbine/generator parts, same as PowerStations.
       // No Firebrick — a gas turbine has no boiler firebox to reline.
-      const lng = consumeNamed(marketId, "LNG", 3);
-      const copperWire = consumeNamed(marketId, "Copper Wire", 1);
-      const machineParts = consumeNamed(marketId, "Machine Parts", 1.5);
+      const lng = consumeNamed(marketId, "LNG", 3, state.i);
+      const copperWire = consumeNamed(marketId, "Copper Wire", 1, state.i);
+      const machineParts = consumeNamed(marketId, "Machine Parts", 1.5, state.i);
       const coverage = Math.min(1, lng / 3, copperWire / 1, machineParts / 1.5);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

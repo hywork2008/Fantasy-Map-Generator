@@ -44,7 +44,7 @@ export class ElectrolysisPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(ELECTROLYSIS_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(ELECTROLYSIS_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -59,7 +59,9 @@ export class ElectrolysisPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(ELECTROLYSIS_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(state.i, rn(nominal(ELECTROLYSIS_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+      ) {
         plant.active = false;
         plant.lastFailureReason = "fundingCut";
         continue;
@@ -72,9 +74,9 @@ export class ElectrolysisPlantsModule {
       // Coke stands in for carbon anode consumption; Firebrick for cell-lining/flux wear — the
       // same "furnace/reactor lining" proxy AcidPlants/SteelConverters/ChlorinePlants/
       // PowerStations already share (§3.1).
-      const alumina = consumeNamed(marketId, "Alumina", 2);
-      const coke = consumeNamed(marketId, "Coke", 0.4);
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.3);
+      const alumina = consumeNamed(marketId, "Alumina", 2, state.i);
+      const coke = consumeNamed(marketId, "Coke", 0.4, state.i);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.3, state.i);
       const materialCoverage = Math.min(1, alumina / 2, coke / 0.4, firebrick / 0.3);
       // The novel constraint (§3.7, roadmap §9.4 "電力不足で停止・減産する"): utilization can
       // never exceed the local Market.electricityStock capacity coverage, regardless of how

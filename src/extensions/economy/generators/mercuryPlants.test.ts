@@ -75,8 +75,13 @@ describe("MercuryPlantsModule", () => {
     // this year's operation.
     // One full charge to found the plant, one reduced FACILITY_MAINTENANCE_RATE renewal charge for
     // this year's operation (docs/plan/treasury-structural-deficit-investigation.md §8.2, fix "A").
-    expect(worldContext.pack.states[1].treasury).toBe(
-      100 - MERCURY_PLANT_BUDGET - rn(MERCURY_PLANT_BUDGET * FACILITY_MAINTENANCE_RATE, 2)
+    // The materials are paid for by the treasury too (docs/plan/state-facility-payments.md).
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(
+      100 -
+        MERCURY_PLANT_BUDGET -
+        rn(MERCURY_PLANT_BUDGET * FACILITY_MAINTENANCE_RATE, 2) -
+        (getMarkets().find(entry => entry.i === 1)?.marketTreasury?.balance ?? 0),
+      2
     );
 
     const market = getMarkets().find(entry => entry.i === 1);

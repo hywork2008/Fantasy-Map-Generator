@@ -73,7 +73,7 @@ export class ChlorinePlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(CHLORINE_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(CHLORINE_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -88,7 +88,7 @@ export class ChlorinePlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(CHLORINE_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (!debitTreasury(state.i, rn(nominal(CHLORINE_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
         plant.active = false;
         const trial = trials.find(
           entry => entry.kind === "chlorinePlant" && entry.stateId === state.i && entry.status === "running"
@@ -104,12 +104,12 @@ export class ChlorinePlantsModule {
       plant.active = true;
 
       const marketId = marketIdForBurg(plant.burgId);
-      const salt = consumeNamed(marketId, "Salt", 0.5);
-      const sulfuricAcid = consumeNamed(marketId, "Sulfuric Acid", 0.3);
-      const fuel = consumeNamed(marketId, "Coal", 0.15);
+      const salt = consumeNamed(marketId, "Salt", 0.5, state.i);
+      const sulfuricAcid = consumeNamed(marketId, "Sulfuric Acid", 0.3, state.i);
+      const fuel = consumeNamed(marketId, "Coal", 0.15, state.i);
       // Firebrick lines the catalyst bed the Deacon reaction runs through — light draw, same
       // order as AcidPlants' burner-stage lining.
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.05);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.05, state.i);
       const coverage = Math.min(1, salt / 0.5, sulfuricAcid / 0.3, fuel / 0.15, firebrick / 0.05);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

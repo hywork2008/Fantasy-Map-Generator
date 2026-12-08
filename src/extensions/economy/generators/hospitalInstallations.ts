@@ -101,7 +101,7 @@ export class HospitalInstallationsModule {
       const stateHospitals = hospitals.filter(row => row.stateId === state.i);
       if (stateHospitals.length === 0) {
         const burgId = pickSponsorBurg(state.i);
-        if (burgId && debitTreasury(state.i, nominal(HOSPITAL_BUDGET))) {
+        if (burgId && debitTreasury(state.i, nominal(HOSPITAL_BUDGET), burgId)) {
           hospitals.push({
             burgId,
             stateId: state.i,
@@ -134,7 +134,7 @@ export class HospitalInstallationsModule {
         hospitals.filter(row => row.stateId === state.i && row.active).length < 2;
       if (wantSecond) {
         const burgId = pickSponsorBurg(state.i);
-        if (burgId && !occupied.has(burgId) && debitTreasury(state.i, nominal(HOSPITAL_BUDGET))) {
+        if (burgId && !occupied.has(burgId) && debitTreasury(state.i, nominal(HOSPITAL_BUDGET), burgId)) {
           hospitals.push({
             burgId,
             stateId: state.i,
@@ -155,7 +155,9 @@ export class HospitalInstallationsModule {
     const relief: MedicalCareReliefRow[] = [];
     for (const hospital of hospitals) {
       if (!hospital.active) continue;
-      if (!debitTreasury(hospital.stateId, rn(nominal(HOSPITAL_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(hospital.stateId, rn(nominal(HOSPITAL_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), hospital.burgId)
+      ) {
         hospital.active = false;
         hospital.utilization = 0;
         relief.push({ burgId: hospital.burgId, relief: 0 });
@@ -164,9 +166,9 @@ export class HospitalInstallationsModule {
       hospital.lastFundedYear = year;
       const marketId = marketIdForBurg(hospital.burgId);
       const dose = hospital.role === "trial" ? 0.3 : 0.8;
-      const medicines = consumeNamed(marketId, "Medicines", dose);
-      const soap = consumeNamed(marketId, "Soap", dose * 0.5);
-      const vinegar = consumeNamed(marketId, "Vinegar", dose * 0.5);
+      const medicines = consumeNamed(marketId, "Medicines", dose, hospital.stateId);
+      const soap = consumeNamed(marketId, "Soap", dose * 0.5, hospital.stateId);
+      const vinegar = consumeNamed(marketId, "Vinegar", dose * 0.5, hospital.stateId);
       const coverage = Math.min(1, medicines / dose, soap / (dose * 0.5 || 1), vinegar / (dose * 0.5 || 1));
       hospital.utilization = rn(Math.max(0, coverage), 4);
       hospital.condition = rn(Math.max(0.2, hospital.condition * 0.98 + hospital.utilization * 0.04), 4);

@@ -100,8 +100,13 @@ describe("DamsModule", () => {
     // One full charge to found the dam, one reduced CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE renewal
     // charge for this year's operation (docs/plan/treasury-structural-deficit-investigation.md
     // §8.2, fix "A").
-    expect(worldContext.pack.states[1].treasury).toBe(
-      200 - DAM_BUDGET - rn(DAM_BUDGET * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2)
+    // The materials are paid for by the treasury too (docs/plan/state-facility-payments.md).
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(
+      200 -
+        DAM_BUDGET -
+        rn(DAM_BUDGET * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2) -
+        (getMarkets().find(entry => entry.i === 1)?.marketTreasury?.balance ?? 0),
+      2
     );
 
     const market = getMarkets().find(entry => entry.i === 1);

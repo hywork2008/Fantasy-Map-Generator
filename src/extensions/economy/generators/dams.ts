@@ -100,7 +100,7 @@ export class DamsModule {
       if (!candidateSite) continue;
 
       const burgId = this.findNearestBurgId(candidateSite.cell, state.i);
-      if (!burgId || !debitTreasury(state.i, nominal(DAM_BUDGET))) continue;
+      if (!burgId || !debitTreasury(state.i, nominal(DAM_BUDGET), burgId)) continue;
 
       dams.push({
         i: dams.length + 1,
@@ -125,7 +125,7 @@ export class DamsModule {
     year: number,
     generatorAndMotorStageByState: Map<number, TechnologyStage>
   ): void {
-    if (!debitTreasury(dam.stateId, rn(nominal(DAM_BUDGET) * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2))) {
+    if (!debitTreasury(dam.stateId, rn(nominal(DAM_BUDGET) * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2), dam.burgId)) {
       dam.active = false;
       dam.lastFailureReason = "fundingCut";
       dam.utilization = 0;
@@ -139,8 +139,8 @@ export class DamsModule {
     // Annual input scale: calibration TBD. Stone/Timber are the weir and intake works — built and
     // maintained the same way every year, same shape as PowerStation's Coal/Copper Wire/Machine
     // Parts/Firebrick inputs.
-    const stone = consumeNamed(marketId, "Stone", 3);
-    const timber = consumeNamed(marketId, "Timber", 2);
+    const stone = consumeNamed(marketId, "Stone", 3, dam.stateId);
+    const timber = consumeNamed(marketId, "Timber", 2, dam.stateId);
     const coverage = Math.min(1, stone / 3, timber / 2);
     dam.utilization = rn(Math.max(0, coverage), 4);
 
@@ -166,8 +166,8 @@ export class DamsModule {
 
     if (dam.electrified && dam.utilization >= 0.5) {
       // Water is the fuel — no Coal, unlike PowerStations.
-      const copperWire = consumeNamed(marketId, "Copper Wire", 0.6);
-      const machineParts = consumeNamed(marketId, "Machine Parts", 0.8);
+      const copperWire = consumeNamed(marketId, "Copper Wire", 0.6, dam.stateId);
+      const machineParts = consumeNamed(marketId, "Machine Parts", 0.8, dam.stateId);
       const electricCoverage = Math.max(0, Math.min(1, copperWire / 0.6, machineParts / 0.8));
       dam.generationCapacity = rn(
         HYDRO_BASE_CAPACITY *

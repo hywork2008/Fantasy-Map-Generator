@@ -44,7 +44,7 @@ export class TelegraphLinesModule {
       let line = lines.find(entry => entry.stateId === state.i && entry.active);
       if (!line) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(TELEGRAPH_LINE_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(TELEGRAPH_LINE_BUDGET), burgId)) continue;
         line = {
           burgId,
           stateId: state.i,
@@ -59,7 +59,7 @@ export class TelegraphLinesModule {
         line.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(TELEGRAPH_LINE_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (!debitTreasury(state.i, rn(nominal(TELEGRAPH_LINE_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), line.burgId)) {
         line.active = false;
         line.lastFailureReason = "fundingCut";
         continue;
@@ -70,8 +70,8 @@ export class TelegraphLinesModule {
       const marketId = marketIdForBurg(line.burgId);
       // Annual input scale: calibration TBD. No fuel — a telegraph line is wiring and relay
       // stations, not a powered machine.
-      const copperWire = consumeNamed(marketId, "Copper Wire", 0.8);
-      const machineParts = consumeNamed(marketId, "Machine Parts", 0.3);
+      const copperWire = consumeNamed(marketId, "Copper Wire", 0.8, state.i);
+      const machineParts = consumeNamed(marketId, "Machine Parts", 0.3, state.i);
       const coverage = Math.min(1, copperWire / 0.8, machineParts / 0.3);
       line.utilization = rn(Math.max(0, coverage), 4);
 

@@ -52,7 +52,7 @@ export class ApothecaryWorkshopsModule {
       let workshop = workshops.find(entry => entry.sponsorStateId === state.i && entry.active);
       if (!workshop) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(APOTHECARY_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(APOTHECARY_BUDGET), burgId)) continue;
         workshop = {
           burgId,
           sponsorStateId: state.i,
@@ -63,7 +63,9 @@ export class ApothecaryWorkshopsModule {
           lastFundedYear: year
         };
         workshops.push(workshop);
-      } else if (!debitTreasury(state.i, rn(nominal(APOTHECARY_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      } else if (
+        !debitTreasury(state.i, rn(nominal(APOTHECARY_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), workshop.burgId)
+      ) {
         workshop.active = false;
         const trial = trials.find(trialKey(state.i));
         if (trial) {
@@ -78,14 +80,14 @@ export class ApothecaryWorkshopsModule {
       }
 
       const marketId = marketIdForBurg(workshop.burgId);
-      const herbs = consumeNamed(marketId, "Medicinal herbs", 0.4);
+      const herbs = consumeNamed(marketId, "Medicinal herbs", 0.4, state.i);
       let adjunct = 0;
       for (const name of ADJUNCTS) {
-        adjunct = consumeNamed(marketId, name, 0.15);
+        adjunct = consumeNamed(marketId, name, 0.15, state.i);
         if (adjunct > 0) break;
       }
-      const sulfur = consumeNamed(marketId, "Sulfur", 0.05);
-      const obsidian = consumeNamed(marketId, "Obsidian", 0.02);
+      const sulfur = consumeNamed(marketId, "Sulfur", 0.05, state.i);
+      const obsidian = consumeNamed(marketId, "Obsidian", 0.02, state.i);
       const consumed = herbs + adjunct + sulfur + obsidian;
       const viable = herbs >= 0.2 && adjunct > 0;
 

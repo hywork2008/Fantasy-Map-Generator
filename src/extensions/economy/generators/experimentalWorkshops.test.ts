@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   clearEconomyContext,
   getExperimentalWorkshops,
+  getMarkets,
   initEconomyContext,
   setExperimentalWorkshops,
   setGoods,
@@ -81,7 +82,13 @@ describe("ExperimentalWorkshopsModule", () => {
     // not the full budget again — docs/plan/treasury-structural-deficit-investigation.md §8.2, fix "A".
     seedWorkshop();
     expect(ExperimentalWorkshops.settleAnnual()).toBe(true);
-    expect(worldContext.pack.states[1].treasury).toBe(80 - rn(EXPERIMENTAL_BUDGET * FACILITY_MAINTENANCE_RATE, 2));
+    // The materials are paid for by the treasury too (docs/plan/state-facility-payments.md).
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(
+      80 -
+        rn(EXPERIMENTAL_BUDGET * FACILITY_MAINTENANCE_RATE, 2) -
+        (getMarkets().find(entry => entry.i === 1)?.marketTreasury?.balance ?? 0),
+      2
+    );
     expect(getExperimentalWorkshops().find(row => row.sponsorStateId === 1)?.active).toBe(true);
   });
 
@@ -100,7 +107,10 @@ describe("ExperimentalWorkshopsModule", () => {
     ]);
 
     expect(ExperimentalWorkshops.settleAnnual()).toBe(true);
-    expect(worldContext.pack.states[1].treasury).toBe(80);
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(
+      80 - (getMarkets().find(entry => entry.i === 1)?.marketTreasury?.balance ?? 0),
+      2
+    );
     const workshop = getExperimentalWorkshops().find(row => row.sponsorStateId === 1);
     expect(workshop?.active).toBe(true);
     expect(workshop?.lastFundedYear).toBe(1200);

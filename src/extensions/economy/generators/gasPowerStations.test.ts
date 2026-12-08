@@ -73,8 +73,13 @@ describe("GasPowerStationsModule", () => {
     // Same double-debit shape as PowerStations: one charge to found, one for this year's run.
     // One full charge to found the plant, one reduced FACILITY_MAINTENANCE_RATE renewal charge for
     // this year's operation (docs/plan/treasury-structural-deficit-investigation.md §8.2, fix "A").
-    expect(worldContext.pack.states[1].treasury).toBe(
-      200 - GAS_POWER_STATION_BUDGET - rn(GAS_POWER_STATION_BUDGET * FACILITY_MAINTENANCE_RATE, 2)
+    // The materials are paid for by the treasury too (docs/plan/state-facility-payments.md).
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(
+      200 -
+        GAS_POWER_STATION_BUDGET -
+        rn(GAS_POWER_STATION_BUDGET * FACILITY_MAINTENANCE_RATE, 2) -
+        (getMarkets().find(entry => entry.i === 1)?.marketTreasury?.balance ?? 0),
+      2
     );
 
     const market = getMarkets().find(entry => entry.i === 1);
@@ -129,6 +134,8 @@ describe("GasPowerStationsModule", () => {
   });
 
   it("promotes a trial plant to service once gasFiredElectricityGeneration reaches adopted", () => {
+    // Two years of materials, paid for by the treasury (docs/plan/state-facility-payments.md).
+    worldContext.pack.states[1].treasury = 1000;
     setTechnologyProgressForTests([
       { technologyId: "gasFiredElectricityGeneration", scope: "state", ownerId: 1, stage: "known", diffusion: 0 }
     ]);

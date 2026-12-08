@@ -71,7 +71,7 @@ export class ChlorAlkaliPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(CHLOR_ALKALI_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(CHLOR_ALKALI_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -86,7 +86,9 @@ export class ChlorAlkaliPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(CHLOR_ALKALI_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(state.i, rn(nominal(CHLOR_ALKALI_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+      ) {
         plant.active = false;
         plant.lastFailureReason = "fundingCut";
         continue;
@@ -100,8 +102,8 @@ export class ChlorAlkaliPlantsModule {
       // chemical inputs (the entire point of this route, §3.1). Firebrick stands in for the cell
       // lining/diaphragm material, same light draw as ChlorinePlants' own catalyst-bed lining.
       // Salt scale matches ChlorinePlants' own Salt draw (same bulk-chemical order of magnitude).
-      const salt = consumeNamed(marketId, "Salt", 0.5);
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.05);
+      const salt = consumeNamed(marketId, "Salt", 0.5, state.i);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.05, state.i);
       const materialCoverage = Math.min(1, salt / 0.5, firebrick / 0.05);
       const powerCoverage = electricityCoverageForMarket(marketId);
       const coverage = Math.min(materialCoverage, powerCoverage);

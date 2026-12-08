@@ -49,7 +49,7 @@ export class SteelConvertersModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(STEEL_CONVERTER_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(STEEL_CONVERTER_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -64,7 +64,9 @@ export class SteelConvertersModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(STEEL_CONVERTER_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(state.i, rn(nominal(STEEL_CONVERTER_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+      ) {
         plant.active = false;
         plant.lastFailureReason = "fundingCut";
         continue;
@@ -77,10 +79,10 @@ export class SteelConvertersModule {
       // 0.6 : Lime 0.2 — goods-generator.ts), a bulk-production scale-up. Calibration TBD.
       // Firebrick relines the converter vessel; a Bessemer/open-hearth lining wears faster than
       // a boiler firebox (PowerStations' 0.3), so this draws at the same rate as Lime.
-      const ironIngot = consumeNamed(marketId, "Iron Ingot", 3);
-      const coke = consumeNamed(marketId, "Coke", 1.8);
-      const lime = consumeNamed(marketId, "Lime", 0.6);
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.6);
+      const ironIngot = consumeNamed(marketId, "Iron Ingot", 3, state.i);
+      const coke = consumeNamed(marketId, "Coke", 1.8, state.i);
+      const lime = consumeNamed(marketId, "Lime", 0.6, state.i);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.6, state.i);
       const coverage = Math.min(1, ironIngot / 3, coke / 1.8, lime / 0.6, firebrick / 0.6);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

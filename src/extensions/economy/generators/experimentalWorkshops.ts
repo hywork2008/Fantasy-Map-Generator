@@ -75,7 +75,7 @@ export class ExperimentalWorkshopsModule {
         if (!burgId) continue;
         const applied = getWorkshopPatronageAppliedGold(burgId, state.i, year);
         const need = Math.max(0, nominal(EXPERIMENTAL_BUDGET) - applied);
-        if (need > 0 && !debitTreasury(state.i, need)) continue;
+        if (need > 0 && !debitTreasury(state.i, need, burgId)) continue;
         workshop = {
           burgId,
           sponsorStateId: state.i,
@@ -96,7 +96,7 @@ export class ExperimentalWorkshopsModule {
           rn(nominal(EXPERIMENTAL_BUDGET) * FACILITY_MAINTENANCE_RATE, 2) -
             getWorkshopPatronageAppliedGold(workshop.burgId, state.i, year)
         );
-        if (need > 0 && !debitTreasury(state.i, need)) {
+        if (need > 0 && !debitTreasury(state.i, need, workshop.burgId)) {
           workshop.active = false;
           continue;
         }
@@ -105,14 +105,14 @@ export class ExperimentalWorkshopsModule {
       }
 
       const marketId = marketIdForBurg(workshop.burgId);
-      consumeNamed(marketId, "Books", 0.1);
-      consumeNamed(marketId, "Paper", 0.2);
-      consumeNamed(marketId, "Ink", 0.1 / 120);
-      const labGlass = consumeNamed(marketId, "Lab Glassware", 0.15);
-      const glass = labGlass > 0 ? labGlass : consumeNamed(marketId, "Glass", 0.2);
-      const tools = consumeNamed(marketId, "Tools", 0.1);
-      const copper = consumeNamed(marketId, "Copper Ingot", 0.05);
-      const obsidian = consumeNamed(marketId, "Obsidian", 0.02);
+      consumeNamed(marketId, "Books", 0.1, state.i);
+      consumeNamed(marketId, "Paper", 0.2, state.i);
+      consumeNamed(marketId, "Ink", 0.1 / 120, state.i);
+      const labGlass = consumeNamed(marketId, "Lab Glassware", 0.15, state.i);
+      const glass = labGlass > 0 ? labGlass : consumeNamed(marketId, "Glass", 0.2, state.i);
+      const tools = consumeNamed(marketId, "Tools", 0.1, state.i);
+      const copper = consumeNamed(marketId, "Copper Ingot", 0.05, state.i);
+      const obsidian = consumeNamed(marketId, "Obsidian", 0.02, state.i);
       const practice = getPracticeForState(state.i);
       const rate =
         0.15 * (1 + 0.15 * (practice?.pozzolanPractice ?? 0)) * (1 + 0.05 * (practice?.obsidianPractice ?? 0));

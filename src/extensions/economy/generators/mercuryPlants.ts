@@ -89,7 +89,7 @@ export class MercuryPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(MERCURY_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(MERCURY_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -105,7 +105,7 @@ export class MercuryPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(MERCURY_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (!debitTreasury(state.i, rn(nominal(MERCURY_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
         plant.active = false;
         const trial = trials.find(
           entry => entry.kind === "mercuryPlant" && entry.stateId === state.i && entry.status === "running"
@@ -123,9 +123,9 @@ export class MercuryPlantsModule {
       const marketId = marketIdForBurg(plant.burgId);
       // A small-batch retort, deliberately an order of magnitude below AcidPlants' 0.5/0.3/0.1 —
       // roadmap §9.5's "少量生産".
-      const cinnabar = consumeNamed(marketId, "Cinnabar", 0.3);
-      const fuel = consumeNamed(marketId, "Coal", 0.15);
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.05);
+      const cinnabar = consumeNamed(marketId, "Cinnabar", 0.3, state.i);
+      const fuel = consumeNamed(marketId, "Coal", 0.15, state.i);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.05, state.i);
       const coverage = Math.min(1, cinnabar / 0.3, fuel / 0.15, firebrick / 0.05);
 
       // Every year the plant actually ran, contamination accumulates — unavoidable, not something
@@ -144,7 +144,13 @@ export class MercuryPlantsModule {
       let incident = false;
       if (contamination >= CONTAMINATION_INCIDENT_THRESHOLD) {
         incident = true;
-        if (debitTreasury(state.i, rn(nominal(MERCURY_PLANT_BUDGET) * CONTAMINATION_CLEANUP_BUDGET_MULTIPLIER, 2))) {
+        if (
+          debitTreasury(
+            state.i,
+            rn(nominal(MERCURY_PLANT_BUDGET) * CONTAMINATION_CLEANUP_BUDGET_MULTIPLIER, 2),
+            plant.burgId
+          )
+        ) {
           contamination = clamp01(contamination - CONTAMINATION_CLEANUP_RELIEF);
         }
       }
