@@ -369,21 +369,53 @@ export function raiseStreetHouse(
     }
     streetGable(k, l, front1, top, roof.rise);
   }
-  // The hearth's stack rises against the party wall away from the door.
-  const stackX = l.spec.mirror ? l.x0 + 0.45 : l.x1 - 0.45;
-  k.chimneyStack(stackX, l.z0 + 1.2, roof.ridgeY + 0.5, 0.7, 0.6, l.stoneGround ? "stone" : "brick");
+  // The hearth's stack rises against the party wall away from the door, through the roof near where it stands:
+  // a stack carried far above a low stretch of roof stands clear of the house.
+  const stack = hearthStack(l, front1),
+    acrossFrom = l.ridge === "x" ? (front1 + l.z0) / 2 : (l.x0 + l.x1) / 2,
+    half = l.ridge === "x" ? (front1 - l.z0) / 2 : (l.x1 - l.x0) / 2,
+    // The stack's edge nearest the ridge, where the roof it passes through is highest.
+    inner =
+      l.ridge === "x"
+        ? Math.abs(stack.z - acrossFrom) - STACK_DEPTH / 2
+        : Math.abs(stack.x - acrossFrom) - STACK_WIDTH / 2,
+    roofAt = top + roof.rise * (1 - Math.max(0, inner) / half) + l.roofThickness / Math.cos((l.pitch * Math.PI) / 180);
+  k.chimneyStack(
+    stack.x,
+    stack.z,
+    Math.min(roof.ridgeY + 0.5, roofAt + STACK_CLEARANCE),
+    STACK_WIDTH,
+    STACK_DEPTH,
+    l.stoneGround ? "stone" : "brick"
+  );
   exposedSides(k, l, heights, front1, top, roof.rise);
   return { front1, top };
 }
 
+const STACK_WIDTH = 0.7;
+const STACK_DEPTH = 0.6;
+/** Height of the stack above the roof it passes through, where it stands away from the ridge. */
+const STACK_CLEARANCE = 1.0;
+
+/**
+ * Plan position of the hearth's stack, against the party wall away from the door. Under an eaves front that wall
+ * is a gable, and the stack stands just behind the ridge, clear of the side window at the gable's middle; under a
+ * gable front it is an eaves wall, and the stack stands near the back.
+ */
+function hearthStack(l: OpusStreetLayout, front1: number) {
+  const x = l.spec.mirror ? l.x0 + 0.45 : l.x1 - 0.45;
+  return { x, z: l.ridge === "x" ? (l.z0 + front1) / 2 - 0.9 : l.z0 + 1.2 };
+}
+
 /** Members and fittings on a seen side stand this far proud of the wall at most: an eaves front keeps 5 cm of plot. */
-const SIDE_PROUD = 0.04;
+const _SIDE_PROUD = 0.04;
 
 /**
  * The side walls a street house shows where no neighbour hides them (docs/plan/ce-workhome-exposed-sides.md §4):
  * from its first seen storey up, the finish's timbers, quoins or battens, a small window on the first upper storey
- * seen, the gable's frame, and the hearth's flue as a chimney breast. Nothing changes the model's height, and
- * nothing leaves the plot: the side keeps only its verge or eaves margin.
+ * seen, and the gable's frame. The hearth's flue stays inside the party wall: its stack shows only above the roof, as a
+ * breast laid on the outside read as a pipe standing off the wall. Nothing changes the model's height, and nothing
+ * leaves the plot: the side keeps only its verge or eaves margin.
  */
 function exposedSides(
   k: TradeKit,
@@ -402,8 +434,6 @@ function exposedSides(
     levels.push({ y0: y, y1: y + h, z1: front1 });
     y += h;
   }
-  const margin = l.spec.widthMeters / 2 + l.x0,
-    chimneyRight = !l.spec.mirror;
   for (const [from, x, out] of [
     [sides.left, l.x0, -1],
     [sides.right, l.x1, 1]
@@ -494,20 +524,6 @@ function exposedSides(
           const h = rise * (1 - Math.abs(u - c) / half) - 0.05;
           if (h > 0.1) k.box("board-batten", [x + out * 0.015, top + h / 2, u], [0.03, h, 0.06], "oak");
         }
-    }
-    // The hearth's flue rises in this wall: its breast stands out under the eaves, or up the gable under the verge.
-    if (chimneyRight === out > 0) {
-      // Proud of the timbers' faces, so the breast hides those behind it.
-      const proud = Math.max(SIDE_PROUD + 0.01, Math.min(0.3, margin)),
-        z = l.z0 + 1.2,
-        reach = l.ridge === "x" ? top + (rise * Math.max(0, z - 0.45 - l.z0)) / ((front1 - l.z0) / 2) - 0.05 : top,
-        y0 = seen[0].y0 - (from === 0 ? PLINTH : 0);
-      k.box(
-        "chimney-breast",
-        [x + (out * (proud - 0.02)) / 2, (y0 + reach) / 2, z],
-        [proud + 0.02, reach - y0, 0.9],
-        l.stoneGround ? "stone" : "brick"
-      );
     }
   }
 }
