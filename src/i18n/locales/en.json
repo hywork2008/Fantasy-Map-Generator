@@ -2441,6 +2441,8 @@
     "oxCartGreaseTallowKgTip": "Tallow the farms keep from their own slaughter each year per grown head of cattle (breeding and old, cows included) for ox-drawn carts, plows, and mill bearings. 0: none.",
     "farmHarnessLeatherPerHead": "Farm draft harness & repair leather (hides/grown head/year)",
     "farmHarnessLeatherPerHeadTip": "Cattle hides the farms keep from their own slaughter each year per grown head of cattle or horse (breeding and old, cows included) for yokes, collars, traces, and repair. 0: none.",
+    "famineReliefBaseCover": "Famine relief base share",
+    "famineReliefBaseCoverTip": "Share of a famine's food shortfall that a high-medieval monarchy of average compassion would mean to make good, before the form of rule, the period and the ruler are applied. Republics relieve 1.5 times as much (grain bought abroad), theocracies 0.8 times (alms), unions 0.7 times (paid by their towns), monarchies 0.5 times (mostly remitted poll tax) and anarchies nothing; the early Middle Ages 0.6 times and later periods up to 2 times. Florence spent 60,000 florins on bread in 1329; in the Great Famine of 1315 lords cut their alms.",
     "shipyardBuildPointsPerYear": "Shipyard build points per year",
     "shipyardBuildPointsPerYearTip": "Construction work one shipyard does in a year. A sloop takes 10 points, a galley 20, a caravel 25, a galleon 60 and a steamship 80; at 30 a sloop takes four months, a caravel ten months and a galleon two years. Contract sloops of the Royal Navy took 4 to 7 months from keel to launch, the Bremen cog about a year, the Mary Rose about 18 months and the Spanish galleons about two years. The yard draws its materials every 2.5 points.",
     "shipyardViabilityCheck": "Shipyards weigh freight before a keel",

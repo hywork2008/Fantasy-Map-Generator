@@ -8,7 +8,8 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
-import { advanceDisasterStage, ClimateDisasters, DROUGHT_RELIEF_BUDGET_ACTIVE } from "./climateDisasters";
+import { advanceDisasterStage, ClimateDisasters } from "./climateDisasters";
+import { takeReliefRemission } from "./famineRelief";
 
 const shocks = (value: number) => (_seed: string, _year: number, neighbours: readonly (readonly number[])[]) =>
   new Float64Array(neighbours.length).fill(value);
@@ -53,8 +54,8 @@ describe("ClimateDisasters.settleAnnual", () => {
     worldContext.pack = {
       states: [
         { i: 0 },
-        { i: 1, name: "Dryland", removed: false, treasury: 100 },
-        { i: 2, name: "Wetland", removed: false, treasury: 100 }
+        { i: 1, name: "Dryland", removed: false, treasury: 100, form: "Monarchy", rural: 10, pollTax: 0.5 },
+        { i: 2, name: "Wetland", removed: false, treasury: 100, form: "Monarchy", rural: 10, pollTax: 0.5 }
       ],
       cells: {
         i: [0, 1, 2, 3],
@@ -95,10 +96,13 @@ describe("ClimateDisasters.settleAnnual", () => {
     expect(factor[0]).toBeLessThan(factor[2]);
     expect(dryland.droughtStage).toBe("severe");
     expect(dryland.disasterLog?.[0]?.kind).toBe("drought");
-    expect(dryland.treasury).toBeLessThan(100);
-    expect(dryland.climateFoodStress).toBeLessThan(dryland.droughtSeverity ?? 0);
+    expect(dryland.lastReliefByMeans?.remission).toBeGreaterThan(0);
+    expect(dryland.reliefRemissionCredit).toBe(dryland.lastReliefByMeans?.remission);
+    // No more than the year's poll tax (0.5 a head × 10 people × 12 collections) can be forgone.
+    expect(dryland.lastReliefByMeans?.remission).toBeLessThanOrEqual(60);
     expect(wetland.droughtStage).toBe("watch");
     expect(wetland.disasterLog?.[0]?.kind).toBe("wetHarvest");
+    expect(wetland.lastReliefByMeans?.remission ?? 0).toBe(0);
     expect(wetland.treasury).toBe(100);
   });
 
@@ -111,21 +115,38 @@ describe("ClimateDisasters.settleAnnual", () => {
     expect(worldContext.pack.states[1].disasterLog ?? []).toHaveLength(0);
   });
 
-  it("relief removes part of each short cell's shortfall, partly when the treasury runs short", () => {
-    worldContext.pack.states[1].treasury = 0;
+  it("relief leaves the harvest alone; without towns or markets only the remission is granted", () => {
+    worldContext.pack.states[1].form = "Anarchy";
     ClimateDisasters.settleAnnual(shocks(1));
-    const unrelieved = getHarvestWeatherFactor()[0];
+    const harvest = getHarvestWeatherFactor()[0];
+    const anarchy = worldContext.pack.states[1];
+    expect(anarchy.lastReliefByMeans?.remission ?? 0).toBe(0);
+    expect(anarchy.climateFoodStress).toBe(anarchy.droughtSeverity);
 
     clearEconomyContext();
     initEconomyContext({ worldContext } as unknown as ExtensionAPI);
     setIrrigationDevelopment(new Float32Array(4));
-    worldContext.pack.states[1] = { i: 1, name: "Dryland", removed: false, treasury: 2 } as never;
+    worldContext.pack.states[1] = {
+      i: 1,
+      name: "Dryland",
+      removed: false,
+      treasury: 2,
+      form: "Monarchy",
+      rural: 10,
+      pollTax: 0.5
+    } as never;
     ClimateDisasters.settleAnnual(shocks(1));
     const dryland = worldContext.pack.states[1];
-    expect(getHarvestWeatherFactor()[0]).toBeGreaterThan(unrelieved);
-    expect(dryland.treasury).toBe(0);
-    expect(dryland.lastDisasterRelief).toBe(2);
-    expect(dryland.lastDisasterRelief).toBeLessThan(DROUGHT_RELIEF_BUDGET_ACTIVE);
+    expect(getHarvestWeatherFactor()[0]).toBe(harvest);
+    // No grain could be bought or alms placed, so the treasury is kept and the stress is not eased.
+    expect(dryland.treasury).toBe(2);
+    expect(dryland.lastDisasterRelief).toBe(0);
+    expect(dryland.climateFoodStress).toBe(dryland.droughtSeverity);
+    const credit = dryland.reliefRemissionCredit ?? 0;
+    expect(credit).toBeGreaterThan(0);
+    expect(takeReliefRemission(dryland, credit / 2)).toBeCloseTo(credit / 2, 2);
+    expect(takeReliefRemission(dryland, credit)).toBeCloseTo(credit / 2, 2);
+    expect(dryland.reliefRemissionCredit).toBe(0);
   });
 
   it("irrigation and a zero harvestVariability setting calm the swing", () => {

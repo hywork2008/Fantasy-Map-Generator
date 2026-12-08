@@ -1,11 +1,13 @@
 /**
  * Year-to-year harvest weather and the harvest-failure disaster cycle (docs/plan/disaster-mode.md
- * Priority 0/1): a hysteretic stage machine, partial-spend treasury relief and a chronicle log.
+ * Priority 0/1): a hysteretic stage machine, famine relief by form of rule (famineRelief.ts) and a
+ * chronicle log.
  *
  * Each climate zone draws one weather value a year (harvestWeather.ts); every land cell turns it into
  * this year's harvest factor, whose long-run mean is 1, so normal yields keep the historical
  * average that already contains bad years. A State's stage follows its weighted harvest shortfall
- * and is used for the chronicle, the treasury overview and relief only.
+ * and is used for the chronicle, the treasury overview and relief only. Relief is granted after every
+ * State's stage is known (docs/plan/famine-relief-and-discontent.md §4.3).
  * Design: docs/plan/harvest-weather-variability.md (replaces climate-disaster-drought.md §3.1/§3.5).
  */
 
@@ -27,19 +29,17 @@ import { createCellClimateNormalsReader, type WorldContext } from "@/extensions/
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
-import type { PackedGraphCells } from "@/types/PackedGraph";
 import { getColdEpisodeDepth, getColdExposure, normalizeClimateVariability } from "@/utils/climateVariability";
 import { getClimateZones } from "@/utils/climateZones";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
-import { setStateCash } from "./accounts";
 import { clamp01 } from "./chemMedCommon";
+import { getReliefGrantedThisYear, settleFamineRelief } from "./famineRelief";
 import {
   advanceZoneWeather,
   drawZoneWeatherShocks,
   getCellHarvestVariability,
   getHarvestWeatherFactor
 } from "./harvestWeather";
-import { nominal } from "./moneyScale";
 
 export type DisasterStage = "calm" | "watch" | "active" | "severe" | "recovering";
 export type DisasterKind = "drought" | "coldHarvest" | "wetHarvest";
@@ -65,11 +65,6 @@ export const HARVEST_SEVERE_AT = 0.35;
 export const HARVEST_CALM_BELOW = 0.05;
 /** Consecutive active/severe years before an active-shortfall year is escalated straight to severe. */
 export const HARVEST_ESCALATION_YEARS = 2;
-/** calibration TBD — well below DAM_BUDGET(26); a season's emergency grain purchase, not capital works. */
-export const DROUGHT_RELIEF_BUDGET_ACTIVE = 8;
-export const DROUGHT_RELIEF_BUDGET_SEVERE = 18;
-/** Share of each cell's shortfall removed when relief is funded at 100% coverage. */
-export const DROUGHT_RELIEF_MITIGATION = 0.35;
 /** Precipitation proxy (100 mm) below which a State's land counts as dry in the chronicle. */
 const DRY_STATE_PRECIPITATION = 6;
 /** Mean growing-season cooling (°C) from which a State's bad year is reported as a cold harvest. */
@@ -200,19 +195,6 @@ export function summarizeHarvestStageChange(
   return summarizeWetHarvestChange(stage, pct, reliefSpent);
 }
 
-/**
- * Partial spend up to available treasury. Unlike debitTreasury() (all-or-nothing), a cash-strapped
- * State gets partial relief coverage instead of none — the chronicle then shows an underfunded
- * relief effort rather than silently skipping it. docs/plan/climate-disaster-drought.md §3.3.
- */
-function spendAvailableTreasury(state: State, wanted: number): number {
-  if (wanted <= 0) return 0;
-  const available = state.treasury ?? 0;
-  const spent = rn(Math.max(0, Math.min(wanted, available)), 2);
-  if (spent > 0) setStateCash(state, rn(available - spent, 2), "climate.disasterRelief");
-  return spent;
-}
-
 interface StateHarvestAccumulator {
   weight: number;
   weightedFactor: number;
@@ -295,7 +277,7 @@ class ClimateDisastersModule {
       accByState.set(stateId, acc);
     }
 
-    const reliefByState = new Map<number, number>();
+    const settled: { state: State; kind: DisasterKind; shortfall: number; previousStage: DisasterStage }[] = [];
     for (const state of states ?? []) {
       if (!state?.i || state.removed) continue;
       // The aridity walk of the old drought rule is gone (docs/plan/harvest-weather-variability.md §4.3).
@@ -307,19 +289,20 @@ class ClimateDisastersModule {
       const cold = acc ? acc.sumCooling / Math.max(1, acc.count) >= COLD_HARVEST_REPORT_COOLING_C : false;
       const dry = acc ? acc.sumPrec / Math.max(1, acc.count) < DRY_STATE_PRECIPITATION : false;
       const kind: DisasterKind = pin ? pin.kind : cold ? "coldHarvest" : dry ? "drought" : "wetHarvest";
-      const reliefShare = settleStateHarvest(state, {
+      const previousStage: DisasterStage = state.droughtStage ?? "calm";
+      settleStateStage(state, {
         shortfall,
         kind,
-        year,
         stage: pin?.stage,
-        previousStage: state.droughtStage ?? "calm",
-        consecutiveActiveYears: state.droughtYears ?? 0,
-        reliefAlreadySpent: 0
+        previousStage,
+        consecutiveActiveYears: state.droughtYears ?? 0
       });
-      if (reliefShare > 0) reliefByState.set(state.i, reliefShare);
+      settled.push({ state, kind, shortfall, previousStage });
     }
 
-    if (reliefByState.size) applyRelief(cells, factor, reliefByState);
+    // Relief after every State's stage is known, so a seller's famine embargo reads this year's stage.
+    for (const entry of settled)
+      settleStateRelief(entry.state, entry.kind, entry.shortfall, entry.previousStage, year, 0);
     setHarvestWeatherFactor(factor);
     if (pins.some(pin => pin.once)) setDebugDisasterPins(pins.filter(pin => !pin.once));
     return true;
@@ -355,36 +338,31 @@ class ClimateDisastersModule {
     const previousStage: DisasterStage = state.droughtStage ?? "calm";
     const years = state.droughtYears ?? 0;
     const counted = previousStage === "active" || previousStage === "severe";
-    const reliefShare = settleStateHarvest(state, {
+    settleStateStage(state, {
       shortfall: pin.shortfall,
       kind: pin.kind,
-      year,
       stage: pin.stage,
       previousStage,
-      consecutiveActiveYears: counted ? Math.max(0, years - 1) : years,
-      reliefAlreadySpent: state.lastDisasterRelief ?? 0
+      consecutiveActiveYears: counted ? Math.max(0, years - 1) : years
     });
-    if (reliefShare > 0) applyRelief(cells, factor, new Map([[state.i, reliefShare]]));
     setHarvestWeatherFactor(factor);
+    settleStateRelief(state, pin.kind, pin.shortfall, previousStage, year, getReliefGrantedThisYear(state));
     return true;
   }
 }
 
-interface StateHarvestSettlement {
+interface StateStageInput {
   shortfall: number;
   kind: DisasterKind;
-  year: number;
   /** A forced stage (debug); otherwise the stage machine decides. */
   stage?: DisasterStage;
   previousStage: DisasterStage;
   consecutiveActiveYears: number;
-  /** Relief this State already spent this year; only the rest of the year's want is spent. */
-  reliefAlreadySpent: number;
 }
 
-/** Writes one State's stage, relief and chronicle for the year; returns its relief share. */
-function settleStateHarvest(state: State, input: StateHarvestSettlement): number {
-  const { shortfall, kind, year, previousStage, consecutiveActiveYears } = input;
+/** Writes one State's disaster stage and severity for the year. */
+function settleStateStage(state: State, input: StateStageInput): void {
+  const { shortfall, kind, previousStage, consecutiveActiveYears } = input;
   const stage = input.stage ?? advanceDisasterStage(previousStage, shortfall, consecutiveActiveYears);
   const cold = kind === "coldHarvest";
   state.droughtYears = stage === "active" || stage === "severe" ? consecutiveActiveYears + 1 : 0;
@@ -392,17 +370,24 @@ function settleStateHarvest(state: State, input: StateHarvestSettlement): number
   state.droughtSeverity = rn(shortfall, 3);
   state.coldHarvestStage = cold ? stage : "calm";
   state.coldHarvestSeverity = cold ? rn(shortfall, 3) : 0;
+}
 
-  const reliefWanted = nominal(
-    stage === "severe" ? DROUGHT_RELIEF_BUDGET_SEVERE : stage === "active" ? DROUGHT_RELIEF_BUDGET_ACTIVE : 0
-  );
-  const already = Math.max(0, input.reliefAlreadySpent);
-  const reliefSpent = reliefWanted > already ? spendAvailableTreasury(state, reliefWanted - already) : 0;
-  const reliefTotal = Math.min(reliefWanted, already + reliefSpent);
-  const reliefShare = reliefWanted > 0 ? (reliefTotal / reliefWanted) * DROUGHT_RELIEF_MITIGATION : 0;
-  state.lastDisasterRelief = rn(already + reliefSpent, 2);
-  state.climateFoodStress = rn(shortfall * (1 - reliefShare), 3);
-
+/**
+ * The year's famine relief for one State (famineRelief.ts) and its chronicle line on a stage change.
+ * `alreadyGranted` is relief granted earlier this year (a debug force after the settlement).
+ */
+function settleStateRelief(
+  state: State,
+  kind: DisasterKind,
+  shortfall: number,
+  previousStage: DisasterStage,
+  year: number,
+  alreadyGranted: number
+): void {
+  const stage: DisasterStage = state.droughtStage ?? "calm";
+  const relief = settleFamineRelief(state, stage, shortfall, alreadyGranted);
+  state.climateFoodStress = relief.foodStress;
+  const reliefSpent = rn(relief.alms + relief.grain, 2);
   if (stage !== previousStage) {
     appendDisasterLog(state, {
       kind,
@@ -412,16 +397,6 @@ function settleStateHarvest(state: State, input: StateHarvestSettlement): number
       reliefSpent: reliefSpent > 0 ? reliefSpent : undefined,
       summary: summarizeHarvestStageChange(kind, stage, shortfall, reliefSpent)
     });
-  }
-  return reliefShare;
-}
-
-/** Relief buys grain for the short cells: each cell's shortfall shrinks by the State's relief share. */
-function applyRelief(cells: PackedGraphCells, factor: Float32Array, reliefByState: ReadonlyMap<number, number>): void {
-  for (const cellId of cells.i) {
-    const share = reliefByState.get(cells.state?.[cellId] ?? 0);
-    if (!share || !(factor[cellId] < 1)) continue;
-    factor[cellId] = 1 - (1 - factor[cellId]) * (1 - share);
   }
 }
 

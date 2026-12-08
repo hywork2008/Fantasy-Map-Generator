@@ -410,13 +410,17 @@ export const CAPITAL_PAYROLL_WEIGHT = 3;
  * treasury and never refilled. Returns the amount placed (0 when the State has no towns; the
  * caller's money then leaves the economy as before).
  */
-export function payStateHouseholds(stateId: number, amount: number): number {
+export function payStateHouseholds(
+  stateId: number,
+  amount: number,
+  channel = "household.statePay",
+  capitalWeight = CAPITAL_PAYROLL_WEIGHT
+): number {
   if (!(amount > 0) || !Number.isFinite(amount) || !isEconomyContextReady()) return 0;
   const burgs = getStateBurgs(stateId);
   if (!burgs.length) return 0;
   const capitalId = getWorldContext().pack.states?.[stateId]?.capital;
-  const townWeight = (burg: Burg) =>
-    Math.max(0, burg.population ?? 0) * (burg.i === capitalId ? CAPITAL_PAYROLL_WEIGHT : 1);
+  const townWeight = (burg: Burg) => Math.max(0, burg.population ?? 0) * (burg.i === capitalId ? capitalWeight : 1);
   const townTotal = burgs.reduce((sum, burg) => sum + townWeight(burg), 0);
   // A market founded this cycle has no farm purse yet; paying its share there lost the money.
   const ruralByMarket = getMarkets()
@@ -426,14 +430,14 @@ export function payStateHouseholds(stateId: number, amount: number): number {
   const ruralTotal = ruralByMarket.reduce((sum, entry) => sum + entry.rural, 0);
   const total = townTotal + ruralTotal;
   if (!(total > 0)) {
-    for (const burg of burgs) creditHouseholdWealth(burg.i, rn(amount / burgs.length, 2), "household.statePay");
+    for (const burg of burgs) creditHouseholdWealth(burg.i, rn(amount / burgs.length, 2), channel);
     return amount;
   }
   for (const { market, rural } of ruralByMarket)
-    creditRuralHouseholdWealth(market, rn((amount * rural) / total, 2), "household.statePay");
+    creditRuralHouseholdWealth(market, rn((amount * rural) / total, 2), channel);
   for (const burg of burgs) {
     const weight = townWeight(burg);
-    if (weight > 0) creditHouseholdWealth(burg.i, rn((amount * weight) / total, 2), "household.statePay");
+    if (weight > 0) creditHouseholdWealth(burg.i, rn((amount * weight) / total, 2), channel);
   }
   return amount;
 }

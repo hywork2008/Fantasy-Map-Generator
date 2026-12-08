@@ -17,6 +17,7 @@ import { applyCivilAdministrationUpkeep } from "./civilAdministration";
 import { applyAllDomainFiscalPolicies, getStateDomainPollTaxMultiplier } from "./domainFiscalPolicy";
 import { updateReligiousUnrest } from "./ecclesiasticaUnrest";
 import { getEconomyStartProfile } from "./economyStartMode";
+import { takeReliefRemission } from "./famineRelief";
 import { applyFiscalEvents } from "./fiscalEvents";
 import {
   drawStateRuralHouseholdWealth,
@@ -309,8 +310,15 @@ export class TaxesModule {
         taxableRuralPopulation = state.rural || 0;
       }
 
-      const urbanPollTaxDemand = pollTaxRatePerHead * (state.urban || 0);
-      const ruralPollTaxDemand = pollTaxRatePerHead * taxableRuralPopulation;
+      // Famine remission forgoes this year's poll tax up to its credit, town and country alike
+      // (docs/plan/famine-relief-and-discontent.md §4.3); nothing moves, the households keep it.
+      const grossUrbanPollTax = pollTaxRatePerHead * (state.urban || 0);
+      const grossRuralPollTax = pollTaxRatePerHead * taxableRuralPopulation;
+      const grossPollTax = grossUrbanPollTax + grossRuralPollTax;
+      const remitted = takeReliefRemission(state, grossPollTax);
+      const pollTaxKept = grossPollTax > 0 ? 1 - remitted / grossPollTax : 1;
+      const urbanPollTaxDemand = grossUrbanPollTax * pollTaxKept;
+      const ruralPollTaxDemand = grossRuralPollTax * pollTaxKept;
       const urbanPollTaxRevenue = stateHasBurgs(state.i)
         ? drawStateUrbanHouseholdWealth(state.i, urbanPollTaxDemand)
         : urbanPollTaxDemand;

@@ -51,6 +51,8 @@ export const WORLD_SETTING_KEYS = [
   "fmg-shipyard-viability-check",
   /** Years a new merchant hull has to earn its materials back in (shipbuilding-viability.md §7.3). */
   "fmg-shipyard-payback-years",
+  /** Share of a famine's food shortfall a reference ruler means to relieve (docs/plan/famine-relief-and-discontent.md §5). */
+  "fmg-famine-relief-base-cover",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */

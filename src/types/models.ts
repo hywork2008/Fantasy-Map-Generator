@@ -1358,11 +1358,18 @@ export interface State {
   coldHarvestStage?: "calm" | "watch" | "active" | "severe" | "recovering";
   /** droughtSeverity while a cold episode lasts, 0 otherwise. */
   coldHarvestSeverity?: number;
-  /** 0..1 this year's weather harvest shortfall after emergency relief. */
+  /** 0..1 this year's weather harvest shortfall after the grain famine relief carried in. */
   climateFoodStress?: number;
-  /** Treasury spent this cycle on emergency drought relief (0 when no disaster is active or the
-   *  treasury was empty). docs/plan/climate-disaster-drought.md §3.3. */
+  /** Money paid this year in famine relief, alms and grain (0 outside a famine or with nothing to pay
+   *  with). For a Union, its towns paid it. docs/plan/famine-relief-and-discontent.md §4.3. */
   lastDisasterRelief?: number;
+  /** This year's famine relief by means: remission granted, alms and grain paid, grain delivered
+   *  (lots). docs/plan/famine-relief-and-discontent.md §4.3. */
+  lastReliefByMeans?: { year: number; remission: number; alms: number; grain: number; grainDelivered: number };
+  /** 0..1 this year's relief granted against the value of the people's grain shortfall (§4.4). */
+  reliefCoverage?: number;
+  /** Poll tax still to be forgone this year as famine remission; collectTaxes() draws it down (§4.3). */
+  reliefRemissionCredit?: number;
   /**
    * Generic disaster chronicle (ring buffer, max 24), appended only on stage transitions.
    * Same "summary is a required plain string, no dialog required" shape as councilSessionLog.

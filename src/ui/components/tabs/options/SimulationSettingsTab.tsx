@@ -42,6 +42,11 @@ import {
   setErroneousKnowledgeEnabled
 } from "@/simulation/erroneousKnowledgeSettings";
 import {
+  FAMINE_RELIEF_BASE_COVER_LIMITS,
+  getFamineReliefBaseCover,
+  setFamineReliefBaseCover
+} from "@/simulation/famineReliefSettings";
+import {
   getHouseholdHoneyKilograms,
   HOUSEHOLD_HONEY_KG_LIMITS,
   setHouseholdHoneyKilograms
@@ -273,6 +278,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [townSoapKilograms, setTownSoapKilogramsState] = useState(getTownSoapKilograms);
   const [craftCreditMonths, setCraftCreditMonthsState] = useState(getCraftCreditMonths);
   const [shipyardBuildPoints, setShipyardBuildPointsState] = useState(getShipyardBuildPointsPerYear);
+  const [famineReliefBaseCover, setFamineReliefBaseCoverState] = useState(getFamineReliefBaseCover);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2562,6 +2568,23 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.farmHarnessLeatherPerHead.step}
                 value={marketSettings.farmHarnessLeatherPerHead}
                 onChange={v => updateMarketSetting("farmHarnessLeatherPerHead", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.famineReliefBaseCoverTip")}>
+            <td />
+            <td>{t("simulation.famineReliefBaseCover")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="famineReliefBaseCover"
+                min={FAMINE_RELIEF_BASE_COVER_LIMITS.min}
+                max={FAMINE_RELIEF_BASE_COVER_LIMITS.max}
+                step={FAMINE_RELIEF_BASE_COVER_LIMITS.step}
+                value={famineReliefBaseCover}
+                onChange={v => {
+                  const cover = Number(v);
+                  if (Number.isFinite(cover)) setFamineReliefBaseCoverState(setFamineReliefBaseCover(cover));
+                }}
               />
             </td>
           </tr>

@@ -53,7 +53,7 @@ world-2101・2103・2104・2113 の36か月で、前（d8388972e）と後を比�
 
 ## 7. 残るもの
 
-- 干ばつの救済（`climate.disasterRelief`）。国庫から引くだけで行き先が無い。行き先（被災した国の農村の家か、穀物の買い付けか）は別に決める。→ [famine-relief-and-discontent.md](famine-relief-and-discontent.md) で設計中。
+- 干ばつの救済（`climate.disasterRelief`）。国庫から引くだけで行き先が無い。→ [famine-relief-and-discontent.md](famine-relief-and-discontent.md) の P1 で、減免・施し（`relief.alms`、家の財布へ）・穀物の買い付け（`relief.grainPurchase`、売る市場の財布へ）に替えて、このチャネルを無くした（済み）。
 - 国の施設でない `consumeNamed()` の使い手は、今も代金無しで引く。技術の教え（technologyInstruct.ts の本・紙、人物が写す）と、水銀の療法（mercurialTherapySupply.ts の水銀・辰砂）である。
 - 蒸気の産業と設備（steamIndustry.ts・steamInstallations.ts）は、製錬の引き出しを払い手無しで使う。
 - 実験の工房の寄進の金が、どこから来てどこへ入るかは調べていない。
