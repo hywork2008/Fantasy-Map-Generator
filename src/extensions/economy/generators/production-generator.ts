@@ -22,7 +22,7 @@ import {
   setStrategicLaborMarkets
 } from "@/extensions/economy/economyContext";
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
-import type { Burg, State } from "@/extensions/hostTypes";
+import type { Burg } from "@/extensions/hostTypes";
 import { DEBUG, ERROR, rn, TIME } from "@/extensions/hostUtils";
 import { withFrozenClimateInputs } from "@/generators/climateInputScope";
 import { getMechanizedTextilesOutputMultiplier, getTechnologyStage } from "@/generators/technologyProgress";
@@ -31,7 +31,7 @@ import { getContainerReuseCost } from "@/simulation/containerReuseSettings";
 import { getCraftEmploymentScale } from "@/simulation/craftSettings";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { yieldToHost } from "@/simulation/ports";
-import { postBurgCash, setStateCash } from "./accounts";
+import { postBurgCash } from "./accounts";
 import { PEAK_MONTH_WORK_MULTIPLIER, WORKABLE_DAYS_PER_ADULT_PER_MONTH } from "./agriculturalLandUse";
 import { settleArmsTheft } from "./armsTheft";
 import { getDiscontentLaborMultiplier } from "./burgDiscontent";
@@ -1057,7 +1057,6 @@ export class ProductionModule {
       if (existing) {
         existing.outstandingUnits += demand.outstandingUnits;
         existing.priorityCycles = Math.max(existing.priorityCycles, demand.priorityCycles);
-        existing.stateFunded ||= demand.stateFunded;
       } else {
         combined.set(demand.goodId, { ...demand });
       }
@@ -1623,8 +1622,9 @@ export class ProductionModule {
     const laborPerLot = baseLaborPerLot / (physicalRecipe ? outputMultiplier : 1);
     const desiredLots = laborBudget / laborPerLot;
     let actualYield = Math.min(desiredLots, maxYield);
-    const fundingState = this.getStateMilitaryManufacturingFund(state, decision.goalGoodId);
-    const availableFunds = fundingState?.treasury ?? state.burg.treasury ?? 0;
+    // A State's military order is made on the town's own money and bought by the State from the market
+    // when it draws the goods (docs/plan/market-stock-draw-payments.md §3.3).
+    const availableFunds = state.burg.treasury ?? 0;
     const wageRate = getManufactureWageRate(state.strategicLaborMarket, good, getSubsistenceWage(state.market));
     const wageCostPerLot = laborPerLot * wageRate;
 
@@ -1800,15 +1800,7 @@ export class ProductionModule {
         const marketCost = deal.units * deal.price;
         materialCost += marketCost;
         state.ingredientCosts += marketCost;
-        if (fundingState)
-          setStateCash(
-            fundingState,
-            physicalRecipe
-              ? Math.max(0, (fundingState.treasury ?? 0) - marketCost)
-              : rn(Math.max(0, (fundingState.treasury ?? 0) - marketCost), 2),
-            "craft.ingredients"
-          );
-        else postBurgCash(state.burg, -marketCost, "craft.ingredients", physicalRecipe ? null : 2);
+        postBurgCash(state.burg, -marketCost, "craft.ingredients", physicalRecipe ? null : 2);
         recordCraftSpend(state.burg.i, marketCost);
       }
       recipe.push({ goodId: ingredientId, units: physicalRecipe ? amount : rn(amount, 2) });
@@ -1822,12 +1814,8 @@ export class ProductionModule {
 
     const wageBill = rn(laborUsed * wageRate, 2);
     if (wageBill > 0) {
-      if (fundingState)
-        setStateCash(fundingState, rn(Math.max(0, (fundingState.treasury ?? 0) - wageBill), 2), "craft.wages");
-      else {
-        postBurgCash(state.burg, -wageBill, "craft.wages");
-        recordCraftSpend(state.burg.i, wageBill);
-      }
+      postBurgCash(state.burg, -wageBill, "craft.wages");
+      recordCraftSpend(state.burg.i, wageBill);
       creditHouseholdWealth(state.burg.i, wageBill, "craft.wages");
     }
 
@@ -1858,12 +1846,8 @@ export class ProductionModule {
       // Washing and mending the empties is the brewer's work, paid to the town's households.
       const reuseBill = rn(draw.reused * (Goods.get(containerUse.goodId)?.value ?? 0) * getContainerReuseCost(), 2);
       if (reuseBill > 0) {
-        if (fundingState)
-          setStateCash(fundingState, rn(Math.max(0, (fundingState.treasury ?? 0) - reuseBill), 2), "craft.reuse");
-        else {
-          postBurgCash(state.burg, -reuseBill, "craft.reuse");
-          recordCraftSpend(state.burg.i, reuseBill);
-        }
+        postBurgCash(state.burg, -reuseBill, "craft.reuse");
+        recordCraftSpend(state.burg.i, reuseBill);
         creditHouseholdWealth(state.burg.i, reuseBill, "craft.reuse");
       }
     }
@@ -1903,18 +1887,6 @@ export class ProductionModule {
       materialCost
     });
     return { yieldLots: produced, laborUsed };
-  }
-
-  /** A State pays only for its own military Metallurg order manufactured in one of its Burgs. */
-  private getStateMilitaryManufacturingFund(
-    state: Pick<BurgProductionState, "burg" | "strategicDemandByGood">,
-    goalGoodId: number | null
-  ): State | undefined {
-    if (goalGoodId === null || !state.strategicDemandByGood.get(goalGoodId)?.stateFunded || !state.burg.state) {
-      return undefined;
-    }
-    const fundingState = getWorldContext().pack.states[state.burg.state];
-    return fundingState && !fundingState.removed ? fundingState : undefined;
   }
 
   /** Places unavoidable manufacturing residue directly into the local market, without a sale. */
@@ -3223,7 +3195,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           },
           {
             id: "ConstructionOperations.produceMonth",
-            moves: ["goods"],
+            // The town's households buy the materials: firewood from the farms, the rest from the market.
+            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
             run: () => ConstructionOperations.produceMonth()
           }
         ]
@@ -3253,7 +3226,12 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             moves: ["goods", "market", "state", "urbanHousehold", "ruralHousehold"],
             run: () => Minting.settleMonthly()
           },
-          { id: "MilitaryResources.settleMonthly", moves: ["goods"], run: () => MilitaryResources.settleMonthly() },
+          {
+            id: "MilitaryResources.settleMonthly",
+            // The State buys the supplies: firewood and consigned hay from the farms, the rest from the market.
+            moves: ["goods", "market", "state", "ruralHousehold"],
+            run: () => MilitaryResources.settleMonthly()
+          },
           { id: "TradeSecurity.settleMonthly", moves: ["state"], run: () => TradeSecurity.settleMonthly() },
           {
             id: "OverseasRelations.settleMonthly",

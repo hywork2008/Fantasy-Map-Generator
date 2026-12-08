@@ -207,6 +207,7 @@ import {
 import { seaDeparturePortBurgId } from "./seaRoutePorts";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
+import { creditStockOwner, payForDrawnStock, payForStockDraw, type StockDrawPayer } from "./stockDrawPayment";
 import { postStock, setStock } from "./stockMoves";
 import {
   getMarketTextileDemandProfile,
@@ -654,19 +655,29 @@ export class MarketsModule {
     goodId: number,
     requestedUnits: number,
     stockShare: number,
-    category: "smelting" | "construction" = "smelting"
+    category: "smelting" | "construction" = "smelting",
+    payer?: StockDrawPayer
   ): number {
-    return consumeForSmelting(marketId, goodId, requestedUnits, stockShare, category);
+    return consumeForSmelting(marketId, goodId, requestedUnits, stockShare, category, payer);
   }
 
   /**
    * Masons/carpenters draw a bounded share of local Stone/Wood stock, mirroring
-   * consumeForSmelting (docs/plan/urban-construction-industry.md §3.3). A free, bounded draw
-   * rather than a paid investment: construction consumes raw material as an internal
-   * production input the same way smelting consumes ore, not as capital spending.
+   * consumeForSmelting (docs/plan/urban-construction-industry.md §3.3). The town's households pay the
+   * market's buying price for what is drawn, and only what they can afford is drawn
+   * (docs/plan/market-stock-draw-payments.md §3.1).
    */
-  consumeForConstruction(marketId: number, goodId: number, requestedUnits: number, stockShare: number): number {
-    return this.consumeForSmelting(marketId, goodId, requestedUnits, stockShare, "construction");
+  consumeForConstruction(
+    marketId: number,
+    goodId: number,
+    requestedUnits: number,
+    stockShare: number,
+    payerBurgId: number
+  ): number {
+    return this.consumeForSmelting(marketId, goodId, requestedUnits, stockShare, "construction", {
+      kind: "burg",
+      burgId: payerBurgId
+    });
   }
 
   /**
@@ -688,13 +699,17 @@ export class MarketsModule {
   /**
    * State armories may draw from a market, but retain two thirds of each stock
    * for civilian workshops and trade. The caller records any shortage in its
-   * military-resource ledger.
+   * military-resource ledger. With a `payer` (the State) the draw is bought at the market's buying
+   * price, as far as the treasury goes (docs/plan/market-stock-draw-payments.md §3.4).
    */
-  consumeForMilitary(marketId: number, goodId: number, requestedUnits: number): number {
+  consumeForMilitary(marketId: number, goodId: number, requestedUnits: number, payer?: StockDrawPayer): number {
     const market = this.get(marketId);
     const marketGood = market?.goods[goodId];
-    if (!marketGood || requestedUnits <= 0) return 0;
-    const consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
+    const good = Goods.get(goodId);
+    if (!market || !marketGood || !good || requestedUnits <= 0) return 0;
+    let consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
+    if (consumed <= 0) return 0;
+    if (payer) consumed = payForStockDraw(market, good, consumed, payer, "military.supplies");
     if (consumed <= 0) return 0;
     setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "military.draw");
     recordGoodFlow({ direction: "sink", category: "military", goodId, units: consumed, marketId });
@@ -705,18 +720,23 @@ export class MarketsModule {
    * Delivers finished Goods to an accepted Metallurg work order. It shares the armory's
    * conservative stock cap so an order cannot drain the market before civilian demand and trade.
    * The caller selects the accounting category: state armories are military; urban Tool work is
-   * ordinary Burg demand.
+   * ordinary Burg demand. The order's owner (the State, or the town's households) buys what it draws
+   * at the market's buying price, as far as its money goes (docs/plan/market-stock-draw-payments.md §3.3).
    */
   consumeForMetallurg(
     marketId: number,
     goodId: number,
     requestedUnits: number,
-    category: "military" | "burgDemand"
+    category: "military" | "burgDemand",
+    payer?: StockDrawPayer
   ): number {
     const market = this.get(marketId);
     const marketGood = market?.goods[goodId];
-    if (!marketGood || requestedUnits <= 0) return 0;
-    const consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
+    const good = Goods.get(goodId);
+    if (!market || !marketGood || !good || requestedUnits <= 0) return 0;
+    let consumed = rn(Math.min(requestedUnits, marketGood.stock / 3), 4);
+    if (consumed <= 0) return 0;
+    if (payer) consumed = payForStockDraw(market, good, consumed, payer, "metallurg.purchase");
     if (consumed <= 0) return 0;
     setStock(marketGood, goodId, rn(Math.max(0, marketGood.stock - consumed), 4), "metallurg.draw");
     recordGoodFlow({ direction: "sink", category, goodId, units: consumed, marketId });
@@ -1713,6 +1733,7 @@ export class MarketsModule {
         if (commercialGood && isCellPressedDrink(commercialGood.name)) {
           const recipe = commercialGood.recipes?.find(recipe => recipe[sourceGood.i] > 0);
           let replacementCasks = 0;
+          const drawnInputs = new Map<Good, number>();
           for (const [id, amount] of Object.entries(recipe ?? {})) {
             const ingredient = Goods.get(+id);
             if (!ingredient || ingredient.i === sourceGood.i) continue;
@@ -1733,6 +1754,7 @@ export class MarketsModule {
               marketId: market.i,
               relatedGoodId: commercialGood.i
             });
+            drawnInputs.set(ingredient, (drawnInputs.get(ingredient) ?? 0) + units);
             if (ingredient.name === "Barrels") replacementCasks += units;
             // The pressing fills the market's empties first, and new casks for the rest.
             if (isReturnableDrink(commercialGood.name) && isDrinkContainer(ingredient.name)) {
@@ -1747,6 +1769,7 @@ export class MarketsModule {
               const extra = Math.min(draw.extra, Math.max(0, market.goods[ingredient.i].stock));
               if (extra > 0) {
                 postStock(market.goods[ingredient.i], ingredient.i, -extra, "processing.recipeInput", null);
+                drawnInputs.set(ingredient, (drawnInputs.get(ingredient) ?? 0) + extra);
                 recordGoodFlow({
                   direction: "sink",
                   category: "recipeInput",
@@ -1766,13 +1789,23 @@ export class MarketsModule {
             recordWineCaskFilling(market, outcome.exportOutputUnits, replacementCasks);
           else if (isOrchardDrink(commercialGood.name))
             recordOrchardCaskFilling(market, commercialGood.name, outcome.exportOutputUnits, replacementCasks);
-        }
-        this.addRuralOutput(
-          entry.marketId,
-          entry.collectionBurgId,
-          commercialPath.outputGoodId,
-          outcome.exportOutputUnits
-        );
+          this.addRuralOutput(
+            entry.marketId,
+            entry.collectionBurgId,
+            commercialPath.outputGoodId,
+            outcome.exportOutputUnits
+          );
+          // The pressers buy the casks they filled, out of what the market paid them for the drink
+          // (docs/plan/market-stock-draw-payments.md §3.5).
+          for (const [ingredient, units] of drawnInputs)
+            payForDrawnStock(market, ingredient, units, { kind: "rural", market }, "processing.recipeInput");
+        } else
+          this.addRuralOutput(
+            entry.marketId,
+            entry.collectionBurgId,
+            commercialPath.outputGoodId,
+            outcome.exportOutputUnits
+          );
         this.addCommercialRecipeByproducts(
           entry.marketId,
           entry.collectionBurgId,
@@ -2877,6 +2910,30 @@ export class MarketsModule {
   }
 
   /**
+   * Credits a hull's material bill to the owners of the stock it came from: the farms for firewood, the
+   * market for the rest (docs/plan/market-stock-draw-payments.md §3.7). `paid` is shared by each
+   * material's share of the bill.
+   */
+  private creditShipbuildingMaterials(
+    market: Market,
+    required: ReadonlyArray<{ good: Good; amount: number; stock: { price: number } }>,
+    paid: number,
+    payerBurgId: number | undefined
+  ): void {
+    const costs = required.map(
+      ({ good, amount, stock }) => amount * this.customerBuyPrice(stock.price, payerBurgId, good.i)
+    );
+    const total = costs.reduce((sum, cost) => sum + cost, 0);
+    if (!(total > 0) || !(paid > 0)) return;
+    let left = paid;
+    required.forEach(({ good, amount }, index) => {
+      const share = index === required.length - 1 ? left : rn((paid * costs[index]) / total, 2);
+      left = rn(left - share, 2);
+      creditStockOwner(market, good, amount, share, "shipbuilding.materials");
+    });
+  }
+
+  /**
    * Atomically consumes construction materials from one market for Shipbuilding. No Deal is made.
    * `timberCellId` is the woodland the shipyard fells for its own timber: Wood is cut there first
    * and only the rest is bought from the market (docs/plan/farm-labour-calibration.md §21).
@@ -2931,16 +2988,17 @@ export class MarketsModule {
       2
     );
     const payerState = payerStateId ? getWorldContext().pack.states[payerStateId] : undefined;
+    let payer: StockDrawPayer | undefined;
     if (payerBurgId !== undefined && bill > 0) {
       if (getHouseholdWealth(payerBurgId) + 0.000001 < bill) return { status: "insufficientFunds" };
+      payer = { kind: "burg", burgId: payerBurgId };
       const paid = debitHouseholdWealth(payerBurgId, bill, "shipbuilding.materials");
-      market.marketTreasury ??= { balance: 0 };
-      postMarketCash(market.marketTreasury, paid, "shipbuilding.materials");
+      this.creditShipbuildingMaterials(market, required, paid, payerBurgId);
     } else if (payerState && !payerState.removed && bill > 0) {
       if ((payerState.treasury ?? 0) + 0.000001 < bill) return { status: "insufficientFunds" };
+      payer = { kind: "state", state: payerState };
       postStateCash(payerState, -bill, "shipbuilding.materials");
-      market.marketTreasury ??= { balance: 0 };
-      postMarketCash(market.marketTreasury, bill, "shipbuilding.materials");
+      this.creditShipbuildingMaterials(market, required, bill, payerBurgId);
     }
 
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);
@@ -2959,8 +3017,11 @@ export class MarketsModule {
       const tallowGood = getGoods().find(candidate => candidate.name === "Tallow" && isGoodEnabled(candidate));
       const tallowRow = tallowGood ? market.goods[tallowGood.i] : undefined;
       const tallowWanted = rn(tarUsed * tallowPerTar, 2);
-      const tallowUsed =
+      let tallowUsed =
         tallowGood && tallowRow && tallowRow.stock > 0 ? rn(Math.min(tallowRow.stock, tallowWanted), 2) : 0;
+      // The hull's payer buys the tallow too, as far as its money goes (docs/plan/market-stock-draw-payments.md §3.6).
+      if (tallowGood && tallowUsed > 0 && payer)
+        tallowUsed = rn(payForStockDraw(market, tallowGood, tallowUsed, payer, "shipbuilding.materials"), 2);
       if (tallowGood && tallowRow && tallowUsed > 0) {
         setStock(tallowRow, tallowGood.i, rn(Math.max(0, tallowRow.stock - tallowUsed), 2), "shipbuilding.tallow");
         if (!isPricedByHouseholdDemand(tallowGood) && !hasSettledPrice(tallowGood))

@@ -32,6 +32,7 @@ import type {
 } from "./metallurgWorkTypes";
 import { MilitaryResources } from "./militaryResources";
 import { isAtPort } from "./seaRoutePorts";
+import type { StockDrawPayer } from "./stockDrawPayment";
 import { postStock, setStock } from "./stockMoves";
 
 export interface MetallurgProductionDemand {
@@ -39,8 +40,6 @@ export interface MetallurgProductionDemand {
   outstandingUnits: number;
   /** Maintenance and military replenishment remain visible without monopolizing normal demand. */
   priorityCycles: number;
-  /** State military orders use the State treasury for recipe inputs, not an empty capital Burg. */
-  stateFunded: boolean;
 }
 
 export type {
@@ -675,17 +674,16 @@ export class MetallurgWorkModule {
    */
   getProductionDemandByGood(marketId: number): ReadonlyMap<number, MetallurgProductionDemand> {
     const demandByGood = new Map<number, MetallurgProductionDemand>();
-    const materialNeeds = new Map<number, { units: number; priorityCycles: number; stateFunded: boolean }>();
-    const addDemand = (goodId: number, units: number, priorityCycles: number, stateFunded: boolean): void => {
+    const materialNeeds = new Map<number, { units: number; priorityCycles: number }>();
+    const addDemand = (goodId: number, units: number, priorityCycles: number): void => {
       if (units <= 0.001) return;
       const existing = demandByGood.get(goodId);
       if (existing) {
         existing.outstandingUnits += units;
         existing.priorityCycles = Math.max(existing.priorityCycles, priorityCycles);
-        existing.stateFunded ||= stateFunded;
         return;
       }
-      demandByGood.set(goodId, { goodId, outstandingUnits: units, priorityCycles, stateFunded });
+      demandByGood.set(goodId, { goodId, outstandingUnits: units, priorityCycles });
     };
 
     const market = getMarkets().find(candidate => candidate.i === marketId);
@@ -715,9 +713,7 @@ export class MetallurgWorkModule {
         (order.requestedUnits - order.completedUnits) * (unmetShare.get(order.productGoodId) ?? 1);
       if (outstandingUnits <= 0.001) continue;
       const priorityCycles = order.kind === "maintenance" || order.ownerKind === "state" ? 2 : 1;
-
-      const stateFunded = order.ownerKind === "state";
-      addDemand(order.productGoodId, outstandingUnits, priorityCycles, stateFunded);
+      addDemand(order.productGoodId, outstandingUnits, priorityCycles);
       const requestedUnits = Math.max(0.001, order.requestedUnits);
       for (const material of order.materials) {
         // Every forge order must also create its renewable recipe inputs (especially Charcoal),
@@ -731,15 +727,14 @@ export class MetallurgWorkModule {
         if (existing) {
           existing.units += units;
           existing.priorityCycles = Math.max(existing.priorityCycles, priorityCycles);
-          existing.stateFunded ||= stateFunded;
-        } else materialNeeds.set(material.goodId, { units, priorityCycles, stateFunded });
+        } else materialNeeds.set(material.goodId, { units, priorityCycles });
       }
     }
     // Materials already in the market are not made again. An order stalled on its Iron Ingot kept
     // asking for its whole Charcoal every month, and the colliers heaped it up unsold.
     for (const [goodId, need] of materialNeeds) {
       const inStock = Math.max(0, market?.goods[goodId]?.stock ?? 0);
-      addDemand(goodId, need.units - inStock, need.priorityCycles, need.stateFunded);
+      addDemand(goodId, need.units - inStock, need.priorityCycles);
     }
     return demandByGood;
   }
@@ -872,22 +867,33 @@ export class MetallurgWorkModule {
    */
   private consumeFinishedGoods(order: MetallurgWorkOrder, requestedUnits: number): number {
     const category = order.ownerKind === "state" ? "military" : "burgDemand";
+    // The order's owner buys the goods from the market (docs/plan/market-stock-draw-payments.md §3.3).
+    const { pack } = getWorldContext();
+    const ownerState = order.ownerKind === "state" ? pack.states?.[order.ownerId] : undefined;
+    const payer: StockDrawPayer | undefined =
+      order.ownerKind === "state"
+        ? ownerState && !ownerState.removed
+          ? { kind: "state", state: ownerState }
+          : undefined
+        : { kind: "burg", burgId: order.ownerId };
+    if (!payer) return 0;
     let delivered = Markets.consumeForMetallurg(
       order.destinationMarketId,
       order.productGoodId,
       requestedUnits,
-      category
+      category,
+      payer
     );
     if (order.ownerKind !== "state" || delivered >= requestedUnits - 0.001) return delivered;
 
-    const burgs = getWorldContext().pack.burgs;
+    const burgs = pack.burgs;
     const stateMarkets = getMarkets()
       .filter(market => market.i !== order.destinationMarketId && burgs[market.centerBurgId]?.state === order.ownerId)
       .toSorted((left, right) => left.i - right.i);
     for (const market of stateMarkets) {
       const remaining = requestedUnits - delivered;
       if (remaining <= 0.001) break;
-      delivered += Markets.consumeForMetallurg(market.i, order.productGoodId, remaining, "military");
+      delivered += Markets.consumeForMetallurg(market.i, order.productGoodId, remaining, "military", payer);
     }
     return rn(delivered, 4);
   }

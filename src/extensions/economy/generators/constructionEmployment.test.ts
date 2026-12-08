@@ -14,6 +14,7 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { setTestSettings } from "@/test-support/settings";
+import { creditHouseholdWealth } from "./burgMarketLedgers";
 import {
   BASE_ANNUAL_STOCK_GROWTH,
   CONSTRUCTION_EMPLOYMENT_BASE_PEOPLE,
@@ -528,6 +529,8 @@ describe("ConstructionOperationsModule", () => {
     emptyTown(operation);
     operation.carpenterWorkers = 100;
     const required = getRequiredDwellings(5, 1000);
+    // The town's households buy the timber (docs/plan/market-stock-draw-payments.md §3.1).
+    creditHouseholdWealth(1, 1e9, "test");
 
     ConstructionOperations.produceMonth();
 

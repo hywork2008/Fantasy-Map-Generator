@@ -280,6 +280,20 @@ describe("StrategicProcurementModule", () => {
     expect(procurement.getOrders()).toHaveLength(2);
   });
 
+  it("has the destination market buy a forge procurement of the State on arrival (market-stock-draw-payments.md §3.3)", () => {
+    setupWorld();
+    procurement.handleMetallurgMaterialDemand({ stateId: 1, destinationMarketId: 1, goodId: 1, requestedUnits: 0.4 });
+    expect(procurement.getOrders()[0]).toMatchObject({ purpose: "metallurg", status: "inTransit" });
+    const treasuryAfterPurchase = worldContext.pack.states[1].treasury ?? 0;
+
+    const caravanTick = Caravans.tick(1);
+    procurement.reconcileCaravans(caravanTick.arrived, caravanTick.lost);
+
+    expect(getMarkets()[0].goods[1].stock).toBe(0.4);
+    expect(getMarkets()[0].marketTreasury?.balance).toBe(6);
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(treasuryAfterPurchase + 4, 2);
+  });
+
   it("retains one blocked Metallurg order when the same route repeatedly cannot spawn", () => {
     setupWorld();
     vi.spyOn(Caravans, "spawnStrategicProcurementWithReason").mockReturnValue({ reason: "noRoute" });

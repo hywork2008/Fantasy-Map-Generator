@@ -73,6 +73,8 @@
 
 [economy/navy-wage-rounding.md](economy/navy-wage-rounding.md) §8 に記録する。
 
+洗い出しと設計は [market-stock-draw-payments.md](market-stock-draw-payments.md)（2026-12-08）。造幣は貨幣の量（`fmg-money-supply`、既定 "on"）で払われていて、製錬は賃加工なので、残るのは建築・葬式・冶金・軍・樽・獣脂・国の施設である。
+
 ## 6. 計測（2026-12-08）
 
 world-2101・2103・2104・2113 の36か月で、変更前（654947db3）と後（adb083ce6）を比べた（[unpaid-payments-20261208](../analytics/unpaid-payments-20261208.md)）。計測が1枚だけ長くかかった world-2106 は world-2113 に替えた。

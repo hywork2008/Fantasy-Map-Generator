@@ -196,7 +196,12 @@ export class MilitaryResourcesModule {
           continue;
         }
         const good = goodsByName.get(resource === "iron" || resource === "lead" ? `${resource} ingot` : resource);
-        const supplied = good ? Markets.consumeForMilitary(ledger.supplyMarketId, good.i, requested) : 0;
+        // The State buys its supplies from the market (docs/plan/market-stock-draw-payments.md §3.4).
+        const state = getWorldContext().pack.states[ledger.stateId];
+        const supplied =
+          good && state && !state.removed
+            ? Markets.consumeForMilitary(ledger.supplyMarketId, good.i, requested, { kind: "state", state })
+            : 0;
         ledger.lastConsumed[resource] = supplied;
         ledger.unmetDemand[resource] = rn(Math.max(0, requested - supplied), 4);
       }

@@ -432,10 +432,11 @@ function getPopulationRate(): number {
 function consumeMaterialMonthly(
   marketId: number,
   good: { i: number; name: string } | undefined,
-  annualNeed: number
+  annualNeed: number,
+  payerBurgId: number
 ): number {
   if (!good || annualNeed <= 0 || !isGoodEnabled(good)) return 0;
-  return Markets.consumeForConstruction(marketId, good.i, annualNeed / 12, MATERIAL_STOCK_SHARE);
+  return Markets.consumeForConstruction(marketId, good.i, annualNeed / 12, MATERIAL_STOCK_SHARE, payerBurgId);
 }
 
 /**
@@ -578,20 +579,27 @@ export class ConstructionOperationsModule {
             operation.marketId,
             concreteGood.i,
             concreteNeededMonthly,
-            MATERIAL_STOCK_SHARE
+            MATERIAL_STOCK_SHARE,
+            operation.burgId
           );
           stoneCoveredAnnual += concreteConsumedMonthly * ROMAN_CONCRETE_STONE_EFFICIENCY * 12;
         }
         if (stoneCoveredAnnual < stoneNeedAnnual) {
           stoneCoveredAnnual +=
-            consumeMaterialMonthly(operation.marketId, stoneGood, stoneNeedAnnual - stoneCoveredAnnual) * 12;
+            consumeMaterialMonthly(
+              operation.marketId,
+              stoneGood,
+              stoneNeedAnnual - stoneCoveredAnnual,
+              operation.burgId
+            ) * 12;
         }
       }
       const stoneFactor = stoneNeedAnnual > 0 ? Math.min(1, stoneCoveredAnnual / stoneNeedAnnual) : 1;
 
       let brickCoveredAnnual = 0;
       if (brickNeedAnnual > 0) {
-        brickCoveredAnnual = consumeMaterialMonthly(operation.marketId, brickGood, brickNeedAnnual) * 12;
+        brickCoveredAnnual =
+          consumeMaterialMonthly(operation.marketId, brickGood, brickNeedAnnual, operation.burgId) * 12;
       }
       const brickFactor = brickNeedAnnual > 0 ? Math.min(1, brickCoveredAnnual / brickNeedAnnual) : 1;
 
@@ -606,12 +614,15 @@ export class ConstructionOperationsModule {
         const woodNeededAnnual =
           required.carpenter * WOOD_PER_CARPENTER_WORKER_ANNUAL + required.mason * WOOD_PER_MASON_WORKER_ANNUAL;
         // Brick firing wood is paid when Brick is manufactured (recipe), not double-charged here.
+        // The town's households pay for each material in this order, so the dwellings' materials come
+        // before the harbour's wood and the roofs' lead (docs/plan/market-stock-draw-payments.md §3.1).
         // Shipbuilding competes indirectly via shared market stock.
         const consumed = Markets.consumeForConstruction(
           operation.marketId,
           woodGood.i,
           woodNeededAnnual / 12,
-          MATERIAL_STOCK_SHARE
+          MATERIAL_STOCK_SHARE,
+          operation.burgId
         );
         woodFactor = woodNeededAnnual > 0 ? Math.min(1, (consumed * 12) / woodNeededAnnual) : 1;
       }
@@ -621,7 +632,8 @@ export class ConstructionOperationsModule {
         consumeMaterialMonthly(
           operation.marketId,
           woodGood,
-          (residents / 1000) * HARBOUR_WOOD_PER_1000_RESIDENTS_ANNUAL
+          (residents / 1000) * HARBOUR_WOOD_PER_1000_RESIDENTS_ANNUAL,
+          operation.burgId
         );
       }
 
@@ -629,7 +641,7 @@ export class ConstructionOperationsModule {
       // the town grows (docs/plan/dyes-lead-pewter-1300.md §3.1). A Lead Ingot is a tonne.
       if (leadKgPerPerson > 0) {
         const residents = getUrbanPeople(burg.population ?? 0, populationRate);
-        consumeMaterialMonthly(operation.marketId, leadGood, (residents * leadKgPerPerson) / 1000);
+        consumeMaterialMonthly(operation.marketId, leadGood, (residents * leadKgPerPerson) / 1000, operation.burgId);
       }
 
       const laborFactor = masonShare * masonFactor + (1 - masonShare) * carpenterFactor;

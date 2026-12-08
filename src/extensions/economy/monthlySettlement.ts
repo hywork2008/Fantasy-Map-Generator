@@ -196,7 +196,8 @@ export const MONTHLY_SETTLEMENT_STEPS: readonly SettlementEntry<MonthlySettlemen
   // planning pass refreshes maintenance and consumable demand.
   {
     id: "MetallurgWork.fulfillFromMarkets",
-    moves: ["goods"],
+    // The orders' owners (States, towns' households) buy the finished Goods from the markets.
+    moves: ["goods", "market", "state", "urbanHousehold"],
     tick: "production:metallurgFulfillment",
     run: () => MetallurgWork.fulfillFromMarkets()
   },

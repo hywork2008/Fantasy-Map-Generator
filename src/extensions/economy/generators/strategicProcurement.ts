@@ -330,7 +330,10 @@ export class StrategicProcurementModule {
         order.fulfilledUnits = rn(order.fulfilledUnits + payload.units, 2);
         order.status = "fulfilled";
         order.blockedReason = undefined;
-        if (hasPurpose(order, "shipbuilding")) this.sellToMarket(order, payload.units);
+        if (hasPurpose(order, "shipbuilding")) this.sellToMarket(order, payload.units, "procurement.shipbuildingSale");
+        // A forge's inputs too: the town's workshop buys them from the market's stock
+        // (docs/plan/market-stock-draw-payments.md §3.3).
+        else if (hasPurpose(order, "metallurg")) this.sellToMarket(order, payload.units, "procurement.metallurgSale");
       } else {
         order.status = "blocked";
         order.blockedReason = "noRoute";
@@ -838,19 +841,20 @@ export class StrategicProcurementModule {
   }
 
   /**
-   * Shipbuilding materials a State brought in go into the market's stock, from which its yard buys
-   * them as it builds (Markets.tryConsumeShipbuildingMaterials): the market buys them of the State
-   * on arrival at its own price, as far as its cash goes (docs/plan/unpaid-payments.md §3.4).
+   * Shipbuilding and forge materials a State brought in go into the market's stock, from which its yard
+   * or the town's workshop buys them (Markets.tryConsumeShipbuildingMaterials, the workshops' recipe
+   * purchases): the market buys them of the State on arrival at its own price, as far as its cash goes
+   * (docs/plan/unpaid-payments.md §3.4, market-stock-draw-payments.md §3.3).
    */
-  private sellToMarket(order: ProcurementOrder, units: number): void {
+  private sellToMarket(order: ProcurementOrder, units: number, channel: string): void {
     const state = this.worldContext.pack.states[order.stateId];
     const market = getMarketById(order.destinationMarketId);
     const price = market?.goods[order.goodId]?.price ?? 0;
     if (!state || state.removed || !market?.marketTreasury || !(units > 0) || !(price > 0)) return;
     const paid = rn(Math.min(units * price, Math.max(0, market.marketTreasury.balance)), 2);
     if (!(paid > 0)) return;
-    postMarketCash(market.marketTreasury, -paid, "procurement.shipbuildingSale");
-    postStateCash(state, paid, "procurement.shipbuildingSale");
+    postMarketCash(market.marketTreasury, -paid, channel);
+    postStateCash(state, paid, channel);
   }
 
   /**

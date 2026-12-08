@@ -26,6 +26,8 @@ describe("MilitaryResourcesModule", () => {
         { i: 0 },
         {
           i: 1,
+          // The State buys its supplies (docs/plan/market-stock-draw-payments.md §3.4).
+          treasury: 1e6,
           military: [{ i: 1, u: { artillery: 12, musketeers: 30 } }]
         }
       ]

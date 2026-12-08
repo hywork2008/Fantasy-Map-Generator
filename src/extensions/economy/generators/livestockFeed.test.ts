@@ -552,6 +552,8 @@ describe("physical livestock feed budget", () => {
     climate.temperatures = Array(12).fill(0);
     worldContext.options.military = [{ name: "cavalry", type: "mounted" }] as never;
     worldContext.pack.states[1].military = [{ i: 1, u: { cavalry: 20 } }] as never;
+    // The State buys the army's hay (docs/plan/market-stock-draw-payments.md §3.4).
+    worldContext.pack.states[1].treasury = 1e6;
     const market = getMarkets()[0];
     market.goods[good("Fodder").i].stock = 1;
     harvestLivestockForage();

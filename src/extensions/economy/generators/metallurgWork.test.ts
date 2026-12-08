@@ -38,7 +38,7 @@ describe("MetallurgWorkModule", () => {
     } as typeof worldContext.options;
     worldContext.pack = {
       burgs: [{ i: 0 }, { i: 1, cell: 0, x: 0, y: 0, state: 1, market: 1, population: 100 }],
-      states: [{ i: 0 }, { i: 1, military: [{ i: 1, u: { cavalry: 10, archers: 20, musketeers: 30 } }] }]
+      states: [{ i: 0 }, { i: 1, treasury: 1e6, military: [{ i: 1, u: { cavalry: 10, archers: 20, musketeers: 30 } }] }]
     } as unknown as PackedGraph;
     setGoods([
       { i: 1, name: "Iron Ingot", tags: ["metal"], value: 3, unit: "ton", icon: "iron", color: "#777" },
@@ -386,11 +386,11 @@ describe("MetallurgWorkModule", () => {
     expect(getMetallurgMaterialForecasts().some(forecast => forecast.projectedShortage > 0)).toBe(true);
     expect(Array.from(MetallurgWork.getProductionDemandByGood(1).values())).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ goodId: 4, priorityCycles: 2, stateFunded: true }),
-        expect.objectContaining({ goodId: 7, priorityCycles: 2, stateFunded: true }),
+        expect.objectContaining({ goodId: 4, priorityCycles: 2 }),
+        expect.objectContaining({ goodId: 7, priorityCycles: 2 }),
         // State military orders promote renewable inputs as well as finished equipment, so
         // Charcoal can be remade after the first local reserve is consumed.
-        expect.objectContaining({ goodId: 2, priorityCycles: 2, stateFunded: true })
+        expect.objectContaining({ goodId: 2, priorityCycles: 2 })
       ])
     );
     const ordersById = new Map(orders.map(order => [order.id, order]));
