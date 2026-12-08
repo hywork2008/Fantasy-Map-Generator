@@ -137,4 +137,30 @@ describe("M8 feature reservations and persisted detail", () => {
     expect(() => removeVectorFeature(castle, f.id)).toThrow("feature-fixed");
     expect(() => addVectorFeature(input(), { ...draft("forest"), roadId: "absent" })).toThrow("feature-road-required");
   });
+  it("keeps a castle gate clear of curtain corners and leaves the gate square to the wall", () => {
+    // Access point lies diagonally past the north-east corner of the castle boundary.
+    const castle = addVectorFeature(input(), {
+        ...draft("castle"),
+        accessNear: [100, 70]
+      }),
+      f = Object.values(castle.environment!.features)[0],
+      curtain = castle.paths[`${f.id}:curtain`],
+      approach = castle.paths[`${f.id}:approach`],
+      gate = Object.values(castle.connections.gates).find(g => g.wallPathId === curtain.id)!;
+    expect(curtain.source.kind).toBe("curve");
+    expect(approach.source.kind).toBe("curve");
+    if (curtain.source.kind !== "curve" || approach.source.kind !== "curve") return;
+    const seg = curtain.source.segments.find(s => s.id === gate.anchor.segmentId)!,
+      segLen = Math.hypot(seg.to[0] - seg.from[0], seg.to[1] - seg.from[1]),
+      distFromStart = gate.anchor.t * segLen,
+      distFromEnd = (1 - gate.anchor.t) * segLen;
+    // Gate stays well clear of both corners of its curtain side.
+    expect(Math.min(distFromStart, distFromEnd)).toBeGreaterThanOrEqual(8.5);
+    // The approach's first leg leaves the gate perpendicular to the curtain side.
+    const wallDir = [(seg.to[0] - seg.from[0]) / segLen, (seg.to[1] - seg.from[1]) / segLen],
+      firstLeg = approach.source.segments[0],
+      legLen = Math.hypot(firstLeg.to[0] - firstLeg.from[0], firstLeg.to[1] - firstLeg.from[1]),
+      legDir = [(firstLeg.to[0] - firstLeg.from[0]) / legLen, (firstLeg.to[1] - firstLeg.from[1]) / legLen];
+    expect(Math.abs(wallDir[0] * legDir[0] + wallDir[1] * legDir[1])).toBeLessThan(1e-6);
+  });
 });

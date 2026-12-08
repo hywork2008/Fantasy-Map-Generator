@@ -668,23 +668,23 @@ export function vectorCastleGlacis(doc: VectorCityDocument): VectorPolygon[] {
   }
 }
 
-/** The middle of the precinct's side that faces `towards`: a gate there opens square to its side. */
-function facingSide(precinct: Point[], towards: Point): Point {
+/** The middle of the side of `precinct` (or an open curtain line) that faces `towards`: a gate there opens square to its side. */
+function facingSide(precinct: Point[], towards: Point, open = false): Point {
   const centre: Point = [
-    precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
-    precinct.reduce((n, p) => n + p[1], 0) / precinct.length
-  ];
-  return precinct
-    .map((a, i): Point => {
-      const b = precinct[(i + 1) % precinct.length];
-      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    })
-    .sort(
-      (p, q) =>
-        (q[0] - centre[0]) * (towards[0] - centre[0]) +
-        (q[1] - centre[1]) * (towards[1] - centre[1]) -
-        ((p[0] - centre[0]) * (towards[0] - centre[0]) + (p[1] - centre[1]) * (towards[1] - centre[1]))
-    )[0];
+      precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
+      precinct.reduce((n, p) => n + p[1], 0) / precinct.length
+    ],
+    count = open ? Math.max(0, precinct.length - 1) : precinct.length;
+  return Array.from({ length: count }, (_, i): Point => {
+    const a = precinct[i],
+      b = precinct[(i + 1) % precinct.length];
+    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  }).sort(
+    (p, q) =>
+      (q[0] - centre[0]) * (towards[0] - centre[0]) +
+      (q[1] - centre[1]) * (towards[1] - centre[1]) -
+      ((p[0] - centre[0]) * (towards[0] - centre[0]) + (p[1] - centre[1]) * (towards[1] - centre[1]))
+  )[0];
 }
 
 /** Above this fall across its court, a castle site is penalised: its bailey or ward would stand on a slope. */
@@ -838,7 +838,13 @@ export function raiseVectorCastle(
           ...(near ? { accessNear: near } : {}),
           // The gate opens in the middle of the side facing its road, clear of the corner towers (castle overhaul C4).
           ...(midGate
-            ? { gateNear: facingSide(site.outer, near ?? evaluateAnchor(p, nearestRoadAnchor(p, center))) }
+            ? {
+                gateNear: facingSide(
+                  integrated ? integrated.curtain : site.outer,
+                  near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
+                  !!integrated
+                )
+              }
             : {}),
           ...(detached
             ? {

@@ -4,7 +4,7 @@ import { placeableObject } from "@/buildings/placeableObjects";
 import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
 import { nearestOnPolyline, polygonCentroid } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
-import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
+import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorFeature, VectorFeatureKind } from "@/city-editor/types/vector/environment";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { historicalPeriodIndex } from "@/types/historicalPeriod";
@@ -198,16 +198,15 @@ export function buildVectorFeature(
     const wall = draft.integrated
         ? addPath("curtain", "wall", draft.integrated.curtain, 1.2, false)
         : addPath("curtain", "wall", ring, 1.2, true),
-      wallAnchor = nearestRoadAnchor(wall, draft.gateNear ?? target);
+      wallAnchor = castleGateAnchor(wall, draft.gateNear ?? target);
     approachStart = evaluateAnchor(wall, wallAnchor);
     for (const piece of plainDefensePieces(f.boundary, ring, draft.kind, draft.heightMeters, draft.culture))
       addPiece("structure", piece.polygon, piece.heightMeters, piece.color);
-    const approach = addPath(
-      "approach",
-      "road",
-      draft.approachVia?.(approachStart, target) ?? [approachStart, target],
-      2
-    );
+    const outward = wallOutwardNormal(wall, wallAnchor, polygonCentroid(ring)),
+      approachPoints =
+        draft.approachVia?.(approachStart, target) ??
+        squaredCastleApproach(approachStart, target, outward, Math.max(inset + 1, 9)),
+      approach = addPath("approach", "road", approachPoints, 2);
     rebuildRoadGraph(doc);
     doc = createVectorGate(doc, wallAnchor, { pathId: approach.id, segmentId: "segment:0", t: 0 }, 4.5, "passage");
     if (draft.moatWidthMeters > 0) {
@@ -221,18 +220,32 @@ export function buildVectorFeature(
             draft.moatWidthMeters / 2,
             true
           );
-      // Where the approach crosses the moat: on an open moat its nearest point to the road need not be there.
+      // Where the approach crosses the moat: find the crossing along the approach segments so a squared approach
+      // crosses the moat on its first straight leg.
       const course = samplePath(moat).map(q => q.point),
-        hit = course
+        segments =
+          approach.source.kind === "curve"
+            ? approach.source.segments
+            : [{ id: "segment:0", from: approachStart, to: target }];
+      let crossingSeg = segments[0],
+        hit: Point | undefined;
+      for (const seg of segments) {
+        const found = course
           .slice(1)
-          .map((b, i) => segmentCrossing(approachStart, target, course[i], b))
-          .find((p): p is Point => !!p),
-        anchor = nearestRoadAnchor(moat, hit ?? target),
+          .map((b, i) => segmentCrossing(seg.from, seg.to, course[i], b))
+          .find((p): p is Point => !!p);
+        if (found) {
+          crossingSeg = seg;
+          hit = found;
+          break;
+        }
+      }
+      const anchor = nearestRoadAnchor(moat, hit ?? target),
         crossing = evaluateAnchor(moat, anchor),
-        dx = target[0] - approachStart[0],
-        dy = target[1] - approachStart[1],
+        dx = crossingSeg.to[0] - crossingSeg.from[0],
+        dy = crossingSeg.to[1] - crossingSeg.from[1],
         length = Math.hypot(dx, dy),
-        t = ((crossing[0] - approachStart[0]) * dx + (crossing[1] - approachStart[1]) * dy) / (length * length),
+        t = ((crossing[0] - crossingSeg.from[0]) * dx + (crossing[1] - crossingSeg.from[1]) * dy) / (length * length),
         dt = (draft.moatWidthMeters / 2 + 2) / length;
       if (t - dt <= 0 || t + dt >= 1) throw Error("feature-moat-landing");
       const bridgeId = networkId(doc.connections.bridges, "bridge");
@@ -240,8 +253,8 @@ export function buildVectorFeature(
         id: bridgeId,
         roadPathId: approach.id,
         riverAnchor: anchor,
-        from: { pathId: approach.id, segmentId: "segment:0", t: t - dt },
-        to: { pathId: approach.id, segmentId: "segment:0", t: t + dt },
+        from: { pathId: approach.id, segmentId: crossingSeg.id, t: t - dt },
+        to: { pathId: approach.id, segmentId: crossingSeg.id, t: t + dt },
         structure: draft.culture === "stone" ? "stone" : "timber",
         dryLandingMeters: 1,
         editPolicy: "editable"
@@ -394,3 +407,63 @@ export function buildVectorFeature(
   return doc;
 }
 /** Rebuild an explicitly edited feature while preserving unrelated manual geometry. */
+
+/** Minimum clearance between a castle gate centre and a curtain corner or open end, so the gatehouse and flanking
+ * towers sit cleanly on one straight side instead of straddling a corner. */
+const GATE_CORNER_CLEARANCE_METERS = 9;
+
+/**
+ * Nearest point on a castle curtain to `towards`, clamped away from every segment's corners (and open curtain ends)
+ * so the gate never lands on a corner vertex where the perpendicular wall would block its passage.
+ */
+function castleGateAnchor(wall: VectorPath, towards: Point): CurveAnchor {
+  if (wall.source.kind !== "curve" || !wall.source.segments.length) return nearestRoadAnchor(wall, towards);
+  let best: { anchor: CurveAnchor; dist: number } | undefined;
+  for (const seg of wall.source.segments) {
+    const a = seg.from,
+      b = seg.to,
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      len = Math.hypot(dx, dy);
+    if (len < 1e-6) continue;
+    const margin = Math.min(GATE_CORNER_CLEARANCE_METERS, len * 0.35),
+      lo = margin / len,
+      hi = 1 - lo,
+      raw = ((towards[0] - a[0]) * dx + (towards[1] - a[1]) * dy) / (len * len),
+      t = Math.max(lo, Math.min(hi, raw)),
+      p: Point = [a[0] + dx * t, a[1] + dy * t],
+      dist = Math.hypot(p[0] - towards[0], p[1] - towards[1]);
+    if (!best || dist < best.dist) best = { anchor: { pathId: wall.id, segmentId: seg.id, t }, dist };
+  }
+  return best?.anchor ?? nearestRoadAnchor(wall, towards);
+}
+
+/** Outward unit normal of `wall` at `anchor`, pointing away from `inside`. */
+function wallOutwardNormal(wall: VectorPath, anchor: CurveAnchor, inside: Point): Point | undefined {
+  const tangent = evaluateAnchor(wall, anchor, true),
+    len = Math.hypot(tangent[0], tangent[1]);
+  if (len < 1e-6) return undefined;
+  const p = evaluateAnchor(wall, anchor),
+    n: Point = [-tangent[1] / len, tangent[0] / len];
+  return (p[0] - inside[0]) * n[0] + (p[1] - inside[1]) * n[1] >= 0 ? n : [-n[0], -n[1]];
+}
+
+/**
+ * Straightens the castle approach as it leaves the gate: it steps square out of the curtain across the gatehouse and
+ * any moat before turning towards the road target, so the lane passes cleanly between the flanking towers.
+ */
+function squaredCastleApproach(start: Point, target: Point, outward: Point | undefined, clearMeters: number): Point[] {
+  if (!outward) return [start, target];
+  const dx = target[0] - start[0],
+    dy = target[1] - start[1],
+    dist = Math.hypot(dx, dy);
+  if (dist < 1e-6) return [start, target];
+  const forward = dx * outward[0] + dy * outward[1],
+    lateral = Math.abs(-dx * outward[1] + dy * outward[0]);
+  if (lateral < 1 || forward <= 2) return [start, target];
+  const step = Math.min(clearMeters, dist * 0.65);
+  if (step < 3) return [start, target];
+  const front: Point = [start[0] + outward[0] * step, start[1] + outward[1] * step];
+  if (Math.hypot(target[0] - front[0], target[1] - front[1]) < 2) return [start, target];
+  return [start, front, target];
+}
