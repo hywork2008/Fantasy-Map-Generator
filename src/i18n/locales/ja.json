@@ -34,6 +34,8 @@
     "hide": "非表示",
     "zoomLevel": "ズームレベル",
     "zoomLevelTip": "現在の地図のズームレベルを左下に表示します。",
+    "cityPreviewWallScale": "都市のプレビューの範囲",
+    "cityPreviewWallScaleTip": "Burg Editor の都市のプレビューに、町の市壁の直径の何倍の範囲を表示するか（市壁の無い町は町の土地の直径）。範囲を変えても町は変わらず、範囲の外の物がプレビューに描かれないだけです。",
     "speakerVoice": "音声読み上げ",
     "speakerVoiceTip": "テキスト読み上げの音声を選択します。テストボタンで確認できます。",
     "testVoice": "選択した音声をテストします。",

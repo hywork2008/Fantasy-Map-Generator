@@ -56,6 +56,7 @@ export const DEFAULT_UI_OPTIONS = {
   // Keep the indicator available while developing map interactions without
   // changing the production UI by default.
   showZoomLevel: import.meta.env?.DEV,
+  cityPreviewWallScale: 1.5,
   speakerVoice: "",
   emblemShape: "culture",
   zoomExtentMin: 0.5,

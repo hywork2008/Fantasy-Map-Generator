@@ -391,6 +391,8 @@ export interface SettingValues {
   azgaarAssistant: "show" | "hide";
   /** Shows the current map magnification in the lower-left corner. */
   showZoomLevel: boolean;
+  /** The side of the Burg Editor's city preview in town wall diameters (docs/plan/ce-meshless-widened-frame.md §12). */
+  cityPreviewWallScale: number;
   speakerVoice: string;
   /** Keeps a note open until it is closed (docs/plan/options-three-sections.md §3.1, K5c). */
   pinNotes: boolean;

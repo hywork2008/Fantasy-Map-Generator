@@ -17,6 +17,10 @@ const mocks = vi.hoisted(() => ({
   grid: vi.fn(() => ({ frame: { extentMeters: 1500 } })),
   frame: vi.fn(() => ({})),
   shoreDistance: vi.fn(() => 632),
+  crop: vi.fn((doc: unknown) => doc),
+  view: vi.fn((doc: { frame: { extentMeters: number } }, scale: number) =>
+    Math.min(doc.frame.extentMeters, 400 * scale)
+  ),
   revision: "one"
 }));
 vi.mock("react-i18next", async importOriginal => ({
@@ -25,7 +29,7 @@ vi.mock("react-i18next", async importOriginal => ({
 }));
 vi.mock("@/controllers/burg-editor", () => ({ burgEditorActions: { openCityEditor: vi.fn() } }));
 vi.mock("@/services/burgSiteDescriptor", () => ({
-  getBurgSiteDescriptor: (id: number) => ({
+  getHandoffSiteDescriptor: (id: number) => ({
     burg: {
       id,
       seed: "same",
@@ -72,6 +76,10 @@ vi.mock("@/city-editor/services/vectorGenerationWorkerClient", () => ({
   }
 }));
 vi.mock("@/city-editor/services/io/vector/exports", () => ({ serializeVectorSvg: mocks.serialize }));
+vi.mock("@/city-editor/generators/vector/generation/mapCrop", () => ({
+  cropVectorCityToMap: mocks.crop,
+  vectorWallViewMeters: mocks.view
+}));
 vi.mock("./CityPreviewViewport", () => ({
   CityPreviewViewport: ({ url }: { url: string }) => <img src={url} alt="preview" />
 }));
@@ -80,7 +88,7 @@ let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let createUrl: ReturnType<typeof vi.fn>;
 let revokeUrl: ReturnType<typeof vi.fn>;
-const city = { document: {} as VectorCityDocument };
+const city = { document: { frame: { extentMeters: 1500 } } as VectorCityDocument };
 async function render(id: number) {
   await act(async () => {
     root.render(<BurgCityPreview burgData={{ id } as BurgData} />);
@@ -97,6 +105,7 @@ beforeEach(() => {
   mocks.request.mockClear();
   mocks.frame.mockClear();
   mocks.shoreDistance.mockClear();
+  mocks.crop.mockClear();
   createUrl = vi.fn().mockReturnValueOnce("blob:first").mockReturnValueOnce("blob:second");
   revokeUrl = vi.fn();
   vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL: createUrl, revokeObjectURL: revokeUrl }));
@@ -166,4 +175,31 @@ it("generates the meshless city CE opens an FMG city with, in CE's frame", async
   );
   // The preview shows the town without its open land (ce-meshless-deferred-land-use.md §4.4).
   expect(mocks.jobs[0].task).toEqual({ kind: "city", landUse: false });
+});
+
+it("shows the town about its wall by the preference, cut from the town on its whole range (ce-meshless-widened-frame.md §12)", async () => {
+  const { appPreferencesStore } = await import("@/store/appPreferencesState");
+  appPreferencesStore.getState().setPreference("cityPreviewWallScale", 1.5);
+  await render(1);
+  expect(mocks.request).toHaveBeenCalledWith(
+    expect.objectContaining({ frameScale: expect.any(Number) }),
+    expect.anything(),
+    expect.any(Function)
+  );
+  await act(async () => mocks.jobs[0].resolve(city));
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  expect(mocks.crop).toHaveBeenLastCalledWith(
+    expect.objectContaining({ frame: expect.objectContaining({ mapExtentMeters: 600 }) })
+  );
+  // A new range draws the same town again, without generating it again.
+  await act(async () => appPreferencesStore.getState().setPreference("cityPreviewWallScale", 2));
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  expect(mocks.crop).toHaveBeenLastCalledWith(
+    expect.objectContaining({ frame: expect.objectContaining({ mapExtentMeters: 800 }) })
+  );
+  expect(mocks.jobs).toHaveLength(1);
 });

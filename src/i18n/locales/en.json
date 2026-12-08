@@ -34,6 +34,8 @@
     "hide": "Hide",
     "zoomLevel": "Zoom level",
     "zoomLevelTip": "Show the current map zoom level in the lower-left corner.",
+    "cityPreviewWallScale": "City preview range",
+    "cityPreviewWallScaleTip": "The Burg Editor's city preview shows this many town wall diameters around the town (an open town's diameter is its own land's). The town is the same at any range: what lies beyond the edge is left out of the preview.",
     "speakerVoice": "Speaker voice",
     "speakerVoiceTip": "Select a text-to-speech voice. Click the test button to preview it.",
     "testVoice": "Test selected voice.",

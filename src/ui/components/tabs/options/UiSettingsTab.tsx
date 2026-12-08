@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { setRequestedMapSetting } from "@/controllers/simulationSettings";
 import { isSupportedLanguage, SUPPORTED_LANGUAGES } from "@/i18n";
 import { COArenderer } from "@/renderers/emblem-renderer";
+import { writeStoredOption } from "@/state/optionLocks";
 import { useAppPreferences } from "@/store/appPreferencesState";
 import { useLocaleState } from "@/store/localeState";
 import { useMapSetting } from "@/store/mapOptionsState";
@@ -211,6 +212,28 @@ export const UiSettingsTab: React.FC = () => {
               <label htmlFor="showZoomLevel" className="checkbox-label">
                 {t("uiSettings.show")}
               </label>
+            </td>
+            <td></td>
+          </tr>
+
+          <tr data-tip={t("uiSettings.cityPreviewWallScaleTip")}>
+            <td></td>
+            <td>{t("uiSettings.cityPreviewWallScale")}</td>
+            <td>
+              <input
+                id="cityPreviewWallScale"
+                type="number"
+                min="1"
+                max="10"
+                step="0.1"
+                value={options.cityPreviewWallScale}
+                onChange={e => {
+                  const value = Number(e.target.value);
+                  if (!Number.isFinite(value) || value < 1 || value > 10) return;
+                  updateOption("cityPreviewWallScale", value);
+                  writeStoredOption("cityPreviewWallScale", String(value));
+                }}
+              />
             </td>
             <td></td>
           </tr>

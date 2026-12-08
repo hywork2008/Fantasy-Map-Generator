@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { burgEditorActions } from "@/controllers/burg-editor";
-import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { getHandoffSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { useAppPreferences } from "@/store/appPreferencesState";
 import type { BurgData } from "@/store/burgEditorState";
 import { CityPreviewViewport } from "./CityPreviewViewport";
+
+/** A map multiplier no town's generation range exceeds: the preview's town is generated and kept on its whole range
+ * (`frameScale`, docs/plan/ce-meshless-widened-frame.md §12). */
+const PREVIEW_WHOLE_RANGE = 1e6;
 
 export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
   const { t } = useTranslation();
@@ -21,16 +26,25 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
     import("@/city-editor/services/vectorGenerationWorkerClient").VectorGenerationProgress | null
   >(null);
   const [snapshot, setSnapshot] = useState<string | null>(null);
+  // The town generated whole on its generation range; the preview shows the part about its wall (plan §12).
+  const [generated, setGenerated] = useState<{
+    document: import("@/city-editor/types/vector/document").VectorCityDocument;
+    started: number;
+    timings: Record<string, number>;
+  } | null>(null);
+  const wallScale = useAppPreferences(state => state.cityPreviewWallScale);
   useEffect(() => {
     try {
       const began = performance.now();
-      const site = getBurgSiteDescriptor(burgData.id);
+      // The window FMG hands the city over to City Editor with, so the preview is the town CE opens.
+      const site = getHandoffSiteDescriptor(burgData.id);
       if (!site) throw new Error("Missing city site");
       setSnapshot(JSON.stringify({ site, generator: "meshless", preview: 2, attempt }));
       console.debug("[City preview] descriptor", { elapsedMs: performance.now() - began });
     } catch (error) {
       console.error("[City preview] Cannot build descriptor", error);
       setSnapshot(null);
+      setGenerated(null);
       setUrl(null);
       imageTiming.current = null;
       setFailed(true);
@@ -42,8 +56,8 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
     if (snapshot === null) return;
     const inputSnapshot = snapshot;
     let disposed = false;
-    let imageUrl: string | undefined;
     let cancel: (() => void) | undefined;
+    setGenerated(null);
     setUrl(null);
     setFailed(false);
     setProgress(null);
@@ -57,16 +71,14 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
         { defaultGenerationSettings },
         { vectorHandoffSettings },
         { defaultVectorCityChoices, vectorCityRequest },
-        { startVectorGeneration },
-        { serializeVectorSvg }
+        { startVectorGeneration }
       ] = await Promise.all([
         import("@/city-editor/services/io/incomingCity"),
         import("@/city-editor/generators/document"),
         import("@/city-editor/generators/generation/settings"),
         import("@/city-editor/generators/vector/generation/handoffSettings"),
         import("@/city-editor/generators/vector/generation/editorCity"),
-        import("@/city-editor/services/vectorGenerationWorkerClient"),
-        import("@/city-editor/services/io/vector/exports")
+        import("@/city-editor/services/vectorGenerationWorkerClient")
       ]);
       if (disposed) return;
       const inputStarted = performance.now();
@@ -94,6 +106,9 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
       const editorInput = {
         seed: share.seed,
         frame,
+        // Its map is its whole generation range: the preview cuts its own view from it (plan §12). The town is the
+        // same on any map (plan §10).
+        frameScale: PREVIEW_WHOLE_RANGE,
         settings: {
           ...defaultGenerationSettings(),
           buildingPattern: "legacy" as const,
@@ -119,14 +134,7 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
       if (disposed) return;
       timings.worker = performance.now() - workerStarted;
       if (!result) throw new Error("City generation failed");
-      const svgStarted = performance.now();
-      const svg = serializeVectorSvg(result.document);
-      timings.svg = performance.now() - svgStarted;
-      timings.total = performance.now() - started;
-      console.debug("[City preview] timings", { ...timings, svgBytes: new Blob([svg]).size });
-      imageUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      imageTiming.current = { url: imageUrl, started, imageStarted: performance.now(), timings };
-      setUrl(imageUrl);
+      setGenerated({ document: result.document, started, timings });
     }
     void generate().catch(error => {
       if (!disposed) {
@@ -137,9 +145,48 @@ export function BurgCityPreview({ burgData }: { burgData: BurgData }) {
     return () => {
       disposed = true;
       cancel?.();
-      if (imageUrl) URL.revokeObjectURL(imageUrl);
     };
   }, [snapshot]);
+
+  // The view about the town's wall, cut from the town generated on its range: a new range draws again, no more.
+  useEffect(() => {
+    if (!generated) return;
+    let disposed = false;
+    let imageUrl: string | undefined;
+    async function draw() {
+      if (!generated) return;
+      const [{ cropVectorCityToMap, vectorWallViewMeters }, { serializeVectorSvg }] = await Promise.all([
+        import("@/city-editor/generators/vector/generation/mapCrop"),
+        import("@/city-editor/services/io/vector/exports")
+      ]);
+      if (disposed) return;
+      const timings = { ...generated.timings },
+        svgStarted = performance.now(),
+        whole = generated.document,
+        view = vectorWallViewMeters(whole, wallScale),
+        document =
+          view < whole.frame.extentMeters - 0.5
+            ? cropVectorCityToMap({ ...whole, frame: { ...whole.frame, mapExtentMeters: view } })
+            : whole;
+      const svg = serializeVectorSvg(document);
+      timings.svg = performance.now() - svgStarted;
+      timings.total = performance.now() - generated.started;
+      console.debug("[City preview] timings", { ...timings, viewMeters: view, svgBytes: new Blob([svg]).size });
+      imageUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      imageTiming.current = { url: imageUrl, started: generated.started, imageStarted: performance.now(), timings };
+      setUrl(imageUrl);
+    }
+    void draw().catch(error => {
+      if (!disposed) {
+        console.error("[City preview] Drawing failed", error);
+        setFailed(true);
+      }
+    });
+    return () => {
+      disposed = true;
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    };
+  }, [generated, wallScale]);
 
   return (
     <div id="burgCityPreview" style={{ width: "min(560px, 42vw)" }}>

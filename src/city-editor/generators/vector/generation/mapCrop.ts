@@ -36,6 +36,20 @@ export function vectorTownBounds(doc: VectorCityDocument, site: VectorSite) {
   return { walls, inside: (p: Point) => !inWalls || inWalls(p) };
 }
 
+/**
+ * The side of a square about the map's centre that shows the town's wall `wallScale` times over (the Burg Editor's
+ * city preview, docs/plan/ce-meshless-widened-frame.md §12): the wall's widest reach from the centre, doubled, as its
+ * diameter. An open town is measured by its own land, a town with neither by its site. Never wider than the map.
+ */
+export function vectorWallViewMeters(doc: VectorCityDocument, wallScale: number): number {
+  const site = doc.site;
+  if (!site) return doc.frame.extentMeters;
+  const { walls } = vectorTownBounds(doc, site),
+    rings = walls.length ? walls : (site.edge ?? site.domain),
+    reach = Math.max(0, ...rings.flatMap(r => r.outer.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1])))));
+  return reach > 0 ? Math.min(doc.frame.extentMeters, 2 * reach * wallScale) : doc.frame.extentMeters;
+}
+
 type Kept = Map<string, [number, number]>;
 
 /** The shortest part of a segment a cut path keeps at its end. */

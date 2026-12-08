@@ -390,6 +390,7 @@ export const OPTION_SETTINGS = {
   onloadBehavior: { section: "app" },
   azgaarAssistant: { section: "app" },
   showZoomLevel: { section: "app" },
+  cityPreviewWallScale: { section: "app", restoreOnStart: true },
   speakerVoice: { section: "app" },
   temperatureScale: {
     section: "map",
