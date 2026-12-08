@@ -485,9 +485,27 @@ export interface Burg {
    */
   reliefGrievance?: { value: number; months: number; foreignStateId?: number; foreignGap?: number };
   /**
+   * The town's protest against its rulers (docs/plan/famine-relief-and-discontent.md §4.8), set by
+   * Economy each tax cycle while `fmg-burg-uprisings` is on: `petition` (it has petitioned the
+   * ruler) or `uprising` (it and its countryside withhold their taxes). Missing = none.
+   * `unrestMonths` counts the months in a row the discontent has stood at the next stage's
+   * threshold; `unrestSince` is the month (year × 12 + month) the petition began, from which the
+   * ruler answers again every 12 months.
+   */
+  unrestStage?: "petition" | "uprising";
+  unrestMonths?: number;
+  unrestSince?: number;
+  /**
+   * The month (year × 12 + month) until which the ruler, answering the town's petition, remits the
+   * poll tax of the town and its hinterland (docs/plan/famine-relief-and-discontent.md §4.8,
+   * decision 17). Missing = no remission.
+   */
+  pollTaxRemittedUntil?: number;
+  /**
    * Weapons (market stock units) stolen from, or lost out of, this burg's market since the map
    * began, and the same by good name. Counted by armsTheft.ts as a risk factor for an armed
-   * uprising; nothing reads it yet. Missing = 0.
+   * uprising: a town that holds any rises after fewer months of high discontent (burgUnrest.ts).
+   * Missing = 0.
    */
   armsStolen?: number;
   armsStolenByGood?: Record<string, number>;
@@ -1385,6 +1403,21 @@ export interface State {
    * docs/plan/famine-relief-and-discontent.md §4.7.
    */
   emigration?: { year: number; fled: number; out: number; in: number };
+  /**
+   * Taxes the State did not collect in the last tax cycle because its towns were in uprising
+   * (docs/plan/famine-relief-and-discontent.md §4.8): the poll tax (lord's levy included) of the
+   * towns and their countryside, left in the households' purses, and the towns' sales tax, handed
+   * back to the town treasuries; and the poll tax it remitted to towns answering their petitions.
+   * Missing = none withheld or remitted.
+   */
+  uprisingWithheld?: {
+    pollTax: number;
+    salesTax: number;
+    towns: number;
+    /** Poll tax forgone in the towns (and their hinterlands) whose petition the ruler answered with a remission. */
+    remittedPollTax: number;
+    remittedTowns: number;
+  };
   /**
    * Generic disaster chronicle (ring buffer, max 24), appended only on stage transitions.
    * Same "summary is a required plain string, no dialog required" shape as councilSessionLog.

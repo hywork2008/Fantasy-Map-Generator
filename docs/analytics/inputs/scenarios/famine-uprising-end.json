@@ -1,0 +1,16 @@
+[
+ {
+  "command": "debug.unpin",
+  "payload": {
+   "command": "debug.climate.setDisaster",
+   "id": "$rebel"
+  }
+ },
+ {
+  "command": "debug.unpin",
+  "payload": {
+   "command": "debug.economy.setStateTreasury",
+   "id": "$rebel"
+  }
+ }
+]

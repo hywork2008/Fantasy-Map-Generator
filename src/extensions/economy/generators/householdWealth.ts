@@ -269,11 +269,13 @@ export function stateHasBurgs(stateId: number): boolean {
 
 /**
  * Debits up to `amount` of State `stateId`'s urban household cash, spread proportionally across
- * every Burg wallet it owns. Returns the amount actually collected.
+ * every Burg wallet it owns except the towns in `exclude` (towns in uprising, burgUnrest.ts).
+ * Returns the amount actually collected.
  */
-export function drawStateUrbanHouseholdWealth(stateId: number, amount: number): number {
+export function drawStateUrbanHouseholdWealth(stateId: number, amount: number, exclude?: ReadonlySet<number>): number {
   if (!(amount > 0)) return 0;
   const entries = getStateBurgs(stateId)
+    .filter(burg => !exclude?.has(burg.i as number))
     .map(burg => ({ burg, wealth: getHouseholdWealth(burg.i) }))
     .filter(entry => entry.wealth > 0);
   const total = entries.reduce((sum, entry) => sum + entry.wealth, 0);

@@ -59,3 +59,29 @@ export function setCrossBorderMigrationEnabled(enabled: boolean): boolean {
   worldSettings.setItem(CROSS_BORDER_MIGRATION_KEY, enabled ? "on" : "off");
   return enabled;
 }
+
+/**
+ * Whether a town whose discontent stays high petitions its ruler and then rises in revolt,
+ * withholding its taxes (docs/plan/famine-relief-and-discontent.md §4.8, §5). Off by default until
+ * the P5 measurement shows the uprisings settle; off, towns keep no unrest stage. Saved with the
+ * world; the Simulation settings tab edits it.
+ */
+export const BURG_UPRISINGS_KEY = "fmg-burg-uprisings";
+
+export const DEFAULT_BURG_UPRISINGS = false;
+
+export function isBurgUprisingsEnabled(): boolean {
+  try {
+    const stored = worldSettings.getItem(BURG_UPRISINGS_KEY);
+    if (stored === "on") return true;
+    if (stored === "off") return false;
+  } catch {
+    // Blocked storage: the code default applies.
+  }
+  return DEFAULT_BURG_UPRISINGS;
+}
+
+export function setBurgUprisingsEnabled(enabled: boolean): boolean {
+  worldSettings.setItem(BURG_UPRISINGS_KEY, enabled ? "on" : "off");
+  return enabled;
+}

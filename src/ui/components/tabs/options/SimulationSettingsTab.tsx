@@ -44,7 +44,9 @@ import {
 import {
   FAMINE_RELIEF_BASE_COVER_LIMITS,
   getFamineReliefBaseCover,
+  isBurgUprisingsEnabled,
   isCrossBorderMigrationEnabled,
+  setBurgUprisingsEnabled,
   setCrossBorderMigrationEnabled,
   setFamineReliefBaseCover
 } from "@/simulation/famineReliefSettings";
@@ -282,6 +284,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [shipyardBuildPoints, setShipyardBuildPointsState] = useState(getShipyardBuildPointsPerYear);
   const [famineReliefBaseCover, setFamineReliefBaseCoverState] = useState(getFamineReliefBaseCover);
   const [crossBorderMigration, setCrossBorderMigrationState] = useState(isCrossBorderMigrationEnabled);
+  const [burgUprisings, setBurgUprisingsState] = useState(isBurgUprisingsEnabled);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2602,6 +2605,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 type="checkbox"
                 checked={crossBorderMigration}
                 onChange={e => setCrossBorderMigrationState(setCrossBorderMigrationEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.burgUprisingsTip")}>
+            <td />
+            <td>
+              <label htmlFor="burgUprisings">{t("simulation.burgUprisings")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="burgUprisings"
+                type="checkbox"
+                checked={burgUprisings}
+                onChange={e => setBurgUprisingsState(setBurgUprisingsEnabled(e.target.checked))}
               />
             </td>
           </tr>

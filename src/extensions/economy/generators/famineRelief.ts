@@ -114,7 +114,7 @@ export function getReliefExpectation(state: Pick<State, "form">): number {
 }
 
 /** The living ruler's compassion (0..100); 50 without characters or a ruler. */
-function getRulerCompassion(state: State): number {
+export function getRulerCompassion(state: State): number {
   if (!hasCharactersContext()) return 50;
   let rulerId: number | undefined;
   try {

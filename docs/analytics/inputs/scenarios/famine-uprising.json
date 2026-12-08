@@ -1,0 +1,31 @@
+[
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Republic"
+   },
+   "order": "population"
+  },
+  "as": "rebel"
+ },
+ {
+  "command": "debug.economy.setStateTreasury",
+  "payload": {
+   "stateId": "$rebel",
+   "amount": 0,
+   "pin": true
+  }
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$rebel",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  }
+ }
+]

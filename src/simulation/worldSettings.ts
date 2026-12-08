@@ -54,6 +54,7 @@ export const WORLD_SETTING_KEYS = [
   /** Share of a famine's food shortfall a reference ruler means to relieve (docs/plan/famine-relief-and-discontent.md §5). */
   "fmg-famine-relief-base-cover",
   "fmg-cross-border-migration",
+  "fmg-burg-uprisings",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */
