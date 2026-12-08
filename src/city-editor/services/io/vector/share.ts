@@ -179,6 +179,9 @@ export function vectorRecipe(document: VectorCityDocument): VectorRecipe {
   const g = document.urban?.baseGeneration ?? document.generation,
     u = document.urban;
   if (!g) throw new Error("vector-recipe-unavailable");
+  // A town generated on a range wider than its map and cut to it would be generated again on the map alone
+  // (docs/plan/ce-meshless-widened-frame.md §10.3, decision 9).
+  if (document.frame.townExtentMeters !== undefined) throw new Error("vector-recipe-cropped");
   if (u && (u.inputRevision !== document.revision || !matchesVectorUrbanFingerprint(document, u.adoptedFingerprint)))
     throw new Error("vector-recipe-edited");
   // Replaying a recipe runs the current algorithm, so it would not reproduce older adopted output.

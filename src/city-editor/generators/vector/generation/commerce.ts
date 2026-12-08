@@ -29,6 +29,7 @@ import type { VectorBlock, VectorPolygon } from "@/city-editor/types/vector/gene
 import { descriptorRoadIndex, vectorApproachBands } from "./approachBands";
 import { vectorWorksSite } from "./guilds";
 import { CIVIC_PLAZA_ID } from "./market";
+import { vectorTownExtent } from "./townExtent";
 
 /** A town's gates as the mesh editor's ward and commerce rules read them: where each road enters the town. */
 export interface VectorTownGate {
@@ -80,7 +81,7 @@ export function vectorCommercePlan(doc: VectorCityDocument): ApproachCommercePla
     plaza: plaza ? polygonCentroid(plaza.boundary.outer) : (doc.site?.center ?? null),
     landing: harbor ? polygonCentroid(harbor.boundary.outer) : null,
     port: !!descriptor.burg.port,
-    extentMeters: doc.frame.extentMeters
+    extentMeters: vectorTownExtent(doc)
   });
 }
 

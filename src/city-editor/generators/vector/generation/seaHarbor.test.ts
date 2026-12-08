@@ -11,6 +11,7 @@ import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { validateVectorHarbor } from "@/city-editor/generators/vector/harbor";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import { vectorInputFromEditor } from "./editorInput";
+import { cropVectorCityToMap } from "./mapCrop";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { GENERATED_HARBOR_ID } from "./seaHarbor";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -42,7 +43,8 @@ describe("generated sea harbour (feature parity P5b)", () => {
     expect(harbor!.accesses.length).toBeGreaterThan(0);
     // The houses keep off the harbour and the whole town is housed.
     const city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 5000, lotOccupancy: 1 });
-    expect(city.environment?.harbor).toEqual(harbor);
+    // The urban pass keeps the harbour, as it stands on the map the town is cut to (widened frame §10.2).
+    expect(city.environment?.harbor).toEqual(cropVectorCityToMap(skeleton).environment?.harbor);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
 

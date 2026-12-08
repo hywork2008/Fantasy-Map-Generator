@@ -13,20 +13,17 @@ import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editin
 import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/network";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
-import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import {
   containsRegion,
-  indexedContains,
   regionArea,
   regionBoolean,
   regionsOverlap
 } from "@/city-editor/generators/vector/geometry/regions";
-import { sampledClosedRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { validateVectorOpenLandmarks } from "@/city-editor/generators/vector/landmark";
-import { townCircuits, townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
 import type { GenerationSettings } from "@/city-editor/types/generation";
@@ -45,6 +42,7 @@ import { vectorAbsorbedBlocks, vectorGrowthPlan, vectorGrowthRecord, vectorGrowt
 import { vectorHousingCulture, vectorTownCulture, vectorTownProfile } from "./housingCulture";
 import { raiseVectorOpenLandmarks } from "./landmarks";
 import { raiseVectorLandUse } from "./landUse";
+import { cropVectorCityToMap, vectorTownBounds } from "./mapCrop";
 import { layoutVectorParks } from "./parks";
 import {
   assemblePerimeterDistricts,
@@ -429,22 +427,7 @@ function* vectorUrbanSteps(
       },
       protectedRegions
     );
-  // A coastal town's wall runs from shore to shore and makes no circuit: closed across its ends (along the shore) it
-  // bounds the town all the same, its core and the roadside beyond its gates (ce-outskirts-workshop-sizes.md §8.18,
-  // §8.19), not the round 0.65 of the site an open town takes.
-  const circuits = townCircuits(doc)
-      .filter(c => !c.parentCircuitId)
-      .map(c => ({ outer: sampledClosedRing(doc, c.pathId), holes: [] })),
-    shoreWall = circuits.length ? undefined : townWallPaths(doc).find(p => !pathIsClosed(p) && !p.id.includes("inner")),
-    walls = shoreWall ? [{ outer: samplePath(shoreWall).map(q => q.point), holes: [] }] : circuits;
-  // Thousands of district and street-block centres are tested against the wall ring; an edge index keeps it short.
-  // An open town with roadside strips beyond it is bounded by its own land, as a walled one by its wall (P9e).
-  const inWalls = walls.length
-      ? indexedContains(walls)
-      : sourceSite.edge
-        ? indexedContains(sourceSite.edge)
-        : undefined,
-    inside = (p: Point) => !inWalls || inWalls(p);
+  const { walls, inside } = vectorTownBounds(doc, sourceSite);
   const radius = Math.max(
     ...(sourceSite.edge ?? sourceSite.domain)
       .flatMap(p => p.outer)
@@ -1112,7 +1095,11 @@ function* vectorUrbanSteps(
   timed("ledger-and-fingerprint");
   assertVectorDocument(doc);
   timed("final-validation");
-  if (JSON.stringify(doc).length > VECTOR_DOCUMENT_LIMITS.textLength) throw new Error("urban-document-budget");
+  // A town generated wider than its map is cut to it (docs/plan/ce-meshless-widened-frame.md §10.2).
+  const result = cropVectorCityToMap(doc);
+  if (result !== doc) assertVectorDocument(result);
+  timed("map-crop");
+  if (JSON.stringify(result).length > VECTOR_DOCUMENT_LIMITS.textLength) throw new Error("urban-document-budget");
   timed("save-budget-check");
-  return doc;
+  return result;
 }

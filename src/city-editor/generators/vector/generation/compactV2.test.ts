@@ -150,7 +150,8 @@ describe("compact-v2 and compact-medium-v2 (docs/plan/ce-meshless-compact-block-
     // Regression: merged facility parcels on compact-medium-v2 at 5,000 pop must never violate urban-footprint.
     const town5k = generateTown("compact-medium-v2", 5000, true, "ab-bench-seed");
     expect(town5k.urban!.report.unplacedDwellings).toBe(0);
-    expect(town5k.urban!.report.placedFacilities).toBe(town5k.urban!.report.requiredFacilities);
+    // Every facility is placed, but one the map's edge cuts (docs/plan/ce-meshless-widened-frame.md §10.3, decision 7).
+    expect(town5k.urban!.report.unplacedFacilities.filter(f => f.reason !== "frame")).toEqual([]);
     expect(vectorRenderData(town5k).warnings).toEqual([]);
   });
 

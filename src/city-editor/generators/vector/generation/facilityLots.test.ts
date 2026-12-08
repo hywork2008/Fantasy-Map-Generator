@@ -214,7 +214,8 @@ describe("a tanners' leat where the bank bends too much for a row (tanners' row 
     };
     settings.population = defaultPopulationSettings(5000);
     const frame = { extentMeters: 1584, cityRadiusMeters: 396, blockSizeMeters: 50 },
-      input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 });
+      // Generated on its own map, where the measured meander lies (a wider generation range lays another course).
+      input = vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1, frameLimit: 1 });
     input.context.targetPopulation = 5000;
     const wall = vectorWallChoice(settings, seed, input.context.historicalPeriod ?? "ageOfExploration", 1584),
       skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall }).document,

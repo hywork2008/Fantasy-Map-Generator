@@ -372,7 +372,8 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     !Array.isArray(u.assignments) ||
     !keys(
       u.report,
-      "targetPopulation,requiredDwellings,capacityDwellings,assignedDwellings,unplacedDwellings,assignedPopulation,unplacedPopulation,mixedDwellings,capacityInside,capacityOutside,requiredFacilities,placedFacilities,provisionalFacilities,unplacedFacilities,housingBuildings,reasons"
+      "targetPopulation,requiredDwellings,capacityDwellings,assignedDwellings,unplacedDwellings,assignedPopulation,unplacedPopulation,mixedDwellings,capacityInside,capacityOutside,requiredFacilities,placedFacilities,provisionalFacilities,unplacedFacilities,housingBuildings,reasons",
+      "outsideMapDwellings,outsideMapPopulation"
     )
   )
     return ["urban-data"];
@@ -415,8 +416,8 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     errors.push("urban-report");
   if (errors.length) return errors;
   if (
-    r.assignedDwellings + r.unplacedDwellings !== r.requiredDwellings ||
-    r.assignedPopulation + r.unplacedPopulation !== r.targetPopulation ||
+    r.assignedDwellings + r.unplacedDwellings + (r.outsideMapDwellings ?? 0) !== r.requiredDwellings ||
+    r.assignedPopulation + r.unplacedPopulation + (r.outsideMapPopulation ?? 0) !== r.targetPopulation ||
     r.placedFacilities + r.unplacedFacilities.length !== r.requiredFacilities ||
     r.capacityInside + r.capacityOutside !== r.capacityDwellings
   )

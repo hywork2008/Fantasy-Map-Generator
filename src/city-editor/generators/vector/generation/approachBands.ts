@@ -7,6 +7,7 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { vectorTownExtent } from "./townExtent";
 
 /** A road ending this close to the wall line ends at its gate. */
 const GATE_METERS = 15;
@@ -113,7 +114,7 @@ export function vectorApproachBands(
         road && (road.traffic != null || road.trafficRank != null)
           ? { traffic: road.traffic ?? 0, trafficRank: road.trafficRank ?? 0, paved: road.group === "roads" }
           : null;
-    const band = suburbanProfile(undefined, doc.frame.extentMeters, !!outer, use);
+    const band = suburbanProfile(undefined, vectorTownExtent(doc), !!outer, use);
     return [{ groupId: p.id, points: line, ...band, ...(outer ? {} : { clearance: 0 }) }];
   });
   return { bands, walls, ring, closed: !!closed, open: !outer };

@@ -40,14 +40,22 @@ export interface VectorEditorGenerationInput {
   lotOccupancy?: number;
   /**
    * The map widened by this factor over the one the town's size gives (docs/plan/ce-meshless-widened-frame.md §5),
-   * on a standalone site; 1 or absent keeps it. An FMG city's map is its descriptor's window.
+   * on a standalone site; 1 or absent keeps it, and it stops at the generation range (`frameLimit`). An FMG city's
+   * map is its descriptor's window.
    */
   frameScale?: number;
+  /**
+   * The generation range of a standalone town in site radii (plan §5, decision 4; absent: 10): the town is generated
+   * whole on a map this wide and then cut to its map (§10.2), so the same town stands on any map up to it.
+   */
+  frameLimit?: number;
 }
 
 /** Half the frame of a walled native town in site radii: the frame spans 2.5 wall diameters (about 900 m for 5,000
  * people inside a 350 m wall), as wide as the mesh editor's suburbs and outskirts facilities need. */
 const WALLED_REACH = 2.5;
+/** The default generation range of a standalone town in site radii (docs/plan/ce-meshless-widened-frame.md §5). */
+export const DEFAULT_VECTOR_FRAME_LIMIT = 10;
 /** Half the frame of a walled FMG town on burgage plots in site radii: wide enough for the roadside beyond its gates
  * to house the people its wall does not (its growth budget, and the land its blocks leave open behind single rows of
  * plots). The least value at which the nine walled burgage villages of the two measured maps housed everyone their
@@ -79,6 +87,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const { settings, seed } = request;
   const frameScale = request.frameScale ?? 1;
   if (!Number.isFinite(frameScale) || frameScale < 1) throw new Error("frame-scale");
+  const frameLimit = request.frameLimit ?? DEFAULT_VECTOR_FRAME_LIMIT;
+  if (!Number.isFinite(frameLimit) || frameLimit < 1 || frameLimit > 40) throw new Error("frame-limit");
   const bearings = manualRoadBearings(settings);
   // A roadside village is laid along its approaches, not on a round site (ce-meshless-roadside-burgage-village.md
   // §5.1): its site holds only the centre, and its map reaches as far as its roads must run.
@@ -165,13 +175,25 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // A synthesized site's meandering rivers are laid as smooth curves through the town (curvedRivers.ts). Its frame
   // follows the native site's: two and a half wall diameters for a walled town, otherwise at least the editor's map,
   // so the coast, rivers and approaches are synthesized out to that edge.
+  // A standalone town is generated whole on its generation range and cut to its map afterwards (plan §10.2): the map
+  // its size gives (`town`), the range (`range`, at least that map) and the map asked for, at most the range.
+  let span: { town: number; range: number } | undefined;
+  const generationSpan = (town: number, radius: number) => {
+    // An FMG city's map is its descriptor's window, and a roadside village's reaches as far as its roads must run.
+    span =
+      settings.descriptor || village ? { town, range: town } : { town, range: Math.max(town, frameLimit * radius) };
+    return span;
+  };
   const synthesize = (siteFrame: typeof frame) => {
+    const town = ownFrame
+        ? siteFrame.cityRadiusMeters * 2 * WALLED_REACH
+        : Math.max(input.frame.extentMeters, siteFrame.extentMeters, siteFrame.cityRadiusMeters * 3),
+      { range } = generationSpan(town, siteFrame.cityRadiusMeters);
     const site = synthSite("largeTown", settings.config, seed, {
       ...siteFrame,
       ...(bearings ? { roadBearings: bearings } : {}),
-      extentMeters: ownFrame
-        ? siteFrame.cityRadiusMeters * 2 * WALLED_REACH * frameScale
-        : Math.max(input.frame.extentMeters, siteFrame.extentMeters, siteFrame.cityRadiusMeters * 3) * frameScale
+      extentMeters: range,
+      townExtentMeters: town
     });
     curveSynthesizedRivers(site, settings.config, seed);
     return site;
@@ -275,6 +297,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // one, which meets the river square).
   const plainForm = riverSettings(settings.config)[0]?.form === "gentle" ? "gentle" : "straight";
   const plainSite = (radius: number, civic: boolean) => {
+    const town = ownFrame
+        ? radius * 2 * WALLED_REACH
+        : Math.max(radius * 3, input.frame.extentMeters, frame.extentMeters),
+      { range } = generationSpan(town, radius);
     const site = syntheticVectorInput(
       seed,
       radius,
@@ -285,10 +311,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             s => s.boundary.outer
           )
         : [],
-      ownFrame ? WALLED_REACH * frameScale : undefined,
+      ownFrame ? WALLED_REACH : undefined,
       plainForm,
-      // The map the site is laid on (`build` widens it to this), so the river and approaches reach its edge.
-      ownFrame ? 0 : Math.max(input.frame.extentMeters, frame.extentMeters) * frameScale,
+      // The generation range: the river and approaches reach its edge, laid as on the map the town's size gives.
+      range,
       bearings
     );
     return site;
@@ -325,6 +351,12 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
           ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor, { curvedRivers }))
           : bridgeSyntheticCrossings(vectorInputFromDescriptor(descriptor, { curvedRivers }))
       : plainSite(radius, civic);
+    // A town generated wider than its map keeps the map its size gives and the map it is cut to (plan §10.2).
+    if (span && !settings.descriptor && (span.range > span.town || frameScale !== 1)) {
+      doc.frame.extentMeters = Math.max(doc.frame.extentMeters, span.range);
+      doc.frame.townExtentMeters = span.town;
+      doc.frame.mapExtentMeters = Math.min(doc.frame.extentMeters, span.town * frameScale);
+    }
     doc.recipe.seed = seed;
     doc.context.historicalPeriod = period;
     doc.context.targetPopulation = settings.population?.targetPopulation ?? descriptor?.burg.population ?? 5000;

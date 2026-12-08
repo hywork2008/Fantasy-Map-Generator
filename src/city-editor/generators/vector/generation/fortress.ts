@@ -21,6 +21,7 @@ import type { VectorDefensePlan } from "@/city-editor/types/vector/defense";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import { bridgeSkewDegrees, resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 import { layBridgeLegs, placeSiteBridges, type SiteCrossing } from "./syntheticCrossings";
+import { vectorTownExtent } from "./townExtent";
 import { VECTOR_WALL_WIDTH_METERS } from "./wallShape";
 
 /** The mesh editor's street cell; the fortress planner sizes gate spacing and clearances from it. */
@@ -107,7 +108,7 @@ export function fortifyVectorInput(
     // standalone town the extent's least number, at most its roads.
     requiredExternalRoads: settings.descriptor
       ? 0
-      : Math.min(roads.length, minExternalRoadsForExtent(input.frame.extentMeters)),
+      : Math.min(roads.length, minExternalRoadsForExtent(vectorTownExtent(input))),
     wallWidth,
     minGateSpacing: minGateSpacingMeters(wallWidth)
   };

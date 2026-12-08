@@ -143,9 +143,10 @@ const segmentDistance = (p: Point, a: Point, b: Point) => {
     t = lengthSq ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lengthSq)) : 0;
   return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
 };
-/** The lowest natural ground on a water's shore within the map, sampled every 8 m. */
+/** The lowest natural ground on a water's shore within the map (the generation range of a town cut to its map), sampled every 8 m. */
 function shoreLevel(doc: VectorCityDocument, polygons: VectorPolygon[], naturalAt: (p: Point) => number) {
-  const half = doc.frame.extentMeters / 2,
+  // A town cut to its map keeps the level its waters were laid at, on its generation range.
+  const half = (doc.frame.rangeExtentMeters ?? doc.frame.extentMeters) / 2,
     c = doc.site?.center ?? [0, 0],
     inside = (p: Point) => Math.abs(p[0] - c[0]) <= half && Math.abs(p[1] - c[1]) <= half;
   let low = Infinity;
@@ -264,7 +265,9 @@ function buildTerrain(doc: VectorCityDocument) {
               depthMeters: saved?.depthMeters ?? 1,
               bank: saved?.bank ?? {
                 kind: "slope" as const,
-                runMeters: relief ? Math.min(doc.frame.extentMeters / 2, Math.max(3, deepest * 6)) : 3,
+                runMeters: relief
+                  ? Math.min((doc.frame.rangeExtentMeters ?? doc.frame.extentMeters) / 2, Math.max(3, deepest * 6))
+                  : 3,
                 // On natural relief the bank starts a little above the water at its edge (P8i-1).
                 ...(relief ? { lipMeters: (saved?.depthMeters ?? 1) + RIVER_BANK_FREEBOARD_METERS } : {})
               }

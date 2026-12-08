@@ -136,7 +136,16 @@ export interface VectorCityDocument {
   format: "fmg-vector-city";
   version: 8;
   revision: number;
-  frame: { extentMeters: number };
+  frame: {
+    extentMeters: number;
+    /** The map the town's size gives (multiplier 1), where it differs from the map: read where the map's size stands
+     * for the town's (docs/plan/ce-meshless-widened-frame.md §10.2). Absent: the map itself. */
+    townExtentMeters?: number;
+    /** A document generated on a range wider than its map, until it is cut to this map (plan §10.2, step 4). */
+    mapExtentMeters?: number;
+    /** The generation range of a document cut to its map: its ground and waters, laid on it, are read on it. */
+    rangeExtentMeters?: number;
+  };
   context: {
     historicalPeriod: HistoricalPeriod;
     targetPopulation: number;

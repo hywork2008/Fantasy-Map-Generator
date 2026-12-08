@@ -683,7 +683,15 @@ it.runIf(!!output)(
             urban: differences(compare(s.urban, l.urban))
           };
         } else large = await fmgRequest(name);
-        // B: one input on the larger map, cropped to the smaller.
+        // B (W1 only): one input on the larger map, cropped to the smaller. A town now generated on its generation
+        // range and cut to its map (W2) is cut by the generator itself, so B is asked for with CE_FRAME_W1_B.
+        if (!process.env.CE_FRAME_W1_B) {
+          row.seconds = Math.round((performance.now() - started) / 100) / 10;
+          rows.push(row);
+          console.log(JSON.stringify({ case: name, seconds: row.seconds }));
+          writeFileSync(output!, `${JSON.stringify(rows, null, 1)}\n`);
+          continue;
+        }
         const extent = large.source.frame.extentMeters / SCALE,
           cropped = cropInput(large.source, extent),
           snapS = new Map<string, VectorCityDocument>(),
@@ -713,3 +721,116 @@ it.runIf(!!output)(
   },
   3_600_000
 );
+
+/**
+ * Plan §10 (W2): the cost of generating on the generation range. Each standalone town at `frameScale` 1 and at
+ * CE_FRAME_W2_SCALE (default 2: a walled town's map of five radii widened to the default limit of ten), timed, with
+ * how much of the larger town lies beyond the smaller map.
+ * CE_FRAME_W2_OUT=<json> npx vitest run <this file>
+ */
+const timingOutput = process.env.CE_FRAME_W2_OUT;
+it.runIf(!!timingOutput)(
+  "W2: generation time on the generation range",
+  () => {
+    const scale = Number(process.env.CE_FRAME_W2_SCALE ?? 2),
+      rows: Record<string, unknown>[] = [];
+    for (const c of STANDALONE.filter(c => CASES.includes(c.name))) {
+      const row: Record<string, unknown> = { case: c.name, scale };
+      try {
+        const timed = (frameScale: number) => {
+          const started = performance.now(),
+            request = standaloneRequest(c, frameScale),
+            input = performance.now(),
+            made = generate(request.source, request.task, `x${frameScale}`),
+            done = performance.now();
+          return {
+            made,
+            seconds: {
+              input: Math.round(input - started) / 1000,
+              city: Math.round(done - input) / 1000
+            }
+          };
+        };
+        const small = timed(1),
+          large = timed(scale),
+          h = small.made.urban.frame.extentMeters / 2,
+          outside = (points: Point[]) => points.some(p => Math.abs(p[0]) > h || Math.abs(p[1]) > h),
+          beyond = items(large.made.urban).filter(x => x.points.length && outside(x.points));
+        const byKind: Record<string, number> = {};
+        for (const x of beyond) byKind[x.kind] = (byKind[x.kind] ?? 0) + 1;
+        Object.assign(row, {
+          extentMeters: [small.made.urban.frame.extentMeters, large.made.urban.frame.extentMeters].map(Math.round),
+          seconds: [small.seconds, large.seconds],
+          bytes: [JSON.stringify(small.made.urban).length, JSON.stringify(large.made.urban).length],
+          beyondSmallMap: byKind,
+          tanneriesBeyond: beyond.filter(x => x.id.includes("workshop:tanning")).length
+        });
+      } catch (e) {
+        row.error = String((e as Error).message ?? e).slice(0, 300);
+      }
+      rows.push(row);
+      console.log(JSON.stringify(row));
+      writeFileSync(timingOutput!, `${JSON.stringify(rows, null, 1)}\n`);
+    }
+  },
+  3_600_000
+);
+
+/**
+ * Plan §10 (W2): a town generated on its generation range and cut to its map is the same town on every map. Each
+ * standalone town at `frameScale` 1 and at each of CE_FRAME_W2_CHECK_SCALES (default 1.25, 1.5 and 2), compared
+ * inside the smaller map: every item there must be the same, or continue past its edge on the larger map.
+ * CE_FRAME_W2_CHECK_OUT=<json> npx vitest run <this file>
+ */
+const checkOutput = process.env.CE_FRAME_W2_CHECK_OUT;
+it.runIf(!!checkOutput)(
+  "W2: the same town on every map",
+  () => {
+    const scales = (process.env.CE_FRAME_W2_CHECK_SCALES ?? "1.25,1.5,2").split(",").map(Number),
+      rows: Record<string, unknown>[] = [];
+    for (const c of STANDALONE.filter(c => CASES.includes(c.name))) {
+      const row: Record<string, unknown> = { case: c.name };
+      try {
+        const make = (frameScale: number) => {
+            const request = standaloneRequest(c, frameScale);
+            return { request, made: generate(request.source, request.task, `x${frameScale}`) };
+          },
+          base = make(1);
+        row.small = { ...summary(base.made.urban), outside: outsideMap(base.made.urban) };
+        row.scales = scales.map(scale => {
+          const other = make(scale),
+            kinds = compare(base.made.urban, other.made.urban),
+            bad: Record<string, string[]> = {};
+          let differing = 0;
+          for (const [kind, cats] of Object.entries(kinds))
+            for (const [cat, t] of Object.entries(cats)) {
+              const n = t.changed + t.missing + t.edgeChanged + t.added;
+              if (!n) continue;
+              differing += n;
+              bad[kind] ??= [];
+              bad[kind].push(`${cat} ${n}: ${t.examples.slice(0, 3).join(" ")}`);
+            }
+          return {
+            scale,
+            sameTask: same(base.request.task, other.request.task),
+            large: { ...summary(other.made.urban), outside: outsideMap(other.made.urban) },
+            differing,
+            ...(differing ? { kinds: bad } : {})
+          };
+        });
+      } catch (e) {
+        row.error = String((e as Error).stack ?? e).slice(0, 600);
+      }
+      rows.push(row);
+      console.log(JSON.stringify(row));
+      writeFileSync(checkOutput!, `${JSON.stringify(rows, null, 1)}\n`);
+    }
+  },
+  3_600_000
+);
+
+/** The people housed beyond the map, as the report gives them. */
+function outsideMap(doc: VectorCityDocument) {
+  const r = doc.urban?.report;
+  return { dwellings: r?.outsideMapDwellings ?? 0, population: r?.outsideMapPopulation ?? 0 };
+}

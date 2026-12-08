@@ -424,8 +424,13 @@ export function createVectorPresentationPanel(
         recipeValue = vectorRecipe(displayed);
       } catch (error) {
         const reason = error instanceof Error ? error.message : "";
-        if (reason !== "vector-recipe-outdated" && reason !== "vector-recipe-edited") throw error;
-        status.textContent = text(reason === "vector-recipe-outdated" ? "recipeOutdated" : "recipeEdited");
+        const messages = {
+          "vector-recipe-outdated": "recipeOutdated",
+          "vector-recipe-edited": "recipeEdited",
+          "vector-recipe-cropped": "recipeCropped"
+        } as const;
+        if (!Object.hasOwn(messages, reason)) throw error;
+        status.textContent = text(messages[reason as keyof typeof messages]);
         return;
       }
     const url = vectorShareUrl(

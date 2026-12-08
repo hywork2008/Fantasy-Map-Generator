@@ -13,6 +13,7 @@ import type {
   VectorReliefPart,
   VectorReliefPresetPart
 } from "@/city-editor/types/vector/relief";
+import { vectorTownExtent } from "./generation/townExtent";
 import { samplePath } from "./geometry/sampling";
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §4.2, §6.2). */
@@ -247,7 +248,8 @@ export function settingsRelief(
   if (preset === "flat" && !landform) return undefined;
   const seed = hashSeed(`relief:${seedText}`),
     rng = makeRng(`relief:${seedText}`),
-    extent = doc.frame.extentMeters,
+    // The landform is the town's: laid on the map its size gives, however wide the map it is generated on.
+    extent = vectorTownExtent(doc),
     center = doc.site?.center ?? [0, 0],
     parts: VectorReliefPart[] = [{ kind: "offset", meters: 2 }];
   let amplitude = 0;

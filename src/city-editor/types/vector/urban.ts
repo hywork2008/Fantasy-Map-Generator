@@ -65,6 +65,10 @@ export interface VectorUrbanReport {
   unplacedDwellings: number;
   assignedPopulation: number;
   unplacedPopulation: number;
+  /** Dwellings and people housed beyond the map in a town generated wider than its map and cut to it
+   * (docs/plan/ce-meshless-widened-frame.md §10.3, decision 8): not counted as unplaced. */
+  outsideMapDwellings?: number;
+  outsideMapPopulation?: number;
   mixedDwellings: number;
   capacityInside: number;
   capacityOutside: number;

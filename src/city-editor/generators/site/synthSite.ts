@@ -57,6 +57,9 @@ export interface SynthFrameOverride {
   /** Compass bearings (degrees clockwise from north) of the approach roads, replacing the seeded ones. A bearing whose
    * road would run into the sea is dropped. The seeded bearings are still drawn, so the rest of the site stays the same. */
   roadBearings?: number[];
+  /** The map the town's size gives, where the site is synthesized wider (a CE meshless town cut to its map later):
+   * the least number of approaches is the town's. Absent: `extentMeters`. */
+  townExtentMeters?: number;
 }
 
 export function synthSite(
@@ -135,7 +138,7 @@ export function synthSite(
     config,
     waterbody?.shoreAzimuthDeg ?? null,
     rivers,
-    minExternalRoadsForExtent(extentMeters)
+    minExternalRoadsForExtent(frame?.townExtentMeters ?? extentMeters)
   );
   const roads = synthRoads(rng, half, frame?.roadBearings ? landBearings(frame.roadBearings, waterbody, half) : seeded);
 

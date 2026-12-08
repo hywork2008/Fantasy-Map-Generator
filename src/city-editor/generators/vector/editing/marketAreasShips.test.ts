@@ -42,10 +42,10 @@ describe("market areas and ships of the meshless editor (feature parity P9k-2)",
     // Along the south-western approach, 20 m off it, outside the town's houses.
     const { document, featureId, stalls } = addVectorMarketArea(city, {
         setting: "street",
-        center: [-341.72, -326.7],
+        center: [-221.43, -248.92],
         widthMeters: 30,
         depthMeters: 24,
-        rotationDegrees: -138.26
+        rotationDegrees: -135.1
       }),
       market = document.environment!.features[featureId];
     expect(market.kind).toBe("market");
@@ -64,19 +64,19 @@ describe("market areas and ships of the meshless editor (feature parity P9k-2)",
     expect(() =>
       addVectorMarketArea(document, {
         setting: "street",
-        center: [-341.72, -326.7],
+        center: [-221.43, -248.92],
         widthMeters: 30,
         depthMeters: 24,
-        rotationDegrees: -138.26
+        rotationDegrees: -135.1
       })
     ).toThrow("market-area-existing");
     expect(() =>
       addVectorMarketArea(city, {
         setting: "hall-front",
-        center: [-341.72, -326.7],
+        center: [-221.43, -248.92],
         widthMeters: 30,
         depthMeters: 24,
-        rotationDegrees: -138.26,
+        rotationDegrees: -135.1,
         hallId: "missing"
       })
     ).toThrow("market-area-hall");

@@ -60,6 +60,7 @@ import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorDistrictId } from "./districtId";
 import { vectorHousingCulture } from "./housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "./housingHeights";
+import { vectorTownExtent } from "./townExtent";
 import { perimeterHouseDwellings } from "./urbanCapacity";
 import { nearestRoadAnchor } from "./urbanPacking";
 import { vectorUrbanAlgorithm } from "./urbanState";
@@ -433,7 +434,7 @@ export function perimeterJobs(
       laneWidthMeters: settings.laneWidthMeters,
       walls,
       hub,
-      extentMeters: doc.frame.extentMeters,
+      extentMeters: vectorTownExtent(doc),
       ...(doc.generation?.settings.layout === "classic"
         ? { classic: true }
         : isBurgageFabric(settings.plotFabric)
@@ -1747,12 +1748,12 @@ export function placeVectorPerimeterHouses(
       1,
       ...(wall
         ? samplePath(wall).map(s => Math.hypot(s.point[0] - centre[0], s.point[1] - centre[1]))
-        : [doc.frame.extentMeters / 2])
+        : [vectorTownExtent(doc) / 2])
     ),
     // Beyond a wall every lot lies farther out than its reach: measured from the centre the roadside would be drawn
     // in random order, its houses scattered along the whole ribbon. It is measured outward from the wall instead, so
     // a suburb fills from its gate along the road, as it grew (docs/analytics/ce-meshless-fmg-20261205.md).
-    outward = Math.max(1, doc.frame.extentMeters / 2),
+    outward = Math.max(1, vectorTownExtent(doc) / 2),
     rank = new Map(
       plan.houses.map(h => {
         const c = polygonCentroid(h.polygon),

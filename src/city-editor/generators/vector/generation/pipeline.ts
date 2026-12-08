@@ -75,6 +75,7 @@ import { ringsClearOf } from "./concentricRings";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
 import { raiseVectorForest, vectorForestSettings } from "./forest";
 import { spreadApproaches, squareWallCrossings } from "./gateApproaches";
+import { generationFingerprint } from "./generationFingerprint";
 import { FAIR_FEATURE_ID, raiseVectorFair, vectorGrowthPlan } from "./growthPlan";
 import { raiseVectorGuilds } from "./guilds";
 import { vectorTownCulture, vectorTownProfile } from "./housingCulture";
@@ -138,25 +139,8 @@ export const DEFAULT_VECTOR_GENERATION: VectorGenerationSettings = {
   branches: 0,
   wall: "none"
 };
-export function generationFingerprint(doc: VectorCityDocument, ids: Set<string>): string {
-  const nodes = Object.values(doc.connections.nodes)
-    .filter(n => n.anchors.some(a => ids.has(a.pathId)))
-    .map(n => n.id);
-  return JSON.stringify({
-    nodes: Object.values(doc.connections.nodes).filter(n => nodes.includes(n.id)),
-    edges: Object.values(doc.connections.edges).filter(
-      e => ids.has(e.pathId) || nodes.includes(e.fromNodeId) || nodes.includes(e.toNodeId)
-    ),
-    gates: Object.values(doc.connections.gates).filter(g => ids.has(g.wallPathId) || nodes.includes(g.nodeId)),
-    circuits: Object.values(doc.connections.circuits).filter(c => ids.has(c.pathId)),
-    bridges: Object.values(doc.connections.bridges).filter(b => ids.has(b.roadPathId) || ids.has(b.riverAnchor.pathId)),
-    wallRoads: Object.values(doc.connections.wallRoads).filter(r => ids.has(r.pathId)),
-    ...(doc.environment?.landscape ? { landscape: doc.environment.landscape } : {}),
-    ...(doc.environment?.harbor ? { harbor: doc.environment.harbor } : {}),
-    ...(doc.environment?.defenses ? { defenses: doc.environment.defenses } : {})
-  });
-}
 export { joinVectorGenerationAnchors } from "@/city-editor/generators/vector/editing/network";
+export { generationFingerprint };
 
 function walls(doc: VectorCityDocument): VectorPolygon[] {
   return Object.values(doc.paths)

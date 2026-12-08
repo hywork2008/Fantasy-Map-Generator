@@ -55,7 +55,10 @@ describe("default standalone civic land and city envelope", () => {
       input = vectorInputFromEditor({ settings, seed: "b5o620", frame });
     expect(settings).toEqual(before);
     expect(input.site?.id).toBe("standalone-ce-site");
-    expect(input.frame.extentMeters).toBe(frame.extentMeters);
+    // Laid on its generation range, to be cut to the map its size gives (docs/plan/ce-meshless-widened-frame.md §10.2).
+    expect(input.frame.townExtentMeters).toBe(frame.extentMeters);
+    expect(input.frame.mapExtentMeters).toBe(frame.extentMeters);
+    expect(input.frame.extentMeters).toBeGreaterThan(frame.extentMeters);
     expect(Object.keys(input.environment!.features)).toEqual([
       "feature:civic-plaza",
       "feature:civic-church",

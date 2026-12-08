@@ -237,7 +237,18 @@ export function validateVectorDocument(
     !revision(value.revision)
   )
     return ["document-format"];
-  if (!keys(value.frame, ["extentMeters"]) || !positive(value.frame.extentMeters)) return ["frame"];
+  if (
+    !keys(value.frame, ["extentMeters"], ["townExtentMeters", "mapExtentMeters", "rangeExtentMeters"]) ||
+    !positive(value.frame.extentMeters) ||
+    (value.frame.townExtentMeters !== undefined && !positive(value.frame.townExtentMeters)) ||
+    (value.frame.mapExtentMeters !== undefined &&
+      (!positive(value.frame.mapExtentMeters) ||
+        (value.frame.mapExtentMeters as number) > (value.frame.extentMeters as number))) ||
+    (value.frame.rangeExtentMeters !== undefined &&
+      (!positive(value.frame.rangeExtentMeters) ||
+        (value.frame.rangeExtentMeters as number) < (value.frame.extentMeters as number)))
+  )
+    return ["frame"];
   if (
     !keys(
       value.context,

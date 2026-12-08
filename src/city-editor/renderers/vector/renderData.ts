@@ -27,6 +27,7 @@ import {
   vectorTownProfile
 } from "@/city-editor/generators/vector/generation/housingCulture";
 import { vectorHouseHeightKey, vectorHousingHeights } from "@/city-editor/generators/vector/generation/housingHeights";
+import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
 import { tanneryWaterWorks } from "@/city-editor/generators/vector/generation/tanneryWaterWorks";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { bridgeGeometry, gateOpening, junctionSurface } from "@/city-editor/generators/vector/geometry/network";
@@ -525,10 +526,13 @@ function strip(points: Point[], width: number): VectorPolygon[] {
 const STREET_REACH_METERS = 6;
 
 export function vectorRenderData(
-  doc: VectorCityDocument,
-  stage: VectorStage = doc.urban ? "housing" : "regions"
+  source: VectorCityDocument,
+  stage: VectorStage = source.urban ? "housing" : "regions"
 ): VectorRenderData {
-  assertVectorDocument(doc);
+  assertVectorDocument(source);
+  // A town generated wider than its map and not cut to it yet (its input or skeleton, before the urban pass) is drawn
+  // as it will stand on its map (docs/plan/ce-meshless-widened-frame.md §10.2).
+  const doc = cropVectorCityToMap(source);
   const urban = doc.urban?.inputRevision === doc.revision ? doc.urban : undefined,
     checkpoint = urban?.checkpoints.find(c => c.id === stage),
     hidden = new Set(
