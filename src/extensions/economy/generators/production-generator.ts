@@ -3196,7 +3196,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
           {
             id: "ConstructionOperations.produceMonth",
             // The town's households buy the materials: firewood from the farms, the rest from the market.
-            moves: ["goods", "market", "urbanHousehold", "ruralHousehold"],
+            // The town treasury pays the builders' wages into its households.
+            moves: ["goods", "market", "burg", "urbanHousehold", "ruralHousehold"],
             run: () => ConstructionOperations.produceMonth()
           }
         ]

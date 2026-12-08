@@ -52,7 +52,7 @@
 - `consumeForConstruction()` に払い手の町を足し、買い値の合計が町の家の財布を超える時は、財布に合う量まで減らす（`consumeForMarketInvestment()` の `budget` と同じ）。宿屋の `consumeConstructionMaterial()` も同じ関数を使う。
 - 町ごとの引く順は今のまま（Roman Concrete → Stone → Brick → 家の Wood → 港の Wood → Lead Ingot）。家の進み（`woodFactor` など）に効く材料が先に財布を使い、港の手入れと屋根の鉛は残った財布で買う。
 - チャネルは `construction.materials`（お金と在庫）。今は製錬と同じ `smelting.draw` に入っている在庫のチャネルも分ける。
-- 石工・大工の賃金は今も誰も払っていない。この設計では扱わず、navy-wage-rounding.md §8 に候補として書く。
+- 石工・大工の賃金は今も誰も払っていない。この設計では扱わず、navy-wage-rounding.md §8 に候補として書く。 → 2026-12-08 に町の金庫が払うようにした（[construction-wages.md](construction-wages.md)）。
 
 ### 3.2 葬式（D2）
 

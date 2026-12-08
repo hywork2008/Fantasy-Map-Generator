@@ -10,15 +10,18 @@ import {
 } from "@/extensions/economy/economyContext";
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import { getBurgDemographics, mapSetting } from "@/extensions/hostCore";
-import type { CultureType } from "@/extensions/hostTypes";
+import type { Burg, CultureType } from "@/extensions/hostTypes";
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { postBurgCash } from "./accounts";
+import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
-import { pointsToPeople } from "./craftScale";
+import { DEFAULT_PEOPLE_PER_POPULATION_POINT, pointsToPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
 import { getHousingRecipe, getMasonMaterialShare, type HousingRecipe } from "./housingRecipes";
 import { Markets } from "./markets-generator";
 import { CONSTRUCTION_TOTAL_PER_THOUSAND } from "./occupationalCalibration";
+import { getSubsistenceWage } from "./subsistenceWage";
 
 export type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 export {
@@ -429,6 +432,24 @@ function getPopulationRate(): number {
   return Math.max(0, getWorldContext().populationRate ?? 0) || 1;
 }
 
+/**
+ * The landlords pay the month's masons and carpenters: the town treasury, which takes the
+ * households' rent and trade spending (`household.urbanSpend`), pays the builders' subsistence wage
+ * into the town's households, as town works do (docs/plan/construction-wages.md). `people` are the
+ * builders at work, by the head. Returns the share of the wage bill paid; unpaid builders do not work.
+ */
+export function payConstructionWages(burg: Burg, marketId: number, people: number): number {
+  if (!(people > 0)) return 1;
+  const bill = rn((people / DEFAULT_PEOPLE_PER_POPULATION_POINT) * getSubsistenceWage(Markets.get(marketId)), 2);
+  if (!(bill > 0)) return 1;
+  const paid = rn(Math.min(bill, Math.max(0, burg.treasury ?? 0)), 2);
+  if (paid > 0) {
+    postBurgCash(burg, -paid, "construction.wages");
+    creditHouseholdWealth(burg.i, paid, "construction.wages");
+  }
+  return paid / bill;
+}
+
 function consumeMaterialMonthly(
   marketId: number,
   good: { i: number; name: string } | undefined,
@@ -536,6 +557,8 @@ export class ConstructionOperationsModule {
       const namedSeats = countNamedConstructionSeats(operation.burgId);
       let masonFactor: number;
       let carpenterFactor: number;
+      // Builders at work this month, by the head: the assigned up to the required.
+      let workingPeople: number;
       if (getEconomyCalibrationState().applyCalibration) {
         // Key Decision 11: the labor-factor gate uses real-people assigned/required, decoupled from
         // the unchanged points-denominated material formula above (masonLoad/woodNeed keep
@@ -556,12 +579,22 @@ export class ConstructionOperationsModule {
         masonFactor = requiredPeople.mason > 0 ? Math.min(1, assignedMasonPeople / requiredPeople.mason) : 1;
         carpenterFactor =
           requiredPeople.carpenter > 0 ? Math.min(1, assignedCarpenterPeople / requiredPeople.carpenter) : 1;
+        workingPeople =
+          Math.min(assignedMasonPeople, requiredPeople.mason) +
+          Math.min(assignedCarpenterPeople, requiredPeople.carpenter);
       } else {
         const masonHeadcount = operation.masonWorkers + namedSeats.mason;
         const carpenterHeadcount = operation.carpenterWorkers + namedSeats.carpenter;
         masonFactor = required.mason > 0 ? Math.min(1, masonHeadcount / required.mason) : 1;
         carpenterFactor = required.carpenter > 0 ? Math.min(1, carpenterHeadcount / required.carpenter) : 1;
+        workingPeople = pointsToPeople(
+          Math.min(masonHeadcount, required.mason) + Math.min(carpenterHeadcount, required.carpenter),
+          populationRate
+        );
       }
+      const paidShare = payConstructionWages(burg, operation.marketId, workingPeople);
+      masonFactor *= paidShare;
+      carpenterFactor *= paidShare;
 
       const masonLoad = required.mason * STONE_PER_MASON_WORKER_ANNUAL;
       const masonMaterial = recipe.stone + recipe.brick;

@@ -14,7 +14,7 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { setTestSettings } from "@/test-support/settings";
-import { creditHouseholdWealth } from "./burgMarketLedgers";
+import { creditHouseholdWealth, getHouseholdWealth } from "./burgMarketLedgers";
 import {
   BASE_ANNUAL_STOCK_GROWTH,
   CONSTRUCTION_EMPLOYMENT_BASE_PEOPLE,
@@ -55,6 +55,8 @@ function setUpWorld(
         removed: 0,
         population: 5,
         group: "town",
+        // The town treasury pays the builders (docs/plan/construction-wages.md).
+        treasury: 1e9,
         type: options.cultureType ?? "Generic",
         culture: 1,
         demographics: {
@@ -539,6 +541,37 @@ describe("ConstructionOperationsModule", () => {
     expect(after.buildingStock).toBeCloseTo(0.25 / 12, 3);
     expect(after.buildingStock).toBeCloseTo(after.dwellingStock / required, 4);
     expect(getMarkets()[0].goods[2].stock).toBeLessThan(100000);
+  });
+
+  it("pays the builders from the town treasury into its households, and builds only what it paid for", () => {
+    const grow = (treasury: number) => {
+      setUpWorld();
+      ConstructionOperations.generate();
+      const [operation] = getConstructionOperations();
+      emptyTown(operation);
+      operation.carpenterWorkers = 100;
+      const burg = worldContext.pack.burgs[1];
+      burg.treasury = treasury;
+      creditHouseholdWealth(1, 1e6, "test");
+      const households = getHouseholdWealth(1);
+      ConstructionOperations.produceMonth();
+      return {
+        stock: getConstructionOperations()[0].dwellingStock,
+        wages: treasury - (burg.treasury ?? 0),
+        households: getHouseholdWealth(1) - households
+      };
+    };
+
+    const paid = grow(1e9);
+    expect(paid.wages).toBeGreaterThan(0);
+    // The wages reach the households; the timber they buy goes out again.
+    expect(paid.households).toBeGreaterThan(-paid.wages);
+
+    const half = grow(paid.wages / 2);
+    expect(half.wages).toBeCloseTo(paid.wages / 2, 2);
+    expect(half.stock).toBeCloseTo(paid.stock / 2, 3);
+
+    expect(grow(0).stock).toBe(0);
   });
 
   it("does not use sizeTarget in Δdwellings (full housing gap growth, K14)", () => {

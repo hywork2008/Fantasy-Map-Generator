@@ -9,6 +9,7 @@
  * - `cash`: the towns' households, the rural households, the towns' treasuries, the States and the markets.
  * - `construction`: mean `buildingStock` and summed `dwellingStock`; `military`: the States' unmet supply demand
  *   and supplies drawn by resource; `metallurg`: State and town orders' outstanding units.
+ * Also used for docs/plan/construction-wages.md (the builders' wages and the town treasury's flows).
  * Usage: tsx scripts/auditStockDrawPayments.mts <archive.fmg> <output.jsonl> [months=36]
  * As scripts/auditCarrierFreight.mts: FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy, harvest
  * variability is 0 and caravan raids are off. It runs unchanged before the change, where the new channels are 0.
@@ -60,7 +61,12 @@ const CHANNELS = new Set([
   "winterSlaughter.ruralPurchase",
   "craft.ingredients",
   "craft.wages",
-  "craft.reuse"
+  "craft.reuse",
+  // The builders' wages the town treasury pays (docs/plan/construction-wages.md), and the treasury's other
+  // main flows they compete with.
+  "construction.wages",
+  "household.urbanSpend",
+  "town.works"
 ]);
 
 let draws = new Map<string, number>();
