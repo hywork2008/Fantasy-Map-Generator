@@ -1,6 +1,7 @@
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
+import { gateOpening } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
@@ -50,7 +51,7 @@ export function raiseVectorShantyLand(
     descriptorRoads = site.descriptor?.roads ?? [],
     wallGap = (q: Point) => Math.min(...ring.map((a, i) => pointSegmentDistance(q, a, ring[(i + 1) % ring.length])));
   const approaches = Object.values(doc.paths)
-    .filter(p => p.role === "road")
+    .filter(p => p.role === "road" && !p.id.startsWith("auto-approach:"))
     .map(p => {
       const i = descriptorRoadIndex(descriptorRoads, p.id);
       return { path: p, traffic: i >= 0 ? (descriptorRoads[i].traffic ?? 0) : 0 };
@@ -114,7 +115,12 @@ export function raiseVectorShantyLand(
         : [
             { outer: ring, holes: [] },
             // A berm before the wall keeps the strip off the gate openings, which belong to the town's land.
+            // Also subtract each gate opening with a seam, because wider walls/gates protrude past 8 m.
             ...wallBerm(ring, 8),
+            ...Object.values(doc.connections.gates).flatMap(g => {
+              const opening = gateOpening(doc, g);
+              return [{ outer: opening, holes: [] }, ...wallBerm(opening, OPEN_SEAM_METERS)];
+            }),
             ...(outskirts ? (site.edge ?? site.domain).flatMap(r => [r, ...wallBerm(r.outer, OPEN_SEAM_METERS)]) : [])
           ])
     ],

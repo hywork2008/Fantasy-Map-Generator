@@ -1469,6 +1469,156 @@ function openPlotEntrance(
   return best;
 }
 
+/** Minimum area of an empty intramural street block whose perimeter streets are kept (e.g. parks, plazas).
+ * Smaller empty slivers come from corridor-offset splits and hold no buildings, facilities, or parks. */
+const MIN_OPEN_CELL_AREA_M2 = 100;
+
+/** Drop district streets that serve no meaningful street block, building entrance, detached line, or road-graph
+ * connection. Returns the kept streets, remapped mouths, and old-to-new street index map. */
+export function pruneUnusedDistrictStreets(
+  streets: FabricLine[],
+  mouths: { street: number; end: 0 | 1; nodeId: string }[],
+  meaningfulCells: readonly CellPlan[],
+  requiredIndices: ReadonlySet<number>
+): {
+  streets: FabricLine[];
+  mouths: { street: number; end: 0 | 1; nodeId: string }[];
+  oldToNew: Map<number, number>;
+} {
+  if (!streets.length) return { streets, mouths, oldToNew: new Map() };
+  const req = new Set<number>(requiredIndices);
+  for (const cell of meaningfulCells) {
+    for (const a of cell.attachments) req.add(a.street);
+    const closed = [...cell.ring, cell.ring[0]];
+    const ringBox = boxOf(cell.ring, 1);
+    for (let i = 0; i < streets.length; i++) {
+      if (req.has(i)) continue;
+      const pts = streets[i].points;
+      const sBox = boxOf(pts);
+      if (sBox.maxX < ringBox.minX || sBox.minX > ringBox.maxX || sBox.maxY < ringBox.minY || sBox.minY > ringBox.maxY)
+        continue;
+      let along = false;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1],
+          b = pts[k],
+          len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const p1: Point = [a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25],
+          p2: Point = [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75];
+        if (nearestOnPolyline(p1, closed).dist <= 0.6 && nearestOnPolyline(p2, closed).dist <= 0.6) {
+          if (len >= 1.2 || (nearestOnPolyline(a, closed).dist <= 0.6 && nearestOnPolyline(b, closed).dist <= 0.6)) {
+            along = true;
+            break;
+          }
+        }
+      }
+      if (along) req.add(i);
+    }
+  }
+  const keep = new Set<number>(req);
+  if (keep.size > 0 && keep.size < streets.length) {
+    const ptKey = (p: Point) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
+    const adj = new Map<string, { to: string; edge: number; len: number }[]>();
+    const edgeEndpoints: [string, string][] = [];
+    for (let i = 0; i < streets.length; i++) {
+      const pts = streets[i].points,
+        u = ptKey(pts[0]),
+        v = ptKey(pts.at(-1)!);
+      edgeEndpoints.push([u, v]);
+      let len = 0;
+      for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+      const lu = adj.get(u) ?? [];
+      lu.push({ to: v, edge: i, len });
+      adj.set(u, lu);
+      const lv = adj.get(v) ?? [];
+      lv.push({ to: u, edge: i, len });
+      adj.set(v, lv);
+    }
+    const mouthNodes = new Set<string>();
+    for (const m of mouths) {
+      const ep = edgeEndpoints[m.street];
+      if (ep) mouthNodes.add(m.end === 0 ? ep[0] : ep[1]);
+    }
+    /** Dijkstra on the full street graph from `sources` to the nearest vertex in `targets`. */
+    const connectTo = (sources: ReadonlySet<string>, targets: ReadonlySet<string>) => {
+      const dist = new Map<string, number>(),
+        prev = new Map<string, { from: string; edge: number }>();
+      const queue: { node: string; d: number }[] = [];
+      for (const s of sources) {
+        dist.set(s, 0);
+        queue.push({ node: s, d: 0 });
+      }
+      while (queue.length) {
+        let best = 0;
+        for (let k = 1; k < queue.length; k++) if (queue[k].d < queue[best].d) best = k;
+        const { node, d } = queue.splice(best, 1)[0];
+        if (d > (dist.get(node) ?? Infinity)) continue;
+        if (targets.has(node)) {
+          let cur = node;
+          while (prev.has(cur)) {
+            const p = prev.get(cur)!;
+            keep.add(p.edge);
+            cur = p.from;
+          }
+          return true;
+        }
+        for (const nb of adj.get(node) ?? []) {
+          const nd = d + (keep.has(nb.edge) ? 0 : nb.len);
+          if (nd < (dist.get(nb.to) ?? Infinity)) {
+            dist.set(nb.to, nd);
+            prev.set(nb.to, { from: node, edge: nb.edge });
+            queue.push({ node: nb.to, d: nd });
+          }
+        }
+      }
+      return false;
+    };
+    const seen = new Set<string>();
+    const components: Set<string>[] = [];
+    for (const ei of req) {
+      const start = edgeEndpoints[ei][0];
+      if (seen.has(start)) continue;
+      const comp = new Set<string>([start]),
+        stack = [start];
+      while (stack.length) {
+        const cur = stack.pop()!;
+        seen.add(cur);
+        for (const nb of adj.get(cur) ?? []) {
+          if (!keep.has(nb.edge) || comp.has(nb.to)) continue;
+          comp.add(nb.to);
+          stack.push(nb.to);
+        }
+      }
+      components.push(comp);
+    }
+    if (mouthNodes.size > 0) {
+      for (const comp of components) {
+        let hasMouth = false;
+        for (const n of comp) if (mouthNodes.has(n)) hasMouth = true;
+        if (!hasMouth) connectTo(comp, mouthNodes);
+      }
+    } else if (components.length > 1) {
+      const anchored = new Set<string>(components[0]);
+      for (let c = 1; c < components.length; c++) {
+        if (connectTo(components[c], anchored)) {
+          for (const n of components[c]) anchored.add(n);
+        }
+      }
+    }
+  }
+  const keptIndices = [...keep].sort((a, b) => a - b);
+  const oldToNew = new Map<number, number>();
+  const prunedStreets: FabricLine[] = [];
+  for (const oldIdx of keptIndices) {
+    oldToNew.set(oldIdx, prunedStreets.length);
+    prunedStreets.push(streets[oldIdx]);
+  }
+  const prunedMouths = mouths.flatMap(m => {
+    const ni = oldToNew.get(m.street);
+    return ni === undefined ? [] : [{ ...m, street: ni }];
+  });
+  return { streets: prunedStreets, mouths: prunedMouths, oldToNew };
+}
+
 export function placeVectorPerimeterHouses(
   doc: VectorCityDocument,
   plan: VectorPerimeterPlan,
@@ -1823,13 +1973,15 @@ export function placeVectorPerimeterHouses(
     fabricCells: VectorFabric["cells"] = {};
   // Districts and street blocks whose street or lane a facility's door opens onto stay in the record with that line,
   // houses or none: a tanners' row or edge works beyond the wall is joined to its line before the houses.
-  const doorLines = new Set(
+  const directDoorLines = new Set(
     Object.values(doc.placements).flatMap(p =>
       p.building?.kind === "facility"
-        ? p.building.entrances.flatMap(e => (e.fabricLine === undefined ? [] : [e.fabricLine.replace(/~[sl]\d+$/, "")]))
+        ? p.building.entrances.flatMap(e => (e.fabricLine === undefined ? [] : [e.fabricLine]))
         : []
     )
   );
+  const doorLines = new Set([...directDoorLines].map(l => l.replace(/~[sl]\d+$/, "")));
+  const streetRemaps = new Map<string, Map<number, number>>();
   for (const district of plan.districts) {
     const origin = roundedOrigin(district.outline),
       outline = packPoints(district.outline, origin);
@@ -1852,6 +2004,48 @@ export function placeVectorPerimeterHouses(
       !doorLines.has(district.id)
     )
       continue;
+    const meaningfulCells = kept.filter(
+      c =>
+        facilityCells.has(c.id) ||
+        doorLines.has(c.id) ||
+        !!adopted.get(c.id)?.length ||
+        !!cleared[c.id]?.length ||
+        !!detachedLines[c.id]?.length ||
+        (cellInside(c.id) && Math.abs(polygonArea(c.ring)) >= MIN_OPEN_CELL_AREA_M2)
+    );
+    const requiredStreets = new Set<number>();
+    for (let i = 0; i < district.streets.length; i++) {
+      if (directDoorLines.has(`${district.id}~s${i}`)) requiredStreets.add(i);
+    }
+    // Keep streets that any adopted house's entrance opens onto.
+    for (const c of kept) {
+      const cellOrigin = origins.get(c.id);
+      const houses = adopted.get(c.id);
+      if (!cellOrigin || !houses?.length) continue;
+      for (const h of houses) {
+        const to: Point = [cellOrigin[0] + h.entrance[2] / 100, cellOrigin[1] + h.entrance[3] / 100];
+        for (let i = 0; i < district.streets.length; i++) {
+          if (!requiredStreets.has(i) && nearestOnPolyline(to, district.streets[i].points).dist <= 0.5)
+            requiredStreets.add(i);
+        }
+      }
+    }
+    // Keep streets corresponding to user-detached lines so continuation keeps their indices intact.
+    for (const dl of detachedLines[district.id] ?? []) {
+      const path = doc.paths[dl.pathId],
+        pts =
+          path?.source.kind === "curve" ? [path.source.segments[0].from, ...path.source.segments.map(s => s.to)] : [];
+      if (pts.length >= 2) {
+        const match = district.streets.findIndex(
+          s =>
+            s.points.length === pts.length &&
+            s.points.every((p, idx) => Math.hypot(p[0] - pts[idx][0], p[1] - pts[idx][1]) <= 0.02)
+        );
+        if (match >= 0) requiredStreets.add(match);
+      }
+    }
+    const pruned = pruneUnusedDistrictStreets(district.streets, district.mouths, meaningfulCells, requiredStreets);
+    streetRemaps.set(district.id, pruned.oldToNew);
     const record: Omit<VectorFabricDistrict, "hash"> = {
       id: district.id,
       seed: doc.recipe.seed,
@@ -1865,10 +2059,10 @@ export function placeVectorPerimeterHouses(
       origin,
       outline,
       boundaries: district.boundaries,
-      streets: packLines(district.streets, origin),
-      mouths: district.mouths,
+      streets: packLines(pruned.streets, origin),
+      mouths: pruned.mouths,
       cellIds: kept.map(c => c.id),
-      ...(detachedLines[district.id]?.length ? { detachedLines: carried(district.id, district.streets) } : {})
+      ...(detachedLines[district.id]?.length ? { detachedLines: carried(district.id, pruned.streets) } : {})
     };
     districts[district.id] = { ...record, hash: fabricDistrictHash(record) };
     for (const cell of kept) {
@@ -1880,13 +2074,17 @@ export function placeVectorPerimeterHouses(
         offsets.push(coords.length / 2);
         coords.push(...h.ring);
       }
+      const remappedAttachments = cell.attachments.flatMap(a => {
+        const ni = pruned.oldToNew.get(a.street);
+        return ni === undefined ? [] : [{ ...a, street: ni }];
+      });
       const value: Omit<VectorFabricCell, "hash"> = {
         id: cell.id,
         districtId: district.id,
         origin: cellOrigin,
         ring: rings.get(cell.id)!,
         lanes: packLines(cell.lanes, cellOrigin),
-        attachments: cell.attachments,
+        attachments: remappedAttachments,
         mouths: cell.mouths,
         houses: {
           offsets,
@@ -1903,6 +2101,17 @@ export function placeVectorPerimeterHouses(
         ...(cell.plots ? { plots: packedPlots(cell.plots, cellOrigin, cell.drains) } : {})
       };
       fabricCells[cell.id] = { ...value, hash: fabricCellHash(value) };
+    }
+  }
+  // Remap facility/placement entrance fabricLine references after street pruning.
+  for (const p of Object.values(doc.placements)) {
+    if (!p.building) continue;
+    for (const e of p.building.entrances) {
+      if (!e.fabricLine) continue;
+      const m = /^(.+)~s(\d+)$/.exec(e.fabricLine);
+      if (!m) continue;
+      const ni = streetRemaps.get(m[1])?.get(Number(m[2]));
+      if (ni !== undefined) e.fabricLine = `${m[1]}~s${ni}`;
     }
   }
   for (const [owner, list] of Object.entries(detachedLines))

@@ -281,4 +281,39 @@ describe("an open town's wards and shanty (feature parity P9e-4)", () => {
     for (const d of blocks.filter(b => b.inside)) expect(d.ward).toBeDefined();
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
+
+  it("keeps walled shanty strips separated from gate openings so they never fuse into intramural blocks", () => {
+    const settings = { ...defaultGenerationSettings(), population: defaultPopulationSettings(5000) };
+    settings.config = {
+      ...settings.config,
+      coast: "none",
+      rivers: ["through"],
+      relief: false,
+      features: { ...settings.config.features, walls: true, plaza: true, temple: true, citadel: true, shanty: true },
+      layout: "organic"
+    };
+    const frame = { extentMeters: 1120, cityRadiusMeters: 220, blockSizeMeters: 50 },
+      input = vectorInputFromEditor({ settings, seed: "9rkw8y", frame, lotOccupancy: 1 }),
+      wall = vectorWallChoice(settings, "9rkw8y", input.context.historicalPeriod ?? "lateMedieval"),
+      skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed: "9rkw8y", ...wall }).document,
+      city = generateVectorUrban(skeleton, { ...DEFAULT_VECTOR_URBAN, population: 5000, lotOccupancy: 1 });
+    const wallPath = Object.values(city.paths).find(p => p.role === "wall" && !p.id.includes("inner"));
+    expect(wallPath).toBeDefined();
+    // The intramural site domain piece (containing the town centre) must not absorb an extramural shanty strip
+    // protruding far outside the wall through a gate opening.
+    const innerPiece = city.site!.domain.find(p => pointInPolygon(city.site!.center, p.outer));
+    expect(innerPiece).toBeDefined();
+    const wallRing = samplePath(wallPath!).map(s => s.point);
+    const closedWall = [...wallRing, wallRing[0]];
+    const passageGates = Object.values(city.connections.gates)
+      .filter(g => g.kind === "passage" && g.wallPathId === wallPath!.id)
+      .map(g => city.connections.nodes[g.nodeId]!.position);
+    // Vertices of the intramural site domain near any passage gate must stay within its gate opening (~9 m),
+    // never absorbing an extramural shanty wing stretching 40+ m along the wall.
+    const nearPassageOutside = innerPiece!.outer
+      .filter(q => !pointInPolygon(q, wallRing) && passageGates.some(gp => Math.hypot(q[0] - gp[0], q[1] - gp[1]) < 60))
+      .map(q => nearestOnPolyline(q, closedWall).dist);
+    expect(Math.max(0, ...nearPassageOutside)).toBeLessThan(12);
+    expect(city.urban!.report.unplacedPopulation).toBe(0);
+  });
 });

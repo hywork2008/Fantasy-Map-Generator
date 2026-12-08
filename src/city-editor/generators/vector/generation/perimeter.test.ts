@@ -3,7 +3,7 @@ import { fabricLineSurface } from "@/city-editor/generators/vector/editing/fabri
 import { packLines, unpackLine } from "@/city-editor/generators/vector/fabric/pack";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { syntheticVectorInput } from "./input";
-import { perimeterJobs, planVectorPerimeter, recordableLinePoints } from "./perimeter";
+import { perimeterJobs, planVectorPerimeter, pruneUnusedDistrictStreets, recordableLinePoints } from "./perimeter";
 import { DEFAULT_VECTOR_GENERATION, deriveVectorBlocks, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN } from "./urban";
 
@@ -99,5 +99,88 @@ describe("vector perimeter districts", () => {
     const packed = packLines([{ points: cleaned!, widthMeters: 3 }], [0, 0]);
     const unpacked = unpackLine(packed, 0, [0, 0]);
     expect(() => fabricLineSurface({ points: unpacked, widthMeters: 3 })).not.toThrow();
+  });
+  it("prunes unused short stub streets while preserving meaningful cells and mouth connectivity", () => {
+    const streets = [
+      // 0..3: perimeter of a meaningful cell [0,0]-[20,20]
+      {
+        points: [
+          [0, 0],
+          [20, 0]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      {
+        points: [
+          [20, 0],
+          [20, 20]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      {
+        points: [
+          [20, 20],
+          [0, 20]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      {
+        points: [
+          [0, 20],
+          [0, 0]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      // 4: connector from the meaningful cell to a mouth at [30, 0]
+      {
+        points: [
+          [20, 0],
+          [30, 0]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      // 5..7: unused dead-end stubs / empty sliver loop hanging off [0, 20]
+      {
+        points: [
+          [0, 20],
+          [-4, 20]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      {
+        points: [
+          [-4, 20],
+          [-4, 24]
+        ] as [number, number][],
+        widthMeters: 2.4
+      },
+      {
+        points: [
+          [-4, 24],
+          [0, 24]
+        ] as [number, number][],
+        widthMeters: 2.4
+      }
+    ];
+    const mouths = [{ street: 4, end: 1 as const, nodeId: "node:1" }];
+    const meaningfulCell = {
+      id: "d:c0",
+      districtId: "d",
+      ring: [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+        [0, 20]
+      ] as [number, number][],
+      lanes: [],
+      attachments: [],
+      mouths: []
+    };
+    const pruned = pruneUnusedDistrictStreets(streets, mouths, [meaningfulCell], new Set());
+    expect(pruned.streets).toHaveLength(5);
+    expect(pruned.oldToNew.has(5)).toBe(false);
+    expect(pruned.oldToNew.has(6)).toBe(false);
+    expect(pruned.oldToNew.has(7)).toBe(false);
+    expect(pruned.mouths).toEqual([{ street: 4, end: 1, nodeId: "node:1" }]);
   });
 });
