@@ -6,6 +6,7 @@ export interface PurseFlowRow {
   ruralHouseholds?: number;
   urbanHouseholds?: number;
   characters?: number;
+  burgTreasury?: number;
 }
 
 const inflow = (value: number | undefined) => Math.max(0, Number(value ?? 0));
@@ -28,6 +29,22 @@ export function getServiceIncome(rows: readonly PurseFlowRow[]): number {
     else if (step === "production:townWorks" || step === "production:marketMaintenance")
       total += inflow(row.urbanHouseholds);
   }
+  return total;
+}
+
+/** The tick step of the town building month (`ConstructionOperations.produceMonth`). */
+export const CONSTRUCTION_STEP = "production:construction";
+
+/**
+ * Builders' labour in a month's money flows (docs/plan/construction-wages.md §7): the wages the town
+ * treasury pays its masons and carpenters, the only treasury money the building step moves. Industry
+ * (Broadberry counts building there), apart from the service income above: the landlords' rent the
+ * treasury took is the house's service, the builders' work a separate product, as the town's works
+ * are (docs/plan/rent-and-services-1300.md §3). The materials are in the goods' value added.
+ */
+export function getConstructionLabourIncome(rows: readonly PurseFlowRow[]): number {
+  let total = 0;
+  for (const row of rows) if (row.step === CONSTRUCTION_STEP) total += inflow(-Number(row.burgTreasury ?? 0));
   return total;
 }
 

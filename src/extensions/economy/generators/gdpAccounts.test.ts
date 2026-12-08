@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
-import { getRuralImputedRent, getServiceIncome } from "./gdpAccounts";
+import { getConstructionLabourIncome, getRuralImputedRent, getServiceIncome } from "./gdpAccounts";
 
 describe("gdpAccounts", () => {
   afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
@@ -17,6 +17,16 @@ describe("gdpAccounts", () => {
       { step: "production:burgLoop", urbanHouseholds: 40 }
     ]);
     expect(income).toBe(10 + 5 + 2 + 1 + 75 + 20 + 3);
+  });
+
+  it("counts the builders' wages the town treasury pays, apart from the service income", () => {
+    const rows = [
+      // The treasury pays 30 in wages; the households pay 12 of it out again for timber.
+      { step: "production:construction", burgTreasury: -30, urbanHouseholds: 18, ruralHouseholds: 12 },
+      { step: "production:townWorks", burgTreasury: -3, urbanHouseholds: 3 }
+    ];
+    expect(getConstructionLabourIncome(rows)).toBe(30);
+    expect(getServiceIncome(rows)).toBe(3);
   });
 
   it("imputes farm house rent as a share of the rural staple", () => {

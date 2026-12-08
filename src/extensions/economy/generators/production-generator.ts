@@ -3198,6 +3198,8 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
             // The town's households buy the materials: firewood from the farms, the rest from the market.
             // The town treasury pays the builders' wages into its households.
             moves: ["goods", "market", "burg", "urbanHousehold", "ruralHousehold"],
+            // Its own tick, so the money-flow audits count the builders' wages apart (gdpAccounts.ts).
+            tick: "production:construction",
             run: () => ConstructionOperations.produceMonth()
           }
         ]
