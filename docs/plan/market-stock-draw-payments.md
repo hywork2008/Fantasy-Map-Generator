@@ -26,7 +26,7 @@
 
 - **造幣（`mint.draw`）。** 貨幣の量（`fmg-money-supply`、新しい地図の既定 "on"）では、造幣所が地金を貨幣の値で買い、市場の財布に払う（minting.ts）。"off" の古い形だけ払わないが、直さない。
 - **製錬と炭焼き（`smelting` の鉱石・炭・薪）。** 市場が足した値（`valueAdded`）だけを製錬の持ち主と働き手に払い（`settleExtractionPayment()`）、鉱石と地金はどちらも市場の物として扱う賃加工である。払われていない支払いではない。
-- **農場に戻す馬・駱駝（`rural.farmReturn`、2101 で約1,476、2103 で約2,671）。** 食べない家畜は代金無しで市場に入り（`takeUneatenLiveAnimals()`）、余りを代金無しで農場に戻す。出入りとも代金が無いので、戻す側だけ払わせると片方に偏る。入る側（農場が市場に渡す馬）が払われていないことは、[economy/navy-wage-rounding.md](economy/navy-wage-rounding.md) §8 に候補として書く。
+- **農場に戻す馬・駱駝（`rural.farmReturn`、2101 で約1,476、2103 で約2,671）。** 食べない家畜は代金無しで市場に入り（`takeUneatenLiveAnimals()`）、余りを代金無しで農場に戻す。出入りとも代金が無いので、戻す側だけ払わせると片方に偏る。入る側（農場が市場に渡す馬）が払われていないことは、[economy/navy-wage-rounding.md](economy/navy-wage-rounding.md) §8 に候補として書く。 → 2026-12-08 に、受け取りは農場の売り値で払い、戻す分は農場が買い戻すようにした（[uneaten-live-animal-payment.md](uneaten-live-animal-payment.md)）。
 - **市場の投資（`market.investment`）・家計の食べ物と燃料・屠畜・餌・塩・相乗り・国の調達・造船の材料。** 品と一緒にお金が動く。
 
 ### 1.3 在庫の持ち主

@@ -111,7 +111,12 @@ import { type GrainArbitrageFlow, type GrainTradeQuote, settleGrainArbitrage } f
 import { getCraftDomainForGood } from "./guildKnowledgeTypes";
 import { getMonthlyHouseholdFuelDemands, getWoodSupplyMonthKey } from "./heating";
 import { applyFodderValue, applyHouseholdGoodValues } from "./householdGoodValues";
-import { creditRuralHouseholdWealth, getRuralPopulationByMarket, moveFarmHoldings } from "./householdWealth";
+import {
+  creditRuralHouseholdWealth,
+  debitRuralHouseholdWealth,
+  getRuralPopulationByMarket,
+  moveFarmHoldings
+} from "./householdWealth";
 import { getHouseTimberShare, getHousingRecipe } from "./housingRecipes";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { getFodderSeasonDemandLots } from "./livestockFeed";
@@ -2038,26 +2043,11 @@ export class MarketsModule {
       }
     }
     if (!(bought > 0)) return 0;
-    const treasury = market.marketTreasury;
     // The farms are paid the new crop's price, the one the market's last pricing gives with the bought
     // lots in stock. The month before a vintage or a shearing, the old stock is short and dear; paying
     // that for the whole year's crop gave the wine farms twice its value.
-    const terms = market.ruralPriceTerms?.[good.i];
-    const price = terms
-      ? getRuralIntakePrice(good, baseValue, terms, Math.max(0, marketGood.stock) + bought)
-      : marketGood.price > 0
-        ? marketGood.price
-        : baseValue;
-    const owed = rn(bought * price * FARMGATE_PRICE_SHARE, 2);
-    if (treasury && owed > 0) {
-      const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
-      if (cash > 0) {
-        postMarketCash(treasury, -cash, "rural.goodsPurchase");
-        creditRuralHouseholdWealth(market, cash, "rural.goodsPurchase");
-      }
-      if (owed > cash)
-        writeClaim(treasury, "ruralGoods", rn((readClaim(treasury, "ruralGoods") ?? 0) + owed - cash, 2));
-    }
+    const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + bought);
+    payFarmsForRuralGoods(market, bought * price, "rural.goodsPurchase");
     return bought;
   }
 
@@ -2078,16 +2068,20 @@ export class MarketsModule {
     if (demand === undefined) return offered;
     const keep = demand * getMarketSettings().ruralGoodsStockMonths;
     // Dealers keep no more than they can sell; the rest, years of unused horses in a save from before
-    // this rule, go back to the farms' work.
+    // this rule, go back to the farms' work. The farms buy them back at the farmgate price of the
+    // overfull stock, and only as many as they can pay for (docs/plan/uneaten-live-animal-payment.md).
     if (marketGood.stock > keep) {
-      recordGoodFlow({
-        direction: "sink",
-        category: "farmReturn",
-        goodId: good.i,
-        units: marketGood.stock - keep,
-        marketId: market.i
-      });
-      setStock(marketGood, good.i, keep, "rural.farmReturn");
+      const returned = this.returnUneatenLiveAnimals(market, good, marketGood, marketGood.stock - keep);
+      if (returned > 0) {
+        recordGoodFlow({
+          direction: "sink",
+          category: "farmReturn",
+          goodId: good.i,
+          units: returned,
+          marketId: market.i
+        });
+        setStock(marketGood, good.i, marketGood.stock - returned, "rural.farmReturn");
+      }
     }
     const room = Math.max(0, keep - Math.max(0, marketGood.stock));
     const taken = Math.min(offered, room);
@@ -2096,7 +2090,41 @@ export class MarketsModule {
       market.unsoldRuralGoods[good.i] = rn((market.unsoldRuralGoods[good.i] ?? 0) + offered - taken, 4);
       recordAnnualUnsold(market, good.i, offered - taken);
     }
+    if (taken > 0) this.payForUneatenLiveAnimals(market, good, marketGood, taken);
     return taken;
+  }
+
+  /** The market pays the farms for the live animals it took, at the farmgate price of the other rural goods. */
+  private payForUneatenLiveAnimals(
+    market: Market,
+    good: Good,
+    marketGood: Market["goods"][number],
+    taken: number
+  ): void {
+    const price = getFarmgateIntakePrice(market, good, marketGood, Math.max(0, marketGood.stock) + taken);
+    payFarmsForRuralGoods(market, taken * price, "rural.liveAnimalPurchase");
+  }
+
+  /**
+   * The farms buy back the live animals above the market's keep at the farmgate price of the stock as
+   * it stands, low with the surplus, as many as their purse pays for. Returns the heads sent back. A market without a
+   * cash ledger or a farm purse sends all back unpaid, as it took them unpaid.
+   */
+  private returnUneatenLiveAnimals(
+    market: Market,
+    good: Good,
+    marketGood: Market["goods"][number],
+    excess: number
+  ): number {
+    const treasury = market.marketTreasury;
+    if (!treasury || !market.foodLedger) return excess;
+    const unitPrice = getFarmgateIntakePrice(market, good, marketGood, marketGood.stock) * FARMGATE_PRICE_SHARE;
+    if (!(unitPrice > 0)) return excess;
+    const bill = rn(excess * unitPrice, 2);
+    if (!(bill > 0)) return excess;
+    const paid = debitRuralHouseholdWealth(market, bill, "rural.liveAnimalReturn");
+    if (paid > 0) postMarketCash(treasury, paid, "rural.liveAnimalReturn");
+    return paid >= bill ? excess : (excess * paid) / bill;
   }
 
   private addRuralGoodTotal(
@@ -4794,6 +4822,38 @@ function isFarmgatePaidRuralGood(good: Good): boolean {
   if (good.tags.includes("liveAnimal") || good.tags.includes("stapleFood") || good.tags.includes("stapleCrop"))
     return false;
   return !["Wood", "Peat", "Fodder"].includes(good.name);
+}
+
+/**
+ * The price a market pays the farms for a rural good with `stock` lots in stock: its pricing terms' price
+ * when it has them, else its price, else the good's value at the market's price level.
+ */
+function getFarmgateIntakePrice(
+  market: Market,
+  good: Good,
+  marketGood: Market["goods"][number],
+  stock: number
+): number {
+  const baseValue = good.value * getMarketPriceLevel(market);
+  const terms = market.ruralPriceTerms?.[good.i];
+  if (terms) return getRuralIntakePrice(good, baseValue, terms, stock);
+  return marketGood.price > 0 ? marketGood.price : baseValue;
+}
+
+/**
+ * The market pays the farms FARMGATE_PRICE_SHARE of `value` out of its cash, owing them the rest
+ * (`ruralGoods`). A market without a cash ledger pays nothing.
+ */
+function payFarmsForRuralGoods(market: Market, value: number, channel: string): void {
+  const treasury = market.marketTreasury;
+  const owed = rn(value * FARMGATE_PRICE_SHARE, 2);
+  if (!treasury || !(owed > 0)) return;
+  const cash = rn(Math.min(owed, Math.max(0, treasury.balance)), 2);
+  if (cash > 0) {
+    postMarketCash(treasury, -cash, channel);
+    creditRuralHouseholdWealth(market, cash, channel);
+  }
+  if (owed > cash) writeClaim(treasury, "ruralGoods", rn((readClaim(treasury, "ruralGoods") ?? 0) + owed - cash, 2));
 }
 
 /** The price a market's pricing terms give with `stock` lots in stock, floor to ceiling. */

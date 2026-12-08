@@ -26,8 +26,10 @@ import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { planSettlementLandUse } from "@/generators/settlementClearance";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
+import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
+import { getRuralHouseholdWealth } from "./householdWealth";
 import {
   getCommercialRecipeByproducts,
   getWoolDealerRoom,
@@ -2211,6 +2213,40 @@ describe("uneaten live animals", () => {
     // Even at its value the market keeps to the months of demand, so no stock is filled to send back.
     market.goods[1].price = 40;
     expect(take(50)).toBeCloseTo(2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - market.goods[1].stock, 8);
+  });
+
+  it("pays the farms for the horses it takes and has the farms buy back the ones above the keep", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    const horses = { i: 1, name: "Horses", tags: ["draft", "liveAnimal"], unit: "head", value: 40 } as unknown as Good;
+    setGoods([horses]);
+    const market = {
+      i: 1,
+      goods: { 1: { stock: 1, price: 10 } },
+      rawGoodDemand: { 1: 2 },
+      marketTreasury: { balance: 1000 },
+      foodLedger: { ruralHouseholdWealth: 100 }
+    } as unknown as Market;
+    const take = (offered: number) =>
+      // biome-ignore lint/complexity/useLiteralKeys: private intake
+      new MarketsModule()["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
+    const keep = 2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+    const taken = take(50);
+    expect(market.marketTreasury?.balance).toBeCloseTo(1000 - taken * 10 * FARMGATE_PRICE_SHARE, 2);
+    expect(getRuralHouseholdWealth(market)).toBeCloseTo(100 + taken * 10 * FARMGATE_PRICE_SHARE, 2);
+    // Five heads above the keep: the farms pay for them at the farmgate price and take them back.
+    market.goods[1].stock = keep + 5;
+    const farms = getRuralHouseholdWealth(market);
+    const cash = market.marketTreasury?.balance ?? 0;
+    expect(take(0)).toBe(0);
+    expect(market.goods[1].stock).toBeCloseTo(keep, 8);
+    expect(getRuralHouseholdWealth(market)).toBeCloseTo(farms - 5 * 10 * FARMGATE_PRICE_SHARE, 2);
+    expect(market.marketTreasury?.balance).toBeCloseTo(cash + 5 * 10 * FARMGATE_PRICE_SHARE, 2);
+    // A farm purse that pays for two heads takes back two.
+    market.goods[1].stock = keep + 5;
+    if (market.foodLedger) market.foodLedger.ruralHouseholdWealth = 2 * 10 * FARMGATE_PRICE_SHARE;
+    take(0);
+    expect(market.goods[1].stock).toBeCloseTo(keep + 3, 8);
+    expect(getRuralHouseholdWealth(market)).toBeCloseTo(0, 2);
   });
 });
 

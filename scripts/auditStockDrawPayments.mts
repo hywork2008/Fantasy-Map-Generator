@@ -9,7 +9,8 @@
  * - `cash`: the towns' households, the rural households, the towns' treasuries, the States and the markets.
  * - `construction`: mean `buildingStock` and summed `dwellingStock`; `military`: the States' unmet supply demand
  *   and supplies drawn by resource; `metallurg`: State and town orders' outstanding units.
- * Also used for docs/plan/construction-wages.md (the builders' wages and the town treasury's flows).
+ * Also used for docs/plan/construction-wages.md (the builders' wages and the town treasury's flows) and
+ * docs/plan/uneaten-live-animal-payment.md (the farms paid for horses and camels, `farmReturn` among the draws).
  * Usage: tsx scripts/auditStockDrawPayments.mts <archive.fmg> <output.jsonl> [months=36]
  * As scripts/auditCarrierFreight.mts: FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy, harvest
  * variability is 0 and caravan raids are off. It runs unchanged before the change, where the new channels are 0.
@@ -47,7 +48,9 @@ const DRAW_CATEGORIES = new Set([
   "burgDemand",
   "shipbuilding",
   "smelting",
-  "minting"
+  "minting",
+  // Live animals above the market's keep sent back to the farms (docs/plan/uneaten-live-animal-payment.md).
+  "farmReturn"
 ]);
 const CHANNELS = new Set([
   "construction.materials",
@@ -66,7 +69,12 @@ const CHANNELS = new Set([
   // main flows they compete with.
   "construction.wages",
   "household.urbanSpend",
-  "town.works"
+  "town.works",
+  // The farms paid for the horses and camels the market takes, and their buying back of those above the
+  // keep (docs/plan/uneaten-live-animal-payment.md), beside the other rural goods' farmgate payment.
+  "rural.liveAnimalPurchase",
+  "rural.liveAnimalReturn",
+  "rural.goodsPurchase"
 ]);
 
 let draws = new Map<string, number>();
