@@ -213,10 +213,17 @@ class ImportedGraphBuilder {
   readonly edges: RoadEdge[] = [];
   private readonly edgeKeys = new Map<string, number>();
 
-  addNode(x: number, y: number, flags?: { isGate?: boolean; isCenter?: boolean }, mergeMeters = 1.5): number {
+  addNode(
+    x: number,
+    y: number,
+    flags?: { isGate?: boolean; isCenter?: boolean },
+    mergeMeters = 1.5,
+    excludeNodeId?: number
+  ): number {
     let best: RoadNode | null = null;
     let bestD = mergeMeters;
     for (const existing of this.nodes) {
+      if (existing.id === excludeNodeId) continue;
       const d = Math.hypot(existing.x - x, existing.y - y);
       if (d <= bestD) {
         bestD = d;
@@ -268,7 +275,13 @@ class ImportedGraphBuilder {
     if (points.length < 2) return;
     let prev = this.addNode(points[0].x, points[0].y, undefined, mergeMeters);
     for (let i = 1; i < points.length; i++) {
-      const curr = this.addNode(points[i].x, points[i].y, undefined, mergeMeters);
+      const p = points[i];
+      const prevNode = this.nodes[prev];
+      const segLen = Math.hypot(p.x - prevNode.x, p.y - prevNode.y);
+      if (segLen < 0.25) continue;
+      // Avoid collapsing a short segment (>= 0.25m, < mergeMeters) onto its own start node.
+      const effectiveMerge = Math.min(mergeMeters, segLen * 0.45);
+      const curr = this.addNode(p.x, p.y, undefined, effectiveMerge, prev);
       if (curr !== prev) {
         this.addEdge(prev, curr, widthMeters);
         prev = curr;
@@ -554,22 +567,26 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
     nodeIdMap.set(node.id, id);
   }
 
+  // Import actual geometry of road paths so bends, curves, and L-shaped access lanes are preserved.
+  const importedRoadPathIds = new Set<string>();
+  for (const path of Object.values(doc.paths)) {
+    if (path.role !== "road") continue;
+    const pts = sampleVectorPath(path);
+    if (pts.length < 2) continue;
+    if (path.source.kind === "preset") pts.push(pts[0]);
+    gb.addPolyline(pts, path.width.leftMeters + path.width.rightMeters, 1.5);
+    importedRoadPathIds.add(path.id);
+  }
+
+  // Fallback for connection edges whose road path is missing from doc.paths
   for (const edge of Object.values(doc.connections.edges)) {
+    if (importedRoadPathIds.has(edge.pathId)) continue;
     const a = nodeIdMap.get(edge.fromNodeId);
     const b = nodeIdMap.get(edge.toNodeId);
     if (a === undefined || b === undefined) continue;
     const path = doc.paths[edge.pathId];
     const width = path ? path.width.leftMeters + path.width.rightMeters : 8;
     gb.addEdge(a, b, width);
-  }
-
-  // Fallback: if no edges exist in connections, sample road paths directly
-  if (gb.edges.length === 0) {
-    for (const path of Object.values(doc.paths)) {
-      if (path.role !== "road") continue;
-      const pts = sampleVectorPath(path);
-      gb.addPolyline(pts, path.width.leftMeters + path.width.rightMeters, 1.5);
-    }
   }
 
   // 2. Fabric streets and lanes (if present)

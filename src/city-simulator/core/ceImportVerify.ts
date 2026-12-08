@@ -377,7 +377,30 @@ export function verifyCeImportFidelity(
   let streetCount = 0;
   let laneCount = 0;
 
+  const coveredRoadPathIds = new Set<string>();
+  for (const path of Object.values(doc.paths)) {
+    if (path.role !== "road") continue;
+    const pts = samplePathPoints(path);
+    if (pts.length < 2) continue;
+    coveredRoadPathIds.add(path.id);
+    const closed = path.source.kind === "preset";
+    const segCount = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < segCount; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 0.25) continue;
+      ceRoadSegs.push({
+        source: "connection",
+        a,
+        b,
+        lengthMeters: len
+      });
+      connCount++;
+    }
+  }
   for (const edge of Object.values(doc.connections.edges)) {
+    if (coveredRoadPathIds.has(edge.pathId)) continue;
     const a = doc.connections.nodes[edge.fromNodeId];
     const b = doc.connections.nodes[edge.toNodeId];
     if (!a || !b) continue;

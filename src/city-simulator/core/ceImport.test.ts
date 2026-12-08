@@ -683,4 +683,60 @@ describe("CE import adapter", () => {
     const riverReport = verifyCeImportFidelity(riverDoc);
     expect(riverReport.wallWaterViolations).toHaveLength(0);
   });
+
+  it("preserves short fabric lanes (< 1.5m) instead of collapsing them onto their own start node", () => {
+    const doc = makeMinimalVectorDoc();
+    doc.fabric!.cells.cell1.lanes = {
+      widths: [3],
+      offsets: [0],
+      // Isolated 1.0m lane at (180, 120) -> (181, 120), shorter than default 1.5m merge radius
+      coords: [8000, 7000, 8100, 7000]
+    };
+
+    const report = verifyCeImportFidelity(doc);
+    expect(report.ok).toBe(true);
+    expect(report.missingRoads.count).toBe(0);
+    expect(report.phantomEdges.count).toBe(0);
+  });
+
+  it("preserves L-shaped road path geometry even when connections.edges only links endpoints", () => {
+    const doc = makeMinimalVectorDoc();
+    // Add an L-shaped road path from (200, 50) -> (200, 150) -> (260, 150)
+    doc.paths["urban-tanners-lane:0"] = {
+      id: "urban-tanners-lane:0",
+      role: "road",
+      revision: 0,
+      origin: "automatic",
+      editPolicy: "editable",
+      width: { leftMeters: 2, rightMeters: 2, stations: [] },
+      source: {
+        kind: "curve",
+        closed: false,
+        segments: [
+          { id: "segment:0", kind: "line", from: [200, 50], to: [200, 150] },
+          { id: "segment:1", kind: "line", from: [200, 150], to: [260, 150] }
+        ]
+      }
+    };
+    doc.connections.nodes.nTannerEnd = { id: "nTannerEnd", position: [260, 150], anchors: [] };
+    doc.connections.edges.eTanner = {
+      id: "eTanner",
+      pathId: "urban-tanners-lane:0",
+      fromNodeId: "n2",
+      toNodeId: "nTannerEnd",
+      lengthMeters: 160
+    };
+
+    const report = verifyCeImportFidelity(doc);
+    expect(report.ok).toBe(true);
+    expect(report.missingRoads.count).toBe(0);
+    expect(report.phantomEdges.count).toBe(0);
+
+    // Ensure the L-corner at CE(200, 150) exists in the imported CS graph
+    const imported = importVectorCityDocument(doc);
+    const corner = imported.layout.nodes.find(
+      n => Math.hypot(n.x + imported.originOffset.x - 200, -n.y + imported.originOffset.y - 150) < 1
+    );
+    expect(corner).toBeDefined();
+  });
 });
