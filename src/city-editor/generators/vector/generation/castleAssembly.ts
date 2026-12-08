@@ -3,14 +3,17 @@ import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder"
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import type { Point } from "@/city-editor/types/primitives";
 
-/** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions. */
+/** Curtain heights by style (castle overhaul §7): a bastioned citadel's rampart is as low as its bastions, and a
+ * concentric castle's outer curtain stands at town-wall height (8 m) beneath its taller inner curtain. */
 const CURTAIN_HEIGHT: Partial<Record<FortressPlan["style"], number>> = {
   "bastion-citadel": 6,
+  concentric: 8,
   "motte-bailey": 4
 };
 const CURTAIN_HEIGHT_METERS = 10;
-const INNER_WALL_RISE_METERS = 3;
+const INNER_WALL_RISE_METERS = 4;
 const TOWER_HEIGHT: Record<KitTower["kind"], number> = { drum: 14, square: 14, gun: 9, watch: 10 };
+const JUNCTION_TOWER_RADIUS_METERS = 3.5;
 const BASTION_HEIGHT_METERS = 6;
 const GATE_WIDTH_METERS = 4.5;
 /** A building's height over its foot (the CE's castle pieces use the same). */
@@ -62,6 +65,8 @@ export interface CastleAssemblyOptions {
   approachTowards?: Point;
   /** Ground the motte's summit stands above the castle's ground (its keep stands on it). */
   motteSummitMeters?: number;
+  /** Points on the castle's outer curtain where the town wall meets it, to receive junction towers when clear. */
+  wallJunctions?: Point[];
 }
 
 /**
@@ -132,6 +137,26 @@ export function castleAssemblyInput(
         TOWER_HEIGHT[kind] + (inner && kind === "drum" && inner.some(p => p === t.point) ? INNER_WALL_RISE_METERS : 0),
       ...(up ? { baseMeters: up } : {})
     });
+  }
+  // Where a town wall meets a stone medieval castle's curtain away from an existing tower or gate, raise a drum tower
+  // at the junction to absorb the wall transition cleanly.
+  if (!timber && plan.style !== "bastion-citadel" && options.wallJunctions?.length) {
+    for (const junction of options.wallJunctions) {
+      const at = g(junction),
+        nearGate =
+          Math.hypot(junction[0] - gatePoint[0], junction[1] - gatePoint[1]) <
+          GATE_WIDTH_METERS / 2 + JUNCTION_TOWER_RADIUS_METERS + 2.5,
+        nearTower = towers.some(
+          t => Math.hypot(t.at[0] - at[0], t.at[1] - at[1]) < t.radiusMeters + JUNCTION_TOWER_RADIUS_METERS
+        );
+      if (nearGate || nearTower) continue;
+      towers.push({
+        kind: "drum",
+        at,
+        radiusMeters: JUNCTION_TOWER_RADIUS_METERS,
+        heightMeters: TOWER_HEIGHT.drum
+      });
+    }
   }
   const buildings: KitBuilding[] = plan.buildings.map(b => {
     const outline = b.polygon.map(g),

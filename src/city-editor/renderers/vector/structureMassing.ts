@@ -286,12 +286,12 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
     if (shared) {
       const kept = parts.flatMap(part => {
         if (part.centerline)
-          return clipOutside(part.centerline, shared).map((centerline, k) => ({
+          return clipOutside(part.centerline, shared.exclusion).map((centerline, k) => ({
             ...part,
             id: k ? `${part.id}~${k}` : part.id,
-            centerline
+            centerline: extendEndsToCurtain(centerline, shared.exclusion, shared.curtain)
           }));
-        return part.footprint && pointInPolygon(polygonCentroid(part.footprint), shared) ? [] : [part];
+        return part.footprint && pointInPolygon(polygonCentroid(part.footprint), shared.towerExclusion) ? [] : [part];
       });
       parts.splice(0, parts.length, ...kept);
     }
@@ -371,9 +371,12 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
   return out;
 }
 
-/** How far beyond a castle's curtain line the town wall's stretch along it is taken away: half the town wall's
- * thickness, so the town wall ends against the castle's curtain. */
+/** How far beyond a castle's curtain line the town wall's stretch along it is taken away before extending the
+ * remaining ends back onto the castle's curtain centreline so no gap opens at the junction. */
 const SHARED_CURTAIN_MARGIN_METERS = 2.5;
+/** How far beyond a castle's curtain line town-wall towers are omitted so they do not crowd the castle's walls or
+ * junction towers. */
+const SHARED_TOWER_MARGIN_METERS = 6;
 
 /** Depth a wall standing in the water is founded to below the ground, under the flat site's water surface (1 m below
  * the ground) to its bed: a wall run out into a river (`riverBankWall`) does not float on it. */
@@ -416,20 +419,88 @@ function foundInWater(parts: StructureMassing[], wet: (p: Point) => boolean): vo
 }
 
 /**
- * The curtain a castle on the town wall shares with `wallId` (castle overhaul §4.2): the castle's whole curtain ring,
- * widened by the town wall's half thickness, or nothing when the town wall runs round no castle.
+ * The curtain a castle on the town wall shares with `wallId` (castle overhaul §4.2): the castle's curtain centreline,
+ * widened to remove the shared town-wall stretch and further widened to keep town towers clear of the castle's walls.
  */
-function sharedCastleCurtain(doc: VectorCityDocument, wallId: string): Point[] | undefined {
+function sharedCastleCurtain(
+  doc: VectorCityDocument,
+  wallId: string
+): { curtain: Point[]; exclusion: Point[]; towerExclusion: Point[] } | undefined {
   const feature = doc.environment?.features[CASTLE_FEATURE_ID],
-    curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
+    curtainPath = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
     settings = doc.generation?.settings;
-  if (!feature || !curtain || !settings || pathIsClosed(curtain) || feature.pathIds.includes(wallId)) return undefined;
+  if (!feature || !curtainPath || !settings || pathIsClosed(curtainPath) || feature.pathIds.includes(wallId))
+    return undefined;
   try {
-    const site = feature.boundary.outer;
-    return offsetRing(offsetRing(site, -castleCurtainInset(doc, settings, true, site)), SHARED_CURTAIN_MARGIN_METERS);
+    const site = feature.boundary.outer,
+      curtain = offsetRing(site, -castleCurtainInset(doc, settings, true, site));
+    return {
+      curtain,
+      exclusion: offsetRing(curtain, SHARED_CURTAIN_MARGIN_METERS),
+      towerExclusion: offsetRing(curtain, SHARED_TOWER_MARGIN_METERS)
+    };
   } catch {
     return undefined;
   }
+}
+
+/** Distance from `p` to the boundary of `polygon`. */
+function distanceToRing(p: Point, polygon: Point[]): number {
+  let best = Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i],
+      b = polygon[(i + 1) % polygon.length],
+      dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      d2 = dx * dx + dy * dy,
+      t = d2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / d2)) : 0;
+    best = Math.min(best, Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]));
+  }
+  return best;
+}
+
+/** First forward intersection of the ray `origin + t * dir` (`t > 0`) with `polygon`, up to `maxReach`. */
+function rayRingHit(origin: Point, dir: Point, polygon: Point[], maxReach: number): Point | undefined {
+  let best = Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    const c = polygon[i],
+      d = polygon[(i + 1) % polygon.length],
+      q: Point = [d[0] - c[0], d[1] - c[1]],
+      den = dir[0] * q[1] - dir[1] * q[0];
+    if (Math.abs(den) < 1e-12) continue;
+    const t = ((c[0] - origin[0]) * q[1] - (c[1] - origin[1]) * q[0]) / den,
+      u = ((c[0] - origin[0]) * dir[1] - (c[1] - origin[1]) * dir[0]) / den;
+    if (t > 0 && t <= maxReach && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t;
+  }
+  return Number.isFinite(best) ? [origin[0] + dir[0] * best, origin[1] + dir[1] * best] : undefined;
+}
+
+/**
+ * Extends any end of a clipped town-wall run that sits on the exclusion boundary straight onto the castle's curtain
+ * centreline so the town wall embeds cleanly into the castle curtain or junction tower even at oblique angles.
+ */
+function extendEndsToCurtain(line: Point[], exclusion: Point[], curtain: Point[]): Point[] {
+  if (line.length < 2) return line;
+  const out = [...line],
+    maxReach = SHARED_CURTAIN_MARGIN_METERS * 3;
+  const extendEnd = (endIndex: number, neighborIndex: number) => {
+    const end = line[endIndex],
+      neighbor = line[neighborIndex];
+    if (distanceToRing(end, exclusion) > 0.1) return;
+    // Skip grazing runs whose neighbour also sits on the exclusion boundary.
+    if (distanceToRing(neighbor, exclusion) <= 0.1) return;
+    const len = Math.hypot(end[0] - neighbor[0], end[1] - neighbor[1]);
+    if (len < 1e-6) return;
+    const dir: Point = [(end[0] - neighbor[0]) / len, (end[1] - neighbor[1]) / len],
+      hit = rayRingHit(end, dir, curtain, maxReach);
+    if (!hit) return;
+    const mid: Point = [(hit[0] + neighbor[0]) / 2, (hit[1] + neighbor[1]) / 2];
+    if (distanceToRing(mid, curtain) < 1) return;
+    out[endIndex] = hit;
+  };
+  extendEnd(0, 1);
+  extendEnd(line.length - 1, line.length - 2);
+  return out;
 }
 
 /** The runs of a polyline outside a polygon, cut exactly where it crosses the polygon's edges. */

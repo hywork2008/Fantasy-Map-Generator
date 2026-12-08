@@ -1291,6 +1291,10 @@ export function vectorCastleAssembly(
     mound?.kind === "mound" && plan.style === "motte-bailey"
       ? ringOutside(ring, mound.center, mound.baseRadiusMeters + MOTTE_DITCH_METERS)
       : undefined;
+  // Where the town wall meets an integrated castle's outer curtain: the open town-side curtain's two ends.
+  const curtainPoints = integrated ? samplePath(curtain).map(s => s.point) : [],
+    wallJunctions =
+      integrated && curtainPoints.length >= 2 ? [curtainPoints[0], curtainPoints[curtainPoints.length - 1]] : undefined;
   return {
     baseMeters,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace.
@@ -1307,6 +1311,7 @@ export function vectorCastleAssembly(
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
       ...(curtainLine ? { curtainLine } : {}),
       ...(approachTowards ? { approachTowards } : {}),
+      ...(wallJunctions ? { wallJunctions } : {}),
       // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to
       // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
       precinct: site

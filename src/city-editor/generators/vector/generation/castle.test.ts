@@ -331,22 +331,29 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     // towers) gives way in 3D: one wall there, the castle's.
     expect(data.castle?.input.walls[0].closed).toBe(true);
     const curtainRing = data.castle!.input.walls[0].line.map(([x, z]) => [x, -z] as [number, number]),
-      onCurtain = (p: [number, number]) =>
-        curtainRing.some((a, k) => {
-          const b = curtainRing[(k + 1) % curtainRing.length],
-            dx = b[0] - a[0],
-            dy = b[1] - a[1],
-            t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-          return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]) < 1;
-        }),
+      distanceToCurtain = (p: [number, number]) =>
+        Math.min(
+          ...curtainRing.map((a, k) => {
+            const b = curtainRing[(k + 1) % curtainRing.length],
+              dx = b[0] - a[0],
+              dy = b[1] - a[1],
+              t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+            return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
+          })
+        ),
       townWall = data.structures!.find(s => s.owner === "auto-wall")!;
-    // No stretch of the town wall, nor a town tower, stands on the castle's curtain line.
+    // No stretch of the town wall runs along the castle's curtain line, while its ends embed into the curtain.
+    let embeddedEnds = 0;
     for (const part of townWall.parts)
-      if (part.centerline)
+      if (part.centerline) {
+        if (distanceToCurtain(part.centerline[0]) < 0.25) embeddedEnds++;
+        if (distanceToCurtain(part.centerline[part.centerline.length - 1]) < 0.25) embeddedEnds++;
         for (let k = 1; k < part.centerline.length; k++) {
           const [a, b] = [part.centerline[k - 1], part.centerline[k]];
-          expect(onCurtain([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])).toBe(false);
+          expect(distanceToCurtain(a) < 0.25 && distanceToCurtain(b) < 0.25).toBe(false);
         }
+      }
+    expect(embeddedEnds).toBeGreaterThanOrEqual(2);
     // Its gate's forecourt stands on the castle's own ground, inside its precinct.
     const precinct = urban.environment!.features[CASTLE_FEATURE_ID].boundary.outer;
     for (const outwork of data.castle?.input.outworks ?? [])
