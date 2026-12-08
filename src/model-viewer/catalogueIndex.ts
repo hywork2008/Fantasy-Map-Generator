@@ -71,6 +71,7 @@ const VIEWER_ENTRIES: Record<string, ModelFacets> = {
   "town-mural-tower": FORTRESS,
   "town-gate": FORTRESS,
   "medieval-town-gatehouse": FORTRESS,
+  "town-flanking-tower": FORTRESS,
   "regional-earthen-flat": f(
     "structure",
     span("classicalAntiquity", "preIndustrialEra"),

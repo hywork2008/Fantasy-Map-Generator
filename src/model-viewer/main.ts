@@ -20,6 +20,7 @@ import { contentDigest } from "@/buildings/canonicalJson";
 import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "@/buildings/chapels/stGeorgesChapel";
 import { CODEX_TOWN_WALL_PERIOD, CODEX_TOWN_WALLS } from "@/buildings/fortifications/codexTownWalls";
 import { GATEHOUSE } from "@/buildings/fortifications/gatehouse";
+import { FLANKING_TOWER } from "@/buildings/fortifications/opusFlankingTower";
 import { TOWN_WALL_AUTHOR, TOWN_WALLS, type TownWallModel } from "@/buildings/fortifications/townWalls";
 import { BARBICANS, createBarbican } from "@/buildings/fortresses/barbicans";
 import { BOJNICE, bojnicePlan, createBojnice } from "@/buildings/fortresses/bojnice";
@@ -4077,6 +4078,18 @@ gatehouseButton.dataset.id = GATEHOUSE.id;
 gatehouseButton.addEventListener("click", () => showTownWall(GATEHOUSE, gatehouseButton));
 AUTHORED_VARIANTS[GATEHOUSE.id] = { author: GATEHOUSE.author!, primary: true, show: () => gatehouseButton.click() };
 townWallsHeading.append(gatehouseButton);
+
+const flankingTowerButton = document.createElement("button");
+flankingTowerButton.type = "button";
+flankingTowerButton.textContent = `${FLANKING_TOWER.task} · ${FLANKING_TOWER.name}`;
+flankingTowerButton.dataset.id = FLANKING_TOWER.id;
+flankingTowerButton.addEventListener("click", () => showTownWall(FLANKING_TOWER, flankingTowerButton));
+AUTHORED_VARIANTS[FLANKING_TOWER.id] = {
+  author: FLANKING_TOWER.author!,
+  primary: true,
+  show: () => flankingTowerButton.click()
+};
+townWallsHeading.append(flankingTowerButton);
 
 const barbicansHeading = modelCategory("Barbicans");
 for (const definition of BARBICANS) {
