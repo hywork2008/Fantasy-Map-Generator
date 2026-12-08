@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-09
+
+- docs/plan/ce-meshless-widened-frame.md - メッシュなしCEで川下に置き切れなかった皮なめし場（`trade-workshop.dedicated-wet-tannery`）が川上の地図の端に置かれたことの原因（`bankRuns` が河口の有無を問わず川上の岸線を作り、`reserveTanneryRow` が理由を問わず川上へ回していた）と、地図の端に達した時は未配置（理由 `"frame"`）で終える修正（W0、実装済み）を記録。未配置にならないよう生成の前に地図を広げるオプションと、地図の大きさだけを変えて同じ seed と設定で生成し直すと郊外も含めて同じ町になることを要件とし、今の地図の大きさの決まり方（平らな自前の敷地・合成した敷地・FMGの町、`ownFrame`）、地図の大きさで変わる入力の合成と市街化の約40ファイル、生成の範囲を地図の大きさから切り離す方針、W1〜W4 の段、決めること5つ（「同じ町」の範囲、オプションの形、城壁のある自前の敷地の地図、生成の範囲の上限、保存済みの町）を記録。同日、決めること5つの答え（端で切れた物は先まで続け、耕作地と森は変わってよい・人口から決めた町の半径に掛ける倍率を地図の大きさの欄にする・城壁のある自前の敷地も広げてよい・上限は設定で変えられ既定は町の半径の10倍・保存済みの町は今の形のまま残す）と、上限を倍率とは別の生成の範囲とする方針を§5・§6に記録。同日、W1 として地図の大きさだけを変えた時に地図の中で変わる物を工程ごとに数える比べ方（`frameW1.cli.test.ts`、生成の入力の倍率 `frameScale` と市街化の観察の口 `VectorUrbanRun.inspect`）を作り、入力を同じにしても骨格と市街化の地図の中の物がほぼ全て変わること、地図の大きさを読む所の三つの分類（地図の外の候補を捨てて次を選ぶ所、地図の大きさを町の大きさの代わりに使う所、地図の大きさで探す範囲が決まる所）と、決めること6（生成の範囲で丸ごと生成してから地図で切るか、一つずつ直すか）を§9に記録
+
 2026-12-08
 
 - docs/plan/city-simulator-facilities.md - City Simulator（`src/city-simulator/`）の施設種類を CE の施設体系（`populationFacilityRequests.ts` / `occupations.csv` / `urban.wells` / `environment.*`）に基づいて 5 業種から 14 業種（`service` 8種: `bakery`・`butcher`・`well`・`market`・`tavern`・`craft`・`church`・`park`、`industry` 3種: `guild`・`mill`・`warehouse`、`nuisance` 3種: `smithy`・`tannery`・`kiln`）へ拡充する設計書。`trade-workshop.dedicated-wet-tannery` が `shop` 部分一致で `market` に誤分類され川下の皮なめし場へ大量の住民が向かっていた問題を解消し、皮なめし場や窯などの悪臭・騒音施設を「関係者以外無用（`visitWeight: 0`、荷車のみ往来）・強い快適性低下（`disamenityRadiusMeters` / `disamenityPenalty`）」としてモデル化する方針を記録

@@ -729,7 +729,8 @@ function riverCourses(doc: VectorCityDocument): Point[][] {
   return [...drawn, ...flows.map(f => f.points)].filter(c => c.length > 1);
 }
 
-/** Bank lines below the town, each ordered downstream with the side the land lies on. */
+/** Bank lines below the town (above it too where the course meets the sea), each ordered downstream with the side the
+ * land lies on. */
 function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeters: number) {
   const water = allVectorWater(doc),
     center = doc.site!.center,
@@ -786,10 +787,14 @@ function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeter
         if (ws > below) below = ws;
       }
     }
-    // Below the town first; above it too, where a short course to the sea leaves too little bank below (the
-    // upstream runs are taken only after every run below, `reserveTanneryRow`).
+    // Below the town first; above it too, but only where the course reaches the sea below the town: a short course
+    // to the sea leaves too little bank below (the upstream runs are taken only after every run below,
+    // `reserveTanneryRow`). A bank below that runs on past the frame keeps the rest of the row unplaced instead: the
+    // tanneries stand downstream of the town, never above it.
+    let mouth = false;
     for (const upstream of [false, true])
       for (const side of [1, -1] as const) {
+        if (upstream && !mouth) break;
         let current: Point[] = [],
           start = 0;
         const flush = () => {
@@ -812,6 +817,7 @@ function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeter
           // The river ends at its mouth: the tanners want its running fresh water, not the sea's shore beyond it.
           if (atSea(line[k])) {
             if (upstream) continue;
+            mouth = true;
             break;
           }
           const a = line[Math.max(0, k - 1)],

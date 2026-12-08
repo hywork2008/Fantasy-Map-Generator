@@ -125,6 +125,9 @@ export interface VectorUrbanRun {
   housingAttempts?: number;
   profile?: VectorUrbanProfile;
   timings?: GenerationTimingObserver;
+  /** Sees the document under construction as each timed span ends, to compare two runs (W1 of
+   * docs/plan/ce-meshless-widened-frame.md). It must not change the document. */
+  inspect?: (phase: string, doc: VectorCityDocument) => void;
   /** False leaves the open land by use to `raiseVectorUrbanLandUse`, run after the town (ce-meshless-deferred-land-use.md). */
   landUse?: boolean;
   progress?: (phase: "lanes" | "facilities" | "housing" | "validation", completed?: number, total?: number) => void;
@@ -240,7 +243,12 @@ function* vectorUrbanSteps(
   continuation?: VectorUrbanContinuation,
   run?: VectorUrbanRun
 ): VectorUrbanSteps {
-  const timed = generationTiming(run?.timings);
+  const timing = generationTiming(run?.timings),
+    timed = (phase: string) => {
+      timing(phase);
+      // The document is cloned before the first span ends.
+      run?.inspect?.(phase, doc);
+    };
   assertVectorDocument(input);
   if (
     !["medieval", "medieval-facilities"].includes(settings.mode) ||

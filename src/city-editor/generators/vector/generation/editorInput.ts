@@ -38,6 +38,11 @@ export interface VectorEditorGenerationInput {
   frame: CityDocument["frame"];
   /** Meshless lot occupancy: the native site is sized so its CE lots at this occupancy hold the population. */
   lotOccupancy?: number;
+  /**
+   * The map widened by this factor over the one the town's size gives (docs/plan/ce-meshless-widened-frame.md §5),
+   * on a standalone site; 1 or absent keeps it. An FMG city's map is its descriptor's window.
+   */
+  frameScale?: number;
 }
 
 /** Half the frame of a walled native town in site radii: the frame spans 2.5 wall diameters (about 900 m for 5,000
@@ -72,6 +77,8 @@ export function manualRoadBearings(settings: GenerationSettings): number[] | und
 
 export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const { settings, seed } = request;
+  const frameScale = request.frameScale ?? 1;
+  if (!Number.isFinite(frameScale) || frameScale < 1) throw new Error("frame-scale");
   const bearings = manualRoadBearings(settings);
   // A roadside village is laid along its approaches, not on a round site (ce-meshless-roadside-burgage-village.md
   // §5.1): its site holds only the centre, and its map reaches as far as its roads must run.
@@ -163,8 +170,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ...siteFrame,
       ...(bearings ? { roadBearings: bearings } : {}),
       extentMeters: ownFrame
-        ? siteFrame.cityRadiusMeters * 2 * WALLED_REACH
-        : Math.max(input.frame.extentMeters, siteFrame.extentMeters, siteFrame.cityRadiusMeters * 3)
+        ? siteFrame.cityRadiusMeters * 2 * WALLED_REACH * frameScale
+        : Math.max(input.frame.extentMeters, siteFrame.extentMeters, siteFrame.cityRadiusMeters * 3) * frameScale
     });
     curveSynthesizedRivers(site, settings.config, seed);
     return site;
@@ -278,10 +285,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             s => s.boundary.outer
           )
         : [],
-      ownFrame ? WALLED_REACH : undefined,
+      ownFrame ? WALLED_REACH * frameScale : undefined,
       plainForm,
       // The map the site is laid on (`build` widens it to this), so the river and approaches reach its edge.
-      ownFrame ? 0 : Math.max(input.frame.extentMeters, frame.extentMeters),
+      ownFrame ? 0 : Math.max(input.frame.extentMeters, frame.extentMeters) * frameScale,
       bearings
     );
     return site;
