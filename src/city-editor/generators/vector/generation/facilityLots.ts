@@ -774,8 +774,18 @@ function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeter
       walked += l;
     }
     if (line.length < 3) continue;
-    const hit = nearestOnPolyline(center, line),
-      below = s[hit.segIndex] + hit.t * BANK_STEP_METERS;
+    const hit = nearestOnPolyline(center, line);
+    let below = s[hit.segIndex] + hit.t * BANK_STEP_METERS;
+    // When a river skirts outside the town wall, projecting only the center places tanneries alongside the wall;
+    // advance the downstream boundary to the wall's farthest downstream projection so the row starts below the town.
+    for (const wall of Object.values(doc.paths)) {
+      if (wall.role !== "wall") continue;
+      for (const sample of samplePath(wall)) {
+        const wh = nearestOnPolyline(sample.point, line),
+          ws = s[wh.segIndex] + wh.t * BANK_STEP_METERS;
+        if (ws > below) below = ws;
+      }
+    }
     // Below the town first; above it too, where a short course to the sea leaves too little bank below (the
     // upstream runs are taken only after every run below, `reserveTanneryRow`).
     for (const upstream of [false, true])
