@@ -1,3 +1,4 @@
+import { FERRY_LANDING_RESERVE_METERS } from "@/city-editor/generators/ferryLanding";
 import { fabricCellHash, fabricDistrictHash } from "@/city-editor/generators/vector/fabric/hash";
 import { unpackPoints } from "@/city-editor/generators/vector/fabric/pack";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
@@ -252,9 +253,25 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
   // Bounds of the town before its site is cut.
   const town = doc.urban && doc.site ? vectorTownBounds(doc, doc.site) : undefined;
 
+  // A feature whose entrance or way in lies beyond the map goes, and the paths it owns with it: its way in would end
+  // on a road the map's edge cut short.
+  const removedFeatures = new Set<string>(),
+    featurePaths = new Set<string>();
+  for (const [id, f] of Object.entries(doc.environment?.features ?? {})) {
+    const road = doc.paths[f.access.pathId],
+      access = road ? evaluateAnchor(road, f.access) : undefined;
+    if (beyond(f.boundary.outer) || !inside(f.entrance) || !access || !inside(access)) {
+      removedFeatures.add(id);
+      for (const p of f.pathIds) featurePaths.add(p);
+    }
+  }
   // Paths, and the anchors on them.
   const kept = new Map<string, Kept>();
   for (const [id, path] of Object.entries(doc.paths)) {
+    if (featurePaths.has(id)) {
+      delete doc.paths[id];
+      continue;
+    }
     const k: Kept = new Map(),
       cut = cropPath(path, h, k);
     if (!cut) delete doc.paths[id];
@@ -282,11 +299,19 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
         { pathId: a.pathId, segmentId: segments[0].id, t: 0 },
         { pathId: a.pathId, segmentId: segments.at(-1)!.id, t: 1 }
       ],
-      old = evaluateAnchor(input.paths[a.pathId], a),
-      d = (e: CurveAnchor) => {
-        const q = evaluateAnchor(path, e);
-        return Math.hypot(q[0] - old[0], q[1] - old[1]);
-      };
+      old = (() => {
+        // A record may keep an anchor on a segment its path no longer has (a skeleton's input node): it goes.
+        try {
+          return evaluateAnchor(input.paths[a.pathId], a);
+        } catch {
+          return undefined;
+        }
+      })();
+    if (!old) return undefined;
+    const d = (e: CurveAnchor) => {
+      const q = evaluateAnchor(path, e);
+      return Math.hypot(q[0] - old[0], q[1] - old[1]);
+    };
     return d(ends[0]) <= d(ends[1]) ? ends[0] : ends[1];
   };
   const key = (a: CurveAnchor) => `${a.pathId}|${a.segmentId}|${a.t}`;
@@ -398,14 +423,15 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
   const removedPlacements = new Set<string>(),
     features = doc.environment?.features ?? {};
   for (const [id, f] of Object.entries(features)) {
-    if (beyond(f.boundary.outer)) {
+    if (removedFeatures.has(id)) {
       for (const p of f.placementIds) removedPlacements.add(p);
       delete features[id];
     }
   }
   const facility = (id: string) => doc.placements[id]?.building?.kind === "facility";
+  // A way in on a part of a road cut away would end beyond the map.
   for (const [id, p] of Object.entries(doc.placements))
-    if (facility(id) ? !p.site.outer.every(inside) : beyond(p.site.outer) || p.accesses.some(a => !remap(a, true)))
+    if ((facility(id) ? !p.site.outer.every(inside) : beyond(p.site.outer)) || p.accesses.some(a => !remap(a)))
       removedPlacements.add(id);
   // A facility's rear works goes with it, and it with its rear works.
   for (const [id, p] of Object.entries(doc.placements)) {
@@ -524,9 +550,17 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
         windmills: env.landmarks.windmills.filter(m => windmillSweep(m).every(inside)),
         gallows: env.landmarks.gallows.filter(g => gallowsMound(g).every(inside))
       };
+    // A ferry's road ends at its landing: a road the map cut short of it leaves the ferry beyond the map.
+    const roadEndsAt = (f: { roadPathId: string; landing: Point }) => {
+      const line = samplePath(doc.paths[f.roadPathId]).map(q => q.point),
+        near = (p: Point) => Math.hypot(p[0] - f.landing[0], p[1] - f.landing[1]) < FERRY_LANDING_RESERVE_METERS;
+      return near(line[0]) || near(line.at(-1)!);
+    };
     if (env.ferries)
       for (const [id, f] of Object.entries(env.ferries))
-        if (!doc.paths[f.riverPathId] || !doc.paths[f.roadPathId] || beyond(f.landing)) delete env.ferries[id];
+        if (!doc.paths[f.riverPathId] || !doc.paths[f.roadPathId] || !inside(f.landing) || !roadEndsAt(f))
+          delete env.ferries[id];
+        else f.farInFrame &&= Math.max(Math.abs(f.farLanding[0]), Math.abs(f.farLanding[1])) <= h - 1;
     if (env.forest) {
       const regions = clip(env.forest.regions);
       env.forest = { ...env.forest, regions, areaM2: regions.reduce((n, r) => n + regionArea(r), 0) };

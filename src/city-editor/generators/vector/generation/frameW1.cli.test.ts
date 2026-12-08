@@ -134,13 +134,17 @@ function standaloneRequest(c: StandaloneCase, frameScale: number) {
   return { source: request.source, task: request.task as Task };
 }
 
-async function fmgRequest(name: string) {
+async function fmgRequest(name: string, frameScale?: number) {
   const raw = (await import(`../../../data/fixtures/${name}.json`)).default;
   // The burg's own population, with the population facilities (the editor's default for an FMG city handed over).
-  const request = meshlessHandoffRequest(JSON.stringify(raw), {
-    facilityLayout: "population",
-    population: defaultPopulationSettings(raw.descriptor.burg.population)
-  });
+  const request = meshlessHandoffRequest(
+    JSON.stringify(raw),
+    {
+      facilityLayout: "population",
+      population: defaultPopulationSettings(raw.descriptor.burg.population)
+    },
+    { frameScale }
+  );
   return { source: request.source, task: request.task as Task };
 }
 
@@ -533,8 +537,21 @@ function items(doc: VectorCityDocument) {
   for (const d of Object.values(doc.fabric?.districts ?? {}))
     list.push({ kind: "districts", id: d.id, points: unpackPoints(d.outline, d.origin as Point), content: d.hash });
   const env = doc.environment;
-  for (const [id, f] of Object.entries(env?.features ?? {}))
-    list.push({ kind: "features", id, points: (f as { boundary?: VectorPolygon }).boundary?.outer ?? [], content: f });
+  // A feature's anchors on a path the map's edge cut are compared by the points they give, not by their parameters.
+  const anchorPoint = (a: unknown) => {
+    const c = a as CurveAnchor | undefined,
+      path = c && doc.paths[c.pathId];
+    return path ? { pathId: c.pathId, point: evaluateAnchor(path, c) } : a;
+  };
+  for (const [id, f] of Object.entries(env?.features ?? {})) {
+    const { access, waterAnchor, ...rest } = f as { access?: unknown; waterAnchor?: unknown };
+    list.push({
+      kind: "features",
+      id,
+      points: (f as { boundary?: VectorPolygon }).boundary?.outer ?? [],
+      content: { ...rest, access: anchorPoint(access), waterAnchor: anchorPoint(waterAnchor) }
+    });
+  }
   for (const w of env?.watermills ?? [])
     list.push({ kind: "watermills", id: w.id, points: w.millhousePolygon as Point[], content: w });
   for (const [id, m] of Object.entries(env?.monasteries ?? {}))
@@ -785,20 +802,22 @@ it.runIf(!!timingOutput)(
 const checkOutput = process.env.CE_FRAME_W2_CHECK_OUT;
 it.runIf(!!checkOutput)(
   "W2: the same town on every map",
-  () => {
+  async () => {
     const scales = (process.env.CE_FRAME_W2_CHECK_SCALES ?? "1.25,1.5,2").split(",").map(Number),
       rows: Record<string, unknown>[] = [];
-    for (const c of STANDALONE.filter(c => CASES.includes(c.name))) {
-      const row: Record<string, unknown> = { case: c.name };
+    for (const name of CASES) {
+      const c = STANDALONE.find(c => c.name === name),
+        row: Record<string, unknown> = { case: name };
       try {
-        const make = (frameScale: number) => {
-            const request = standaloneRequest(c, frameScale);
+        const make = async (frameScale: number) => {
+            const request = c ? standaloneRequest(c, frameScale) : await fmgRequest(name, frameScale);
             return { request, made: generate(request.source, request.task, `x${frameScale}`) };
           },
-          base = make(1);
+          base = await make(1);
         row.small = { ...summary(base.made.urban), outside: outsideMap(base.made.urban) };
-        row.scales = scales.map(scale => {
-          const other = make(scale),
+        row.scales = [];
+        for (const scale of scales) {
+          const other = await make(scale),
             kinds = compare(base.made.urban, other.made.urban),
             bad: Record<string, string[]> = {};
           let differing = 0;
@@ -810,14 +829,14 @@ it.runIf(!!checkOutput)(
               bad[kind] ??= [];
               bad[kind].push(`${cat} ${n}: ${t.examples.slice(0, 3).join(" ")}`);
             }
-          return {
+          (row.scales as unknown[]).push({
             scale,
             sameTask: same(base.request.task, other.request.task),
             large: { ...summary(other.made.urban), outside: outsideMap(other.made.urban) },
             differing,
             ...(differing ? { kinds: bad } : {})
-          };
-        });
+          });
+        }
       } catch (e) {
         row.error = String((e as Error).stack ?? e).slice(0, 600);
       }

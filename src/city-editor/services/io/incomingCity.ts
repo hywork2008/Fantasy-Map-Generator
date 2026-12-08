@@ -139,7 +139,7 @@ const REGIONAL_REQUIRED_MARGIN_METERS = 80;
  */
 export function regionalDisplayExtent(descriptor: BurgSiteDescriptor): number | null {
   if (!descriptor.regionalContext) return null;
-  const frame = { ...descriptor.frame, regionalMode: true };
+  const frame = { ...descriptor.frame, regionalMode: true, extentMeters: ownWindowMeters(descriptor) };
   const mesh = townMeshExtentMeters(
     frame,
     descriptor.burg.waterAccess?.port.river === true,
@@ -150,7 +150,13 @@ export function regionalDisplayExtent(descriptor: BurgSiteDescriptor): number | 
     ? requiredSiteExtent(descriptor.frame.requiredBounds) + 2 * REGIONAL_REQUIRED_MARGIN_METERS
     : 0;
   const extent = Math.ceil(Math.max(mesh * REGIONAL_MARGIN_RATIO, required) / 10) * 10;
-  return extent < descriptor.frame.extentMeters - 0.5 ? extent : null;
+  return extent < ownWindowMeters(descriptor) - 0.5 ? extent : null;
+}
+
+/** The town's own window: a window FMG widened to the meshless editor's generation range keeps it apart (W2c of
+ * docs/plan/ce-meshless-widened-frame.md). The geometry beyond it is read by the meshless editor alone. */
+function ownWindowMeters(descriptor: BurgSiteDescriptor): number {
+  return descriptor.frame.townExtentMeters ?? descriptor.frame.extentMeters;
 }
 
 export function shareFromDescriptor(
@@ -161,28 +167,26 @@ export function shareFromDescriptor(
   const descriptor = joinStrandedRoadsToCrossings(source);
   const minimumExtent = descriptor.frame.requiredBounds ? requiredSiteExtent(descriptor.frame.requiredBounds) : 0;
   const population = populationWindowMeters(descriptor.frame.cityRadiusMeters);
-  const proposedFit = fitUndersizedTownFrame(
-    descriptor.frame.cityRadiusMeters,
-    descriptor.frame.extentMeters,
-    maxPatches
-  );
+  const own = ownWindowMeters(descriptor);
+  const proposedFit = fitUndersizedTownFrame(descriptor.frame.cityRadiusMeters, own, maxPatches);
   // Water that does not fit the smaller frame keeps the display extent.
   // Patch count follows the population window: a hamlet still uses its Micro
   // or Tiny count, and a town whose window already matches keeps the default.
   const fit =
     !descriptor.regionalContext && proposedFit && proposedFit.extentMeters >= minimumExtent ? proposedFit : null;
+  const { townExtentMeters: _own, ...frame } = descriptor.frame;
   const fitted = fit
-    ? { ...descriptor, frame: { ...descriptor.frame, extentMeters: fit.extentMeters } }
+    ? { ...descriptor, frame: { ...frame, extentMeters: fit.extentMeters } }
     : descriptor.regionalContext
       ? {
           ...descriptor,
           frame: {
-            ...descriptor.frame,
+            ...frame,
             regionalMode: true,
-            extentMeters: regionalDisplayExtent(descriptor) ?? descriptor.frame.extentMeters
+            extentMeters: regionalDisplayExtent(descriptor) ?? own
           }
         }
-      : descriptor;
+      : { ...descriptor, frame: { ...frame, extentMeters: own } };
   const blockedByWater = !fit && proposedFit != null && minimumExtent > proposedFit.extentMeters;
   const townGrid =
     fit ??
@@ -194,7 +198,7 @@ export function shareFromDescriptor(
     version: CITY_EDITOR_SHARE_VERSION,
     seed: descriptor.burg.seed,
     grid: "evolution",
-    size: fit?.size ?? sizePresetForExtent(descriptor.frame.extentMeters),
+    size: fit?.size ?? sizePresetForExtent(own),
     gridSeed: descriptor.burg.seed,
     patchParams: townGrid
       ? {

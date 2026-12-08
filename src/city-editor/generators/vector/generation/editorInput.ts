@@ -15,6 +15,7 @@ import { settingsRelief } from "@/city-editor/generators/vector/relief";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { MESHLESS_GENERATION_RANGE_RADII, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
 import { castleGlacisWidth, castleSizeArea, expectedBastionedCastle, garrisonCastleSize } from "./castle";
 import { fortHousehold, fortKeepsToItsBank, vectorFeature } from "./castleChoice";
@@ -40,13 +41,14 @@ export interface VectorEditorGenerationInput {
   lotOccupancy?: number;
   /**
    * The map widened by this factor over the one the town's size gives (docs/plan/ce-meshless-widened-frame.md §5),
-   * on a standalone site; 1 or absent keeps it, and it stops at the generation range (`frameLimit`). An FMG city's
-   * map is its descriptor's window.
+   * 1 or absent keeps it, and it stops at the generation range (`frameLimit`; an FMG city's also at the window FMG
+   * exported).
    */
   frameScale?: number;
   /**
-   * The generation range of a standalone town in site radii (plan §5, decision 4; absent: 10): the town is generated
-   * whole on a map this wide and then cut to its map (§10.2), so the same town stands on any map up to it.
+   * The generation range in site radii (plan §5, decision 4; absent: 10): the town is generated whole on a map this
+   * wide (an FMG city's at most the window FMG exported; a roadside village's is its map) and then cut to its map
+   * (§10.2), so the same town stands on any map up to it.
    */
   frameLimit?: number;
 }
@@ -55,7 +57,7 @@ export interface VectorEditorGenerationInput {
  * people inside a 350 m wall), as wide as the mesh editor's suburbs and outskirts facilities need. */
 const WALLED_REACH = 2.5;
 /** The default generation range of a standalone town in site radii (docs/plan/ce-meshless-widened-frame.md §5). */
-export const DEFAULT_VECTOR_FRAME_LIMIT = 10;
+export const DEFAULT_VECTOR_FRAME_LIMIT = MESHLESS_GENERATION_RANGE_RADII;
 /** Half the frame of a walled FMG town on burgage plots in site radii: wide enough for the roadside beyond its gates
  * to house the people its wall does not (its growth budget, and the land its blocks leave open behind single rows of
  * plots). The least value at which the nine walled burgage villages of the two measured maps housed everyone their
@@ -179,9 +181,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // its size gives (`town`), the range (`range`, at least that map) and the map asked for, at most the range.
   let span: { town: number; range: number } | undefined;
   const generationSpan = (town: number, radius: number) => {
-    // An FMG city's map is its descriptor's window, and a roadside village's reaches as far as its roads must run.
-    span =
-      settings.descriptor || village ? { town, range: town } : { town, range: Math.max(town, frameLimit * radius) };
+    // A roadside village's map reaches as far as its roads must run.
+    span = village ? { town, range: town } : { town, range: Math.max(town, frameLimit * radius) };
     return span;
   };
   const synthesize = (siteFrame: typeof frame) => {
@@ -351,8 +352,9 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
           ? fortifiedIfAsked(vectorInputFromDescriptor(descriptor, { curvedRivers }))
           : bridgeSyntheticCrossings(vectorInputFromDescriptor(descriptor, { curvedRivers }))
       : plainSite(radius, civic);
-    // A town generated wider than its map keeps the map its size gives and the map it is cut to (plan §10.2).
-    if (span && !settings.descriptor && (span.range > span.town || frameScale !== 1)) {
+    // A town generated wider than its map keeps the map its size gives and the map it is cut to (plan §10.2). One
+    // whose range is its map is generated as it was, whatever its multiplier: the map cannot grow past the range.
+    if (span && span.range > span.town) {
       doc.frame.extentMeters = Math.max(doc.frame.extentMeters, span.range);
       doc.frame.townExtentMeters = span.town;
       doc.frame.mapExtentMeters = Math.min(doc.frame.extentMeters, span.town * frameScale);
@@ -495,6 +497,15 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         descriptor.frame.extentMeters,
         Math.ceil(descriptor.frame.cityRadiusMeters * 2 * WALLED_BURGAGE_REACH)
       );
+  }
+  // An FMG city is generated on as much of the window FMG exported as its generation range takes (plan §10, W2c):
+  // the descriptor's roads, rivers and coast reach that window, wider than the map the editor fits the town in. A
+  // roadside village keeps its map, which already reaches as far as its roads must run.
+  if (descriptor && settings.descriptor && settings.plotFabric !== "burgage-village") {
+    const town = descriptor.frame.extentMeters,
+      exported = descriptor.regionalContext ? requiredSiteExtent(descriptor.regionalContext.coverageBounds) : town;
+    span = { town, range: Math.max(town, Math.min(exported, frameLimit * descriptor.frame.cityRadiusMeters)) };
+    descriptor.frame.extentMeters = span.range;
   }
   if (!native || input.lotOccupancy === undefined || !settings.population) {
     let doc = build(meshRadius);

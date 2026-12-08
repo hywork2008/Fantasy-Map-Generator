@@ -246,6 +246,8 @@ export interface BurgSiteDescriptor {
     metersPerMapUnit: number;
     /** Side length of the square generation window centered on the origin. */
     extentMeters: number;
+    /** The town's own window when the window was widened to a meshless town's generation range (W2c). */
+    townExtentMeters?: number;
     /** Suggested built-up radius derived from population (walled-town density model). */
     cityRadiusMeters: number;
   };

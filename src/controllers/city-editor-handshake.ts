@@ -1,5 +1,5 @@
 import i18n from "@/i18n";
-import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { getHandoffSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { tip } from "@/services/tooltipService";
 import { openURL } from "@/utils";
 
@@ -9,7 +9,7 @@ import { openURL } from "@/utils";
  * and city-editor/services/io/incomingCity.ts.
  */
 export function stashCitySite(burgId: number): boolean {
-  const descriptor = getBurgSiteDescriptor(burgId);
+  const descriptor = getHandoffSiteDescriptor(burgId);
   if (!descriptor) {
     tip(i18n.t("messages.cityEditorHandshake.cannotBuildSiteDescriptor"), false, "error");
     return false;

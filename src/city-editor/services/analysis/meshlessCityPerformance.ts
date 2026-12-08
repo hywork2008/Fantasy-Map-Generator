@@ -30,7 +30,12 @@ export interface MeshlessStageTiming {
  * with `handoff`, then the generation panel's Generate city with its default choices; the Burg Editor preview builds
  * the same one).
  */
-export function meshlessHandoffRequest(shareJson: string, overrides: Partial<GenerationSettings> = {}) {
+export function meshlessHandoffRequest(
+  shareJson: string,
+  overrides: Partial<GenerationSettings> = {},
+  /** The map's multiplier and the generation range (`frameScale`, `frameLimit`; docs/plan/ce-meshless-widened-frame.md). */
+  frameOptions: { frameScale?: number; frameLimit?: number } = {}
+) {
   const share = parseIncomingPayload(shareJson);
   if (!share?.descriptor) throw new Error("Invalid CE share_json");
   const descriptor = share.descriptor;
@@ -53,7 +58,8 @@ export function meshlessHandoffRequest(shareJson: string, overrides: Partial<Gen
     editorInput = {
       seed: share.seed,
       frame,
-      settings: { ...opened, ...vectorHandoffSettings(descriptor, opened) }
+      settings: { ...opened, ...vectorHandoffSettings(descriptor, opened) },
+      ...frameOptions
     };
   const request = vectorCityRequest(editorInput, defaultVectorCityChoices(editorInput), () => {
     throw new Error("Missing city site");

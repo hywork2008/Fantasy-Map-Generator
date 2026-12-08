@@ -67,6 +67,8 @@ export interface BurgSiteDescriptor {
     originMapUnits: [number, number];
     metersPerMapUnit: number;
     extentMeters: number;
+    /** The town's own window when FMG widened the window to the meshless editor's generation range. */
+    townExtentMeters?: number;
     cityRadiusMeters: number;
   };
   /**

@@ -39,6 +39,7 @@ import { mapUnitMeters } from "@/utils/mapUnitMeters";
 import { measureProcessing, type ProcessingProfiler } from "@/utils/processingProfiler";
 import {
   isRequiredSiteBounds,
+  MESHLESS_GENERATION_RANGE_RADII,
   POPULATION_WINDOW_MAX_M,
   populationWindowMeters,
   type RequiredSiteBounds,
@@ -146,6 +147,12 @@ export function getBurgRoadAuditReference(burgId: number, inputSha256: string): 
   );
 }
 
+/** The descriptor FMG hands a city over to City Editor with: its window widened to the meshless editor's generation
+ * range (docs/plan/ce-meshless-widened-frame.md §10, W2c); the mesh editor keeps to `frame.townExtentMeters`. */
+export function getHandoffSiteDescriptor(burgId: number, profiler?: ProcessingProfiler): BurgSiteDescriptor | null {
+  return getBurgSiteDescriptor(burgId, undefined, profiler, { rangeRadii: MESHLESS_GENERATION_RANGE_RADII });
+}
+
 export function getBurgSiteDescriptor(
   burgId: number,
   frameRequirements?: {
@@ -153,7 +160,15 @@ export function getBurgSiteDescriptor(
     maxExtentMeters: number;
     fixedCrossings?: FixedBurgCrossings;
   },
-  profiler?: ProcessingProfiler
+  profiler?: ProcessingProfiler,
+  options?: {
+    /**
+     * Widen the window to this many town radii (at most `POPULATION_WINDOW_MAX_M`) once the town's own window is
+     * settled: the meshless editor's generation range (docs/plan/ce-meshless-widened-frame.md §10, W2c). The town's
+     * own window is kept as `frame.townExtentMeters`, and the heightfield keeps to it.
+     */
+    rangeRadii?: number;
+  }
 ): BurgSiteDescriptor | null {
   const { pack } = worldContext;
   const burg = pack.burgs?.[burgId];
@@ -307,6 +322,9 @@ export function getBurgSiteDescriptor(
     )
       throw new RangeError("Fixed crossing preview origin or bounds mismatch");
   }
+  const townExtentMeters = extentMeters;
+  if (options?.rangeRadii !== undefined)
+    extentMeters = Math.max(extentMeters, Math.min(POPULATION_WINDOW_MAX_M, options.rangeRadii * cityRadiusMeters));
   if (!fixedCrossings) {
     const waterSource = measureProcessing(profiler, "canonical-water", () =>
       canonicalSiteWater(burg, extentMeters / 2, autoBounds)
@@ -351,7 +369,11 @@ export function getBurgSiteDescriptor(
   const waterbody = measureProcessing(profiler, "coastline", () =>
     collectWaterbody(burg, toLocal, half, metersPerMapUnit)
   );
-  const terrain = measureProcessing(profiler, "terrain", () => collectTerrain(burg, half, metersPerMapUnit));
+  // The heightfield keeps the town's own window: its lattice has a fixed number of points, and a wider one would
+  // coarsen the heights under the town. Beyond it the editors hold the edge's heights.
+  const terrain = measureProcessing(profiler, "terrain", () =>
+    collectTerrain(burg, townExtentMeters / 2, metersPerMapUnit)
+  );
   const regionalSurface = measureProcessing(profiler, "regional-surface", () =>
     collectRegionalSurface(burg, toLocal, half, metersPerMapUnit)
   );
@@ -454,6 +476,7 @@ export function getBurgSiteDescriptor(
         originMapUnits: [burg.x, burg.y],
         metersPerMapUnit: fixedCrossings ? metersPerMapUnit : rn(metersPerMapUnit, 2),
         extentMeters,
+        ...(extentMeters > townExtentMeters ? { townExtentMeters } : {}),
         cityRadiusMeters
       },
       climate: (() => {

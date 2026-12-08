@@ -84,10 +84,10 @@ describe("compact-v2 and compact-medium-v2 (docs/plan/ce-meshless-compact-block-
   it("generates valid compact-v2 and compact-medium-v2 towns without fenced yards or rhombic houses and keeps serialization intact", () => {
     const c2 = generateTown("compact-v2", 2000, false);
     const m2 = generateTown("compact-medium-v2", 2000, false);
-    expect(c2.urban!.algorithm).toBe("vector-urban-v67");
-    expect(c2.fabric!.algorithm).toBe("vector-urban-v67");
-    expect(m2.urban!.algorithm).toBe("vector-urban-v68");
-    expect(m2.fabric!.algorithm).toBe("vector-urban-v68");
+    expect(c2.urban!.algorithm).toBe("vector-urban-v74");
+    expect(c2.fabric!.algorithm).toBe("vector-urban-v74");
+    expect(m2.urban!.algorithm).toBe("vector-urban-v75");
+    expect(m2.fabric!.algorithm).toBe("vector-urban-v75");
     expect(c2.urban!.report.unplacedDwellings).toBe(0);
     expect(m2.urban!.report.unplacedDwellings).toBe(0);
     // Compact v2 fabrics must not emit fenced burgage yards (`plots`) that block doors or trap owners.
@@ -142,7 +142,7 @@ describe("compact-v2 and compact-medium-v2 (docs/plan/ce-meshless-compact-block-
 
   it("supports custom compactBlockScale and keeps merged facility parcels valid at 5,000 pop", () => {
     const scaled = generateTown("compact-medium-v2", 2000, false, "compact-v2-seed", 1.8);
-    expect(scaled.urban!.algorithm).toBe("vector-urban-v68");
+    expect(scaled.urban!.algorithm).toBe("vector-urban-v75");
     expect(scaled.urban!.settings.compactBlockScale).toBe(1.8);
     expect(scaled.urban!.report.unplacedDwellings).toBe(0);
     expect(vectorRenderData(scaled).warnings).toEqual([]);

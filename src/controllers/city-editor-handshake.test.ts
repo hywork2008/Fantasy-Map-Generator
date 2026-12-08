@@ -5,7 +5,7 @@ import { openCityEditorForBurg } from "./city-editor-handshake";
 
 const mocks = vi.hoisted(() => ({ descriptor: null as unknown, describe: vi.fn(), open: vi.fn(), tip: vi.fn() }));
 vi.mock("@/services/burgSiteDescriptor", () => ({
-  getBurgSiteDescriptor: (id: number) => {
+  getHandoffSiteDescriptor: (id: number) => {
     mocks.describe(id);
     return mocks.descriptor;
   }

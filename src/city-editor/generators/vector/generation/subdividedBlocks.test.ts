@@ -127,8 +127,8 @@ describe("subdivided plot pattern (gapless line-subdivision 2D prototype)", () =
     const sub = generateTown("subdivided", 2000, false);
     const c2 = generateTown("compact-v2", 2000, false);
 
-    expect(sub.urban!.algorithm).toBe("vector-urban-v69");
-    expect(sub.fabric!.algorithm).toBe("vector-urban-v69");
+    expect(sub.urban!.algorithm).toBe("vector-urban-v76");
+    expect(sub.fabric!.algorithm).toBe("vector-urban-v76");
     expect(sub.urban!.report.unplacedDwellings).toBe(0);
 
     const subStats = insideCoverageRatio(sub);
@@ -146,7 +146,7 @@ describe("subdivided plot pattern (gapless line-subdivision 2D prototype)", () =
 
   it("supports medieval-facilities mode on subdivided towns cleanly", () => {
     const subFac = generateTown("subdivided", 2000, true);
-    expect(subFac.urban!.algorithm).toBe("vector-urban-v69");
+    expect(subFac.urban!.algorithm).toBe("vector-urban-v76");
     expect(subFac.urban!.report.unplacedDwellings).toBe(0);
     expect(() => parseVectorDocument(serializeVectorDocument(subFac))).not.toThrow();
   });

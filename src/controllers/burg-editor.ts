@@ -7,7 +7,7 @@ import { removeBurgCOA } from "@/renderers";
 import { COArenderer } from "@/renderers/emblem-renderer";
 import { type BurgFacility, legacyMutation, moveBurg, patchBurg, removeBurg } from "@/runtime/worldRuntime";
 import { burgEconomyExtensions } from "@/services/burgEconomyExtensions";
-import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { getHandoffSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { updateBurgWaterAccess } from "@/services/burgWaterAccess";
 import { GenerationPipeline } from "@/services/generationPipeline";
 import { getHeight } from "@/services/heightFormat";
@@ -432,7 +432,7 @@ export const burgEditorActions = {
 
   copyCityGeneratorInput(): void {
     const burgId = burgEditorInternal.getBurgId();
-    const descriptor = getBurgSiteDescriptor(burgId);
+    const descriptor = getHandoffSiteDescriptor(burgId);
     if (!descriptor) {
       tip(i18n.t("messages.burgEditor.cannotBuildSiteDescriptor"), false, "error");
       return;

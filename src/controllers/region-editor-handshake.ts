@@ -7,7 +7,7 @@ import i18n from "@/i18n";
 import type { Point, RegionSiteCell, RegionSiteDescriptor } from "@/region-editor/core/types";
 import { REGION_SITE_VERSION } from "@/region-editor/core/types";
 import { saveRegionSite } from "@/region-editor/io/siteStore";
-import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { getHandoffSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { tip } from "@/services/tooltipService";
 import { mapSetting } from "@/simulation/mapOptions";
 import type { Province, River, Route } from "@/types/models";
@@ -112,7 +112,7 @@ export function buildRegionSiteDescriptor(
     if (b.x >= minX && b.x <= maxX && b.y >= minY && b.y <= maxY) {
       let siteDescriptor: unknown;
       try {
-        siteDescriptor = getBurgSiteDescriptor(b.i);
+        siteDescriptor = getHandoffSiteDescriptor(b.i);
       } catch (err) {
         console.warn(`Could not build site descriptor for burg ${b.i}:`, err);
       }

@@ -25,6 +25,10 @@ export function requiredSiteExtent(bounds: RequiredSiteBounds): number {
 export const POPULATION_WINDOW_MIN_M = 1500;
 export const POPULATION_WINDOW_MAX_M = 4500;
 
+/** The meshless editor's generation range in town radii (docs/plan/ce-meshless-widened-frame.md §5, decision 4):
+ * FMG hands a city over on a window this wide, up to `POPULATION_WINDOW_MAX_M`. */
+export const MESHLESS_GENERATION_RANGE_RADII = 10;
+
 export function populationWindowMeters(cityRadiusMeters: number): number {
   const natural = Math.round(cityRadiusMeters * 6);
   return Math.min(POPULATION_WINDOW_MAX_M, Math.max(POPULATION_WINDOW_MIN_M, natural));

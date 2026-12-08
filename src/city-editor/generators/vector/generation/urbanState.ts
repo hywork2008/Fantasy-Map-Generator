@@ -43,21 +43,24 @@ import type { VectorUrbanAlgorithm, VectorUrbanSettings } from "@/city-editor/ty
 // is never a strip's back (§8.34).
 // v64–v65 (burgage and dense burgage only): a house on a plot opens through its own plot, the front house onto its
 // street, a house behind it onto the court towards the front (ce-burgage-plot-fabric.md §8.8).
-export const VECTOR_URBAN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v60";
+// v70–v76 (every fabric but the roadside village): a town is generated whole on its generation range (an FMG city's on
+// the window FMG exported) and cut to its map (docs/plan/ce-meshless-widened-frame.md §10); a facility or feature the
+// map's edge cuts is left out, a facility as unplaced.
+export const VECTOR_URBAN_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v70";
 /** Burgage plots (docs/plan/ce-burgage-plot-fabric.md) are their own revision. */
-export const VECTOR_URBAN_BURGAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v64";
+export const VECTOR_URBAN_BURGAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v71";
 /** Dense burgage plots (plan §8.7). */
-export const VECTOR_URBAN_DENSE_BURGAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v65";
+export const VECTOR_URBAN_DENSE_BURGAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v72";
 /** Roadside village of tofts (docs/plan/ce-meshless-roadside-burgage-village.md). */
 export const VECTOR_URBAN_VILLAGE_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v66";
 /** Compact lots in medium-sized blocks (`compactBlockScale`). */
-export const VECTOR_URBAN_COMPACT_MEDIUM_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v63";
+export const VECTOR_URBAN_COMPACT_MEDIUM_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v73";
 /** Experimental improved compact lots (docs/plan/ce-meshless-compact-block-improvements.md). */
-export const VECTOR_URBAN_COMPACT_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v67";
+export const VECTOR_URBAN_COMPACT_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v74";
 /** Experimental improved medium-block compact lots (`compactBlockScale`). */
-export const VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v68";
+export const VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v75";
 /** Experimental gapless line-subdivided street blocks (2D prototype). */
-export const VECTOR_URBAN_SUBDIVIDED_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v69";
+export const VECTOR_URBAN_SUBDIVIDED_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v76";
 
 /** The algorithm that generates with these settings. */
 export function vectorUrbanAlgorithm(

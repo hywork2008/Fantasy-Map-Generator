@@ -1,7 +1,7 @@
 await import("../../src/test-setup");
 const { worldContext } = await import("../../src/context/worldContext");
 const { loadArchiveWorld } = await import("../../src/city-editor/services/analysis/housingReport");
-const { getBurgSiteDescriptor } = await import("../../src/services/burgSiteDescriptor");
+const { getHandoffSiteDescriptor } = await import("../../src/services/burgSiteDescriptor");
 const { updateBurgWaterAccess } = await import("../../src/services/burgWaterAccess");
 const { buildRiverSiteIndex, classifyRiverSite } = await import("../../src/debug/riverPortLab/classifyRiverSite");
 
@@ -38,7 +38,7 @@ export function listBurgs() {
 
 export function getDescriptor(id: number) {
   if (!liveBurgs().some(burg => burg.i === id)) return null;
-  return getBurgSiteDescriptor(id) ?? null;
+  return getHandoffSiteDescriptor(id) ?? null;
 }
 
 /** River-Port Lab L0 (docs/plan/river-port-lab.md): every live burg's river/sea site class. */

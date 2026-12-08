@@ -35,7 +35,8 @@ export interface VectorOpenLandmarksResult {
    * (the user's decision 2026-12-05, docs/analytics/ce-meshless-fmg-20261205.md). Not a shortcoming of the town.
    */
   beyondFrame: number;
-  /** Why the others were not placed: `windmill:<reason>` and `gallows:<reason>`, comma-joined. */
+  /** Why the others were not placed: `windmill:<reason>` and `gallows:<reason>`, joined by `/` (a diagnostic's reason
+   * is an identifier, which takes no comma). */
   reason?: string;
 }
 
@@ -135,7 +136,7 @@ export function raiseVectorOpenLandmarks(
         gallowsReason && gallowsReason !== "frame" ? `gallows:${gallowsReason}` : ""
       ]
         .filter(Boolean)
-        .join(",") || undefined,
+        .join("/") || undefined,
     outcome = { beyondFrame, ...(reason ? { reason } : {}) };
   if (resite)
     return {

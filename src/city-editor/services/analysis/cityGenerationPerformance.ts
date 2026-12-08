@@ -12,7 +12,7 @@ import type { GenerationSample } from "@/city-editor/types/contracts/generationD
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import { worldContext } from "@/context/worldContext";
-import { getBurgSiteDescriptor } from "@/services/burgSiteDescriptor";
+import { getHandoffSiteDescriptor } from "@/services/burgSiteDescriptor";
 import { ProcessingProfiler } from "@/utils/processingProfiler";
 import { burgIdsForTokens, cityEditorDocument, cityEditorSettings, loadArchiveWorld } from "./housingReport";
 
@@ -52,7 +52,7 @@ export async function prepareCityPerformanceInputs(
     };
     try {
       const descriptor = measure("fmg_descriptor_ms", () =>
-        profiler.measure("descriptor", () => getBurgSiteDescriptor(burgId, undefined, profiler))
+        profiler.measure("descriptor", () => getHandoffSiteDescriptor(burgId, profiler))
       );
       if (!descriptor) throw new Error("No site descriptor");
       const json = measure("fmg_serialize_ms", () => JSON.stringify(descriptor));
