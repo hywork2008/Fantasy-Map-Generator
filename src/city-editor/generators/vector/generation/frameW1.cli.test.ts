@@ -485,6 +485,9 @@ interface Tally {
   continued: number;
   /** Cut by the edge, and its part inside moved. */
   edgeChanged: number;
+  /** Only on the larger map, and not whole inside the smaller one: the smaller map's edge cut it away (plan §10.3,
+   * decision 7). */
+  framed: number;
   examples: string[];
 }
 type Kinds = Record<string, Record<string, Tally>>;
@@ -500,7 +503,17 @@ function tally(kinds: Kinds, kind: string, id: string): Tally {
   kinds[kind] ??= {};
   const k = kinds[kind],
     cat = category(id);
-  k[cat] ??= { total: 0, same: 0, changed: 0, missing: 0, added: 0, continued: 0, edgeChanged: 0, examples: [] };
+  k[cat] ??= {
+    total: 0,
+    same: 0,
+    changed: 0,
+    missing: 0,
+    added: 0,
+    continued: 0,
+    edgeChanged: 0,
+    framed: 0,
+    examples: []
+  };
   return k[cat];
 }
 const note = (t: Tally, id: string) => {
@@ -516,9 +529,41 @@ const r6 = (v: unknown): unknown =>
         : v;
 const same = (a: unknown, b: unknown) => JSON.stringify(r6(a)) === JSON.stringify(r6(b));
 
-/** Every item: its points (to tell inside from edge) and its content (to tell same from changed). */
-function items(doc: VectorCityDocument) {
+/**
+ * Every item: its points (to tell inside from edge) and its content (to tell same from changed). With `within` (the
+ * smaller map), a street block's joins to road junctions beyond it are left out: the smaller map's edge cut them.
+ */
+function items(doc: VectorCityDocument, within?: (p: Point) => boolean) {
   const list: { kind: string; id: string; points: Point[]; content: unknown; line?: Point[] }[] = [];
+  const anchorAt = (a: CurveAnchor | undefined): Point[] => {
+    const path = a && doc.paths[a.pathId];
+    if (!path) return [];
+    try {
+      return [evaluateAnchor(path, a)];
+    } catch {
+      return [];
+    }
+  };
+  const joins = <T extends { nodeId: string }>(mouths: T[]) =>
+    within
+      ? mouths.filter(m => {
+          const node = doc.connections.nodes[m.nodeId];
+          return !!node && within(node.position);
+        })
+      : mouths;
+  // A district's street blocks wholly beyond the smaller map were cut away with it.
+  const onMap = (cellId: string) => {
+    const c = doc.fabric?.cells[cellId];
+    return !within || (!!c && unpackPoints(c.ring, c.origin as Point).some(within));
+  };
+  const fabricContent = <T extends { hash: string; mouths: { nodeId: string }[]; cellIds?: string[] }>(record: T) => {
+    const { hash: _hash, ...rest } = record;
+    return {
+      ...rest,
+      mouths: joins(record.mouths),
+      ...(record.cellIds ? { cellIds: record.cellIds.filter(onMap) } : {})
+    };
+  };
   for (const p of Object.values(doc.paths)) {
     const line = samplePath(p).map(q => q.point);
     list.push({ kind: "paths", id: p.id, points: line, content: { role: p.role, line, width: p.width }, line });
@@ -527,15 +572,21 @@ function items(doc: VectorCityDocument) {
     list.push({
       kind: "placements",
       id: p.id,
-      points: p.site.outer,
+      // Its ways in are its own: one beyond the map leaves it out as its land beyond does.
+      points: [...p.site.outer, ...p.accesses.flatMap(anchorAt)],
       content: { m: p.modelId, p: p.position, f: p.facingDegrees, mi: p.mirrored, s: p.site }
     });
   for (const c of Object.values(doc.fabric?.cells ?? {})) {
     const ring = unpackPoints(c.ring, c.origin as Point);
-    list.push({ kind: "cells", id: c.id, points: ring.length ? ring : [c.origin as Point], content: c.hash });
+    list.push({ kind: "cells", id: c.id, points: ring.length ? ring : [c.origin as Point], content: fabricContent(c) });
   }
   for (const d of Object.values(doc.fabric?.districts ?? {}))
-    list.push({ kind: "districts", id: d.id, points: unpackPoints(d.outline, d.origin as Point), content: d.hash });
+    list.push({
+      kind: "districts",
+      id: d.id,
+      points: unpackPoints(d.outline, d.origin as Point),
+      content: fabricContent(d)
+    });
   const env = doc.environment;
   // A feature's anchors on a path the map's edge cut are compared by the points they give, not by their parameters.
   const anchorPoint = (a: unknown) => {
@@ -545,10 +596,11 @@ function items(doc: VectorCityDocument) {
   };
   for (const [id, f] of Object.entries(env?.features ?? {})) {
     const { access, waterAnchor, ...rest } = f as { access?: unknown; waterAnchor?: unknown };
+    const g = f as { boundary?: VectorPolygon; entrance?: Point; access?: CurveAnchor };
     list.push({
       kind: "features",
       id,
-      points: (f as { boundary?: VectorPolygon }).boundary?.outer ?? [],
+      points: [...(g.boundary?.outer ?? []), ...(g.entrance ? [g.entrance] : []), ...anchorAt(g.access)],
       content: { ...rest, access: anchorPoint(access), waterAnchor: anchorPoint(waterAnchor) }
     });
   }
@@ -568,8 +620,8 @@ function compare(small: VectorCityDocument, large: VectorCityDocument): Kinds {
   const h = small.frame.extentMeters / 2 - 1,
     inside = (p: Point) => Math.abs(p[0]) <= h && Math.abs(p[1]) <= h,
     kinds: Kinds = {},
-    a = items(small),
-    b = new Map(items(large).map(x => [`${x.kind}|${x.id}`, x]));
+    a = items(small, inside),
+    b = new Map(items(large, inside).map(x => [`${x.kind}|${x.id}`, x]));
   const seen = new Set<string>();
   for (const x of a) {
     const t = tally(kinds, x.kind, x.id),
@@ -602,8 +654,10 @@ function compare(small: VectorCityDocument, large: VectorCityDocument): Kinds {
   for (const [key, y] of b)
     if (!seen.has(key) && y.points.some(inside)) {
       const t = tally(kinds, y.kind, y.id);
-      t.added++;
-      note(t, `+${y.id}`);
+      if (y.points.every(inside)) {
+        t.added++;
+        note(t, `+${y.id}`);
+      } else t.framed++;
     }
   return kinds;
 }
@@ -820,9 +874,11 @@ it.runIf(!!checkOutput)(
           const other = await make(scale),
             kinds = compare(base.made.urban, other.made.urban),
             bad: Record<string, string[]> = {};
-          let differing = 0;
+          let differing = 0,
+            framed = 0;
           for (const [kind, cats] of Object.entries(kinds))
             for (const [cat, t] of Object.entries(cats)) {
+              framed += t.framed;
               const n = t.changed + t.missing + t.edgeChanged + t.added;
               if (!n) continue;
               differing += n;
@@ -834,6 +890,7 @@ it.runIf(!!checkOutput)(
             sameTask: same(base.request.task, other.request.task),
             large: { ...summary(other.made.urban), outside: outsideMap(other.made.urban) },
             differing,
+            framed,
             ...(differing ? { kinds: bad } : {})
           });
         }

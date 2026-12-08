@@ -11,7 +11,7 @@ import { facilityUseOf } from "@/city-editor/generators/facilityUses";
 import { isSimplePolygon, nearestOnPolyline, pointInPolygon } from "@/city-editor/generators/geom";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { nearestRoadAnchor } from "@/city-editor/generators/vector/geometry/network";
-import { regionBoolean, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
+import { regionBoolean, regionsExceed, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
@@ -438,7 +438,7 @@ export function reserveRopewalks(
     }
 
   // The walks' ground joins the town's land, as the tanners' row's does (`reserveTanneryRow`): one whose ground will
-  // not join it simply is given up, and its request left unplaced.
+  // not join it simply, or wholly, is given up, and its request left unplaced.
   if (out.placed.length) {
     const simple = (regions: VectorPolygon[]) =>
       regions.every(
@@ -450,8 +450,11 @@ export function reserveRopewalks(
     let grown = doc.site.domain;
     const kept: string[] = [];
     for (const id of out.placed) {
-      const next = regionBoolean([...grown, ...doc.placements[id].building!.reserved], [], "union");
-      if (simple(next)) {
+      const reserved = doc.placements[id].building!.reserved,
+        next = regionBoolean([...grown, ...reserved], [], "union");
+      // The union may snap a lane's edge where it runs along the land's: a walk left a sliver beyond the land it
+      // joined is given up too, or the town's land would not hold it (`urban-domain`).
+      if (simple(next) && !regionsExceed(reserved, next, 1e-5)) {
         grown = next;
         kept.push(id);
       } else delete doc.placements[id];
