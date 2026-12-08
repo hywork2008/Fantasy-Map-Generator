@@ -17,6 +17,11 @@ export interface MobileAdultCohort {
   yearsSearching: number;
   /** Discontent leavers skip this burg so they do not immediately walk back in. */
   excludeBurgId?: number;
+  /**
+   * Bound across the border: these States' towns are searched instead of the origin State's
+   * (docs/plan/famine-relief-and-discontent.md §4.7). Who finds no room there searches at home.
+   */
+  destinationStateIds?: number[];
 }
 
 /** People outside a burg or rural cell who subsist through predation until later security work resolves them. */

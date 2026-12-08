@@ -137,7 +137,7 @@ function takeReliefGrievanceMonth(burg: Burg): number {
     return 0;
   }
   const months = grievance.months - 1;
-  burg.reliefGrievance = months > 0 ? { value: grievance.value, months } : undefined;
+  burg.reliefGrievance = months > 0 ? { ...grievance, months } : undefined;
   return grievance.value;
 }
 

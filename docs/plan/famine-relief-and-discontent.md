@@ -1,6 +1,6 @@
 # 凶作の救済と町の不満
 
-状態: 実装中（2026-12-09、P2 済み）。Gemini のレビューを反映し、決めること1〜12はユーザーの決定（Gemini の推奨案）で決めた（§9）
+状態: 実装中（2026-12-09、P3 済み）。Gemini のレビューを反映し、決めること1〜12はユーザーの決定（Gemini の推奨案）で決めた（§9）
 
 ## 1. 目的
 
@@ -383,13 +383,14 @@ reliefGrievance = min(1, (g_own + K_FOREIGN × g_foreign) / e_ref)
   - 翌年の耕す人と税の元が、その分だけ減る。
   - 出た人は、農村であぶれた大人と同じ列（`MobileAdultCohort`）に入る。
 - 越境: 列の人の起点の町に、`g_foreign` が0.1を超える国 S があれば、その人のうち `min(0.5, g_foreign × 2)` を S の町へ向ける（仮値）。
+  - `g_foreign` は、救済の不足と同じ0〜1の尺度（差 ÷ `e_ref`）で比べる。0.1は基準が0.2だった頃の尺度で書いた値なので、決めること15で基準を0.03にした後も同じ働きになるよう、尺度をそろえた（P3）。
   - 列に入れる時（`enqueueRuralDisplacement()`）に、越境する分を別の組に分ける。
   - 越境の組は、先に行き先の国（`destinationStateIds`）の町を探す。町を探す数の上限（`MAX_CITY_SEARCHES`、3）は、越境の組と自国の組でそれぞれに使う。
   - 移る先は、歩いて行ける距離（`MAX_WALK_DISTANCE_FRACTION`）の中の S の町とし、近い順に選ぶ。
   - 引き受け（`remainingAdults`）は今の決まりを使う。S の町で入りきらない人は、自国の町を探す。
   - 凶作でない隣の国 S も、その町が国境の道で見えていれば越境の先にする。割合は、自国の不足の重さ（`droughtSeverity`）× 重み × 0.5（仮値）とする。
 - `MobileAdultCohort` に、行き先の国の候補（`destinationStateIds`）を足す。
-- 国ごとに、年の越境の出入りの数を記録する（`state.emigrantsOut`・`emigrantsIn`）。
+- 国ごとに、年の逃散と越境の出入りの数を記録する（`state.emigration`）。
 
 ### 4.8 強訴と一揆
 
@@ -440,7 +441,9 @@ reliefGrievance = min(1, (g_own + K_FOREIGN × g_foreign) / e_ref)
 | `state.lastDisasterRelief` | 今のまま（年の救済の総額） | 今のまま |
 | `state.lastReliefByMeans` | `{ year, remission, alms, grain, grainDelivered }` の年の額（P1） | 無ければ0 |
 | `state.reliefCoverage` | 国の受けた割合 `r` | 無ければ記録無し |
-| `state.emigrantsOut`・`emigrantsIn` | 年の越境の出入り | 無ければ0 |
+| `state.emigration` | `{ year, fled, out, in }`。その年の逃散・越境で出た・入った大人（人口の点、P3） | 無ければ記録無し |
+| `burg.reliefGrievance.foreignStateId`・`foreignGap` | 町が比べた他国と、その差（0〜1、P3） | 無ければ他国との比較無し |
+| `MobileAdultCohort.destinationStateIds` | 越境の組の行き先の国（P3） | 無ければ自国の町を探す |
 | `burg.reliefGrievance` | §4.6 の値と、働く残りの月数（`{ value, months }`、P2） | 無ければ0 |
 | `burg.unrestStage`・`unrestMonths` | §4.8 の段と続いた月数 | 無ければ `none` |
 
@@ -720,6 +723,50 @@ P1 に入る前に、§3 の統治形態と時代の大小の順だけは、文�
   - 案B: 4のままにする。救済の不足は、食べ物の不安など他の不満の元に重なる時だけ効く。
   - 案C: 4のままにして、救済の不足が働く12か月の間は、町の金庫のゆとりによる減り（最大1.5）を止める。金庫が豊かでも、為政者が慣わしを破った怒りは金庫で和らがない、とする。
 
-## 15. 次に進める作業
+## 15. P3 の結果（2026-12-09）
 
-P2 は済んだ。P3（§4.5 の他国の情報、§4.7 の逃散と越境、設定 `fmg-cross-border-migration`）に進む。計測には、統治形態の違う国が接し、市場が国をまたぐ小さな地図を使う（§7）。
+### 15.1 実装
+
+| ファイル | 中身 |
+| --- | --- |
+| [burgHinterlands.ts](../../src/extensions/economy/generators/burgHinterlands.ts)（新） | reliefGrievance.ts から移した町の近郊（`getBurgHinterlands()`）と、町から見える他国と重み（`getForeignViews()`。近郊が接する国1、町から3セル以内の国0.6、同じ市場に町がある国0.6、大きい方）。年に1回作り、保存しない。移動の列から読むので、財政のモジュールを取り込まない |
+| [reliefGrievance.ts](../../src/extensions/economy/generators/reliefGrievance.ts) | 他国との差（`g_foreign` = max over S (w_S × max(0, r_S − r))、S は同じ年に凶作で救済を決めた国）を救済の不足に足す（`FOREIGN_RELIEF_WEIGHT` = 1）。差の最も大きい国を `foreignStateId`、その差を0〜1の尺度で `foreignGap` として町に残す。無政府（期待0）の町も他国との差では不満を持つ |
+| [climateDisasters.ts](../../src/extensions/economy/generators/climateDisasters.ts) | 全部の国の救済を決めた後に、町の救済の不足を決める（他国の受けた割合を読むため） |
+| [famineFlight.ts](../../src/extensions/economy/generators/famineFlight.ts)（新） | 逃散（`releaseFamineFlight()`。`severe` の国で不満40超の町の近郊のセルから、町の流出の割合で農村の大人を引き、セルの最低の人口を残して、町ごとに1組を列に入れる）、越境の行き先と割合（`getCrossingChoice()`）、組の分け方（`splitCrossingCohort()`）、国ごとの記録（`recordCrossing()`、`state.emigration`） |
+| [urbanLaborIntake.ts](../../src/extensions/economy/generators/urbanLaborIntake.ts) | 年の移動で、町の不満による流出の後に逃散を入れる。列に入れる時に越境の組を分ける。越境の組は行き先の国の町を探し、入りきらない人は同じ年に自国の町を探す。他国の町に入った人を数える |
+| [famineReliefSettings.ts](../../src/simulation/famineReliefSettings.ts) と Simulation settings | 設定 `fmg-cross-border-migration`（新しい地図で既定オン）。オフでは越境の組を作らない |
+| [models.ts](../../src/types/models.ts)・[urbanLaborIntakeTypes.ts](../../src/extensions/economy/generators/urbanLaborIntakeTypes.ts) | `State.emigration`、`Burg.reliefGrievance` の `foreignStateId`・`foreignGap`、`MobileAdultCohort.destinationStateIds` |
+| [auditFamineRelief.mts](../../scripts/auditFamineRelief.mts) | 他国と比べた町の数と差、農村と町の人口、`state.emigration` を足した |
+| 場面のファイル | [famine-border.json](../analytics/inputs/scenarios/famine-border.json)（人口の最も多い国を `severe` にして国庫を0に固定し、その隣の国を `severe`、別の隣の国は凶作にしない） |
+
+- テスト: [burgHinterlands.test.ts](../../src/extensions/economy/generators/burgHinterlands.test.ts)（近郊、3つの道の重み）、[famineFlight.test.ts](../../src/extensions/economy/generators/famineFlight.test.ts)（逃散は `severe` だけ、凶作でない隣への割合、設定オフ、他国の救済へ向かう割合の上限、出入りの数え方）、[reliefGrievance.test.ts](../../src/extensions/economy/generators/reliefGrievance.test.ts)（他国との差と国の記録）。
+- 逃散は、近郊の町（`excludeBurgId`）に戻らないように列に入る。町の大人の流出と同じ扱いである。
+
+### 15.2 4枚の地図での確認
+
+`auditFamineRelief.mts` と `famine-border.json` で、world-2101・2103・2104・2113 を25か月流した（`fmg-caravan-raids=off`、4枚を同時に）。A は国庫を0に固定した国、B は救済のある隣の国、C は凶作にしない隣の国。人の数は人口の点（`populationRate` を掛ける前）。
+
+| 地図 | A（形態） | A の受けた割合 `r` | B の `r` | 他国と比べた A の町（1年目→2年目） | A の不満（12か月→25か月） | A の逃散（2年目） | A から越境（2年目） | B に入った | C に入った |
+| --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 2101 | `Theocracy` | 0.005 | 0.016 | 12/74 → 57/74 | 36.2 → 87.4（40超100%） | 6.41 | 0.82 | 0.21 | 0.02 |
+| 2103 | `Monarchy` | 0.010 | 0.029 | 10/101 → 20/101 | 2.8 → 16.4（40超8%） | 0.69 | 0.33 | 0.33 | 0 |
+| 2104 | `Monarchy` | 0.009 | 0.013 | 5/96 → 6/98 | 0.1 → 6.8 | 0 | 0 | 0 | 0 |
+| 2113 | `Monarchy` | 0.009 | 0.012 | 9/85 → 9/87 | 0 → 9.8 | 0 | 0 | 0 | 0 |
+
+- 他国との比較は4枚とも働いた。国境の町が、隣の国 B の厚い救済を見て救済の不足を足した。2101 では2年目に A の町の4分の3が B と比べた（`foreignGap` の平均0.19）。
+- 国庫を0にしても、君主制の A は減免（救済の6割）が残るので、受けた割合は期待の約6割（救済の不足は約0.2）になり、不満は40に届きにくい（2103 で町の8%、2104・2113 で0）。施しの多い神権制の A（2101）は減免が2割しか無く、救済の不足が0.7〜0.8になって、2年目に全部の町が40を超えた。
+- 逃散は、`severe` で不満40超の町の近郊からだけ起きた（2101 で6.41、2103 で0.69）。2101 では A の農村の人口1,054の約0.6%にあたる。
+- 越境は、他国の救済を見た町からと、凶作の国から凶作でない隣の国への引きの両方で起きた。2101 の越境0.82のうち、B に入ったのは0.21、C に入ったのは0.02で、残りは A のほかの凶作でない隣の国に入った。
+- 越境しようとした人の多くは、行き先の町の引き受け（`remainingAdults`）が足りず、同じ年に自国の町に入った。2101 の逃散6.41に比べて、越境は0.82にとどまる。
+- 国の農村の人口（`state.rural`）は、計測の間変わらなかった。セルの人口構成からは引いている（テストで確かめた）。国の集計は host が後で作り直す値なので、計測の表では `state.emigration` で数を見た。
+
+これで P3 の終わりの条件（国境の町で、手厚い隣の国へ人が移る）を満たした。
+
+### 15.3 分かったこと
+
+- 越境の量は、行き先の町の引き受けで決まり、凶作の国から出る人の1割余りにとどまる。史実の逃散は隣の領地へ大勢で移ったので、引き受けの上限を越境の組には緩める案があるが、受け入れた町の食べ物と仕事の計算に響くので、P5 の計測で見てから決める。
+- 君主制の減免は、国庫が空でも受けた割合を期待の約6割に保つ。減免は人頭税の見積もりまでで、国庫を使わないためである。君主制が凶作に強い（怒られにくい）のは、§3.2 の「領主は施しを減らしたが、地代の滞納を許した」に近く、受け入れる。
+
+## 16. 次に進める作業
+
+P3 は済んだ。P4（§4.8 の強訴と一揆、設定 `fmg-burg-uprisings` は既定でオフ。町の人頭税・領主の取り立て・売上税を町・近郊ごとに差し引けるように直すことを含む）に進む。

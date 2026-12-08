@@ -3,13 +3,8 @@ import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/ec
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { RELIEF_GRIEVANCE_MONTHS } from "./burgDiscontent";
-import {
-  clearBurgHinterlands,
-  getBurgHinterlands,
-  getReliefGrievanceReference,
-  getReliefGrievanceValue,
-  settleStateReliefGrievance
-} from "./reliefGrievance";
+import { clearBurgHinterlands, getBurgHinterlands } from "./burgHinterlands";
+import { getReliefGrievanceReference, getReliefGrievanceValue, settleStateReliefGrievance } from "./reliefGrievance";
 
 const outcome = { remission: 0, alms: 0, grain: 0, grainDelivered: 0, coverage: 0, foodStress: 0.4 };
 
@@ -57,6 +52,40 @@ describe("reliefGrievance", () => {
     const value = getReliefGrievanceValue(0.5 * getReliefGrievanceReference(), 0.02 * getReliefGrievanceReference());
     expect(worldContext.pack.burgs[1].reliefGrievance).toEqual({ value, months: RELIEF_GRIEVANCE_MONTHS });
     expect(worldContext.pack.burgs[2].reliefGrievance).toEqual({ value, months: RELIEF_GRIEVANCE_MONTHS });
+  });
+
+  it("adds the lead of a foreign State also in famine that the town hears of, and names it", () => {
+    const pack = worldContext.pack as unknown as {
+      cells: Record<string, number[] | number[][]>;
+      burgs: object[];
+      states: object[];
+    };
+    // Cell 5 (cut off by the sea) becomes State 2 with town 3; town 2 (cell 3) sees it two cells away.
+    (pack.cells.state as number[])[5] = 2;
+    pack.burgs.push({ i: 3, cell: 5, state: 2, population: 1 });
+    const reference = getReliefGrievanceReference();
+    pack.states.push({
+      i: 2,
+      form: "Monarchy",
+      droughtStage: "severe",
+      reliefCoverage: 0.5 * reference,
+      lastReliefByMeans: { year: 1000, remission: 0, alms: 0, grain: 0, grainDelivered: 0 }
+    });
+    const state = worldContext.pack.states[1];
+    state.reliefCoverage = 0.5 * reference;
+    settleStateReliefGrievance(state, "severe", 0.4, outcome);
+    // Equal relief: no grievance at home, nothing foreign either.
+    expect(worldContext.pack.burgs[2].reliefGrievance).toBeUndefined();
+
+    state.reliefCoverage = 0.2 * reference;
+    settleStateReliefGrievance(state, "severe", 0.4, outcome);
+    const near = worldContext.pack.burgs[2].reliefGrievance;
+    // Own gap 0.3, foreign lead 0.6 x 0.3 (seen near the border) = 0.18, both on the reference scale.
+    expect(near?.value).toBeCloseTo(0.48, 3);
+    expect(near?.foreignStateId).toBe(2);
+    expect(near?.foreignGap).toBeCloseTo(0.18, 3);
+    // Town 1 (cell 0) is too far to hear of State 2.
+    expect(worldContext.pack.burgs[1].reliefGrievance?.foreignStateId).toBeUndefined();
   });
 
   it("measures a Union town by town against what each paid", () => {

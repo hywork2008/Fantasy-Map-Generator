@@ -7,8 +7,9 @@
  * is `optional`.
  * The first line is a header with the scenario's results; then one line a month with, for every
  * State with towns: form, famine stage and shortfall, the year's relief by means, coverage `r` and
- * expectation `e`, and over its towns the relief grievance, discontent (mean, max, share above the
- * effect floor 40) and food security. Caravan raids are off (measurement default).
+ * expectation `e`, and over its towns the relief grievance (and how many weigh a foreign State's
+ * relief), discontent (mean, max, share above the effect floor 40) and food security; its rural and
+ * urban population points and the year's flight and crossings (`state.emigration`). Caravan raids are off (measurement default).
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
@@ -55,6 +56,11 @@ function stateRow(state: State, towns: Burg[]) {
     towns: towns.length,
     grievance: round(mean(towns.map(burg => burg.reliefGrievance?.value ?? 0))),
     aggrieved: towns.filter(burg => (burg.reliefGrievance?.value ?? 0) > 0).length,
+    foreignAggrieved: towns.filter(burg => burg.reliefGrievance?.foreignStateId).length,
+    foreignGap: round(mean(towns.map(burg => burg.reliefGrievance?.foreignGap ?? 0))),
+    rural: round(state.rural ?? 0, 1),
+    urban: round(state.urban ?? 0, 1),
+    emigration: state.emigration ?? null,
     discontent: round(mean(discontent), 2),
     discontentMax: round(Math.max(0, ...discontent), 2),
     over40: round(discontent.filter(value => value > DISCONTENT_EFFECT_FLOOR).length / towns.length),

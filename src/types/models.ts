@@ -479,9 +479,11 @@ export interface Burg {
    * Famine relief that fell short of what the town's people expect of their rulers: `value` 0..1
    * (the gap between expected and received relief) works on `discontent` for the `months` left.
    * Set by Economy when a famine year's relief is settled; missing when none is running.
-   * docs/plan/famine-relief-and-discontent.md §4.4, §4.6.
+   * `foreignStateId` is the foreign State, also in famine, whose better relief the town's people
+   * heard of most (`foreignGap`, its weighted lead over the town's relief, scaled 0..1 like `value`, §4.5); the migration queue sends some of the
+   * town's leavers there (§4.7). docs/plan/famine-relief-and-discontent.md §4.4–§4.7.
    */
-  reliefGrievance?: { value: number; months: number };
+  reliefGrievance?: { value: number; months: number; foreignStateId?: number; foreignGap?: number };
   /**
    * Weapons (market stock units) stolen from, or lost out of, this burg's market since the map
    * began, and the same by good name. Counted by armsTheft.ts as a risk factor for an armed
@@ -1377,6 +1379,12 @@ export interface State {
   reliefCoverage?: number;
   /** Poll tax still to be forgone this year as famine remission; collectTaxes() draws it down (§4.3). */
   reliefRemissionCredit?: number;
+  /**
+   * This year's adults (population points) who fled the State's famine-stricken countryside
+   * (`fled`), settled in another State's towns (`out`) and came from another State (`in`).
+   * docs/plan/famine-relief-and-discontent.md §4.7.
+   */
+  emigration?: { year: number; fled: number; out: number; in: number };
   /**
    * Generic disaster chronicle (ring buffer, max 24), appended only on stage transitions.
    * Same "summary is a required plain string, no dialog required" shape as councilSessionLog.

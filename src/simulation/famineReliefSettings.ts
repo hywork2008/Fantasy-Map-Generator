@@ -34,3 +34,28 @@ export function setFamineReliefBaseCover(value: number): number {
   worldSettings.setItem(FAMINE_RELIEF_BASE_COVER_KEY, String(cover));
   return cover;
 }
+
+/**
+ * Whether people leaving a town or its countryside may settle in another State's towns
+ * (docs/plan/famine-relief-and-discontent.md §4.7, §5). Off keeps every move inside the origin
+ * State, as a world of closed borders. Saved with the world; the Simulation settings tab edits it.
+ */
+export const CROSS_BORDER_MIGRATION_KEY = "fmg-cross-border-migration";
+
+export const DEFAULT_CROSS_BORDER_MIGRATION = true;
+
+export function isCrossBorderMigrationEnabled(): boolean {
+  try {
+    const stored = worldSettings.getItem(CROSS_BORDER_MIGRATION_KEY);
+    if (stored === "on") return true;
+    if (stored === "off") return false;
+  } catch {
+    // Blocked storage: the code default applies.
+  }
+  return DEFAULT_CROSS_BORDER_MIGRATION;
+}
+
+export function setCrossBorderMigrationEnabled(enabled: boolean): boolean {
+  worldSettings.setItem(CROSS_BORDER_MIGRATION_KEY, enabled ? "on" : "off");
+  return enabled;
+}

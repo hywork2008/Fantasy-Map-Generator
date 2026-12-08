@@ -33,7 +33,7 @@ import { getColdEpisodeDepth, getColdExposure, normalizeClimateVariability } fro
 import { getClimateZones } from "@/utils/climateZones";
 import { getAnnualPrecipitationProxy } from "@/utils/precipitationUnits";
 import { clamp01 } from "./chemMedCommon";
-import { getReliefGrantedThisYear, settleFamineRelief } from "./famineRelief";
+import { type FamineReliefOutcome, getReliefGrantedThisYear, settleFamineRelief } from "./famineRelief";
 import {
   advanceZoneWeather,
   drawZoneWeatherShocks,
@@ -302,8 +302,13 @@ class ClimateDisastersModule {
     }
 
     // Relief after every State's stage is known, so a seller's famine embargo reads this year's stage.
-    for (const entry of settled)
-      settleStateRelief(entry.state, entry.kind, entry.shortfall, entry.previousStage, year, 0);
+    const reliefs = settled.map(entry => ({
+      entry,
+      relief: settleStateRelief(entry.state, entry.kind, entry.shortfall, entry.previousStage, year, 0)
+    }));
+    // Towns weigh their relief against foreign States' this year, so every State's relief comes first (§4.5).
+    for (const { entry, relief } of reliefs)
+      settleStateReliefGrievance(entry.state, entry.state.droughtStage ?? "calm", entry.shortfall, relief);
     setHarvestWeatherFactor(factor);
     if (pins.some(pin => pin.once)) setDebugDisasterPins(pins.filter(pin => !pin.once));
     return true;
@@ -347,7 +352,15 @@ class ClimateDisastersModule {
       consecutiveActiveYears: counted ? Math.max(0, years - 1) : years
     });
     setHarvestWeatherFactor(factor);
-    settleStateRelief(state, pin.kind, pin.shortfall, previousStage, year, getReliefGrantedThisYear(state));
+    const relief = settleStateRelief(
+      state,
+      pin.kind,
+      pin.shortfall,
+      previousStage,
+      year,
+      getReliefGrantedThisYear(state)
+    );
+    settleStateReliefGrievance(state, state.droughtStage ?? "calm", pin.shortfall, relief);
     return true;
   }
 }
@@ -384,10 +397,9 @@ function settleStateRelief(
   previousStage: DisasterStage,
   year: number,
   alreadyGranted: number
-): void {
+): FamineReliefOutcome {
   const stage: DisasterStage = state.droughtStage ?? "calm";
   const relief = settleFamineRelief(state, stage, shortfall, alreadyGranted);
-  settleStateReliefGrievance(state, stage, shortfall, relief);
   state.climateFoodStress = relief.foodStress;
   const reliefSpent = rn(relief.alms + relief.grain, 2);
   if (stage !== previousStage) {
@@ -400,6 +412,7 @@ function settleStateRelief(
       summary: summarizeHarvestStageChange(kind, stage, shortfall, reliefSpent)
     });
   }
+  return relief;
 }
 
 export const ClimateDisasters = new ClimateDisastersModule();

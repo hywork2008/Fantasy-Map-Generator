@@ -44,6 +44,8 @@ import {
 import {
   FAMINE_RELIEF_BASE_COVER_LIMITS,
   getFamineReliefBaseCover,
+  isCrossBorderMigrationEnabled,
+  setCrossBorderMigrationEnabled,
   setFamineReliefBaseCover
 } from "@/simulation/famineReliefSettings";
 import {
@@ -279,6 +281,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [craftCreditMonths, setCraftCreditMonthsState] = useState(getCraftCreditMonths);
   const [shipyardBuildPoints, setShipyardBuildPointsState] = useState(getShipyardBuildPointsPerYear);
   const [famineReliefBaseCover, setFamineReliefBaseCoverState] = useState(getFamineReliefBaseCover);
+  const [crossBorderMigration, setCrossBorderMigrationState] = useState(isCrossBorderMigrationEnabled);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2585,6 +2588,20 @@ export const SimulationSettingsTab: React.FC = () => {
                   const cover = Number(v);
                   if (Number.isFinite(cover)) setFamineReliefBaseCoverState(setFamineReliefBaseCover(cover));
                 }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.crossBorderMigrationTip")}>
+            <td />
+            <td>
+              <label htmlFor="crossBorderMigration">{t("simulation.crossBorderMigration")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="crossBorderMigration"
+                type="checkbox"
+                checked={crossBorderMigration}
+                onChange={e => setCrossBorderMigrationState(setCrossBorderMigrationEnabled(e.target.checked))}
               />
             </td>
           </tr>
