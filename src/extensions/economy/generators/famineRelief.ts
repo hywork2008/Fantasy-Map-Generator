@@ -9,7 +9,7 @@
  * - grain: the payer buys staple grain from markets that can spare it and has it carried to the
  *   State's markets, the seller's market treasury taking the price and the carriage, as the grain
  *   merchants' trade does (grainArbitrage.ts).
- * A Union's towns pay, up to half of their treasuries; every other form pays from the State treasury.
+ * A Union's towns pay, every other form the State treasury, each up to its form's share of the treasury.
  * Grain that cannot be bought leaves its money with the payer. Only carried grain eases the
  * shortfall itself; alms and remission work through the households' purses.
  */
@@ -50,15 +50,17 @@ export interface FormReliefNorm {
   grain: number;
   /** Who pays the alms and the grain: the State treasury, or the stricken State's town treasuries. */
   payer: "state" | "towns";
+  /** The most of the payer's treasury (each town's, for "towns") the year's alms and grain may take (§4.3). */
+  treasuryShare: number;
 }
 
-/** §4.2, with the literature check of §3.4 (Theocracy 0.8). Provisional values. */
+/** §4.2, with the literature check of §3.4 (Theocracy 0.8) and the treasury caps of §4.3. Provisional values. */
 export const FORM_RELIEF_NORMS: Readonly<Record<string, FormReliefNorm>> = {
-  Monarchy: { size: 0.5, remission: 0.6, alms: 0.2, grain: 0.2, payer: "state" },
-  Republic: { size: 1.5, remission: 0, alms: 0.2, grain: 0.8, payer: "state" },
-  Theocracy: { size: 0.8, remission: 0.2, alms: 0.8, grain: 0, payer: "state" },
-  Union: { size: 0.7, remission: 0.2, alms: 0.2, grain: 0.6, payer: "towns" },
-  Anarchy: { size: 0, remission: 0, alms: 0, grain: 0, payer: "state" }
+  Monarchy: { size: 0.5, remission: 0.6, alms: 0.2, grain: 0.2, payer: "state", treasuryShare: 0.25 },
+  Republic: { size: 1.5, remission: 0, alms: 0.2, grain: 0.8, payer: "state", treasuryShare: 0.6 },
+  Theocracy: { size: 0.8, remission: 0.2, alms: 0.8, grain: 0, payer: "state", treasuryShare: 0.4 },
+  Union: { size: 0.7, remission: 0.2, alms: 0.2, grain: 0.6, payer: "towns", treasuryShare: 0.5 },
+  Anarchy: { size: 0, remission: 0, alms: 0, grain: 0, payer: "state", treasuryShare: 0 }
 };
 
 /** §4.2 period factor, high medieval = 1, as revised by §3.4. Provisional values. */
@@ -79,8 +81,6 @@ export const PERIOD_RELIEF_MULTIPLIER: Readonly<Record<HistoricalPeriod, number>
 
 /** No ruler means to make good more than this share of a shortfall. */
 export const MAX_RELIEF_COVER = 0.8;
-/** A Union's town gives at most this share of its treasury at the year's start (§4.3). */
-export const UNION_TOWN_TREASURY_SHARE = 0.5;
 /** Grain loads below this are not worth a shipment. */
 const MIN_RELIEF_SHIPMENT = 0.5;
 /** Taxes.collectTaxes() collects the poll tax once a month. */
@@ -170,22 +170,32 @@ interface ReliefPayer {
   pay(amount: number, channel: string): number;
 }
 
-function statePayer(state: State): ReliefPayer {
+/**
+ * The State treasury, giving at most `share` of what it holds when the relief is settled, less
+ * `alreadyPaid` (alms and grain it paid earlier the same year).
+ */
+function statePayer(state: State, share: number, alreadyPaid: number): ReliefPayer {
+  let room = Math.max(0, (state.treasury ?? 0) * share - alreadyPaid);
+  const available = () => Math.min(room, Math.max(0, state.treasury ?? 0));
   return {
-    available: () => Math.max(0, state.treasury ?? 0),
+    available,
     pay(amount, channel) {
-      const paid = rn(Math.min(Math.max(0, amount), Math.max(0, state.treasury ?? 0)), 2);
-      if (paid > 0) postStateCash(state, -paid, channel);
+      const paid = rn(Math.min(Math.max(0, amount), available()), 2);
+      if (paid > 0) {
+        postStateCash(state, -paid, channel);
+        room -= paid;
+      }
       return paid;
     }
   };
 }
 
-function townsPayer(state: State): ReliefPayer {
+/** A Union's towns, each giving at most `share` of its treasury when the relief is settled. */
+function townsPayer(state: State, share: number): ReliefPayer {
   const towns = (getWorldContext().pack.burgs as Burg[]).filter(
     burg => burg?.i && !burg.removed && burg.state === state.i && (burg.treasury ?? 0) > 0
   );
-  const room = new Map(towns.map(burg => [burg.i as number, (burg.treasury ?? 0) * UNION_TOWN_TREASURY_SHARE]));
+  const room = new Map(towns.map(burg => [burg.i as number, (burg.treasury ?? 0) * share]));
   const available = () => [...room.values()].reduce((sum, value) => sum + Math.max(0, value), 0);
   return {
     available,
@@ -362,7 +372,12 @@ export function settleFamineRelief(
   }
   const norm = getFormReliefNorm(state.form);
   const budget = Math.max(0, need.value * getReliefCover(state) - alreadyGranted);
-  const payer = norm.payer === "towns" ? townsPayer(state) : statePayer(state);
+  const paidThisYear =
+    alreadyGranted > 0 ? (state.lastReliefByMeans?.alms ?? 0) + (state.lastReliefByMeans?.grain ?? 0) : 0;
+  const payer =
+    norm.payer === "towns"
+      ? townsPayer(state, norm.treasuryShare)
+      : statePayer(state, norm.treasuryShare, paidThisYear);
 
   // A State cannot forgo more poll tax than it asks; the rest of the remission share is not granted.
   const remittedThisYear = alreadyGranted > 0 ? (state.lastReliefByMeans?.remission ?? 0) : 0;

@@ -15,6 +15,7 @@ import {
   setAnnualGateYear
 } from "@/extensions/economy/economyContext";
 import { ClimateDisasters, getDebugDisasterPins } from "@/extensions/economy/generators/climateDisasters";
+import { getFormReliefNorm } from "@/extensions/economy/generators/famineRelief";
 import type { State } from "@/extensions/hostTypes";
 import { createNodeSimulationHost, loadWorld } from "@/simulation/adapters/node";
 import type { SimulationHost } from "@/simulation/host";
@@ -55,10 +56,14 @@ it("forces a pinned State's stage and harvest through later settlements until un
   const result = run({ stateId: state.i, stage: "severe", shortfall: 0.4, pin: true });
   expect(result).toMatchObject({ id: state.i, stage: "severe", shortfall: 0.4, kind: "drought", pin: true });
 
+  const treasuryBefore = state.treasury ?? 0;
   settleYearAgain();
   expect(state.droughtStage).toBe("severe");
   expect(state.droughtSeverity).toBeCloseTo(0.4, 3);
-  // Relief only narrows the forced shortfall; no cell of the State is better than relief allows.
+  // Alms and grain stay within the form's share of the treasury (§4.3).
+  const paid = (state.lastReliefByMeans?.alms ?? 0) + (state.lastReliefByMeans?.grain ?? 0);
+  expect(paid).toBeLessThanOrEqual(treasuryBefore * getFormReliefNorm(state.form).treasuryShare + 0.01);
+  // Relief leaves the harvest alone; irrigation may lift a cell above the forced factor.
   const factor = getHarvestWeatherFactor();
   for (const cellId of landCells(state.i)) {
     expect(factor[cellId]).toBeLessThan(1);
