@@ -76,6 +76,7 @@
     "lab:csv": "node scripts/labCsv.mjs",
     "map:server": "node scripts/mapServer.mjs",
     "ce:wall-lab": "node --import tsx scripts/wallRingLab.ts",
+    "ce:standalone-perf": "node --import tsx --import ./scripts/lib/rawLoader.mts scripts/ceStandalonePerf.ts",
     "ce:terrain-perf": "node --import tsx scripts/ceTerrainPerf.ts",
     "ce:freeform-perf": "node --import tsx scripts/ceFreeformPerf.ts",
     "ce:freeform-frame": "node --import tsx scripts/ceFreeformFrame.mts",

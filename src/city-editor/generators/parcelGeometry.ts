@@ -63,27 +63,34 @@ export function corridor(a: Point, b: Point, width: number, extension = 0): Poin
     [-extension, width / 2]
   ].map(([u, v]) => [a[0] + x[0] * u + y[0] * v, a[1] + x[1] * u + y[1] * v]);
 }
+const CELL_ROW = 2 ** 20;
 /** Spatial buckets avoid scanning every street / face in a large city for each lot. */
 export class PlotIndex<T> {
-  private buckets = new Map<string, Set<T>>();
+  /** Buckets by cell: `x * CELL_ROW + y`, exact while |y| stays below half a row (40,000 km at 80 m cells). */
+  private buckets = new Map<number, Set<T>>();
   constructor(private readonly size = 80) {}
-  add(item: T, box: Bounds): void {
-    for (const key of this.keys(box)) {
-      let bucket = this.buckets.get(key);
-      if (!bucket) {
-        bucket = new Set();
-        this.buckets.set(key, bucket);
+  add(item: T, [x0, y0, x1, y1]: Bounds): void {
+    const size = this.size;
+    for (let x = Math.floor(x0 / size), xEnd = Math.floor(x1 / size); x <= xEnd; x++)
+      for (let y = Math.floor(y0 / size), yEnd = Math.floor(y1 / size); y <= yEnd; y++) {
+        const key = x * CELL_ROW + y;
+        let bucket = this.buckets.get(key);
+        if (!bucket) {
+          bucket = new Set();
+          this.buckets.set(key, bucket);
+        }
+        bucket.add(item);
       }
-      bucket.add(item);
-    }
   }
-  query(box: Bounds): T[] {
+  /** Items in the cells the box covers, in cell order (x, then y) and then insertion order. */
+  query([x0, y0, x1, y1]: Bounds): T[] {
+    const size = this.size;
     const found = new Set<T>();
-    for (const key of this.keys(box)) for (const item of this.buckets.get(key) ?? []) found.add(item);
+    for (let x = Math.floor(x0 / size), xEnd = Math.floor(x1 / size); x <= xEnd; x++)
+      for (let y = Math.floor(y0 / size), yEnd = Math.floor(y1 / size); y <= yEnd; y++) {
+        const bucket = this.buckets.get(x * CELL_ROW + y);
+        if (bucket) for (const item of bucket) found.add(item);
+      }
     return [...found];
-  }
-  private *keys([x0, y0, x1, y1]: Bounds): Generator<string> {
-    for (let x = Math.floor(x0 / this.size); x <= Math.floor(x1 / this.size); x++)
-      for (let y = Math.floor(y0 / this.size); y <= Math.floor(y1 / this.size); y++) yield `${x}:${y}`;
   }
 }

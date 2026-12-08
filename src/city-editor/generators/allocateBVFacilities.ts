@@ -15,6 +15,7 @@ import {
   accessCorridor,
   connectedRoadEdgeIds,
   type LandmarkFrontage,
+  landmarkPlacementContext,
   placeLandmark,
   transformLandmarkPoint,
   transformLandmarkPolygons
@@ -23,7 +24,7 @@ import { clipHalfPlane, convexInfillParts } from "./lotGeometry";
 import { faceNeighbors, facePoints } from "./mesh";
 import { MoatReservation } from "./moats";
 import { objectFootprint } from "./objectPlacement";
-import { bounds, intersectConvex, PlotIndex, plotArea, subtractConvex } from "./parcelGeometry";
+import { bounds, boundsOverlap, intersectConvex, PlotIndex, plotArea, subtractConvex } from "./parcelGeometry";
 import { residentialCapacity } from "./residentialCapacityFormula";
 import { approachBands } from "./suburbanLanduse";
 import { cityTerrain } from "./terrainElevation";
@@ -36,6 +37,31 @@ export interface BVFacilityRequest {
   riverbankMaxDistanceMeters?: number;
   /** Use district. Omitted requests are classified from zone, river distance and id. */
   use?: FacilityUse;
+}
+
+const dot = (p: Point, v: Point) => p[0] * v[0] + p[1] * v[1];
+
+/** The least and greatest projection of `points` on `axis`. */
+function projectionRange(points: Point[], axis: Point): [number, number] {
+  let min = Infinity,
+    max = -Infinity;
+  for (const p of points) {
+    const d = p[0] * axis[0] + p[1] * axis[1];
+    if (d < min) min = d;
+    if (d > max) max = d;
+  }
+  return [min, max];
+}
+
+/**
+ * Whether no site position can fall in [low, high] along an axis. A position `x` whose site points `x + l` all lie
+ * in the plot has `min(plot) - min(l) <= x·axis <= max(plot) - max(l)`; the centimetre margin covers rounding.
+ */
+function outsideBand(plot: [number, number], site: [number, number], low: number, high: number): boolean {
+  const margin = 0.01;
+  const reachMin = plot[0] - site[0] - margin,
+    reachMax = plot[1] - site[1] + margin;
+  return reachMin > reachMax || reachMax < low - margin || reachMin > high + margin;
 }
 
 /** Choose free building land, connect to an existing street, and measure the remaining housing. */
@@ -80,6 +106,8 @@ export function allocateBVFacilities(
       .map(f => facePoints(source.mesh, f))
   ].flatMap(convexInfillParts);
   const lanes = buildLandmarkLaneNetwork(source, fabric.lanes);
+  // Every candidate is placed on this town's mesh, streets and lanes: only the landmarks change.
+  const placementContext = landmarkPlacementContext(source, lanes);
   const streets = landmarkStreets(source, fabric.lanes);
   const connectedRoads = connectedRoadEdgeIds(source);
   const frontages: (LandmarkFrontage & { widthMeters: number })[] = [
@@ -192,14 +220,28 @@ export function allocateBVFacilities(
   const terrain = cityTerrain(source),
     moat = new MoatReservation(source),
     defense = new CastleDefenseClearance(source, approachBands(source));
+  // Area, box and centre of each plot polygon; a polygon is kept whole until a reservation cuts it.
+  const plotShapes = new WeakMap<Point[], { area: number; box: ReturnType<typeof bounds>; center: Point }>();
+  const plotShape = (polygon: Point[]) => {
+    let shape = plotShapes.get(polygon);
+    if (!shape) {
+      shape = { area: plotArea(polygon), box: bounds(polygon), center: polygonCentroid(polygon) };
+      plotShapes.set(polygon, shape);
+    }
+    return shape;
+  };
   const placed: string[] = [],
     unplaced: { id: string; reason: string }[] = [];
   // District ranking is opt-in. Trying a high-scoring block before the
   // centre-out scan can take the only site a later request can use.
+  const plotFrontages = new WeakMap<Point[], { distance: number; width: number }>();
   const district = options.preferDistricts
     ? {
         groups: facilityGroups(requests),
         frontageOf: (polygon: Point[]) => {
+          // Each request ranks every plot again; a plot keeps its frontage until a reservation cuts it.
+          const known = plotFrontages.get(polygon);
+          if (known) return known;
           const box = bounds(polygon);
           const center = polygonCentroid(polygon);
           const reach = widest / 2 + 12;
@@ -213,6 +255,7 @@ export function allocateBVFacilities(
             const distance = nearestOnPolyline(center, frontage.points).dist;
             if (distance < best.distance) best = { distance, width: frontage.widthMeters };
           }
+          plotFrontages.set(polygon, best);
           return best;
         }
       }
@@ -229,40 +272,88 @@ export function allocateBVFacilities(
     let accepted: CityDocument | null = null;
     let exhausted = false;
     // Preferred blocks are a separate budget. A miss uses the original order and limit.
-    const search = (candidatePlots: typeof plots, trialLimit: number) => {
-      let trials = 0;
-      for (const plot of candidatePlots) {
-        if (request.zone && plot.face.properties.settlement !== request.zone) continue;
-        const area = request.asset.minimumSite.reduce((n, p) => n + plotArea(p.outer), 0);
-        if (plotArea(plot.polygon) + 1e-6 < area) continue;
-        const entrance = request.asset.entrances.find(e => e.required);
-        if (!entrance) continue;
-        const normalLength = Math.hypot(...entrance.outward);
-        const localNormal: Point = [entrance.outward[0] / normalLength, entrance.outward[1] / normalLength];
-        const entryInset = Math.max(
+    // The request's site area, entrance and inset do not depend on the plot.
+    const area = request.asset.minimumSite.reduce((n, p) => n + plotArea(p.outer), 0);
+    const entrance = request.asset.entrances.find(e => e.required);
+    const normalLength = entrance ? Math.hypot(...entrance.outward) : 1;
+    const localNormal: Point = entrance
+      ? [entrance.outward[0] / normalLength, entrance.outward[1] / normalLength]
+      : [0, 0];
+    const entryInset = entrance
+      ? Math.max(
           0,
           ...request.asset.minimumSite
             .flatMap(p => p.outer)
             .map(p => (p[0] - entrance.point[0]) * localNormal[0] + (p[1] - entrance.point[1]) * localNormal[1])
-        );
-        const box = bounds(plot.polygon),
+        )
+      : 0;
+    const sitePoints = request.asset.minimumSite.flatMap(p => p.outer);
+    const localAngle = Math.atan2(localNormal[1], localNormal[0]);
+    const halfDoor = entrance ? entrance.widthMeters / 2 + 0.15 : 0;
+    const search = (candidatePlots: typeof plots, trialLimit: number) => {
+      let trials = 0;
+      if (!entrance) return;
+      for (const plot of candidatePlots) {
+        if (request.zone && plot.face.properties.settlement !== request.zone) continue;
+        const shape = plotShape(plot.polygon);
+        if (shape.area + 1e-6 < area) continue;
+        const box = shape.box,
           reach = widest / 2 + entryInset + 2;
-        const plotCenter = polygonCentroid(plot.polygon);
+        const plotCenter = shape.center;
+        // Frontages that cannot host the site are dropped before the rest are ordered by distance; the order of
+        // those kept is unchanged, and a dropped frontage would have been skipped where the loop reached it.
         const nearby = frontageIndex
           .query([box[0] - reach, box[1] - reach, box[2] + reach, box[3] + reach])
-          .map(frontage => ({ frontage, distance: nearestOnPolyline(plotCenter, frontage.points).dist }))
+          .flatMap(frontage => {
+            const [a, b] = frontage.points;
+            const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            if (length < Math.max(2.5, entrance.widthMeters + 0.3)) return [];
+            const tangent: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+            let normal: Point = [-tangent[1], tangent[0]];
+            if ((a[0] - plotCenter[0]) * normal[0] + (a[1] - plotCenter[1]) * normal[1] < 0)
+              normal = [-normal[0], -normal[1]];
+            const rotation = Math.atan2(normal[1], normal[0]) - localAngle;
+            const maxLengthMeters = frontage.widthMeters / 2 + entryInset + 2;
+            // Nearly every frontage near a plot cannot host the site. A position whose site fits the plot lies
+            // within the plot's extent less the site's along both frontage axes; if that range misses the door band
+            // the clipping below leaves nothing. The asset's own points are projected on the axes turned back by
+            // the rotation, which is the rotated site's projection.
+            const cos = Math.cos(rotation),
+              sin = Math.sin(rotation);
+            const tangentBack: Point = [tangent[0] * cos + tangent[1] * sin, -tangent[0] * sin + tangent[1] * cos],
+              normalBack: Point = [normal[0] * cos + normal[1] * sin, -normal[0] * sin + normal[1] * cos];
+            if (
+              outsideBand(
+                projectionRange(plot.polygon, tangent),
+                projectionRange(sitePoints, tangentBack),
+                dot(a, tangent) + halfDoor - dot(entrance.point, tangentBack),
+                dot(b, tangent) - halfDoor - dot(entrance.point, tangentBack)
+              ) ||
+              outsideBand(
+                projectionRange(plot.polygon, normal),
+                projectionRange(sitePoints, normalBack),
+                dot(a, normal) - dot(entrance.point, normalBack) - maxLengthMeters,
+                dot(a, normal) - dot(entrance.point, normalBack)
+              )
+            )
+              return [];
+            return [
+              {
+                frontage,
+                tangent,
+                normal,
+                rotation,
+                maxLengthMeters,
+                distance: nearestOnPolyline(plotCenter, frontage.points).dist
+              }
+            ];
+          })
           .sort((a, b) => a.distance - b.distance);
-        candidates: for (const { frontage } of nearby) {
+        candidates: for (const { frontage, tangent, normal, rotation, maxLengthMeters } of nearby) {
           const [a, b] = frontage.points;
-          const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          if (length < Math.max(2.5, entrance.widthMeters + 0.3)) continue;
-          const tangent: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-          let normal: Point = [-tangent[1], tangent[0]];
-          if ((a[0] - plotCenter[0]) * normal[0] + (a[1] - plotCenter[1]) * normal[1] < 0)
-            normal = [-normal[0], -normal[1]];
-          const rotation = Math.atan2(normal[1], normal[0]) - Math.atan2(localNormal[1], localNormal[0]);
           const localPose = { position: [0, 0] as Point, rotation, scale: 1 };
           const local = transformLandmarkPolygons(request.asset.minimumSite, localPose).flatMap(p => p.outer);
+          const entry = transformLandmarkPoint(entrance.point, localPose);
           let centers = plot.polygon;
           const sign = -Math.sign(polygonArea(plot.polygon));
           for (let i = 0; i < plot.polygon.length && centers.length >= 3; i++) {
@@ -276,10 +367,6 @@ export function allocateBVFacilities(
               p[0] * edgeNormal[0] + p[1] * edgeNormal[1] - support - 0.001 * Math.hypot(...edgeNormal)
             );
           }
-          const entry = transformLandmarkPoint(entrance.point, localPose);
-          const dot = (p: Point, v: Point) => p[0] * v[0] + p[1] * v[1];
-          const halfDoor = entrance.widthMeters / 2 + 0.15;
-          const maxLengthMeters = frontage.widthMeters / 2 + entryInset + 2;
           centers = clipHalfPlane(
             centers,
             [-tangent[0], -tangent[1]],
@@ -329,7 +416,14 @@ export function allocateBVFacilities(
               )
             )
               continue;
-            const result = placeLandmark(document, request.asset, pose, lanes, { frontage, maxLengthMeters });
+            const result = placeLandmark(
+              document,
+              request.asset,
+              pose,
+              lanes,
+              { frontage, maxLengthMeters },
+              placementContext
+            );
             if (!result.document) continue;
             const instance = result.document.landmarks!.at(-1)!;
             const operating = [
@@ -367,8 +461,15 @@ export function allocateBVFacilities(
               ...instance.site.map(p => p.outer),
               ...instance.accesses.flatMap(a => accessCorridor(a.points, a.widthMeters).map(p => p.outer))
             ];
-            for (const cut of reservations)
-              plots = plots.flatMap(p => subtractConvex(p.polygon, cut, 1).map(polygon => ({ ...p, polygon })));
+            for (const cut of reservations) {
+              const cutBox = bounds(cut);
+              // A plot clear of the cut's box is returned whole by `subtractConvex`.
+              plots = plots.flatMap(p =>
+                boundsOverlap(plotShape(p.polygon).box, cutBox)
+                  ? subtractConvex(p.polygon, cut, 1).map(polygon => ({ ...p, polygon }))
+                  : [p]
+              );
+            }
             break candidates;
           }
         }

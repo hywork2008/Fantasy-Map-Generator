@@ -32,17 +32,11 @@ interface House {
   area: number;
 }
 
-/** Replace compact groups in established rows. Each replacement is a complete
- * large-building-and-yard composition, with a ward-level density budget. */
-export function buildMedievalFabric(document: CityDocument, base: DistrictFabric): DistrictFabric {
-  const seed = document.fabric?.seed ?? document.generationSeed ?? "medieval";
-  const houses = base.buildings.map(
-    (lot, index): House => ({ index, lot, center: polygonCentroid(lot.polygon), area: plotArea(lot.polygon) })
-  );
-  const houseIndex = new PlotIndex<House>();
-  for (const house of houses) houseIndex.add(house, bounds(house.lot.polygon));
-  const overlaps = (polygon: Point[], other: Point[]) =>
-    convexInfillParts(other).some(part => plotArea(intersectConvex(polygon, part)) > 0.02);
+/**
+ * The harbour of the medieval fabric and the street frontages and barriers it was planned against. Only the streets
+ * of `base` are read, so the harbour (its piers and cargo quays) is known without building the houses.
+ */
+function medievalHarbor(document: CityDocument, base: DistrictFabric) {
   const fronts: ParcelFrontage[] = base.lanes.flatMap(l =>
     l.points.slice(1).map((b, i) => ({ a: l.points[i], b, widthMeters: l.widthMeters }))
   );
@@ -73,6 +67,26 @@ export function buildMedievalFabric(document: CityDocument, base: DistrictFabric
   const nearGate = (polygon: Point[]) =>
     gateDisks.some(d => pointInPolygon(d.center, polygon) || polygonBitesDisk(polygon, d, 0));
   const harbor = planHarbor(document, fronts, barriers, p => !nearGate(p), throughStreets);
+  return { fronts, barriers, nearGate, harbor };
+}
+
+/** The harbour `buildMedievalFabric` plans, before the yards it adds to `spaces`. */
+export function planMedievalHarbor(document: CityDocument, base: DistrictFabric) {
+  return medievalHarbor(document, base).harbor;
+}
+
+/** Replace compact groups in established rows. Each replacement is a complete
+ * large-building-and-yard composition, with a ward-level density budget. */
+export function buildMedievalFabric(document: CityDocument, base: DistrictFabric): DistrictFabric {
+  const seed = document.fabric?.seed ?? document.generationSeed ?? "medieval";
+  const houses = base.buildings.map(
+    (lot, index): House => ({ index, lot, center: polygonCentroid(lot.polygon), area: plotArea(lot.polygon) })
+  );
+  const houseIndex = new PlotIndex<House>();
+  for (const house of houses) houseIndex.add(house, bounds(house.lot.polygon));
+  const overlaps = (polygon: Point[], other: Point[]) =>
+    convexInfillParts(other).some(part => plotArea(intersectConvex(polygon, part)) > 0.02);
+  const { fronts, barriers, nearGate, harbor } = medievalHarbor(document, base);
   fronts.push(...harbor.frontages);
   markCargoNetwork(fronts, barriers);
 

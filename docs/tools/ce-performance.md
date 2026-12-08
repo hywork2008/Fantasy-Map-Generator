@@ -47,6 +47,21 @@ npm run ce:perf:query -- out/r2.jsonl meshless                     # 工程別�
 
 検証用の地図は `npm run fmg:small -- <dir> --scope world --local-storage settings.json`（`{"initialSettlementPattern":"standard"}`）で作れる。記録例: docs/analytics/ce-meshless-fmg-20261130.md。
 
+## FMGなしの都市（mesh-first の既定設定）を測る
+
+`ce:standalone-perf` は、FMGから開かずにCEの mesh-first で「新しい都市」を作るときの生成（`generateCityOnDocument`）を、エディタの既定設定で測る。既定設定は施設あり（`facilityLayout: "population"`）、建て詰まった短冊形区画（`plotFabric: "burgage-dense"`）、一重の市壁（`townWallRings: "single"`）、人口欄が加える既定人口（`defaultPopulationSettings()`）、大航海時代（`historicalPeriod: "ageOfExploration"`）。地形は seed ごとに、生成パネルの「🎲 Randomize geography」と同じ `randomSiteConfig` で決める。
+
+```sh
+# perf-0 … perf-7 を暖機1回のあと順に測る
+npm run ce:standalone-perf -- --seeds 8
+# 都市ごとに2回測って速いほうを採る（混んだマシンの揺れを抑える）
+npm run ce:standalone-perf -- --seeds 8 --repeat 2
+# 工程別の時間、buildBlockFabric の呼び出し元、市街の拡張と再試行の経過
+npm run ce:standalone-perf -- --seed-list perf-4,perf-1 --profile --fabric-callers --log-expansion
+```
+
+各行は seed、生成時間、成否、完成した文書のハッシュ（先頭12桁）、施設の配置数、地形（海岸／川の数／地物）。ハッシュは性能だけを変える修正の前後で都市が変わっていないことを確かめるのに使う。`--profile` を付けると `ProcessingProfiler` を渡すため、`buildBlockFabric` の文書ごとのキャッシュが働かず、時間はエディタより長くなる。時間の比較は `--profile` なしで行う。
+
 ## 生成設定を上書きして比較する
 
 同じ入力一覧で、生成設定だけを変えた計測を行う。上書き内容は `.meta.json` の `settingOverrides` に保存する。

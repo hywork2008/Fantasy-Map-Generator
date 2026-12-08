@@ -42,7 +42,7 @@ import { landmarkReservationHits } from "./landmarks";
 import { buildLocalFabric, FabricCache } from "./localInfill";
 import type { CityFabric, FarmPlot } from "./localInfill.types";
 import { convexInfillParts, insetConvexKernel } from "./lotGeometry";
-import { buildMedievalFabric, medievalStreetDocument } from "./medievalFabric";
+import { buildMedievalFabric, medievalStreetDocument, planMedievalHarbor } from "./medievalFabric";
 import { edgeBetween, facePoints } from "./mesh";
 import { MoatReservation } from "./moats";
 import { openFieldPlots } from "./openField";
@@ -470,8 +470,17 @@ export function buildBlockFabric(
  * (`finishCoastalBuildings` and growth shaping leave `harbor` untouched).
  */
 export function buildHarborPlan(document: CityDocument, profiler?: ProcessingProfiler): DistrictFabric["harbor"] {
-  if ((document.buildingPattern ?? (document.fabric?.version === 5 ? "medieval" : "legacy")) === "medieval")
-    return buildBlockFabric(document, undefined, profiler).harbor;
+  // A population plan's fabric keeps the harbour of its coarse legacy source (`populationHousingFabric`).
+  if (document.populationPlan) return buildHarborPlan(populationFabricSource(document), profiler);
+  if ((document.buildingPattern ?? (document.fabric?.version === 5 ? "medieval" : "legacy")) === "medieval") {
+    // The medieval harbour reads only the streets of the legacy fabric, so the houses are not built.
+    fabricBuildRecorder?.(false);
+    const source = document.landmarks?.length ? { ...document, landmarks: [] } : document;
+    const base = measureProcessing(profiler, "legacy-fabric", () =>
+      buildLegacyBlockFabric(medievalStreetDocument(source), getDefaultCache(), profiler)
+    );
+    return measureProcessing(profiler, "harbor-fabric", () => planMedievalHarbor(source, base));
+  }
   const port =
     document.waterAccess?.port.river ||
     Object.values(document.mesh.faces).some(f => f.properties.ward === "harbor" && f.properties.water === "land");

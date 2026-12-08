@@ -138,7 +138,8 @@ export function nextHousingAreaScale(
   source: CityDocument,
   result: CityDocument,
   settings: GenerationSettings,
-  lots: readonly BuildingLot[]
+  /** The finished town's lots, or a function that builds them only when the town can still grow. */
+  lots: readonly BuildingLot[] | (() => readonly BuildingLot[])
 ): number | undefined {
   if (
     (settings.facilityLayout !== "population" &&
@@ -160,9 +161,10 @@ export function nextHousingAreaScale(
   // Facilities replace ordinary lots. Count their dwellings and the finished housing fit,
   // rather than expanding for the low-rise estimate when the existing town already fits.
   const facilities = settings.facilityLayout === "population";
+  const built = typeof lots === "function" ? lots() : lots;
   const capacity = facilities
-    ? required - measureHousingCapacity(result, [...lots], required).unplacedDwellings
-    : initialHeightCapacity(result, lots);
+    ? required - measureHousingCapacity(result, [...built], required).unplacedDwellings
+    : initialHeightCapacity(result, built);
   if (capacity >= required) return undefined;
   const current = settings.housingAreaScale ?? 1;
   let maximum = maximumHousingAreaScale(source, settings);

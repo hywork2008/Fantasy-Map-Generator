@@ -103,12 +103,14 @@ function edgeTouchLength(a: Point[], b: Point[]): number {
 /** Join residuals that meet on a mesh bookkeeping edge. A concave bite stays split. */
 function mergeTouching(parts: Point[][]): Point[][] {
   const left = parts.filter(part => part.length >= 3);
+  // Boxes follow `left`: a merge replaces one polygon with the hull and removes the other.
+  const boxes = left.map(bounds);
   let index = 0;
   while (index < left.length) {
     let merged = false;
     for (let other = index + 1; other < left.length; other++) {
-      const box = bounds(left[index]);
-      const otherBox = bounds(left[other]);
+      const box = boxes[index];
+      const otherBox = boxes[other];
       // Shared edges touch; boundsOverlap rejects boxes that only meet on a side.
       if (
         box[0] > otherBox[2] + 0.05 ||
@@ -123,7 +125,9 @@ function mergeTouching(parts: Point[][]): Point[][] {
       const extra = plotArea(hull) - plotArea(left[index]) - plotArea(left[other]);
       if (extra > 1.5) continue;
       left[index] = hull;
+      boxes[index] = bounds(hull);
       left.splice(other, 1);
+      boxes.splice(other, 1);
       merged = true;
       break;
     }
@@ -136,7 +140,21 @@ function usableLot(polygon: Point[]): boolean {
   return polygon.length >= 3 && plotArea(polygon) >= MIN_LOT_M2 && longestFrame(polygon).across >= MIN_WIDTH_M;
 }
 
-function accessibleEdges(polygon: Point[], streets: readonly Street[]): number[] {
+/** How far from a street's centre line a lot edge still fronts it. */
+const frontReach = (street: Street) => street.widthMeters / 2 + 1.2;
+
+/** Streets by the box they front, so an edge tests only the streets that can reach it. */
+function indexStreetReach(streets: readonly Street[]): PlotIndex<Street> {
+  const index = new PlotIndex<Street>();
+  for (const street of streets) {
+    const [x0, y0, x1, y1] = bounds(street.points);
+    const reach = frontReach(street) + 0.01;
+    index.add(street, [x0 - reach, y0 - reach, x1 + reach, y1 + reach]);
+  }
+  return index;
+}
+
+function accessibleEdges(polygon: Point[], streets: PlotIndex<Street>): number[] {
   const edges: number[] = [];
   for (let i = 0; i < polygon.length; i++) {
     const a = polygon[i];
@@ -144,7 +162,11 @@ function accessibleEdges(polygon: Point[], streets: readonly Street[]): number[]
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (length < 2.5) continue;
     const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    if (streets.some(street => nearestOnPolyline(mid, street.points).dist <= street.widthMeters / 2 + 1.2))
+    if (
+      streets
+        .query([mid[0], mid[1], mid[0], mid[1]])
+        .some(street => nearestOnPolyline(mid, street.points).dist <= frontReach(street))
+    )
       edges.push(i);
   }
   return edges;
@@ -155,7 +177,8 @@ function overlapsAny(polygon: Point[], occupied: PlotIndex<Point[]>, slack = 0.2
 }
 
 interface GroundCuts {
-  streets: Street[];
+  /** Roads, planks and lanes by the boxes they front (`accessibleEdges`). */
+  streetReach: PlotIndex<Street>;
   streetIndex: PlotIndex<Point[]>;
   waterIndex: PlotIndex<Point[]>;
   protectedIndex: PlotIndex<Point[]>;
@@ -195,7 +218,7 @@ function groundCuts(document: CityDocument, lanes: readonly Street[]): GroundCut
     ...lanes
   ];
   return {
-    streets,
+    streetReach: indexStreetReach(streets),
     streetIndex: indexPolygons(streetBands(document, lanes)),
     waterIndex: indexPolygons(water),
     protectedIndex: indexPolygons(protectedLand),
@@ -356,7 +379,7 @@ export function packFacilityResidualLots(
       for (let pass = 0; pass < 2 && pending.length; pass++) {
         const next: Point[][] = [];
         for (const piece of pending) {
-          const edges = usableLot(piece) ? accessibleEdges(piece, cuts.streets) : [];
+          const edges = usableLot(piece) ? accessibleEdges(piece, cuts.streetReach) : [];
           if (!edges.length) {
             spare.push(piece);
             continue;
@@ -411,7 +434,7 @@ export function packFacilityResidualLots(
             faceId,
             yards.length,
             nearFacility(piece, cuts.siteIndex),
-            accessibleEdges(piece, cuts.streets).length > 0
+            accessibleEdges(piece, cuts.streetReach).length > 0
           )
         );
       }
@@ -462,7 +485,7 @@ export function facilityVacancy(
   const remainderPieces: Point[][] = [];
   for (const piece of leftovers) {
     const area = plotArea(piece);
-    const frontage = accessibleEdges(piece, cuts.streets).length > 0;
+    const frontage = accessibleEdges(piece, cuts.streetReach).length > 0;
     if (!usableLot(piece) || !frontage) shapeUnfitM2 += area;
     else {
       lotRemainderM2 += area;

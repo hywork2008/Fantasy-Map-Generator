@@ -526,18 +526,27 @@ export function generateCityOnDocument(
         measureProcessing(profiler, "population-housing", () =>
           fitPopulationHousing(result, fabricCache, sample => observe({ ...sample, attempt: attempt + 1 }))
         );
+      // The town no longer changes between the height-area check and the facility housing count, so
+      // both read one fabric instead of building it twice.
+      let finishedFabric: ReturnType<typeof buildBlockFabric> | undefined;
+      const finishedLots = () => {
+        finishedFabric ??= buildBlockFabric(result, fabricCache);
+        return finishedFabric.buildings;
+      };
       if (
         !heightAreaChecked &&
         (settings.facilityLayout === "population" ||
           hasBuildingHeightVariation(result) ||
           hasBuildingHeightLimits(result))
       ) {
-        const expanded = expandHousing(buildBlockFabric(result, fabricCache).buildings);
+        const expanded = expandHousing(finishedLots);
         if (expanded) return expanded;
       }
       if (result.facilityReport) {
         const required = result.populationPlan?.requiredDwellings ?? settings.descriptor?.burg.dwellings ?? 0;
-        const housing = measureHousingCapacity(result, buildBlockFabric(result, fabricCache).buildings, required);
+        // With no dwellings required (a standalone town without a population plan) every assigned and
+        // unplaced count is zero whatever the lots, so the fabric is not built for them.
+        const housing = measureHousingCapacity(result, required > 0 ? finishedLots() : [], required);
         result.facilityReport.housing = {
           requiredDwellings: required,
           assignedDwellings: housing.assignedInside + housing.assignedOutside,
