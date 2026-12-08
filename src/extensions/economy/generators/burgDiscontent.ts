@@ -41,8 +41,13 @@ export const SALES_TAX_DISCONTENT_GAIN_MAX = 2;
 export const POLL_TAX_DISCONTENT_BASELINE = 0.6;
 export const POLL_TAX_DISCONTENT_GAIN_MAX = 1;
 
-/** Monthly gain at `reliefGrievance` 1; below the food-stress maximum (§4.6). Provisional. */
-export const RELIEF_DISCONTENT_GAIN_MAX = 4;
+/**
+ * Monthly gain at `reliefGrievance` 1 (§4.6, decision 16). Above the food-stress maximum: under the
+ * moral economy a broken custom of relief, more than hunger itself, set off the riots. Twice the
+ * well-funded town's decay (about 4), so a full grievance reaches the effect floor within a year
+ * and half of one roughly holds level. Provisional.
+ */
+export const RELIEF_DISCONTENT_GAIN_MAX = 8;
 /** A famine year's relief grievance works for this many tax cycles after the relief (§4.6). */
 export const RELIEF_GRIEVANCE_MONTHS = 12;
 export const DISCONTENT_BASE_DECAY = 0.5;
