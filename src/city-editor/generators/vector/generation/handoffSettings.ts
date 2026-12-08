@@ -43,3 +43,21 @@ export function vectorHandoffSettings(
           : town;
   return { ...plots, wallShape: "round" };
 }
+
+/**
+ * The settings a standalone city (no FMG burg, no shared link) opens the meshless editor with (the user's decision
+ * 2026-12-08): compact plots on medium blocks v2, the late medieval period, a citadel and an organic town wall.
+ * `previous`: the meshless settings of the same city before a switch to the mesh editor, whose four values are kept.
+ */
+export function vectorStandaloneSettings(
+  settings: GenerationSettings,
+  previous?: GenerationSettings
+): Pick<GenerationSettings, "plotFabric" | "historicalPeriod" | "wallShape" | "config"> {
+  const citadel = previous ? previous.config.features.citadel : true;
+  return {
+    plotFabric: previous ? previous.plotFabric : "compact-medium-v2",
+    historicalPeriod: previous ? previous.historicalPeriod : "lateMedieval",
+    wallShape: previous ? previous.wallShape : "organic",
+    config: { ...settings.config, features: { ...settings.config.features, citadel } }
+  };
+}

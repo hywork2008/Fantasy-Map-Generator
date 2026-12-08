@@ -70,7 +70,10 @@ import { DEFAULT_CASTLE_RISE_METERS } from "@/city-editor/generators/terrainEdit
 import { convertCellsToField } from "@/city-editor/generators/terrainField/cellsToField";
 import { installNaturalTerrainField } from "@/city-editor/generators/terrainGeneration";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
-import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
+import {
+  vectorHandoffSettings,
+  vectorStandaloneSettings
+} from "@/city-editor/generators/vector/generation/handoffSettings";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
 import { CASTLE_STYLE_PROFILES } from "@/city-editor/renderers/castlePatterns";
 import { type City3dMountOptions, mountCity3d } from "@/city-editor/renderers/cityView";
@@ -1584,6 +1587,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   display.notice = "";
   interaction.measureFrom = null;
   interaction.measureTo = null;
+  /** The page opened a shared link or an FMG city: its settings are kept when the meshless editor opens. */
+  let sharedSettings = false;
   generation.generateSettings = {
     ...defaultGenerationSettings(),
     buildingPattern: "medieval",
@@ -3470,6 +3475,7 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     // A shared link keeps the editor it was made in.
     const fmgSite =
       incoming?.origin === "world" && !!incoming.share.descriptor && !incoming.share.input && !incoming.share.stage;
+    sharedSettings = !!incoming;
     if (incoming) applyShare(incoming.share, incoming.origin, !fmgSite);
     else if (!initialDocument) refresh();
     if (fmgSite) {
@@ -3507,10 +3513,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   function openVectorDocument(document?: VectorCityDocument, handoff = false): void {
     if (!scope.active || generation.generationJob) return;
     meshModeSessions.set(root, captureSession());
-    const session: VectorEditorSession =
-      document || handoff
-        ? { history: new VectorDocumentHistory(document ?? createVectorDocument()) }
-        : (vectorModeSessions.get(root) ?? { history: new VectorDocumentHistory(createVectorDocument()) });
+    const retained = document || handoff ? undefined : vectorModeSessions.get(root);
+    const session: VectorEditorSession = retained ?? {
+      history: new VectorDocumentHistory(document ?? createVectorDocument())
+    };
+    // The meshless settings the user last had, kept over a switch to the mesh editor and back.
+    const previous = retained?.generationInput?.settings;
     session.generationInput = structuredClone({
       seed: generation.generateSeed,
       settings: generation.generateSettings,
@@ -3523,6 +3531,12 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         vectorHandoffSettings(descriptor, session.generationInput.settings)
       );
       session.generateOnOpen = true;
+    } else if (!document && !descriptor && !sharedSettings) {
+      // A standalone city opens with the meshless defaults, not the mesh editor's.
+      Object.assign(
+        session.generationInput.settings,
+        vectorStandaloneSettings(session.generationInput.settings, previous)
+      );
     }
     session.sourceDescriptor ??= generation.generateSettings.descriptor;
     session.sourceDocument = clone(documents.documentState);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
-import { vectorHandoffSettings } from "./handoffSettings";
+import { vectorHandoffSettings, vectorStandaloneSettings } from "./handoffSettings";
 
 const burg = (group: string, population: number, walls: boolean) =>
   ({ burg: { group, population, walls } }) as unknown as BurgSiteDescriptor;
@@ -37,5 +38,28 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     expect(vectorHandoffSettings(burg("village", 800, true), dense).plotFabric).toBe("burgage-village");
     expect(vectorHandoffSettings(burg("trading_post", 400, true), dense).plotFabric).toBe("burgage");
     expect(vectorHandoffSettings(burg("town", 3000, true), dense).plotFabric).toBe("compact-medium");
+  });
+});
+
+describe("the settings a standalone city opens the meshless editor with", () => {
+  it("takes compact medium blocks v2, the late medieval period, a citadel and an organic wall", () => {
+    const settings = defaultGenerationSettings(),
+      opened = vectorStandaloneSettings(settings);
+    expect(opened).toMatchObject({
+      plotFabric: "compact-medium-v2",
+      historicalPeriod: "lateMedieval",
+      wallShape: "organic"
+    });
+    expect(opened.config?.features.citadel).toBe(true);
+    // The other features are kept, and the settings it was given are left alone.
+    expect(opened.config?.features.walls).toBe(settings.config.features.walls);
+    expect(settings.config.features.citadel).toBe(false);
+  });
+
+  it("keeps the meshless settings the user had before switching to the mesh editor and back", () => {
+    const previous = { ...defaultGenerationSettings(), plotFabric: "compact" as const, wallShape: "round" as const };
+    const opened = vectorStandaloneSettings(defaultGenerationSettings(), previous);
+    expect(opened).toMatchObject({ plotFabric: "compact", wallShape: "round", historicalPeriod: undefined });
+    expect(opened.config?.features.citadel).toBe(false);
   });
 });
