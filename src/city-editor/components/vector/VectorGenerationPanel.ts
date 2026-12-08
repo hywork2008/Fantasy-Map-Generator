@@ -9,7 +9,10 @@ import {
 import { randomSeed } from "@/city-editor/generators/generation/settings";
 import { fortHousehold } from "@/city-editor/generators/vector/generation/castleChoice";
 import { vectorCityRequest, vectorPlotSettings } from "@/city-editor/generators/vector/generation/editorCity";
-import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
+import {
+  DEFAULT_VECTOR_FRAME_LIMIT,
+  type VectorEditorGenerationInput
+} from "@/city-editor/generators/vector/generation/editorInput";
 import {
   siteDisk,
   syntheticVectorInput,
@@ -49,6 +52,15 @@ import {
 } from "./generationTimingReport";
 
 const text = (key: string) => editorText(`cityEditor.vector.generation.${key}` as EditorMessageKey);
+/** The widest map multiplier the panel offers: a walled town's range (10 radii) is twice its own map (5 radii). */
+const FRAME_SCALE_MAX = 8;
+/** The widest generation range in site radii the generation input takes (`frameLimit`). */
+const FRAME_LIMIT_MAX = 40;
+/** A typed number held to its field's bounds, or the fallback when it is not a number. */
+const clampNumber = (value: string, min: number, max: number, fallback: number) => {
+  const n = Number(value);
+  return value.trim() && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
 export function createVectorGenerationPanel(
   scope: EditorLifetime,
   parent: HTMLElement,
@@ -423,12 +435,32 @@ export function createVectorGenerationPanel(
   };
   showBlockScale();
   scope.listen(plotFabric, "change", showBlockScale);
+  // The map's multiplier over the one the town's size gives, and the generation range in site radii
+  // (docs/plan/ce-meshless-widened-frame.md §13): the same town stands on any map up to the range. Only a city
+  // generated from the editor's settings takes them.
+  const frameScale = number("frameScale", editorInput?.frameScale ?? 1),
+    frameLimit = number("frameLimit", editorInput?.frameLimit ?? DEFAULT_VECTOR_FRAME_LIMIT);
+  frameScale.min = "1";
+  frameScale.max = String(FRAME_SCALE_MAX);
+  frameScale.step = "0.1";
+  frameLimit.min = "1";
+  frameLimit.max = String(FRAME_LIMIT_MAX);
+  frameLimit.step = "1";
+  frameScale.title = text("frameScaleTip");
+  frameLimit.title = text("frameLimitTip");
+  const frameChoices = () => ({
+    frameScale: clampNumber(frameScale.value, 1, FRAME_SCALE_MAX, 1),
+    frameLimit: clampNumber(frameLimit.value, 1, FRAME_LIMIT_MAX, DEFAULT_VECTOR_FRAME_LIMIT)
+  });
   // A roadside village is unwalled (plan §4.3): its wall choice is off, and the city settings learn the pattern, so
-  // they turn their wall settings off too.
+  // they turn their wall settings off too. Its map already reaches as far as its roads run, so it has no multiplier.
   const showVillage = () => {
     const village = plotFabric.value === "burgage-village";
     wall.disabled = village;
     wall.title = village ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey) : "";
+    frameScale.disabled = frameLimit.disabled = village || !editorInput;
+    frameScale.title = village ? text("frameVillage") : text("frameScaleTip");
+    frameLimit.title = village ? text("frameVillage") : text("frameLimitTip");
     if (editorInput) editorInput.settings.plotFabric = plotFabric.value as PlotFabric;
   };
   showVillage();
@@ -509,6 +541,17 @@ export function createVectorGenerationPanel(
       li.textContent = text(`urbanDiagnostics.${reason}`);
       diagnosticList.append(li);
     }
+    // Facilities cut off at the map's edge stand on a wider map (plan §13): say how to show them.
+    const framed = u.report.unplacedFacilities.filter(f => f.reason === "frame").length;
+    if (framed) {
+      const li = document.createElement("li");
+      li.dataset.frameGuidance = "";
+      li.textContent = editorText(
+        `cityEditor.vector.generation.${frameScale.disabled ? "frameGuidanceFixed" : "frameGuidance"}` as EditorMessageKey,
+        { value0: framed }
+      );
+      diagnosticList.append(li);
+    }
     for (const f of u.report.unplacedFacilities) {
       const li = document.createElement("li");
       li.textContent = `${f.id}: ${text(`missing.${f.reason}`)}`;
@@ -578,7 +621,8 @@ export function createVectorGenerationPanel(
           lotOccupancy: lotOccupancy(),
           tanneryBends: tanneryBends.value as TanneryBends,
           wall: wall.value as VectorGenerationSettings["wall"],
-          wallPicked
+          wallPicked,
+          ...frameChoices()
         },
         () =>
           linked
@@ -683,6 +727,8 @@ export function createVectorGenerationPanel(
       expansion.checked = doc.urban?.settings.allowExpansion ?? true;
       occupancy.value = String(Math.round((doc.urban?.settings.lotOccupancy ?? 1) * 100));
       tanneryBends.value = doc.urban?.settings.tanneryBends ?? "continuous";
+      frameScale.value = String(doc.context.frameScale ?? editorInput?.frameScale ?? 1);
+      frameLimit.value = String(doc.context.frameLimit ?? editorInput?.frameLimit ?? DEFAULT_VECTOR_FRAME_LIMIT);
       if (usesCompactBlockScale(doc.urban?.settings.plotFabric))
         blockScale.value = String(compactBlockScale(doc.urban!.settings));
       stage.disabled = !!doc.generation && doc.generation.inputRevision !== doc.revision;

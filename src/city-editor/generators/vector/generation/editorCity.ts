@@ -4,7 +4,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { fortHousehold } from "./castleChoice";
-import { type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
+import { DEFAULT_VECTOR_FRAME_LIMIT, type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "./urban";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
@@ -24,6 +24,10 @@ export interface VectorCityChoices {
   wall: VectorGenerationSettings["wall"];
   /** Whether the wall was picked in the panel, so it wins over the editor's wall settings. */
   wallPicked: boolean;
+  /** The map's multiplier and the generation range in site radii (docs/plan/ce-meshless-widened-frame.md §13);
+   * absent: the editor input's. */
+  frameScale?: number;
+  frameLimit?: number;
 }
 
 export type VectorCityRequest = {
@@ -96,10 +100,20 @@ export function vectorCityRequest(
           ...editorInput,
           seed: choices.seed,
           lotOccupancy: choices.lotOccupancy,
-          settings: editorSettings
+          settings: editorSettings,
+          frameScale: choices.frameScale ?? editorInput.frameScale,
+          frameLimit: choices.frameLimit ?? editorInput.frameLimit
         })
       : fallback();
   source.context.targetPopulation = target;
+  // The map and range asked for are kept with the city, so the panel shows them again (plan §13). Only a source
+  // built from the editor's settings takes them.
+  if (editorInput && editorSettings) {
+    const scale = choices.frameScale ?? editorInput.frameScale,
+      limit = choices.frameLimit ?? editorInput.frameLimit;
+    if (scale !== undefined && scale !== 1) source.context.frameScale = scale;
+    if (limit !== undefined && limit !== DEFAULT_VECTOR_FRAME_LIMIT) source.context.frameLimit = limit;
+  }
   // The editor's wall settings decide the wall, resolved on this seed (P4a).
   // A roadside village is unwalled, whatever wall was picked (ce-meshless-roadside-burgage-village.md §4.3).
   const editorWall =

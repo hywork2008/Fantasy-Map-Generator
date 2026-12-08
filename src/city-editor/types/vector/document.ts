@@ -150,6 +150,10 @@ export interface VectorCityDocument {
     historicalPeriod: HistoricalPeriod;
     targetPopulation: number;
     bridgeSkewTier?: 0 | 1 | 2;
+    /** The map's multiplier Generate city was asked for (docs/plan/ce-meshless-widened-frame.md §13). Absent: 1. */
+    frameScale?: number;
+    /** The generation range in site radii Generate city was asked for (plan §13). Absent: 10. */
+    frameLimit?: number;
     /** Mesh-editor generation settings the city was requested with (native v8), without the FMG descriptor,
      * which the site keeps. Kept as given, so settings meshless cannot generate yet are shown, not lost. */
     requestedSettings?: Omit<import("@/city-editor/types/generation").GenerationSettings, "descriptor">;

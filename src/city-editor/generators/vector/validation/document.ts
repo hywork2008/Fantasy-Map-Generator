@@ -253,8 +253,18 @@ export function validateVectorDocument(
     !keys(
       value.context,
       ["historicalPeriod", "targetPopulation"],
-      legacy === true || legacy === 2 ? [] : legacy ? ["bridgeSkewTier"] : ["bridgeSkewTier", "requestedSettings"]
+      legacy === true || legacy === 2
+        ? []
+        : legacy
+          ? ["bridgeSkewTier"]
+          : ["bridgeSkewTier", "requestedSettings", "frameScale", "frameLimit"]
     ) ||
+    (value.context.frameScale !== undefined &&
+      (!finite(value.context.frameScale) || (value.context.frameScale as number) < 1)) ||
+    (value.context.frameLimit !== undefined &&
+      (!finite(value.context.frameLimit) ||
+        (value.context.frameLimit as number) < 1 ||
+        (value.context.frameLimit as number) > 40)) ||
     (value.context.requestedSettings !== undefined && !requestedSettings(value.context.requestedSettings)) ||
     (value.context.bridgeSkewTier !== undefined && ![0, 1, 2].includes(value.context.bridgeSkewTier as number)) ||
     !isHistoricalPeriod(value.context.historicalPeriod) ||

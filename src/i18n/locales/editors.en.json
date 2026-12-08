@@ -344,6 +344,13 @@
           "continuous": "One continuous row",
           "leat": "Tanners' leat"
         },
+        "frameScale": "Map multiplier",
+        "frameScaleTip": "Widens the map over the one the town's size gives. The town stays the same; facilities cut off at the map's edge are drawn on a wider map.",
+        "frameLimit": "Generation range (site radii)",
+        "frameLimitTip": "How far around the town it is generated before it is cut to the map, in site radii. A wider range can change the town.",
+        "frameVillage": "A roadside village's map already reaches as far as its roads run.",
+        "frameGuidance": "{{value0}} facilities stand beyond the map's edge. Raise Map multiplier and generate the city again to draw them; the town stays the same.",
+        "frameGuidanceFixed": "{{value0}} facilities stand beyond the map's edge.",
         "timings": "Stage timings",
         "plotFabric": "Plot pattern",
         "plotFabricOptions": {
@@ -380,7 +387,8 @@
           "budget": "This facility hit its search allowance",
           "unsearched": "Not searched; the shared attempt budget was already spent",
           "plot": "No run of burgage plots wide and deep enough",
-          "offMap": "Beyond the map edge: taken to stand further out along the roads"
+          "offMap": "Beyond the map edge: taken to stand further out along the roads",
+          "frame": "Beyond the map edge: widen the map to draw it"
         },
         "running": "Generating candidate… You can cancel or continue editing.",
         "settingGaps": {

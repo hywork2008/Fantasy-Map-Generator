@@ -171,6 +171,37 @@ describe("M4 input, generation and adopted stages", () => {
     expect(field("seed").value).not.toBe("b5o620");
     expect(history.document.recipe.seed).toBe(field("seed").value);
   }, 120000);
+  it("widens the map by the panel's multiplier, keeps it with the city and shows it again (widened frame §13)", async () => {
+    mount(createVectorDocument(), undefined, {
+      seed: "b5o620",
+      settings: {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(),
+        historicalPeriod: "ageOfExploration" as const
+      },
+      frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+    });
+    expect(field("frameScale").value).toBe("1");
+    expect(field("frameLimit").value).toBe("10");
+    fill("seed", "b5o620");
+    fill("frameScale", "1.5");
+    click("city");
+    await vi.waitFor(() => expect(history.index).toBe(1), { timeout: 120000 });
+    const doc = history.document;
+    expect(doc.context.frameScale).toBe(1.5);
+    expect(doc.context.frameLimit).toBeUndefined();
+    const town = doc.frame.townExtentMeters!;
+    expect(doc.frame.extentMeters).toBeGreaterThan(town);
+    expect(doc.frame.extentMeters).toBeLessThanOrEqual(town * 1.5 + 1e-6);
+    expect(field("frameScale").value).toBe("1.5");
+    // A facility cut off at the map's edge is reported with how to draw it.
+    const framed = structuredClone(doc);
+    framed.urban!.report.unplacedFacilities.push({ id: "trade-workshop.dedicated-wet-tannery:9", reason: "frame" });
+    framed.urban!.report.requiredFacilities++;
+    history.commit(framed, "framed");
+    ui.refresh();
+    expect(root.querySelector("[data-frame-guidance]")?.textContent).toContain("1");
+  }, 120000);
   it("previews input and generation without changing saved history, then adopts one transaction per operation", async () => {
     mount();
     click("synthetic");
