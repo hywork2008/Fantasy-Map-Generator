@@ -72,6 +72,11 @@ const VIEWER_ENTRIES: Record<string, ModelFacets> = {
   "town-gate": FORTRESS,
   "medieval-town-gatehouse": FORTRESS,
   "town-flanking-tower": FORTRESS,
+  "town-artillery-tower": f("structure", span("lateMedieval", "ageOfExploration"), EU, [
+    "artillery",
+    "fortification",
+    "military"
+  ]),
   "regional-earthen-flat": f(
     "structure",
     span("classicalAntiquity", "preIndustrialEra"),

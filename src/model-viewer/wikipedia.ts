@@ -61,7 +61,8 @@ export const wallWikipedia: Record<string, string> = {
   "town-mural-tower": "Fortified tower",
   "town-gate": "City gate",
   "medieval-town-gatehouse": "Gatehouse",
-  "town-flanking-tower": "Machicolation"
+  "town-flanking-tower": "Machicolation",
+  "town-artillery-tower": "Fortified tower"
 };
 
 const taskArticles: Record<number, string> = {

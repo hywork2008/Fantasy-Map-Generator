@@ -20,6 +20,7 @@ import { contentDigest } from "@/buildings/canonicalJson";
 import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "@/buildings/chapels/stGeorgesChapel";
 import { CODEX_TOWN_WALL_PERIOD, CODEX_TOWN_WALLS } from "@/buildings/fortifications/codexTownWalls";
 import { GATEHOUSE } from "@/buildings/fortifications/gatehouse";
+import { ARTILLERY_TOWER } from "@/buildings/fortifications/opusArtilleryTower";
 import { FLANKING_TOWER } from "@/buildings/fortifications/opusFlankingTower";
 import { TOWN_WALL_AUTHOR, TOWN_WALLS, type TownWallModel } from "@/buildings/fortifications/townWalls";
 import { BARBICANS, createBarbican } from "@/buildings/fortresses/barbicans";
@@ -3979,7 +3980,8 @@ function showTownWall(model: TownWallModel, button: HTMLButtonElement, codex = f
   const paragraph = document.createElement("p");
   paragraph.append(row);
   optionFields.append(paragraph);
-  if (model.task !== "W01") {
+  // W01 and W06 have no roof for the housing culture to colour.
+  if (model.task !== "W01" && model.task !== "W06") {
     const cultureRow = document.createElement("label");
     cultureRow.textContent = "Housing culture: ";
     const culture = document.createElement("select");
@@ -4000,10 +4002,10 @@ function showTownWall(model: TownWallModel, button: HTMLButtonElement, codex = f
   }
   if (model.views) {
     const viewRow = document.createElement("label");
-    viewRow.textContent = "View: ";
+    viewRow.textContent = `${model.viewLabel ?? "View"}: `;
     const viewSelect = document.createElement("select");
-    viewSelect.setAttribute("aria-label", "Gatehouse view");
-    for (const [index, name] of ["Exterior", ...model.views.map(item => item.name)].entries()) {
+    viewSelect.setAttribute("aria-label", model.viewLabel ?? "Gatehouse view");
+    for (const [index, name] of [model.baseView ?? "Exterior", ...model.views.map(item => item.name)].entries()) {
       const option = document.createElement("option");
       option.value = String(index - 1);
       option.textContent = name;
@@ -4090,6 +4092,18 @@ AUTHORED_VARIANTS[FLANKING_TOWER.id] = {
   show: () => flankingTowerButton.click()
 };
 townWallsHeading.append(flankingTowerButton);
+
+const artilleryTowerButton = document.createElement("button");
+artilleryTowerButton.type = "button";
+artilleryTowerButton.textContent = `${ARTILLERY_TOWER.task} · ${ARTILLERY_TOWER.name}`;
+artilleryTowerButton.dataset.id = ARTILLERY_TOWER.id;
+artilleryTowerButton.addEventListener("click", () => showTownWall(ARTILLERY_TOWER, artilleryTowerButton));
+AUTHORED_VARIANTS[ARTILLERY_TOWER.id] = {
+  author: ARTILLERY_TOWER.author!,
+  primary: true,
+  show: () => artilleryTowerButton.click()
+};
+townWallsHeading.append(artilleryTowerButton);
 
 const barbicansHeading = modelCategory("Barbicans");
 for (const definition of BARBICANS) {

@@ -2,6 +2,18 @@ import * as THREE from "three";
 import type { BuildingAppearanceProfile } from "@/buildings/appearance/types";
 import type { Author } from "@/buildings/authors";
 import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
+import {
+  addCurtainWing,
+  block,
+  CURTAIN_FIELD,
+  CURTAIN_TOWN,
+  ladder,
+  loop,
+  merlonSpans,
+  plinth,
+  type Range,
+  WALK
+} from "./opusWallKit";
 import { townWallRoofPalette } from "./townWallRoof";
 import type { TownWallModel } from "./townWalls";
 
@@ -15,10 +27,6 @@ import type { TownWallModel } from "./townWalls";
  */
 export const FLANKING_TOWER_AUTHOR: Author = "Claude Opus 5.5";
 
-const WALK = 8;
-/** Curtain faces: the field face at +1 m, the town face at −1 m. */
-const CURTAIN_FIELD = 1;
-const CURTAIN_TOWN = -1;
 /** Half length of the curtain shown on each side of the tower axis. */
 const WING = 9;
 const HALF_W = 3.5;
@@ -43,89 +51,6 @@ const OVERHANG = 0.3;
 /** Wall-walk door through each side wall of the tower. */
 const DOOR_Z: readonly [number, number] = [-0.55, 0.45];
 const DOOR_TOP = 10.3;
-
-type Range = readonly [number, number];
-
-/** Axis-aligned stone, timber or plaster block given by its extents. */
-function block(kit: ModelKit, name: string, x: Range, y: Range, z: Range, surface: Surface = "stone") {
-  if (x[1] - x[0] < 0.005 || y[1] - y[0] < 0.005 || z[1] - z[0] < 0.005) return;
-  kit.box(
-    name,
-    [(x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2],
-    [x[1] - x[0], y[1] - y[0], z[1] - z[0]],
-    surface
-  );
-}
-
-/**
- * A battered plinth: a profile in the vertical plane, run along X (profile u = z)
- * or along Z (profile u = x) between `from` and `to`.
- */
-function plinth(kit: ModelKit, axis: "x" | "z", profile: readonly [number, number][], from: number, to: number) {
-  const shape = new THREE.Shape(profile.map(([u, y]) => new THREE.Vector2(u, y)));
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: to - from, bevelEnabled: false });
-  if (axis === "x") {
-    // Local X becomes world +Z and the extrusion runs toward world −X.
-    geometry.rotateY(-Math.PI / 2);
-    geometry.translate(to, 0, 0);
-  } else geometry.translate(0, 0, from);
-  kit.add("battered-plinth", geometry, "stone");
-}
-
-/** Evenly spaced merlons that start and end flush with the run. */
-function merlonSpans(from: number, to: number, width: number, crenel: number): Range[] {
-  const length = to - from;
-  const count = Math.max(2, Math.round((length + crenel) / (width + crenel)));
-  const gap = (length - count * width) / (count - 1);
-  return Array.from({ length: count }, (_, i) => [from + i * (width + gap), from + i * (width + gap) + width] as const);
-}
-
-/** Dark cross-shaped crossbow loop on a face; `normal` points out of the wall. */
-function loop(kit: ModelKit, name: string, at: readonly [number, number, number], normal: "x+" | "x-" | "z+") {
-  const [x, y, z] = at;
-  const depth = 0.06;
-  const out = 0.02;
-  if (normal === "z+") {
-    block(kit, name, [x - 0.07, x + 0.07], [y - 0.8, y + 0.8], [z - depth + out, z + out], "dark");
-    block(kit, name, [x - 0.32, x + 0.32], [y - 0.07, y + 0.07], [z - depth + out, z + out], "dark");
-  } else {
-    const sign = normal === "x+" ? 1 : -1;
-    const face: Range = sign > 0 ? [x - depth + out, x + out] : [x - out, x + depth - out];
-    block(kit, name, face, [y - 0.8, y + 0.8], [z - 0.07, z + 0.07], "dark");
-    block(kit, name, face, [y - 0.07, y + 0.07], [z - 0.32, z + 0.32], "dark");
-  }
-}
-
-/** One curtain wing between x0 and x1, cut where it leaves the picture. */
-function addCurtainWing(kit: ModelKit, x0: number, x1: number) {
-  block(kit, "curtain", [x0, x1], [0, WALK], [CURTAIN_TOWN, CURTAIN_FIELD]);
-  plinth(
-    kit,
-    "x",
-    [
-      [CURTAIN_FIELD, 0],
-      [CURTAIN_FIELD + 0.5, 0],
-      [CURTAIN_FIELD, 1.4]
-    ],
-    x0,
-    x1
-  );
-  block(kit, "string-course", [x0, x1], [WALK - 0.3, WALK - 0.15], [CURTAIN_FIELD, CURTAIN_FIELD + 0.12]);
-  block(kit, "field-parapet", [x0, x1], [WALK, WALK + 1], [CURTAIN_FIELD - 0.45, CURTAIN_FIELD]);
-  block(kit, "town-parapet", [x0, x1], [WALK, WALK + 0.9], [CURTAIN_TOWN, CURTAIN_TOWN + 0.25]);
-  // Merlons start flush against the tower so the walk is covered where it meets the door.
-  for (const [a, b] of merlonSpans(x0, x1, 1.3, 0.7)) {
-    block(kit, "curtain-merlon", [a, b], [WALK + 1, WALK + 2.2], [CURTAIN_FIELD - 0.45, CURTAIN_FIELD]);
-    block(
-      kit,
-      "merlon-slit",
-      [(a + b) / 2 - 0.05, (a + b) / 2 + 0.05],
-      [WALK + 1.2, WALK + 2],
-      [CURTAIN_FIELD - 0.02, CURTAIN_FIELD + 0.02],
-      "dark"
-    );
-  }
-}
 
 /** Timber floor on joists, leaving a ladder hatch. */
 function addFloor(kit: ModelKit, top: number, hatchX: Range, hatchZ: Range) {
@@ -152,18 +77,7 @@ function addFloor(kit: ModelKit, top: number, hatchX: Range, hatchZ: Range) {
 }
 
 function addLadder(kit: ModelKit, x: number, bottom: number, top: number) {
-  // Lifted by the rail's half-width so the tilted rail foot does not sink below the floor.
-  const foot: [number, number] = [bottom + 0.04, INNER_FRONT - 0.85];
-  const head: [number, number] = [top, INNER_FRONT - 0.15];
-  for (const side of [-0.24, 0.24])
-    kit.beam("ladder-rail", [x + side, foot[0], foot[1]], [x + side, head[0], head[1]], 0.07, "oak");
-  const rungs = Math.floor((top - bottom - 0.2) / 0.3);
-  for (let i = 1; i <= rungs; i++) {
-    const t = (i * 0.3) / (top - bottom);
-    const y = bottom + (top - bottom) * t;
-    const z = foot[1] + (head[1] - foot[1]) * t;
-    kit.beam("ladder-rung", [x - 0.24, y, z], [x + 0.24, y, z], 0.045, "oak", true);
-  }
+  ladder(kit, x, bottom, top, INNER_FRONT - 0.85, INNER_FRONT - 0.15);
 }
 
 /** Corbel in three stepped courses under the machicolated parapet. */
@@ -319,16 +233,13 @@ function addTower(kit: ModelKit) {
   const front = merlonSpans(-outerX, outerX, 1.1, 0.8);
   for (const [a, b] of front) {
     block(kit, "tower-merlon", [a, b], [BREAST, TOWER_EAVE], [outerFront - PARAPET_T, outerFront]);
-    loop(kit, "merlon-loop", [(a + b) / 2, BREAST + 0.85, outerFront], "z+");
   }
   for (let i = 0; i + 1 < front.length; i++) addShutter(kit, "front", front[i][1], front[i + 1][0]);
   const flank = merlonSpans(CURTAIN_TOWN, outerFront - PARAPET_T, 1.1, 0.8);
   for (const sign of [-1, 1]) {
     const x: Range = sign > 0 ? [outerX - PARAPET_T, outerX] : [-outerX, -outerX + PARAPET_T];
-    for (const [a, b] of flank) {
-      block(kit, "tower-merlon", x, [BREAST, TOWER_EAVE], [a, b]);
-      loop(kit, "merlon-loop", [sign * outerX, BREAST + 0.85, (a + b) / 2], sign > 0 ? "x+" : "x-");
-    }
+    // The platform is fought from the crenels and the slot, so the merlons are solid.
+    for (const [a, b] of flank) block(kit, "tower-merlon", x, [BREAST, TOWER_EAVE], [a, b]);
     for (let i = 0; i + 1 < flank.length; i++)
       addShutter(kit, sign > 0 ? "east" : "west", flank[i][1], flank[i + 1][0]);
   }
@@ -391,7 +302,7 @@ export const FLANKING_TOWER: TownWallModel = {
   scope:
     "BV study in metres; not placed in CE. +Z faces the field, −Z the town. Curtain wings are cut through a longer circuit at 8 m walk height, as CE's stone curtain.",
   size: [18.2, 9.3, 20.2],
-  note: "A rectangular mural tower standing 5.5 m proud of the curtain so that cross-shaped loops in its flanks sweep the foot of the wall on both sides, with further loops covering the approach. Three-course stone corbels carry the parapet 0.85 m clear of the shaft: the open slot between them is a continuous machicolation for dropping stones on attackers who reach the tower base. Merlons carry their own loops; the crenels have hinged timber shutters, and a hipped tiled roof covers the platform. The gorge is open to the town below the wall-walk, so a captured tower gives the enemy no cover; above it a timber-framed wall closes the chamber the wall-walk passes through. Ladders link the floors through hatches. Proportions are interpretive, not a survey of one tower.",
+  note: "A rectangular mural tower standing 5.5 m proud of the curtain so that cross-shaped loops in its flanks sweep the foot of the wall on both sides, with further loops covering the approach. Three-course stone corbels carry the parapet 0.85 m clear of the shaft: the open slot between them is a continuous machicolation for dropping stones on attackers who reach the tower base. The crenels have hinged timber shutters, and a hipped tiled roof covers the platform. The gorge is open to the town below the wall-walk, so a captured tower gives the enemy no cover; above it a timber-framed wall closes the chamber the wall-walk passes through. Ladders link the floors through hatches. Proportions are interpretive, not a survey of one tower.",
   sources: [
     { title: "Wikipedia · Machicolation", url: "https://en.wikipedia.org/wiki/Machicolation" },
     { title: "Wikipedia · Battlement", url: "https://en.wikipedia.org/wiki/Battlement" },

@@ -27,6 +27,9 @@ export interface TownWallModel {
   period?: string;
   scope?: string;
   views?: readonly { name: string; create(profile?: BuildingAppearanceProfile): CityStructureMeshes }[];
+  /** Label of the menu that picks among `views`, and the name of the default (`create`) entry. */
+  viewLabel?: string;
+  baseView?: string;
   sources: readonly { title: string; url: string }[];
   create(profile?: BuildingAppearanceProfile): CityStructureMeshes;
   author?: Author;
