@@ -463,6 +463,27 @@ function validateTreasuryDebugPins(pins: unknown): void {
   }
 }
 
+const DEBUG_DISASTER_STAGES = ["calm", "watch", "active", "severe", "recovering"];
+const DEBUG_DISASTER_KINDS = ["drought", "coldHarvest", "wetHarvest"];
+
+/** `debugDisasterPins` (docs/plan/famine-relief-and-discontent.md §7): absent unless a disaster was forced. */
+function validateDisasterDebugPins(pins: unknown): void {
+  if (pins === undefined) return;
+  if (!Array.isArray(pins)) throw new Error("Archive simulation.extensions.economy.debugDisasterPins must be an array");
+  for (const [index, pin] of pins.entries()) {
+    const { stateId, stage, shortfall, kind, once } = (pin ?? {}) as Record<string, unknown>;
+    if (
+      !Number.isInteger(stateId) ||
+      !DEBUG_DISASTER_STAGES.includes(stage as string) ||
+      typeof shortfall !== "number" ||
+      !(shortfall >= 0 && shortfall < 1) ||
+      !DEBUG_DISASTER_KINDS.includes(kind as string) ||
+      (once !== undefined && typeof once !== "boolean")
+    )
+      throw new Error(`Archive simulation.extensions.economy.debugDisasterPins[${index}] is invalid`);
+  }
+}
+
 function validateEconomySlice(slice: Record<string, unknown>, world: WorldContext): void {
   if (slice.personalCash !== undefined) validatePersonalCash(slice.personalCash);
   for (const field of [
@@ -548,6 +569,7 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
   validateMineDebugPins(slice.mineOperations);
   validatePriceDebugPins(slice.debugPricePins);
   validateTreasuryDebugPins(slice.debugTreasuryPins);
+  validateDisasterDebugPins(slice.debugDisasterPins);
   if (slice.cullCooldowns !== undefined) {
     if (typeof slice.cullCooldowns !== "object" || slice.cullCooldowns === null || Array.isArray(slice.cullCooldowns)) {
       throw new Error("Archive simulation.extensions.economy.cullCooldowns must be a record");

@@ -9,8 +9,11 @@
  * Design: docs/plan/harvest-weather-variability.md (replaces climate-disaster-drought.md §3.1/§3.5).
  */
 
+import { getSliceArray, setSliceArray } from "@/extensions/economy/context/economyApi";
 import {
   ANNUAL_GATE,
+  getAnnualGateYear,
+  getHarvestWeatherFactor as getCellHarvestFactors,
   getFoodPotential,
   getHarvestWeatherByZone,
   getIrrigationDevelopment,
@@ -94,6 +97,33 @@ export function advanceDisasterStage(
   if (currentStage === "recovering") return shortfall < HARVEST_CALM_BELOW ? "calm" : "recovering";
   if (currentStage === "watch") return shortfall < HARVEST_CALM_BELOW ? "calm" : "watch";
   return "calm";
+}
+
+/** Economy slice field of the forced harvest disasters (docs/plan/famine-relief-and-discontent.md §7, P0). */
+export const DEBUG_DISASTER_PINS_FIELD = "debugDisasterPins";
+
+/**
+ * A State's harvest disaster forced by `debug.climate.setDisaster`: every land cell of the State gets
+ * the harvest factor `1 − shortfall` and the State takes `stage`, whatever the weather drew. `once`
+ * pins are dropped by the annual settlement that used them.
+ */
+export interface DebugDisasterPin {
+  stateId: number;
+  stage: DisasterStage;
+  shortfall: number;
+  kind: DisasterKind;
+  once?: boolean;
+}
+
+export const DISASTER_STAGES: readonly DisasterStage[] = ["calm", "watch", "active", "severe", "recovering"];
+export const DISASTER_KINDS: readonly DisasterKind[] = ["drought", "coldHarvest", "wetHarvest"];
+
+export function getDebugDisasterPins(): DebugDisasterPin[] {
+  return getSliceArray<DebugDisasterPin>(DEBUG_DISASTER_PINS_FIELD);
+}
+
+export function setDebugDisasterPins(pins: readonly DebugDisasterPin[]): void {
+  setSliceArray(DEBUG_DISASTER_PINS_FIELD, pins);
 }
 
 function nextDisasterLogId(state: State): number {
@@ -236,6 +266,8 @@ class ClimateDisastersModule {
     const potential = getFoodPotential();
     const factor = new Float32Array(cellCount).fill(1);
     const accByState = new Map<number, StateHarvestAccumulator>();
+    const pins = getDebugDisasterPins();
+    const pinByState = new Map(pins.map(pin => [pin.stateId, pin]));
 
     for (const cellId of cells.i) {
       if ((cells.h?.[cellId] ?? 0) < LAND_HEIGHT) continue;
@@ -243,10 +275,11 @@ class ClimateDisastersModule {
       const gridCellId = cells.g?.[cellId] ?? cellId;
       const precipitation = getAnnualPrecipitationProxy(gridCells, gridCellId) ?? 6;
       const sigma = getCellHarvestVariability(precipitation, irrigation[cellId] ?? 0, harvestVariability, coldDepth);
-      const h = zone >= 0 ? getHarvestWeatherFactor(sigma, weather[zone] ?? 0) : 1;
+      const stateId = cells.state?.[cellId] ?? 0;
+      const pin = pinByState.get(stateId);
+      const h = pin ? 1 - pin.shortfall : zone >= 0 ? getHarvestWeatherFactor(sigma, weather[zone] ?? 0) : 1;
       factor[cellId] = h;
 
-      const stateId = cells.state?.[cellId] ?? 0;
       if (!stateId) continue;
       const acc = accByState.get(stateId) ?? { weight: 0, weightedFactor: 0, sumPrec: 0, sumCooling: 0, count: 0 };
       const weight = potential.length === cellCount ? Math.max(0, potential[cellId] ?? 0) : 1;
@@ -270,44 +303,117 @@ class ClimateDisastersModule {
       Reflect.deleteProperty(state, "coldHarvestYears");
       const acc = accByState.get(state.i);
       const shortfall = acc && acc.weight > 0 ? clamp01(1 - acc.weightedFactor / acc.weight) : 0;
+      const pin = pinByState.get(state.i);
       const cold = acc ? acc.sumCooling / Math.max(1, acc.count) >= COLD_HARVEST_REPORT_COOLING_C : false;
       const dry = acc ? acc.sumPrec / Math.max(1, acc.count) < DRY_STATE_PRECIPITATION : false;
-      const kind: DisasterKind = cold ? "coldHarvest" : dry ? "drought" : "wetHarvest";
-
-      const previousStage: DisasterStage = state.droughtStage ?? "calm";
-      const consecutiveActiveYears = state.droughtYears ?? 0;
-      const stage = advanceDisasterStage(previousStage, shortfall, consecutiveActiveYears);
-      state.droughtYears = stage === "active" || stage === "severe" ? consecutiveActiveYears + 1 : 0;
-      state.droughtStage = stage;
-      state.droughtSeverity = rn(shortfall, 3);
-      state.coldHarvestStage = cold ? stage : "calm";
-      state.coldHarvestSeverity = cold ? rn(shortfall, 3) : 0;
-
-      const reliefWanted = nominal(
-        stage === "severe" ? DROUGHT_RELIEF_BUDGET_SEVERE : stage === "active" ? DROUGHT_RELIEF_BUDGET_ACTIVE : 0
-      );
-      const reliefSpent = reliefWanted > 0 ? spendAvailableTreasury(state, reliefWanted) : 0;
-      const reliefShare = reliefWanted > 0 ? (reliefSpent / reliefWanted) * DROUGHT_RELIEF_MITIGATION : 0;
+      const kind: DisasterKind = pin ? pin.kind : cold ? "coldHarvest" : dry ? "drought" : "wetHarvest";
+      const reliefShare = settleStateHarvest(state, {
+        shortfall,
+        kind,
+        year,
+        stage: pin?.stage,
+        previousStage: state.droughtStage ?? "calm",
+        consecutiveActiveYears: state.droughtYears ?? 0,
+        reliefAlreadySpent: 0
+      });
       if (reliefShare > 0) reliefByState.set(state.i, reliefShare);
-      state.lastDisasterRelief = rn(reliefSpent, 2);
-      state.climateFoodStress = rn(shortfall * (1 - reliefShare), 3);
-
-      if (stage !== previousStage) {
-        appendDisasterLog(state, {
-          kind,
-          stage,
-          year,
-          severity: rn(shortfall, 3),
-          reliefSpent: reliefSpent > 0 ? reliefSpent : undefined,
-          summary: summarizeHarvestStageChange(kind, stage, shortfall, reliefSpent)
-        });
-      }
     }
 
     if (reliefByState.size) applyRelief(cells, factor, reliefByState);
     setHarvestWeatherFactor(factor);
+    if (pins.some(pin => pin.once)) setDebugDisasterPins(pins.filter(pin => !pin.once));
     return true;
   }
+
+  /**
+   * `debug.climate.setDisaster`. Before this year's settlement has run, the pin waits for it (a
+   * `once` pin unless `keep`); after it, the State's cells and stage are rewritten now for the rest
+   * of the year, relief topping up only what the year's settlement did not already spend. Returns
+   * whether it was applied now.
+   */
+  forceStateDisaster(pin: DebugDisasterPin, keep: boolean): boolean {
+    const others = getDebugDisasterPins().filter(other => other.stateId !== pin.stateId);
+    const year = getSimulationYear();
+    const settled = getAnnualGateYear(ANNUAL_GATE.climateDisasters) === year;
+    if (!settled) {
+      setDebugDisasterPins([...others, keep ? { ...pin } : { ...pin, once: true }]);
+      return false;
+    }
+    setDebugDisasterPins(keep ? [...others, { ...pin }] : others);
+
+    const { cells, states } = getWorldContext().pack;
+    const state = states?.[pin.stateId];
+    const cellCount = cells?.i?.length ?? 0;
+    if (!state || state.removed || !cellCount) return false;
+    const current = getCellHarvestFactors();
+    const factor = current.length === cellCount ? Float32Array.from(current) : new Float32Array(cellCount).fill(1);
+    for (const cellId of cells.i) {
+      if ((cells.h?.[cellId] ?? 0) >= LAND_HEIGHT && cells.state?.[cellId] === state.i)
+        factor[cellId] = 1 - pin.shortfall;
+    }
+    // This year's settlement already counted this year when the State was active or severe.
+    const previousStage: DisasterStage = state.droughtStage ?? "calm";
+    const years = state.droughtYears ?? 0;
+    const counted = previousStage === "active" || previousStage === "severe";
+    const reliefShare = settleStateHarvest(state, {
+      shortfall: pin.shortfall,
+      kind: pin.kind,
+      year,
+      stage: pin.stage,
+      previousStage,
+      consecutiveActiveYears: counted ? Math.max(0, years - 1) : years,
+      reliefAlreadySpent: state.lastDisasterRelief ?? 0
+    });
+    if (reliefShare > 0) applyRelief(cells, factor, new Map([[state.i, reliefShare]]));
+    setHarvestWeatherFactor(factor);
+    return true;
+  }
+}
+
+interface StateHarvestSettlement {
+  shortfall: number;
+  kind: DisasterKind;
+  year: number;
+  /** A forced stage (debug); otherwise the stage machine decides. */
+  stage?: DisasterStage;
+  previousStage: DisasterStage;
+  consecutiveActiveYears: number;
+  /** Relief this State already spent this year; only the rest of the year's want is spent. */
+  reliefAlreadySpent: number;
+}
+
+/** Writes one State's stage, relief and chronicle for the year; returns its relief share. */
+function settleStateHarvest(state: State, input: StateHarvestSettlement): number {
+  const { shortfall, kind, year, previousStage, consecutiveActiveYears } = input;
+  const stage = input.stage ?? advanceDisasterStage(previousStage, shortfall, consecutiveActiveYears);
+  const cold = kind === "coldHarvest";
+  state.droughtYears = stage === "active" || stage === "severe" ? consecutiveActiveYears + 1 : 0;
+  state.droughtStage = stage;
+  state.droughtSeverity = rn(shortfall, 3);
+  state.coldHarvestStage = cold ? stage : "calm";
+  state.coldHarvestSeverity = cold ? rn(shortfall, 3) : 0;
+
+  const reliefWanted = nominal(
+    stage === "severe" ? DROUGHT_RELIEF_BUDGET_SEVERE : stage === "active" ? DROUGHT_RELIEF_BUDGET_ACTIVE : 0
+  );
+  const already = Math.max(0, input.reliefAlreadySpent);
+  const reliefSpent = reliefWanted > already ? spendAvailableTreasury(state, reliefWanted - already) : 0;
+  const reliefTotal = Math.min(reliefWanted, already + reliefSpent);
+  const reliefShare = reliefWanted > 0 ? (reliefTotal / reliefWanted) * DROUGHT_RELIEF_MITIGATION : 0;
+  state.lastDisasterRelief = rn(already + reliefSpent, 2);
+  state.climateFoodStress = rn(shortfall * (1 - reliefShare), 3);
+
+  if (stage !== previousStage) {
+    appendDisasterLog(state, {
+      kind,
+      stage,
+      year,
+      severity: rn(shortfall, 3),
+      reliefSpent: reliefSpent > 0 ? reliefSpent : undefined,
+      summary: summarizeHarvestStageChange(kind, stage, shortfall, reliefSpent)
+    });
+  }
+  return reliefShare;
 }
 
 /** Relief buys grain for the short cells: each cell's shortfall shrinks by the State's relief share. */

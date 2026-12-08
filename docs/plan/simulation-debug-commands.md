@@ -183,6 +183,19 @@
 - **値段の固定は書き戻しで行う。** 値段を書く所は20か所以上あり、行ごと置き換える所もあるので、全てに印を見させない。固定した値段は Economy の slice の `debugPricePins`（`marketId`・`goodId`・`price`）に持ち、月の決済の直後と、毎日の終わり（`registerDayFinalizer`）に書き戻す（`applyMarketPricePins()`）。その日の取引は、その日のうちに動いた値段を見る。外すのは `debug.unpin` の `{ command: "debug.markets.setPrice", id: { marketId, good } }`。
 - **国庫の増減は外部との出入り。** `debug.economy.setStateTreasury` は `setStateCash()` で書き、同じ額を `postExternal()` で外部（`external`）に出す。国庫は0未満にできない。
 
+### 5.5.1 凶作（Economy）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.climate.setDisaster` | `stateId`、`stage`（`calm` / `watch` / `active` / `severe` / `recovering`）、`shortfall`（0以上1未満）、`kind?`（`drought`（既定） / `coldHarvest` / `wetHarvest`）、`pin?` | 国の凶作の段と収穫の不足を決める（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) §7、P0）。国の陸のセルの収穫の係数を `1 − shortfall` にし、段を `stage` にする。救済は普段の決まりで払う |
+
+- **年の処理との関係。** 凶作の段と収穫の係数は、年に1回の `ClimateDisasters.settleAnnual()` が決める。印は Economy の slice の `debugDisasterPins` に持つ。
+  - その年の処理がまだ走っていない時は、印を置き、次の年の処理がそれを使う。
+  - その年の処理が済んでいる時は、その場で書き、年の残りの月の収穫に効く。救済は、その年に払った額を引いた残りだけ払う。
+  - `pin: false`（既定）の印は、使った年の処理が外す。`pin: true` の印は、`debug.unpin`（`id` は国の ID）で外すまで、毎年の処理が使う。
+- **天候の抽選は止めない。** 年の処理は、印のある国でも天候の抽選をそのまま行い、その国のセルの係数だけを置き換える。乱数の並びは変わらない。
+- 場面のファイル: [famine-severe.json](../analytics/inputs/scenarios/famine-severe.json)（人口の多い国を `severe`・不足0.4に固定）、[famine-neighbors.json](../analytics/inputs/scenarios/famine-neighbors.json)（さらに隣の国を `active`・不足0.25に固定）。
+
 ### 5.6 運ぶ（Economy）
 
 | 命令 | 引数 | すること |

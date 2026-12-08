@@ -36,6 +36,7 @@ import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extens
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
+import { registerClimateDebugCommands } from "./debug/climateDebugCommands";
 import { applyEconomyDebugPins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
 import { registerMineDebugCommands } from "./debug/mineDebugCommands";
 import {
@@ -307,6 +308,7 @@ let pendingSettlementsInitialization: EconomyInitialization | null = null;
 let _unregisterMineProspectingCommand: (() => void) | null = null;
 let _unregisterMineDebugCommands: (() => void) | null = null;
 let _unregisterMarketDebugCommands: (() => void) | null = null;
+let _unregisterClimateDebugCommands: (() => void) | null = null;
 let _unregisterClearCommand: (() => void) | null = null;
 let _unregisterJobsApplyCommand: (() => void) | null = null;
 let _unregisterJobsResignCommand: (() => void) | null = null;
@@ -1040,6 +1042,8 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
   _unregisterMineDebugCommands = registerMineDebugCommands(command => api.registerExtensionCommand(command));
   // docs/plan/simulation-debug-commands.md §5.5, §5.6.
   _unregisterMarketDebugCommands = registerMarketDebugCommands(command => api.registerExtensionCommand(command));
+  // docs/plan/famine-relief-and-discontent.md §7 (P0).
+  _unregisterClimateDebugCommands = registerClimateDebugCommands(command => api.registerExtensionCommand(command));
   _unregisterMineProspectingCommand = api.registerExtensionCommand({
     extensionId: ECONOMY_EXTENSION_ID,
     name: "mines.prospect",
@@ -2707,6 +2711,8 @@ function register(api: SimulationExtensionAPI): () => void {
     _unregisterMineDebugCommands = null;
     _unregisterMarketDebugCommands?.();
     _unregisterMarketDebugCommands = null;
+    _unregisterClimateDebugCommands?.();
+    _unregisterClimateDebugCommands = null;
     _unregisterJobsApplyCommand?.();
     _unregisterJobsApplyCommand = null;
     _unregisterJobsResignCommand?.();
