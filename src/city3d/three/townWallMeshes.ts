@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@/buildings/appearance/resolver";
 import { BUILDING_APPEARANCE_VERSION, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
-import { TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
+import { DRUM_RADIUS } from "@/buildings/fortifications/opusArtilleryTower";
+import { DRUM_TOWER_PART_VARIANT, TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
 import type { ModelQuality } from "@/buildings/modelQuality";
 import { featureGroupVertices } from "@/city-editor/generators/features";
 import { castleWallIds } from "@/city-editor/generators/fortifications";
@@ -45,6 +46,17 @@ function definitionsFor(profile: BuildingAppearanceProfile) {
   }
   return definitions;
 }
+
+/** Late-medieval curtain towers: Opus's D-shaped archers' tower, which has no roof to colour by culture. */
+const DRUM_TOWER: BvDefinition = {
+  id: "opus-drum-tower",
+  cacheKey: DRUM_TOWER_PART_VARIANT.id,
+  variant: DRUM_TOWER_PART_VARIANT.id,
+  create: () => DRUM_TOWER_PART_VARIANT.create()
+};
+
+/** Periods whose stone curtain towers are the D-shaped archers' tower rather than the Codex round tower. */
+const DRUM_TOWER_PERIODS: ReadonlySet<string> = new Set(["lateMedieval"]);
 
 /** Longest mitre offset, in wall half-widths, before a sharp corner is treated as a bevel. */
 const MAX_MITER = 1.5;
@@ -192,7 +204,7 @@ export function createTownWalls(
     const frame = quality === "high" ? gateCrossingFrame(city, gate.vertexId) : null;
     if (frame) gates.push({ id: gate.id, frame });
   }
-  return createTownWallParts(structures, cache, quality, { profile, wallIds, gates });
+  return createTownWallParts(structures, cache, quality, { profile, period: context.period, wallIds, gates });
 }
 
 /**
@@ -204,10 +216,17 @@ export function createTownWallParts(
   structures: readonly StructureMassing[],
   cache: BvPrototypeCache,
   quality: ModelQuality,
-  town: { profile: BuildingAppearanceProfile; wallIds: readonly string[]; gates: readonly TownWallGate[] }
+  town: {
+    profile: BuildingAppearanceProfile;
+    /** The town's historical period; late-medieval towns get the D-shaped tower. */
+    period?: string;
+    wallIds: readonly string[];
+    gates: readonly TownWallGate[];
+  }
 ) {
   const { profile, wallIds } = town;
   const definitions = definitionsFor(profile);
+  const drumTowers = !!town.period && DRUM_TOWER_PERIODS.has(town.period);
   const group = new THREE.Group();
   group.name = "ce-codex-town-walls";
   const replaced = new Set<string>();
@@ -323,10 +342,13 @@ export function createTownWallParts(
           outward = Math.sign(-ty * (cx - anchor[0]) + tx * (cy - anchor[1])) || 1;
         }
       }
+      // The Codex drum is 3.3 m in radius; the D-shaped tower's 5.5 m drum stands forward of the curtain centre line,
+      // so it is scaled to the footprint's radius and keeps its projection toward the field.
+      const scale = radius / (drumTowers ? DRUM_RADIUS : 3.3);
       if (
-        append(definitions.tower, index, (x, y, z, out) => {
-          const along = (x * radius) / 3.3,
-            field = ((z * radius) / 3.3) * outward;
+        append(drumTowers ? DRUM_TOWER : definitions.tower, index, (x, y, z, out) => {
+          const along = x * scale,
+            field = z * scale * outward;
           out[0] = cx + tx * along - ty * field;
           out[1] = part.baseElevationMeters + (y * (part.heightMeters - 4)) / 8;
           out[2] = -cy - ty * along - tx * field;

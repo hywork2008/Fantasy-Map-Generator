@@ -866,7 +866,7 @@ export function createVectorScene(
       if (!owner.parts.length) continue;
       layer(
         `structure:${owner.owner}`,
-        [owner, data.wallProfile, !!data.terrain, data.terrain ? data.revision : 0],
+        [owner, data.wallProfile, data.wallPeriod, !!data.terrain, data.terrain ? data.revision : 0],
         () => {
           // On relief the modular bridge stands on its heads' level over the river's own water (P9j-4), as its
           // massing deck did; on flat ground on the mesh editor's land and water levels.
@@ -901,6 +901,7 @@ export function createVectorScene(
             owner.kind === "wall" && owner.material === "stone"
               ? createTownWallParts(owner.parts, harborCache, quality, {
                   profile: data.wallProfile ?? "legacy",
+                  period: data.wallPeriod,
                   wallIds: [owner.owner],
                   gates: owner.gates ?? []
                 })

@@ -1,4 +1,8 @@
-import { TOWN_WALL_PART_VARIANTS, TOWN_WALL_STUDY_VARIANTS } from "./fortifications/townWallVariants";
+import {
+  DRUM_TOWER_PART_VARIANT,
+  TOWN_WALL_PART_VARIANTS,
+  TOWN_WALL_STUDY_VARIANTS
+} from "./fortifications/townWallVariants";
 import { EARTHEN_HOUSE_VARIANTS, POLYGON_HOUSE_VARIANTS, REGIONAL_HOUSE_VARIANTS } from "./houses/houseVariants";
 import { TREE_VARIANTS } from "./landscape/treeVariants";
 import { MEDIEVAL_VARIANTS } from "./medieval/medievalVariants";
@@ -25,6 +29,7 @@ export const MODEL_VARIANTS: readonly ModelVariantInfo[] = [
   ...SHIP_VARIANTS,
   ...TOWN_WALL_STUDY_VARIANTS,
   ...TOWN_WALL_PART_VARIANTS,
+  DRUM_TOWER_PART_VARIANT,
   ...BASILICA_VARIANTS,
   ...REGIONAL_HOUSE_VARIANTS,
   ...EARTHEN_HOUSE_VARIANTS,

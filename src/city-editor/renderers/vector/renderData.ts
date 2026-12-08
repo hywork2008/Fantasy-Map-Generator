@@ -56,6 +56,7 @@ import type { VectorFurlongCourse } from "@/city-editor/types/vector/landUse";
 import type { Monastery } from "@/city-editor/types/vector/monastery";
 import type { VectorStage } from "@/city-editor/types/vector/urban";
 import type { FacilityPlans } from "@/city3d/three/facilityMeshes";
+import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { vectorCommerceSurfaces } from "./commerce";
 import { vectorDefenseSurfaces } from "./defense";
@@ -171,6 +172,8 @@ export interface VectorRenderData {
   structures?: ReturnType<typeof vectorStructures>;
   /** The culture profile of the mesh editor's BV town towers and gates (P2d-2). */
   wallProfile?: BuildingAppearanceProfile;
+  /** The town's historical period, which picks the stone curtain towers' model. */
+  wallPeriod?: HistoricalPeriod;
   /** A roadside village's region for its Opus village models: its houses, and the 3D shape of its workshops' street
    * houses (docs/plan/ce-meshless-roadside-burgage-village.md V7). */
   villageProfile?: VillageHouseProfile;
@@ -1845,6 +1848,7 @@ export function vectorRenderData(
     structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),
     wallProfile: vectorWallProfile(doc),
+    wallPeriod: doc.context.historicalPeriod,
     ...(doc.urban?.settings.plotFabric === "burgage-village" ? { villageProfile: vectorVillageProfile(doc) } : {}),
     facilities: {
       aerial: {

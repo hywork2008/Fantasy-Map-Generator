@@ -342,10 +342,16 @@ function addGun(kit: ModelKit) {
 /** Who holds the tower: gunners on an open gun platform, or archers behind machicolations. */
 export type TowerDefence = "guns" | "archers";
 
-export function createArtilleryTower(_profile: BuildingAppearanceProfile = "legacy", defence: TowerDefence = "guns") {
+export function createArtilleryTower(
+  _profile: BuildingAppearanceProfile = "legacy",
+  defence: TowerDefence = "guns",
+  wings = true
+) {
   const kit = new ModelKit("town-artillery-tower");
-  addCurtainWing(kit, -WING, -DRUM_RADIUS);
-  addCurtainWing(kit, DRUM_RADIUS, WING);
+  if (wings) {
+    addCurtainWing(kit, -WING, -DRUM_RADIUS);
+    addCurtainWing(kit, DRUM_RADIUS, WING);
+  }
   addTalus(kit);
   addShaft(kit, defence);
   if (defence === "guns") {
@@ -359,6 +365,14 @@ export function createArtilleryTower(_profile: BuildingAppearanceProfile = "lega
   return kit.finish();
 }
 
+/**
+ * The archers' tower without curtain wings, as CE strings it along a late-medieval circuit.
+ * Same frame as the study: the curtain centre line on z = 0, the drum toward +Z, the walk at 8 m.
+ */
+export function createDrumTowerPart() {
+  return createArtilleryTower("legacy", "archers", false);
+}
+
 export const ARTILLERY_TOWER: TownWallModel = {
   id: "town-artillery-tower",
   task: "W06",
@@ -367,7 +381,7 @@ export const ARTILLERY_TOWER: TownWallModel = {
   author: ARTILLERY_TOWER_AUTHOR,
   period: "Late medieval Europe · archers c. 1250–1450, guns c. 1420–1530",
   scope:
-    "BV study in metres; not placed in CE. +Z faces the field, −Z the town. Curtain wings are cut through a longer circuit at 8 m walk height, as CE's stone curtain. Defence chooses gunners or archers; the gunners' piece is the Codex early field cannon, reused unchanged.",
+    "BV study in metres. CE strings the archers' form, without its curtain wings and scaled to the tower footprint, along stone curtains of late-medieval towns. +Z faces the field, −Z the town. Curtain wings are cut through a longer circuit at 8 m walk height, as CE's stone curtain. Defence chooses gunners or archers; the gunners' piece is the Codex early field cannon, reused unchanged.",
   size: [22.1, 11.3, 14.7],
   note: "A D-shaped tower projecting 7 m beyond the curtain. The semicircular field face has no flat wall to take a square blow from trebuchet stones or gunshot, and no corner for miners to work at; its 3.1 m masonry stands on a solid base behind a battered talus with a rounded cordon. The wall-walk passes through the upper of two vaulted chambers. With guns, the chambers are casemates with keyhole gunports and smoke vents, the lower ports in the short straight flanks firing along the foot of the curtain, and an open gun platform stands behind a 1.6 m parapet with three splayed embrasures. With archers, the same openings are cross-shaped arrow loops, and stepped corbels carry a crenellated parapet 0.85 m clear of the drum: the open slot between them is a continuous machicolation for shooting and dropping stones onto attackers at the tower's foot. Ladders reach each level through hatches, and the lower chamber has its own door and steps from the town. Proportions are interpretive, not a survey of one tower.",
   sources: [
