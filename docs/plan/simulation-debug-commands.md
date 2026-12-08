@@ -175,7 +175,7 @@
 | --- | --- | --- |
 | `debug.markets.setStock` | `marketId`、`good`、`units`、`mode?`（`set` / `add`） | 在庫を決める、または足す。出どころ `debug` で台帳に出す |
 | `debug.markets.setPrice` | `marketId`、`good`、`price`、`pin?` | 値段を決める |
-| `debug.economy.setStateTreasury` | `stateId`、`amount`、`mode?`（`set` / `add`） | 国庫の額を決める、または足す。`setStateCash()` を出どころ `debug` で通す |
+| `debug.economy.setStateTreasury` | `stateId`、`amount`、`mode?`（`set` / `add`）、`pin?` | 国庫の額を決める、または足す。`setStateCash()` を出どころ `debug` で通す。`pin: true` は、その額を毎日の終わりと月の締めの後に書き戻す（`debugTreasuryPins`、[payment-verification-scenarios.md](payment-verification-scenarios.md) §11）。`debug.unpin` の `id` は国の ID |
 
 主食（`stapleFood` / `stapleCrop`）の在庫の正本は市場の穀倉（`market.foodLedger`）で、`market.goods[id].stock` はその写しである。`debug.markets.setStock` は、主食なら `granaryMoves.ts` を通して穀倉を書き、写しも揃える。ほかの品は `stockMoves.ts` を通す。`market.goods[id].stock` だけを書くと、次の月の同期で戻り、在庫の検査に食い違い（`accountingGap`）が出るためである。
 

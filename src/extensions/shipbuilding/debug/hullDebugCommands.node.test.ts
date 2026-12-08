@@ -2,7 +2,7 @@
 /**
  * `debug.fleet.setTarget` and the shipyard find conditions on the golden map
  * (docs/plan/payment-verification-scenarios.md §3.2, §3.3): the scenario file finds a State yard,
- * raising the target lays a hull down there, and an empty treasury holds the yard for want of money.
+ * raising the target lays a hull down there, and a treasury pinned at 0 holds the yard for want of money.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -58,7 +58,7 @@ it("raises the fleet target by a shortfall, and the State yard lays a hull down"
   expect(entry?.owner).toBe("state");
   expect((entry?.progress ?? 0) + (entry?.pendingWorkPoints ?? 0)).toBeGreaterThan(0);
 
-  // With the treasury emptied the yard stops at its first draw of materials for want of money. The
+  // With the treasury pinned at 0 the yard stops at its first draw of materials for want of money. The
   // materials are checked before the money, so the sails the first scenario took away come back.
   const noFunds = await host.runDebugScenario(scenario("state-yard-no-funds.json"));
   expect(noFunds.ok).toBe(true);
@@ -68,9 +68,8 @@ it("raises the fleet target by a shortfall, and the State yard lays a hull down"
     payload: { marketId: market.id, good: "Sails", units: 1000 }
   });
   const yardEntry = () => getShipbuildingRuntimeState().queues[yard.id];
-  for (let day = 0; day < 60 && yardEntry()?.blockedReason !== "insufficientFunds"; day++) {
+  for (let day = 0; day < 60 && yardEntry()?.blockedReason !== "insufficientFunds"; day++)
     await advanceWorld(host, { days: 1 });
-    host.world.pack.states[state.id].treasury = 0;
-  }
+  expect(host.world.pack.states[state.id].treasury).toBe(0);
   expect(yardEntry()?.blockedReason).toBe("insufficientFunds");
 }, 300_000);

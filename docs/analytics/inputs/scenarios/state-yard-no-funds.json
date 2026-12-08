@@ -1,5 +1,5 @@
 [
   { "command": "debug.find", "payload": { "kind": "state", "where": { "hasStateShipyard": true }, "order": "population" }, "as": "state" },
   { "command": "debug.fleet.setTarget", "payload": { "stateId": "$state", "shortfall": 1 } },
-  { "command": "debug.economy.setStateTreasury", "payload": { "stateId": "$state", "amount": 0 } }
+  { "command": "debug.economy.setStateTreasury", "payload": { "stateId": "$state", "amount": 0, "pin": true } }
 ]

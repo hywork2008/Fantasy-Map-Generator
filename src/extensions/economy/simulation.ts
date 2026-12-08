@@ -36,7 +36,7 @@ import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extens
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
-import { applyMarketPricePins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
+import { applyEconomyDebugPins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
 import { registerMineDebugCommands } from "./debug/mineDebugCommands";
 import {
   ANNUAL_GATE,
@@ -1958,8 +1958,8 @@ function register(api: SimulationExtensionAPI): () => void {
         name: "production.settle",
         payload: request
       });
-      // Pinned debug prices win over the settlement's repricing (simulation-debug-commands.md §3.3).
-      applyMarketPricePins();
+      // Pinned debug prices and treasuries win over the settlement (simulation-debug-commands.md §3.3).
+      applyEconomyDebugPins();
       if (!commit) return;
       notifyEconomyGoodsChanged(false);
     });
@@ -1995,8 +1995,8 @@ function register(api: SimulationExtensionAPI): () => void {
   };
   const unregisterDayFinalizer = registerDayFinalizer(() => {
     if (productionSettlementScheduled) drainProductionSettlement();
-    // The day's trade moved the prices too; pinned debug prices go back before the next day.
-    if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) applyMarketPricePins();
+    // The day's trade moved the prices and treasuries too; pinned values go back before the next day.
+    if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) applyEconomyDebugPins();
   });
 
   // Core owns burg creation; the extension only enriches the newly created

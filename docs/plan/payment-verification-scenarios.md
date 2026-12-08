@@ -1,6 +1,6 @@
 # 稀な支払いを確かめる場面
 
-状態: P1・P2 済み（2026-12-08）。次は P3
+状態: 完了（2026-12-08）。P1〜P3 と国庫の固定（§11）
 
 関連設計:
 
@@ -110,13 +110,14 @@ world-2101 の90日で、荷が出るたびに家畜（`liveAnimal`）を数え�
 | --- | --- |
 | P1 | `debug.fleet.setTarget` と find の条件（§3.2・§3.3）、計測のスクリプトの `--commands`（§5）、テスト。**済み（2026-12-08、§8）** |
 | P2 | 歩く家畜の運び賃（§4.2）。ユーザーの決定の後。**済み（2026-12-08、§9）** |
-| P3 | 場面のファイル（§3.4）を world の4枚で36か月流し、国の材料の支払い・市場が国から買う支払い・`insufficientFunds`・群れの運び賃を記録する |
+| P3 | 場面のファイル（§3.4）を world の4枚で36か月流し、国の材料の支払い・市場が国から買う支払い・`insufficientFunds`・群れの運び賃を記録する。**済み（2026-12-08、§10）** |
 
 ## 7. 決めること
 
 1. 艦隊を足りなくする方法: 目標を上げる（推奨、§3.2）か、船を外すか。
 2. 歩く家畜の陸の運び賃を、車の持ち主でなく追い手に払うか（§4.2）。**決定（2026-12-08）: 車が関わらないなら追い手に払う。**
 3. simulation-debug-commands.md §5.6 の「売り手の町への支払い（`postBurgCash`）」は、unpaid-payments.md §3.2 で売る市場の財布に変わった。この設計の P1 で直す。
+4. 国庫不足の造船所を場面で作る方法（§10）。**決定（2026-12-08）: 国庫の固定を足す（§11）。** 案は、国庫の固定（`debug.economy.setStateTreasury` に `pin` を足し、値段の固定 `applyMarketPricePins()` と同じく毎日と月の締めの後に書き戻す）か、場面のファイルで時間を進める段（`advance`）と国庫を0にする段を繰り返すか。固定は国庫の出入りを `debug` で打ち消し続けるので、台帳では外部との出入りが毎日出る。今は golden の地図のテストで確かめているので、作らない選択もある。
 
 ## 8. Phase P1 の結果（2026-12-08）
 
@@ -141,4 +142,22 @@ golden の地図（tests/fixtures/sim-golden.fmg）で `state-yard-short.json` �
 - **テスト。** carrierFreight.test.ts に2件足した。陸だけの経路で布と家畜を車で運ぶと、家畜の分だけ出る町の家に入ること。海を含む経路の家畜は車の持ち主に入ること。
 - **golden の地図の3か月。** 町の荷の運び賃のうち `drove` は、1か月目に3.27（陸の277のうち）、2か月目に0.17。3か月目は0。
 
-次の作業: P3（場面のファイル §3.4 を world の4枚で36か月流し、国の材料の支払い・市場が国から買う支払い・`insufficientFunds`・群れの運び賃を記録する）。
+## 10. Phase P3 の結果（2026-12-08）
+
+記録: [payment-verification-20261208](../analytics/payment-verification-20261208.md)。e7a0a021c で、world-2101・2103・2104・2113 の36か月、4枚を同時に回した（12〜16分）。
+
+- `state-yard-short.json` は4枚とも全段が通った。場面なしでは0だった国の材料の代金（`shipbuilding.materials`、36か月で122〜201）と、市場が国から買う支払い（`procurement.shipbuildingSale`、93〜178）が4枚とも出た。材料の代金は2〜5か月目だけで、上げた1隻分を買い終えたと見る。国の造船所がお金を待った日は0。
+- 歩く家畜の運び賃（`drove`）は4枚とも毎月出た（1か月の平均2.0〜6.4、町の荷の陸の運び賃の0.1〜0.2%）。家畜だけの群れは出ていない。
+- `state-yard-no-funds.json` では、国庫不足（`insufficientFunds`）で止まった日は4枚とも0だった。国庫を一度0にしても、最初の材料を買う前に月々の収入で戻る。場面のファイルだけでは作れないので、決めること4に残した。
+- 調達の品の代金は、国庫から出た額より売る市場が受け取った額が約12%少ない。`payForProcurement()` のコメントでは売上税の分で、場面なしでも同じ割合である。税が払われたかは台帳でまだ確かめていない。
+
+## 11. 国庫の固定（2026-12-08）
+
+ユーザーの決定: 国庫の固定（`pin`）を足す。
+
+- **命令。** `debug.economy.setStateTreasury` に `pin?` を足した（src/extensions/economy/debug/marketDebugCommands.ts）。`pin: true` は書いた額を `debugTreasuryPins`（Economy の slice、`{ stateId, amount }` の配列）に覚える。`pin` を付けずに書くと、前の固定を外す。`debug.unpin` は `{ command: "debug.economy.setStateTreasury", id: <国の ID> }`。
+- **書き戻し。** 値段の固定と同じく、月の締めの後と毎日の終わりに書き戻す（`applyMarketPricePins()` を `applyEconomyDebugPins()` に改め、国庫も書き戻す）。書き戻しは `setStateCash()` と `postExternal()` を出どころ `debug` で通すので、お金の収支の検査では外部との出入りになる。日の中では、その日に入った収入を国庫が持つ。
+- **保存。** `debugTreasuryPins` を保存データの検査（`validateTreasuryDebugPins()`、src/runtime/extensionStateSlices.ts）に足した。
+- **場面のファイル。** `state-yard-no-funds.json` の国庫を `"pin": true` にした。
+- **テスト。** marketDebugCommands.node.test.ts に1件足した（固定した国庫が1か月後も0で、`debug` の国庫と外部の出入りが打ち消すこと、`debug.unpin` の後は収入で増えること）。hullDebugCommands.node.test.ts は、毎日国庫を0に書く代わりに場面のファイルの固定を使う。
+- **計測。** world の4枚の36か月で、国の造船所が4枚とも国庫不足で止まった（造船所×日で975〜1,004）。日の中の収入で、36か月に59〜110の材料をときどき買えた（[payment-verification-20261208](../analytics/payment-verification-20261208.md) §4.2）。

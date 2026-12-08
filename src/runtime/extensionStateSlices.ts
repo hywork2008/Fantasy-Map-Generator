@@ -452,6 +452,17 @@ function validatePriceDebugPins(pins: unknown): void {
   }
 }
 
+/** `debugTreasuryPins` (docs/plan/payment-verification-scenarios.md §11): absent unless a treasury was pinned. */
+function validateTreasuryDebugPins(pins: unknown): void {
+  if (pins === undefined) return;
+  if (!Array.isArray(pins)) throw new Error("Archive simulation.extensions.economy.debugTreasuryPins must be an array");
+  for (const [index, pin] of pins.entries()) {
+    const { stateId, amount } = (pin ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(stateId) || typeof amount !== "number" || !(amount >= 0))
+      throw new Error(`Archive simulation.extensions.economy.debugTreasuryPins[${index}] is invalid`);
+  }
+}
+
 function validateEconomySlice(slice: Record<string, unknown>, world: WorldContext): void {
   if (slice.personalCash !== undefined) validatePersonalCash(slice.personalCash);
   for (const field of [
@@ -536,6 +547,7 @@ function validateEconomySlice(slice: Record<string, unknown>, world: WorldContex
   validateTechnologyHints(slice.technologyHints);
   validateMineDebugPins(slice.mineOperations);
   validatePriceDebugPins(slice.debugPricePins);
+  validateTreasuryDebugPins(slice.debugTreasuryPins);
   if (slice.cullCooldowns !== undefined) {
     if (typeof slice.cullCooldowns !== "object" || slice.cullCooldowns === null || Array.isArray(slice.cullCooldowns)) {
       throw new Error("Archive simulation.extensions.economy.cullCooldowns must be a record");

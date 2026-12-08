@@ -118,6 +118,35 @@ it("holds a pinned price through a month and lets it go after debug.unpin", asyn
   expect((host.simulation.extensions.economy as Record<string, unknown>).debugPricePins).toEqual([]);
 }, 300_000);
 
+it("holds a pinned treasury through a month as moves across the world's edge, and lets it go after debug.unpin", async () => {
+  const { stateId } = setting();
+  const state = host.world.pack.states[stateId];
+  const flows = startMoneyFlowTotals();
+  try {
+    run("debug.economy.setStateTreasury", { stateId, amount: 0, pin: true });
+    await advanceWorld(host, { months: 1 });
+  } finally {
+    flows.stop();
+  }
+  expect(state.treasury).toBe(0);
+  // Whatever the State took in was taken back out to the world's edge under debug.
+  let debugState = 0;
+  let debugExternal = 0;
+  for (const channels of flows.totals.byStep.values()) {
+    debugState += channels.get("debug")?.get("state") ?? 0;
+    debugExternal += channels.get("debug")?.get("external") ?? 0;
+  }
+  expect(debugState + debugExternal).toBeCloseTo(0, 6);
+  host.dispatch({
+    extensionId: "debug",
+    name: "debug.unpin",
+    payload: { command: "debug.economy.setStateTreasury", id: stateId }
+  });
+  expect((host.simulation.extensions.economy as Record<string, unknown>).debugTreasuryPins).toEqual([]);
+  await advanceWorld(host, { months: 1 });
+  expect(state.treasury).toBeGreaterThan(0);
+}, 300_000);
+
 it("sends a procurement caravan, or says why it cannot", () => {
   const { from, to, good, stateId } = setting();
   expect(() => run("debug.procurement.order", { stateId, destinationMarketId: to.i, good: good.i, units: 10 })).toThrow(
