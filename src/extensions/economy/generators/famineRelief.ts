@@ -149,13 +149,17 @@ function capitalMarket(state: State): Market | undefined {
 
 /** The State's people's grain shortfall in lots, and its value at the normal staple price (§4.2). */
 export function getReliefNeed(state: State, shortfall: number): ReliefNeed {
+  return getPeopleReliefNeed(state, state.rural ?? 0, state.urban ?? 0, shortfall);
+}
+
+/** The same for part of a State's people (`rural` and `urban` in population points), priced as the State's. */
+export function getPeopleReliefNeed(state: State, rural: number, urban: number, shortfall: number): ReliefNeed {
   const world = getWorldContext();
   const ration = getGrainRation();
   const populationRate = world.populationRate ?? 1000;
   const urbanization = world.urbanization ?? 1;
   const people =
-    Math.max(0, state.rural ?? 0) * getRuralNeedLots(ration) +
-    Math.max(0, state.urban ?? 0) * urbanization * getTownNeedLots(ration);
+    Math.max(0, rural) * getRuralNeedLots(ration) + Math.max(0, urban) * urbanization * getTownNeedLots(ration);
   const units = Math.max(0, people * populationRate * Math.max(0, shortfall));
   const staple = getStapleFoodGood();
   const market = capitalMarket(state);
@@ -168,6 +172,8 @@ interface ReliefPayer {
   available(): number;
   /** Takes `amount` (at most `available()`) and returns what was taken. */
   pay(amount: number, channel: string): number;
+  /** For a Union's towns: what each town (by burg id) paid so far. */
+  paidByTown?: Map<number, number>;
 }
 
 /**
@@ -197,8 +203,10 @@ function townsPayer(state: State, share: number): ReliefPayer {
   );
   const room = new Map(towns.map(burg => [burg.i as number, (burg.treasury ?? 0) * share]));
   const available = () => [...room.values()].reduce((sum, value) => sum + Math.max(0, value), 0);
+  const paidByTown = new Map<number, number>();
   return {
     available,
+    paidByTown,
     pay(amount, channel) {
       const total = available();
       if (!(total > 0) || !(amount > 0)) return 0;
@@ -210,6 +218,7 @@ function townsPayer(state: State, share: number): ReliefPayer {
         if (!(take > 0)) continue;
         postBurgCash(burg, -take, channel);
         room.set(burg.i as number, left - take);
+        paidByTown.set(burg.i as number, rn((paidByTown.get(burg.i as number) ?? 0) + take, 2));
         paid += take;
       }
       return rn(paid, 2);
@@ -343,6 +352,8 @@ export interface FamineReliefOutcome {
   coverage: number;
   /** Shortfall left after the carried grain (0..1). */
   foodStress: number;
+  /** A Union's alms and grain by the town (burg id) that paid them; absent for other forms. */
+  paidByTown?: ReadonlyMap<number, number>;
 }
 
 /**
@@ -404,7 +415,8 @@ export function settleFamineRelief(
     grain: bought.paid,
     grainDelivered: bought.delivered,
     coverage: rn(Math.min(1, granted / need.value), 3),
-    foodStress: rn(shortfall * (1 - covered), 3)
+    foodStress: rn(shortfall * (1 - covered), 3),
+    paidByTown: payer.paidByTown
   };
   recordRelief(state, outcome, remission, alreadyGranted > 0);
   return outcome;

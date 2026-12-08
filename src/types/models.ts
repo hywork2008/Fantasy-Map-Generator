@@ -476,6 +476,13 @@ export interface Burg {
    */
   discontent?: number;
   /**
+   * Famine relief that fell short of what the town's people expect of their rulers: `value` 0..1
+   * (the gap between expected and received relief) works on `discontent` for the `months` left.
+   * Set by Economy when a famine year's relief is settled; missing when none is running.
+   * docs/plan/famine-relief-and-discontent.md §4.4, §4.6.
+   */
+  reliefGrievance?: { value: number; months: number };
+  /**
    * Weapons (market stock units) stolen from, or lost out of, this burg's market since the map
    * began, and the same by good name. Counted by armsTheft.ts as a risk factor for an armed
    * uprising; nothing reads it yet. Missing = 0.

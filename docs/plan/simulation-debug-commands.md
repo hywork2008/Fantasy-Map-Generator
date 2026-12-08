@@ -304,7 +304,7 @@
 
 | `kind` | 条件（`where`） | 順（`order`） | 持ち主 |
 | --- | --- | --- | --- |
-| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn`。Shipbuilding が `hasStateShipyard` を足す | `id`、`population`（多い順）、`area`（広い順） | host（D0）・Shipbuilding |
+| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn`、`form`（統治形態の名。`Monarchy` など）。Shipbuilding が `hasStateShipyard` を足す | `id`、`population`（多い順）、`area`（広い順） | host（D0）・Shipbuilding |
 | `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn`。Shipbuilding が `shipyard`（`"state"` / `"market"`）を足す | `id`、`population`（多い順） | host（D0）・Shipbuilding |
 | `cell` | `state`、`land`（既定 `true`）、`hasBurg`、`notIn`。Economy が `hasDeposit` を足す | `id` | host（D0）・Economy（D2） |
 | `deposit` | `commodity`、`primary`、`state`、`discovered`、`exhausted`、`hasMine`、`minAccessibility`、`notIn` | `id`、`richness`（豊かな順） | Economy（D2） |

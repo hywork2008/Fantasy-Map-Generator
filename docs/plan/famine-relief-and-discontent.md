@@ -1,6 +1,6 @@
 # 凶作の救済と町の不満
 
-状態: 実装中（2026-12-08、P1 済み）。Gemini のレビューを反映し、決めること1〜12はユーザーの決定（Gemini の推奨案）で決めた（§9）
+状態: 実装中（2026-12-09、P2 を実装、決めること15待ち）。Gemini のレビューを反映し、決めること1〜12はユーザーの決定（Gemini の推奨案）で決めた（§9）
 
 ## 1. 目的
 
@@ -438,10 +438,10 @@ reliefGrievance = min(1, (g_own + K_FOREIGN × g_foreign) / e_ref)
 | 値 | 中身 | 古い保存データ |
 | --- | --- | --- |
 | `state.lastDisasterRelief` | 今のまま（年の救済の総額） | 今のまま |
-| `state.lastReliefByMeans` | `{ remission, alms, grain }` の年の額 | 無ければ0 |
+| `state.lastReliefByMeans` | `{ year, remission, alms, grain, grainDelivered }` の年の額（P1） | 無ければ0 |
 | `state.reliefCoverage` | 国の受けた割合 `r` | 無ければ記録無し |
 | `state.emigrantsOut`・`emigrantsIn` | 年の越境の出入り | 無ければ0 |
-| `burg.reliefGrievance` | §4.6 の値と、働く残りの月数 | 無ければ0 |
+| `burg.reliefGrievance` | §4.6 の値と、働く残りの月数（`{ value, months }`、P2） | 無ければ0 |
 | `burg.unrestStage`・`unrestMonths` | §4.8 の段と続いた月数 | 無ければ `none` |
 
 近郊のセルと、町から見える他国の重みは、保存せずに年に1回作り直す。
@@ -599,6 +599,62 @@ P1 に入る前に、§3 の統治形態と時代の大小の順だけは、文�
 - 運んだ穀物はさらに減り、`climateFoodStress` は0.399〜0.4のままだった。
 - この組には共和制と連合の国が無かった。P2 の計測で、町が3つ以上ある共和制・連合の国を場面で選ぶ。
 
-## 13. 次に進める作業
+## 13. P2 の結果（2026-12-09）
 
-P1 は済んだ。P2（§4.4・§4.6 の期待・受けた割合・救済の不足と町の不満）に進む。P2 の計測では、共和制と連合の国も選べるように、`debug.find` の国の条件に統治形態（`form`）を足す。
+### 13.1 実装
+
+| ファイル | 中身 |
+| --- | --- |
+| [reliefGrievance.ts](../../src/extensions/economy/generators/reliefGrievance.ts)（新） | 町の近郊（`getBurgHinterlands()`。国の陸のセルを、同じ国の陸を通って歩数で最も近い町に。年に1回作る。決めること8）、期待と受けた割合の差（`getReliefGrievanceValue()` = min(1, max(0, e − r) / 0.2)）、年の救済の後に被災した国の町ごとに `burg.reliefGrievance` を決める `settleStateReliefGrievance()`。連合は町ごとに、その町が出した額と人口割りの減免を、町と近郊の不足の値と比べる |
+| [burgDiscontent.ts](../../src/extensions/economy/generators/burgDiscontent.ts) | 入力 `reliefGrievance` と、増える量の項 `reliefGrievance × RELIEF_DISCONTENT_GAIN_MAX`（4）。税の期ごとに残りの月数を1減らし、0で消す（`RELIEF_GRIEVANCE_MONTHS` = 12） |
+| [famineRelief.ts](../../src/extensions/economy/generators/famineRelief.ts) | 連合の町ごとの支払い（`paidByTown`）を結果に入れる。一部の人の不足の値（`getPeopleReliefNeed()`） |
+| [climateDisasters.ts](../../src/extensions/economy/generators/climateDisasters.ts) | 国の救済の直後に `settleStateReliefGrievance()` を呼ぶ |
+| [models.ts](../../src/types/models.ts) | `Burg.reliefGrievance`（`{ value, months }`） |
+| [debugFind.ts](../../src/simulation/debug/debugFind.ts) | 国の条件 `form`（統治形態） |
+| [auditFamineRelief.mts](../../scripts/auditFamineRelief.mts)（新） | §7 の観測のスクリプト。場面を流した後、1か月ごとに国ごとの段・救済・`r`・`e`・町の救済の不足・不満（平均・最大・40を超えた割合）・食べ物の不安を JSONL に書く |
+| 場面のファイル | [famine-by-form.json](../analytics/inputs/scenarios/famine-by-form.json)（形態ごとに町が3つ以上ある最も大きい国を `severe`・不足0.4に固定。無い形態は `optional` で飛ばす）、[famine-relief-p2.json](../analytics/inputs/scenarios/famine-relief-p2.json)（首都の町を読む版） |
+
+- テスト: [reliefGrievance.test.ts](../../src/extensions/economy/generators/reliefGrievance.test.ts)（新。差の尺度、近郊、国の受けた割合で全部の町、連合の町ごと）、[burgDiscontent.test.ts](../../src/extensions/economy/generators/burgDiscontent.test.ts)（月数だけ足して消えること）。
+- 同じ年にデバッグ命令で救済を足した時、連合の町ごとの支払いは足した分しか数えない。年の処理では起きない。
+
+### 13.2 4枚の地図での確認
+
+`auditFamineRelief.mts` と `famine-by-form.json` で、world-2101・2103・2104・2113 を13か月流した（`fmg-caravan-raids=off`、4枚を同時に）。2113 には町が3つ以上ある共和制と連合の国が無い。数字は13か月後（2年目の救済の後）。不満は国の町の平均（括弧は最大）。
+
+| 地図 | 形態 | 期待 `e` | 受けた割合 `r` | 救済の不足（平均） | 不足のある町 | 不満 | 食べ物の不安 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2101 | `Monarchy` | 0.10 | 0.032 | 0.34 | 47/47 | 0（0） | 1 |
+| 2101 | `Theocracy` | 0.16 | 0.035 | 0.63 | 74/74 | 2.9（8.7） | 1 |
+| 2101 | `Republic` | 0.30 | 0.007 | 1 | 23/23 | 8.3（17.3） | 0.94 |
+| 2101 | `Union` | 0.14 | 0.077 | 0.43 | 13/16 | 0（0） | 1 |
+| 2103 | `Monarchy` | 0.10 | 0.030 | 0.35 | 101/101 | 0.1（2.3） | 0.89 |
+| 2103 | `Theocracy` | 0.16 | 0.042 | 0.59 | 71/71 | 4.6（16.7） | 0.98 |
+| 2103 | `Republic` | 0.30 | 0.020 | 1 | 9/9 | 9.9（18.6） | 0.82 |
+| 2103 | `Union` | 0.14 | 0.100 | 0.35 | 17/22 | 0.1（1.1） | 0.90 |
+| 2104 | `Monarchy` | 0.10 | 0.036 | 0.32 | 97/97 | 0（0.3） | 0.98 |
+| 2104 | `Theocracy` | 0.16 | 0.053 | 0.54 | 44/44 | 13.2（18.9） | 0.90 |
+| 2104 | `Republic` | 0.30 | 0.023 | 1 | 65/65 | 6.1（14.0） | 0.92 |
+| 2104 | `Union` | 0.14 | 0.094 | 0.42 | 11/12 | 0（0） | 0.96 |
+| 2113 | `Monarchy` | 0.10 | 0.025 | 0.38 | 86/86 | 0（0） | 0.92 |
+| 2113 | `Theocracy` | 0.16 | 0.036 | 0.62 | 78/78 | 7.1（19.1） | 0.99 |
+
+- 凶作に固定しなかった国の町の不満は、平均0〜0.2だった。
+- 救済の不足は、形態ごとに狙いどおりに付いた。連合は町ごとに違い、金庫の大きい町は不足が0になった（2104 は12町のうち1町）。
+- 不満は、共和制と神権制で上がり（平均3〜13、最大19）、君主制と連合はほぼ0のままだった。40（`DISCONTENT_EFFECT_FLOOR`）を超えた町は無い。
+
+### 13.3 分かったこと
+
+- **期待の大きい形態ほど不満が大きい。** 不足の穀物の値は国庫の約20倍（§12.3）で、受けた割合は形態によらず金庫の上限で0.01〜0.05に抑えられる。一方で期待は形態の大きさに比べて0.10〜0.30に広がる。そのため差 `e − r` は期待の大きさにほぼ比例し、史実で救済の最も厚かった共和制が最も怒る。§3 の「手厚い救済は不満を抑える」と逆になる。決めること15とした。
+- **増える量が減る量に消される。** 救済の不足の項の最大4は、減る量の最大（毎月0.5、教会2、町の金庫のゆとり1.5）と同じで、救済の不足が1でも、豊かな町の不満は上がらない。13か月で最大19にとどまり、40を超えて人の流出や一揆（P4）に届く町は無い。増える量の大きさは、決めること15の後にもう一度計ってから決める。
+- 凶作の町の食べ物の不安（`foodSecurity`）は、不足0.4の2年目でも0.82〜1だった。町の家は市場で買うので、市場の値段が上がっても買えている。
+
+## 14. 決めること（P2 の計測の後）
+
+- 決めること15: 期待と受けた割合の尺度（§13.3）。
+  - 案A（推奨）: 救う割合の基準 `fmg-famine-relief-base-cover` の既定を0.2から0.03に下げ、`e_ref` をこの基準の値に連動させる（`e_ref` = 基準）。§3.4 のとおり、史実の救済は不足のごく一部（ヴェネツィアの1628〜29年で平年の国の支出の約1割）だったので、期待もその大きさにする。救済の額が金庫の上限の中に収まりやすくなり、受けた割合が為政者の慈悲と手段で決まるので、形態ごとの差が出る。設定を動かしても不足の尺度は変わらない。
+  - 案B: 基準は0.2のまま、救済の不足を期待に対する割合 `1 − r / e` にする。形態の大きさは不満の大きさに効かなくなり、君主制でも何も出さなければ共和制と同じだけ怒る。
+  - 案C: 今のまま P5 の調整で扱う。
+
+## 15. 次に進める作業
+
+決めること15の決定を受けて基準と `e_ref` を直し、同じ場面で4枚を計り直して、救済の不足の増える量（`RELIEF_DISCONTENT_GAIN_MAX`）を見直す。その後 P3（§4.5・§4.7 の他国の情報・逃散・越境）に進む。

@@ -88,6 +88,12 @@ const bool = (where: Record<string, unknown>, key: string): boolean | undefined 
   if (typeof value !== "boolean") throw new Error(`debug.find: ${key} must be true or false`);
   return value;
 };
+const str = (where: Record<string, unknown>, key: string): string | undefined => {
+  const value = where[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !value) throw new Error(`debug.find: ${key} must be a name`);
+  return value;
+};
 const ids = (where: Record<string, unknown>, key: string): Set<number> => {
   const value = where[key];
   if (value === undefined) return new Set();
@@ -113,13 +119,14 @@ const byValueDesc =
 const statePeople = (state: State) => (state.rural ?? 0) + (state.urban ?? 0);
 
 const STATE_FINDER: DebugFinder = {
-  keys: ["minBurgs", "hasPort", "neighborOf", "notIn"],
+  keys: ["minBurgs", "hasPort", "neighborOf", "notIn", "form"],
   orders: ["id", "population", "area"],
   find(where, order) {
     const minBurgs = num(where, "minBurgs");
     const hasPort = bool(where, "hasPort");
     const neighborOf = num(where, "neighborOf");
     const notIn = ids(where, "notIn");
+    const form = str(where, "form");
     const portStates = new Set(
       liveBurgs()
         .filter(burg => (burg.port ?? 0) > 0)
@@ -128,6 +135,7 @@ const STATE_FINDER: DebugFinder = {
     const states = liveStates().filter(
       state =>
         !notIn.has(state.i) &&
+        (form === undefined || state.form === form) &&
         (minBurgs === undefined || (state.burgs ?? 0) >= minBurgs) &&
         (hasPort === undefined || portStates.has(state.i) === hasPort) &&
         (neighborOf === undefined || (state.neighbors ?? []).includes(neighborOf))

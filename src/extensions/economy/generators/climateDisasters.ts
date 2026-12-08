@@ -40,6 +40,7 @@ import {
   getCellHarvestVariability,
   getHarvestWeatherFactor
 } from "./harvestWeather";
+import { settleStateReliefGrievance } from "./reliefGrievance";
 
 export type DisasterStage = "calm" | "watch" | "active" | "severe" | "recovering";
 export type DisasterKind = "drought" | "coldHarvest" | "wetHarvest";
@@ -386,6 +387,7 @@ function settleStateRelief(
 ): void {
   const stage: DisasterStage = state.droughtStage ?? "calm";
   const relief = settleFamineRelief(state, stage, shortfall, alreadyGranted);
+  settleStateReliefGrievance(state, stage, shortfall, relief);
   state.climateFoodStress = relief.foodStress;
   const reliefSpent = rn(relief.alms + relief.grain, 2);
   if (stage !== previousStage) {
