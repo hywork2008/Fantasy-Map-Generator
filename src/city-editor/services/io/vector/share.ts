@@ -98,6 +98,7 @@ function validateShare(value: unknown): VectorShare | null {
           "wall",
           "wallSides",
           "wallMaterial",
+          "wallTowerSpacingMeters",
           "innerWall",
           "wallShare",
           "townMoat",

@@ -4,6 +4,7 @@ import { polygonArea } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { DEFAULT_INNER_WALLED_AREA_SHARE } from "@/city-editor/generators/settlementExtent";
 import { portTargets } from "@/city-editor/generators/site/siteConfig";
+import { WALL_TOWER_SPACING_RANGE, wallTowerSpacingMeters } from "@/city-editor/generators/wallTowerSpacing";
 import type { GenerationSettings, WallShape } from "@/city-editor/types/generation";
 import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
@@ -43,6 +44,7 @@ export function vectorWallChoice(
     | "config"
     | "wallShape"
     | "wallSides"
+    | "wallTowerSpacingMeters"
     | "population"
     | "descriptor"
     | "townWallRings"
@@ -64,6 +66,7 @@ export function vectorWallChoice(
   | "wall"
   | "wallSides"
   | "wallMaterial"
+  | "wallTowerSpacingMeters"
   | "innerWall"
   | "townMoat"
   | "layout"
@@ -119,6 +122,9 @@ export function vectorWallChoice(
         : population === undefined || population >= 1500
           ? "stone"
           : "wood",
+    ...(settings.wallTowerSpacingMeters !== undefined
+      ? { wallTowerSpacingMeters: wallTowerSpacingMeters(settings.wallTowerSpacingMeters) }
+      : {}),
     ...(settings.moats?.town ? { townMoat: true } : {}),
     // The mesh editor's Wall coast: `auto` leaves a port's waterfront open and walls any other shore.
     ...(() => {
@@ -202,6 +208,7 @@ export function vectorWallSettings(
       | "wall"
       | "wallSides"
       | "wallMaterial"
+      | "wallTowerSpacingMeters"
       | "innerWall"
       | "townMoat"
       | "layout"
@@ -221,6 +228,10 @@ export function vectorWallSettings(
         s.wallSides >= VECTOR_WALL_SIDES.min &&
         s.wallSides <= VECTOR_WALL_SIDES.max)) &&
     (s.wallMaterial === undefined || s.wallMaterial === "stone" || s.wallMaterial === "wood") &&
+    (s.wallTowerSpacingMeters === undefined ||
+      (Number.isInteger(s.wallTowerSpacingMeters) &&
+        s.wallTowerSpacingMeters >= WALL_TOWER_SPACING_RANGE.min &&
+        s.wallTowerSpacingMeters <= WALL_TOWER_SPACING_RANGE.max)) &&
     (s.layout === undefined || s.layout === "circulade" || s.layout === "bram" || s.layout === "classic") &&
     (s.castle === undefined ||
       (typeof s.castle === "object" &&

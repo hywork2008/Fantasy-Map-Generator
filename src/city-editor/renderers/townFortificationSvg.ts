@@ -1,6 +1,6 @@
 import { fortressOwnsTownWall } from "@/city-editor/generators/bastionedTown/reserve";
 import { featureGroupVertices } from "@/city-editor/generators/features";
-import { boundaryEdges, boundaryRings, castleWallIds } from "@/city-editor/generators/fortifications";
+import { boundaryEdges, boundaryRings } from "@/city-editor/generators/fortifications";
 import { nearestOnPolyline } from "@/city-editor/generators/geom";
 import {
   GATE_TOWER_SCALE,
@@ -9,12 +9,14 @@ import {
   gateRoadDeviationDegrees
 } from "@/city-editor/generators/passages";
 import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import { curtainTowerStations } from "@/city-editor/generators/wallTowerSpacing";
 import type { CityDocument, Id, Point, Tool } from "@/city-editor/types/document";
 import type { SvgPickInfo } from "@/city-editor/types/selection";
 import { editorText } from "@/i18n/editorMessages";
 import { isNewStyleCastleCircuit, isNewStyleCastleGate, isNewStyleCastleWall } from "./castleStyle";
 import { gateHasMoat } from "./moatSvg";
 import { modularFortressOwnsCircuit, modularFortressOwnsGate, modularFortressOwnsWall } from "./modularFortress";
+import { curtainTowerId, curtainTowerSpacing, gateTowerClearance } from "./structureMassing";
 import { edgeGroupPoints, element } from "./svgPrimitives";
 import { renderGateDecoration, renderTowerDecoration } from "./wallSvg";
 export function renderTownFortifications(
@@ -113,61 +115,47 @@ export function renderTownFortifications(
     const wallMat = group.wallMaterial ?? "stone";
     const towerFill = wallMat === "wood" ? "#634327" : "#292a26";
     const points = edgeGroupPoints(document, group.segments);
-    const spacing = castleWallIds(document).has(group.id) ? 32 : Math.max(45, document.frame.blockSizeMeters * 1.4);
-    let untilTower = spacing / 2;
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1];
-      const b = points[i];
-      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      while (untilTower < length) {
-        const t = untilTower / length;
-        const position: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-        if (rivers.some(r => nearestOnPolyline(position, r.points).dist < r.width / 2 + group.style.widthMeters)) {
-          untilTower += spacing;
-          continue;
-        }
-        if (cornerTowers.some(p => Math.hypot(p[0] - position[0], p[1] - position[1]) < 16)) {
-          untilTower += spacing;
-          continue;
-        }
-        const gateClear = group.style.widthMeters * 3;
-        if (
-          (document.gates ?? []).some(gate => {
-            const gatePoint = document.mesh.vertices[gate.vertexId]?.point;
-            return gatePoint && Math.hypot(gatePoint[0] - position[0], gatePoint[1] - position[1]) < gateClear;
-          })
-        ) {
-          untilTower += spacing;
-          continue;
-        }
-        const towerId = `tower-${group.id}-${i}-${Math.round(untilTower)}`;
-        const isPickSelected = inspectedId === towerId;
-        const towerPickInfo: SvgPickInfo = {
-          layer: "fortifications",
-          kind: "tower",
-          id: towerId,
-          label: editorText("cityEditor.messages.wallTower", { value0: group.name }),
-          wallId: group.id,
-          point: position,
-          wallMaterial: wallMat
-        };
-        const towerRadius = group.style.widthMeters * 0.8;
-        const towerNode = element("circle", {
-          cx: String(a[0] + (b[0] - a[0]) * t),
-          cy: String(-a[1] - (b[1] - a[1]) * t),
-          r: String(towerRadius),
-          fill: towerFill,
-          class:
-            (isPickSelected ? "ce-is-selected cg-is-selected" : "") +
-            (wallMat === "wood" ? " ce-tower--wood" : " ce-tower--stone"),
-          "data-pick": encodeURIComponent(JSON.stringify(towerPickInfo))
-        });
-        if (tool === "select") towerNode.style.cursor = "pointer";
-        layer.appendChild(towerNode);
-        layer.appendChild(renderTowerDecoration(position, towerRadius, wallMat, element));
-        untilTower += spacing;
-      }
-      untilTower -= length;
+    const stations = curtainTowerStations(
+      points,
+      curtainTowerSpacing(document, group.id),
+      position =>
+        rivers.some(r => nearestOnPolyline(position, r.points).dist < r.width / 2 + group.style.widthMeters) ||
+        cornerTowers.some(p => Math.hypot(p[0] - position[0], p[1] - position[1]) < 16) ||
+        (document.gates ?? []).some(gate => {
+          const gatePoint = document.mesh.vertices[gate.vertexId]?.point;
+          return (
+            !!gatePoint &&
+            Math.hypot(gatePoint[0] - position[0], gatePoint[1] - position[1]) < gateTowerClearance(document, group)
+          );
+        })
+    );
+    for (const station of stations) {
+      const position = station.point;
+      const towerId = curtainTowerId(group.id, station);
+      const isPickSelected = inspectedId === towerId;
+      const towerPickInfo: SvgPickInfo = {
+        layer: "fortifications",
+        kind: "tower",
+        id: towerId,
+        label: editorText("cityEditor.messages.wallTower", { value0: group.name }),
+        wallId: group.id,
+        point: position,
+        wallMaterial: wallMat
+      };
+      const towerRadius = group.style.widthMeters * 0.8;
+      const towerNode = element("circle", {
+        cx: String(position[0]),
+        cy: String(-position[1]),
+        r: String(towerRadius),
+        fill: towerFill,
+        class:
+          (isPickSelected ? "ce-is-selected cg-is-selected" : "") +
+          (wallMat === "wood" ? " ce-tower--wood" : " ce-tower--stone"),
+        "data-pick": encodeURIComponent(JSON.stringify(towerPickInfo))
+      });
+      if (tool === "select") towerNode.style.cursor = "pointer";
+      layer.appendChild(towerNode);
+      layer.appendChild(renderTowerDecoration(position, towerRadius, wallMat, element));
     }
   }
   for (const gate of document.gates) {

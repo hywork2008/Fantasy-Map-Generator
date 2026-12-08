@@ -92,6 +92,9 @@ export interface GenerationSettings {
    * settlement edge so its spoke roads can reach the gates. FMG imports without
    * bridgeable rivers retain the supplied town radius without the random inset. */
   walledAreaShare?: number;
+  /** Curtain tower spacing of town walls, in metres (20–100). Absent is 50 m. Towers a river or a gate displaces
+   * move so that no gap exceeds 1.4 times the spacing (`curtainTowerStations`). */
+  wallTowerSpacingMeters?: number;
   /** Meshless: the facility counts set in the city settings, read on the next generation as the mesh editor reads a
    * document's `facilityCounts`. Unset kinds keep the automatic count. */
   facilityCounts?: Partial<Record<import("./facilities").FacilityKind, number>>;

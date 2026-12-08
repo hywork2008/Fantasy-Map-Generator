@@ -37,6 +37,11 @@ import {
   vectorUrbanFingerprint
 } from "@/city-editor/generators/vector/generation/urbanState";
 import { MIN_VECTOR_WALL_SHARE, VECTOR_WALL_SHAPES } from "@/city-editor/generators/vector/generation/wallShape";
+import {
+  DEFAULT_WALL_TOWER_SPACING_METERS,
+  WALL_TOWER_SPACING_RANGE,
+  wallTowerSpacingMeters
+} from "@/city-editor/generators/wallTowerSpacing";
 import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
 import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city-editor/types/contracts/siteConfig";
@@ -65,6 +70,7 @@ const WALL_SETTINGS = new Set([
   "wallSides",
   "townWallRings",
   "walledAreaShare",
+  "wallTowerSpacing",
   "townWallBuildOrder",
   "innerWallState",
   "townMoat"
@@ -384,6 +390,35 @@ export function createVectorCitySettingsPanel(
   });
   row("walledAreaShare", share);
   controls.push({ element: share, sync: () => (share.value = shareOf()) });
+  // Curtain tower spacing: the towers are laid when the walls are drawn, so a generated city takes it at once.
+  const towerSpacing = document.createElement("input");
+  towerSpacing.type = "number";
+  towerSpacing.min = String(WALL_TOWER_SPACING_RANGE.min);
+  towerSpacing.max = String(WALL_TOWER_SPACING_RANGE.max);
+  towerSpacing.step = "5";
+  towerSpacing.dataset.citySetting = "wallTowerSpacing";
+  towerSpacing.title = text("wallTowerSpacingHint");
+  const towerSpacingOf = () => String(wallTowerSpacingMeters(s().wallTowerSpacingMeters));
+  towerSpacing.value = towerSpacingOf();
+  scope.listen(towerSpacing, "change", () => {
+    const spacing = wallTowerSpacingMeters(towerSpacing.value === "" ? undefined : Number(towerSpacing.value));
+    towerSpacing.value = String(spacing);
+    if (spacing === DEFAULT_WALL_TOWER_SPACING_METERS) delete s().wallTowerSpacingMeters;
+    else s().wallTowerSpacingMeters = spacing;
+    const doc = read();
+    if (doc.generation && wallTowerSpacingMeters(doc.generation.settings.wallTowerSpacingMeters) !== spacing) {
+      const owned = !!doc.urban && matchesVectorUrbanFingerprint(doc, doc.urban.adoptedFingerprint),
+        next = structuredClone(doc),
+        settings = next.generation!.settings;
+      if (spacing === DEFAULT_WALL_TOWER_SPACING_METERS) delete settings.wallTowerSpacingMeters;
+      else settings.wallTowerSpacingMeters = spacing;
+      if (owned && next.urban) next.urban.adoptedFingerprint = vectorUrbanFingerprint(next);
+      commit(next, text("changeWallTowerSpacing"));
+    }
+    changed();
+  });
+  row("wallTowerSpacing", towerSpacing);
+  controls.push({ element: towerSpacing, sync: () => (towerSpacing.value = towerSpacingOf()) });
   add(
     select(
       "townWallBuildOrder",

@@ -8,6 +8,7 @@ import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { wallTowerSpacingMeters } from "@/city-editor/generators/wallTowerSpacing";
 import type { BridgeSite } from "@/city-editor/renderers/bridgeSites";
 import {
   curtainTowersAlong,
@@ -22,9 +23,6 @@ import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { TownWallGate } from "@/city3d/three/townWallMeshes";
 import { footprintGround, foundationUnder, steppedWallRun } from "./wallRelief";
-
-/** The mesh editor's curtain tower spacing at its default 50 m street cell. */
-const TOWER_SPACING_METERS = Math.max(45, 50 * 1.4);
 
 /** Straightening tolerance: curved walls become short straight runs the straight-module masonry can follow. */
 const WALL_STRAIGHTEN_METERS = 0.4;
@@ -223,6 +221,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
       const hit = nearestOnPolyline(point, points);
       points.splice(hit.segIndex + 1, 0, point);
     }
+    const spacing = wallTowerSpacingMeters(doc.generation?.settings.wallTowerSpacingMeters);
     const parts: StructureMassing[] = [],
       gaps = gates.map(({ gate, point }) => ({
         index: points.findIndex(p => Math.hypot(p[0] - point[0], p[1] - point[1]) < 1e-9),
@@ -235,7 +234,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         material,
         widthMeters,
         height,
-        spacing: TOWER_SPACING_METERS,
+        spacing,
         // A curtain tower closer to a gate's flanking tower than half the usual gap between towers is left out,
         // so no row of towers crowds a gate.
         skip: p =>
@@ -245,10 +244,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
               Math.max(
                 widthMeters * 3,
                 g.gate.kind === "passage"
-                  ? g.gate.widthMeters / 2 +
-                      widthMeters * GATE_TOWER_SCALE +
-                      widthMeters * 0.8 +
-                      TOWER_SPACING_METERS / 2
+                  ? g.gate.widthMeters / 2 + widthMeters * GATE_TOWER_SCALE + widthMeters * 0.8 + spacing / 2
                   : 0
               )
           ) || containsRegion(water, p)

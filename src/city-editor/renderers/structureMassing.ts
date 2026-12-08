@@ -17,6 +17,11 @@ import {
   gateRoadDeviationDegrees
 } from "@/city-editor/generators/passages";
 import { defaultRoadWidthMeters, townExtentMeters } from "@/city-editor/generators/settlementExtent";
+import {
+  type CurtainTowerStation,
+  curtainTowerStations,
+  wallTowerSpacingMeters
+} from "@/city-editor/generators/wallTowerSpacing";
 import type {
   StructureMassing,
   StructureMaterial,
@@ -284,16 +289,28 @@ function curtainTowers(
       material: group.wallMaterial === "wood" ? "wood" : "stone",
       widthMeters: group.style.widthMeters,
       height,
-      spacing: castleWallIds(document).has(group.id) ? 32 : Math.max(45, document.frame.blockSizeMeters * 1.4),
+      spacing: curtainTowerSpacing(document, group.id),
       skip: position =>
         inRiver(document, position, group.style.widthMeters) ||
-        nearGate(document, position, group.style.widthMeters * 3)
+        nearGate(document, position, gateTowerClearance(document, group))
     },
     out
   );
 }
 
-/** Round towers every `spacing` metres along a wall centre line, starting half a spacing in; cell-free. */
+/** Curtain tower spacing of a wall: castle walls keep 32 m; town walls take the generation setting (default 50 m). */
+export function curtainTowerSpacing(document: CityDocument, wallId: Id): number {
+  return castleWallIds(document).has(wallId)
+    ? 32
+    : wallTowerSpacingMeters(document.fabric?.generation?.settings.wallTowerSpacingMeters);
+}
+
+/** No curtain tower within this distance of a gate: clear of the gate's own flanking towers. */
+export function gateTowerClearance(document: CityDocument, group: EdgeFeatureGroup): number {
+  return Math.max(group.style.widthMeters * 3, curtainTowerSpacing(document, group.id) / 2);
+}
+
+/** Round towers along a wall centre line at no more than `spacing` metres (`curtainTowerStations`); cell-free. */
 export function curtainTowersAlong(
   wall: {
     wallId: string;
@@ -309,29 +326,22 @@ export function curtainTowersAlong(
 ): void {
   const { points, spacing, material } = wall;
   const radius = wall.widthMeters * 0.8;
-  let until = spacing / 2;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1];
-    const b = points[i];
-    const length = distance(a, b);
-    while (until < length) {
-      const t = until / length;
-      const position: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-      until += spacing;
-      if (wall.skip(position)) continue;
-      out.push(
-        blank({
-          id: `tower-${wall.wallId}-${i}-${Math.round(until)}`,
-          kind: "tower",
-          material,
-          footprint: circle(position, radius),
-          heightMeters: wall.height + 4,
-          roof: material === "wood" ? "flat" : "pyramid"
-        })
-      );
-    }
-    until -= length;
-  }
+  for (const station of curtainTowerStations(points, spacing, wall.skip))
+    out.push(
+      blank({
+        id: curtainTowerId(wall.wallId, station),
+        kind: "tower",
+        material,
+        footprint: circle(station.point, radius),
+        heightMeters: wall.height + 4,
+        roof: material === "wood" ? "flat" : "pyramid"
+      })
+    );
+}
+
+/** The id of a curtain tower, shared by the 2D plan and the 3D massing. */
+export function curtainTowerId(wallId: Id, station: CurtainTowerStation): string {
+  return `tower-${wallId}-${station.segment}-${Math.round(station.along)}`;
 }
 
 function cornerTowers(document: CityDocument, out: StructureMassing[]): void {

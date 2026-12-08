@@ -75,6 +75,11 @@ import {
   vectorStandaloneSettings
 } from "@/city-editor/generators/vector/generation/handoffSettings";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import {
+  DEFAULT_WALL_TOWER_SPACING_METERS,
+  WALL_TOWER_SPACING_RANGE,
+  wallTowerSpacingMeters
+} from "@/city-editor/generators/wallTowerSpacing";
 import { CASTLE_STYLE_PROFILES } from "@/city-editor/renderers/castlePatterns";
 import { type City3dMountOptions, mountCity3d } from "@/city-editor/renderers/cityView";
 import { clearRenderDerivedCaches } from "@/city-editor/renderers/derivedCaches";
@@ -2952,6 +2957,26 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
     syncCity3d();
   });
   showRiverDrop(riverDropMeters(generation.generateSettings.riverDropMeters));
+  // Curtain tower spacing: towers are laid when the walls are drawn, so a generated town takes a new value at once.
+  const wallTowerSpacingInput = numberInput(
+    String(wallTowerSpacingMeters(generation.generateSettings.wallTowerSpacingMeters)),
+    String(WALL_TOWER_SPACING_RANGE.min),
+    "5"
+  );
+  wallTowerSpacingInput.max = String(WALL_TOWER_SPACING_RANGE.max);
+  wallTowerSpacingInput.title = editorText("cityEditor.messages.wallTowerSpacingHelp");
+  scope.listen(wallTowerSpacingInput, "change", () => {
+    const spacing = wallTowerSpacingMeters(Number(wallTowerSpacingInput.value));
+    wallTowerSpacingInput.value = String(spacing);
+    if (spacing === DEFAULT_WALL_TOWER_SPACING_METERS) delete generation.generateSettings.wallTowerSpacingMeters;
+    else generation.generateSettings.wallTowerSpacingMeters = spacing;
+    const generated = documents.documentState.fabric?.generation;
+    if (!generated || wallTowerSpacingMeters(generated.settings.wallTowerSpacingMeters) === spacing) return;
+    const next = clone(documents.documentState);
+    if (spacing === DEFAULT_WALL_TOWER_SPACING_METERS) delete next.fabric!.generation!.settings.wallTowerSpacingMeters;
+    else next.fabric!.generation!.settings.wallTowerSpacingMeters = spacing;
+    commit(next, editorText("cityEditor.messages.updateWallTowerSpacing"));
+  });
   const cityGenerationControls = div("ce-city-generation-controls ce-generation-overview");
   const importedFeaturesNotice = text(
     editorText("cityEditor.generationWorkspace.importedFeatures", {
@@ -3022,7 +3047,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
         moatInputs.get("town")!.closest("label")!,
         label(editorText("cityEditor.messages.townWallRings"), townWallRingsSelect),
         label(editorText("cityEditor.messages.townWallBuildOrder"), townWallBuildOrderSelect),
-        label(editorText("cityEditor.messages.urbanAreaInsideWalls"), walledShareInput)
+        label(editorText("cityEditor.messages.urbanAreaInsideWalls"), walledShareInput),
+        label(editorText("cityEditor.messages.wallTowerSpacing"), wallTowerSpacingInput)
       ],
       "walls"
     ),

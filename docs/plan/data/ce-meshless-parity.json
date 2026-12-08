@@ -249,6 +249,15 @@
     },
     {
       "category": "setting",
+      "id": "wallTowerSpacingMeters",
+      "mesh": "GenerationSettings",
+      "meshless": "equivalent",
+      "evidence": "Curtain tower spacing of the town wall (20–100 m, default 50 m), copied into the skeleton settings and read when the wall's towers are laid. Both editors place them with curtainTowerStations: equal steps of at most the spacing, and a tower a river or a gate displaces moves so that no gap exceeds 1.4 times the spacing.",
+      "stage": "P4",
+      "checked": true
+    },
+    {
+      "category": "setting",
       "id": "townFortification",
       "mesh": "bastioned town: outworks, ditch, street plan",
       "meshless": "equivalent",
