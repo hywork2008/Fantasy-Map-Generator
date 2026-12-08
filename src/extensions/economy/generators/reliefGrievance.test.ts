@@ -6,8 +6,8 @@ import { RELIEF_GRIEVANCE_MONTHS } from "./burgDiscontent";
 import {
   clearBurgHinterlands,
   getBurgHinterlands,
+  getReliefGrievanceReference,
   getReliefGrievanceValue,
-  RELIEF_GRIEVANCE_REFERENCE,
   settleStateReliefGrievance
 } from "./reliefGrievance";
 
@@ -35,8 +35,9 @@ describe("reliefGrievance", () => {
   afterEach(() => clearEconomyContext());
 
   it("scales the gap between expected and received relief and ignores a surplus", () => {
-    expect(getReliefGrievanceValue(0.1, 0)).toBeCloseTo(0.1 / RELIEF_GRIEVANCE_REFERENCE, 3);
-    expect(getReliefGrievanceValue(0.1, 0.2)).toBe(0);
+    const reference = getReliefGrievanceReference();
+    expect(getReliefGrievanceValue(reference / 2, 0)).toBeCloseTo(0.5, 3);
+    expect(getReliefGrievanceValue(reference, 2 * reference)).toBe(0);
     expect(getReliefGrievanceValue(0, 0)).toBe(0);
     expect(getReliefGrievanceValue(1, 0)).toBe(1);
   });
@@ -47,13 +48,13 @@ describe("reliefGrievance", () => {
 
   it("sets every town of a stricken State from the State's coverage, and none outside a famine", () => {
     const state = worldContext.pack.states[1];
-    state.reliefCoverage = 0.02;
+    state.reliefCoverage = 0.02 * getReliefGrievanceReference();
     settleStateReliefGrievance(state, "calm", 0.4, outcome);
     expect(worldContext.pack.burgs[1].reliefGrievance).toBeUndefined();
 
     settleStateReliefGrievance(state, "severe", 0.4, outcome);
-    // Monarchy 0.5 x base cover 0.2 x high medieval 1 = 0.1 expected.
-    const value = getReliefGrievanceValue(0.1, 0.02);
+    // Monarchy 0.5 x base cover x high medieval 1.
+    const value = getReliefGrievanceValue(0.5 * getReliefGrievanceReference(), 0.02 * getReliefGrievanceReference());
     expect(worldContext.pack.burgs[1].reliefGrievance).toEqual({ value, months: RELIEF_GRIEVANCE_MONTHS });
     expect(worldContext.pack.burgs[2].reliefGrievance).toEqual({ value, months: RELIEF_GRIEVANCE_MONTHS });
   });

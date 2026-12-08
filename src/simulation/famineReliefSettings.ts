@@ -1,16 +1,18 @@
 import { worldSettings } from "./worldSettings";
 
 /**
- * Share of a famine's food shortfall a ruler of the reference form and period (a high-medieval
- * monarchy at 1, before its form, period and ruler factors) means to make good in relief
- * (docs/plan/famine-relief-and-discontent.md §4.2, §5). Saved with the world; the Simulation
- * settings tab edits it.
+ * Share of a famine's food shortfall a ruler of the reference form and period (form size 1, high
+ * medieval, average compassion) means to make good in relief (docs/plan/famine-relief-and-discontent.md
+ * §4.2, §5). It also scales the towns' relief grievance (`e_ref`, §4.6), so moving it changes how
+ * much is given and expected, not how angry a given shortfall of relief makes the towns.
+ * 0.03 after the P2 measurement (decision 15): historical relief made good a small share of a
+ * famine's want. Saved with the world; the Simulation settings tab edits it.
  */
 export const FAMINE_RELIEF_BASE_COVER_KEY = "fmg-famine-relief-base-cover";
 
-export const DEFAULT_FAMINE_RELIEF_BASE_COVER = 0.2;
+export const DEFAULT_FAMINE_RELIEF_BASE_COVER = 0.03;
 
-export const FAMINE_RELIEF_BASE_COVER_LIMITS = { min: 0, max: 0.5, step: 0.01 } as const;
+export const FAMINE_RELIEF_BASE_COVER_LIMITS = { min: 0, max: 0.2, step: 0.005 } as const;
 
 function clampCover(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_FAMINE_RELIEF_BASE_COVER;

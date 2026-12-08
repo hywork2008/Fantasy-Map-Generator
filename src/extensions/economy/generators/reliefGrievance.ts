@@ -4,7 +4,7 @@
  *
  * When a State's famine relief is settled, each of its towns compares the share of the shortfall
  * its people expect their rulers to make good (`e`, form and period only) with the share they got
- * (`r`). The gap `max(0, e - r)`, scaled by `RELIEF_GRIEVANCE_REFERENCE`, is the town's
+ * (`r`). The gap `max(0, e - r)`, scaled by `getReliefGrievanceReference()`, is the town's
  * `reliefGrievance` for the next 12 months; burgDiscontent.ts turns it into monthly discontent.
  * - Monarchy, Republic, Theocracy: the State's coverage, the same for every town.
  * - Union: each town's own, from what it paid and its share of the remission, against the need of
@@ -15,11 +15,17 @@
 import { getSimulationYear, getWorldContext } from "@/extensions/economy/economyContext";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { getFamineReliefBaseCover } from "@/simulation/famineReliefSettings";
 import { RELIEF_GRIEVANCE_MONTHS } from "./burgDiscontent";
 import { type FamineReliefOutcome, getPeopleReliefNeed, getReliefExpectation } from "./famineRelief";
 
-/** `e_ref`: a gap of this much shortfall share counts as full grievance (§4.6). Provisional. */
-export const RELIEF_GRIEVANCE_REFERENCE = 0.2;
+/**
+ * `e_ref`: a gap of this much shortfall share counts as full grievance (§4.6). It is the relief
+ * base cover itself (decision 15), so the setting moves giving and expecting together.
+ */
+export function getReliefGrievanceReference(): number {
+  return getFamineReliefBaseCover();
+}
 
 const LAND_HEIGHT = 20;
 
@@ -77,8 +83,9 @@ function hinterlandRural(stateId: number): Map<number, number> {
 
 /** The gap between expected and received relief, scaled to 0..1 (§4.6). */
 export function getReliefGrievanceValue(expected: number, received: number): number {
-  if (!(expected > 0)) return 0;
-  return rn(Math.min(1, Math.max(0, expected - received) / RELIEF_GRIEVANCE_REFERENCE), 3);
+  const reference = getReliefGrievanceReference();
+  if (!(expected > 0) || !(reference > 0)) return 0;
+  return rn(Math.min(1, Math.max(0, expected - received) / reference), 3);
 }
 
 /**
