@@ -1282,7 +1282,11 @@ function layTannersLanes(
   // Each yard's front point, a lane's width before its door.
   const fronts = placed.map(id => {
     const e = doc.placements[id].building!.entrances[0];
-    return { id, point: [e.point[0] + e.outward[0] * offset, e.point[1] + e.outward[1] * offset] as Point };
+    return {
+      id,
+      point: [e.point[0] + e.outward[0] * offset, e.point[1] + e.outward[1] * offset] as Point,
+      outward: e.outward
+    };
   });
   const groups: (typeof fronts)[] = [];
   for (const f of fronts) {
@@ -1321,21 +1325,85 @@ function layTannersLanes(
       placed.splice(placed.indexOf(f.id), 1);
     }
   };
+  const segmentClear = (pts: Point[]) => {
+    try {
+      return !blocked(
+        pathSurface({
+          id: "tanners-lane-probe",
+          revision: 0,
+          role: "road",
+          origin: "automatic",
+          editPolicy: "editable",
+          source: curveSource(pts, "polyline", false),
+          width: { leftMeters: TANNERS_LANE_METERS / 2, rightMeters: TANNERS_LANE_METERS / 2, stations: [] }
+        }),
+        true
+      );
+    } catch {
+      return false;
+    }
+  };
+  // When a river bends convexly toward land, the chord between two adjacent yards' front points can clip a yard corner.
+  // Insert one landward waypoint (the intersection of their front offset lines, or a slight outward nudge at the midpoint)
+  // so the whole row stays on one continuous lane instead of splitting into multiple approach roads.
+  const cornerCache = new Map<string, Point | null>();
+  const cornerBetween = (a: (typeof fronts)[number], b: (typeof fronts)[number]): Point | undefined => {
+    const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+    if (cornerCache.has(key)) return cornerCache.get(key) ?? undefined;
+    if (segmentClear([a.point, b.point])) {
+      cornerCache.set(key, null);
+      return undefined;
+    }
+    const candidates: Point[] = [];
+    const d = Math.hypot(b.point[0] - a.point[0], b.point[1] - a.point[1]);
+    const det = a.outward[0] * b.outward[1] - a.outward[1] * b.outward[0];
+    if (Math.abs(det) > 0.05) {
+      const da = a.outward[0] * a.point[0] + a.outward[1] * a.point[1],
+        db = b.outward[0] * b.point[0] + b.outward[1] * b.point[1],
+        c: Point = [(da * b.outward[1] - a.outward[1] * db) / det, (a.outward[0] * db - da * b.outward[0]) / det];
+      if (Math.hypot(c[0] - a.point[0], c[1] - a.point[1]) < d && Math.hypot(c[0] - b.point[0], c[1] - b.point[1]) < d)
+        candidates.push(c);
+    }
+    const nx = a.outward[0] + b.outward[0],
+      ny = a.outward[1] + b.outward[1],
+      nl = Math.hypot(nx, ny);
+    if (nl > 1e-6) {
+      const mx = (a.point[0] + b.point[0]) / 2,
+        my = (a.point[1] + b.point[1]) / 2,
+        ux = nx / nl,
+        uy = ny / nl;
+      for (const push of [1, 2, 3, 4.5]) candidates.push([mx + ux * push, my + uy * push]);
+    }
+    for (const c of candidates) {
+      if (segmentClear([a.point, c, b.point])) {
+        cornerCache.set(key, c);
+        return c;
+      }
+    }
+    cornerCache.set(key, null);
+    return undefined;
+  };
+  const rowPoints = (order: typeof fronts): Point[] => {
+    if (!order.length) return [];
+    const out: Point[] = [order[0].point];
+    for (let i = 1; i < order.length; i++) {
+      const corner = cornerBetween(order[i - 1], order[i]);
+      if (corner) out.push(corner);
+      out.push(order[i].point);
+    }
+    return out;
+  };
   /** The lane for `order` (its first yard at the road end), run back to `route`'s point on the road. */
   const laneFor = (order: typeof fronts, route: { start: Point; via?: Point[] }) => {
-    const head = order[0].point,
-      next = order[1]?.point ?? fronts.find(f => f !== order[0])?.point ?? head,
+    const row = rowPoints(order),
+      head = row[0],
+      next = row[1] ?? fronts.find(f => f !== order[0])?.point ?? head,
       l = Math.hypot(head[0] - next[0], head[1] - next[1]) || 1,
       // The lane runs on past the end yard by half a frontage.
       lead: Point = [head[0] + ((head[0] - next[0]) / l) * 9, head[1] + ((head[1] - next[1]) / l) * 9],
       points: Point[] = [];
     // A way round obstacles was searched from the end yard itself.
-    for (const q of [
-      route.start,
-      ...(route.via ?? []),
-      order.length > 1 && !route.via ? lead : head,
-      ...order.map(f => f.point)
-    ]) {
+    for (const q of [route.start, ...(route.via ?? []), order.length > 1 && !route.via ? lead : head, ...row]) {
       const prev = points.at(-1);
       if (!prev || Math.hypot(q[0] - prev[0], q[1] - prev[1]) > 0.5) points.push(q);
     }
@@ -1567,7 +1635,7 @@ function layTannersLanes(
    */
   const reachAlong = (order: typeof fronts) => {
     const clearTo = (m: number) => {
-      const points = order.slice(0, m).map(f => f.point);
+      const points = rowPoints(order.slice(0, m));
       try {
         return !blocked(
           pathSurface({
