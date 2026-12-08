@@ -13,6 +13,10 @@
  *   and the town's security falls by 5 a month.
  * - Either stage ends when discontent falls below 50. Nothing puts an uprising down by force
  *   (decision 10): it ends through extra relief, remission and time.
+ * - Unrest spreads along the ties between towns of one State (`getBurgBonds()`,
+ *   docs/plan/burg-defection.md §4.1): a town tied to one in uprising is swept along, every
+ *   threshold above falling by up to 15; and a town in uprising for a month or more invites the
+ *   towns tied to it, which join at once when their discontent reaches 80 − 30 × the tie.
  * Off (`fmg-burg-uprisings`), towns keep no stage.
  */
 
@@ -28,7 +32,7 @@ import { simEvents } from "@/simulation/events";
 import { getFamineReliefBaseCover, isBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { postBurgCash, postStateCash } from "./accounts";
 import { clampBurgDiscontent } from "./burgDiscontent";
-import { getBurgHinterlands } from "./burgHinterlands";
+import { getBurgBonds, getBurgHinterlands } from "./burgHinterlands";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { appendCouncilLog } from "./councilSession";
 import { getFormReliefNorm, getPeopleReliefNeed, getRulerCompassion } from "./famineRelief";
@@ -56,13 +60,18 @@ export const UNREST_RULES = {
   /** Months a remission granted to a petition frees the town and its hinterland from the poll tax. */
   remissionMonths: 12,
   /** The ruler answers again after this many months in protest. */
-  answerEveryMonths: 12
+  answerEveryMonths: 12,
+  /** How far every threshold falls for a town fully tied to a town in uprising (burg-defection.md §4.1). */
+  contagionShift: 15,
+  /** An invited town joins an uprising at discontent `inviteJoin − inviteReach × tie`. */
+  inviteJoin: 80,
+  inviteReach: 30
 } as const;
 
 export type UnrestStage = "none" | "petition" | "uprising";
 export type PetitionAnswer = "alms" | "remission" | "refused";
 
-function monthIndex(): number {
+export function monthIndex(): number {
   return getSimulationYear() * 12 + getSimulationMonth();
 }
 
@@ -165,30 +174,57 @@ export function answerPetition(burg: Burg, state: State): PetitionAnswer {
     if (norm.payer === "towns") postBurgCash(burg, -amount, "relief.alms");
     else postStateCash(state, -amount, "relief.alms");
     payPetitionAlms(burg, amount, rural, urban);
+    burg.lastConcessionMonth = monthIndex();
     appendCouncilLog(state, "note", `Petition of ${name} granted: extra alms ${amount}.`, { amount });
     return "alms";
   }
   burg.pollTaxRemittedUntil = monthIndex() + UNREST_RULES.remissionMonths;
+  burg.lastConcessionMonth = monthIndex();
   appendCouncilLog(state, "note", `Petition of ${name} granted: poll tax remitted for a year.`);
   return "remission";
 }
 
-function dispatchUprising(burg: Burg, active: boolean): void {
+function dispatchUprising(burg: Burg, active: boolean, invitedBy?: number): void {
   simEvents.dispatchEvent(
     new CustomEvent("fmg:burg-uprising", {
-      detail: { burgId: burg.i, stateId: burg.state, active, discontent: burg.discontent ?? 0 }
+      detail: { burgId: burg.i, stateId: burg.state, active, discontent: burg.discontent ?? 0, invitedBy }
     })
   );
 }
 
-function clearUnrest(burg: Burg): void {
+/** Clears a town's unrest stage (it calmed down, the setting went off, or it left its State). */
+export function clearUnrest(burg: Burg): void {
   delete burg.unrestStage;
   delete burg.unrestMonths;
   delete burg.unrestSince;
+  delete burg.uprisingSince;
+  delete burg.unrestInvitedBy;
 }
 
-/** One tax cycle of a town's unrest stage (§4.8). Call after its discontent is settled. */
-export function settleBurgUnrest(burg: Burg, state: State | undefined): UnrestStage {
+function rise(burg: Burg, state: State, invitedBy?: number): void {
+  burg.unrestStage = "uprising";
+  burg.unrestSince ??= monthIndex();
+  burg.uprisingSince = monthIndex();
+  delete burg.unrestMonths;
+  const name = burg.name ?? `town ${burg.i}`;
+  if (invitedBy) {
+    burg.unrestInvitedBy = invitedBy;
+    const inviter = (getWorldContext().pack.burgs as Burg[])[invitedBy];
+    appendCouncilLog(
+      state,
+      "note",
+      `${name} joins the uprising of ${inviter?.name ?? `town ${invitedBy}`} and withholds its taxes.`
+    );
+  } else appendCouncilLog(state, "note", `${name} rises in revolt and withholds its taxes.`);
+  dispatchUprising(burg, true, invitedBy);
+}
+
+/**
+ * One tax cycle of a town's unrest stage (§4.8). Call after its discontent is settled. `swept` is
+ * the strongest tie (0..1) to a town of its State in uprising: every threshold falls by up to
+ * `contagionShift` (burg-defection.md §4.1).
+ */
+export function settleBurgUnrest(burg: Burg, state: State | undefined, swept = 0): UnrestStage {
   const stage = getUnrestStage(burg);
   // A neutral town has no ruler to petition or to withhold taxes from.
   if (!state?.i || state.removed) {
@@ -198,8 +234,9 @@ export function settleBurgUnrest(burg: Burg, state: State | undefined): UnrestSt
   }
   const discontent = burg.discontent ?? 0;
   const name = burg.name ?? `town ${burg.i}`;
+  const shift = UNREST_RULES.contagionShift * Math.max(0, Math.min(1, swept));
 
-  if (stage !== "none" && discontent < UNREST_RULES.clearDiscontent) {
+  if (stage !== "none" && discontent < UNREST_RULES.clearDiscontent - shift) {
     clearUnrest(burg);
     appendCouncilLog(state, "note", `${stage === "uprising" ? "Uprising" : "Petition"} of ${name} subsides.`);
     if (stage === "uprising") dispatchUprising(burg, false);
@@ -207,7 +244,7 @@ export function settleBurgUnrest(burg: Burg, state: State | undefined): UnrestSt
   }
 
   if (stage === "none") {
-    const months = discontent >= UNREST_RULES.petitionDiscontent ? (burg.unrestMonths ?? 0) + 1 : 0;
+    const months = discontent >= UNREST_RULES.petitionDiscontent - shift ? (burg.unrestMonths ?? 0) + 1 : 0;
     if (months < UNREST_RULES.petitionMonths) {
       if (months > 0) burg.unrestMonths = months;
       else delete burg.unrestMonths;
@@ -224,13 +261,10 @@ export function settleBurgUnrest(burg: Burg, state: State | undefined): UnrestSt
   if (stage === "uprising") {
     burg.security = Math.max(0, (burg.security ?? UNREST_RULES.defaultSecurity) - UNREST_RULES.uprisingSecurityLoss);
   } else {
-    const months = discontent >= UNREST_RULES.uprisingDiscontent ? (burg.unrestMonths ?? 0) + 1 : 0;
+    const months = discontent >= UNREST_RULES.uprisingDiscontent - shift ? (burg.unrestMonths ?? 0) + 1 : 0;
     const needed = (burg.armsStolen ?? 0) > 0 ? UNREST_RULES.uprisingMonthsArmed : UNREST_RULES.uprisingMonths;
     if (months >= needed) {
-      burg.unrestStage = "uprising";
-      delete burg.unrestMonths;
-      appendCouncilLog(state, "note", `${name} rises in revolt and withholds its taxes.`);
-      dispatchUprising(burg, true);
+      rise(burg, state);
       return "uprising";
     }
     if (months > 0) burg.unrestMonths = months;
@@ -243,18 +277,53 @@ export function settleBurgUnrest(burg: Burg, state: State | undefined): UnrestSt
   return getUnrestStage(burg);
 }
 
+/**
+ * The strongest tie of each town to a town in `rising` (burg id → tie, and the tie's town),
+ * from the ties among towns of one State.
+ */
+function strongestTies(rising: ReadonlySet<number>): Map<number, { tie: number; from: number }> {
+  const result = new Map<number, { tie: number; from: number }>();
+  if (!rising.size) return result;
+  const bonds = getBurgBonds();
+  for (const from of rising) {
+    for (const [to, tie] of bonds.get(from) ?? []) {
+      const best = result.get(to);
+      if (!best || tie > best.tie || (tie === best.tie && from < best.from)) result.set(to, { tie, from });
+    }
+  }
+  return result;
+}
+
 /** One pass over every live town. Call once per collectTaxes() cycle, after the discontent pass. */
 export function settleAllBurgUnrest(): void {
   const { pack } = getWorldContext();
   const enabled = isBurgUprisingsEnabled();
   const states = (pack.states ?? []) as State[];
-  for (const burg of (pack.burgs ?? []) as Burg[]) {
-    if (!burg?.i || burg.removed) continue;
-    if (!enabled) {
+  const burgs = ((pack.burgs ?? []) as Burg[]).filter(burg => burg?.i && !burg.removed);
+  if (!enabled) {
+    for (const burg of burgs) {
       if (burg.unrestStage || burg.unrestMonths || burg.unrestSince !== undefined) clearUnrest(burg);
       delete burg.pollTaxRemittedUntil;
-      continue;
     }
-    settleBurgUnrest(burg, typeof burg.state === "number" ? states[burg.state] : undefined);
+    return;
+  }
+  // Ties are read as the month began, so the order of the towns does not matter.
+  const now = monthIndex();
+  const rising = new Set<number>();
+  const inviters = new Set<number>();
+  for (const burg of burgs) {
+    if (burg.unrestStage !== "uprising" || !burg.state) continue;
+    rising.add(burg.i as number);
+    if ((burg.uprisingSince ?? now - 1) < now) inviters.add(burg.i as number);
+  }
+  const swept = strongestTies(rising);
+  const invited = strongestTies(inviters);
+  for (const burg of burgs) {
+    const state = typeof burg.state === "number" ? states[burg.state] : undefined;
+    const stage = settleBurgUnrest(burg, state, swept.get(burg.i as number)?.tie ?? 0);
+    const invite = invited.get(burg.i as number);
+    if (stage === "uprising" || !invite || !state?.i) continue;
+    if ((burg.discontent ?? 0) >= UNREST_RULES.inviteJoin - UNREST_RULES.inviteReach * invite.tie)
+      rise(burg, state, invite.from);
   }
 }

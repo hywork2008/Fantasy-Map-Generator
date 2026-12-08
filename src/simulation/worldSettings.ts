@@ -55,6 +55,7 @@ export const WORLD_SETTING_KEYS = [
   "fmg-famine-relief-base-cover",
   "fmg-cross-border-migration",
   "fmg-burg-uprisings",
+  "fmg-burg-defection",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */

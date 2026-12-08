@@ -28,6 +28,7 @@ export {
   mergeFrontiers
 } from "@/generators/frontierAnalysis";
 export { advanceFrontierGovernance, setFrontierSpendingPayee } from "@/generators/frontierGovernance";
+export { recomputePoliticalAggregates } from "@/generators/frontierIncorporation";
 export {
   FUNERAL_DEMAND_EVENT,
   takePendingFuneralMaterials

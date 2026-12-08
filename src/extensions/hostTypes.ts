@@ -8,6 +8,7 @@ export type {
   Culture,
   CultureType,
   FrontierFort,
+  IndependentBurgGovernance,
   MilitaryRegiment,
   MilitaryUnit,
   Province,

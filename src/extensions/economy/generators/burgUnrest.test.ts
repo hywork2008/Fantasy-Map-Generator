@@ -4,7 +4,7 @@ import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { setBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { clearBurgHinterlands } from "./burgHinterlands";
-import { getAllRemittedTownIds, getUprisingTownIds, settleAllBurgUnrest, UNREST_RULES } from "./burgUnrest";
+import { getAllRemittedTownIds, getUprisingTownIds, monthIndex, settleAllBurgUnrest, UNREST_RULES } from "./burgUnrest";
 
 const ruler = vi.hoisted(() => ({ compassion: 50 }));
 vi.mock("./famineRelief", async importOriginal => ({
@@ -141,5 +141,70 @@ describe("burgUnrest", () => {
     runMonths(1, 90);
     expect(town().unrestStage).toBeUndefined();
     expect(town().unrestSince).toBeUndefined();
+  });
+
+  describe("ties between towns", () => {
+    const burgs = () => worldContext.pack.burgs as Burg[];
+    /** Three towns in a row of cells; the hinterlands of neighbours touch. */
+    function threeTowns(sameFaith: boolean): void {
+      worldContext.pack = {
+        cells: {
+          i: [0, 1, 2],
+          h: [30, 30, 30],
+          c: [[1], [0, 2], [1]],
+          state: [1, 1, 1],
+          pop: [2, 2, 2],
+          religion: sameFaith ? [1, 1, 1] : [1, 2, 3]
+        },
+        burgs: [0, 1, 2, 3].map(i =>
+          i ? { i, name: `T${i}`, cell: i - 1, state: 1, culture: sameFaith ? 1 : i, population: 1 } : { i: 0 }
+        ),
+        states: [{ i: 0 }, { i: 1, form: "Anarchy", treasury: 100 }]
+      } as unknown as PackedGraph;
+      clearBurgHinterlands();
+    }
+    function month(discontent: [number, number, number]): void {
+      const options = worldContext.options as { month: number; year: number };
+      options.month = (options.month % 12) + 1;
+      if (options.month === 1) options.year += 1;
+      discontent.forEach((value, index) => {
+        burgs()[index + 1].discontent = value;
+      });
+      settleAllBurgUnrest();
+    }
+
+    it("invites tied towns into an uprising, one step a month", () => {
+      threeTowns(true);
+      Object.assign(burgs()[1], { unrestStage: "uprising", uprisingSince: monthIndex() - 3 });
+      month([85, 55, 55]);
+      expect(burgs()[2].unrestStage).toBe("uprising");
+      expect(burgs()[2].unrestInvitedBy).toBe(1);
+      // Town 3 is tied only to town 2, which rose this month and invites from the next.
+      expect(burgs()[3].unrestStage).toBeUndefined();
+      month([85, 55, 55]);
+      expect(burgs()[3].unrestStage).toBe("uprising");
+      expect(burgs()[3].unrestInvitedBy).toBe(2);
+    });
+
+    it("needs more discontent to join through a weaker tie", () => {
+      threeTowns(false);
+      Object.assign(burgs()[1], { unrestStage: "uprising", uprisingSince: monthIndex() - 3 });
+      // Neighbours with no culture or faith in common: tie 0.5, join at 80 − 15 = 65.
+      month([85, 60, 0]);
+      expect(burgs()[2].unrestStage).toBeUndefined();
+      month([85, 66, 0]);
+      expect(burgs()[2].unrestStage).toBe("uprising");
+    });
+
+    it("keeps a town tied to an uprising in revolt below the usual clearing line", () => {
+      threeTowns(true);
+      for (const id of [1, 2]) Object.assign(burgs()[id], { unrestStage: "uprising", uprisingSince: monthIndex() });
+      Object.assign(burgs()[3], { unrestStage: "uprising", uprisingSince: monthIndex() });
+      // Town 2 is swept along by towns 1 and 3 (clears below 50 − 15); town 3 by town 2 alone.
+      month([85, 45, 30]);
+      expect(burgs()[2].unrestStage).toBe("uprising");
+      expect(burgs()[3].unrestStage).toBeUndefined();
+      expect(burgs()[3].uprisingSince).toBeUndefined();
+    });
   });
 });

@@ -78,6 +78,7 @@ import { AcidPlants } from "./generators/acidPlants";
 import { AgTechInvestment } from "./generators/agTechInvestment";
 import { ApothecaryWorkshops } from "./generators/apothecaryWorkshops";
 import { reconcileAnnualBasicEmploymentWorkers } from "./generators/basicEmployment";
+import { settleBurgDefections } from "./generators/burgDefection";
 import { clearBurgMarketLedgers, syncBurgMarketLedgers } from "./generators/burgMarketLedgers";
 import { reanchorBurgWorks } from "./generators/burgWorksMarkets";
 import { Caravans } from "./generators/caravans";
@@ -2220,6 +2221,12 @@ function register(api: SimulationExtensionAPI): () => void {
       })
     );
   };
+
+  registerEconomyTickSystem("economy.burgDefection", (_context, writer) => {
+    // Towns in uprising for a year leave their State (docs/plan/burg-defection.md §4.1).
+    if (settleBurgDefections())
+      writer.markChanged("map.politics", "map.settlements", "simulation.burgs", "simulation.cells");
+  });
 
   registerEconomyTickSystem("economy.marketTerritorySync", (_context, _writer) => {
     // Incorporate last tick's political claims before this cycle's rural

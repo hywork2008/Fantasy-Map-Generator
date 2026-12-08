@@ -501,6 +501,26 @@ export interface Burg {
    * decision 17). Missing = no remission.
    */
   pollTaxRemittedUntil?: number;
+  /** The month (year × 12 + month) the town rose in uprising (docs/plan/burg-defection.md §4.2). */
+  uprisingSince?: number;
+  /** The town in uprising whose invitation this town took up when it rose (burg-defection.md §4.1). */
+  unrestInvitedBy?: number;
+  /** The month the ruler last answered this town's petition with alms or a remission (burg-defection.md §4.2). */
+  lastConcessionMonth?: number;
+  /**
+   * The town's last departure from a State (docs/plan/burg-defection.md §4.3–§4.4): `kind`
+   * `autonomy` (it and its hinterland became a town of no State, in the league `leagueId` when it
+   * left with others) or `defection` (it and its hinterland joined `toStateId`). `cells` are the
+   * hinterland cells that left with it, which go back with it if it is incorporated again.
+   */
+  defection?: {
+    year: number;
+    month: number;
+    fromStateId: number;
+    toStateId: number;
+    kind: "autonomy" | "defection";
+    cells: number[];
+  };
   /**
    * Weapons (market stock units) stolen from, or lost out of, this burg's market since the map
    * began, and the same by good name. Counted by armsTheft.ts as a risk factor for an armed
@@ -1410,6 +1430,11 @@ export interface State {
    * back to the town treasuries; and the poll tax it remitted to towns answering their petitions.
    * Missing = none withheld or remitted.
    */
+  /**
+   * Towns that left this State in the last 12 months (month index and burg id), for the civil
+   * unrest that many departures bring (docs/plan/burg-defection.md §4.6).
+   */
+  defectionLog?: { month: number; burgId: number }[];
   uprisingWithheld?: {
     pollTax: number;
     salesTax: number;

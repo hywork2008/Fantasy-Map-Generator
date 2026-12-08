@@ -114,11 +114,20 @@ function stateRow(state: State, towns: Burg[]) {
     foodSecurity: round(mean(towns.map(burg => (typeof burg.foodSecurity === "number" ? burg.foodSecurity : 1)))),
     petition: towns.filter(burg => burg.unrestStage === "petition").length,
     uprising: towns.filter(burg => burg.unrestStage === "uprising").length,
-    withheld: state.uprisingWithheld ?? null
+    withheld: state.uprisingWithheld ?? null,
+    // Towns that left (docs/plan/burg-defection.md): the totals must follow the new borders.
+    invited: towns.filter(burg => burg.unrestStage === "uprising" && burg.unrestInvitedBy).length,
+    defectionLog: state.defectionLog?.length ?? 0,
+    civilUnrest: Boolean(state.civilUnrest),
+    legitimacy: state.coupLegitimacy ?? null,
+    militaryDiscontent: round(state.militaryDiscontent ?? 0, 1),
+    aggregateTowns: state.burgs ?? null,
+    aggregateCells: state.cells ?? null
   };
 }
 
 const stageOf = new Map<number, string>();
+const departed = new Set<number>();
 for (let month = 1; month <= months; month++) {
   await advanceWorld(host, { months: 1 });
   const { pack } = getWorldContext();
@@ -137,14 +146,40 @@ for (let month = 1; month <= months; month++) {
     });
     stageOf.set(burg.i as number, stage);
   }
+  const defections = [];
+  for (const burg of burgs) {
+    const leaving = burg.defection;
+    if (!leaving || departed.has(burg.i as number)) continue;
+    departed.add(burg.i as number);
+    defections.push({
+      burg: burg.i,
+      kind: leaving.kind,
+      from: leaving.fromStateId,
+      to: leaving.toStateId,
+      cells: leaving.cells.length,
+      league: burg.independentGovernance?.leagueId ?? null,
+      discontent: round(burg.discontent ?? 0, 1)
+    });
+  }
+  const cellsOf = new Map<number, number>();
+  for (const stateId of pack.cells.state) cellsOf.set(stateId, (cellsOf.get(stateId) ?? 0) + 1);
+  const free = burgs.filter(burg => !burg.state && burg.defection);
   const rows = (pack.states as State[])
     .filter(state => state?.i && !state.removed)
     .map(state => stateRow(state, burgs.filter(burg => burg.state === state.i)))
-    .filter(row => row.towns > 0);
+    .filter(row => row.towns > 0)
+    .map(row => ({ ...row, cellsNow: cellsOf.get(row.state as number) ?? 0 }));
   const sim = host.simulation;
   appendFileSync(
     output,
-    `${JSON.stringify({ month, date: `${sim.currentYear}-${sim.currentMonth}`, states: rows, unrestChanges: changes })}\n`
+    `${JSON.stringify({
+      month,
+      date: `${sim.currentYear}-${sim.currentMonth}`,
+      states: rows,
+      unrestChanges: changes,
+      defections,
+      autonomous: { towns: free.length, leagues: new Set(free.map(burg => burg.independentGovernance?.leagueId)).size }
+    })}\n`
   );
   if (month === thenMonth && thenCommands) {
     const then = await host.runDebugScenario(bind(JSON.parse(readFileSync(thenCommands, "utf8")), boundIds()) as never);

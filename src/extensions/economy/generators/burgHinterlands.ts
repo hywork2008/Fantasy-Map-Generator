@@ -16,12 +16,29 @@ export const FOREIGN_VIEW_WEIGHT = { border: 1, nearBorder: 0.6, market: 0.6 } a
 
 let hinterlandCache: { year: number; owner: Int32Array } | undefined;
 let viewCache: { year: number; views: Map<number, Map<number, number>> } | undefined;
+let bondCache: { year: number; bonds: Map<number, Map<number, number>> } | undefined;
 
-/** Drops the cached hinterlands and foreign views (a new map, or a test). */
+/** Drops the cached hinterlands, foreign views and bonds (a new map, a change of borders, or a test). */
 export function clearBurgHinterlands(): void {
   hinterlandCache = undefined;
   viewCache = undefined;
+  bondCache = undefined;
 }
+
+/**
+ * Ties between towns of one State (docs/plan/burg-defection.md §4.1): the way they meet, weighted
+ * by what they share. Provisional values.
+ */
+export const BURG_BOND_WEIGHT = {
+  /** Their hinterlands touch. */
+  neighbours: 1,
+  /** They trade in the same market. */
+  market: 0.6,
+  /** Share of the bond that needs nothing shared; culture and religion add the rest. */
+  base: 0.5,
+  culture: 0.25,
+  religion: 0.25
+} as const;
 
 /**
  * Each cell's town (burg id, 0 for none): the State's land cells go to the nearest of its own
@@ -133,4 +150,71 @@ export function getForeignViews(): ReadonlyMap<number, ReadonlyMap<number, numbe
 
   viewCache = { year, views };
   return views;
+}
+
+/**
+ * For each town (burg id), the towns of its own State it is tied to and how strongly (0..1):
+ * the way they meet (hinterlands touching 1, the same market 0.6, the larger counting) times
+ * 0.5, plus 0.25 for the same culture and 0.25 for the same religion
+ * (docs/plan/burg-defection.md §4.1). Unrest spreads and towns leave a State together along these
+ * ties. Rebuilt once a simulation year (and after borders change); never saved.
+ */
+export function getBurgBonds(): ReadonlyMap<number, ReadonlyMap<number, number>> {
+  const year = getSimulationYear();
+  if (bondCache?.year === year) return bondCache.bonds;
+  const { cells, burgs } = getWorldContext().pack;
+  const owner = getBurgHinterlands();
+  const live = ((burgs ?? []) as Burg[]).filter(burg => burg?.i && !burg.removed && burg.state);
+  const byId = new Map(live.map(burg => [burg.i as number, burg]));
+  const meet = new Map<number, Map<number, number>>();
+  const touch = (a: number, b: number, weight: number) => {
+    for (const [from, to] of [
+      [a, b],
+      [b, a]
+    ]) {
+      let row = meet.get(from);
+      if (!row) {
+        row = new Map();
+        meet.set(from, row);
+      }
+      if ((row.get(to) ?? 0) < weight) row.set(to, weight);
+    }
+  };
+  for (let cellId = 0; cellId < owner.length; cellId++) {
+    const a = owner[cellId];
+    if (!a) continue;
+    for (const next of cells.c[cellId] ?? []) {
+      const b = owner[next];
+      if (b && b !== a && byId.get(a)?.state === byId.get(b)?.state) touch(a, b, BURG_BOND_WEIGHT.neighbours);
+    }
+  }
+  const byMarket = new Map<string, number[]>();
+  for (const burg of live) {
+    if (!burg.market) continue;
+    const key = `${burg.state}:${burg.market}`;
+    byMarket.set(key, [...(byMarket.get(key) ?? []), burg.i as number]);
+  }
+  for (const towns of byMarket.values()) {
+    for (let x = 0; x < towns.length; x++)
+      for (let y = x + 1; y < towns.length; y++) touch(towns[x], towns[y], BURG_BOND_WEIGHT.market);
+  }
+  const religionOf = (burg: Burg) => (typeof burg.cell === "number" ? cells.religion?.[burg.cell] : undefined);
+  const bonds = new Map<number, Map<number, number>>();
+  for (const [a, row] of meet) {
+    const townA = byId.get(a);
+    if (!townA) continue;
+    const tied = new Map<number, number>();
+    for (const [b, way] of row) {
+      const townB = byId.get(b);
+      if (!townB) continue;
+      const shared =
+        BURG_BOND_WEIGHT.base +
+        (townA.culture !== undefined && townA.culture === townB.culture ? BURG_BOND_WEIGHT.culture : 0) +
+        (religionOf(townA) !== undefined && religionOf(townA) === religionOf(townB) ? BURG_BOND_WEIGHT.religion : 0);
+      tied.set(b, Math.round(way * shared * 1000) / 1000);
+    }
+    bonds.set(a, tied);
+  }
+  bondCache = { year, bonds };
+  return bonds;
 }

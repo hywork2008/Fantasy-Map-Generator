@@ -18,6 +18,7 @@
 | `fmg-technology-erroneous-knowledge` | 誤った知識 | 誤った医療、迷信の医療 | `on` | オフ | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §8.4 |
 | `fmg-technology-erroneous-abandonment-rate` | 誤った知識の廃れの速さ | 廃れの率 | 値なし（0.05/年） | 0.05/年 | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §5.3 |
 | `fmg-burg-uprisings` | 強訴と一揆 | 町の蜂起、民の蜂起 | 値なし（オフ） | オフ | [famine-relief-and-discontent.md](plan/famine-relief-and-discontent.md) §4.8 |
+| `fmg-burg-defection` | 町の離反 | 町の独立、寝返り | 値なし（オフ） | オフ | [burg-defection.md](plan/burg-defection.md) §5 |
 
 ## 誤った知識（技術グラフ）
 
@@ -45,6 +46,13 @@
 | `burg.reliefGrievance` | 救済の不足 | 救済への不満 | 凶作の救済が、民の期待より少なかった分（0〜1）。12か月、不満を増やす |
 | `petition`（`burg.unrestStage`） | 強訴 | 訴願、直訴 | 不満の高い町が為政者に訴える段。為政者は施しを足すか拒む。合法の訴願も含めてこう呼ぶ |
 | `uprising`（`burg.unrestStage`） | 一揆 | 蜂起、反乱 | 町と近郊が国へ人頭税・領主の取り立て・売上税を払わない段。塩の租税反乱（`saltPolicy.revolt`、国ごと）とは別 |
+| `getBurgBonds()` | 町の紐帯 | 町の連帯、町のつながり | 同じ国の町の組ごとの結び付き（0〜1）。近郊が接するか同じ市場で、同じ文化・信仰ほど強い |
+| `contagionShift` | あてられる | 一揆の伝染、巻き込まれ | 一揆の町と紐帯のある町の、一揆に入る線と収まる線が下がること |
+| `burg.unrestInvitedBy` | 誘い | 一揆への誘い、加勢 | 一揆の町に誘われ、不満が溜まりきらなくても一揆に加わること。誘った町を残す |
+| `burg.defection` | 離反 | 独立、離脱 | 長引いた一揆の町が近郊と共に国を離れること。`kind` は自治（`autonomy`）か寝返り（`defection`） |
+| `autonomy`（`burg.defection.kind`） | 自治 | 独立、自治都市、コミューン | 国を持たない町になること。`independentGovernance.form` は `free_commune` |
+| `defection`（`burg.defection.kind`） | 寝返り | 内応、離反（狭い意味） | 食べ物に余裕のある敵対する隣の国に移ること。元の国とは直ちに `Enemy` になる |
+| `independentGovernance.leagueId` | 町の同盟 | 都市同盟、一揆の同盟 | 共に自治になった町の組。攻められた町に民兵を送り、編入は同盟ごと |
 
 ## 市場の交易のお金（`MarketTreasury`）
 

@@ -44,8 +44,10 @@ import {
 import {
   FAMINE_RELIEF_BASE_COVER_LIMITS,
   getFamineReliefBaseCover,
+  isBurgDefectionEnabled,
   isBurgUprisingsEnabled,
   isCrossBorderMigrationEnabled,
+  setBurgDefectionEnabled,
   setBurgUprisingsEnabled,
   setCrossBorderMigrationEnabled,
   setFamineReliefBaseCover
@@ -285,6 +287,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [famineReliefBaseCover, setFamineReliefBaseCoverState] = useState(getFamineReliefBaseCover);
   const [crossBorderMigration, setCrossBorderMigrationState] = useState(isCrossBorderMigrationEnabled);
   const [burgUprisings, setBurgUprisingsState] = useState(isBurgUprisingsEnabled);
+  const [burgDefection, setBurgDefectionState] = useState(isBurgDefectionEnabled);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2619,6 +2622,21 @@ export const SimulationSettingsTab: React.FC = () => {
                 type="checkbox"
                 checked={burgUprisings}
                 onChange={e => setBurgUprisingsState(setBurgUprisingsEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.burgDefectionTip")}>
+            <td />
+            <td>
+              <label htmlFor="burgDefection">{t("simulation.burgDefection")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="burgDefection"
+                type="checkbox"
+                checked={burgDefection}
+                disabled={!burgUprisings}
+                onChange={e => setBurgDefectionState(setBurgDefectionEnabled(e.target.checked))}
               />
             </td>
           </tr>

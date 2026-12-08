@@ -227,4 +227,50 @@ describe("independentBurgIncorporation", () => {
     expect(cells.state[1]).toBe(2);
     expect(burg.independentGovernance?.autonomyStatus).toBe("protectorate");
   });
+
+  it("takes a league in all together or not at all, with the hinterland its towns left with", async () => {
+    const { advanceIndependentBurgDiplomacy } = await import("./independentBurgIncorporation");
+    const town = (i: number, cell: number, independence: number): Burg => ({
+      i,
+      cell,
+      x: cell * 10,
+      y: 0,
+      state: 0,
+      culture: 1,
+      defection: { year: 99, month: 6, fromStateId: 1, toStateId: 0, kind: "autonomy", cells: [cell, cell + 1] },
+      independentGovernance: {
+        form: "free_commune",
+        defenseResolve: 80,
+        leagueId: 1,
+        autonomyStatus: "full_independent",
+        factions: [
+          { targetStateId: 0, weight: independence, label: "Independence" },
+          { targetStateId: 2, weight: 100 - independence, label: "Return" }
+        ],
+        stances: {}
+      }
+    });
+    // Cells 1–2 and 3–4 are the two towns' land; only cell 2 touches State 2 (cell 5).
+    const cells = { c: [[], [2], [1, 3, 5], [2, 4], [3], [2]], state: new Uint16Array([0, 0, 0, 0, 0, 2]) };
+    const burgs = [{ i: 0 } as Burg, town(1, 1, 0), town(2, 3, 100)];
+    const world = {
+      pack: {
+        burgs,
+        states: [{ i: 0 }, { i: 1 }, { i: 2, name: "South", culture: 1 }] as State[],
+        cells
+      }
+    };
+    const janFirst = { currentYear: 100, currentMonth: 1, currentDay: 1 };
+
+    // Town 2 wants no master, so the league stays out.
+    expect(advanceIndependentBurgDiplomacy({ world, simulation: janFirst })).toBe(false);
+    expect([...cells.state]).toEqual([0, 0, 0, 0, 0, 2]);
+
+    burgs[2].independentGovernance!.factions = [{ targetStateId: 2, weight: 100, label: "Return" }];
+    expect(advanceIndependentBurgDiplomacy({ world, simulation: janFirst })).toBe(true);
+    expect([...cells.state]).toEqual([0, 2, 2, 2, 2, 2]);
+    expect(burgs[1].state).toBe(2);
+    expect(burgs[2].state).toBe(2);
+    expect(burgs[2].independentGovernance?.leagueId).toBeUndefined();
+  });
 });
