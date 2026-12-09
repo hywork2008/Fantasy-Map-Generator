@@ -89,4 +89,5 @@
 | `MonasteryProfile`（`Monastery.profile`） | 修道院の外観区分 | 信仰別の外観 | 修道院集落の修道院を、どの信仰・時代の外観で描くか（`latin`・`orthodox`・`protestant`・`classical`・`islamic`・`dharmic`・`eastAsian`・`folk`） |
 | `compound-han-*`（`doc.environment.inns`、`kind: "caravanserai"`） | 隊商宿の本館・第2宿 | ハン | 隊商宿集落の中庭型の宿。80・200・380 人の 3 段の大きさ |
 | `feature:stockade`（`VectorFeature["kind"] === "stockade"`） | 木柵郭 | 柵内、交易所郭 | 交易所の木柵で囲まれた中庭。商館・倉庫・宿舎・鍛冶場・桶屋と隅櫓を持つ |
+| `feature:civic-palace`（`VectorFeature["kind"] === "palace"`） | 王宮・庁舎 | 首都の庁舎 | 城を持たない首都の広場に、教会の反対側に置く王宮または庁舎（モデル `medieval-town-hall`） |
 | `compound:camp-street:*`（`fortCompound.ts` の `layCampStreets`） | 軍営の通り | 軍営内の道 | 道路沿いだけでは兵舎が並びきらない時に、城門近くから区画の奥へ通す幅 4 m の道 |

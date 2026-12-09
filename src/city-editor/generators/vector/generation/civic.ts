@@ -1,4 +1,4 @@
-import { placementFootprint } from "@/buildings/placementModels";
+import { placementFootprint, placementHeight } from "@/buildings/placementModels";
 import { layoutCultureCemeteryOnSite } from "@/city-editor/generators/cultureCemeteryLayout";
 import { nearestOnPolyline, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { civicSizeForPopulation } from "@/city-editor/generators/housing";
@@ -41,7 +41,22 @@ const box = (center: Point, width: number, height: number) => ({
 /** Where a culture buries its dead (the mesh editor's cemetery zoning, `wards.ts`): beside the church, outside the
  * town along an approach road, or on a river bank. */
 export type VectorBurialSite = "churchyard" | "extramural" | "riverbank";
-type CivicOptions = { plaza: boolean; temple: boolean; burial?: VectorBurialSite };
+type CivicOptions = {
+  plaza: boolean;
+  temple: boolean;
+  burial?: VectorBurialSite;
+  /** A capital (docs/plan/ce-meshless-burg-group-generation.md §5.2.5): a plaza a third wider and a church of at least
+   * the large town church's tier (3). */
+  capital?: boolean;
+  /** A capital without its castle: its palace or government hall on the plaza's far side from the church. */
+  palace?: boolean;
+};
+/** A capital's least church tier sized as for this population (tier 3, `town-church-large`), and its plaza's widening. */
+const CAPITAL_CIVIC_POPULATION = 3000;
+const CAPITAL_PLAZA_SCALE = 1.35;
+/** The capital's palace or government hall (plan §5.2.5): the town hall with its assembly loggia, in a forecourt. */
+export const CIVIC_PALACE_MODEL_ID = "medieval-town-hall";
+const PALACE_FORECOURT_METERS = 6;
 
 /** The burial culture a town is generated with, as the mesh editor resolves it (settings, then the FMG descriptor),
  * and where it puts the cemetery: with no culture, beside the church, or away from the town in modern periods. */
@@ -72,8 +87,8 @@ const CIVIC_LANE_REACH_METERS = 16;
 /** Plaza, church and churchyard around the site centre, from the target population alone. */
 export function vectorCivicLayout(population: number, options: CivicOptions) {
   // Sized by the target population: the map window says nothing about how large the town is.
-  const civic = civicSizeForPopulation(population),
-    side = civic.plazaSideMeters,
+  const civic = civicSizeForPopulation(options.capital ? Math.max(population, CAPITAL_CIVIC_POPULATION) : population),
+    side = civic.plazaSideMeters * (options.capital ? CAPITAL_PLAZA_SCALE : 1),
     church = civic.temple,
     graveDepth = church.tier === 1 ? 20 : church.tier === 2 ? 30 : 40;
   const plazaCenter: Point = [0, -side / 2 - 8],
@@ -92,6 +107,19 @@ export function vectorCivicLayout(population: number, options: CivicOptions) {
       kind: "temple",
       boundary: box(churchCenter, church.length + 4, church.width + 4),
       center: churchCenter
+    });
+  const hall = (options.palace && placementFootprint(CIVIC_PALACE_MODEL_ID, "low")) || undefined,
+    palace = hall && {
+      width: hall.halfX * 2 + 2 * PALACE_FORECOURT_METERS,
+      depth: hall.halfZ * 2 + 2 * PALACE_FORECOURT_METERS
+    },
+    palaceCenter: Point | undefined = palace && [side / 2 + CHURCH_OFFSET_METERS + palace.width / 2, plazaCenter[1]];
+  if (palace && palaceCenter)
+    specs.push({
+      id: "feature:civic-palace",
+      kind: "palace",
+      boundary: box(palaceCenter, palace.width, palace.depth),
+      center: palaceCenter
     });
   // Every town buries its dead, with or without a church (the mesh editor's `placeCemetery`). A churchyard is laid out
   // with the civic centre; a cemetery outside the town or on a bank is sited later.
@@ -115,6 +143,7 @@ export function vectorCivicLayout(population: number, options: CivicOptions) {
   return {
     church,
     churchCenter,
+    ...(palaceCenter ? { palaceCenter } : {}),
     specs,
     cemetery,
     // The site sizing has always counted the church building on top of its precinct (the building is a reserved
@@ -344,6 +373,34 @@ export function seedVectorCivicCentre(
       },
       editPolicy: "editable"
     };
+  }
+  // The capital's palace or government hall in its forecourt, facing the plaza (plan §5.2.5).
+  const palaceFeature = doc.environment.features["feature:civic-palace"];
+  if (palaceFeature && layout.palaceCenter) {
+    const footprint = placementFootprint(CIVIC_PALACE_MODEL_ID, "low");
+    if (!footprint) throw Error("civic-palace-model");
+    const site = box(layout.palaceCenter, footprint.halfX * 2, footprint.halfZ * 2),
+      id = "civic:palace";
+    doc.placements[id] = {
+      id,
+      modelId: CIVIC_PALACE_MODEL_ID,
+      position: layout.palaceCenter,
+      facingDegrees: 0,
+      origin: "manual",
+      editPolicy: "editable",
+      site,
+      accesses: [palaceFeature.access],
+      appearance: { quality: "low" },
+      display: {
+        kind: "landmark",
+        heightMeters: placementHeight(CIVIC_PALACE_MODEL_ID, "low") ?? 15,
+        footprint: [site],
+        provenance: "copied",
+        note: "The capital's palace or government hall on its plaza; excluded from residential capacity.",
+        dwellings: 0
+      }
+    };
+    palaceFeature.placementIds.push(id);
   }
   if (options.temple) {
     const f = doc.environment.features["feature:civic-church"],

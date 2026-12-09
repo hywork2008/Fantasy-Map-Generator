@@ -1,7 +1,4 @@
-import { placementFootprint, placementHeight } from "@/buildings/placementModels";
-import { bvFacilityAsset } from "@/city-editor/generators/bvFacilityAsset";
 import { CASTLE_FEATURE_ID, vectorCastleQuarters } from "@/city-editor/generators/vector/generation/castle";
-import type { LandmarkAsset } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorUrbanCompoundEntry } from "@/city-editor/types/vector/urban";
@@ -14,8 +11,6 @@ export const BARRACKS_M2_PER_SOLDIER = 12;
 /** The camp's barrack (`citadel-barracks`, 18 × 8 m on two storeys) and a soldiers' tent (plan §5.2.1 (b), step 4). */
 export const CAMP_BARRACKS_CAPACITY = 24;
 export const CAMP_TENT_CAPACITY = 8;
-/** The camp's barrack model, the castle kit's garrison range as MV shows it (`46-citadel-and-lodgingModels.ts`). */
-const BARRACKS_MODEL_ID = "citadel-barracks";
 
 /** The people a castle quarters (plan §5.2.1 (b), step 3): its quarters' floor at 12 m² a soldier. */
 export function vectorCastleCapacity(doc: VectorCityDocument): number | undefined {
@@ -23,39 +18,10 @@ export function vectorCastleCapacity(doc: VectorCityDocument): number | undefine
   return quarters && Math.floor((quarters.areaM2 * quarters.storeys) / BARRACKS_M2_PER_SOLDIER);
 }
 
-/** The camp's barrack on its own envelope, its door in the middle of a long side, clear of its neighbours by 3 m. The
- * MV garrison range is not in CE's placement catalogue yet (plan G5): until it is, the barrack is its 18 × 8 m massing. */
-function barracksAsset(): LandmarkAsset {
-  const footprint = placementFootprint(BARRACKS_MODEL_ID, "low"),
-    height = placementHeight(BARRACKS_MODEL_ID, "low");
-  if (!footprint || !height) return compoundAsset("compound-facility.barracks", "Camp barracks", 18, 8, 9, 3, 2);
-  const asset = bvFacilityAsset(BARRACKS_MODEL_ID, [
-      {
-        id: "main",
-        position: [footprint.centerX, 0, footprint.centerZ + footprint.halfZ],
-        normalXZ: [0, 1],
-        clearWidth: 2
-      }
-    ]),
-    margin = 3,
-    w = footprint.halfX + margin,
-    d = footprint.halfZ + margin;
-  return {
-    ...asset,
-    minimumSite: [
-      {
-        outer: [
-          [-w, -d],
-          [w, -d],
-          [w, d],
-          [-w, d]
-        ],
-        holes: []
-      }
-    ]
-  };
-}
-/** A soldiers' tent, drawn as its massing until the camp's tent model stands in MV (plan G5). */
+/** The camp's barrack (`compound-facility.barracks`, the castle kit's garrison range), its door in the middle of a long
+ * side, clear of its neighbours by 3 m. */
+const barracksAsset = () => compoundAsset("compound-facility.barracks", "Camp barracks", 18, 8, 9, 3, 2);
+/** A soldiers' tent (`compound-facility.tent`). */
 const TENT = compoundAsset("compound-facility.tent", "Soldiers' tent", 6, 4, 3, 1.5, 1.5);
 
 /**

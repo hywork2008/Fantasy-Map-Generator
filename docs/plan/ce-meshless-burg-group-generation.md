@@ -2,7 +2,7 @@
 
 作成日: 2026-12-09
 更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: Phase G4 実装済み（次は Phase G5: 一般集落 5 種の差別化と 3D / MV 連携）
+状態: Phase G5 実装済み（次は Phase G6: 総合回帰検証・City Simulator 互換）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -747,4 +747,17 @@ flowchart LR
 | 用地と受け渡し | `editorInput.ts` は隊商宿・交易所にも市民中心と施設用地を作らず、`caravanseraiLandM2()`・`tradingPostLandM2()` で用地を見積もる。`handoffSettings.ts` は 4 種とも `compact-medium` を返す。FMG の市壁ありの隊商宿・交易所も `auto` で市壁なしになる |
 | 既存テストの前提の変化 | 港のある FMG の交易所 Ablos（`villagePlan.test.ts`）は沿道村ではなくなり、港への専用の道（`harbor-road:*`）が無くても港が岸に届くので、その確認を外した |
 | 未変更 | `inn.ts` の頂点数上限（16）と `mapCrop.ts` は、長方形の宿と既存の地物・宿の切り出し処理で足りるため変更していない |
+
+### 7.12 Phase G5 の実装記録（2026-12-10）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| `hamlet` | 沿道の屋敷地を 1 列だけにする（`planRoadsideBlocks()` の `singleRow`: 2 列目・裏小路なし。`planVillagePerimeter()` の `hamlet`: 村の緑地と不足時の小路なし）。広場を置かず（`civicOptions.plaza = false`）、貧民街を作らず（`wantsShanty()`）、施設は鍛冶場 1 軒まで。小村に解決した時は、選んだ区画パターンにかかわらず `burgage-village` で生成する（`vectorCityRequest()`）。文書の `context.settlementGroup` を見て判定する |
+| `capital` | 広場を 1.35 倍にし、教会を人口 3,000 人相当以上（tier 3、`town-church-large`）にする。城（`citadel`）を持たない首都は、広場の教会の反対側に王宮・庁舎の地物 `feature:civic-palace`（新しい地物の種類 `palace`）を置き、モデル `medieval-town-hall` を据える（`vectorCivicLayout()` の `capital`・`palace`）。幹線道路の幅員の強調とバービカン・記念門は未対応 |
+| `village`・`town`・`city` | 変更なし。人口に応じた現行の差（教会の tier、広場、市壁）のまま |
+| 拠点複合体の建物モデル | `src/buildings/facilities/compoundFacilities.ts` と `src/buildings/medieval/63-compound-campModels.ts` を新設し、兵舎（`compound-facility.barracks`、castle kit の駐屯兵舎）・兵の天幕・交易民の天幕・支援小屋・交易小屋・隊商囲い場・荷揚場の 7 モデル（Low/High）を MV と CE の配置カタログに登録。`compoundAsset()` はカタログに同寸のモデルがあれば `bvModel` を付けて、仮の箱ではなくモデルで描かせる。`placementHeights.json` を再生成（変更前から古くなっていたギルドハウス 10 種の高さも同時に直った） |
+| 木柵郭の 3D | `compound/stockadeAssembly.ts` の `vectorStockadeAssembly()` が、交易所の地物の名前付き piece（`…:piece:<n>:<part>`）から castle kit の木柵（`KitWall` timber）・見張り櫓（`KitTower` watch）・建物・門を組み、`renderData` の `stockade` と `scene3d` の `stockade` レイヤーで描く（地物の高さのある piece は隠す） |
+| 隊商宿の 3D | `createCourtyardLodging()` に、中庭が 14 m 四方以上の隊商宿だけ中央の水盤とキオスク型の礼拝所を加えた（町の隊商宿にも及ぶ）。冬季の大厩舎翼と、固定寸法の `balkan-caravanserai` の接続は未対応（本館は可変寸法のため寸法が合わない） |
+| 修道院の外観区分（D4） | `monasteryComponents.ts` の `createMonasteryBuilding()` が `Monastery.profile` を見て、ドームと鐘楼を描き分ける: イスラームは半球ドームと三日月の頂飾・ミナレット、インド系はストゥーパ型ドームと相輪・楼閣、東アジアは重層屋根と楼閣、古典・プロテスタント・民間信仰は十字架の無い低いドームと素朴な塔。正教会の十字架は付けない |
+| 給水池・小バザール | 隊商宿の給水池と小バザールの列は未対応 |
 

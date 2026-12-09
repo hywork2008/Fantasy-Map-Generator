@@ -137,20 +137,26 @@ function stockadePieces(site: RoadsideSite, side: number, rects: NonNullable<Ret
     b = BLOCKHOUSE_METERS,
     g = GATE_METERS / 2,
     pieces: VectorFeature["pieces"] = [];
+  // Each piece is named by its part (`…:piece:<n>:<part>`), so the 3D view lays the court out again with the castle
+  // kit (`vectorStockadeAssembly`); a building's outline starts along its length.
   const add = (
+    part: string,
     role: VectorFeature["pieces"][number]["role"],
     box: [number, number, number, number],
     height: number,
     color: string
-  ) =>
+  ) => {
+    const ring = world(box),
+      along = box[3] - box[1] > box[2] - box[0] ? [...ring.slice(1), ring[0]] : ring;
     pieces.push({
-      id: `${STOCKADE_FEATURE_ID}:piece:${pieces.length + 1}`,
+      id: `${STOCKADE_FEATURE_ID}:piece:${pieces.length + 1}:${part}`,
       role,
-      polygon: { outer: world(box), holes: [] },
+      polygon: { outer: along, holes: [] },
       heightMeters: height,
       color
     });
-  add("ground", [-h, -h, h, h], 0.05, "#c8b893");
+  };
+  add("ground", "ground", [-h, -h, h, h], 0.05, "#c8b893");
   // The palisade: its front open at the gate, facing the road.
   for (const box of [
     [-h, -h, -g, -h + p],
@@ -159,15 +165,15 @@ function stockadePieces(site: RoadsideSite, side: number, rects: NonNullable<Ret
     [-h, -h + p, -h + p, h - p],
     [h - p, -h + p, h, h - p]
   ] as [number, number, number, number][])
-    add("structure", box, 4, "#6e5536");
+    add("palisade", "structure", box, 4, "#6e5536");
   for (const [x, y] of [
     [-h, -h],
     [h - b, -h],
     [h - b, h - b],
     [-h, h - b]
   ])
-    add("structure", [x, y, x + b, y + b], 7, "#5f4a31");
-  for (const { item, box } of rects) add("structure", box, item.height, item.color);
+    add("blockhouse", "structure", [x, y, x + b, y + b], 7, "#5f4a31");
+  for (const { item, box } of rects) add(item.name, "structure", box, item.height, item.color);
   return pieces;
 }
 

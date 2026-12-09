@@ -80,8 +80,20 @@ export function vectorCityRequest(
   fallback: () => VectorCityDocument
 ): VectorCityRequest {
   const target = choices.targetPopulation,
-    villagePlots = choices.plotFabric === "burgage-village",
-    settlementGroup = choices.settlementGroup ?? editorInput?.settings.settlementGroup;
+    settlementGroup = choices.settlementGroup ?? editorInput?.settings.settlementGroup,
+    // A hamlet is the roadside village's least form, one row of tofts, whatever plot pattern was picked
+    // (docs/plan/ce-meshless-burg-group-generation.md §5.2.5).
+    hamlet =
+      (editorInput
+        ? resolveVectorSettlementGroup({
+            ...editorInput.settings,
+            plotFabric: choices.plotFabric,
+            ...(settlementGroup ? { settlementGroup } : {}),
+            population: { ...editorInput.settings.population!, targetPopulation: target }
+          })
+        : settlementGroup) === "hamlet",
+    plotFabric: PlotFabric = hamlet ? "burgage-village" : choices.plotFabric,
+    villagePlots = plotFabric === "burgage-village";
   // A roadside village is a village; a larger settlement is a town (plan §14.3).
   if (villagePlots && target > VILLAGE_MAX_POPULATION) throw new Error("urban-village-population");
   // The building generation chosen, not the one the editor opened with: it sizes the site for the facilities' land
@@ -91,7 +103,7 @@ export function vectorCityRequest(
   const editorSettings = editorInput && {
     ...editorInput.settings,
     facilityLayout,
-    plotFabric: choices.plotFabric,
+    plotFabric,
     ...(settlementGroup ? { settlementGroup } : {}),
     population: {
       ...(editorInput.settings.population ?? {
@@ -159,7 +171,7 @@ export function vectorCityRequest(
         tanneryBends: choices.tanneryBends,
         // The compound engine is told its group (plan §4.0); the town engine runs as before without it.
         ...(usesCompoundEngine(group) ? { settlementGroup: group } : {}),
-        ...vectorPlotSettings(choices.plotFabric, choices.compactBlockScale)
+        ...vectorPlotSettings(plotFabric, choices.compactBlockScale)
       }
     },
     editorWall: editorWall?.wall

@@ -141,6 +141,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       ...(settings.descriptor
         ? { plaza: settings.descriptor.burg.plaza, temple: settings.descriptor.burg.temple }
         : {}),
+      // A hamlet has no plaza; a capital's plaza is wider, its church a large one, and without its castle a palace
+      // or government hall stands on its plaza (docs/plan/ce-meshless-burg-group-generation.md §5.2.5).
+      ...(group === "hamlet" ? { plaza: false } : {}),
+      ...(group === "capital" ? { capital: true, palace: !vectorFeature(settings, "citadel") } : {}),
       burial: burial.site
     };
   const frame = settings.population

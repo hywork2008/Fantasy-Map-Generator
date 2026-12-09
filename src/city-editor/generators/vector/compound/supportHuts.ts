@@ -1,3 +1,4 @@
+import { placementFootprint, placementHeight } from "@/buildings/placementModels";
 import type { BVFacilityRequest } from "@/city-editor/generators/allocateBVFacilities";
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { createUrbanPacker } from "@/city-editor/generators/vector/generation/urbanPacking";
@@ -16,7 +17,9 @@ export const COMPOUND_SUPPORT_DISTRICT_ID = "compound-support";
 const MASSING_HEIGHTS = new Map<string, number>();
 
 /** A building of plain rectangular footprint, its door in the middle of its front, kept `marginMeters` clear of its
- * neighbours. Without a model it is drawn as its massing (`provisional`), `heightMeters` high. */
+ * neighbours. Drawn as its model where CE's placement catalogue has one of that id on that plot (the compound models,
+ * `63-compound-campModels.ts`, docs/plan/ce-meshless-burg-group-generation.md G5), else as its massing (`provisional`),
+ * `heightMeters` high. */
 export function compoundAsset(
   id: string,
   name: string,
@@ -33,13 +36,22 @@ export function compoundAsset(
     [-w / 2, d / 2]
   ];
   MASSING_HEIGHTS.set(id, heightMeters);
+  const footprint = placementFootprint(id, "low"),
+    modelled =
+      !!footprint &&
+      Math.abs(footprint.halfX * 2 - width) < 1e-3 &&
+      Math.abs(footprint.halfZ * 2 - depth) < 1e-3 &&
+      placementHeight(id, "low");
   return {
     id,
     revision: "1",
     name,
     historicalPhase: "medieval",
     referenceSizeMeters: [width, depth],
-    dimensionSource: "Provisional compound dimensions (docs/plan/ce-meshless-burg-group-generation.md §5.2)",
+    ...(modelled ? { bvModel: { id, quality: "low" as const, heightMeters: modelled } } : {}),
+    dimensionSource: modelled
+      ? "BV measured geometry at authored scale"
+      : "Provisional compound dimensions (docs/plan/ce-meshless-burg-group-generation.md §5.2)",
     footprint: [{ outer: rect(width, depth), holes: [] }],
     minimumSite: [{ outer: rect(width + 2 * marginMeters, depth + 2 * marginMeters), holes: [] }],
     entrances: [{ id: "main", point: [0, -depth / 2], outward: [0, -1], widthMeters: doorMeters, required: true }],

@@ -80,13 +80,12 @@ describe("fort compound (docs/plan/ce-meshless-burg-group-generation.md G2)", ()
       expect(shares.core + shares.annex + shares.support + shares.unplaced).toBe(population);
       // Every person finds a place on a site sized for the castle and camp.
       expect(r.unplacedPopulation).toBe(0);
-      // The 2D and 3D views draw it: the castle kit's parts, and the camp's barracks as their massing until the camp's
-      // models join the placement catalogue (plan G5).
+      // The 2D and 3D views draw it: the castle kit's parts, and the camp's barracks and huts as their MV models (G5).
       expect(vectorRenderData(doc).castle).toBeDefined();
+      const camp = Object.values(doc.placements).filter(p => p.modelId.startsWith("compound-"));
+      expect(camp.every(p => p.building?.provenance === "bv")).toBe(true);
       if (population >= 400)
-        expect(
-          Object.values(doc.placements).filter(p => p.modelId === "compound-facility.barracks").length
-        ).toBeGreaterThan(0);
+        expect(camp.filter(p => p.modelId === "compound-facility.barracks").length).toBeGreaterThan(0);
     },
     240000
   );

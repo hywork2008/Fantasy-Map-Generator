@@ -155,6 +155,21 @@ export function createCourtyardLodging(
     const x = -cw / 2 + 1.5 + ((cw - 3) * (i + 0.5)) / Math.max(1, drawn);
     k.fence([x, -cd / 2 + 0.2], [x, -cd / 2 + 2], 1);
   }
+  // A caravanserai's summer court keeps a basin in its middle and a kiosk mosque raised on piers over it, as the
+  // Seljuk hans' courts do (docs/plan/ce-meshless-burg-group-generation.md §3.3, G5); a court too small for them keeps
+  // its trough alone.
+  if (spec.kind === "caravanserai" && cw >= 14 && cd >= 14) {
+    const kiosk = Math.min(6, cw * 0.22),
+      pier = Math.max(0.5, kiosk * 0.12),
+      top = 3.2;
+    k.vessel("court-basin", [0, 0.05, 0], Math.min(2.4, cw * 0.1), 0.5, "stone", true);
+    for (const x of [-1, 1])
+      for (const z of [-1, 1])
+        k.box("kiosk-pier", [(x * (kiosk - pier)) / 2, top / 2, (z * (kiosk - pier)) / 2], [pier, top, pier], "stone");
+    k.box("kiosk-prayer-room", [0, top + 1.1, 0], [kiosk, 2.2, kiosk], "plaster");
+    k.sphere("kiosk-dome", [0, top + 2.2, 0], [kiosk * 0.42, kiosk * 0.36, kiosk * 0.42], "stone");
+    k.box("kiosk-stair", [kiosk / 2 + 0.6, top / 2, 0], [1.2, top, 0.9], "stone");
+  }
   if (quality === "high") {
     k.vessel("stable-water-trough", [cw / 2 - 1.5, 0.05, -cd / 2 + 2.6], 0.45, 0.55, "stone", true);
     k.box("lodging-sign", [gate / 2 + 0.5, 2.4, d / 2 + 0.04], [0.65, 0.65, 0.08], "wood");

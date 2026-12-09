@@ -20,7 +20,11 @@ const GATE_METERS = 15;
 /** True when the town asks for the mesh editor's extramural shanty: an FMG city by its burg's flag, a standalone town
  * by `config.features.shanty`. */
 export const wantsShanty = (doc: VectorCityDocument) =>
-  doc.site?.descriptor ? !!doc.site.descriptor.burg.shanty : !!doc.context.requestedSettings?.config?.features?.shanty;
+  // A hamlet has no shanty whatever its flag (docs/plan/ce-meshless-burg-group-generation.md §5.2.5).
+  doc.context.settlementGroup !== "hamlet" &&
+  (doc.site?.descriptor
+    ? !!doc.site.descriptor.burg.shanty
+    : !!doc.context.requestedSettings?.config?.features?.shanty);
 
 /**
  * Land for the extramural shanty of a walled town (P6h). The mesh editor picks its shanty cells in the band from

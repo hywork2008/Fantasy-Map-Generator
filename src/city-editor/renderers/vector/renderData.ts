@@ -11,6 +11,8 @@ import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpe
 import type { RoadStairs } from "@/city-editor/generators/roadGrading";
 import { type ContourLine, fieldContours } from "@/city-editor/generators/terrainField/contours";
 import type { TownWaterKind } from "@/city-editor/generators/townWater";
+import { vectorStockadeAssembly } from "@/city-editor/generators/vector/compound/stockadeAssembly";
+import { STOCKADE_FEATURE_ID } from "@/city-editor/generators/vector/compound/tradingPostCompound";
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import {
   cellHouseCount,
@@ -183,6 +185,9 @@ export interface VectorRenderData {
   /** The generated castle as the castle kit's parts (castle overhaul C6), its court at `baseMeters`; its raised
    * pieces, curtain and gate give way to it in 3D. */
   castle?: { input: CastleKitInput; baseMeters: number; terrace?: Point[] };
+  /** A trading post's palisaded court as the castle kit's timber parts (docs/plan/ce-meshless-burg-group-generation.md
+   * G5), its court at `baseMeters`; its feature's raised pieces give way to it. */
+  stockade?: { input: CastleKitInput; baseMeters: number };
   /** Cemeteries' graves, markers, chapels, walls and trees as the mesh editor's open-space models in 3D (P2d-5). */
   openSpaces?: OpenSpacePlan;
   /** Woodland drawn as the mesh editor's forest in 3D (P2d-6): its regions, density, seed and climate. */
@@ -1166,7 +1171,8 @@ export function vectorRenderData(
       park: "#a1bb87",
       farm: "#b7ae71",
       forest: "#72976a",
-      stockade: "#b6a47f"
+      stockade: "#b6a47f",
+      palace: "#d6c9a8"
     }[feature.kind];
     // A feature's own earthworks (a castle's motte and ditch) are drawn by the ground itself: its flat surfaces, laid
     // over a mound or into a ditch, would only fight the ground there (natural relief §7.1).
@@ -1465,6 +1471,7 @@ export function vectorRenderData(
     }
   }
   const castle = surfaces.some(s => s.id === CASTLE_FEATURE_ID) ? vectorCastleAssembly(doc) : undefined,
+    stockade = surfaces.some(s => s.id === STOCKADE_FEATURE_ID) ? vectorStockadeAssembly(doc) : undefined,
     castleCurtain = `${CASTLE_FEATURE_ID}:curtain`;
   // The castle's court on a slope: its platform built up with a stone face where the ground falls below it, the ground
   // cut down to it where the ground rises above it (natural relief §5.5). Added before the terrain mesh is sampled so
@@ -1848,6 +1855,7 @@ export function vectorRenderData(
     // The castle kit draws the castle's own curtain and gate (C6).
     structures: vectorStructures(doc).filter(s => drawn.has(s.owner) && !(castle && s.owner === castleCurtain)),
     ...(castle ? { castle } : {}),
+    ...(stockade ? { stockade } : {}),
     wallProfile: vectorWallProfile(doc),
     wallPeriod: doc.context.historicalPeriod,
     ...(doc.urban?.settings.plotFabric === "burgage-village" ? { villageProfile: vectorVillageProfile(doc) } : {}),

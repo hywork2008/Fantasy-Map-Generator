@@ -36,6 +36,9 @@ export interface RoadsideVillageInput {
   /** Half the road's own width: the green's lawns start this far from its centre line. */
   roadHalfWidthMeters?: number;
   profile?: VillageToftProfile;
+  /** A hamlet's one row of tofts along its roads (docs/plan/ce-meshless-burg-group-generation.md §5.2.5): no second
+   * row behind it and no back lane. */
+  singleRow?: boolean;
 }
 
 type Side = "left" | "right";
@@ -320,7 +323,7 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
     };
     // The lanes' strips keep the plots a hair off their surfaces, as a burgage block's do (`LANE_CLEARANCE_METERS`).
     const cross = drawIn(c.rng, profile.crossLane.widthMeters) + 2 * LANE_CLEARANCE_METERS,
-      lane = c.lane + 2 * LANE_CLEARANCE_METERS,
+      lane = input.singleRow ? 0 : c.lane + 2 * LANE_CLEARANCE_METERS,
       length = drawIn(c.rng, profile.crossLane.spacingMeters);
     for (let s0 = c.s + cross; s0 + shortestToft <= chord.length; s0 += ADVANCE_STEP_METERS) {
       let s1 = Math.min(chord.length, s0 + length);
@@ -418,10 +421,10 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
   // The roads' blocks first, both rows; then a village's lanes, on the ground the roads leave.
   const laneArms = new Set(arms.filter(a => a.lane).map(a => a.id));
   layTier1(new Set(cursors.filter(c => !laneArms.has(c.arm.id))));
-  layTier2(tier1);
+  if (!input.singleRow) layTier2(tier1);
   const roadBlocks = tier1.length;
   layTier1(new Set(cursors.filter(c => laneArms.has(c.arm.id))));
-  layTier2(tier1.slice(roadBlocks));
+  if (!input.singleRow) layTier2(tier1.slice(roadBlocks));
 
   // Take the plots by weighted road distance (§5.6).
   const candidates: Candidate[] = [],
@@ -571,15 +574,16 @@ export function planRoadsideBlocks(input: RoadsideVillageInput): RoadsideVillage
           at(f, crossAt, p.t0 + p.depth + p.backLane)
         ]
       });
-      // Behind the block and its cross lane: the back lanes of a row meet end to end.
-      lanes.push({
-        id: `${p.id}:back`,
-        armId: p.armId,
-        side: p.side,
-        kind: "back",
-        widthMeters: p.backLane - 2 * LANE_CLEARANCE_METERS,
-        points: [at(f, p.s0 - p.crossLane, back), at(f, s1, back)]
-      });
+      // Behind the block and its cross lane: the back lanes of a row meet end to end. A hamlet's row has none.
+      if (p.backLane > 0)
+        lanes.push({
+          id: `${p.id}:back`,
+          armId: p.armId,
+          side: p.side,
+          kind: "back",
+          widthMeters: p.backLane - 2 * LANE_CLEARANCE_METERS,
+          points: [at(f, p.s0 - p.crossLane, back), at(f, s1, back)]
+        });
     }
   }
   const shortfall = Math.max(0, input.need - placed);
