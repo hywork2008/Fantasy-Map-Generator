@@ -15,6 +15,7 @@ import {
 import type { Burg, State } from "@/extensions/hostTypes";
 import { mayAdvanceAutonomousConflict, mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
 import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
+import { getWarGoalPatience } from "@/simulation/warStatusSettings";
 import { BattleResolutionGenerator } from "./battle-resolution";
 import {
   calculateEffectiveSiegePower,
@@ -24,6 +25,20 @@ import {
   isBurgFortified,
   regimentReinforcementRadius
 } from "./localDefense";
+
+/** Clears the march orders of the regiments counted toward a goal that was given up. */
+function releaseGoalRegiments(state: State, targetBurg: number): void {
+  for (const regiment of state.military || []) {
+    if (regiment.goalTargetBurg !== targetBurg) continue;
+    regiment.goalTargetBurg = undefined;
+    if (regiment.destinationCell !== undefined) {
+      regiment.destinationCell = undefined;
+      regiment.path = undefined;
+      regiment.pathIndex = undefined;
+      regiment.actionStatus = "waiting";
+    }
+  }
+}
 
 /**
  * Attack-force multiplier required over the perceived defense. A fortified target
@@ -396,6 +411,18 @@ export class StrategicPlannerGenerator {
         );
         const groundClashBonus = groundClash ? 15 : 0;
 
+        // A goal given up for want of a siege or battle rests for the patience months, then the
+        // ruler may take it up again from a fresh tension (docs/plan/war-status-review.md §5.2).
+        if (goal.restingUntilMonth !== undefined) {
+          const month = simulationContext.currentYear * 12 + simulationContext.currentMonth;
+          if (month < goal.restingUntilMonth) {
+            validGoals.push(goal);
+            continue;
+          }
+          goal.restingUntilMonth = undefined;
+          goal.tension = 10 + appServices.rng.rand() * 20;
+        }
+
         goal.tension += (baseIncrement + noise) * frequencyMultiplier + groundClashBonus;
 
         if (goal.tension >= 100) {
@@ -446,8 +473,27 @@ export class StrategicPlannerGenerator {
             // Once war is triggered, this specific goal is "consumed"
             warOccurred = true;
           } else {
-            // Troops are still marching or haven't gathered enough force yet.
-            // Keep tension at 100 and wait for them to arrive.
+            // Troops are still marching or haven't gathered enough force yet. Wait for them, but
+            // only so long: a goal with neither a siege nor a battle for the patience months is
+            // given up, so an unreachable target does not keep both States at war for years
+            // (docs/plan/war-status-review.md §5.2). A clash on the ground restarts the count.
+            const month = simulationContext.currentYear * 12 + simulationContext.currentMonth;
+            if (goal.committedMonth === undefined || groundClash) goal.committedMonth = month;
+            const patience = getWarGoalPatience();
+            if (month - goal.committedMonth >= patience) {
+              console.log(
+                `[StrategicPlanner] State ${stateId} gives up on ${targetBurgObj?.name ?? goal.targetBurg}: no siege or battle in ${month - goal.committedMonth} months`
+              );
+              releaseGoalRegiments(state, goal.targetBurg);
+              // Kept, resting at tension 0, so the same target is not planned again at once.
+              goal.tension = 0;
+              goal.committedMonth = undefined;
+              // Rest 0.5-1.5 times the patience, so goals given up together do not all return together
+              // (docs/plan/war-status-review.md §13).
+              goal.restingUntilMonth = month + Math.max(1, Math.round(patience * (0.5 + appServices.rng.rand())));
+              validGoals.push(goal);
+              continue;
+            }
             goal.tension = 100;
             validGoals.push(goal);
           }

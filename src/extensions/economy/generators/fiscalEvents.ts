@@ -2,7 +2,7 @@ import {
   getSimulationCharacters as getCharacters,
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
-import { stateHasEnemy } from "@/extensions/hostCore";
+import { stateHasActiveConflict } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { postStateCash, setStateCash } from "./accounts";
@@ -172,7 +172,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
   // ── Council / assembly consent (wartime / war-footing extraordinary only) ─
   // Peacetime ordinary revenue is not vetoed — keeps the base tax pipe stable.
   // PR-8: base form chance is scaled by inverse support (strong assemblies veto less often).
-  const wartimeAssembly = isWarFootingActive(state) || stateHasEnemy(state);
+  const wartimeAssembly = isWarFootingActive(state) || stateHasActiveConflict(state);
   const baseFailChance = wartimeAssembly ? getCouncilFailureChance(state.form) : 0;
   const failChance = scaleFailureChanceBySupport(baseFailChance, councilSupport);
   if (failChance > 0 && income > 0 && fiscalEventRoll(state.i || 0, income) < failChance) {
@@ -267,7 +267,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
   // Cash-strapped at war: borrow only what moneylenders can fund and council allows.
   if (
     isWarFootingActive(state) &&
-    stateHasEnemy(state) &&
+    stateHasActiveConflict(state) &&
     (state.form === "Republic" || state.form === "Monarchy") &&
     (state.treasury || 0) <= nominal(WAR_DEBT_CASH_THRESHOLD) &&
     (state.publicDebt || 0) < nominal(PUBLIC_DEBT_CAP) &&
@@ -291,7 +291,7 @@ export function applyFiscalEvents(state: State, domesticIncome: number): FiscalE
   let bondMarketIssued = 0;
   if (
     isWarFootingActive(state) &&
-    stateHasEnemy(state) &&
+    stateHasActiveConflict(state) &&
     (state.form === "Republic" || state.form === "Monarchy" || state.form === "Union") &&
     (state.treasury || 0) <= nominal(WAR_DEBT_CASH_THRESHOLD) &&
     canIssueDebtWhileNotInDefault(state)

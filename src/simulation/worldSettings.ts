@@ -56,6 +56,10 @@ export const WORLD_SETTING_KEYS = [
   "fmg-cross-border-migration",
   "fmg-burg-uprisings",
   "fmg-burg-defection",
+  /** Months a committed war goal waits with no siege or battle before it is given up (docs/plan/war-status-review.md §7). */
+  "fmg-war-goal-patience",
+  /** A rear town's war-intensity cap as a share of the front line's (war-status-review.md §7). */
+  "fmg-war-rear-burden",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */

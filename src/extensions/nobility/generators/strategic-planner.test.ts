@@ -4,6 +4,7 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { startPlayerConflict } from "@/extensions/nobility/conflictDirector";
 import { clearNobilityContext, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import { isStateInActiveConflict } from "@/generators/activeConflict";
 import "@/extensions/nobility/types";
 import { StrategicPlannerGenerator } from "./strategic-planner";
 
@@ -620,5 +621,81 @@ describe("StrategicPlannerGenerator: towns that broke away (burg-defection.md D2
     expect(worldContext.pack.states[0].diplomacy).toEqual([]);
     expect(worldContext.pack.states[1].diplomacy).toEqual(["x", "x"]);
     expect(simulationContext.strategicGoals[1][0].tension).toBe(100);
+  });
+});
+
+describe("StrategicPlannerGenerator: a war goal that never comes to blows (war-status-review.md §5.2)", () => {
+  const month = 1000 * 12 + 1;
+
+  beforeEach(() => {
+    initNobilityContext({ worldContext } as unknown as ExtensionAPI);
+    worldContext.options = { year: 1000, conflictAutonomy: "autonomous" } as never;
+    simulationContext.currentYear = 1000;
+    simulationContext.currentMonth = 1;
+    simulationContext.intelligence = {};
+    // Attacker 1 and a target far beyond its army's reach: the goal waits at tension 100.
+    worldContext.pack = makeFrontierPack({
+      defenderBurgPopulation: 1,
+      defenderBulkRegimentPower: 1,
+      attackerPower: 1000,
+      fortified: false
+    });
+    worldContext.pack.burgs[1].x = 5000;
+  });
+
+  afterEach(() => clearNobilityContext());
+
+  function committedGoal(committedMonth: number) {
+    return {
+      targetBurg: 1,
+      targetState: 2,
+      type: "siege" as const,
+      tension: 100,
+      expectedCasualties: "moderate" as const,
+      justification: "",
+      requiredAttackForce: 1,
+      committedMonth
+    };
+  }
+
+  it("gives up after the patience months with no siege or battle, rests, then takes it up again", () => {
+    const regiment = worldContext.pack.states[1].military![0]!;
+    regiment.goalTargetBurg = 1;
+    simulationContext.strategicGoals = { 1: [committedGoal(month - 11)] };
+    const planner = new StrategicPlannerGenerator();
+
+    planner.advanceTension();
+    expect(simulationContext.strategicGoals[1][0]).toMatchObject({ tension: 100, committedMonth: month - 11 });
+    expect(isStateInActiveConflict(1)).toBe(true);
+
+    simulationContext.currentMonth = 2;
+    planner.advanceTension();
+    // Gave up in month + 1; the rest is 0.5-1.5 times the patience (12 months).
+    const resting = simulationContext.strategicGoals[1][0];
+    expect(resting.tension).toBe(0);
+    expect(resting.restingUntilMonth).toBeGreaterThanOrEqual(month + 1 + 6);
+    expect(resting.restingUntilMonth).toBeLessThanOrEqual(month + 1 + 18);
+    expect(regiment.goalTargetBurg).toBeUndefined();
+    expect(isStateInActiveConflict(1)).toBe(false);
+    expect(isStateInActiveConflict(2)).toBe(false);
+
+    simulationContext.currentYear = 1002;
+    simulationContext.currentMonth = 2;
+    planner.advanceTension();
+    const goal = simulationContext.strategicGoals[1][0];
+    expect(goal.restingUntilMonth).toBeUndefined();
+    expect(goal.tension).toBeGreaterThan(10);
+    expect(goal.tension).toBeLessThan(100);
+  });
+
+  it("restarts the count when the goal's troops fight on the ground", () => {
+    const regiment = worldContext.pack.states[1].military![0]!;
+    regiment.goalTargetBurg = 1;
+    regiment.actionStatus = "battled";
+    simulationContext.strategicGoals = { 1: [committedGoal(month - 30)] };
+
+    new StrategicPlannerGenerator().advanceTension();
+
+    expect(simulationContext.strategicGoals[1][0]).toMatchObject({ tension: 100, committedMonth: month });
   });
 });

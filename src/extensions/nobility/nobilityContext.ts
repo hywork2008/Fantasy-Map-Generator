@@ -239,17 +239,25 @@ export function getHoldingsLedger(): NobleHolding[] {
   if (Array.isArray(slice.holdings)) {
     const holdings = slice.holdings as NobleHolding[];
     const roster = readRoster();
-    if (roster)
+    if (roster && holdings.length > 0) {
+      // Index once per call: ended appointments stay in the roster, so a scan per holding grew
+      // with every month and dominated the monthly settlement on large maps. The first open
+      // appointment of a role and the first slot of an id win, as a linear find would pick.
+      const openHolderSlot = new Map<string, string>();
+      for (const a of roster.appointments)
+        if (a.endYear === undefined && a.roleId.startsWith("holding:") && !openHolderSlot.has(a.roleId))
+          openHolderSlot.set(a.roleId, a.slotId);
+      const slotsById = new Map<string, (typeof roster.slots)[number]>();
+      for (const s of roster.slots) if (!slotsById.has(s.id)) slotsById.set(s.id, s);
       for (const h of holdings) {
-        const appointment = roster.appointments.find(
-          a => a.roleId === `holding:${h.id}:holder` && a.endYear === undefined
-        );
-        const slot = roster.slots.find(s => s.id === appointment?.slotId);
+        const slotId = openHolderSlot.get(`holding:${h.id}:holder`);
+        const slot = slotId === undefined ? undefined : slotsById.get(slotId);
         if (slot) {
           h.holderSlotId = slot.id;
           h.holderCharacterId = slot.mode === "simulation" ? slot.characterId : undefined;
         }
       }
+    }
     return holdings;
   }
   const holdings: NobleHolding[] = [];

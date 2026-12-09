@@ -13,7 +13,7 @@ import { isFrontierExpansionPattern } from "@/utils/initialSettlementPattern";
 import { getWorldMoneyScale } from "@/utils/moneyScale";
 import { isTrueOceanHarborCell, isTrueOceanPortBurg } from "@/utils/oceanPort";
 import type { RNGService } from "@/utils/probabilityUtils";
-import { isPeaceMode } from "./activeConflict";
+import { isStateInActiveConflict } from "./activeConflict";
 import { getCellPrecipitation, getCellWaterAccess } from "./cellWaterAccess";
 import { FRONTIER_OUTPOST_MAX_DANGER } from "./dangerExpandPolicy";
 import {
@@ -290,7 +290,7 @@ export function advanceFrontierExpansion(input: FrontierExpansionInput): Frontie
   }
 
   for (const state of world.pack.states ?? []) {
-    if (!state?.i || state.removed || isAtWar(state)) continue;
+    if (!state?.i || state.removed || isStateInActiveConflict(state.i)) continue;
 
     let funded = fundSeaborneBeachheadSupply(state.i, input, frontier);
     funded = fundFrontierRecruitment(state.i, input, frontier) || funded;
@@ -813,7 +813,8 @@ function getStateStartBlocker(
   const activeProjects = getActiveProjectCount(simulation.frontier, stateId);
   const slots = getFrontierProjectSlots(stateId, cells);
   if (activeProjects >= slots) return `All ${slots} frontier slots are active`;
-  if (isAtWar(state)) return "At war";
+  // At war only while a conflict progresses (docs/plan/war-status-review.md §5.1).
+  if (isStateInActiveConflict(stateId)) return "At war";
   const priorBudget = resolvedFrontierBudget(simulation.frontier, stateId, state.treasury);
   const requiredReserve = (activeProjects + 1) * money(world, TREASURY_RESERVE + SETUP_COST);
   if (priorBudget < requiredReserve) return `Treasury reserve ${priorBudget.toFixed(0)} / ${requiredReserve}`;
@@ -1243,10 +1244,6 @@ function getFrontierSector(
   const angle = Math.atan2(point[1] - center[1], point[0] - center[0]);
   const sector = Math.floor((((angle + Math.PI) / (Math.PI * 2)) * 8 + 0.5) % 8);
   return FRONTIER_SECTOR_NAMES[sector] ?? `local-${cellId}`;
-}
-
-function isAtWar(state: { diplomacy?: unknown } | undefined): boolean {
-  return !isPeaceMode() && Array.isArray(state?.diplomacy) && state.diplomacy.includes("Enemy");
 }
 
 function consumeFood(state: { foodStock?: number }, amount: number): void {

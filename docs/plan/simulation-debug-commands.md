@@ -262,6 +262,15 @@
 - 外国への護衛の船（`duty: "overseas"`）は、Economy の遠征が数えているので拒む。
 - 完成した船の数（`completedHulls`）と軍の艦隊の補正は戻さない。
 
+### 5.10 戦（Nobility）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.war.start` | `attackerStateId`、`defenderStateId`、`targetBurgId?` | 2国を戦の最中（`isStateInActiveConflict()`）にする。外交を両方から `Enemy` にし、攻める国に、守る国の町を囲む戦の目標を緊張度100で置く（`committedMonth` は今の月）。町を省くと、攻める国の首都に最も近い守る国の町。`playerDirected` では、プレイヤーの承認（`startPlayerConflict()`）も置く。承認が無いと、計画が目標を捨てるためである。`autonomous` では、攻める国の兵が目標の町に向かった時から戦の最中になる（[war-status-review.md](war-status-review.md) §13）。平和モード（`conflictAutonomy` = `peace`）では失敗にする。前の外交の関係を返す（[war-status-review.md](war-status-review.md) §12） |
+| `debug.war.end` | `attackerStateId`、`defenderStateId`、`relation?` | 2国の戦を終える。承認と、互いへの戦の目標（向かう兵の命令も）を `endPlayerConflict()` で取り除き、外交を両方から `relation`（既定 `Neutral`。`Enemy` は選べない）にする。どのモードでも使える。取り除いた目標の数を返す |
+
+- 目標は普段の戦の目標と同じく進む。兵が向かい、囲みか戦があれば続き、どちらも無ければ `fmg-war-goal-patience`（既定12か月）で諦める（[war-status-review.md](war-status-review.md) §5.2）。決まった期間だけ戦わせたい時は、`--then` などで `debug.war.end` を流す。
+
 ## 6. 場面を流し込む
 
 命令を並べた JSON（以下、場面のファイル）を、順に流せるようにする。

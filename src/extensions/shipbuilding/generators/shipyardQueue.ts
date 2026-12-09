@@ -1,4 +1,4 @@
-import { isPeaceMode } from "@/extensions/hostCore";
+import { isStateInActiveConflict } from "@/extensions/hostCore";
 import {
   type Burg,
   SHIPBUILDING_MATERIAL_IDS,
@@ -86,10 +86,13 @@ const noShipGoodStock: RequestShipGoodStockFn = () => undefined;
 const noKeelNotice: NotifyKeelLaidFn = () => {};
 const doNotAddSurplusShip: NotifySurplusShipCompletedFn = () => false;
 
-/** True if the state has an active "Enemy" diplomacy relation with anyone — same idiom Economy's own tick hook already uses (`economy/index.tsx`) to decide wartime behavior, replicated here rather than imported since it's a plain read of `pack.states`. */
+/**
+ * True if the state is in a conflict that is actually progressing — the same wartime test as
+ * Economy's (docs/plan/war-status-review.md §5.1). An `Enemy` relation alone is not war.
+ */
 export function isStateAtWar(stateId: number, states: readonly State[]): boolean {
   const state = states[stateId];
-  return !isPeaceMode() && Boolean(state?.diplomacy && (state.diplomacy as unknown[]).includes("Enemy"));
+  return Boolean(state && !state.removed) && isStateInActiveConflict(stateId);
 }
 
 export function getHulls(): readonly ShipHull[] {

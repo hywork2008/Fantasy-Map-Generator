@@ -19,6 +19,8 @@
 | `fmg-technology-erroneous-abandonment-rate` | 誤った知識の廃れの速さ | 廃れの率 | 値なし（0.05/年） | 0.05/年 | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §5.3 |
 | `fmg-burg-uprisings` | 強訴と一揆 | 町の蜂起、民の蜂起 | 値なし（オフ） | オフ | [famine-relief-and-discontent.md](plan/famine-relief-and-discontent.md) §4.8 |
 | `fmg-burg-defection` | 町の離反 | 町の独立、寝返り | 値なし（オフ） | オフ | [burg-defection.md](plan/burg-defection.md) §5 |
+| `fmg-war-goal-patience` | 戦の目標を待つ月数 | 戦の目標の期限 | 値なし（12か月） | 12か月 | [war-status-review.md](plan/war-status-review.md) §5.2 |
+| `fmg-war-rear-burden` | 後ろの町の戦の負担 | 後方の戦の負担、銃後の負担 | 値なし（0.3） | 0.3 | [war-status-review.md](plan/war-status-review.md) §5.3 |
 
 ## 誤った知識（技術グラフ）
 

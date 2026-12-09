@@ -17,7 +17,7 @@ import { mapSetting } from "@/simulation/mapOptions";
 import type { MilitaryRegiment, State } from "@/types/models";
 import type { PackedGraph } from "@/types/PackedGraph";
 import { isUndeadMilitaryUnit, livingTroops, undeadTroops } from "@/utils/regimentPopulation";
-import { isPeaceMode, isStateInActiveConflict } from "./activeConflict";
+import { isStateInActiveConflict } from "./activeConflict";
 import { recordDeaths } from "./populationLossTracker";
 
 /** Peacetime under-arms target as a share of total people. */
@@ -293,13 +293,12 @@ export function addCivilianMalePeople(
   return added;
 }
 
-/** Whether diplomacy currently marks this state as hostile to another state. Never in peace mode. */
-export function stateHasEnemy(state: State): boolean {
-  if (isPeaceMode()) return false;
-  return state.diplomacy?.includes("Enemy") ?? false;
-}
-
-export function stateHasActiveConflict(state: State): boolean {
+/**
+ * Whether the state is at war: in a conflict that is actually progressing (activeConflict.ts).
+ * An `Enemy` relation alone — many come from map generation — never makes a state wartime
+ * (docs/plan/war-status-review.md §5.1). Never in peace mode.
+ */
+export function stateHasActiveConflict(state: Pick<State, "i">): boolean {
   return isStateInActiveConflict(state.i);
 }
 

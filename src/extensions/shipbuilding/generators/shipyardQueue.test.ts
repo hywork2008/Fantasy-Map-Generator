@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import type { Burg, ShipbuildingKeelViabilityRequest, State } from "@/extensions/hostTypes";
 import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
 import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
@@ -6,6 +6,7 @@ import {
   DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR,
   setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
+import { startTestWar } from "@/test-support/war";
 import type { PortCapacity } from "./portCapacity";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import {
@@ -549,6 +550,7 @@ describe("shipyardQueue", () => {
   });
 
   it("keeps a berth for a hull at sea from its home port (shipyard-build-speed.md §5.2)", () => {
+    onTestFinished(startTestWar(1));
     const burgs = makeBurgs([{ i: 1, state: 1, capital: 1, market: 1 }]);
     const states = makeStates([{ i: 1, diplomacy: ["Enemy"] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
@@ -799,6 +801,7 @@ describe("shipyardQueue", () => {
     });
 
     it("keeps a wartime-completed state hull docked/mobilized", () => {
+      onTestFinished(startTestWar(1));
       const burgs = makeBurgs([{ i: 1, state: 1, capital: 1 }]);
       const states = makeStates([{ i: 1, diplomacy: ["Neutral", "Enemy"] }]);
       const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
@@ -808,14 +811,15 @@ describe("shipyardQueue", () => {
       expect(getHullsAtBurg(1)[0]).toMatchObject({ owner: "state", status: "docked" });
     });
 
-    it("isStateAtWar is true only when diplomacy includes an Enemy relation", () => {
+    it("isStateAtWar is true only while a war progresses, not for an Enemy relation alone", () => {
       const states = makeStates([
         { i: 1, diplomacy: ["Neutral", "Ally"] },
         { i: 2, diplomacy: ["Neutral", "Enemy"] }
       ]);
 
-      expect(isStateAtWar(1, states)).toBe(false);
-      expect(isStateAtWar(2, states)).toBe(true);
+      expect(isStateAtWar(2, states)).toBe(false);
+      onTestFinished(startTestWar(1));
+      expect(isStateAtWar(1, states)).toBe(true);
     });
   });
 

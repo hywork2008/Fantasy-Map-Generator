@@ -31,6 +31,7 @@ import {
   SETTLEMENTS_REBUILT_EVENT,
   type SettlementsRebuiltDetail
 } from "@/simulation/settlementRebuild";
+import { getWarRearBurden } from "@/simulation/warStatusSettings";
 import { uiPreferencesStore } from "@/state/uiPreferencesStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
@@ -262,6 +263,7 @@ import { UrbanWater } from "./generators/urbanWaterSystem";
 import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./generators/vesselOwnership";
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
+import { enemyArmyPositions, stepWarIntensity, warIntensityCap } from "./generators/warFront";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
 import { markLoadedWorldMigrationsCurrent, runLoadedWorldMigration } from "./loadedWorldMigrations";
 import {
@@ -2324,6 +2326,9 @@ function register(api: SimulationExtensionAPI): () => void {
       }
     }
 
+    const enemyArmies = states ? enemyArmyPositions(states, statesAtWar) : new Map();
+    const rearBurden = getWarRearBurden();
+
     // Update war duration and intensity for burgs; roll up supplyStrain onto states for manpower draft
     const ledgers = getBurgMarketLedgers();
     const burgs = getWorldContext().pack.burgs;
@@ -2334,7 +2339,9 @@ function register(api: SimulationExtensionAPI): () => void {
         if (!burg || burg.removed) continue;
 
         if (burg.state && statesAtWar.has(burg.state)) {
-          ledger.warIntensity = Math.min(2.5, (ledger.warIntensity || 0) + 0.1);
+          // Front-line towns reach the full cap, rear towns the rear share (war-status-review.md §5.3).
+          const cap = warIntensityCap(burg, enemyArmies.get(burg.state) ?? [], rearBurden);
+          ledger.warIntensity = stepWarIntensity(ledger.warIntensity || 0, cap);
           ledger.warDurationTicks = (ledger.warDurationTicks || 0) + effectiveDays;
         } else if (ledger.warIntensity && ledger.warIntensity > 0) {
           ledger.warIntensity = Math.max(0, ledger.warIntensity - 0.1);

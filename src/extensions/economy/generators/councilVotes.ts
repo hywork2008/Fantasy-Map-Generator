@@ -2,7 +2,7 @@ import {
   getSimulationCharacters as getCharacters,
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
-import { stateHasEnemy } from "@/extensions/hostCore";
+import { stateHasActiveConflict } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
@@ -117,7 +117,7 @@ export function getCouncilFactionShares(state: Pick<State, "i" | "form" | "capit
     raw.merchants += 0.05 + (syndicate.averageGreed / 100) * 0.08;
   }
 
-  if (isWarFootingActive(state as State) || stateHasEnemy(state as State)) {
+  if (isWarFootingActive(state as State) || stateHasActiveConflict(state as State)) {
     raw.military += 0.08;
   }
 
@@ -132,7 +132,7 @@ export function factionYesLean(
   faction: CouncilFaction,
   state: Pick<State, "form" | "debtInDefault" | "warFooting" | "capital" | "i" | "diplomacy">
 ): number {
-  const atWar = stateHasEnemy(state as State);
+  const atWar = stateHasActiveConflict(state as State);
   const inDefault = Boolean(state.debtInDefault);
   const greed = resolveMoneylenderSyndicate(state).averageGreed;
 

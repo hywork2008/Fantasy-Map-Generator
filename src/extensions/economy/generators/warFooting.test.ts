@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { stateHasEnemy, worldContext } from "@/extensions/hostCore";
+import { stateHasActiveConflict, worldContext } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
+import { startTestWar } from "@/test-support/war";
 import { BASELINE_ALLOCATION_BY_FORM } from "./treasuryAllocation";
 import {
   applyWarFootingPoliticalCost,
@@ -18,6 +19,12 @@ import {
 } from "./warFooting";
 
 describe("warFooting (PR-6)", () => {
+  let endWar: (() => void) | undefined;
+  afterEach(() => {
+    endWar?.();
+    endWar = undefined;
+  });
+
   describe("applyWarFootingToBaseline()", () => {
     it("leaves peacetime shares unchanged when warFooting is off", () => {
       const baseline = BASELINE_ALLOCATION_BY_FORM.Monarchy;
@@ -91,7 +98,8 @@ describe("warFooting (PR-6)", () => {
       worldContext.options = originalOptions;
     });
 
-    it("treats an Enemy relation as peace and demobilizes even a player-locked state", () => {
+    it("treats a war as peace and demobilizes even a player-locked state", () => {
+      endWar = startTestWar(1);
       worldContext.options = { conflictAutonomy: "peace" } as never;
       const state = {
         i: 1,
@@ -100,7 +108,7 @@ describe("warFooting (PR-6)", () => {
         warFooting: true,
         warFootingPlayerLocked: true
       } as unknown as State;
-      expect(stateHasEnemy(state)).toBe(false);
+      expect(stateHasActiveConflict(state)).toBe(false);
       expect(isWarFootingActive(state)).toBe(false);
       expect(shouldAiEnableWarFooting(state)).toBe(false);
       expect(syncWarFootingFromDiplomacy(state)).toEqual({ changed: true, warFooting: false });
@@ -110,7 +118,14 @@ describe("warFooting (PR-6)", () => {
   });
 
   describe("syncWarFootingFromDiplomacy() (PR-7/PR-8 AI)", () => {
+    it("treats an Enemy relation with no war in progress as peace (war-status-review.md §5.1)", () => {
+      const state = { i: 1, form: "Monarchy", diplomacy: ["Enemy"], warFooting: true } as unknown as State;
+      expect(stateHasActiveConflict(state)).toBe(false);
+      expect(syncWarFootingFromDiplomacy(state)).toEqual({ changed: true, warFooting: false });
+    });
+
     it("enables war footing when at war and not player-locked", () => {
+      endWar = startTestWar(1);
       const state = {
         i: 1,
         form: "Monarchy",
@@ -123,6 +138,7 @@ describe("warFooting (PR-6)", () => {
     });
 
     it("respects player lock while at war", () => {
+      endWar = startTestWar(1);
       const state = {
         i: 1,
         form: "Monarchy",
@@ -165,6 +181,7 @@ describe("warFooting (PR-6)", () => {
       expect(shouldAiEnableWarFooting(calm)).toBe(false);
 
       // At war with default boldness 50 → enable
+      endWar = startTestWar(1);
       const war = {
         i: 1,
         form: "Monarchy",
@@ -177,6 +194,7 @@ describe("warFooting (PR-6)", () => {
 
   describe("setWarFootingByPlayer()", () => {
     it("locks when the player diverges from AI default", () => {
+      endWar = startTestWar(1);
       const state = {
         i: 1,
         diplomacy: ["Enemy"],
@@ -191,6 +209,7 @@ describe("warFooting (PR-6)", () => {
 
   describe("applyWarFootingPoliticalCost()", () => {
     it("drains household purse while war footing is on", () => {
+      endWar = startTestWar(1);
       const state = {
         i: 1,
         warFooting: true,
@@ -203,7 +222,7 @@ describe("warFooting (PR-6)", () => {
       expect(result.peacetimeDiscontent).toBe(0);
     });
 
-    it("accrues peacetime discontent when war footing is kept without Enemy", () => {
+    it("accrues peacetime discontent when war footing is kept with no war", () => {
       const state = {
         i: 1,
         warFooting: true,

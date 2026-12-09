@@ -22,7 +22,7 @@ import {
   getCultureKnowledgeValue,
   isFastAdvanceRunActive,
   isStateInActiveConflict,
-  stateHasEnemy
+  stateHasActiveConflict
 } from "@/extensions/hostCore";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
@@ -102,7 +102,7 @@ export function resolveGreatLibraryEligibility(state: State, alreadyHasLibrary: 
     ruler: resolveRulerTraits(state),
     isTheocracy: isGreatLibraryTheocracyState(state),
     treasury: state.treasury ?? 0,
-    hasEnemyDiplomacy: stateHasEnemy(state),
+    hasEnemyDiplomacy: stateHasActiveConflict(state),
     alreadyHasLibrary
   });
 }

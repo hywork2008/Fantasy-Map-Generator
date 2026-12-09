@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { clearEconomyContext, initEconomyContext, setMarkets } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { startTestWar } from "@/test-support/war";
 import {
   applyFiscalEvents,
   COUNCIL_FAILURE_INCOME_SCALE,
@@ -201,6 +202,7 @@ describe("fiscalEvents (PR-7)", () => {
   });
 
   it("issues thin war debt from the credit pool when war footing and cash-strapped", () => {
+    onTestFinished(startTestWar(4));
     const state = {
       i: 4,
       form: "Republic",

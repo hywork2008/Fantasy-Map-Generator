@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import type { State } from "@/extensions/hostTypes";
+import { startTestWar } from "@/test-support/war";
 import { getCouncilBudgetApprovals, refreshCouncilBudgetApprovals } from "./councilBudget";
 
 describe("councilBudget (PR-11)", () => {
@@ -18,6 +19,7 @@ describe("councilBudget (PR-11)", () => {
   });
 
   it("allows war footing at war even with low support", () => {
+    onTestFinished(startTestWar(1));
     const state = {
       i: 1,
       form: "Republic",

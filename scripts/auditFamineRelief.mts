@@ -8,21 +8,31 @@
  * is `optional`. `--then` runs a second scenario after that month (e.g. `debug.unpin` to end the
  * famine); its `$name` values are the ids the first scenario bound. `--setting` sets a world setting
  * (e.g. `fmg-burg-uprisings=on`). `--option` sets a map option after loading (e.g.
- * `conflictAutonomy=autonomous`, so States plan their own wars; docs/plan/burg-defection.md D2).
+ * `conflictAutonomy=autonomous`, so States plan their own wars; docs/plan/burg-defection.md D2);
+ * FMG_CONFLICT_AUTONOMY=peace overrides it for calibration (docs/plan/calibration-peace-mode.md).
+ * Unknown settings and options stop the run (scripts/lib/worldRunOptions.mts); the header records
+ * what was applied, the caravan-raid default and the conflict policy in effect included.
  * The first line is a header with the scenario's results; then one line a month with, for every
  * State with towns: form, famine stage and shortfall, the year's relief by means, coverage `r` and
  * expectation `e`, and over its towns the relief grievance (and how many weigh a foreign State's
  * relief), discontent (mean, max, share above the effect floor 40) and food security; its rural and
  * urban population points and the year's flight and crossings (`state.emigration`); the towns in
  * petition and in uprising and the taxes the uprisings withheld (`state.uprisingWithheld`), with
- * each town's stage changes listed on the month they happened. Caravan raids are off (measurement default).
+ * each town's stage changes listed on the month they happened (`front`: the town is on the front line). Per State
+ * also the front-line towns (an enemy regiment within the front radius) and the uprisings among
+ * front-line and rear towns (docs/plan/war-status-review.md §5.3). Caravan raids are off (measurement default).
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
+import { getBurgMarketLedgers } from "../src/extensions/economy/context/trade";
 import { DISCONTENT_EFFECT_FLOOR } from "../src/extensions/economy/generators/burgDiscontent";
 import { getReliefExpectation } from "../src/extensions/economy/generators/famineRelief";
+import { enemyArmyPositions, warIntensityCap } from "../src/extensions/economy/generators/warFront";
+import { isWarFootingActive } from "../src/extensions/economy/generators/warFooting";
 import type { Burg, State } from "../src/extensions/hostTypes";
+import { isStateInActiveConflict } from "../src/generators/activeConflict";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
+import { applyWorldRunOptions, takeWorldRunOptions } from "./lib/worldRunOptions.mts";
 
 const argv = process.argv.slice(2);
 const commandsAt = argv.indexOf("--commands");
@@ -30,18 +40,7 @@ const commands = commandsAt >= 0 ? argv.splice(commandsAt, 2)[1] : undefined;
 const thenAt = argv.indexOf("--then");
 const [thenMonthText, thenCommands] = thenAt >= 0 ? argv.splice(thenAt, 3).slice(1) : [];
 const thenMonth = thenMonthText === undefined ? undefined : Number(thenMonthText);
-const settings: Record<string, string> = {};
-for (let at = argv.indexOf("--setting"); at >= 0; at = argv.indexOf("--setting")) {
-  const [key, value] = (argv.splice(at, 2)[1] ?? "").split("=");
-  if (!key || value === undefined) throw new Error("--setting needs key=value");
-  settings[key] = value;
-}
-const mapOptions: Record<string, string> = {};
-for (let at = argv.indexOf("--option"); at >= 0; at = argv.indexOf("--option")) {
-  const [key, value] = (argv.splice(at, 2)[1] ?? "").split("=");
-  if (!key || value === undefined) throw new Error("--option needs key=value");
-  mapOptions[key] = value;
-}
+const run = takeWorldRunOptions(argv);
 const [input, output, length = "13"] = argv;
 const months = Number(length);
 if (
@@ -53,7 +52,7 @@ if (
   (thenAt >= 0 && (!Number.isSafeInteger(thenMonth) || !thenCommands))
 )
   throw new Error(
-    "Usage: auditFamineRelief.mts <archive.fmg> <output.jsonl> [months=13] [--commands scenario.json] [--then <month> scenario.json] [--setting key=value]..."
+    "Usage: auditFamineRelief.mts <archive.fmg> <output.jsonl> [months=13] [--commands scenario.json] [--then <month> scenario.json] [--setting key=value]... [--option key=value]..."
   );
 const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
 const mean = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
@@ -61,12 +60,8 @@ const mean = (values: number[]) => (values.length ? values.reduce((sum, value) =
 const host = createNodeSimulationHost();
 const bytes = readFileSync(input);
 await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
-(host.simulation as any).worldSettings = {
-  ...(host.simulation as any).worldSettings,
-  "fmg-caravan-raids": "off",
-  ...settings
-};
-Object.assign(getWorldContext().options as Record<string, unknown>, mapOptions);
+// Caravan raids are random; measurements run without them unless `--setting` turns them on.
+const { settings, mapOptions } = applyWorldRunOptions(host, run, { "fmg-caravan-raids": "off" });
 const steps = commands ? JSON.parse(readFileSync(commands, "utf8")) : undefined;
 const scenario = steps ? await host.runDebugScenario(steps) : undefined;
 writeFileSync(output, `${JSON.stringify({ input, months, settings, mapOptions, scenario: scenario?.results })}\n`);
@@ -95,6 +90,10 @@ function bind(value: unknown, bound: Map<string, unknown>): unknown {
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, bind(item, bound)]));
   return value;
 }
+
+let intensityOf = new Map<number, number>();
+/** Towns of States at war with an enemy regiment within the front radius (war-status-review.md §5.3). */
+let frontTowns = new Set<number>();
 
 function stateRow(state: State, towns: Burg[]) {
   const discontent = towns.map(burg => burg.discontent ?? 0);
@@ -130,7 +129,19 @@ function stateRow(state: State, towns: Burg[]) {
     legitimacy: state.coupLegitimacy ?? null,
     militaryDiscontent: round(state.militaryDiscontent ?? 0, 1),
     aggregateTowns: state.burgs ?? null,
-    aggregateCells: state.cells ?? null
+    aggregateCells: state.cells ?? null,
+    // Which "at war" test holds (docs/plan/famine-relief-and-discontent.md P5): the war intensity
+    // behind the towns' war discontent follows the active conflict; war footing follows Enemy relations.
+    activeConflict: isStateInActiveConflict(state.i),
+    hasEnemy: state.diplomacy?.includes("Enemy") ?? false,
+    warFooting: isWarFootingActive(state),
+    warIntensity: round(mean(towns.map(burg => intensityOf.get(burg.i) ?? 0)), 2),
+    // Front-line towns and the uprisings among front-line and rear towns (§5.3, §11.2).
+    frontTowns: towns.filter(burg => frontTowns.has(burg.i as number)).length,
+    frontUprising: towns.filter(burg => burg.unrestStage === "uprising" && frontTowns.has(burg.i as number)).length,
+    rearUprising: towns.filter(
+      burg => burg.unrestStage === "uprising" && !frontTowns.has(burg.i as number) && isStateInActiveConflict(state.i)
+    ).length
   };
 }
 
@@ -142,6 +153,16 @@ for (let month = 1; month <= months; month++) {
   await advanceWorld(host, { months: 1 });
   const { pack } = getWorldContext();
   const burgs = (pack.burgs as Burg[]).filter(burg => burg?.i && !burg.removed);
+  const statesAtWar = new Set(
+    (pack.states as State[]).filter(state => state?.i && !state.removed && isStateInActiveConflict(state.i)).map(state => state.i)
+  );
+  const enemyArmies = enemyArmyPositions(pack.states as State[], statesAtWar);
+  frontTowns = new Set(
+    burgs
+      .filter(burg => burg.state && statesAtWar.has(burg.state))
+      .filter(burg => warIntensityCap(burg, enemyArmies.get(burg.state as number) ?? [], 0) > 0)
+      .map(burg => burg.i as number)
+  );
   const changes = [];
   for (const burg of burgs) {
     const stage = burg.unrestStage ?? "none";
@@ -152,7 +173,8 @@ for (let month = 1; month <= months; month++) {
       from: stageOf.get(burg.i as number) ?? "none",
       to: stage,
       discontent: round(burg.discontent ?? 0, 1),
-      security: burg.security ?? null
+      security: burg.security ?? null,
+      front: frontTowns.has(burg.i as number)
     });
     stageOf.set(burg.i as number, stage);
   }
@@ -203,6 +225,7 @@ for (let month = 1; month <= months; month++) {
   const cellsOf = new Map<number, number>();
   for (const stateId of pack.cells.state) cellsOf.set(stateId, (cellsOf.get(stateId) ?? 0) + 1);
   const free = burgs.filter(burg => !burg.state && burg.defection);
+  intensityOf = new Map(getBurgMarketLedgers().map(ledger => [ledger.burgId, ledger.warIntensity ?? 0]));
   const rows = (pack.states as State[])
     .filter(state => state?.i && !state.removed)
     .map(state => stateRow(state, burgs.filter(burg => burg.state === state.i)))

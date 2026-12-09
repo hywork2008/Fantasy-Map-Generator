@@ -230,6 +230,14 @@ import {
 } from "@/simulation/townAleSettings";
 import { getTownMeadLiters, setTownMeadLiters, TOWN_MEAD_LITERS_LIMITS } from "@/simulation/townMeadSettings";
 import { getTownSoapKilograms, setTownSoapKilograms, TOWN_SOAP_KG_LIMITS } from "@/simulation/townSoapSettings";
+import {
+  getWarGoalPatience,
+  getWarRearBurden,
+  setWarGoalPatience,
+  setWarRearBurden,
+  WAR_GOAL_PATIENCE_LIMITS,
+  WAR_REAR_BURDEN_LIMITS
+} from "@/simulation/warStatusSettings";
 import { useAppPreferences } from "@/store/appPreferencesState";
 import { useGenerationRequest } from "@/store/generationRequestState";
 import { useMapSetting, useMapValue } from "@/store/mapOptionsState";
@@ -288,6 +296,8 @@ export const SimulationSettingsTab: React.FC = () => {
   const [crossBorderMigration, setCrossBorderMigrationState] = useState(isCrossBorderMigrationEnabled);
   const [burgUprisings, setBurgUprisingsState] = useState(isBurgUprisingsEnabled);
   const [burgDefection, setBurgDefectionState] = useState(isBurgDefectionEnabled);
+  const [warGoalPatience, setWarGoalPatienceState] = useState(getWarGoalPatience);
+  const [warRearBurden, setWarRearBurdenState] = useState(getWarRearBurden);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2637,6 +2647,40 @@ export const SimulationSettingsTab: React.FC = () => {
                 checked={burgDefection}
                 disabled={!burgUprisings}
                 onChange={e => setBurgDefectionState(setBurgDefectionEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warGoalPatienceTip")}>
+            <td />
+            <td>{t("simulation.warGoalPatience")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warGoalPatience"
+                min={WAR_GOAL_PATIENCE_LIMITS.min}
+                max={WAR_GOAL_PATIENCE_LIMITS.max}
+                step={WAR_GOAL_PATIENCE_LIMITS.step}
+                value={warGoalPatience}
+                onChange={v => {
+                  const months = Number(v);
+                  if (Number.isFinite(months)) setWarGoalPatienceState(setWarGoalPatience(months));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warRearBurdenTip")}>
+            <td />
+            <td>{t("simulation.warRearBurden")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warRearBurden"
+                min={WAR_REAR_BURDEN_LIMITS.min}
+                max={WAR_REAR_BURDEN_LIMITS.max}
+                step={WAR_REAR_BURDEN_LIMITS.step}
+                value={warRearBurden}
+                onChange={v => {
+                  const burden = Number(v);
+                  if (Number.isFinite(burden)) setWarRearBurdenState(setWarRearBurden(burden));
+                }}
               />
             </td>
           </tr>

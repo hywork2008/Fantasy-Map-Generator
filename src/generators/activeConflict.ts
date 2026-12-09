@@ -1,4 +1,4 @@
-import { simulationContext } from "@/context/simulationContext";
+import { type StrategicGoal, simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
 import type { ConflictAutonomy } from "@/types/WorldState";
 import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
@@ -30,11 +30,28 @@ function hasPlayerAuthorization(stateId: number): boolean {
   return Object.values(byState).some(againstState => againstState[String(stateId)]?.origin === "player");
 }
 
-function hasCommittedStrategicGoal(stateId: number): boolean {
-  if ((simulationContext.strategicGoals[stateId] ?? []).some(goal => goal.tension >= 100)) return true;
+/**
+ * A committed goal (tension 100) whose attacker has troops on it: a living regiment tagged to the
+ * target (arrived, besieging or fighting there) or marching to the target town. A ruler who has
+ * committed but sent no one is not yet at war (docs/plan/war-status-review.md §13).
+ */
+function isGoalUnderWay(attackerId: number, goal: StrategicGoal): boolean {
+  if (goal.tension < 100) return false;
+  const targetCell = worldContext.pack?.burgs?.[goal.targetBurg]?.cell;
+  const regiments = worldContext.pack?.states?.[attackerId]?.military ?? [];
+  return regiments.some(
+    regiment =>
+      regiment.a > 0 &&
+      (regiment.goalTargetBurg === goal.targetBurg ||
+        (targetCell !== undefined && regiment.destinationCell === targetCell))
+  );
+}
 
-  return Object.values(simulationContext.strategicGoals).some(goals =>
-    goals.some(goal => goal.tension >= 100 && goal.targetState === stateId)
+function hasCommittedStrategicGoal(stateId: number): boolean {
+  if ((simulationContext.strategicGoals[stateId] ?? []).some(goal => isGoalUnderWay(stateId, goal))) return true;
+
+  return Object.entries(simulationContext.strategicGoals).some(([attackerId, goals]) =>
+    goals.some(goal => goal.targetState === stateId && isGoalUnderWay(Number(attackerId), goal))
   );
 }
 
@@ -42,7 +59,8 @@ function hasCommittedStrategicGoal(stateId: number): boolean {
  * Whether a state is participating in a conflict that is actually progressing.
  *
  * Player-directed maps require a persisted player authorization. Autonomous maps require a
- * committed strategic goal; a historical `diplomacy: "Enemy"` relation alone is never enough.
+ * committed strategic goal with troops on it (`isGoalUnderWay`); a historical `diplomacy: "Enemy"`
+ * relation alone is never enough.
  */
 export function isStateInActiveConflict(stateId: number): boolean {
   if (!Number.isInteger(stateId) || stateId <= 0 || isPeaceMode()) return false;
