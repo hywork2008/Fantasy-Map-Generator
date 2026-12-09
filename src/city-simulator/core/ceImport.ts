@@ -98,7 +98,7 @@ export function mapCeFacilityToShopType(hint: {
   if (/(church|cathedral|chapel|temple|basilica|monaster|abbey|priory|friary|mosque|shrine)/.test(combined)) {
     return "church";
   }
-  if (/(granary|warehous|storehouse|dock-store)/.test(combined)) return "warehouse";
+  if (/(granary|warehous|storehouse|dock-store|landing)/.test(combined)) return "warehouse";
   if (/(\bmill\b|windmill|watermill|horse-mill|horsemill|gristmill|fulling|flour)/.test(combined)) return "mill";
   if (/(butcher|shambles|slaughter|fishmonger|fish-market)/.test(combined)) return "butcher";
   if (/(bak|bread|oven)/.test(combined)) return "bakery";
@@ -535,6 +535,69 @@ function finalizeImportedLayout(params: {
   };
 }
 
+/**
+ * The ids of the placements a compound houses people in (its camp barracks, tents, huts and corrals; plan
+ * docs/plan/ce-meshless-burg-group-generation.md §6.3 1): dwellings, not shops, so neither imported as a shop nor
+ * reported as unmapped.
+ */
+export function ceCompoundHousingIds(doc: VectorCityDocument): ReadonlySet<string> {
+  return new Set((doc.urban?.compound?.entries ?? []).map(e => e.id));
+}
+
+/** Where a compound's structure stands: its placement, feature entrance, inn or religious house. */
+function compoundStructurePoint(doc: VectorCityDocument, id: string): Point2D | null {
+  const placement = doc.placements[id];
+  if (placement) return { x: placement.position[0], y: placement.position[1] };
+  const env = doc.environment;
+  const feature = env?.features[id];
+  if (feature) return { x: feature.entrance[0], y: feature.entrance[1] };
+  const inn = env?.inns?.find(i => i.id === id);
+  if (inn) return polygonCentroid2D(inn.footprint);
+  const monastery = env?.monasteries?.[id];
+  return monastery ? polygonCentroid2D(monastery.precinct) : null;
+}
+
+/**
+ * The resident dots of a compound's core (plan §6.3 1, D6): `round(coreHousedPopulation / 5)` dots of five, at least
+ * one, shared among its structures by the people each houses (largest remainder), every structure that houses anyone
+ * given one where there are dots enough. The simulator's people then match the core's to within two.
+ */
+export function compoundResidentDots(doc: VectorCityDocument): Array<{ x: number; y: number; population: number }> {
+  const core = doc.urban?.report?.coreHousedPopulation ?? 0;
+  const entries = (doc.urban?.compound?.entries ?? [])
+    .map(e => ({ housed: e.housed, point: e.housed > 0 ? compoundStructurePoint(doc, e.id) : null }))
+    .filter((e): e is { housed: number; point: Point2D } => e.point !== null);
+  const housed = entries.reduce((n, e) => n + e.housed, 0);
+  if (core <= 0 || housed <= 0) return [];
+  const total = Math.max(1, Math.round(core / PEOPLE_PER_DWELLING));
+  const quotas = entries.map(e => (total * e.housed) / housed);
+  const counts = quotas.map(Math.floor);
+  const order = quotas.map((_, i) => i).sort((a, b) => quotas[b] - counts[b] - (quotas[a] - counts[a]) || a - b);
+  for (let k = 0, left = total - counts.reduce((n, c) => n + c, 0); k < left; k++) counts[order[k]] += 1;
+  if (total >= entries.length) {
+    for (let i = 0; i < counts.length; i++) {
+      if (counts[i] > 0) continue;
+      let donor = -1;
+      for (let j = 0; j < counts.length; j++)
+        if (counts[j] > 1 && (donor < 0 || counts[j] - quotas[j] > counts[donor] - quotas[donor])) donor = j;
+      if (donor < 0) break;
+      counts[donor] -= 1;
+      counts[i] = 1;
+    }
+  }
+  return entries.flatMap((e, i) =>
+    Array.from({ length: counts[i] }, () => ({ x: e.point.x, y: e.point.y, population: PEOPLE_PER_DWELLING }))
+  );
+}
+
+/** A trading post's stockade buildings that serve as shops, by their piece's part (`…:piece:<n>:<part>`). */
+const STOCKADE_PART_SHOPS: Readonly<Record<string, ShopTypeId>> = {
+  factor: "market",
+  store: "warehouse",
+  smithy: "smithy",
+  cooperage: "craft"
+};
+
 export function importVectorCityDocument(doc: VectorCityDocument): CeImportResult {
   const gb = new ImportedGraphBuilder();
   const nodeIdMap = new Map<string, number>();
@@ -643,7 +706,10 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
   // 5. Placements -> housing or shops
   const rawShops: Array<{ type: ShopTypeId; x: number; y: number }> = [];
   let originalFacilities = 0;
+  const compoundHousing = ceCompoundHousingIds(doc);
+  rawHouses.push(...compoundResidentDots(doc));
   for (const placement of Object.values(doc.placements)) {
+    if (compoundHousing.has(placement.id)) continue;
     const kind = placement.building?.kind ?? placement.display?.kind;
     if (kind === "housing") {
       const dw = placement.building?.dwellings ?? placement.display?.dwellings ?? 1;
@@ -703,6 +769,14 @@ export function importVectorCityDocument(doc: VectorCityDocument): CeImportResul
       } else if (feat.kind === "park") {
         originalFacilities += 1;
         pushShopUnique(rawShops, "park", pt.x, pt.y, 20);
+      } else if (feat.kind === "stockade") {
+        for (const piece of feat.pieces) {
+          const type = STOCKADE_PART_SHOPS[piece.id.slice(piece.id.lastIndexOf(":") + 1)];
+          const at = type && polygonCentroid2D(piece.polygon.outer);
+          if (!at) continue;
+          originalFacilities += 1;
+          pushShopUnique(rawShops, type, at.x, at.y);
+        }
       }
     }
 

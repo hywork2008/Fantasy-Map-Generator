@@ -1,7 +1,12 @@
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath, VectorSegment } from "@/city-editor/types/vector/document";
 import type { VectorFabricLines } from "@/city-editor/types/vector/fabric";
-import { type CeImportResult, importVectorCityDocument, mapCeFacilityToShopType } from "./ceImport";
+import {
+  type CeImportResult,
+  ceCompoundHousingIds,
+  importVectorCityDocument,
+  mapCeFacilityToShopType
+} from "./ceImport";
 import { computeAllNodeNextHops, evaluateCoverage } from "./coverage";
 import type { Point2D, ShopTypeId } from "./types";
 
@@ -593,7 +598,9 @@ export function verifyCeImportFidelity(
     byType[s.type] = (byType[s.type] ?? 0) + 1;
   }
   const unmappedPlacements: Array<{ id: string; modelId: string; label?: string }> = [];
+  const compoundHousing = ceCompoundHousingIds(doc);
   for (const p of Object.values(doc.placements)) {
+    if (compoundHousing.has(p.id)) continue;
     const kind = p.building?.kind ?? p.display?.kind;
     if (kind !== "facility" && kind !== "landmark") continue;
     if (p.building?.annexOf) continue;

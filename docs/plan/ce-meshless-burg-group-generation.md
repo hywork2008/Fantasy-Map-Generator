@@ -1,8 +1,8 @@
 # CE meshless における FMG `burg.group` 全9種対応 都市生成オプション・生成方式設計書
 
 作成日: 2026-12-09
-更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: Phase G5 実装済み（次は Phase G6: 総合回帰検証・City Simulator 互換）
+更新日: 2026-12-10（Phase G6 の実装記録を追加）
+状態: Phase G0〜G6 実装済み（§7.13 の既知の課題は本設計の範囲外として別途扱う）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -761,3 +761,37 @@ flowchart LR
 | 修道院の外観区分（D4） | `monasteryComponents.ts` の `createMonasteryBuilding()` が `Monastery.profile` を見て、ドームと鐘楼を描き分ける: イスラームは半球ドームと三日月の頂飾・ミナレット、インド系はストゥーパ型ドームと相輪・楼閣、東アジアは重層屋根と楼閣、古典・プロテスタント・民間信仰は十字架の無い低いドームと素朴な塔。正教会の十字架は付けない |
 | 給水池・小バザール | 隊商宿の給水池と小バザールの列は未対応 |
 
+### 7.13 Phase G6 の実装記録（2026-12-10）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| 中核収容の居住ノード（§6.3 1、D6） | `ceImport.ts` に `compoundResidentDots()` を追加。`doc.urban.report.coreHousedPopulation` から `round(中核人口 / 5)`（最低 1）個の 5 人ノードを作り、`doc.urban.compound.entries` の `housed` 比で最大剰余法により各収容構造物へ配る。ノードが非ゼロのエントリ数以上ある時は、収容のある構造物すべてに最低 1 個を割り当てる。位置は配置物（`placements`）の位置、地物（`feature:castle`・`feature:stockade`）の入口、宿（`environment.inns`）の敷地の重心、修道院（`environment.monasteries`）の境内の重心 |
+| 店舗との分離 | `ceCompoundHousingIds()` が `entries` に載る配置物（軍営の兵舎・天幕、交易小屋・天幕、隊商囲い場）を住居として扱い、`importVectorCityDocument()` の店舗と `verifyCeImportFidelity()` の `unmappedPlacements` から外す。隊商宿の本館は従来どおり `environment.inns` から `tavern` の店舗にもなり、居住ノードと店舗の両方に登録される |
+| 施設の対応付け（§6.3 2） | `mapCeFacilityToShopType()` で荷揚場（`compound-facility.landing`）を `warehouse` にした。交易所の木柵郭の piece は部位名で店舗にする: 商館（`factor`）→`market`、倉庫（`store`）→`warehouse`、鍛冶場（`smithy`）→`smithy`、桶屋（`cooperage`）→`craft`。首都の王宮・庁舎（`feature:civic-palace`）のモデルは配置物の店舗に当たらず、`unmappedPlacements` も 0 のまま |
+| 水際と連結（§6.3 3・4） | 専用囲壁の水際検査は G4 で実装済み。G6 の観測で拠点複合体 4 種の `wallWaterViolations`・`unreachableHouses`・`unreachableShops` はすべて 0 |
+| CLI（`cs:loop` / `ce:generate`） | `scripts/lib/ceVectorGenerator.ts` と `scripts/ce-cs-loop.ts` に `--group <種類\|mixed>` を追加。種類を指定した時は CE の Generate city と同じ `vectorCityRequest()` → `dispatchVectorGeneration()` で生成し、人口を省くとその種類の人口帯から選ぶ。指定しない時の生成と乱数の消費は従来と同じ。手順書 [cs-import-verification-loop.md](../tools/cs-import-verification-loop.md) に追記 |
+| テスト | `ceImport.test.ts` に、中核ノードの配分（26 人→5 ノード、2 人の構造物にも 1 ノード）と兵舎が `unmappedPlacements` に入らないことの確認を追加 |
+
+#### 観測（単独起動、`npm run cs:loop -- --group <種類> --count 8`）
+
+CS の人口と CE の中核＋支援小屋の人口の差（CS − CE）は、中核分は ±2 人以内、支援小屋は 1 戸 4.5 人を CS が 5 人に換算するため最大 +5 人。
+
+| 種類 | 生成 | CS 検査 | 人口の差 | `unmapped` | 水際 | 未到達 | CE 側の未配置（`unplacedPopulation`） |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `fort` | 8/8 | 8/8 PASS | −2〜+1 | 0 | 0 | 0 | 8 件中 3 件で 78〜218 人（`compound-camp-room`）、70 人の砦 1 件で `fort-castle-unplaced` |
+| `monastery` | 8/8 | 8/8 PASS | 0〜+5 | 0 | 0 | 0 | 200〜400 人の 3 件で 27〜209 人（`compound-capacity`。外郭が敷地に入らない） |
+| `caravanserai` | 7/8 | 7/7 PASS | 0 | 0 | 0 | 0 | 0（1 件は川の合成の `width-fold` で生成失敗） |
+| `trading_post` | 8/8 | 8/8 PASS | 0〜+5 | 0 | 0 | 0 | 1 件で 13 人（`trading-post-landing-unplaced`） |
+
+都市・農村系 5 種（各 2 件）と `--group mixed --count 24` でも、生成できた都市の CS 検査で `unmapped` は 0。種類なしの `npm run cs:loop -- --count 10 --strict` は 10/10 PASS。
+
+ブラウザ（CE meshless、600 人の交易所）では生成・2D/3D 表示でエラーが無く、「Open in City Simulator」の取り込みで人口 575 人（CE の目標 600 人から未配置 27 人を引いた 573 人に対して +2）、店舗 10 軒を確認した。
+
+#### 既知の課題（本設計の範囲外）
+
+いずれも種類を指定しない生成（区画パターン `burgage-village` や通常の町）でも同じ種で再現するため、G0〜G6 の変更が原因ではない。
+
+1. 単独起動の川（`bend`・`fork`）があり人口 30〜40 人ほどの小さな村・小村が `site-center-water`（`generation/input.ts` の `seal()`）で生成に失敗する。`--group mixed --count 24` の失敗 3 件はすべてこの小村。
+2. 単独起動の川のある町で、川の合成が `width-fold` で失敗する（§7.9 の既知の不具合と同じ）。
+3. 都市 `g6city-2`（5,300 人、多角形の市壁、湾）で市壁が海へ 14.6 m 張り出す（`wallWaterViolations` 1 件）。種類なしの同じ条件でも再現する。
+4. 拠点複合体の CE 側の収容不足: 砦の軍営の用地不足（`compound-camp-room`）と、中規模の修道院の外郭が敷地に入らないこと（`compound-capacity`）。CS は CE が収容した人数だけを取り込むので、CS の人口はそのぶん目標を下回る。

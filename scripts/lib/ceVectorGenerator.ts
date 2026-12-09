@@ -2,7 +2,10 @@ import crypto from "node:crypto";
 import { createGridDocument } from "@/city-editor/generators/document";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
+import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorInputFromEditor } from "@/city-editor/generators/vector/generation/editorInput";
+import { RESOLVED_SETTLEMENT_GROUPS } from "@/city-editor/generators/vector/generation/settlementGroup";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import {
   DEFAULT_VECTOR_URBAN,
@@ -12,6 +15,7 @@ import {
 } from "@/city-editor/generators/vector/generation/urban";
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { CoastKind, RiverKind } from "@/city-editor/types/generation";
+import type { ResolvedSettlementGroup } from "@/city-editor/types/generationSettings";
 import type { HistoricalPeriod } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
@@ -19,8 +23,14 @@ import type { VectorGenerationSettings } from "@/city-editor/types/vector/genera
 export type WallOption = "none" | "ellipse" | "rectangle" | "polygon" | "bastioned";
 export type LayoutOption = "organic" | "circulade" | "bram" | "classic";
 
+/** A settlement group to generate as, or `mixed` for one drawn per seed. */
+export type GroupOption = ResolvedSettlementGroup | "mixed";
+
 export interface CeMeshlessGenerateOptions {
   seed?: string;
+  /** Generate as an FMG settlement group through the dispatcher (docs/plan/ce-meshless-burg-group-generation.md);
+   * absent: the town engine as before, with no group. */
+  group?: GroupOption;
   population?: number;
   historicalPeriod?: HistoricalPeriod;
   wall?: WallOption;
@@ -40,6 +50,7 @@ export interface CeMeshlessGenerateOptions {
 
 export interface ResolvedCeMeshlessParams {
   seed: string;
+  group?: ResolvedSettlementGroup;
   population: number;
   historicalPeriod: HistoricalPeriod;
   wall: WallOption;
@@ -94,14 +105,34 @@ function pick<T>(arr: readonly T[], rand: () => number): T {
   return arr[Math.floor(rand() * arr.length)];
 }
 
+/** The people drawn for a group when none is given: its FMG range (plan §2.1, §5.1), kept small enough to measure. */
+const GROUP_POPULATION: Readonly<Record<ResolvedSettlementGroup, readonly [number, number]>> = {
+  capital: [2000, 6000],
+  city: [5000, 7000],
+  town: [800, 5000],
+  fort: [50, 1000],
+  monastery: [50, 800],
+  caravanserai: [60, 800],
+  trading_post: [30, 800],
+  village: [100, 1000],
+  hamlet: [20, 100]
+};
+
 export function resolveCeMeshlessParams(options: CeMeshlessGenerateOptions = {}): ResolvedCeMeshlessParams {
   const seed = options.seed?.trim() || crypto.randomBytes(4).toString("hex");
   const rand = makeSeededRng(`params:${seed}`);
+  // The group is drawn on a stream of its own so a seed's other parameters stay those it had without a group.
+  const group =
+    options.group === "mixed"
+      ? pick(RESOLVED_SETTLEMENT_GROUPS, makeSeededRng(`group:${seed}`))
+      : (options.group ?? undefined);
 
+  const [low, high] = group ? GROUP_POPULATION[group] : [800, 6000];
+  const step = high - low >= 1000 ? 100 : 10;
   const population =
     options.population !== undefined && Number.isFinite(options.population) && options.population > 0
       ? Math.round(options.population)
-      : Math.round((800 + rand() * 5200) / 100) * 100;
+      : Math.round((low + rand() * (high - low)) / step) * step;
 
   const historicalPeriod = options.historicalPeriod ?? pick(PERIODS, rand);
   const wall = options.wall ?? pick(WALLS, rand);
@@ -126,6 +157,7 @@ export function resolveCeMeshlessParams(options: CeMeshlessGenerateOptions = {})
 
   return {
     seed,
+    ...(group ? { group } : {}),
     population,
     historicalPeriod,
     wall,
@@ -171,6 +203,7 @@ export function generateCeMeshlessCity(options: CeMeshlessGenerateOptions = {}):
 
   const gridSize = params.population >= 6000 ? "medium" : "small";
   const grid = createGridDocument({ size: gridSize, grid: "voronoi" });
+  if (params.group) return generateGroupCity(params, settings, grid.frame, t0);
 
   const input = vectorInputFromEditor({
     seed: params.seed,
@@ -212,4 +245,39 @@ export function generateCeMeshlessCity(options: CeMeshlessGenerateOptions = {}):
     resolvedParams: params,
     generationMs
   };
+}
+
+/**
+ * A city of a settlement group, generated as the panel's Generate city does: the request resolves the group's wall,
+ * castle and plot pattern, and the dispatcher picks the town and village engine or the compound engine.
+ */
+function generateGroupCity(
+  params: ResolvedCeMeshlessParams,
+  settings: ReturnType<typeof defaultGenerationSettings>,
+  frame: ReturnType<typeof createGridDocument>["frame"],
+  t0: number
+): CeMeshlessGenerateResult {
+  const editorInput = {
+    seed: params.seed,
+    settings: { ...settings, settlementGroup: params.group },
+    frame,
+    lotOccupancy: params.lotOccupancy
+  };
+  const request = vectorCityRequest(
+    editorInput,
+    {
+      ...defaultVectorCityChoices(editorInput),
+      seed: params.seed,
+      targetPopulation: params.population,
+      mode: params.facilityLayout === "population" ? "medieval-facilities" : "medieval",
+      wall: params.wall,
+      wallPicked: true
+    },
+    () => {
+      throw new Error("editor input expected");
+    }
+  );
+  const urban = dispatchVectorGeneration(request.source, { ...request.task, landUse: false }).document;
+  const document = params.landUse ? withVectorLandUse(urban, vectorUrbanLandUse(urban)) : urban;
+  return { document, resolvedParams: params, generationMs: Number((performance.now() - t0).toFixed(1)) };
 }

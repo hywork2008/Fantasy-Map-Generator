@@ -45,7 +45,8 @@ npm run cs:verify -- temp/city.json --json
 | オプション | 値 | 未指定時の既定 |
 | --- | --- | --- |
 | `--seed <str>` | 任意のシード文字列（`--count > 1` では `-1`, `-2`, ... を自動付与） | ランダム 8 桁 hex |
-| `--population <n>` | 目標人口（例: `2500`） | 800〜6,000（100 刻みランダム） |
+| `--group <name\|mixed>` | FMG の集落の種類（`settlementGroup`）: `capital` / `city` / `town` / `fort` / `monastery` / `caravanserai` / `trading_post` / `village` / `hamlet`、または `mixed`（シードごとに 1 種をランダムに選ぶ）。指定時は CE の「Generate city」と同じ経路（`vectorCityRequest` → `dispatchVectorGeneration`）で生成し、市壁・城・区画パターンは種類の規則が決める | 指定なし（従来どおり種類なしで都市・農村エンジンを直接呼ぶ） |
+| `--population <n>` | 目標人口（例: `2500`） | 800〜6,000（100 刻みランダム）。`--group` 指定時はその種類の人口帯（例: `fort` 50〜1,000、`hamlet` 20〜100） |
 | `--period <id>` | `earlyMedieval` / `highMedieval` / `lateMedieval` / `ageOfExploration` / `enlightenment` | ランダム |
 | `--wall <shape>` | `none` / `ellipse` / `rectangle` / `polygon` / `bastioned` | ランダム |
 | `--rivers <list\|none>` | `through` / `bend` / `fork` / `confluence`（カンマ区切り）または `none` | ランダム |
@@ -74,7 +75,7 @@ npm run cs:verify -- temp/city.json --json
 | `Missing CE Roads` | CE の道路線分（`connections.edges` / `streets` / `lanes`）のうち、中点から最寄り CS エッジまで `> 2.5 m` 離れている欠落線分 | ほぼ **CS 側**（[ceImport.ts](../../src/city-simulator/core/ceImport.ts) の取り込み漏れ・打ち切り・曲線道路の直線近似による弦ズレ等） |
 | `Phantom / Distorted CS Edges` | CS の道路エッジのうち、中点から最寄り CE 道路まで `> 2.5 m` 離れている歪み・架空エッジ | ほぼ **CS 側**（ノード誤吸着、非道路ノード混入、曲線エッジの未サンプリング等） |
 | `Unbridged River Crossings` | CE の河川（`role === "river"`）と交差する CS エッジのうち、正規の橋（`connections.bridges`）から `> 25 m` 離れたもの | CE JSON の `environment.ferries`（渡し船）や道路データを確認。**CE に渡河エッジが無いのに CS で繋がっている** なら CS 側、**CE 側で橋も渡し船も無いのに道路自体が川を跨いでいる** なら CE 側、**渡し船上の交差** なら検証側で `ferries` を考慮 |
-| `unmappedPlacements` | CE の施設・ランドマークのうち `mapCeFacilityToShopType` が `null` を返したもの | **CS 側**（[ceImport.ts](../../src/city-simulator/core/ceImport.ts) の `CE_POOL_TO_SHOP_TYPE` / パターン追加、必要なら [types.ts](../../src/city-simulator/core/types.ts) の `SHOP_SPECS` 拡充） |
+| `unmappedPlacements` | CE の施設・ランドマークのうち `mapCeFacilityToShopType` が `null` を返したもの（拠点複合体の兵舎・天幕・交易小屋・囲い場など、`doc.urban.compound.entries` に載る収容構造物は住居として扱い、数えない） | **CS 側**（[ceImport.ts](../../src/city-simulator/core/ceImport.ts) の `CE_POOL_TO_SHOP_TYPE` / パターン追加、必要なら [types.ts](../../src/city-simulator/core/types.ts) の `SHOP_SPECS` 拡充） |
 | `csGraph.components` / `unreachable*` | CS 道路グラフの連結成分数と孤立住宅・施設数 | T 字路分割漏れ・吸着許容誤差不足なら **CS 側**、CE 自体に未接続の孤立街路があるなら **CE 側** |
 
 ---
