@@ -20,13 +20,11 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     // A fort is the castle overhaul's fort town (C2), on compact plots, walled or not.
     for (const walls of [false, true])
       expect(vectorHandoffSettings(burg("fort", 400, walls)).plotFabric).toBe("compact-medium");
-    // A monastery is the compound engine's (burg-group plan G3): its plot pattern only shows in the panels.
-    for (const walls of [false, true])
-      expect(vectorHandoffSettings(burg("monastery", 400, walls)).plotFabric).toBe("compact-medium");
-    for (const group of ["caravanserai", "trading_post"]) {
-      expect(vectorHandoffSettings(burg(group, 400, true)).plotFabric).toBe("burgage");
-      expect(vectorHandoffSettings(burg(group, 400, false)).plotFabric).toBe("burgage-village");
-    }
+    // A monastery, caravanserai or trading post is the compound engine's (burg-group plan G3, G4): its plot pattern
+    // only shows in the panels.
+    for (const group of ["monastery", "caravanserai", "trading_post"])
+      for (const walls of [false, true])
+        expect(vectorHandoffSettings(burg(group, 400, walls)).plotFabric).toBe("compact-medium");
     // A roadside village too large for its plan opens as a town.
     expect(vectorHandoffSettings(burg("village", 2500, false)).plotFabric).toBe("compact-medium");
   });
@@ -39,7 +37,7 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     );
     // Other walled burgs and open villages keep their plots.
     expect(vectorHandoffSettings(burg("village", 800, true), dense).plotFabric).toBe("burgage-village");
-    expect(vectorHandoffSettings(burg("trading_post", 400, true), dense).plotFabric).toBe("burgage");
+    expect(vectorHandoffSettings(burg("trading_post", 400, true), dense).plotFabric).toBe("compact-medium");
     expect(vectorHandoffSettings(burg("town", 3000, true), dense).plotFabric).toBe("compact-medium");
   });
 });

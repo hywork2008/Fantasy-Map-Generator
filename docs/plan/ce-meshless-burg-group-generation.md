@@ -2,7 +2,7 @@
 
 作成日: 2026-12-09
 更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: Phase G3 実装済み（次は Phase G4: `caravanserai`・`trading_post` 独立化）
+状態: Phase G4 実装済み（次は Phase G5: 一般集落 5 種の差別化と 3D / MV 連携）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -733,4 +733,18 @@ flowchart LR
 | 門前・領民小屋 | 0〜8 戸を修道院の門の近くに置く（`placeSupportHuts()`） |
 | 2D | 修道院墓地の中庭の色を `renderers/vector/monastery.ts` に追加 |
 | 未対応 | 修道院の境内・外郭の建物は環境データのため、`urbanState.ts` の指紋の対象（`environment.monasteries`）には加えていない。加えると既存の採用済み文書の指紋が一致しなくなるため |
+
+### 7.11 Phase G4 の実装記録（2026-12-10）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| 有効化セットの撤去 | 4 種すべてを移し終えたので `COMPOUND_ENABLED_GROUPS` を削除し、`usesCompoundEngine()` は `COMPOUND_SETTLEMENT_GROUPS` を直接見る。`VECTOR_COMPOUND_PLANNERS` に `planVectorCaravanserai`・`planVectorTradingPost` を登録 |
+| 共通部品（`compound/siting.ts`） | 道路沿いに長方形の敷地を探す `siteBesideRoad()`（地図の切り出し範囲内、水際から 4 m、道路・予約地を避ける。水辺優先も可）、敷地外なら用地へ取り込む `takeIntoSite()`、砦から移した軍営の通り（`layCampStreets()`）と区画（`campLand()`）、置けるまで通りを足して置く `placeInCamp()` |
+| 隊商宿（`compound/caravanseraiCompound.ts`） | 経済データ（`descriptor.economy`）と交通量に関係なく、本館を集落の中心に近い道路沿いに `doc.environment.inns`（`kind: "caravanserai"`、id `compound-han-0`）として置く。大きさは収容人数で 35 × 35 m（80 人）・55 × 50 m（200 人）・75 × 65 m（380 人）から選び、入らなければ小さくする。残りが 40 人を超えれば第 2 宿（`compound-han-1`）、さらに残れば 30 × 20 m の隊商囲い場（40 人、`compound-facility.corral`）を本館の門の近くに並べる。3D は既存の中庭型の宿（`createCourtyardLodging`）で描く。給水池・小バザールの列は G5 |
+| 交易所（`compound/tradingPostCompound.ts`） | 35〜70 m 四方の木柵郭を新しい地物の種類 `stockade`（`feature:stockade`、`VECTOR_FEATURE_KINDS` に追加）として道路沿いに置く（水域があれば水辺を優先）。柵内の商館（20 人）・倉庫 1〜3 棟・宿舎（24 人）・鍛冶場・桶屋と、木柵・隅櫓は地物の piece として持つ。70 m 四方で宿舎は 4 棟まで（柵内 116 人）で、設計書の上限 164 人（宿舎 6 棟）は柵内に入らないため、残りは柵外の季節野営（交易小屋 16 人・天幕 8 人）で収容する。水域があれば荷揚場（`compound-facility.landing`）を岸に置く |
+| 支援小屋 | 隊商宿は 0〜4 戸、交易所は 0〜6 戸を門の近くに置く |
+| 水際の壁検査（D9） | `ceImportVerify.ts` の `detectWallWaterViolations()`（公開にした）が、`role: "wall"` の道に加えて修道院の境内の塀（`<id>:wall`）と交易所の木柵（`feature:stockade:palisade`）を検査する |
+| 用地と受け渡し | `editorInput.ts` は隊商宿・交易所にも市民中心と施設用地を作らず、`caravanseraiLandM2()`・`tradingPostLandM2()` で用地を見積もる。`handoffSettings.ts` は 4 種とも `compact-medium` を返す。FMG の市壁ありの隊商宿・交易所も `auto` で市壁なしになる |
+| 既存テストの前提の変化 | 港のある FMG の交易所 Ablos（`villagePlan.test.ts`）は沿道村ではなくなり、港への専用の道（`harbor-road:*`）が無くても港が岸に届くので、その確認を外した |
+| 未変更 | `inn.ts` の頂点数上限（16）と `mapCrop.ts` は、長方形の宿と既存の地物・宿の切り出し処理で足りるため変更していない |
 

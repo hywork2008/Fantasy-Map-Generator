@@ -219,8 +219,8 @@ describe("meshless city settings without the mesh editor", () => {
       expect(ui.input.settings.settlementGroup).toBe("trading_post");
       expect(ui.field<HTMLInputElement>("walls").disabled).toBe(true);
       expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(true);
-      // The plaza, parish church and shanty are kept while the town engine still generates the trading post (G4).
-      expect(ui.field<HTMLInputElement>("plaza").disabled).toBe(false);
+      // A trading post's own engine lays no plaza, parish church or shanty (G4).
+      for (const key of ["plaza", "temple", "shanty"]) expect(ui.field<HTMLInputElement>(key).disabled).toBe(true);
       // A fort is its castle: the castle settings are read, the citadel flag is not.
       ui.pick("citadel", "false");
       ui.pick("settlementGroup", "fort");

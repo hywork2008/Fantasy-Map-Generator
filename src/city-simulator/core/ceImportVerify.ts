@@ -223,19 +223,33 @@ function depthInWaterPolygon(
   return best;
 }
 
-function detectWallWaterViolations(doc: VectorCityDocument, depthThresholdMeters: number): WallWaterViolation[] {
+export function detectWallWaterViolations(doc: VectorCityDocument, depthThresholdMeters: number): WallWaterViolation[] {
   const siteWater = doc.site?.water ?? [];
   if (siteWater.length === 0) return [];
-  const walls = Object.values(doc.paths).filter(p => p.role === "wall");
+  const walls = [
+    ...Object.values(doc.paths)
+      .filter(p => p.role === "wall")
+      .map(p => ({ id: p.id, pts: samplePathPoints(p), closed: p.source.kind === "preset" || p.source.closed })),
+    // A compound's own enclosures (docs/plan/ce-meshless-burg-group-generation.md D9): a monastery's precinct wall,
+    // which closes its outer court, and a trading post's palisade.
+    ...Object.values(doc.environment?.monasteries ?? {}).map(m => ({
+      id: `${m.id}:wall`,
+      pts: m.wall.map(([x, y]) => ({ x, y })),
+      closed: false
+    })),
+    ...Object.values(doc.environment?.features ?? {})
+      .filter(f => f.kind === "stockade")
+      .map(f => ({ id: `${f.id}:palisade`, pts: f.boundary.outer.map(([x, y]) => ({ x, y })), closed: true }))
+  ];
   if (walls.length === 0) return [];
 
   const violations: WallWaterViolation[] = [];
   const stepMeters = 2;
 
   for (const wall of walls) {
-    const pts = samplePathPoints(wall);
+    const pts = wall.pts;
     if (pts.length < 2) continue;
-    const closed = wall.source.kind === "preset" || wall.source.closed;
+    const closed = wall.closed;
     const samples: Array<{ x: number; y: number; len: number }> = [];
     const edgeCount = closed ? pts.length : pts.length - 1;
     for (let i = 0; i < edgeCount; i++) {

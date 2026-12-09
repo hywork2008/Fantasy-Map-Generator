@@ -1,21 +1,24 @@
 import { describe, expect, it } from "vitest";
 import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
-import { COMPOUND_ENABLED_GROUPS, dispatchVectorGeneration, vectorGenerationEngine } from "./dispatch";
+import { dispatchVectorGeneration, vectorGenerationEngine } from "./dispatch";
 import { syntheticVectorInput } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { VECTOR_URBAN_ALGORITHM, vectorUrbanAlgorithm } from "./urbanState";
 
 describe("generation dispatcher (docs/plan/ce-meshless-burg-group-generation.md §4.0)", () => {
-  it("sends the fort and the monastery to the compound engine and every other group to the town engine (G3)", () => {
-    expect([...COMPOUND_ENABLED_GROUPS]).toEqual(["fort", "monastery"]);
+  it("sends the four compound groups to the compound engine and every other group to the town engine (G4)", () => {
     const input = syntheticVectorInput("dispatch-g0", 100, false);
-    for (const settlementGroup of ["caravanserai", "trading_post", "town"] as const) {
+    for (const settlementGroup of ["capital", "city", "town", "village", "hamlet"] as const) {
       const urban: VectorUrbanSettings = { ...DEFAULT_VECTOR_URBAN, settlementGroup };
       expect(vectorGenerationEngine(input, { kind: "urban", settings: urban })).toBe("urban");
       expect(vectorUrbanAlgorithm(urban)).toBe(VECTOR_URBAN_ALGORITHM);
     }
-    expect(vectorUrbanAlgorithm({ settlementGroup: "fort" })).toBe("vector-urban-compound-v1");
+    for (const settlementGroup of ["fort", "monastery", "caravanserai", "trading_post"] as const) {
+      const urban: VectorUrbanSettings = { ...DEFAULT_VECTOR_URBAN, settlementGroup };
+      expect(vectorGenerationEngine(input, { kind: "urban", settings: urban })).toBe("compound");
+      expect(vectorUrbanAlgorithm(urban)).toBe("vector-urban-compound-v1");
+    }
     // A document from before the groups that holds `settlement: "fort"` alone is a fort (D5).
     expect(
       vectorGenerationEngine(input, {

@@ -8,6 +8,8 @@ const TOWN_GROUPS = new Set(["capital", "city", "town"]);
 /** FMG burg groups of villages: the roadside village, or burgage plots with yards inside a wall above 1,000 people. */
 const VILLAGE_GROUPS = new Set(["village", "hamlet"]);
 const WALLED_VILLAGE_POPULATION = 1000;
+/** FMG burg groups the compound engine generates (docs/plan/ce-meshless-burg-group-generation.md §4.0). */
+const COMPOUND_GROUPS = new Set(["fort", "monastery", "caravanserai", "trading_post"]);
 
 /**
  * The settings an FMG city opens the meshless editor with (P9k-1, the user's decision 2026-11-30): the plot pattern
@@ -17,8 +19,8 @@ const WALLED_VILLAGE_POPULATION = 1000;
  *   burgage plots with `walledVillagePlots: "burgage-dense"` (the user's decision 2026-12-05).
  * - Fort: the compound engine's castle, camp and huts (docs/plan/ce-meshless-burg-group-generation.md G2), which lay
  *   no street blocks: its plot pattern is only what the panels show. A fort grown into a town is an FMG village.
- * - Monastery: the compound engine's religious house and its outer court (burg-group plan G3), likewise.
- * - Caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
+ * - Monastery, caravanserai, trading post: the compound engine's religious house, hans or palisaded court (burg-group
+ *   plan G3, G4), likewise.
  * A roadside village too large for its plan, and any other group, opens as a town.
  */
 export function vectorHandoffSettings(
@@ -31,17 +33,13 @@ export function vectorHandoffSettings(
     town = { plotFabric: "compact-medium" as PlotFabric },
     village = population > VILLAGE_MAX_POPULATION ? town : { plotFabric: "burgage-village" as PlotFabric };
   const plots =
-    TOWN_GROUPS.has(group) || group === "fort" || group === "monastery"
+    TOWN_GROUPS.has(group) || COMPOUND_GROUPS.has(group)
       ? town
       : VILLAGE_GROUPS.has(group)
         ? walls && population > WALLED_VILLAGE_POPULATION
           ? { plotFabric: (settings.walledVillagePlots ?? "burgage") as PlotFabric }
           : village
-        : ["caravanserai", "trading_post"].includes(group)
-          ? walls
-            ? { plotFabric: "burgage" as PlotFabric }
-            : village
-          : town;
+        : town;
   return { ...plots, wallShape: "round" };
 }
 

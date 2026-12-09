@@ -45,3 +45,30 @@ export function monasteryLandM2(population: number): number {
     curia = Math.ceil(Math.max(0, core - EXPECTED_MONASTERY_INNER) / EXPECTED_CURIA_CAPACITY);
   return MONASTERY_PRECINCT_M2 + curia * CURIA_BUILDING_M2;
 }
+
+/** A han's ground with its forecourt and the road before it, by the people it houses (plan §5.2.3 (b) 2: 35 × 35 m
+ * for 80, 55 × 50 m for 200, 75 × 65 m for 380), and a caravan corral's (30 × 20 m with its tethers) for 40 more. */
+const HAN_LAND: readonly [number, number][] = [
+  [80, 35 * 35 * 2],
+  [200, 55 * 50 * 2],
+  [380, 75 * 65 * 2]
+];
+const CORRAL_LAND_M2 = 1100;
+const hanLand = (people: number) => (HAN_LAND.find(([capacity]) => capacity >= people) ?? HAN_LAND[2])[1];
+/** The land a caravanserai of `population` people takes: its han, a second for more than one holds, and corrals. */
+export function caravanseraiLandM2(population: number): number {
+  const core = compoundCoreTarget("caravanserai", population),
+    rest = Math.max(0, core - 380),
+    second = rest > 40 ? Math.min(rest, 380) : 0;
+  return hanLand(core) + (second ? hanLand(second) : 0) + Math.ceil(Math.max(0, rest - second) / 40) * CORRAL_LAND_M2;
+}
+
+/** The land a trading post of `population` people takes (plan §5.2.4): its palisaded court, 35–70 m a side with its
+ * clear ground round it, and the seasonal camp of those its factor's house and bunkhouses (20 + 24 each, at most
+ * six) do not hold, about 30 m² a person with its paths. */
+export function tradingPostLandM2(population: number): number {
+  const core = compoundCoreTarget("trading_post", population),
+    bunkhouses = Math.max(1, Math.min(6, Math.ceil((core - 20) / 24))),
+    side = Math.min(70, 35 + 6 * bunkhouses);
+  return (side + 16) ** 2 + Math.max(0, core - 20 - 24 * bunkhouses) * 30;
+}

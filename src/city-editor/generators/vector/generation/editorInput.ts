@@ -9,10 +9,12 @@ import { planPopulation } from "@/city-editor/generators/populationPlan";
 import { riverSettings } from "@/city-editor/generators/site/siteConfig";
 import { synthSite } from "@/city-editor/generators/site/synthSite";
 import {
+  caravanseraiLandM2,
   compoundSupportDwellings,
   compoundSupportPopulation,
   isVectorCompoundGroup,
-  monasteryLandM2
+  monasteryLandM2,
+  tradingPostLandM2
 } from "@/city-editor/generators/vector/compound/support";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
@@ -172,8 +174,9 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // ce-meshless-burg-group-generation.md §5.2.1): the site is sized for the huts as houses, and for the castle's
   // precinct and the camp of the people the castle is not expected to quarter. A fort has no plaza, no parish church
   // and no town facilities: its chapel is the castle's.
-  // A monastery's people live in its precinct and its outer court, and a few huts before its gate (§5.2.2): the site
-  // is sized for those huts and the house's land, with no plaza, parish church, churchyard or town facilities.
+  // A monastery's, caravanserai's or trading post's people live in its precinct and outer court, its hans and
+  // corrals, or its palisaded court and seasonal camp, and a few huts (§5.2.2–§5.2.4): the site is sized for those huts
+  // and the compound's land, with no plaza, parish church, churchyard or town facilities.
   const fort = wall.settlement === "fort",
     housed = (population: number) =>
       compound ? compoundSupportPopulation(population, compoundSupportDwellings(compound, population)) : population,
@@ -183,12 +186,15 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       castleSize && garrison !== undefined
         ? castleSizeArea(castleSize) +
           Math.max(0, garrison - EXPECTED_CASTLE_QUARTERS[castleSize]) * FORT_CAMP_LAND_M2_PER_PERSON
-        : compound === "monastery" && settings.population
-          ? monasteryLandM2(settings.population.targetPopulation)
+        : compound && compound !== "fort" && settings.population
+          ? { monastery: monasteryLandM2, caravanserai: caravanseraiLandM2, trading_post: tradingPostLandM2 }[compound](
+              settings.population.targetPopulation
+            )
           : 0,
     facilityLand = (land: number) => (compound ? 0 : land),
-    // A monastery's church is its worship and its graveyard lies in its outer court: no civic centre at all.
-    civicCentre = compound !== "monastery";
+    // A monastery's church is its worship and its graveyard lies in its outer court; a caravanserai's prayer is in its
+    // han's court, a trading post's is its factor's: no civic centre at all, a fort's graveyard alone kept.
+    civicCentre = !compound || compound === "fort";
   if (compound) {
     civicOptions.plaza = false;
     civicOptions.temple = false;

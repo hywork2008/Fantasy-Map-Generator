@@ -422,14 +422,14 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     expect(resolved.hidden).toBe(true);
     expect(field("wall").disabled).toBe(true);
     expect(field("wall").value).toBe("none");
-    // A monastery is generated whole by the compound engine (G3, D7): it has no skeleton of its own. A caravanserai
-    // keeps it while the town engine generates it (COMPOUND_ENABLED_GROUPS, G4).
+    // A compound is generated whole by the compound engine (D7): it has no skeleton of its own. A town has one.
     const skeleton = root.querySelector<HTMLButtonElement>('[data-generation-action="generate"]')!;
     expect(skeleton.disabled).toBe(true);
     pick("caravanserai");
-    expect(skeleton.disabled).toBe(false);
+    expect(skeleton.disabled).toBe(true);
     pick("city");
     expect(field("wall").disabled).toBe(false);
+    expect(skeleton.disabled).toBe(false);
     pick("auto");
     expect(editorInput.settings.settlementGroup).toBeUndefined();
     // Shown again from the editor's settings, as the city settings choose it.

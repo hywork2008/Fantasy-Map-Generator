@@ -127,8 +127,8 @@ describe("settlement group resolution (docs/plan/ce-meshless-burg-group-generati
       expect(vectorSettlementWallLess({ ...town, settlementGroup: group })).toBe(true);
     expect(vectorSettlementWallLess({ ...town, settlementGroup: "village" })).toBe(false);
     expect(vectorSettlementWallLess({ ...town, plotFabric: "burgage-village" })).toBe(true);
-    // Auto keeps a walled FMG caravanserai's wall until the compound engine takes it (G4).
-    expect(vectorSettlementWallLess(settingsOf({ group: "caravanserai", walls: true, population: 600 }))).toBe(false);
+    // A walled FMG caravanserai is the compound engine's too, its han its only wall (G4).
+    expect(vectorSettlementWallLess(settingsOf({ group: "caravanserai", walls: true, population: 600 }))).toBe(true);
     const wall = vectorWallChoice({ ...town, settlementGroup: "monastery" }, "s", "lateMedieval");
     expect(wall.wall).toBe("none");
     expect(vectorWallChoice(town, "s", "lateMedieval").wall).not.toBe("none");

@@ -87,4 +87,6 @@
 | `camp`、`seasonalCamp`（`VectorUrbanCompoundEntry["role"]`） | 城外軍営・季節野営 | 軍営、野営地 | 城外・柵外で兵員や季節交易民を一時収容する非一般住宅区画 |
 | `curia`、`CuriaUse`（`Monastery.buildings[*].use`） | 外郭 | 外庭、curia | 修道院の境内のうち回廊の外。平修士宿舎（`lay-dormitory`）・巡礼宿坊（`hospitium`）・施療院（`infirmary`）と修道院墓地が並び、境内の塀が囲壁になる |
 | `MonasteryProfile`（`Monastery.profile`） | 修道院の外観区分 | 信仰別の外観 | 修道院集落の修道院を、どの信仰・時代の外観で描くか（`latin`・`orthodox`・`protestant`・`classical`・`islamic`・`dharmic`・`eastAsian`・`folk`） |
+| `compound-han-*`（`doc.environment.inns`、`kind: "caravanserai"`） | 隊商宿の本館・第2宿 | ハン | 隊商宿集落の中庭型の宿。80・200・380 人の 3 段の大きさ |
+| `feature:stockade`（`VectorFeature["kind"] === "stockade"`） | 木柵郭 | 柵内、交易所郭 | 交易所の木柵で囲まれた中庭。商館・倉庫・宿舎・鍛冶場・桶屋と隅櫓を持つ |
 | `compound:camp-street:*`（`fortCompound.ts` の `layCampStreets`） | 軍営の通り | 軍営内の道 | 道路沿いだけでは兵舎が並びきらない時に、城門近くから区画の奥へ通す幅 4 m の道 |

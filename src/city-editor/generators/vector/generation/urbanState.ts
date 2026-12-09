@@ -66,8 +66,8 @@ export const VECTOR_URBAN_SUBDIVIDED_ALGORITHM: VectorUrbanAlgorithm = "vector-u
  * caravanserai or trading post, apart from the towns' revisions. */
 export const VECTOR_URBAN_COMPOUND_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-compound-v1";
 
-/** The algorithm that generates with these settings: a compound's only while its group is sent to the compound
- * engine (`COMPOUND_ENABLED_GROUPS`). */
+/** The algorithm that generates with these settings: a compound's for a fort, monastery, caravanserai or trading
+ * post (`usesCompoundEngine`). */
 export function vectorUrbanAlgorithm(
   settings: Pick<VectorUrbanSettings, "plotFabric" | "settlementGroup"> | undefined
 ): VectorUrbanAlgorithm {

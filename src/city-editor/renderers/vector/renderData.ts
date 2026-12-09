@@ -1165,7 +1165,8 @@ export function vectorRenderData(
       cemetery: "#c1beb1",
       park: "#a1bb87",
       farm: "#b7ae71",
-      forest: "#72976a"
+      forest: "#72976a",
+      stockade: "#b6a47f"
     }[feature.kind];
     // A feature's own earthworks (a castle's motte and ditch) are drawn by the ground itself: its flat surfaces, laid
     // over a mound or into a ditch, would only fight the ground there (natural relief §7.1).

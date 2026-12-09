@@ -22,6 +22,7 @@ import type {
   VectorUrbanCompoundEntry,
   VectorUrbanSettings
 } from "@/city-editor/types/vector/urban";
+import { planVectorCaravanserai } from "./caravanseraiCompound";
 import { planVectorFort } from "./fortCompound";
 import { planVectorMonastery } from "./monasteryCompound";
 import {
@@ -30,6 +31,7 @@ import {
   isVectorCompoundGroup,
   type VectorCompoundGroup
 } from "./support";
+import { planVectorTradingPost } from "./tradingPostCompound";
 
 export {
   COMPOUND_SUPPORT_HUTS,
@@ -69,10 +71,12 @@ export interface VectorCompoundPlan {
 }
 export type VectorCompoundPlanner = (doc: VectorCityDocument, context: VectorCompoundContext) => VectorCompoundPlan;
 
-/** The planners of the groups implemented: the fort since phase G2, the monastery since G3 (G4 the rest). */
+/** The planners of the four compound groups (the fort since phase G2, the monastery since G3, the rest since G4). */
 export const VECTOR_COMPOUND_PLANNERS: Partial<Record<VectorCompoundGroup, VectorCompoundPlanner>> = {
   fort: planVectorFort,
-  monastery: planVectorMonastery
+  monastery: planVectorMonastery,
+  caravanserai: planVectorCaravanserai,
+  trading_post: planVectorTradingPost
 };
 
 export interface VectorCompoundRun {

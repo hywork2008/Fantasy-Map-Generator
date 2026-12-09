@@ -14,8 +14,6 @@ import {
   type VectorUrbanRun
 } from "./urban";
 
-export { COMPOUND_ENABLED_GROUPS } from "./settlementGroup";
-
 /** A generation asked of the meshless editor: the skeleton, the town on a skeleton, or both at once. */
 export type VectorDispatchTask =
   | { kind: "skeleton"; settings: VectorGenerationSettings }
@@ -43,7 +41,7 @@ export function vectorTaskSettlementGroup(
 
 /**
  * The engine that generates a task (docs/plan/ce-meshless-burg-group-generation.md §4.0, D8): the compound engine
- * for a fort, monastery, caravanserai or trading post once its group is moved to it (`COMPOUND_ENABLED_GROUPS`), else
+ * for a fort, monastery, caravanserai or trading post, else
  * the town and village engine.
  */
 export const vectorGenerationEngine = (source: VectorCityDocument, task: VectorDispatchTask): VectorGenerationEngine =>

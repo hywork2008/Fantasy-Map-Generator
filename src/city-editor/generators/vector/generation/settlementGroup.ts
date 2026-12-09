@@ -27,15 +27,6 @@ export const COMPOUND_SETTLEMENT_GROUPS: ReadonlySet<ResolvedSettlementGroup> = 
   "trading_post"
 ]);
 
-/**
- * The compound groups the dispatcher already sends to the compound engine (plan §4.0, M2): the fort since phase G2,
- * the monastery since G3; G4 adds the caravanserai and trading post, after which the set goes. `vectorUrbanAlgorithm` reads it too, so a recipe link checks against the same engine.
- */
-export const COMPOUND_ENABLED_GROUPS: ReadonlySet<ResolvedSettlementGroup> = new Set<ResolvedSettlementGroup>([
-  "fort",
-  "monastery"
-]);
-
 /** The groups without a town wall (docs/plan/ce-meshless-burg-group-generation.md §4.3 (2)): a compound has an
  * enclosure of its own, a hamlet none. A village on roadside tofts is unwalled too (`settlementWallLess`). */
 export const WALL_LESS_SETTLEMENT_GROUPS: ReadonlySet<ResolvedSettlementGroup> = new Set([
@@ -48,8 +39,7 @@ export const isWallLess = (group: ResolvedSettlementGroup | undefined): boolean 
 
 /**
  * Whether the settings build no town wall, whatever their wall settings (plan §4.3 (2)): a roadside village, a fort
- * (an FMG burg of the fort group too), or a group without a wall chosen in the panels. `auto` keeps the wall of a
- * caravanserai or trading post until its group moves to the compound engine.
+ * (an FMG burg of the fort group too), every compound, `auto` or chosen, and a hamlet chosen in the panels.
  */
 export function vectorSettlementWallLess(
   settings: Pick<GenerationSettings, "settlementGroup" | "mode" | "config" | "descriptor" | "population" | "plotFabric">
@@ -68,9 +58,10 @@ export const isResolvedSettlementGroup = (value: unknown): value is ResolvedSett
 export const isSettlementGroup = (value: unknown): value is SettlementGroup =>
   value === "auto" || isResolvedSettlementGroup(value);
 
-/** Whether the compound engine generates this group (plan §4.0). */
+/** Whether the compound engine generates this group (plan §4.0): the fort, monastery, caravanserai and trading post,
+ * all four moved to it since phase G4 (the transition set `COMPOUND_ENABLED_GROUPS` of G0–G3 is gone). */
 export const usesCompoundEngine = (group: ResolvedSettlementGroup | undefined): boolean =>
-  group !== undefined && COMPOUND_ENABLED_GROUPS.has(group);
+  group !== undefined && COMPOUND_SETTLEMENT_GROUPS.has(group);
 /** Whether a skeleton is laid for the compound engine: without the town's inns, guilds, religious houses, shanty,
  * roadside ribbons and fair, which a compound never has (plan §4.0 (4)). */
 export const isCompoundSkeleton = (settings: Pick<VectorGenerationSettings, "settlementGroup" | "settlement">) =>
