@@ -2,6 +2,7 @@ import RBush from "rbush";
 import { isStreetHouseExterior } from "@/buildings/medieval/streetHouses";
 import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
 import { isSimplePolygon, pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import { isResolvedSettlementGroup } from "@/city-editor/generators/vector/generation/settlementGroup";
 import {
   evaluateAnchor,
   pathIsClosed,
@@ -257,8 +258,9 @@ export function validateVectorDocument(
         ? []
         : legacy
           ? ["bridgeSkewTier"]
-          : ["bridgeSkewTier", "requestedSettings", "frameScale", "frameLimit"]
+          : ["bridgeSkewTier", "requestedSettings", "frameScale", "frameLimit", "settlementGroup"]
     ) ||
+    (value.context.settlementGroup !== undefined && !isResolvedSettlementGroup(value.context.settlementGroup)) ||
     (value.context.frameScale !== undefined &&
       (!finite(value.context.frameScale) || (value.context.frameScale as number) < 1)) ||
     (value.context.frameLimit !== undefined &&

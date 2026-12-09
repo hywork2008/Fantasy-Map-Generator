@@ -8,7 +8,7 @@ import {
   polygonArea,
   polygonCentroid
 } from "@/city-editor/generators/geom";
-import { fitMonastery, type Monastery } from "@/city-editor/generators/monasteryLayout";
+import { fitMonastery, type Monastery, type MonasteryKind } from "@/city-editor/generators/monasteryLayout";
 import { makeRng } from "@/city-editor/generators/prng";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
@@ -92,7 +92,11 @@ const hits = (polygon: Point[], regions: VectorPolygon[], grow = 0) =>
  */
 export function raiseVectorMonasteries(
   doc: VectorCityDocument,
-  blocks: VectorBlock[]
+  blocks: VectorBlock[],
+  /** A monastery settlement's own house (docs/plan/ce-meshless-burg-group-generation.md §5.2.2): these houses
+   * whatever the town's size, faith and period call for, each kept `margin` metres of ground round its buildings for
+   * its outer court. */
+  options: { kinds?: MonasteryKind[]; margin?: number } = {}
 ): { document: VectorCityDocument; wanted: number; reason?: string } {
   const site = doc.site!,
     period = doc.context.historicalPeriod,
@@ -101,13 +105,15 @@ export function raiseVectorMonasteries(
     outerWall = townWallPaths(doc).find(w => pathIsClosed(w) && !w.id.includes("inner")),
     walled = !!outerWall,
     // The counts set in the city settings replace the automatic ones kind by kind (P9i-2).
-    kinds = facilityMonasteryKinds(
-      monasteryKindsFor(site.descriptor?.civilization?.faith, period, walled).slice(
-        0,
-        monasteryCountFor(getUrbanDwellings(doc.context.targetPopulation ?? 0), period)
-      ),
-      requestedFacilityCounts(doc.context.requestedSettings)
-    );
+    kinds =
+      options.kinds ??
+      facilityMonasteryKinds(
+        monasteryKindsFor(site.descriptor?.civilization?.faith, period, walled).slice(
+          0,
+          monasteryCountFor(getUrbanDwellings(doc.context.targetPopulation ?? 0), period)
+        ),
+        requestedFacilityCounts(doc.context.requestedSettings)
+      );
   if (!kinds.length) return { document: doc, wanted: 0 };
   const town = outerWall
       ? samplePath(outerWall).map(s => s.point)
@@ -313,7 +319,7 @@ export function raiseVectorMonasteries(
           ring: block.ring,
           rng: makeRng(`${block.id}:${kind}:${index}`),
           frontEdges,
-          margin: outside || beside ? 22 : 8
+          margin: options.margin ?? (outside || beside ? 22 : 8)
         });
         if (!fit) {
           fail("fit");

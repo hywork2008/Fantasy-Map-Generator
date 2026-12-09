@@ -4,14 +4,11 @@ import {
   descriptorFrameGridOptions,
   seaPortShoreDistanceMeters
 } from "@/city-editor/generators/document";
+import { dispatchVectorUrban } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
 import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
-import {
-  generateVectorUrban,
-  vectorUrbanLandUse,
-  withVectorLandUse
-} from "@/city-editor/generators/vector/generation/urban";
+import { vectorUrbanLandUse, withVectorLandUse } from "@/city-editor/generators/vector/generation/urban";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { parseIncomingPayload } from "@/city-editor/services/io/incomingCity";
 import { cityEditorSettings } from "@/city-editor/services/io/shareRequest";
@@ -174,10 +171,12 @@ export async function measureMeshlessCityPerformance(
     // The town without its open land, then the land as the editor adds it after the town (ce-meshless-deferred-land-use
     // §4.1): still timed as `urban/land-use`, so runs compare with those before.
     const doc = measure("urbanMs", () => {
-      const town = generateVectorUrban(skeleton.document, task.urban, undefined, {
-          timings: observe("urban"),
-          landUse: false
-        }),
+      // The settlement group's engine (docs/plan/ce-meshless-burg-group-generation.md §4.0).
+      const town = dispatchVectorUrban(
+          skeleton.document,
+          { kind: "city", settings: task.settings, urban: task.urban, landUse: false },
+          { timings: observe("urban") }
+        ),
         landUseStart = performance.now(),
         land = vectorUrbanLandUse(town);
       observe("urban")("land-use", performance.now() - landUseStart);

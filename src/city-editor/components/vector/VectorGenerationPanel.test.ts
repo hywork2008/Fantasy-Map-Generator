@@ -3,11 +3,11 @@ import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
-import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
-import { generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import { VectorDocumentHistory } from "@/city-editor/generators/vector/history";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { renderVectorDocument } from "@/city-editor/renderers/vector/documentSvg";
 import { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { startVectorGeneration } from "@/city-editor/services/vectorGenerationWorkerClient";
@@ -45,17 +45,9 @@ function mount(
     linked,
     undefined,
     startOverride ??
+      // As the generation worker does: by the settlement group's engine (burg-group plan §4.0).
       ((source, task) => ({
-        result: Promise.resolve().then(() =>
-          task.kind === "city"
-            ? {
-                document: generateVectorUrban(generateVectorSkeleton(source, task.settings).document, task.urban),
-                stages: []
-              }
-            : task.kind === "skeleton"
-              ? generateVectorSkeleton(source, task.settings)
-              : { document: generateVectorUrban(source, task.settings), stages: [] }
-        ),
+        result: Promise.resolve().then(() => dispatchVectorGeneration(source, task)),
         cancel: vi.fn()
       })),
     () => history.currentEntryKey,
@@ -390,4 +382,83 @@ describe("settings meshless does not generate (feature parity P1)", () => {
     mount();
     expect(panel.querySelector<HTMLElement>("[data-vector-setting-gaps]")!.hidden).toBe(true);
   });
+
+  it("chooses the settlement group, shows what auto resolves to and turns the wall off for a group without one", () => {
+    const editorInput: VectorEditorGenerationInput = {
+      seed: "groups",
+      settings: {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(3000),
+        historicalPeriod: "lateMedieval" as const
+      },
+      frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+    };
+    editorInput.settings.config.features.walls = true;
+    mount(createVectorDocument(), undefined, editorInput);
+    const group = field("settlementGroup") as HTMLSelectElement,
+      resolved = root.querySelector<HTMLElement>("[data-settlement-group-resolved]")!;
+    expect([...group.options].map(o => o.value)).toEqual([
+      "auto",
+      "capital",
+      "city",
+      "fort",
+      "monastery",
+      "caravanserai",
+      "trading_post",
+      "village",
+      "hamlet",
+      "town"
+    ]);
+    expect(group.value).toBe("auto");
+    expect(resolved.hidden).toBe(false);
+    expect(resolved.textContent).toContain("Town");
+    expect(field("wall").disabled).toBe(false);
+    const pick = (value: string) => {
+      group.value = value;
+      group.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    pick("monastery");
+    expect(editorInput.settings.settlementGroup).toBe("monastery");
+    expect(resolved.hidden).toBe(true);
+    expect(field("wall").disabled).toBe(true);
+    expect(field("wall").value).toBe("none");
+    // A compound is generated whole by the compound engine (D7): it has no skeleton of its own. A town has one.
+    const skeleton = root.querySelector<HTMLButtonElement>('[data-generation-action="generate"]')!;
+    expect(skeleton.disabled).toBe(true);
+    pick("caravanserai");
+    expect(skeleton.disabled).toBe(true);
+    pick("city");
+    expect(field("wall").disabled).toBe(false);
+    expect(skeleton.disabled).toBe(false);
+    pick("auto");
+    expect(editorInput.settings.settlementGroup).toBeUndefined();
+    // Shown again from the editor's settings, as the city settings choose it.
+    editorInput.settings.settlementGroup = "hamlet";
+    ui.syncSettlementGroup();
+    expect(group.value).toBe("hamlet");
+    expect(field("wall").disabled).toBe(true);
+  });
+  it("generates a city as the settlement group chosen, unwalled when the group has no wall", async () => {
+    const editorInput: VectorEditorGenerationInput = {
+      seed: "monastery",
+      settings: {
+        ...defaultGenerationSettings(),
+        population: defaultPopulationSettings(600),
+        historicalPeriod: "lateMedieval" as const,
+        settlementGroup: "monastery"
+      },
+      frame: { extentMeters: 1200, cityRadiusMeters: 300, blockSizeMeters: 50 }
+    };
+    editorInput.settings.config.features.walls = true;
+    mount(createVectorDocument(), undefined, editorInput);
+    expect(field("settlementGroup").value).toBe("monastery");
+    click("city");
+    await vi.waitFor(() => expect(history.index).toBe(1), { timeout: 120000 });
+    const doc = history.document;
+    expect(doc.context.settlementGroup).toBe("monastery");
+    expect(doc.context.requestedSettings?.settlementGroup).toBe("monastery");
+    expect(doc.generation!.settings.wall).toBe("none");
+    expect(Object.values(doc.paths).some(p => p.role === "wall")).toBe(false);
+    expect(validateVectorDocument(doc)).toEqual([]);
+  }, 120000);
 });

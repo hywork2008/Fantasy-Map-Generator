@@ -25,13 +25,19 @@ import {
   withPortTargets
 } from "@/city-editor/generators/site/siteConfig";
 import { restyleVectorCastle } from "@/city-editor/generators/vector/generation/castle";
-import { MAX_CASTLE_RISE_METERS } from "@/city-editor/generators/vector/generation/castleChoice";
+import { chosenSettlementGroup, MAX_CASTLE_RISE_METERS } from "@/city-editor/generators/vector/generation/castleChoice";
 import type { VectorEditorGenerationInput } from "@/city-editor/generators/vector/generation/editorInput";
 import {
   VECTOR_FACILITY_KINDS,
   vectorPlacedFacilityCount
 } from "@/city-editor/generators/vector/generation/facilityCounts";
 import { VECTOR_BIOMES, vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
+import {
+  resolveVectorSettlementGroup,
+  SETTLEMENT_GROUPS,
+  usesCompoundEngine,
+  vectorSettlementWallLess
+} from "@/city-editor/generators/vector/generation/settlementGroup";
 import {
   matchesVectorUrbanFingerprint,
   vectorUrbanFingerprint
@@ -46,7 +52,7 @@ import type { EditorLifetime } from "@/city-editor/services/editorLifetime";
 import type { CastleStyle } from "@/city-editor/types/contracts/castlePatterns";
 import type { CoastShape, RiverForm, RiverPlacement, RiverSetting } from "@/city-editor/types/contracts/siteConfig";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import type { ElevationPreset } from "@/city-editor/types/generationSettings";
+import type { ElevationPreset, SettlementGroup } from "@/city-editor/types/generationSettings";
 import type { TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { BURIAL_CULTURE_PRESETS, getBurialCulturePreset } from "@/data/burialCultures";
@@ -61,7 +67,7 @@ const text = (key: string) => editorText(`cityEditor.vector.settings.${key}` as 
  * panels. The settings are the editor input's, edited in place; the housing culture applies to the open city at
  * once, as it only changes the look of its houses, towers and gates.
  */
-/** The settings of the town wall, unused by a roadside village. */
+/** The settings of the town wall, unused by a roadside village and a group without a town wall. */
 const WALL_SETTINGS = new Set([
   "walls",
   "wallMaterial",
@@ -75,6 +81,9 @@ const WALL_SETTINGS = new Set([
   "innerWallState",
   "townMoat"
 ]);
+
+/** The features a compound's own engine never lays (docs/plan/ce-meshless-burg-group-generation.md §4.0 (4)). */
+const COMPOUND_UNUSED = new Set(["plaza", "temple", "shanty"]);
 
 export function createVectorCitySettingsPanel(
   scope: EditorLifetime,
@@ -151,6 +160,20 @@ export function createVectorCitySettingsPanel(
       HISTORICAL_PERIODS,
       () => s().historicalPeriod ?? "ageOfExploration",
       v => (s().historicalPeriod = v)
+    )
+  );
+  // The settlement group generated, shared with the generation panel (docs/plan/ce-meshless-burg-group-generation.md
+  // D3): an FMG city's too, to try another reading of its burg; its burg's own group is never changed.
+  const settlementGroup = add(
+    select<SettlementGroup>(
+      "settlementGroup",
+      SETTLEMENT_GROUPS,
+      () => s().settlementGroup ?? "auto",
+      v => {
+        if (v === "auto") delete s().settlementGroup;
+        else s().settlementGroup = v;
+      },
+      v => editorText(`cityEditor.vector.generation.settlementGroupOptions.${v}` as EditorMessageKey)
     )
   );
   // Geography: a standalone site only; an FMG city keeps its own coast and rivers.
@@ -790,16 +813,38 @@ export function createVectorCitySettingsPanel(
     // A port toggle is set on a water the site has; one kept from before a water was removed stays as chosen.
     (portCoast.element as HTMLInputElement).disabled = s().config.coast === "none";
     for (const [i, c] of portRivers.entries()) (c.element as HTMLInputElement).disabled = count <= i;
-    // The castle settings are read for a town with its citadel (an FMG city's by its burg's flag).
-    const citadel = s().descriptor ? !!s().descriptor!.burg.citadel : s().config.features.citadel === true;
+    // The settlement group as generated (plan §4.3 (2)): a fort chosen is its castle whatever the citadel flag.
+    const group = resolveVectorSettlementGroup(s()),
+      fort = chosenSettlementGroup(s()) === "fort";
+    // The castle settings are read for a town with its citadel (an FMG city's by its burg's flag), and for a fort.
+    const citadel = fort || (s().descriptor ? !!s().descriptor!.burg.citadel : s().config.features.citadel === true);
     for (const c of castleControls) (c.element as HTMLSelectElement).disabled = !citadel;
-    // A roadside village is unwalled whatever its wall settings (ce-meshless-roadside-burgage-village.md §4.3).
-    const village = s().plotFabric === "burgage-village";
-    for (const element of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]"))
-      if (WALL_SETTINGS.has(element.dataset.citySetting ?? "")) {
-        element.disabled = village || (fixedSite && element.dataset.citySetting === "walls");
-        element.title = village ? text("villageUnwalled") : "";
-      }
+    const citadelControl = featureControls[1].element as HTMLInputElement;
+    citadelControl.disabled ||= fort;
+    citadelControl.title = fort ? text("fortCastle") : "";
+    // A roadside village, a fort and a group without a town wall are unwalled whatever their wall settings
+    // (ce-meshless-roadside-burgage-village.md §4.3, plan §4.3 (2)).
+    const village = s().plotFabric === "burgage-village",
+      wallLess = vectorSettlementWallLess(s()),
+      // A compound's own engine lays no plaza, parish church or shanty (plan §4.0 (4)).
+      compound = usesCompoundEngine(group),
+      unused = new Set([...(compound ? COMPOUND_UNUSED : []), ...(wallLess ? WALL_SETTINGS : [])]);
+    for (const element of body.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-city-setting]")) {
+      const key = element.dataset.citySetting ?? "";
+      if (WALL_SETTINGS.has(key)) element.disabled = fixedSite && key === "walls";
+      if (WALL_SETTINGS.has(key) || COMPOUND_UNUSED.has(key)) element.title = "";
+      if (!unused.has(key)) continue;
+      element.disabled = true;
+      element.title = WALL_SETTINGS.has(key)
+        ? text(village ? "villageUnwalled" : "groupUnwalled")
+        : text("compoundUnused");
+    }
+    settlementGroup.element.title =
+      s().settlementGroup === undefined
+        ? editorText("cityEditor.vector.generation.settlementGroupResolved" as EditorMessageKey, {
+            value0: editorText(`cityEditor.vector.generation.settlementGroupOptions.${group}` as EditorMessageKey)
+          })
+        : "";
   }
   sync();
   return { refresh: sync };

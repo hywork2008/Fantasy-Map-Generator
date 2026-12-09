@@ -13,11 +13,11 @@ import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { CASTLE_FEATURE_ID, castleCurtainInset, vectorCastleGlacis, vectorCastleProfile } from "./castle";
-import { fortHousehold } from "./castleChoice";
 import { fitVectorCastlePlan } from "./castleCourt";
+import { dispatchVectorGeneration } from "./dispatch";
 import { vectorInputFromEditor } from "./editorInput";
-import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
-import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
+import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
+import { DEFAULT_VECTOR_URBAN } from "./urban";
 import { vectorWallChoice } from "./wallShape";
 
 /** The standalone editor's frame (VectorEditorPage): the site is planned for the population inside it. */
@@ -83,13 +83,13 @@ function observe(population: number, period: string, seed: string, citadel: bool
       Math.max(...input.site!.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - hub[0], p[1] - hub[1])))),
       0
     );
-    const skeleton = generateVectorSkeleton(input, { ...DEFAULT_VECTOR_GENERATION, seed, ...wall });
-    // As the generation panel does: a fort's houses are for the people outside its castle (castle overhaul §6.2).
-    const doc = generateVectorUrban(skeleton.document, {
-      ...DEFAULT_VECTOR_URBAN,
-      population: wall.settlement === "fort" ? fortHousehold(population) : population,
-      lotOccupancy: 1
-    });
+    // As the generation panel does: a fort is the compound engine's, its castle, camp and huts housing every person
+    // (docs/plan/ce-meshless-burg-group-generation.md G2).
+    const doc = dispatchVectorGeneration(input, {
+      kind: "city",
+      settings: { ...DEFAULT_VECTOR_GENERATION, seed, ...wall },
+      urban: { ...DEFAULT_VECTOR_URBAN, population, lotOccupancy: 1 }
+    }).document;
     const report = doc.urban!.report,
       townWall = ring(doc, "auto-wall");
     Object.assign(row, {

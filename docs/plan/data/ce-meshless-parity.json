@@ -483,6 +483,15 @@
     },
     {
       "category": "setting",
+      "id": "settlementGroup",
+      "mesh": "burg group (the mesh editor reads the FMG burg's own)",
+      "meshless": "equivalent",
+      "evidence": "Settlement group (docs/plan/ce-meshless-burg-group-generation.md G1, 2026-12-09): auto or one of FMG's nine groups, chosen in the generation panel and the city settings alike and kept in the requested settings; auto resolves the FMG burg's group or the standalone settings (resolveVectorSettlementGroup). A fort chosen is its castle and every group without a town wall is unwalled; the compound engine takes the fort, monastery, caravanserai and trading post as each moves to it (COMPOUND_ENABLED_GROUPS, G2-G4).",
+      "stage": "G1",
+      "checked": true
+    },
+    {
+      "category": "setting",
       "id": "mode",
       "mesh": "city | fort | terrain",
       "meshless": "missing",

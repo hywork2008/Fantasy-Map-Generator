@@ -25,6 +25,8 @@ export interface VectorUrbanSettings {
   /** Edge-length multiplier of the lane-bounded blocks on `compact-medium` (1.1–2.2, `compactBlockScale`); absent
    * means the default 1.5. Ignored on other plot fabrics. */
   compactBlockScale?: number;
+  /** The settlement group a compound was generated as (docs/plan/ce-meshless-burg-group-generation.md §4.1). */
+  settlementGroup?: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
 }
 export type TanneryBends = "continuous" | "leat";
 export interface VectorBuilding {
@@ -69,6 +71,9 @@ export interface VectorUrbanReport {
    * (docs/plan/ce-meshless-widened-frame.md §10.3, decision 8): not counted as unplaced. */
   outsideMapDwellings?: number;
   outsideMapPopulation?: number;
+  /** People a compound houses in its core structures (castle, camp, precinct, han, stockade), not in dwellings
+   * (docs/plan/ce-meshless-burg-group-generation.md D6): the sum of `VectorUrban.compound.entries[*].housed`. */
+  coreHousedPopulation?: number;
   mixedDwellings: number;
   capacityInside: number;
   capacityOutside: number;
@@ -180,7 +185,8 @@ export type VectorUrbanAlgorithm =
   | "vector-urban-v73"
   | "vector-urban-v74"
   | "vector-urban-v75"
-  | "vector-urban-v76";
+  | "vector-urban-v76"
+  | "vector-urban-compound-v1";
 /** What an FMG burg's growth plan gave the land beyond the town (feature parity P9e-2, `planUrbanGrowth`). */
 export interface VectorGrowthRecord {
   outsideCap: number;
@@ -217,12 +223,34 @@ export interface VectorUrban {
   wells?: VectorWaterPoint[];
   /** An FMG burg's growth beyond its town by its urban-morphology profile (feature parity P9e-2). */
   growth?: VectorGrowthRecord;
+  /** A compound's people by core structure, apart from its support huts (docs/plan/ce-meshless-burg-group-generation.md
+   * §4.0, D6). */
+  compound?: VectorUrbanCompound;
+  /** A compound's environment before it was generated: restored to generate it again or to share its recipe (plan
+   * §4.0, R5-3). */
+  baseEnvironment?: import("./environment").VectorEnvironment;
   ownedPaths: string[];
   ownedPlacements: string[];
   adoptedFingerprint: string;
   checkpoints: VectorUrbanCheckpoint[];
   assignments: { placementId: string; dwellings: number; population: number }[];
   report: VectorUrbanReport;
+}
+
+/** A core structure of a compound and the people it houses (docs/plan/ce-meshless-burg-group-generation.md D6). */
+export interface VectorUrbanCompoundEntry {
+  /** A placement, or a feature, religious house or inn of the environment. */
+  id: string;
+  /** What the structure is to the compound, such as `castle`, `camp`, `monasteryInner` or `stockade`. */
+  role: string;
+  capacity: number;
+  housed: number;
+}
+export interface VectorUrbanCompound {
+  group: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
+  /** The people the support huts are built for (`P_support`); the rest are the core's. */
+  housingTargetPopulation: number;
+  entries: VectorUrbanCompoundEntry[];
 }
 
 /** A park ward's lawn, by the mesh editor's park fabric (`layoutParkLawn`): lawns, a walkway, tufts and canopies. */

@@ -4,11 +4,24 @@ import type { Monastery } from "@/city-editor/generators/monasteryLayout";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { MonasteryProfile } from "@/city-editor/types/vector/monastery";
 import { containsRegion, regionArea, regionBoolean, regionsOverlap } from "./geometry/regions";
 import { simpleContour } from "./geometry/surfaces";
 import { allVectorWater } from "./geometry/water";
 
 const ring = (outer: Point[]): VectorPolygon => ({ outer, holes: [] });
+
+/** The faiths a religious house may be built for (docs/plan/ce-meshless-burg-group-generation.md D4). */
+export const MONASTERY_PROFILES: readonly MonasteryProfile[] = [
+  "latin",
+  "orthodox",
+  "protestant",
+  "classical",
+  "islamic",
+  "dharmic",
+  "eastAsian",
+  "folk"
+];
 
 /** Ground a religious house keeps: its whole precinct. */
 export const monasteryReservations = (m: Monastery): VectorPolygon[] => [ring(m.precinct)];
@@ -38,6 +51,9 @@ export function validateVectorMonasteries(doc: VectorCityDocument): string[] {
         m.id === id &&
         /^monastery:[A-Za-z0-9:._/-]{1,110}$/.test(id) &&
         ["abbey", "friary", "orthodoxMonastery"].includes(m.kind) &&
+        (m.profile === undefined || MONASTERY_PROFILES.includes(m.profile)) &&
+        m.buildings.every(b => b.use === undefined || ["lay-dormitory", "hospitium", "infirmary"].includes(b.use)) &&
+        m.courts.every(c => ["garth", "yard", "garden", "cemetery"].includes(c.kind)) &&
         typeof m.name === "string" &&
         polygon(m.precinct) &&
         Array.isArray(m.wall) &&

@@ -7,6 +7,7 @@ import { createLowMedievalWellModel } from "@/buildings/wells/medievalWellLow";
 import type { Monastery } from "@/city-editor/generators/monasteryLayout";
 import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
 import type { Point } from "@/city-editor/types/document";
+import type { MonasteryProfile } from "@/city-editor/types/vector/monastery";
 import { planVertex } from "@/city3d/core/planFrame";
 import { createStructureMassing } from "@/city3d/three/structureMeshes";
 
@@ -62,6 +63,97 @@ export function createMonasterySlab(
   return k.finish();
 }
 
+/** A dome's crown by the house's faith (plan D4): an Islamic khanqah's hemisphere and crescent finial, a Dharmic
+ * stupa's dome and spire, an East Asian hall's tiered roof, a classical, Protestant or folk house's plain low dome. */
+function domeCrown(tower: ModelKit, look: MonasteryProfile, radius: number, base: number, scale: number) {
+  tower.cylinder(
+    "central-drum",
+    [0, base + scale, 0],
+    radius * 0.85,
+    2 * scale,
+    look === "islamic" ? "plaster" : "stone"
+  );
+  const top = base + 2 * scale;
+  if (look === "eastAsian") {
+    for (let tier = 0; tier < 2; tier++) {
+      const side = radius * (2.4 - tier * 0.7);
+      tower.roof(0, 0, side, side, top + tier * 1.6 * scale, 0.9 * scale, "dark");
+    }
+    tower.cylinder("roof-finial", [0, top + 4 * scale, 0], 0.15 * scale, 1.2 * scale, "copper");
+    return;
+  }
+  const profile =
+      look === "dharmic"
+        ? [
+            [1, 0],
+            [0.98, 0.55],
+            [0.8, 1.05],
+            [0.45, 1.35],
+            [0, 1.45]
+          ]
+        : look === "islamic"
+          ? [
+              [1, 0],
+              [1, 0.35],
+              [0.88, 0.9],
+              [0.55, 1.3],
+              [0, 1.55]
+            ]
+          : [
+              [1, 0],
+              [0.92, 0.35],
+              [0.6, 0.7],
+              [0, 0.85]
+            ],
+    height = profile.at(-1)![1] * radius;
+  const dome = tower.add(
+    `${look}-dome`,
+    new THREE.LatheGeometry(
+      profile.map(([r, y]) => new THREE.Vector2(r * radius, y * radius)),
+      24
+    ),
+    look === "classical" || look === "folk" ? "stone" : "white"
+  );
+  dome.position.y = top;
+  if (look === "islamic") {
+    tower.cylinder("finial-rod", [0, top + height + 0.6 * scale, 0], 0.05 * scale, 1.2 * scale, "brass");
+    tower.ring("crescent-finial", [0, top + height + 1.4 * scale, 0], 0.32 * scale, 0.06 * scale, "brass", true);
+  } else if (look === "dharmic")
+    for (let ring = 0; ring < 5; ring++)
+      tower.cylinder(
+        "stupa-spire-ring",
+        [0, top + height + (0.4 + ring * 0.45) * scale, 0],
+        (0.55 - ring * 0.09) * scale,
+        0.35 * scale,
+        "copper"
+      );
+}
+
+/** A tower by the house's faith (plan D4): an Islamic minaret, a Dharmic or East Asian pagoda, a classical or folk
+ * house's plain square tower. */
+function bellTowerFor(tower: ModelKit, look: MonasteryProfile, width: number, scale: number) {
+  if (look === "islamic") {
+    const height = 16 * scale;
+    tower.cylinder("minaret-shaft", [0, height / 2, 0], width * 0.32, height, "plaster");
+    tower.cylinder("minaret-balcony", [0, height * 0.8, 0], width * 0.45, 0.4 * scale, "stone");
+    tower.cylinder("minaret-cap", [0, height + 1.2 * scale, 0], width * 0.32, 2.4 * scale, "stone", 0.02);
+    return;
+  }
+  if (look === "dharmic" || look === "eastAsian") {
+    for (let storey = 0; storey < 4; storey++) {
+      const side = width * (1 - storey * 0.14),
+        y = storey * 2.6 * scale;
+      tower.box("pagoda-storey", [0, y + 1.1 * scale, 0], [side * 0.8, 2.2 * scale, side * 0.8], "plaster");
+      tower.roof(0, 0, side * 1.25, side * 1.25, y + 2.2 * scale, 0.5 * scale, "dark");
+    }
+    tower.cylinder("pagoda-finial", [0, 11 * scale, 0], 0.12 * scale, 1.6 * scale, "copper");
+    return;
+  }
+  const height = 9 * scale;
+  tower.box("plain-tower", [0, height / 2, 0], [width, height, width], "stone");
+  tower.roof(0, 0, width, width, height, 2 * scale, look === "classical" ? "tile" : "thatch");
+}
+
 export function createMonasteryBuilding(context: MonasteryContext, index: number) {
   const { plan, elevation, nave, azimuth, scale, churchHeight, churchTop } = context;
   const building = plan.buildings[index];
@@ -80,7 +172,13 @@ export function createMonasteryBuilding(context: MonasteryContext, index: number
       building.polygon[1][0] - building.polygon[0][0],
       building.polygon[1][1] - building.polygon[0][1]
     );
-    if (building.role === "dome") {
+    const look = plan.profile;
+    if (building.role === "dome" && look && !["latin", "orthodox"].includes(look)) {
+      // A religious house of another faith or period on the Orthodox plan (docs/plan/ce-meshless-burg-group-generation.md
+      // D4): its own crown, never the Orthodox cross.
+      const radius = Math.max(...building.polygon.map(p => Math.hypot(p[0] - center[0], p[1] - center[1])));
+      domeCrown(tower, look, radius, churchTop, scale);
+    } else if (building.role === "dome") {
       const radius = Math.max(...building.polygon.map(p => Math.hypot(p[0] - center[0], p[1] - center[1])));
       const base = churchTop;
       tower.cylinder("central-drum", [0, base + scale, 0], radius * 0.75, 2 * scale, "stone");
@@ -124,6 +222,8 @@ export function createMonasteryBuilding(context: MonasteryContext, index: number
         0.06 * scale,
         "iron"
       );
+    } else if (building.role === "bell-tower" && look && !["latin", "orthodox", "protestant"].includes(look)) {
+      bellTowerFor(tower, look, width, scale);
     } else {
       const height = (building.role === "bell-tower" ? 10 : 14) * scale;
       const depth = Math.hypot(

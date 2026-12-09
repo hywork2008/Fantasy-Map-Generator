@@ -698,6 +698,17 @@ export function createVectorScene(
           massed: [`${CASTLE_FEATURE_ID}:curtain`]
         };
       });
+    // A trading post's palisaded court as the castle kit's timber parts (burg-group plan G5): its raised pieces give way.
+    if (data.stockade && drawsOn)
+      layer("stockade", [data.stockade, onRelief ? data.revision : 0], () => {
+        const stockade = data.stockade!,
+          model = createCastleAssembly(stockade.input),
+          holder = new THREE.Group();
+        holder.position.set(-data.center[0], stockade.baseMeters - datum, data.center[1]);
+        holder.userData = { kind: "feature", featureKind: "stockade", representation: "castle-kit" };
+        holder.add(model.group);
+        return { object: holder, dispose: () => model.dispose(), bvKinds: ["stockade"] };
+      });
     if (data.openSpaces && drawsOn)
       layer("open-spaces", [data.openSpaces, season, outskirtsLod, onRelief ? data.revision : 0], () => {
         const spaces = createTownOpenSpaces(data.openSpaces!, onRelief, outskirtsLod, season),
@@ -810,6 +821,7 @@ export function createVectorScene(
       if (surface.id === "environment:forest") return bvKinds.has("forest");
       if (surface.featureKind === "monastery") return bvKinds.has("monastery") && surface.heightMeters > 0;
       if (surface.featureKind === "castle") return bvKinds.has("castle") && surface.heightMeters > 0;
+      if (surface.featureKind === "stockade") return bvKinds.has("stockade") && surface.heightMeters > 0;
       if (!bvOwners.has(surface.id) && ![...bvOwners].some(id => surface.id.startsWith(`${id}:`))) return false;
       // Sails, hubs and pillars belong to the model; mounds, yards and courts stay as its ground.
       return surface.heightMeters > 0 || /sail|^windmill-(post|tower)$/.test(surface.pieceRole ?? "");

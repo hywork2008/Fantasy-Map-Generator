@@ -1,5 +1,6 @@
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorUrbanAlgorithm, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
+import { usesCompoundEngine } from "./settlementGroup";
 
 /** Output-changing revisions bump this; recipe links refuse documents adopted by another version. */
 // v21–v23: the Opus shop-house workhomes (docs/plan/bv-workhome-facade-variation.md W3, W4) on each plot fabric.
@@ -61,11 +62,16 @@ export const VECTOR_URBAN_COMPACT_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-u
 export const VECTOR_URBAN_COMPACT_MEDIUM_V2_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v75";
 /** Experimental gapless line-subdivided street blocks (2D prototype). */
 export const VECTOR_URBAN_SUBDIVIDED_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-v76";
+/** The compound engine's own revision (docs/plan/ce-meshless-burg-group-generation.md §4.0): a fort, monastery,
+ * caravanserai or trading post, apart from the towns' revisions. */
+export const VECTOR_URBAN_COMPOUND_ALGORITHM: VectorUrbanAlgorithm = "vector-urban-compound-v1";
 
-/** The algorithm that generates with these settings. */
+/** The algorithm that generates with these settings: a compound's for a fort, monastery, caravanserai or trading
+ * post (`usesCompoundEngine`). */
 export function vectorUrbanAlgorithm(
-  settings: Pick<VectorUrbanSettings, "plotFabric"> | undefined
+  settings: Pick<VectorUrbanSettings, "plotFabric" | "settlementGroup"> | undefined
 ): VectorUrbanAlgorithm {
+  if (usesCompoundEngine(settings?.settlementGroup)) return VECTOR_URBAN_COMPOUND_ALGORITHM;
   return settings?.plotFabric === "burgage"
     ? VECTOR_URBAN_BURGAGE_ALGORITHM
     : settings?.plotFabric === "burgage-dense"

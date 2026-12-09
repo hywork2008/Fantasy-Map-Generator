@@ -7,6 +7,7 @@ import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import { isCompoundSkeleton } from "./settlementGroup";
 import { vectorTownExtent } from "./townExtent";
 
 /** A road ending this close to the wall line ends at its gate. */
@@ -14,13 +15,14 @@ const GATE_METERS = 15;
 
 /**
  * An open town's own land as one ring (P9e): the piece of its edge (`site.edge`, else its site) holding its centre,
- * else the largest. Undefined for a town with a wall, which bounds it instead, for a fort and for a roadside village,
+ * else the largest. Undefined for a town with a wall, which bounds it instead, for a compound (a fort) and for a
+ * roadside village,
  * whose houses line their roads already.
  */
 export function openTownRing(doc: VectorCityDocument): Point[] | undefined {
   const site = doc.site;
   if (!site || townWallPaths(doc).some(p => !p.id.includes("inner"))) return undefined;
-  if (doc.generation?.settings.settlement === "fort") return undefined;
+  if (doc.generation && isCompoundSkeleton(doc.generation.settings)) return undefined;
   if (doc.context.requestedSettings?.plotFabric === "burgage-village") return undefined;
   const land = site.edge ?? site.domain,
     piece =

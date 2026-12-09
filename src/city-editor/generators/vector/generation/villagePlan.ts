@@ -199,6 +199,9 @@ export function planVillagePerimeter(
     facilityPlots?: number;
     /** Ground the plan keeps off besides the document's own (the tanners' row). */
     protectedRegions?: VectorPolygon[];
+    /** A hamlet (docs/plan/ce-meshless-burg-group-generation.md §5.2.5): one row of tofts along its roads, no second
+     * row, back lane, lane of its own or green. */
+    hamlet?: boolean;
   }
 ): VillagePerimeter {
   let arms: RoadsideArm[] = villageArms(doc);
@@ -218,7 +221,7 @@ export function planVillagePerimeter(
   // Houses drawn at or above the occupancy stay unbuilt (CE lot occupancy), so the plan lays that many more.
   const occupancy = Math.min(1, Math.max(0.1, options.lotOccupancy)),
     need = Math.ceil((required * VILLAGE_NEED_MARGIN) / occupancy) + (options.facilityPlots ?? 0);
-  const green = villageGreen(doc.recipe.seed, arms),
+  const green = options.hamlet ? undefined : villageGreen(doc.recipe.seed, arms),
     halfExtentMeters = doc.frame.extentMeters / 2 - FRAME_MARGIN_METERS,
     planOn = (on: readonly RoadsideArm[]) =>
       planRoadsideBlocks({
@@ -227,10 +230,12 @@ export function planVillagePerimeter(
         arms: on,
         need,
         obstacles,
-        halfExtentMeters
+        halfExtentMeters,
+        ...(options.hamlet ? { singleRow: true } : {})
       });
   let plan = planOn(arms);
-  const lanes = plan.shortfall ? layVillageLanes(doc, arms, obstacles, plan, planOn) : { arms: [], paths: [] };
+  const lanes =
+    plan.shortfall && !options.hamlet ? layVillageLanes(doc, arms, obstacles, plan, planOn) : { arms: [], paths: [] };
   if (lanes.arms.length) {
     arms = [...arms, ...lanes.arms];
     plan = planOn(arms);

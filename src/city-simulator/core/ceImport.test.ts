@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import {
+  compoundResidentDots,
   evaluateCeDocumentCoverage,
   importMeshCityDocument,
   importVectorCityDocument,
@@ -475,6 +476,47 @@ describe("CE import adapter", () => {
     expect(types.filter(t => t === "well").length).toBe(2);
     // Tannery must not be miscounted as market
     expect(types.filter(t => t === "market").length).toBe(1);
+  });
+
+  it("houses a compound's core people at its structures and keeps its camp off the shops (burg-group plan §6.3)", () => {
+    const doc = makeMinimalVectorDoc();
+    const barracks = { ...Object.values(doc.placements)[0], id: "urban:compound:camp:barracks:0" };
+    barracks.position = [40, 56];
+    barracks.modelId = "compound-facility.barracks";
+    barracks.building = { ...barracks.building!, kind: "facility", pool: undefined, label: "Camp barracks" };
+    doc.placements[barracks.id] = barracks;
+    doc.environment = {
+      features: {},
+      hidden: [],
+      inns: [
+        {
+          id: "compound-han-0",
+          kind: "caravanserai",
+          footprint: [
+            [150, 60],
+            [170, 60],
+            [170, 80],
+            [150, 80]
+          ]
+        }
+      ]
+    } as unknown as VectorCityDocument["environment"];
+    const entries = [
+      { id: barracks.id, role: "camp", capacity: 24, housed: 24 },
+      { id: "compound-han-0", role: "caravanseraiMain", capacity: 380, housed: 2 }
+    ];
+    doc.urban = {
+      report: { coreHousedPopulation: 26 },
+      compound: { group: "fort", housingTargetPopulation: 0, entries }
+    } as unknown as VectorCityDocument["urban"];
+
+    const dots = compoundResidentDots(doc);
+    // 26 people make five dots of five; the han's two people still get one.
+    expect(dots.map(d => d.population).reduce((a, b) => a + b, 0)).toBe(25);
+    expect(dots.filter(d => d.x === 40).length).toBe(4);
+    expect(dots.filter(d => d.x === 160).length).toBe(1);
+    expect(verifyCeImportFidelity(doc).facilities.unmappedPlacements).toEqual([]);
+    expect(importVectorCityDocument(doc).shops.some(s => s.type === "tavern")).toBe(true);
   });
 
   it("imports mesh CityDocument via both direct call and JSON parser", () => {

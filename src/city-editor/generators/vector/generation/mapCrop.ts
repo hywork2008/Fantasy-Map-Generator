@@ -663,19 +663,36 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
   }
   const required = report.requiredDwellings,
     target = report.targetPopulation;
+  // A compound's huts house their own share and its core structures the rest (docs/plan/
+  // ce-meshless-burg-group-generation.md R5-2): the people of a structure beyond the map are housed there.
+  const compound = urban.compound,
+    housingTarget = compound ? compound.housingTargetPopulation : target,
+    coreHoused = report.coreHousedPopulation ?? 0,
+    coreUnplaced = compound ? target - housingTarget - coreHoused : 0;
+  let coreOutside = 0;
+  if (compound) {
+    const env = doc.environment,
+      stands = (id: string) =>
+        !!doc.placements[id] ||
+        !!env?.features[id] ||
+        !!env?.monasteries?.[id] ||
+        !!env?.inns?.some(inn => inn.id === id);
+    coreOutside = compound.entries.filter(e => !stands(e.id)).reduce((n, e) => n + e.housed, 0);
+    compound.entries = compound.entries.filter(e => stands(e.id));
+  }
   for (const c of urban.checkpoints) {
     c.pathIds = c.pathIds.filter(id => doc.paths[id]);
     c.placementIds = c.placementIds.filter(id => doc.placements[id]);
-    const a = allocateVectorResidents(doc, c.placementIds, required, target, c.id === "housing");
+    const a = allocateVectorResidents(doc, c.placementIds, required, housingTarget, c.id === "housing");
     Object.assign(c, {
       capacityDwellings: a.capacity,
       assignedDwellings: a.assignedDwellings,
       assignedPopulation: a.assignedPopulation,
-      unplacedPopulation: a.unplacedPopulation
+      unplacedPopulation: a.unplacedPopulation + coreUnplaced + coreOutside
     });
   }
   const all = urban.checkpoints.find(c => c.id === "housing")?.placementIds ?? [],
-    allocation = allocateVectorResidents(doc, all, required, target, true),
+    allocation = allocateVectorResidents(doc, all, required, housingTarget, true),
     facilities = urban.ownedPlacements.filter(facility),
     dwellingsOf = (ids: string[]) => ids.reduce((n, id) => n + vectorPlacementDwellings(doc.placements[id]), 0),
     fabricDwellings = (inner: boolean) =>
@@ -685,7 +702,8 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
     inTown = (id: string) => town?.inside(doc.placements[id].position) ?? true,
     // The houses beyond the map took people the map's houses cannot: they are housed there, not unplaced.
     outsideDwellings = Math.max(0, allocation.unplacedDwellings - report.unplacedDwellings),
-    outsidePopulation = Math.max(0, allocation.unplacedPopulation - report.unplacedPopulation),
+    housingOutside = Math.max(0, allocation.unplacedPopulation - (report.unplacedPopulation - coreUnplaced)),
+    outsidePopulation = housingOutside + coreOutside,
     frameUnplaced = owned
       .filter(id => !doc.placements[id] && reported(id))
       .map(id => ({ id: id.replace(/^urban:/, ""), reason: "frame" as const }));
@@ -697,7 +715,8 @@ export function cropVectorCityToMap(input: VectorCityDocument): VectorCityDocume
     assignedDwellings: allocation.assignedDwellings,
     unplacedDwellings: allocation.unplacedDwellings - outsideDwellings,
     assignedPopulation: allocation.assignedPopulation,
-    unplacedPopulation: allocation.unplacedPopulation - outsidePopulation,
+    unplacedPopulation: allocation.unplacedPopulation - housingOutside + coreUnplaced,
+    ...(compound ? { coreHousedPopulation: coreHoused - coreOutside } : {}),
     ...(outsideDwellings || outsidePopulation
       ? { outsideMapDwellings: outsideDwellings, outsideMapPopulation: outsidePopulation }
       : {}),

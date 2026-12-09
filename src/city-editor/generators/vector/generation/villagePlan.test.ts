@@ -270,12 +270,14 @@ describe("an FMG village (ce:perf on FMG maps, docs/analytics/ce-meshless-fmg-20
     expect(Math.hypot(street.at(-1)![0] - street[0][0], street.at(-1)![1] - street[0][1])).toBeGreaterThan(200);
     expect(city.urban!.report.unplacedPopulation).toBe(0);
   });
-  it("as a port, has its quays on the shore beyond its centre, by a road from its street", () => {
-    // Ablos (a trading post) stands short of the sea: its land is its centre alone, and its harbour found no shore.
+  it("as a port, has its quays on the shore", () => {
+    // Ablos (a trading post) stood short of the sea as a roadside village, its land its centre alone, and its harbour
+    // found no shore until a road was laid to it. Since the compound engine took the trading post
+    // (docs/plan/ce-meshless-burg-group-generation.md G4) its land reaches the shore itself.
     const { source, task } = meshlessHandoffRequest(JSON.stringify(ablos));
+    expect(task.settings.settlementGroup).toBe("trading_post");
     const doc = generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true }).document;
     expect(doc.environment?.harbor).toBeDefined();
-    expect(Object.keys(doc.paths).some(id => id.startsWith("harbor-road:"))).toBe(true);
     expect(doc.generation?.diagnostics.map(d => d.code)).not.toContain("harbor-unplaced");
   });
 });

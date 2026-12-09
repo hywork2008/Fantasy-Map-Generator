@@ -344,6 +344,8 @@ function* vectorUrbanSteps(
           })
             // The town's guildhall raised in its market place with the civic centre (plan W5c) is not placed again.
             .requests.filter(r => !(doc.placements[TOWN_GUILDHALL_ID] && r.id.endsWith(":guild:town")))
+            // A hamlet keeps its smithy alone, if it has one (docs/plan/ce-meshless-burg-group-generation.md §5.2.5).
+            .filter((r, _, all) => doc.context.settlementGroup !== "hamlet" || r === all.find(x => /smith/.test(x.id)))
         )
       : [];
   // programme-and-domain is reported in parts: the facility programme, the domain, and each reservation.
@@ -668,6 +670,7 @@ function* vectorUrbanSteps(
     village = planVillagePerimeter(doc, required, {
       lotOccupancy: settings.lotOccupancy ?? 1,
       protectedRegions,
+      hamlet: doc.context.settlementGroup === "hamlet",
       // Workshops take tofts of their own: one each, two for a large hall or inn (plan §5.5). No row gives them more
       // than half its tofts, so half as many again are laid for the rows to hold them.
       facilityPlots:
@@ -771,8 +774,8 @@ function* vectorUrbanSteps(
   // town radius. A roadside village keeps its core.
   const openWards = !walls.length && !villageFabric,
     wards = assignVectorWards(doc, openWards ? planned.map(p => ({ ...p, core: p.inside })) : planned, {
-      // A fort has no shanty (castle overhaul §6.2).
-      shanty: doc.generation?.settings.settlement !== "fort" && wantsShanty(doc),
+      // A fort, which has no shanty, is the compound engine's (burg-group plan G2).
+      shanty: wantsShanty(doc),
       cityRadiusMeters: openWards ? radius : radius * 0.65
     });
   const districts = planned.map(({ core: _core, ...d }) => {

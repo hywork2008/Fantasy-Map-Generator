@@ -14,6 +14,7 @@ import type { HistoricalPeriod } from "@/city-editor/types/primitives";
 import { type CeImportVerificationReport, verifyCeImportFidelity } from "@/city-simulator/core/ceImportVerify";
 import {
   type CeMeshlessGenerateOptions,
+  type GroupOption,
   generateCeMeshlessCity,
   type LayoutOption,
   type ResolvedCeMeshlessParams,
@@ -41,7 +42,9 @@ if (args.includes("--help") || args.includes("-h")) {
 
 Generation options (omitted options are randomized per run):
   --seed <string>             Seed (for --count > 1, suffixed with -1, -2, ...)
-  --population <number>       Target population (e.g. 2500)
+  --group <name|mixed>        FMG settlement group: capital | city | town | fort | monastery | caravanserai |
+                              trading_post | village | hamlet, or mixed (one per seed). Omitted: no group
+  --population <number>       Target population (e.g. 2500; with --group, drawn from the group's range)
   --period <id>               earlyMedieval | highMedieval | lateMedieval | ageOfExploration | enlightenment
   --wall <shape>              none | ellipse | rectangle | polygon | bastioned
   --rivers <list|none>        through | bend | fork | confluence (comma-separated) or none
@@ -90,6 +93,7 @@ function buildOptions(runIndex: number): CeMeshlessGenerateOptions {
 
   return {
     seed,
+    group: flag("group") as GroupOption | undefined,
     population: population && Number.isFinite(population) ? population : undefined,
     historicalPeriod: flag("period") as HistoricalPeriod | undefined,
     wall: flag("wall") as WallOption | undefined,
@@ -149,7 +153,7 @@ for (let i = 0; i < count; i++) {
       const status = verification ? (ok ? "PASS" : "DIFF") : "GENERATED";
       const riversLabel = p.rivers.length > 0 ? p.rivers.join("+") : "none";
       console.log(
-        `[${i + 1}/${count}] ${status} seed=${p.seed} pop=${p.population} wall=${p.wall} rivers=${riversLabel} coast=${p.coast} layout=${p.layout} fabric=${p.plotFabric} (${generated.generationMs}ms)`
+        `[${i + 1}/${count}] ${status} seed=${p.seed}${p.group ? ` group=${p.group}` : ""} pop=${p.population} wall=${p.wall} rivers=${riversLabel} coast=${p.coast} layout=${p.layout} fabric=${p.plotFabric} (${generated.generationMs}ms)`
       );
       if (verification && !verification.ok) {
         console.log(
@@ -157,7 +161,7 @@ for (let i = 0; i < count; i++) {
         );
       } else if (verification) {
         console.log(
-          `    CS: ${verification.csGraph.nodes}n/${verification.csGraph.edges}e shops=${verification.facilities.importedShops} unmapped=${verification.facilities.unmappedPlacements.length} (cov=${verification.timingsMs.coverageMs}ms)`
+          `    CS: ${verification.csGraph.nodes}n/${verification.csGraph.edges}e shops=${verification.facilities.importedShops} unmapped=${verification.facilities.unmappedPlacements.length} people=${verification.housing.totalPopulation} unreachable=${verification.csGraph.unreachableHouses}h/${verification.csGraph.unreachableShops}s (cov=${verification.timingsMs.coverageMs}ms)`
         );
       }
       if (savedJsonPath) {

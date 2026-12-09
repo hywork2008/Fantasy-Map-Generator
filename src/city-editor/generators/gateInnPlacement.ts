@@ -121,7 +121,7 @@ function midpoint(a: Point, b: Point): Point {
   return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 }
 
-function stallMarks(court: Point[], spaces: number): Array<[Point, Point]> {
+export function stallMarks(court: Point[], spaces: number): Array<[Point, Point]> {
   const drawn = Math.min(8, Math.max(spaces > 0 ? 1 : 0, spaces));
   if (drawn < 1) return [];
   const farA = court[3];

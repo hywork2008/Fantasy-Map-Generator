@@ -76,6 +76,9 @@ export interface VectorGenerationSettings {
   /** A fort (FMG's `fort` burg group, castle overhaul §6): the castle is the place, its garrison lives in it, and the
    * rest of its people in a few houses before its gate. No town wall, plaza or shanty. */
   settlement?: "fort";
+  /** The resolved settlement group (docs/plan/ce-meshless-burg-group-generation.md §4.1). A fort writes
+   * `settlement: "fort"` beside it, and a document with that alone reads as a fort. */
+  settlementGroup?: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
   /** A wet town moat round the outer wall, bridged on every road (P4c-2). */
   townMoat?: boolean;
   innerWall?: { share: number; state: "standing" | "razed"; order?: "outer-first" | "inner-first" };

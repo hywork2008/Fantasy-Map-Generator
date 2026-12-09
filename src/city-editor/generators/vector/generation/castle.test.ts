@@ -20,7 +20,8 @@ import {
   vectorCastleGlacis,
   vectorCastleProfile
 } from "./castle";
-import { fortHousehold, vectorCastleChoice, vectorFortChoice } from "./castleChoice";
+import { vectorCastleChoice, vectorFortChoice } from "./castleChoice";
+import { dispatchVectorGeneration } from "./dispatch";
 import { vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
@@ -258,7 +259,7 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(ground(centre)).toBeGreaterThan(ground(urban.site!.center) + 5);
     expect(urban.urban!.report.unplacedPopulation).toBe(0);
   });
-  it("makes a fort of a small castle town with no wall: garrison in the castle, houses for the rest (castle overhaul C2)", () => {
+  it("makes a fort of a small castle town with no wall: its castle, camp and huts house everyone (burg-group plan G2)", () => {
     const seed = "c0-0",
       settings = {
         ...defaultGenerationSettings(),
@@ -271,9 +272,16 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
     });
     const wall = vectorWallChoice(settings, seed, "highMedieval");
-    expect(wall).toMatchObject({ wall: "none", settlement: "fort", castle: { position: "central", garrison: 162 } });
-    // An FMG fort is read from its burg group, a larger walled town is no fort.
-    expect(vectorFortChoice({ ...settings, descriptor: { burg: { group: "fort", citadel: true } } as never })).toBe(
+    // Its garrison is every person but the four huts' before its gate (docs/plan/ce-meshless-burg-group-generation.md
+    // §5.2.1 (b)).
+    expect(wall).toMatchObject({
+      wall: "none",
+      settlement: "fort",
+      settlementGroup: "fort",
+      castle: { position: "central", garrison: 282 }
+    });
+    // An FMG fort is read from its burg group, its citadel flag or not; a larger walled town is no fort.
+    expect(vectorFortChoice({ ...settings, descriptor: { burg: { group: "fort", citadel: false } } as never })).toBe(
       true
     );
     expect(
@@ -283,20 +291,16 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       })
     ).toBe(false);
     const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
-      skeleton = generateVectorSkeleton(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
-        ...DEFAULT_VECTOR_GENERATION,
-        seed,
-        ...wall
-      }),
-      urban = generateVectorUrban(skeleton.document, {
-        ...DEFAULT_VECTOR_URBAN,
-        population: fortHousehold(300),
-        lotOccupancy: 1
-      }),
-      report = urban.urban!.report;
-    expect(urban.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
-    // The castle's curtain does not wall the town: no shanty, and the houses are built for the demand alone.
-    expect(report.housingBuildings).toBeLessThanOrEqual(Math.ceil(report.requiredDwellings * 1.2));
+      fort = dispatchVectorGeneration(vectorInputFromEditor({ settings, seed, frame, lotOccupancy: 1 }), {
+        kind: "city",
+        settings: { ...DEFAULT_VECTOR_GENERATION, seed, ...wall },
+        urban: { ...DEFAULT_VECTOR_URBAN, population: 300, lotOccupancy: 1 }
+      }).document,
+      report = fort.urban!.report;
+    expect(fort.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
+    // No town round the castle: its huts are the only houses, and no one is left without a place.
+    expect(fort.urban!.algorithm).toBe("vector-urban-compound-v1");
+    expect(report.housingBuildings).toBeLessThanOrEqual(4);
     expect(report.unplacedPopulation).toBe(0);
   });
   it("keeps a bastioned citadel off the inside of a town (castle overhaul C3)", () => {

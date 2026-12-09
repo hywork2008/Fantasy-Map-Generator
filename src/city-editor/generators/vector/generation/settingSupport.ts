@@ -63,6 +63,7 @@ export const MESHLESS_SETTING_SUPPORT: Record<string, { state: MeshlessSettingSt
   urbanCoreMode: { state: "not-applicable", stage: "P9" },
   urbanNPatches: { state: "not-applicable", stage: "P9" },
   facilityLayout: { state: "equivalent", stage: "P9i" },
+  settlementGroup: { state: "equivalent", stage: "G1" },
   mode: { state: "missing", stage: "P9" }
 };
 

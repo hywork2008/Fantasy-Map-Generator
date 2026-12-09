@@ -208,4 +208,33 @@ describe("meshless city settings without the mesh editor", () => {
       ui.dispose();
     }
   });
+
+  it("chooses the settlement group and turns off what the group does not use (burg-group plan §4.3)", () => {
+    const ui = mount();
+    try {
+      ui.pick("walls", "true");
+      expect(ui.field<HTMLSelectElement>("settlementGroup").value).toBe("auto");
+      expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(false);
+      ui.pick("settlementGroup", "trading_post");
+      expect(ui.input.settings.settlementGroup).toBe("trading_post");
+      expect(ui.field<HTMLInputElement>("walls").disabled).toBe(true);
+      expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(true);
+      // A trading post's own engine lays no plaza, parish church or shanty (G4).
+      for (const key of ["plaza", "temple", "shanty"]) expect(ui.field<HTMLInputElement>(key).disabled).toBe(true);
+      // A fort is its castle: the castle settings are read, the citadel flag is not.
+      ui.pick("citadel", "false");
+      ui.pick("settlementGroup", "fort");
+      expect(ui.field<HTMLSelectElement>("castlePosition").disabled).toBe(false);
+      expect(ui.field<HTMLInputElement>("citadel").disabled).toBe(true);
+      expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(true);
+      ui.pick("settlementGroup", "town");
+      expect(ui.field<HTMLSelectElement>("castlePosition").disabled).toBe(true);
+      expect(ui.field<HTMLInputElement>("citadel").disabled).toBe(false);
+      expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(false);
+      ui.pick("settlementGroup", "auto");
+      expect(ui.input.settings.settlementGroup).toBeUndefined();
+    } finally {
+      ui.dispose();
+    }
+  });
 });
