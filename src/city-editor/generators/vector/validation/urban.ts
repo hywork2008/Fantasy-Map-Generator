@@ -3,8 +3,10 @@ import { validCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import { nearestOnPolyline, polygonArea } from "@/city-editor/generators/geom";
 import { FABRIC_ENTRANCE_TOLERANCE_METERS } from "@/city-editor/generators/vector/fabric/houses";
 import { fabricLine, isDetachedFabricLine } from "@/city-editor/generators/vector/fabric/lines";
+import { isResolvedSettlementGroup } from "@/city-editor/generators/vector/generation/settlementGroup";
 import {
   allocateVectorResidents,
+  COMPOUND_HUT_MODEL_PREFIX,
   perimeterHouseDwellings,
   VECTOR_HOUSE_FLOOR_AREA,
   VECTOR_HOUSE_SHARE,
@@ -137,16 +139,23 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
         (b.riverbankDistanceMeters !== undefined &&
           (!finite(b.riverbankDistanceMeters) || b.riverbankDistanceMeters < 0)) ||
         (b.kind === "housing" &&
-          (p.modelId === "ce-perimeter-house"
-            ? // P3b: storeys vary by street block and the height limit, never past the period's maximum.
-              b.storeys < 1 ||
-              b.storeys > residentialStoreys(doc.context.historicalPeriod).maximum ||
+          (p.modelId.startsWith(COMPOUND_HUT_MODEL_PREFIX)
+            ? // A compound's support hut: one dwelling of one storey, wholly a home (docs/plan/
+              // ce-meshless-burg-group-generation.md §4.1, M3).
+              b.storeys !== 1 ||
+              b.residentialShare !== 1 ||
               Math.abs(b.floorFootprintMeters2 - b.footprint.reduce((n, p) => n + regionArea(p), 0)) > 1e-5 ||
-              b.dwellings !== perimeterHouseDwellings(b.floorFootprintMeters2, b.storeys, b.residentialShare)
-            : b.storeys !== VECTOR_HOUSE_STOREYS ||
-              b.floorFootprintMeters2 !== VECTOR_HOUSE_FLOOR_AREA ||
-              b.residentialShare !== VECTOR_HOUSE_SHARE ||
-              b.dwellings !== vectorHouseDwellings())) ||
+              b.dwellings !== 1
+            : p.modelId === "ce-perimeter-house"
+              ? // P3b: storeys vary by street block and the height limit, never past the period's maximum.
+                b.storeys < 1 ||
+                b.storeys > residentialStoreys(doc.context.historicalPeriod).maximum ||
+                Math.abs(b.floorFootprintMeters2 - b.footprint.reduce((n, p) => n + regionArea(p), 0)) > 1e-5 ||
+                b.dwellings !== perimeterHouseDwellings(b.floorFootprintMeters2, b.storeys, b.residentialShare)
+              : b.storeys !== VECTOR_HOUSE_STOREYS ||
+                b.floorFootprintMeters2 !== VECTOR_HOUSE_FLOOR_AREA ||
+                b.residentialShare !== VECTOR_HOUSE_SHARE ||
+                b.dwellings !== vectorHouseDwellings())) ||
         (b.kind === "facility" && (b.dwellings > 1 || (b.dwellings > 0 && !p.modelId.startsWith("trade-workhome.")))) ||
         (b.annexOf !== undefined &&
           (b.kind !== "facility" ||
@@ -169,7 +178,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     !keys(
       u,
       "algorithm,inputRevision,settings,baseGeneration,baseConnections,baseContext,domain,laneBlocks,residualLand,districts,ownedPaths,ownedPlacements,adoptedFingerprint,checkpoints,assignments,report",
-      "parks,wells,growth"
+      "parks,wells,growth,compound,baseEnvironment"
     ) ||
     ![
       "vector-urban-v1",
@@ -247,14 +256,16 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
       "vector-urban-v73",
       "vector-urban-v74",
       "vector-urban-v75",
-      "vector-urban-v76"
+      "vector-urban-v76",
+      "vector-urban-compound-v1"
     ].includes(u.algorithm) ||
     !nonnegative(u.inputRevision) ||
     !keys(
       u.settings,
       "mode,population,houseModelId,laneWidthMeters,laneSpacingMeters,maxLanes,clearanceMeters,allowExpansion",
-      "lotOccupancy,tanneryBends,plotFabric,compactBlockScale"
+      "lotOccupancy,tanneryBends,plotFabric,compactBlockScale,settlementGroup"
     ) ||
+    (u.settings.settlementGroup !== undefined && !isResolvedSettlementGroup(u.settings.settlementGroup)) ||
     !["medieval", "medieval-facilities"].includes(u.settings.mode) ||
     !nonnegative(u.settings.population) ||
     u.settings.population > 220000 ||
@@ -290,6 +301,28 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     !object(u.baseContext) ||
     !keys(u.baseConnections, "nodes,edges,gates,circuits,bridges,wallRoads") ||
     !Object.values(u.baseConnections).every(object) ||
+    (u.baseEnvironment !== undefined &&
+      (!object(u.baseEnvironment) ||
+        !object(u.baseEnvironment.features) ||
+        !Array.isArray(u.baseEnvironment.hidden))) ||
+    (u.compound !== undefined &&
+      (!keys(u.compound, "group,housingTargetPopulation,entries") ||
+        !isResolvedSettlementGroup(u.compound.group) ||
+        !nonnegative(u.compound.housingTargetPopulation) ||
+        !Array.isArray(u.compound.entries) ||
+        u.compound.entries.length > 2000 ||
+        !u.compound.entries.every(
+          e =>
+            keys(e, "id,role,capacity,housed") &&
+            id(e.id) &&
+            typeof e.role === "string" &&
+            e.role.length > 0 &&
+            e.role.length <= 64 &&
+            nonnegative(e.capacity) &&
+            nonnegative(e.housed) &&
+            e.housed <= e.capacity
+        ) ||
+        new Set(u.compound.entries.map(e => e.id)).size !== u.compound.entries.length)) ||
     !Array.isArray(u.domain) ||
     !u.domain.every(polygon) ||
     !Array.isArray(u.laneBlocks) ||
@@ -380,7 +413,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     !keys(
       u.report,
       "targetPopulation,requiredDwellings,capacityDwellings,assignedDwellings,unplacedDwellings,assignedPopulation,unplacedPopulation,mixedDwellings,capacityInside,capacityOutside,requiredFacilities,placedFacilities,provisionalFacilities,unplacedFacilities,housingBuildings,reasons",
-      "outsideMapDwellings,outsideMapPopulation"
+      "outsideMapDwellings,outsideMapPopulation,coreHousedPopulation"
     )
   )
     return ["urban-data"];
@@ -421,10 +454,23 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     !r.reasons.every(k => typeof k === "string")
   )
     errors.push("urban-report");
+  // A compound's core people (plan D6): its entries hold them all, and the support huts' share leaves the core no
+  // fewer than none.
+  const coreHoused = r.coreHousedPopulation ?? 0,
+    housingTarget = u.compound ? u.compound.housingTargetPopulation : r.targetPopulation,
+    coreUnplaced = u.compound ? r.targetPopulation - housingTarget - coreHoused : 0;
+  if (
+    u.compound
+      ? u.compound.entries.reduce((n, e) => n + e.housed, 0) !== coreHoused ||
+        housingTarget > r.targetPopulation ||
+        coreUnplaced < 0
+      : r.coreHousedPopulation !== undefined
+  )
+    errors.push("urban-compound");
   if (errors.length) return errors;
   if (
     r.assignedDwellings + r.unplacedDwellings + (r.outsideMapDwellings ?? 0) !== r.requiredDwellings ||
-    r.assignedPopulation + r.unplacedPopulation + (r.outsideMapPopulation ?? 0) !== r.targetPopulation ||
+    r.assignedPopulation + coreHoused + r.unplacedPopulation + (r.outsideMapPopulation ?? 0) !== r.targetPopulation ||
     r.placedFacilities + r.unplacedFacilities.length !== r.requiredFacilities ||
     r.capacityInside + r.capacityOutside !== r.capacityDwellings
   )
@@ -435,7 +481,8 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
     placements: Object.fromEntries(Object.entries(doc.placements).filter(([id]) => !u.ownedPlacements.includes(id))),
     connections: u.baseConnections,
     context: u.baseContext,
-    generation: u.baseGeneration
+    generation: u.baseGeneration,
+    ...(u.baseEnvironment ? { environment: u.baseEnvironment } : {})
   };
   if (validateVectorGeneration(baseline).length) errors.push("urban-baseline");
   // Fabric records belong to the urban generation that wrote them.
@@ -452,6 +499,18 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
       u.ownedPlacements.some(id => !doc.placements[id])
     )
       errors.push("urban-ownership");
+    // A compound's structures stand in the document: a placement, or a feature, religious house or inn.
+    const env = doc.environment;
+    if (
+      u.compound?.entries.some(
+        e =>
+          !doc.placements[e.id] &&
+          !env?.features[e.id] &&
+          !env?.monasteries?.[e.id] &&
+          !env?.inns?.some(inn => inn.id === e.id)
+      )
+    )
+      errors.push("urban-compound");
     for (const c of u.checkpoints) {
       if (
         c.pathIds.some(id => !doc.paths[id]) ||
@@ -551,13 +610,13 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
         doc,
         c.placementIds,
         r.requiredDwellings,
-        r.targetPopulation,
+        housingTarget,
         c.id === "housing"
       );
       if (
         c.assignedDwellings !== allocation.assignedDwellings ||
         c.assignedPopulation !== allocation.assignedPopulation ||
-        c.unplacedPopulation !== allocation.unplacedPopulation
+        c.unplacedPopulation !== allocation.unplacedPopulation + coreUnplaced
       )
         errors.push("urban-stage-population");
     }
@@ -573,7 +632,7 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
                 doc,
                 housing?.placementIds ?? [],
                 r.requiredDwellings,
-                r.targetPopulation,
+                housingTarget,
                 true
               );
             return (

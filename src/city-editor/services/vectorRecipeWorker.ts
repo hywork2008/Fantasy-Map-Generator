@@ -1,13 +1,16 @@
-import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
-import { generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
+import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import type { VectorRecipe } from "./io/vector/share";
 
 self.onmessage = ({ data }: MessageEvent<VectorRecipe>) => {
   try {
-    const skeleton = generateVectorSkeleton(data.input, data.skeleton, undefined, undefined, {
-      urbanFollows: !!data.urban
-    }).document;
-    self.postMessage({ document: data.urban ? generateVectorUrban(skeleton, data.urban) : skeleton });
+    // The settlement group's engine replays the recipe (docs/plan/ce-meshless-burg-group-generation.md D7).
+    const { document } = dispatchVectorGeneration(
+      data.input,
+      data.urban
+        ? { kind: "city", settings: data.skeleton, urban: data.urban }
+        : { kind: "skeleton", settings: data.skeleton }
+    );
+    self.postMessage({ document });
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) });
   }

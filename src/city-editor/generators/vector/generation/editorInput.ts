@@ -27,6 +27,7 @@ import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProf
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
 import { rerouteApproachesOnRelief } from "./reliefRoutes";
+import { isRoadsideVillagePlan } from "./settlementGroup";
 import { vectorFacilityLand } from "./suburbs";
 import { bridgeSyntheticCrossings } from "./syntheticCrossings";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius, meshlessSiteFillScale } from "./urbanSizing";
@@ -94,7 +95,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const bearings = manualRoadBearings(settings);
   // A roadside village is laid along its approaches, not on a round site (ce-meshless-roadside-burgage-village.md
   // §5.1): its site holds only the centre, and its map reaches as far as its roads must run.
-  const village = settings.plotFabric === "burgage-village" && !settings.descriptor;
+  const village = isRoadsideVillagePlan(settings) && !settings.descriptor;
   const input =
     village && settings.population
       ? {
@@ -211,7 +212,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).
   // A village with no land road of FMG's lays a street of its own (`layVillageStreet`), which runs as far as the
   // village needs: its map is widened as a standalone village's, or the street stopped short of the window's edge.
-  if (descriptor && settings.descriptor && settings.plotFabric === "burgage-village" && settings.population) {
+  if (descriptor && settings.descriptor && isRoadsideVillagePlan(settings) && settings.population) {
     const landRoads = descriptor.roads
         .filter(r => r.group !== "searoutes")
         .flatMap(r => [r.path, ...(r.sharedBranches ?? []).map(b => b.path)])
@@ -338,7 +339,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   };
   /** An FMG village reached only by sea takes a street along its shore to lay its tofts on (`layVillageStreet`). */
   const withVillageStreet = (doc: VectorCityDocument) => {
-    if (settings.plotFabric === "burgage-village" && settings.population)
+    if (isRoadsideVillagePlan(settings) && settings.population)
       layVillageStreet(doc, villageReachMeters(getUrbanDwellings(settings.population.targetPopulation)));
     return doc;
   };
@@ -409,7 +410,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     settings.descriptor &&
     input.lotOccupancy !== undefined &&
     settings.population &&
-    settings.plotFabric !== "burgage-village"
+    !isRoadsideVillagePlan(settings)
   ) {
     // A fort is sized as a standalone one: houses for the people outside its castle, the castle's land, and a site
     // reaching past its far corner (castle overhaul C2; FMG's town radius of a small fort held no castle).
@@ -501,7 +502,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // An FMG city is generated on as much of the window FMG exported as its generation range takes (plan §10, W2c):
   // the descriptor's roads, rivers and coast reach that window, wider than the map the editor fits the town in. A
   // roadside village keeps its map, which already reaches as far as its roads must run.
-  if (descriptor && settings.descriptor && settings.plotFabric !== "burgage-village") {
+  if (descriptor && settings.descriptor && !isRoadsideVillagePlan(settings)) {
     const town = descriptor.frame.extentMeters,
       exported = descriptor.regionalContext ? requiredSiteExtent(descriptor.regionalContext.coverageBounds) : town;
     span = { town, range: Math.max(town, Math.min(exported, frameLimit * descriptor.frame.cityRadiusMeters)) };
@@ -515,7 +516,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     const civicWanted = vectorCivicLayout(settings.population?.targetPopulation ?? 0, civicOptions).specs.length > 0,
       hasCivic = (d: VectorCityDocument) =>
         Object.keys(d.environment?.features ?? {}).some(id => id.startsWith("feature:civic-"));
-    if (descriptor && settings.descriptor && settings.plotFabric === "burgage-village" && civicWanted)
+    if (descriptor && settings.descriptor && isRoadsideVillagePlan(settings) && civicWanted)
       for (let attempt = 0; attempt < 3 && !hasCivic(doc); attempt++) {
         descriptor.frame.cityRadiusMeters *= 1.3;
         doc = build(meshRadius);

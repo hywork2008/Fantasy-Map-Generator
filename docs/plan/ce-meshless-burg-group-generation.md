@@ -2,7 +2,7 @@
 
 作成日: 2026-12-09
 更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: 設計確定（未実装・Phase G0 着手可能）
+状態: Phase G0 実装済み（次は Phase G1: UI 対応）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -676,3 +676,17 @@ flowchart LR
 | **R5-3** | 必須 | `develop`（`kind: "urban"`）再生成・`vectorRecipe()`（`share.ts` L220-228）・`validation/urban.ts` ベースライン検証（L432-440）で `doc.environment` を安全に巻き戻すため、`u.baseEnvironment?: VectorEnvironment` スナップショットの保持と復元契約を §4.0(2)/(3)・§4.1・§4.3(2)・Phase G0 へ明記 |
 | **R5-4** | 必須 | G0 で `handoffSettings.ts` の返却値を変えると `handoffSettings.test.ts` L12-15 の `toEqual` 完全一致と衝突するため、G0 では `handoffSettings.ts` 返却値を非変更とし（`resolveVectorSettlementGroup()` が `descriptor.burg.group` を直接参照）、既存全テスト無修正通過を保証する形へ §6.1 Phase G0 を修正 |
 | **推奨 5 件 / 軽微 3 件** | 推奨・軽微 | `vectorUrbanAlgorithm()` と `COMPOUND_ENABLED_GROUPS` 同期（§4.0(1)・§4.1）、`"housing"` チェックポイントへ施設 ID を含める規則（§4.0(2)）、`inn.ts` L17 頂点数上限拡張と `types/vector/environment.ts`・`validation/environment.ts`・`urbanState.ts` 指紋対象の同時更新（§4.1）、`editorCity.ts` L136/`VectorGenerationPanel.ts` L572-574 の `fortHousehold` 切替の Phase G2 同期（§4.3(2)・§6.1）、`types/vector/urban.ts`・`b.residentialShare === 1`・`ceImport` 誤差注記（`1〜2` 人時）・`VectorUrbanCompoundEntry` 型名・`u.settings.houseModelId` 保持・`CHANGELOG.md` 同期を反映 |
+
+### 7.7 Phase G0 の実装記録（2026-12-09）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| 型 | `ResolvedSettlementGroup` / `SettlementGroup` を `src/city-editor/types/generationSettings.ts` に定義し、`GenerationSettings.settlementGroup`・`VectorGenerationSettings.settlementGroup`・`VectorCityDocument["context"].settlementGroup`・`VectorUrbanSettings.settlementGroup`・`VectorUrban.compound`（`VectorUrbanCompound` / `VectorUrbanCompoundEntry`）・`VectorUrban.baseEnvironment`・`VectorUrbanReport.coreHousedPopulation` を追加。`VectorCityChoices.settlementGroup` は UI と同時に G1 で追加する |
+| 解決関数 | `resolveVectorSettlementGroup()`・`fmgSettlementGroup()`・`vectorSettlementGroupOf()`（旧 `settlement: "fort"` の読替え）を `generation/settlementGroup.ts` に新設 |
+| 段階移行セット | `COMPOUND_ENABLED_GROUPS`（G0 は空集合）は `urbanState.ts` → `dispatch.ts` → `compound/pipeline.ts` → `urban.ts` → `urbanState.ts` の循環 import を避けるため `settlementGroup.ts` に置き、`dispatch.ts` から再 export する。`vectorUrbanAlgorithm()` は `usesCompoundEngine()` で同じセットを参照する |
+| ディスパッチャ | `generation/dispatch.ts` に `dispatchVectorGeneration()` / `dispatchVectorGenerationAsync()` / `dispatchVectorUrban()` / `vectorGenerationEngine()` を新設し、`vectorGenerationWorker.ts`・`vectorRecipeWorker.ts`・`meshlessCityPerformance.ts` を経由させた。都市・農村エンジンの呼び出し引数は従来と同一 |
+| 拠点複合体の骨格 | `compound/pipeline.ts` の `generateVectorCompound()` が §4.0(2) の `doc.urban` 出力契約（`vector-urban-compound-v1`・段階チェックポイント・`housingTargetPopulation` 分離・`coreUnplaced` 合算・`baseEnvironment` 保持と `develop` 時の巻き戻し・遅延 `landUse`・`cropVectorCityToMap()`）を担う。群ごとの中核配置は `VectorCompoundPlanner`（`VECTOR_COMPOUND_PLANNERS`、G0 は未登録）として G2〜G4 で登録する。支援小屋の戸数式は `compoundSupportDwellings()`（§5.2 の群別上限・比率） |
+| 検証・切り出し・共有 | `validation/document.ts`・`generation.ts`・`urban.ts`（`compound-hut.*` 規則、`urban-compound` 検査、L427 総和、ベースライン環境、`allocateVectorResidents()` 第 4 引数）・`fabric.ts`・`wallShape.ts`・`urbanCapacity.ts`（需要 0 時の全員未配置ガード）・`mapCrop.ts`・`share.ts`（許可キー・`baseEnvironment` 復元）を更新 |
+| `editorInput.ts` | 沿道村の判定 6 か所を `isRoadsideVillagePlan()` に一本化（挙動は不変）。集落群への置換は G5 で行う |
+| 未変更 | `handoffSettings.ts` の返却値、都市・農村エンジンの出力（`settlementGroup` をまだ書き出さない） |
+

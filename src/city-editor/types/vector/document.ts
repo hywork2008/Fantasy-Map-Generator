@@ -154,6 +154,9 @@ export interface VectorCityDocument {
     frameScale?: number;
     /** The generation range in site radii Generate city was asked for (plan §13). Absent: 10. */
     frameLimit?: number;
+    /** The settlement group the city was generated as (docs/plan/ce-meshless-burg-group-generation.md §4.1); the
+     * group chosen, `auto` included, stays in `requestedSettings`. */
+    settlementGroup?: import("@/city-editor/types/generationSettings").ResolvedSettlementGroup;
     /** Mesh-editor generation settings the city was requested with (native v8), without the FMG descriptor,
      * which the site keeps. Kept as given, so settings meshless cannot generate yet are shown, not lost. */
     requestedSettings?: Omit<import("@/city-editor/types/generation").GenerationSettings, "descriptor">;

@@ -23,6 +23,21 @@ export type WallShape = "organic" | "round" | "oval" | "square" | "polygon" | "b
 
 export type WallShapeChoice = "auto" | WallShape;
 
+/** FMG's nine default burg groups (`getDefaultGroups`), as CE meshless generates them
+ * (docs/plan/ce-meshless-burg-group-generation.md §4.1). */
+export type ResolvedSettlementGroup =
+  | "capital"
+  | "city"
+  | "town"
+  | "fort"
+  | "monastery"
+  | "caravanserai"
+  | "trading_post"
+  | "village"
+  | "hamlet";
+/** A settlement group as chosen: `auto` resolves it from the FMG burg or the standalone settings. */
+export type SettlementGroup = "auto" | ResolvedSettlementGroup;
+
 export interface GenerationSettings {
   /** Opt-in population-based facilities; absent retains the existing buildings. */
   facilityLayout?: "population";
@@ -38,6 +53,9 @@ export interface GenerationSettings {
   buildingHeightPolicy?: import("./contracts/buildingHeightPolicy").BuildingHeightPolicy;
   /** Standalone military site; defaults to a motte-and-bailey on a hex mesh. */
   mode?: "city" | "fort" | "terrain";
+  /** The settlement group CE meshless generates (plan §4.1); absent is `auto`. An explicit group wins over the FMG
+   * burg's own, which is never changed. */
+  settlementGroup?: SettlementGroup;
   population?: import("./contracts/population").PopulationGenerationSettings;
   /** Unset preserves the existing flood fill and outer residential belt. */
   urbanCoreMode?: "legacy" | "compact";

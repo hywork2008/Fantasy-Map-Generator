@@ -4,6 +4,7 @@ import { isDetachedFabricHouse } from "@/city-editor/generators/vector/editing/f
 import { isDetachedFabricLinePath } from "@/city-editor/generators/vector/editing/fabricLines";
 import { removeVectorPath } from "@/city-editor/generators/vector/editing/paths";
 import { generationFingerprint } from "@/city-editor/generators/vector/generation/pipeline";
+import { isResolvedSettlementGroup } from "@/city-editor/generators/vector/generation/settlementGroup";
 import {
   matchesVectorUrbanFingerprint,
   vectorUrbanAlgorithm
@@ -105,7 +106,9 @@ function validateShare(value: unknown): VectorShare | null {
           "layout",
           "castle",
           "port",
-          "wallCoast"
+          "wallCoast",
+          "settlement",
+          "settlementGroup"
         ].includes(k)
     ) ||
     typeof s.seed !== "string" ||
@@ -154,6 +157,8 @@ function validateShare(value: unknown): VectorShare | null {
           "burgage-village"
         ].includes(u.plotFabric)) ||
       (u.compactBlockScale !== undefined && !validCompactBlockScale(u.compactBlockScale)) ||
+      (u.tanneryBends !== undefined && !["continuous", "leat"].includes(u.tanneryBends)) ||
+      (u.settlementGroup !== undefined && !isResolvedSettlementGroup(u.settlementGroup)) ||
       Object.keys(u).some(
         k =>
           ![
@@ -166,8 +171,10 @@ function validateShare(value: unknown): VectorShare | null {
             "clearanceMeters",
             "allowExpansion",
             "lotOccupancy",
+            "tanneryBends",
             "plotFabric",
-            "compactBlockScale"
+            "compactBlockScale",
+            "settlementGroup"
           ].includes(k)
       ))
   )
@@ -217,6 +224,10 @@ export function vectorRecipe(document: VectorCityDocument): VectorRecipe {
     delete input.fabric;
     input.connections = structuredClone(u.baseConnections);
   }
+  // A compound's enclosures, religious house and inns are its output: the recipe input is the environment before it
+  // (docs/plan/ce-meshless-burg-group-generation.md R5-3).
+  if (u?.baseEnvironment) input.environment = structuredClone(u.baseEnvironment);
+  else if (u?.compound) delete input.environment;
   delete input.urban;
   delete input.generation;
   for (const id of u?.ownedPlacements ?? []) delete input.placements[id];

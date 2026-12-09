@@ -1,7 +1,6 @@
+import { dispatchVectorGenerationAsync } from "@/city-editor/generators/vector/generation/dispatch";
 import type { PerimeterCellResult, PerimeterStreetPlan } from "@/city-editor/generators/vector/generation/perimeter";
-import { generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
 import type { VectorUrbanDistrictRequest } from "@/city-editor/generators/vector/generation/urban";
-import { generateVectorUrbanAsync } from "@/city-editor/generators/vector/generation/urban";
 import { validatedContentKey } from "@/city-editor/generators/vector/validation/document";
 import { createVectorDistrictPool, vectorDistrictWorkerCount } from "./vectorDistrictPool";
 import type {
@@ -42,30 +41,13 @@ self.onmessage = async ({ data }: MessageEvent<VectorGenerationRequest>) => {
     const keep = (request: VectorUrbanDistrictRequest, results: PerimeterStreetPlan[] | PerimeterCellResult[]) =>
       planned.push({ request, results });
     progress("skeleton");
-    const result =
-      task.kind === "city"
-        ? {
-            document: await generateVectorUrbanAsync(
-              generateVectorSkeleton(source, task.settings, observe("skeleton"), undefined, { urbanFollows: true })
-                .document,
-              task.urban,
-              plan,
-              undefined,
-              { progress, planned: keep, timings: observe("urban"), landUse: task.landUse }
-            ),
-            stages: []
-          }
-        : task.kind === "skeleton"
-          ? generateVectorSkeleton(source, task.settings, observe("skeleton"))
-          : {
-              document: await generateVectorUrbanAsync(source, task.settings, plan, undefined, {
-                progress,
-                planned: keep,
-                timings: observe("urban"),
-                landUse: task.landUse
-              }),
-              stages: []
-            };
+    // The settlement group's engine (docs/plan/ce-meshless-burg-group-generation.md §4.0).
+    const result = await dispatchVectorGenerationAsync(source, task, plan, {
+      skeletonTimings: observe("skeleton"),
+      progress,
+      planned: keep,
+      timings: observe("urban")
+    });
     const timings = {
       stages,
       workerMs: performance.now() - started,

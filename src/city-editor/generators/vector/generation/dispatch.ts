@@ -1,0 +1,119 @@
+import type { GenerationTimingObserver } from "@/city-editor/generators/generationTiming";
+import { generateVectorCompound } from "@/city-editor/generators/vector/compound/pipeline";
+import type { ResolvedSettlementGroup } from "@/city-editor/types/generationSettings";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
+import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
+import type { VectorUrbanSettings } from "@/city-editor/types/vector/urban";
+import type { PerimeterCellResult, PerimeterStreetPlan } from "./perimeter";
+import { generateVectorSkeleton, type VectorGenerationResult } from "./pipeline";
+import { usesCompoundEngine, vectorSettlementGroupOf } from "./settlementGroup";
+import {
+  generateVectorUrban,
+  generateVectorUrbanAsync,
+  type VectorUrbanDistrictRequest,
+  type VectorUrbanRun
+} from "./urban";
+
+export { COMPOUND_ENABLED_GROUPS } from "./settlementGroup";
+
+/** A generation asked of the meshless editor: the skeleton, the town on a skeleton, or both at once. */
+export type VectorDispatchTask =
+  | { kind: "skeleton"; settings: VectorGenerationSettings }
+  | { kind: "urban"; settings: VectorUrbanSettings; landUse?: boolean }
+  | { kind: "city"; settings: VectorGenerationSettings; urban: VectorUrbanSettings; landUse?: boolean };
+
+export type VectorGenerationEngine = "urban" | "compound";
+
+/**
+ * The settlement group a task generates: the urban settings' own, else the skeleton's (a fort by `settlement`
+ * alone too), else that of the city it generates again.
+ */
+export function vectorTaskSettlementGroup(
+  source: VectorCityDocument,
+  task: VectorDispatchTask
+): ResolvedSettlementGroup | undefined {
+  const urban = task.kind === "city" ? task.urban : task.kind === "urban" ? task.settings : undefined;
+  return (
+    urban?.settlementGroup ??
+    vectorSettlementGroupOf(task.kind === "urban" ? undefined : task.settings) ??
+    source.urban?.compound?.group ??
+    vectorSettlementGroupOf(source.urban?.baseGeneration.settings ?? source.generation?.settings)
+  );
+}
+
+/**
+ * The engine that generates a task (docs/plan/ce-meshless-burg-group-generation.md §4.0, D8): the compound engine
+ * for a fort, monastery, caravanserai or trading post once its group is moved to it (`COMPOUND_ENABLED_GROUPS`), else
+ * the town and village engine.
+ */
+export const vectorGenerationEngine = (source: VectorCityDocument, task: VectorDispatchTask): VectorGenerationEngine =>
+  usesCompoundEngine(vectorTaskSettlementGroup(source, task)) ? "compound" : "urban";
+
+/** Timings and observers of a dispatched generation. */
+export interface VectorDispatchRun extends Omit<VectorUrbanRun, "landUse"> {
+  skeletonTimings?: GenerationTimingObserver;
+}
+
+const urbanRun = ({ skeletonTimings: _skeleton, ...run }: VectorDispatchRun, landUse?: boolean): VectorUrbanRun => ({
+  ...run,
+  landUse
+});
+const compoundSettings = (source: VectorCityDocument, task: VectorDispatchTask, settings: VectorUrbanSettings) => ({
+  ...settings,
+  settlementGroup: vectorTaskSettlementGroup(source, task)
+});
+
+/** The town or compound on a skeleton generated just before, by the task's engine. */
+export function dispatchVectorUrban(
+  skeleton: VectorCityDocument,
+  task: Extract<VectorDispatchTask, { kind: "urban" | "city" }>,
+  run: VectorDispatchRun = {}
+): VectorCityDocument {
+  const settings = task.kind === "city" ? task.urban : task.settings;
+  return vectorGenerationEngine(skeleton, task) === "compound"
+    ? generateVectorCompound(skeleton, compoundSettings(skeleton, task, settings), {
+        timings: run.timings,
+        landUse: task.landUse
+      })
+    : generateVectorUrban(skeleton, settings, undefined, urbanRun(run, task.landUse));
+}
+
+/**
+ * Runs a generation by its settlement group's engine (plan §4.0 (1)): the entry of the generation worker, the recipe
+ * worker and the CLI measurements. The town and village engine runs exactly as it did before the dispatcher.
+ */
+export function dispatchVectorGeneration(
+  source: VectorCityDocument,
+  task: VectorDispatchTask,
+  run: VectorDispatchRun = {}
+): VectorGenerationResult {
+  if (task.kind === "skeleton") return generateVectorSkeleton(source, task.settings, run.skeletonTimings);
+  if (task.kind === "urban") return { document: dispatchVectorUrban(source, task, run), stages: [] };
+  const skeleton = generateVectorSkeleton(source, task.settings, run.skeletonTimings, undefined, {
+    urbanFollows: true
+  }).document;
+  return { document: dispatchVectorUrban(skeleton, task, run), stages: [] };
+}
+
+/** Same result as `dispatchVectorGeneration`; the town and village engine plans its districts with `plan`. */
+export async function dispatchVectorGenerationAsync(
+  source: VectorCityDocument,
+  task: VectorDispatchTask,
+  plan: (request: VectorUrbanDistrictRequest) => Promise<PerimeterStreetPlan[] | PerimeterCellResult[]>,
+  run: VectorDispatchRun = {}
+): Promise<VectorGenerationResult> {
+  if (task.kind === "skeleton") return generateVectorSkeleton(source, task.settings, run.skeletonTimings);
+  const skeleton =
+    task.kind === "city"
+      ? generateVectorSkeleton(source, task.settings, run.skeletonTimings, undefined, { urbanFollows: true }).document
+      : source;
+  const settings = task.kind === "city" ? task.urban : task.settings;
+  const document =
+    vectorGenerationEngine(skeleton, task) === "compound"
+      ? generateVectorCompound(skeleton, compoundSettings(skeleton, task, settings), {
+          timings: run.timings,
+          landUse: task.landUse
+        })
+      : await generateVectorUrbanAsync(skeleton, settings, plan, undefined, urbanRun(run, task.landUse));
+  return { document, stages: [] };
+}

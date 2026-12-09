@@ -7,6 +7,9 @@ import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/ve
 export const VECTOR_HOUSE_FLOOR_AREA = REGIONAL_HOUSES.width * REGIONAL_HOUSES.depth;
 export const VECTOR_HOUSE_STOREYS = REGIONAL_HOUSE_STOREYS;
 export const VECTOR_HOUSE_SHARE = 0.85;
+/** The model id prefix of a compound's support huts: one dwelling each (docs/plan/ce-meshless-burg-group-generation.md
+ * §4.0, M3). */
+export const COMPOUND_HUT_MODEL_PREFIX = "compound-hut.";
 export function vectorPlacementDwellings(placement: VectorPlacement): number {
   return placement.building?.dwellings ?? placement.display?.dwellings ?? 0;
 }
@@ -52,7 +55,8 @@ export function allocateVectorResidents(
   });
   const counts = [...rows.map(r => r.dwellings), remaining],
     sum = counts.reduce((a, b) => a + b, 0),
-    exact = counts.map(n => (sum ? (n * population) / sum : 0)),
+    // With nothing to house nobody is assigned: every person is unplaced (a compound's huts may be none, plan R5-1).
+    exact = counts.map((n, i) => (sum ? (n * population) / sum : i === counts.length - 1 ? population : 0)),
     people = exact.map(Math.floor);
   for (const i of exact
     .map((_, i) => i)

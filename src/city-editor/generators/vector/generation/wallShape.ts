@@ -16,6 +16,7 @@ import {
   vectorFeature,
   vectorFortChoice
 } from "./castleChoice";
+import { COMPOUND_SETTLEMENT_GROUPS, isResolvedSettlementGroup } from "./settlementGroup";
 
 export const VECTOR_WALL_SHAPES: readonly WallShape[] = ["organic", "round", "oval", "square", "polygon", "bastioned"];
 export const isVectorWallShape = (wall: string): wall is WallShape =>
@@ -216,6 +217,7 @@ export function vectorWallSettings(
       | "port"
       | "wallCoast"
       | "settlement"
+      | "settlementGroup"
       | "wallShare"
     >
   >
@@ -265,6 +267,15 @@ export function vectorWallSettings(
           (Number.isSafeInteger(s.castle.garrison) && s.castle.garrison >= 0 && s.castle.garrison <= 100000)) &&
         (s.castle.style === undefined || (typeof s.castle.style === "string" && s.castle.style.length <= 64)))) &&
     (s.settlement === undefined || (s.settlement === "fort" && s.wall === "none" && s.castle !== undefined)) &&
+    // A group's settings (docs/plan/ce-meshless-burg-group-generation.md §4.1): a fort is the castle without a town
+    // wall and says so in `settlement` too (D5); a monastery, caravanserai or trading post has an enclosure of its own,
+    // never a town wall.
+    (s.settlementGroup === undefined ||
+      (isResolvedSettlementGroup(s.settlementGroup) &&
+        (s.settlementGroup === "fort"
+          ? s.settlement === "fort"
+          : s.settlement === undefined &&
+            (!COMPOUND_SETTLEMENT_GROUPS.has(s.settlementGroup) || s.wall === "none")))) &&
     (s.townMoat === undefined || (typeof s.townMoat === "boolean" && s.wall !== "none")) &&
     (s.port === undefined || typeof s.port === "boolean") &&
     (s.wallCoast === undefined || (["seaWall", "open", "opening"].includes(s.wallCoast) && s.wall !== "none")) &&
