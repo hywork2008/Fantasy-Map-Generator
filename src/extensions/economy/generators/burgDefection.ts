@@ -5,7 +5,8 @@
  *   ruler granted alms or a remission in those months (§4.1), or its discontent has fallen below the
  *   line it would rise at now (`getUprisingLines()`; famine-relief-and-discontent.md decision 19).
  * - It leaves with the towns in uprising tied to it (`getBurgBonds()`, solidarity): the group
- *   is the town plus every tied town of its State in uprising, transitively. Capitals stay.
+ *   is the town plus every tied town of its State in uprising, transitively. Capitals stay, and
+ *   so does a tied town below the line it would rise at now (decision 21).
  * - Each member that sees a hostile State with grain to spare (foreign view ≥ 0.6, diplomacy
  *   `Enemy`, `Rival` or `Suspicion`, famine stage `calm` or `watch`, sellable grain in its
  *   markets) defects to the group's best such State; the rest go autonomous, together in one
@@ -114,7 +115,7 @@ function leftRecently(burg: Burg, now: number): boolean {
 }
 
 /** Groups the ready towns with the tied towns of their State in uprising (solidarity). */
-function departingGroups(ready: Burg[], burgs: Burg[], now: number): Burg[][] {
+function departingGroups(ready: Burg[], burgs: Burg[], now: number, lines: Map<number, number>): Burg[][] {
   const bonds = getBurgBonds();
   const taken = new Set<number>();
   const groups: Burg[][] = [];
@@ -130,6 +131,8 @@ function departingGroups(ready: Burg[], burgs: Burg[], now: number): Burg[][] {
         const other = burgs[otherId];
         if (taken.has(otherId) || !other || other.removed || other.capital) continue;
         if (other.state !== seed.state || other.unrestStage !== "uprising" || leftRecently(other, now)) continue;
+        // A tied town calming down stays too, and does not carry the group on (decision 21).
+        if (calming(other, lines)) continue;
         taken.add(otherId);
         queue.push(other);
       }
@@ -248,17 +251,23 @@ function recordLosses(state: State, burgIds: number[], now: number): boolean {
   return true;
 }
 
+/**
+ * A town in uprising whose discontent has fallen below the line it would rise at now
+ * (famine-relief-and-discontent.md decisions 19 and 21).
+ */
+function calming(burg: Burg, lines: Map<number, number>): boolean {
+  return (burg.discontent ?? 0) < (lines.get(burg.i as number) ?? UNREST_RULES.uprisingDiscontent);
+}
+
 /** The towns ready to leave this month (§4.1). */
-function readyTowns(burgs: Burg[], states: State[], now: number): Burg[] {
-  const lines = getUprisingLines();
+function readyTowns(burgs: Burg[], states: State[], now: number, lines: Map<number, number>): Burg[] {
   return burgs.filter(burg => {
     if (!burg?.i || burg.removed || burg.capital || burg.unrestStage !== "uprising") return false;
     if (!liveState(states, burg.state ?? 0)) return false;
     if ((states[burg.state as number] as State).capital === burg.i) return false;
     if (leftRecently(burg, now)) return false;
     if (burg.uprisingSince === undefined || now - burg.uprisingSince < DEFECTION_RULES.months) return false;
-    // A town calming down (below the line it would rise at now) stays (famine-relief-and-discontent.md decision 19).
-    if ((burg.discontent ?? 0) < (lines.get(burg.i as number) ?? UNREST_RULES.uprisingDiscontent)) return false;
+    if (calming(burg, lines)) return false;
     return !(
       burg.lastConcessionMonth !== undefined && now - burg.lastConcessionMonth < DEFECTION_RULES.concessionMemory
     );
@@ -289,7 +298,8 @@ export function settleBurgDefections(): BurgDefectionResult | null {
   const burgs = (world.pack.burgs ?? []) as Burg[];
   const states = (world.pack.states ?? []) as State[];
   const now = monthIndex();
-  const ready = readyTowns(burgs, states, now);
+  const lines = getUprisingLines();
+  const ready = readyTowns(burgs, states, now, lines);
   if (!ready.length) return null;
 
   const hinterland = getBurgHinterlands();
@@ -298,7 +308,7 @@ export function settleBurgDefections(): BurgDefectionResult | null {
   const result: BurgDefectionResult = { autonomy: 0, defection: 0, civilUnrest: [] };
   const lost = new Map<number, number[]>();
 
-  for (const group of departingGroups(ready, burgs, now)) {
+  for (const group of departingGroups(ready, burgs, now, lines)) {
     const fromStateId = group[0].state as number;
     const from = states[fromStateId];
     // The State the group calls in: the most known hostile State with grain to spare.

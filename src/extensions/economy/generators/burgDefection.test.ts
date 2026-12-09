@@ -164,6 +164,15 @@ describe("burgDefection", () => {
     expect(burgs()[3].state).not.toBe(1);
   });
 
+  it("leaves a tied town calming below its line behind when the group goes (decision 21)", () => {
+    setUp("Rival");
+    burgs()[2].discontent = (getUprisingLines().get(2) ?? 80) - 1;
+    expect(settleBurgDefections()).toEqual({ autonomy: 0, defection: 1, civilUnrest: [] });
+    expect(burgs()[2].state).toBe(1);
+    expect(burgs()[2].unrestStage).toBe("uprising");
+    expect(burgs()[3].state).toBe(2);
+  });
+
   it("keeps a town that left a State within a year where it is, even when swept into an uprising (D2)", () => {
     setUp("Rival");
     const year = 1000;
