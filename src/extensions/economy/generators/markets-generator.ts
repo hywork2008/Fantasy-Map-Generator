@@ -2987,7 +2987,9 @@ export class MarketsModule {
     const fellable = timberCellId !== undefined ? getFellableWood(timberCellId) : 0;
     let felled = 0;
     for (const material of SHIPBUILDING_MATERIAL_IDS) {
-      let amount = materials[material];
+      let amount = materials[material] ?? 0;
+      // A material the hull does not take needs no good (a steamship's nails).
+      if (amount <= 0.000001) continue;
       const good = getGoods().find(candidate => candidate.name === material);
       if (!good || !isGoodEnabled(good)) return { status: "missingGood" };
       if (material === "Wood") {

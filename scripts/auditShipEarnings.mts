@@ -40,12 +40,13 @@ import {
   setTradeStageObserver
 } from "../src/extensions/economy/generators/tradeStageObserver";
 import { computePortCapacity } from "../src/extensions/shipbuilding/generators/portCapacity";
-import { MATERIALS_PER_TEN_BUILD_POINTS, SHIP_CLASSES } from "../src/extensions/shipbuilding/generators/shipClasses";
+import { SHIP_CLASSES } from "../src/extensions/shipbuilding/generators/shipClasses";
 import { getShipbuildingRuntimeState } from "../src/extensions/shipbuilding/shipbuildingContext";
 import { setTickStepObserver } from "../src/generators/tickProfiler";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
 import { simEvents } from "../src/simulation/events";
 import { setMarketSettings } from "../src/simulation/marketSettings";
+import { SHIPBUILDING_MATERIAL_IDS } from "../src/types/shipbuildingMaterials";
 import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 
 const [input, output, length = "36"] = process.argv.slice(2);
@@ -86,9 +87,9 @@ writeFileSync(
       id: c.id,
       tier: c.tier,
       buildPoints: c.buildPointsRequired,
-      cargoSlots: c.cargoCapacitySlots
+      cargoSlots: c.cargoCapacitySlots,
+      materials: c.materials
     })),
-    materialsPerTenPoints: MATERIALS_PER_TEN_BUILD_POINTS,
     ports: portBurgs.map((burg: any) => ({
       burgId: burg.i,
       marketId: burg.market,
@@ -382,12 +383,12 @@ const snapshot = () => {
     const market = getMarkets().find(entry => entry.i === marketId);
     if (!market) return [];
     const prices: Record<string, number> = {};
-    for (const name of Object.keys(MATERIALS_PER_TEN_BUILD_POINTS)) {
+    for (const name of SHIPBUILDING_MATERIAL_IDS) {
       const good = byName.get(name);
       if (good) prices[name] = round(Markets.quoteMarket(market, good.i).buyPrice);
     }
-    const perTen = (withWood: boolean) =>
-      Object.entries(MATERIALS_PER_TEN_BUILD_POINTS).reduce(
+    const hullCost = (shipClass: (typeof MERCHANT_CLASSES)[number], withWood: boolean) =>
+      Object.entries(shipClass.materials).reduce(
         (sum, [name, amount]) => sum + (name === "Wood" && !withWood ? 0 : amount * (prices[name] ?? 0)),
         0
       );
@@ -398,7 +399,7 @@ const snapshot = () => {
         cost: Object.fromEntries(
           MERCHANT_CLASSES.map(c => [
             c.id,
-            { wood: round((perTen(true) * c.buildPointsRequired) / 10), noWood: round((perTen(false) * c.buildPointsRequired) / 10) }
+            { wood: round(hullCost(c, true)), noWood: round(hullCost(c, false)) }
           ])
         )
       }

@@ -940,9 +940,9 @@ export class ProductionModule {
     // already in the market, so the burgs of one market do not each make the whole order.
     const militaryDemand = MetallurgWork.getProductionDemandByGood(marketId);
     const militaryOrder = (goodId: number): number => militaryDemand.get(goodId)?.outstandingUnits ?? 0;
-    // And so are the shipwrights' procurement orders for the goods that count them (Ropes, Sails,
-    // Tar): a household floor would otherwise cap a yard's rigging and caulking at the town's own
-    // use (urban-craft-staffing.md §10.2).
+    // And so are the shipwrights' procurement orders for the goods that count them (Nails, Ropes,
+    // Sails, Tar): a household floor would otherwise cap a yard's rigging and caulking at the
+    // town's own use (urban-craft-staffing.md §10.2).
     const procurementDemand = getStrategicProductionDemandByGood(getStrategicProcurementOrders(), marketId);
     const procurementOrder = (goodId: number): number => procurementDemand.get(goodId)?.outstandingUnits ?? 0;
     // The merchants' yards have no orders: what their hulls need and the market lacks is made as

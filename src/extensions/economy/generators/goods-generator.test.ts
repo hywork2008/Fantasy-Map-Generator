@@ -58,6 +58,7 @@ import {
   migrateRaisinsGood,
   migrateRennetBarrel,
   migrateRennetCalfContract,
+  migrateShipValue,
   migrateSmeltedMetalValues,
   migrateSmeltingFuelAndAshGoods,
   migrateSoap1300,
@@ -1941,10 +1942,37 @@ describe("GoodsModule", () => {
         return { name, value: good?.value, seaOnly: good?.seaOnly, recipes: good?.recipes, trade: good?.trade };
       })
     ).toEqual([
-      { name: "Sloop", value: 80, seaOnly: true, recipes: undefined, trade: expect.any(Object) },
-      { name: "Caravel", value: 200, seaOnly: true, recipes: undefined, trade: expect.any(Object) },
-      { name: "Galleon", value: 480, seaOnly: true, recipes: undefined, trade: expect.any(Object) }
+      { name: "Sloop", value: 108, seaOnly: true, recipes: undefined, trade: expect.any(Object) },
+      { name: "Caravel", value: 215, seaOnly: true, recipes: undefined, trade: expect.any(Object) },
+      { name: "Galleon", value: 1079, seaOnly: true, recipes: undefined, trade: expect.any(Object) }
     ]);
+  });
+
+  it("brings a saved catalogue's ships and sails to their materials and shipwrights (ship-value.md §6.6)", () => {
+    goodsModule.restoreDefaults();
+    const saved = getGoods().filter(good => good.name !== "Nails");
+    const sails = saved.find(good => good.name === "Sails")!;
+    const linen = saved.find(good => good.name === "Linen")!;
+    const cloth = saved.find(good => good.name === "Cloth")!;
+    const sloop = saved.find(good => good.name === "Sloop")!;
+    const caravel = saved.find(good => good.name === "Caravel")!;
+    cloth.i = 9000;
+    sails.value = 50;
+    sails.recipes = [{ 9000: 0.15 }, { [linen.i]: 1 }];
+    sloop.value = 80;
+    caravel.value = 250;
+    setGoods(saved);
+    setMarkets([{ i: 1, goods: { [sails.i]: { stock: 3, price: 60 } } }] as never);
+
+    expect(migrateShipValue()).toBe(true);
+    expect(getGoods().find(good => good.name === "Nails")?.i).toBeGreaterThan(9000);
+    expect(sloop.value).toBe(108);
+    // A value the user changed stays.
+    expect(caravel.value).toBe(250);
+    expect(sails.value).toBe(10);
+    expect(sails.recipes).toEqual([{ 9000: 0.08 }, { [linen.i]: 1 }]);
+    expect(getMarkets()[0].goods[sails.i]).toMatchObject({ stock: 15, price: 12 });
+    expect(migrateShipValue()).toBe(false);
   });
 
   it("restores the original defaults even after the current catalogue was edited", () => {

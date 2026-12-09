@@ -57,8 +57,9 @@ export type GetEffectiveSkillFn = (characterId: number, skill: string) => number
 const TECH_POINTS_PER_YEAR_PER_SHIPYARD = 1;
 /**
  * A yard draws its materials in 2.5-point chunks: about a month at the default 30 points a year,
- * the period of the monthly hull material orders, and quantities (Wood 3.75, Sails 0.5, Ropes 0.5,
- * Tar 0.25) representable by Economy's two-decimal stocks (docs/plan/shipyard-build-speed.md §5.3).
+ * the period of the monthly hull material orders (docs/plan/shipyard-build-speed.md §5.3). A
+ * chunk is the class's bill of materials in proportion (a sloop's quarter: Wood 3, Nails 2.75,
+ * Ropes 0.425, Sails 0.25, Tar 0.25; docs/plan/ship-value.md §6.2).
  * Fixed in points: the build-speed setting changes how often a yard draws, not how much.
  */
 const MATERIAL_REQUEST_WORK_POINTS = 2.5;
@@ -863,7 +864,7 @@ export function getYardMaterialOutlook(
       runtimeState.surplusQueues[candidate.burgId]
     ];
     let left = window;
-    const materials: Record<ShipbuildingMaterialId, number> = { Wood: 0, Sails: 0, Ropes: 0, Tar: 0 };
+    const materials: Record<ShipbuildingMaterialId, number> = { Wood: 0, Nails: 0, Sails: 0, Ropes: 0, Tar: 0 };
     for (const entry of entries) {
       if (!entry || left <= EPSILON || entry.progress + entry.pendingWorkPoints <= EPSILON) continue;
       const shipClass = getShipClass(entry.shipClassId);

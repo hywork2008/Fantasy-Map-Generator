@@ -361,13 +361,14 @@ describe("shipyardQueue", () => {
       destinationMarketId: 2,
       shipClassId: "sloop",
       hullWorkPoints: 10,
-      hullMaterials: { Wood: 15, Sails: 2, Ropes: 2, Tar: 1 },
+      hullMaterials: { Wood: 12, Nails: 11, Sails: 1, Ropes: 1.7, Tar: 1 },
       workPointsPerYear: DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR
     });
     expect(outlook.remainingWorkPoints).toBeCloseTo(5, 9);
-    expect(outlook.remainingMaterials.Wood).toBeCloseTo(7.5, 9);
-    expect(outlook.remainingMaterials.Sails).toBeCloseTo(1, 9);
-    expect(outlook.remainingMaterials.Ropes).toBeCloseTo(1, 9);
+    expect(outlook.remainingMaterials.Wood).toBeCloseTo(6, 9);
+    expect(outlook.remainingMaterials.Nails).toBeCloseTo(5.5, 9);
+    expect(outlook.remainingMaterials.Sails).toBeCloseTo(0.5, 9);
+    expect(outlook.remainingMaterials.Ropes).toBeCloseTo(0.85, 9);
     expect(outlook.remainingMaterials.Tar).toBeCloseTo(0.5, 9);
   });
 
@@ -386,7 +387,7 @@ describe("shipyardQueue", () => {
       expect(yard).toMatchObject({ burgId: 1, stateId: 0, marketId: 1, timberCellId: 9 });
       // Three months at the default rate: 7.5 of the sloop's 10 points.
       expect(yard.workPoints).toBeCloseTo(DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR / 4, 9);
-      expect(yard.materials.Ropes).toBeCloseTo((DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR / 4) * 0.2, 9);
+      expect(yard.materials.Ropes).toBeCloseTo((DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR / 4) * 0.17, 9);
     });
 
     it("shares one window between a market's order and the yard's own queue, in that order", () => {
@@ -409,7 +410,7 @@ describe("shipyardQueue", () => {
       // 2 points left on the order and 1 on the yard's own hull: 3 in all, not a window each.
       const [yard] = getYardMaterialOutlook(candidates, burgs);
       expect(yard.workPoints).toBeCloseTo(3, 9);
-      expect(yard.materials.Wood).toBeCloseTo(4.5, 9);
+      expect(yard.materials.Wood).toBeCloseTo(3.6, 9);
     });
 
     it("leaves out a state-owned hull and a yard with nothing laid down", () => {
@@ -432,7 +433,7 @@ describe("shipyardQueue", () => {
   it("requests exactly one Sloop recipe over its full construction progress", () => {
     const burgs = makeBurgs([{ i: 1, state: 0, market: 1 }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
-    const consumed = { Wood: 0, Sails: 0, Ropes: 0, Tar: 0 };
+    const consumed = { Wood: 0, Nails: 0, Sails: 0, Ropes: 0, Tar: 0 };
 
     runShipyardTick(candidates, burgs, [], yearsFor(10), noSkill, request => {
       for (const material of Object.keys(consumed) as Array<keyof typeof consumed>) {
@@ -441,9 +442,10 @@ describe("shipyardQueue", () => {
       return { status: "fulfilled" };
     });
 
-    expect(consumed.Wood).toBeCloseTo(15, 10);
-    expect(consumed.Sails).toBeCloseTo(2, 10);
-    expect(consumed.Ropes).toBeCloseTo(2, 10);
+    expect(consumed.Wood).toBeCloseTo(12, 10);
+    expect(consumed.Nails).toBeCloseTo(11, 10);
+    expect(consumed.Sails).toBeCloseTo(1, 10);
+    expect(consumed.Ropes).toBeCloseTo(1.7, 10);
     expect(consumed.Tar).toBeCloseTo(1, 10);
     expect(getCompletedHulls("market", 1, "sloop")).toBe(1);
   });
@@ -825,7 +827,8 @@ describe("shipyardQueue", () => {
 
   // New-map initial-stock warm-up input (docs/plan/shipbuilding-industrial-policy.md §4.6).
   describe("getInitialStateOwnedDemand", () => {
-    const sloopDemand = { Wood: 45, Sails: 6, Ropes: 6, Tar: 3 };
+    // Three sloops a year at the default 30 points.
+    const sloopDemand = { Wood: 36, Nails: 33, Sails: 3, Ropes: 1.7 * 3, Tar: 3 };
 
     it("returns nothing for an empty candidate list", () => {
       expect(getInitialStateOwnedDemand([], [])).toEqual([]);
@@ -865,7 +868,7 @@ describe("shipyardQueue", () => {
           source: "shipbuilding",
           stateId: 1,
           destinationMarketId: 10,
-          annualMaterials: { Wood: 90, Sails: 12, Ropes: 12, Tar: 6 }
+          annualMaterials: { Wood: 72, Nails: 66, Sails: 6, Ropes: 1.7 * 3 * 2, Tar: 6 }
         }
       ]);
     });
@@ -1036,7 +1039,7 @@ describe("shipyardQueue", () => {
     it("stocks only for the hulls the State still has to build", () => {
       getShipbuildingRuntimeState().stateFleetTargets = { 1: 1 };
       expect(getInitialStateOwnedDemand(candidates, burgs)).toMatchObject([
-        { destinationMarketId: 1, maxMaterials: { Wood: 15, Sails: 2, Ropes: 2, Tar: 1 } }
+        { destinationMarketId: 1, maxMaterials: { Wood: 12, Nails: 11, Sails: 1, Ropes: 1.7, Tar: 1 } }
       ]);
 
       getShipbuildingRuntimeState().stateFleetTargets = { 1: 0 };

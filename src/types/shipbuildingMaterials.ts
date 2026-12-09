@@ -1,5 +1,5 @@
 /** Materials that a Shipbuilding queue must draw from its local Economy market. */
-export const SHIPBUILDING_MATERIAL_IDS = ["Wood", "Sails", "Ropes", "Tar"] as const;
+export const SHIPBUILDING_MATERIAL_IDS = ["Wood", "Nails", "Sails", "Ropes", "Tar"] as const;
 
 export type ShipbuildingMaterialId = (typeof SHIPBUILDING_MATERIAL_IDS)[number];
 

@@ -39,25 +39,29 @@ describe("shipClasses", () => {
     expect(getShipClass("dreadnought")).toBeUndefined();
   });
 
-  it("uses the Economy Ships recipe for a full Sloop", () => {
-    expect(getMaterialsForWork(SHIP_CLASSES[0], 10)).toEqual({ Wood: 15, Sails: 2, Ropes: 2, Tar: 1 });
+  it("draws a whole hull's bill of materials over her build points", () => {
+    expect(getMaterialsForWork(SHIP_CLASSES[0], 10)).toEqual({ Wood: 12, Nails: 11, Sails: 1, Ropes: 1.7, Tar: 1 });
+    expect(getMaterialsForWork(SHIP_CLASSES[2], 60)).toEqual({ Wood: 120, Nails: 110, Sails: 10, Ropes: 17, Tar: 10 });
   });
 
-  it("scales material requirements by construction work", () => {
-    expect(getMaterialsForWork(SHIP_CLASSES[1], 25)).toEqual({ Wood: 37.5, Sails: 5, Ropes: 5, Tar: 2.5 });
-    expect(getMaterialsForWork(SHIP_CLASSES[2], 60)).toEqual({ Wood: 90, Sails: 12, Ropes: 12, Tar: 6 });
+  it("scales a sailing hull's materials with her deadweight, not her build points", () => {
+    const [sloop, caravel, galleon] = SHIP_CLASSES;
+    for (const shipClass of [caravel, galleon]) {
+      const tonnes = shipClass.deadweightKg / sloop.deadweightKg;
+      expect(shipClass.materials.Wood).toBeCloseTo(sloop.materials.Wood * tonnes);
+      expect(shipClass.materials.Nails).toBeCloseTo(sloop.materials.Nails * tonnes);
+    }
+    expect(getMaterialsForWork(caravel, 12.5).Wood).toBeCloseTo(12);
   });
 
   it("does not request negative work", () => {
-    expect(getMaterialsForWork(SHIP_CLASSES[0], -5)).toEqual({ Wood: 0, Sails: 0, Ropes: 0, Tar: 0 });
+    expect(getMaterialsForWork(SHIP_CLASSES[0], -5)).toEqual({ Wood: 0, Nails: 0, Sails: 0, Ropes: 0, Tar: 0 });
   });
 
   it("derives one shipyard's annual material forecast from its build rate", () => {
-    expect(getAnnualShipbuildingMaterialDemand(SHIP_CLASSES[0])).toEqual({
-      Wood: 45,
-      Sails: 6,
-      Ropes: 6,
-      Tar: 3
-    });
+    const annual = getAnnualShipbuildingMaterialDemand(SHIP_CLASSES[0]);
+    expect(annual.Wood).toBeCloseTo(36);
+    expect(annual.Nails).toBeCloseTo(33);
+    expect(annual.Sails).toBeCloseTo(3);
   });
 });

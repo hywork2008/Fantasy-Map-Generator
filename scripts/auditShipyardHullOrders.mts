@@ -25,6 +25,7 @@ import { getShipyardCandidates } from "../src/extensions/shipbuilding/simulation
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
 import { setMarketSettings } from "../src/simulation/marketSettings";
 import { simEvents } from "../src/simulation/events";
+import { SHIPBUILDING_MATERIAL_IDS } from "../src/types/shipbuildingMaterials";
 import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 
 const argv = process.argv.slice(2);
@@ -47,7 +48,7 @@ const runScenario = async (day: number) => {
   log(`day ${day}: ran ${file}`);
 };
 
-const MATERIALS = ["Wood", "Sails", "Ropes", "Tar"];
+const MATERIALS: readonly string[] = SHIPBUILDING_MATERIAL_IDS;
 const log = (message: string) => console.error(`[shipyard-audit] ${message}`);
 const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
 const add = (record: Record<string, number>, key: string, value = 1) => {
@@ -242,7 +243,21 @@ const materialStock = (marketId: number) => {
     })
   );
 };
-const stockByMonth: { month: string; markets: Record<number, Record<string, number>> }[] = [];
+// Each material's price at the month's end, to watch the yards' draw on it (ship-value.md §9, SV1).
+const materialPrice = (marketId: number) => {
+  const market = getMarkets().find(candidate => candidate.i === marketId);
+  return Object.fromEntries(
+    MATERIALS.map(name => {
+      const good = getGoods().find(candidate => candidate.name === name);
+      return [name, good ? round(market?.goods[good.i]?.price ?? 0, 2) : 0];
+    })
+  );
+};
+const stockByMonth: {
+  month: string;
+  markets: Record<number, Record<string, number>>;
+  prices: Record<number, Record<string, number>>;
+}[] = [];
 // Each month's fleets and slips (docs/plan/shipyard-build-speed.md §9, S2): State hulls against the
 // fleet target, every yard's own, order and surplus hull, and which yard holds each order.
 const fleetSnapshot = (month: string) => {
@@ -282,7 +297,8 @@ for (let day = 1; day <= days; day++) {
   if (key !== row.month) {
     stockByMonth.push({
       month: row.month,
-      markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)]))
+      markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)])),
+      prices: Object.fromEntries([...stateMarkets].map(id => [id, materialPrice(id)]))
     });
     fleetByMonth.push(fleetSnapshot(row.month));
     // Work done on the month's first day belongs to the day before it began: count it in the old row.
@@ -344,7 +360,8 @@ for (let day = 1; day <= days; day++) {
 }
 stockByMonth.push({
   month: row.month,
-  markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)]))
+  markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)])),
+  prices: Object.fromEntries([...stateMarkets].map(id => [id, materialPrice(id)]))
 });
 fleetByMonth.push(fleetSnapshot(row.month));
 

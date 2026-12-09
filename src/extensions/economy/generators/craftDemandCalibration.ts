@@ -292,10 +292,12 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.05,
     portShare: 0.25,
     provenances: ["strategicOrder"],
-    fixtureLotsPerMonth: 0.05,
-    laborPointsPerLotAtDefaultRate: 0.243,
+    // The former floor of 0.05 one-ton sets, in 200 kg sets (docs/plan/ship-value.md §6.3).
+    fixtureLotsPerMonth: 0.25,
+    // A sailmaker's month a 200 kg set; no medieval record of the sewing was found (ship-value.md §3.4).
+    laborPointsPerLotAtDefaultRate: 0.001,
     residualWeight: 0,
-    sources: ["inland floor 0.05 lot/month; port uses shipbuilding orders at runtime"]
+    sources: ["inland floor 0.25 set (50 kg)/month; port uses shipbuilding orders at runtime"]
   },
   {
     goodName: "Boots",
@@ -380,7 +382,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: "metallurgy",
     inlandShare: 0.3,
     portShare: 0.3,
-    provenances: ["householdPerCapita"],
+    // The State's yards order the hulls' iron too (docs/plan/ship-value.md §6.5).
+    provenances: ["householdPerCapita", "strategicOrder"],
     // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
     annualLotsPerPerson: 0.0005,
     fixtureLotsPerMonth: 0.04,

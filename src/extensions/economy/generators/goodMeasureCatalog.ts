@@ -358,7 +358,8 @@ export const GOOD_MEASURES: Readonly<Record<string, GoodMeasure>> = {
   "Fine Wool Garments": byMass("wardrobe lot", "50 fine wardrobes, 180 kg", 180, 0.25, "bale", "model"),
   Linen: byMass("bale", "200 kg, 10 bolts", 200, 0.4, "bale", "recipe"),
   Silk: byMass("bolt", "10 kg", 10, 0.4, "bale", "model"),
-  Sails: byMass("set", "one ship's sails, 1 t", 1000, 0.4, "bale", "recipe"),
+  // A set is 200 kg of sailcloth; a ship takes 4 kg a tonne of deadweight (docs/plan/ship-value.md §6.3).
+  Sails: byMass("set", "200 kg of sailcloth", 200, 0.4, "bale", "recipe"),
   Furs: byMass("pelt", "10 pelts, 15 kg", 15, 0.15, "bale", "model"),
   Paper: byMass("ream", "200 kg", 200, 0.7, "crate", "recipe"),
   Books: byMass("volume", "200 kg", 200, 0.5, "crate", "recipe"),

@@ -59,14 +59,16 @@ it("raises the fleet target by a shortfall, and the State yard lays a hull down"
   expect((entry?.progress ?? 0) + (entry?.pendingWorkPoints ?? 0)).toBeGreaterThan(0);
 
   // With the treasury pinned at 0 the yard stops at its first draw of materials for want of money. The
-  // materials are checked before the money, so the sails the first scenario took away come back.
+  // materials are checked before the money, so the sails the first scenario took away come back, and
+  // the nails the hull takes (ship-value.md §6.5) are there whether the market's smiths made them yet.
   const noFunds = await host.runDebugScenario(scenario("state-yard-no-funds.json"));
   expect(noFunds.ok).toBe(true);
-  host.dispatch({
-    extensionId: "economy",
-    name: "debug.markets.setStock",
-    payload: { marketId: market.id, good: "Sails", units: 1000 }
-  });
+  for (const good of ["Sails", "Nails"])
+    host.dispatch({
+      extensionId: "economy",
+      name: "debug.markets.setStock",
+      payload: { marketId: market.id, good, units: 1000 }
+    });
   const yardEntry = () => getShipbuildingRuntimeState().queues[yard.id];
   for (let day = 0; day < 60 && yardEntry()?.blockedReason !== "insufficientFunds"; day++)
     await advanceWorld(host, { days: 1 });

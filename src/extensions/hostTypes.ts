@@ -74,7 +74,7 @@ export {
 export {
   MERCHANT_SHIP_CLASS_DEFINITIONS,
   SHIP_CLASS_DEFINITIONS,
-  SHIP_VALUE_PER_BUILD_POINT,
+  SHIPWRIGHT_WAGE_MULTIPLE,
   type ShipClassDefinition
 } from "@/types/shipClasses";
 export type { BiomesData, ConflictAutonomy } from "@/types/WorldState";

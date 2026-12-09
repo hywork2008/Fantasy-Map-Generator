@@ -13,7 +13,7 @@
 - [unpaid-payments.md](unpaid-payments.md) §3.5・§6（余りの船を市場が船の品の値段で買う。財布が足りずに待った船）
 - [carrier-freight-payment.md](carrier-freight-payment.md) §8.3（船の持ち主が材料を払う）
 
-状態: 設計確定（2026-12-10、§8 の決めたこと）。次は Phase SV1。
+状態: SV1 実装済み（2026-12-10、§11）。次は Phase SV2（船大工の賃金）。
 
 ## 1. 問題
 
@@ -284,3 +284,47 @@ Gemini のレビューの推奨案を採った（§10）。
 - Linen の作り方は Flax だけなので、Cloth の作り方を外さず、量を原価のそろう0.08ロットにした（§6.3）。
 - 蒸気船の材料と賃金の扱い（§6.7）。
 - 船大工の倍率を Simulation settings に置く（§6.4）。
+
+## 11. SV1 の記録（2026-12-10）
+
+### 11.1 実装
+
+- 型ごとの材料（`ShipClassDefinition.materials`）と船大工の手間（`shipwrightPersonMonths`、人・月）を `src/types/shipClasses.ts` に置いた。値は §6.2・§6.4 の表のとおり。`MATERIALS_PER_TEN_BUILD_POINTS` と `SHIP_VALUE_PER_BUILD_POINT` は無くした。
+- `getMaterialsForWork()` は「型の材料 × 進めた点 ÷ 型の点」になった。2.5点ごとの引き出し、見通し、初期在庫はこの関数を通るので、ほかは変えていない。
+- `SHIPBUILDING_MATERIAL_IDS` に Nails を足した。値段の需要（`shipyardPriceDemand.ts`）、商会の造船所の需要（`merchantYardMaterials.ts`）、国の調達、造船所の一覧の不足の表示は、この一覧を通るので Nails も数える。
+- 船の値（`shipGoodValue()`）= （材料の基準の値の計 + 手間 × 町の賃金の基準 × 船大工の倍率 `SHIPWRIGHT_WAGE_MULTIPLE` 3）÷ 0.85。町の賃金の基準は、新しい地図での既定の倍率（`wageSubsistenceMultiple` 5）× `GROSS_FOOD_NEED` 0.43 ÷ 12 ≒ 0.179（主食の値 1）。整数に丸めて、スループ 108・キャラベル 215・ガレオン船 1,079（§4.1 の 107・215・1,076 は端数を丸めた後の計算）。蒸気船は 640 の定数（`STEAMSHIP_VALUE`）。
+    - 材料の値は、品のカタログと同じ定数（`WOOD_PILE_VALUE`・`NAILS_KEG_VALUE`・`TARRED_ROPE_VALUE`・`SAILS_SET_VALUE`・`TAR_BARREL_VALUE`）から取り、カタログと離れないようにした。
+    - 船大工の倍率は SV2 で Simulation settings（`fmg-shipwright-wage-multiple`、既定3）にするが、船の値は既定の3で固定する（カタログは地図に保存されるので、設定で値を動かさない）。
+- 帆（§6.3）: 単位 200 kg、値 10、作り方 Cloth 0.08 / Linen 1、人手 `laborPointsPerLotAtDefaultRate` 0.001、内陸の床 `fixtureLotsPerMonth` 0.25。
+- Nails の `provenances` に `"strategicOrder"` を足した（§6.5）。
+
+### 11.2 SV1 で決めたこと
+
+- **初期在庫の Nails の自給**: 市場に、鉄（`commodities` に `"iron"`）の鉱床を掘る動いている鉱山（`MineOperation`）か製錬所（`SmelterOperation`）がある時に 1、無い時に 0 とした（`getIronSelfSufficiency()`、`shipbuildingInitialStock.ts`）。Nails は町の鍛冶の作る中間の品として、Tar・綱・帆と同じ偏り（`INTERMEDIATE_MATERIAL_BIAS` 1.5）を受ける。
+- **要らない材料**: 造船所が材料を引く時（`tryConsumeShipbuildingMaterials()`）、量が0の材料は品を探さない。前は量が0でも品が無いと `missingGood` で止まった。蒸気船の Nails（0）のため。
+- **保存した地図**（§6.6、`migrateShipValue()`、`economy.goodsCatalog` の版 3）:
+    - Nails の無いカタログ（2026-11-29 より前に保存した地図）には、Nails を足す。足さないと造船所が `missingGood` で止まる。
+    - 船の品は、値が前の既定値（80・200・480）の時だけ新しい値にする。
+    - Sails は値が50の時だけ、値10・作り方 Cloth 0.08 / Linen 1（その地図の品の番号で）・市場の在庫を5倍・値段を1/5 にする。在庫の値打ちが変わらないよう、値段も割った。
+
+### 11.3 確かめたこと
+
+テスト（`npx vitest run`）:
+
+- `shipClasses.test.ts`・`shipyardQueue.test.ts`・`strategicMaterialObservations.test.ts`・`strategicProcurement.test.ts`・`goods-generator.test.ts`・`shipbuildingInitialStock.test.ts`・`markets-generator.test.ts`・`hullDebugCommands.node.test.ts` ほか造船と経済の関わるテスト。
+- 足したテスト: 型の材料が載貨重量に比例すること、保存した地図の書き換え（Nails を足す、値を直す、利用者の変えた値は残す、Sails の在庫と値段）、鉄の鉱山のある市場の Nails の初期在庫。
+- `shipVoyages.test.ts` の3件は変える前から失敗している（戦時の船が港に戻らない）。この変更とは関わらない。
+
+golden の監査（`tests/fixtures/sim-golden.fmg`、1,095日、変える前と後）:
+
+| | 変える前 | 変えた後 |
+| --- | ---: | ---: |
+| 材料の待ち（造船所×日） | 0 | 0 |
+| できた船 | 0 | 0 |
+| 国の造船所の市場3の Nails の値段（月末、36か月） | — | 3.8〜5.1（値3） |
+| 同じ市場の Nails の在庫 | — | 0〜5.6 樽 |
+| 同じ市場の帆の値段（最後の月） | 42（値50） | 7.9（値10） |
+
+- この地図では、国の船は3年とも目標（国1: 60隻、国2: 20隻）に届いていて、国の造船所は船を起こさない。商会の造船所も船を起こさず、余りの船（町15）は2年目から点が貯まったまま進まない（変える前も同じ）。材料を引く船が無いので、待ちが0なのは確かめになっていない。材料の待ちと小さな市場の Nails の待ちは、船を造る地図を使う SV3 で見る。
+- Nails の値段は値（3）の約1.3〜1.7倍で、在庫は造船の引き出しの無いままでも薄い。町の家の需要（`ironwareBuyers.ts`）だけで値段が値を上回っている。
+- 全量の出力は `docs/analytics/raw/ship-value-sv1/`（Git 管理外）。before.json の SHA-256 は `f16946fe7f3bad56176e49e87a56aed37fc9466ff761dbc073875085d12f2b3a`、after.json は `5053250ca1bdc15c30f1979ad3775a96239209c8bb6d5f65fda6db9cad3765d1`。監査のスクリプトに、材料の値段（`stockByMonth[].prices`）と Nails を足した。
