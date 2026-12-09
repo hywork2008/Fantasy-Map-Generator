@@ -8,6 +8,7 @@ import { economyHorseMills } from "@/city-editor/generators/populationFacilityRe
 import { planPopulation } from "@/city-editor/generators/populationPlan";
 import { riverSettings } from "@/city-editor/generators/site/siteConfig";
 import { synthSite } from "@/city-editor/generators/site/synthSite";
+import { compoundSupportDwellings, compoundSupportPopulation } from "@/city-editor/generators/vector/compound/support";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -17,8 +18,14 @@ import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { MESHLESS_GENERATION_RANGE_RADII, requiredSiteExtent } from "@/utils/requiredSiteBounds";
 import { getUrbanDwellings } from "@/utils/urbanDwellings";
-import { castleGlacisWidth, castleSizeArea, expectedBastionedCastle, garrisonCastleSize } from "./castle";
-import { fortHousehold, fortKeepsToItsBank, vectorFeature } from "./castleChoice";
+import {
+  castleGlacisWidth,
+  castleSizeArea,
+  EXPECTED_CASTLE_QUARTERS,
+  expectedBastionedCastle,
+  garrisonCastleSize
+} from "./castle";
+import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
 import { fortifyVectorInput } from "./fortress";
@@ -70,6 +77,10 @@ const FMG_ROAD_WIDTH_METERS = 5;
 
 /** Housing land lost per square metre of civic precinct, counting its setbacks and fronting streets. */
 const CIVIC_LAND_FACTOR = 1.5;
+
+/** Land a fort's camp takes a person (docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (b), step 4): a 24-man
+ * barrack of 18 × 8 m, its yard and its frontage on the road come to about 25 m² a man. */
+const FORT_CAMP_LAND_M2_PER_PERSON = 25;
 
 /** The standalone default uses native input geometry, never a mesh or a legacy city conversion. */
 /** The land block a religious house takes: its precinct (about 4,000–5,600 m²) with its street verges. */
@@ -147,13 +158,25 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     // A bastioned wall left to the generator takes as many bastions as its size needs, and the count sets the share
     // of the wall the bastions take: resolved on the site's radius (`fitBastions`), as the pipeline will.
     autoBastions = wall.wall === "bastioned" && wall.wallSides === undefined;
-  // A fort's garrison lives in its castle (castle overhaul §6.2): the houses, the civic centre and the site are sized
-  // for the rest of its people, and the castle's precinct is added to the site's land. A fort has no plaza.
+  // A fort's people live in its castle, its camp and a few huts before its gate (docs/plan/
+  // ce-meshless-burg-group-generation.md §5.2.1): the site is sized for the huts as houses, and for the castle's
+  // precinct and the camp of the people the castle is not expected to quarter. A fort has no plaza, no parish church
+  // and no town facilities: its chapel is the castle's.
   const fort = wall.settlement === "fort",
-    housed = (population: number) => (fort ? fortHousehold(population) : population),
+    housed = (population: number) =>
+      fort ? compoundSupportPopulation(population, compoundSupportDwellings("fort", population)) : population,
+    garrison = fort ? wall.castle?.garrison : undefined,
+    castleSize = garrison !== undefined ? garrisonCastleSize(garrison) : undefined,
     castleM2 =
-      fort && wall.castle?.garrison !== undefined ? castleSizeArea(garrisonCastleSize(wall.castle.garrison)) : 0;
-  if (fort) civicOptions.plaza = false;
+      castleSize && garrison !== undefined
+        ? castleSizeArea(castleSize) +
+          Math.max(0, garrison - EXPECTED_CASTLE_QUARTERS[castleSize]) * FORT_CAMP_LAND_M2_PER_PERSON
+        : 0,
+    facilityLand = (land: number) => (fort ? 0 : land);
+  if (fort) {
+    civicOptions.plaza = false;
+    civicOptions.temple = false;
+  }
   // The fort's castle stands beside the meeting of its roads (`reserveVectorCastle`'s central sites start 0.6 of its
   // side out): the site reaches past its far corner.
   /** The share of a walled town's castle land that lies inside the town. */
@@ -423,14 +446,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         ),
         requestedFacilityCounts(settings)
       ).filter(kind => kind !== "abbey" || wall.wall === "none").length,
-      facilityM2 = vectorFacilityLand(
-        housed(settings.population.targetPopulation),
-        period,
-        !!descriptor.burg.port,
-        settings.facilityLayout,
-        vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
-        economyHorseMills(descriptor.economy)
-      ).coreM2,
+      facilityM2 = facilityLand(
+        vectorFacilityLand(
+          housed(settings.population.targetPopulation),
+          period,
+          !!descriptor.burg.port,
+          settings.facilityLayout,
+          vectorTownCulture(townProfileFor(period, chosenHousingCulture(settings), descriptor, seed, settings)),
+          economyHorseMills(descriptor.economy)
+        ).coreM2
+      ),
       // On burgage plots a facility takes whole plots, its yard with it (plan §6).
       // An FMG burg with an urban-morphology profile houses its outside budget beyond its land (P9e-2).
       profile = settings.descriptor.urbanMorphology,
@@ -593,14 +618,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   ].reduce((n, r) => n + regionArea({ outer: r.outer, holes: r.holes }), 0);
   const civic = vectorCivicLayout(housed(settings.population.targetPopulation), civicOptions);
   // Population facilities inside the town take its land before any house (facility mode).
-  const facilityM2 = vectorFacilityLand(
-    housed(settings.population.targetPopulation),
-    period,
-    vectorFeature(settings, "port"),
-    settings.facilityLayout,
-    vectorTownCulture(vectorTownProfile(first)),
-    economyHorseMills(settings.descriptor?.economy)
-  ).coreM2;
+  const facilityM2 = facilityLand(
+    vectorFacilityLand(
+      housed(settings.population.targetPopulation),
+      period,
+      vectorFeature(settings, "port"),
+      settings.facilityLayout,
+      vectorTownCulture(vectorTownProfile(first)),
+      economyHorseMills(settings.descriptor?.economy)
+    ).coreM2
+  );
   // The religious houses the skeleton will found take whole blocks of the houses' land too (P6c); a walled town's
   // abbey stands outside the walls.
   const walled = wall.wall !== "none",

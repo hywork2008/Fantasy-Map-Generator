@@ -2,7 +2,7 @@
 
 作成日: 2026-12-09
 更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: Phase G1 実装済み（次は Phase G2: `fort` 独立化）
+状態: Phase G2 実装済み（次は Phase G3: `monastery` 独立化）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -702,4 +702,20 @@ flowchart LR
 | `develop` | 拠点複合体エンジンへ送る群では `VectorUrbanSettings.settlementGroup` を渡す。`fortHousehold()` の切替は計画どおり G2 で行う |
 | 設定対応表 | `MESHLESS_SETTING_SUPPORT` と `docs/plan/data/ce-meshless-parity.json` に `settlementGroup`（`equivalent`、`G1`）を追加 |
 | i18n | `cityEditor.vector.generation.settlementGroup*`・`compoundBreakdown.*`・`compoundNoSkeleton`・`outsideMap`・`urbanDiagnostics.compound-capacity`、`cityEditor.vector.settings.settlementGroup`・`groupUnwalled`・`compoundUnused`・`fortCastle` を英日に追加 |
+
+### 7.9 Phase G2 の実装記録（2026-12-10）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| 有効化 | `COMPOUND_ENABLED_GROUPS` に `"fort"` を追加。`kind: "city"`・`"urban"`（`develop`）・共有レシピの砦は `generateVectorCompound()` で生成され、生成パネルの `Generate skeleton` と都市設定パネルの広場・教会・貧民街は砦で無効になる |
+| 砦の判定 | 解決後の集落群が `fort` なら砦とする（`isFortSettlement()`）。FMG の `fort` 群は `citadel` がオフでも城を置き（`vectorCastleChoice(settings, fort)`、§5.2.1 (c)）、`vectorFortChoice()` も FMG では `burg.group === "fort"` だけを見る。`vectorWallChoice()` は砦に `settlement: "fort"` と `settlementGroup: "fort"` を併記する（D5） |
+| 守備兵の割合の撤廃 | `FORT_GARRISON_SHARE`・`fortGarrison()`・`fortHousehold()` を削除。`castle.garrison` は中核の目標人口 `P_core_target`（`compoundCoreTarget()`）となり、城の大きさは §5.2.1 (b) 工程 2 の閾値（60/150/350 人）で決める（`garrisonCastleSize()`）。生成パネルの `develop` と `editorCity.ts` は全人口を渡す。旧「城の守備兵」表示と i18n キー `garrison` は内訳表示に置き換えて削除 |
+| 3 層収容（`compound/fortCompound.ts`） | 工程 3: 3D 用に組み直した城の計画（`vectorCastleQuarters()`、`vectorCastleAssembly()` と共通の `laidCastlePlan()`）から兵舎・付属棟・大広間・宮殿翼の実面積を出し、`floor(面積 × 階数 / 12)` を城の収容数とする（モット・アンド・ベイリーは 1 階、ほかは 2 階）。工程 4: 残りを城門近くの道路沿いに兵舎（24 人）と天幕（8 人）で収容。道路沿いが尽きたら幅 4 m の軍営の通り（`compound:camp-street:*`、最大 16 本）を区画の奥へ通して続ける。収まらない人は `unplacedPopulation`（`reasons` に `compound-camp-room`） |
+| 門前支援小屋（`compound/supportHuts.ts`） | 0〜4 戸を城門近くに 1 棟＝1 戸（`compound-hut.cottage`、6 × 5 m、1 階）で置き、`compound-support` 地区に入れる。配置は都市エンジンの `createUrbanPacker()` を近い区画から順に使う |
+| 骨格での付属物の省略 | 拠点複合体の骨格（`isCompoundSkeleton()`）では、修道院・ギルド・宿・門前商業・貧民街の用地・沿道リボン・定期市・`civic-centre-unplaced` 診断を作らない。`editorInput.ts` は砦に広場と教区教会を置かず、施設用地を 0 とし、用地を「支援小屋の住宅＋城の郭＋城が収容しきれない見込み人数 × 25 m²（軍営）」で見積もる。墓地（`feature:civic-cemetery`）は城外の 1 か所として残す（§5.2.1 (c) の軍用墓地） |
+| 旧分岐の整理 | `urban.ts`（貧民街）と `pipeline.ts`（広場の診断・貧民街の診断）の `settlement === "fort"` を撤去し、骨格側は `isCompoundSkeleton()` に一本化。`approachBands.ts` の `openTownRing()` も同じ判定にした。`castle.ts` の `settlement === "fort"`（稜堡式城塞の様式、離れた丘の城の扱い）は城自体の規則なので残す |
+| 川岸（§5.2.1 (c)） | `fortKeepsToItsBank()` は FMG の砦に限ったまま。単独起動では骨格が自分の街道に架ける橋が「有効な橋梁」に当たるため。代わりに、橋が 1 本も無い砦では軍営と支援小屋を城の側の岸の区画に限る（`campLand()`）。単独起動へ広げると、対岸から来る街道が橋を架けられず `fixed-port-unreachable` で生成に失敗した |
+| 3D | 城は従来どおり castle kit で描く。軍営の兵舎・天幕・支援小屋は CE の配置カタログにモデルが無いため仮の箱（provisional）で描く。MV の `citadel-barracks` などの接続は G5 で行う |
+| `handoffSettings.ts` | 返却値は変えず、砦の説明のみ更新（区画パターンは拠点複合体では使わない） |
+| 既知の不具合（範囲外） | 単独起動で川があり城のある町は、種によって川の合成が `width-fold` で失敗する（変更前から市壁ありの町で再現）。砦は用地の大きさが変わったため同じ種で当たるようになった |
 

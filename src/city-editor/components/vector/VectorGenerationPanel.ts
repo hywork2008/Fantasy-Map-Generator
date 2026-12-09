@@ -8,7 +8,6 @@ import {
 } from "@/city-editor/generators/compactBlocks";
 import { randomSeed } from "@/city-editor/generators/generation/settings";
 import { vectorCompoundBreakdown } from "@/city-editor/generators/vector/compound/breakdown";
-import { fortHousehold } from "@/city-editor/generators/vector/generation/castleChoice";
 import { vectorCityRequest, vectorPlotSettings } from "@/city-editor/generators/vector/generation/editorCity";
 import {
   DEFAULT_VECTOR_FRAME_LIMIT,
@@ -592,10 +591,6 @@ export function createVectorGenerationPanel(
       const label = (key: string) => text(`compoundBreakdown.${compound.group}.${key}`);
       status.textContent += `; ${label("core")}: ${compound.core}; ${label("annex")}: ${compound.annex}; ${label("support")}: ${compound.support}${compound.outsideMap ? `; ${text("outsideMap")}: ${compound.outsideMap}` : ""}`;
     }
-    // A fort's garrison lives in its castle, outside the houses' count (castle overhaul §6.2).
-    const garrison =
-      doc.generation?.settings.settlement === "fort" ? doc.generation.settings.castle?.garrison : undefined;
-    if (garrison !== undefined) status.textContent += `; ${text("garrison")}: ${garrison}`;
     // Inside against beyond the wall, for the finished town only: earlier stages hold fewer buildings.
     const shares = !c || c.id === "housing" ? vectorWallShares(doc) : undefined;
     if (shares) {
@@ -644,11 +639,8 @@ export function createVectorGenerationPanel(
         settings: {
           ...DEFAULT_VECTOR_URBAN,
           mode: mode.value as "medieval" | "medieval-facilities",
-          // A fort's garrison lives in its castle; the houses are for the rest (castle overhaul §6.2).
-          population:
-            read().generation?.settings.settlement === "fort"
-              ? fortHousehold(Number(population.value))
-              : Number(population.value),
+          // Every person, a fort's too: its compound houses them in its castle, camp and huts (burg-group plan G2).
+          population: Number(population.value),
           laneSpacingMeters: Number(laneSpacing.value),
           laneWidthMeters: Number(laneWidth.value),
           maxLanes: Number(maxLanes.value),

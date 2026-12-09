@@ -1,10 +1,7 @@
 import { type GenerationTimingObserver, generationTiming } from "@/city-editor/generators/generationTiming";
 import { raiseVectorLandUse } from "@/city-editor/generators/vector/generation/landUse";
 import { cropVectorCityToMap } from "@/city-editor/generators/vector/generation/mapCrop";
-import {
-  COMPOUND_SETTLEMENT_GROUPS,
-  vectorSettlementGroupOf
-} from "@/city-editor/generators/vector/generation/settlementGroup";
+import { vectorSettlementGroupOf } from "@/city-editor/generators/vector/generation/settlementGroup";
 import {
   allocateVectorResidents,
   COMPOUND_HUT_MODEL_PREFIX,
@@ -17,7 +14,6 @@ import {
 } from "@/city-editor/generators/vector/generation/urbanState";
 import { assertVectorDocument, VECTOR_DOCUMENT_LIMITS } from "@/city-editor/generators/vector/validation/document";
 import { vectorUrbanStages } from "@/city-editor/generators/vector/validation/urban";
-import type { ResolvedSettlementGroup } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import type {
@@ -26,33 +22,22 @@ import type {
   VectorUrbanCompoundEntry,
   VectorUrbanSettings
 } from "@/city-editor/types/vector/urban";
-import { URBAN_DWELLING_SIZE } from "@/utils/urbanDwellings";
+import { planVectorFort } from "./fortCompound";
+import {
+  compoundSupportDwellings,
+  compoundSupportPopulation,
+  isVectorCompoundGroup,
+  type VectorCompoundGroup
+} from "./support";
 
-/**
- * The support huts of each compound group (docs/plan/ce-meshless-burg-group-generation.md §5.2): one dwelling each,
- * `share` of the people at most, never more than `max` huts. The rest of the people live in the core structures.
- */
-export const COMPOUND_SUPPORT_HUTS: Readonly<
-  Record<"fort" | "monastery" | "caravanserai" | "trading_post", { max: number; share: number }>
-> = {
-  fort: { max: 4, share: 0.08 },
-  monastery: { max: 8, share: 0.08 },
-  caravanserai: { max: 4, share: 0.06 },
-  trading_post: { max: 6, share: 0.08 }
-};
-
-export type VectorCompoundGroup = keyof typeof COMPOUND_SUPPORT_HUTS;
-export const isVectorCompoundGroup = (group: ResolvedSettlementGroup | undefined): group is VectorCompoundGroup =>
-  group !== undefined && COMPOUND_SETTLEMENT_GROUPS.has(group);
-
-/** The support huts of a compound of `population` people: monotone in the people (plan §5.2.1 (b), R2-4). */
-export function compoundSupportDwellings(group: VectorCompoundGroup, population: number): number {
-  const { max, share } = COMPOUND_SUPPORT_HUTS[group];
-  return Math.min(max, Math.floor((Math.max(0, population) * share) / URBAN_DWELLING_SIZE));
-}
-/** The people the support huts are built for (`P_support`). */
-export const compoundSupportPopulation = (population: number, dwellings: number) =>
-  Math.min(population, Math.round(dwellings * URBAN_DWELLING_SIZE));
+export {
+  COMPOUND_SUPPORT_HUTS,
+  compoundCoreTarget,
+  compoundSupportDwellings,
+  compoundSupportPopulation,
+  isVectorCompoundGroup,
+  type VectorCompoundGroup
+} from "./support";
 
 /** What a compound's planner is asked to lay out. */
 export interface VectorCompoundContext {
@@ -83,8 +68,10 @@ export interface VectorCompoundPlan {
 }
 export type VectorCompoundPlanner = (doc: VectorCityDocument, context: VectorCompoundContext) => VectorCompoundPlan;
 
-/** The planners of the groups implemented: none in phase G0 (G2 the fort, G3 the monastery, G4 the rest). */
-export const VECTOR_COMPOUND_PLANNERS: Partial<Record<VectorCompoundGroup, VectorCompoundPlanner>> = {};
+/** The planners of the groups implemented: the fort since phase G2 (G3 the monastery, G4 the rest). */
+export const VECTOR_COMPOUND_PLANNERS: Partial<Record<VectorCompoundGroup, VectorCompoundPlanner>> = {
+  fort: planVectorFort
+};
 
 export interface VectorCompoundRun {
   timings?: GenerationTimingObserver;

@@ -22,9 +22,11 @@ export const chosenSettlementGroup = (settings: Pick<GenerationSettings, "settle
 /** The castle the mesh editor's settings ask for (P4e), or none. A fort chosen as the settlement group is its castle,
  * whatever the citadel flag (plan §5.2.1 (c)). */
 export function vectorCastleChoice(
-  settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats" | "settlementGroup">
+  settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats" | "settlementGroup">,
+  /** The settings make a fort (`isFortSettlement`): its castle stands whatever the citadel flag. */
+  fort = false
 ): VectorGenerationSettings["castle"] {
-  const wanted = vectorFeature(settings, "citadel") || chosenSettlementGroup(settings) === "fort";
+  const wanted = fort || vectorFeature(settings, "citadel") || chosenSettlementGroup(settings) === "fort";
   if (!wanted) return undefined;
   const c = settings.castle ?? {};
   return {
@@ -41,14 +43,10 @@ export function vectorCastleChoice(
   };
 }
 
-/** The largest fort (FMG's `fort` burg group holds at most 1,000 people: `max: 1` in thousands). */
+/** The largest fort `auto` makes of a standalone town (FMG's `fort` burg group holds at most 1,000 people: `max: 1`
+ * in thousands). A fort chosen or handed over by FMG may hold more (docs/plan/ce-meshless-burg-group-generation.md D1):
+ * its people live in its castle, its camp and a few huts before its gate (`generateVectorCompound`). */
 export const FORT_MAX_POPULATION = 1000;
-/**
- * The share of a fort's people living in the castle (castle overhaul §6.2, C0): FMG's fort is a garrison of no
- * children, 72% men, 18% women and 10% elders (`burgDemographics.ts`). The single men (72 − 18 = 54%) live in the
- * castle's barracks; the couples and the old live in the houses before its gate.
- */
-export const FORT_GARRISON_SHARE = 0.54;
 
 /**
  * Whether the settings ask for a fort (castle overhaul §6.1): the fort chosen as the settlement group, an FMG city of
@@ -61,7 +59,7 @@ export function vectorFortChoice(
   if (settings.plotFabric === "burgage-village") return false;
   const chosen = chosenSettlementGroup(settings);
   if (chosen) return chosen === "fort";
-  if (settings.descriptor) return settings.descriptor.burg.group === "fort" && settings.descriptor.burg.citadel;
+  if (settings.descriptor) return settings.descriptor.burg.group === "fort";
   const population = settings.population?.targetPopulation;
   return (
     settings.config.features.citadel &&
@@ -71,14 +69,11 @@ export function vectorFortChoice(
   );
 }
 
-/** The fort's people in the castle. */
-export const fortGarrison = (population: number) => Math.round(population * FORT_GARRISON_SHARE);
-/** The fort's people in the houses before its gate: the people the houses are built for. */
-export const fortHousehold = (population: number) => population - fortGarrison(population);
-
 /**
  * Whether a fort keeps to its own bank (the user's decision 2026-12-05): an FMG fort with no crossing and no port. Its
- * site, widened to hold its castle, takes no land across a river FMG never bridged, and it builds no bridge of its own.
+ * site, widened to hold its castle and camp, takes no land across a river FMG never bridged, and it builds no bridge of
+ * its own. A standalone fort's skeleton bridges its own approaches; without a bridge its camp keeps to the castle's bank
+ * (`planVectorFort`, docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (c)).
  */
 export const fortKeepsToItsBank = (fort: boolean, site: Pick<VectorSite, "crossings" | "descriptor"> | undefined) =>
   fort && !!site?.descriptor && !site.crossings.length && !site.descriptor.burg.port;

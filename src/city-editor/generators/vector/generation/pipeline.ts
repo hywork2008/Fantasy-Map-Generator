@@ -97,6 +97,7 @@ import { raiseVectorQuayWarehouses } from "./quayWarehouses";
 import { riverBankWall, riverBankWallScale } from "./riverBankWall";
 import { type RouteLink, skeletonRoutes } from "./routes";
 import { GENERATED_HARBOR_ID, raiseVectorHarbor } from "./seaHarbor";
+import { isCompoundSkeleton, vectorSettlementGroupOf } from "./settlementGroup";
 import { raiseVectorShantyLand, wantsShanty } from "./shanty";
 import { clipVectorDomainToWall, raiseVectorRibbonLand, vectorFacilityLand, vectorRibbonShortfall } from "./suburbs";
 import { raiseTownGuildhall, townGuildhallRole } from "./townGuildhall";
@@ -923,6 +924,9 @@ function skeleton(
     before = new Set(Object.keys(doc.paths)),
     center = doc.site!.center;
   const diagnostics: VectorGeneration["diagnostics"] = [];
+  /** A skeleton for the compound engine (docs/plan/ce-meshless-burg-group-generation.md §4.0): the castle, roads and
+   * waters of a fort without the town's dressing. */
+  const compound = isCompoundSkeleton(settings);
   timed("source-validation-and-clone");
   /** Fixed roads continued through a wall shape by a generated approach; their own ends are no route ports. */
   const extended = new Set<string>();
@@ -1485,7 +1489,7 @@ function skeleton(
     // A river FMG crosses by ferry has no bridge of the period; its roads end at ferry landings (P5b-4).
     if (isFerryRiver(doc, river)) continue;
     // A fort keeping to its own bank builds no bridge of its own (`fortKeepsToItsBank`).
-    if (fortKeepsToItsBank(settings.settlement === "fort", doc.site)) continue;
+    if (fortKeepsToItsBank(vectorSettlementGroupOf(settings) === "fort", doc.site)) continue;
     const samples = samplePath(river).filter(s => containsRegion(doc.site!.domain, s.point));
     const candidate = samples.sort((a, b) => distance(a.point, center) - distance(b.point, center))[0];
     // Linear paths need interior candidates too; samples intentionally do not densify straight source segments.
@@ -1741,7 +1745,8 @@ function skeleton(
   const burg = doc.site?.kind === "fmg" ? doc.site.descriptor?.burg : undefined;
   if (
     burg &&
-    ((burg.plaza && settings.settlement !== "fort") || burg.temple) &&
+    !compound &&
+    (burg.plaza || burg.temple) &&
     !Object.keys(doc.environment?.features ?? {}).some(id => id.startsWith("feature:civic-"))
   )
     diagnostics.push({ code: "civic-centre-unplaced", entityId: doc.site!.id, severity: "warning" });
@@ -1925,101 +1930,113 @@ function skeleton(
       severity: "warning",
       ...(milled.reason ? { reason: milled.reason } : {})
     });
-  // Religious houses take whole land blocks between the streets (P6c), after the harbour has its
-  // shore, as the mesh editor keeps harbour wards from them.
-  const housed = raiseVectorMonasteries(doc, deriveVectorBlocks(doc));
-  doc = housed.document;
-  const founded = Object.keys(doc.environment?.monasteries ?? {}).length;
-  if (founded < housed.wanted)
-    diagnostics.push({
-      code: "monastery-unplaced",
-      entityId: String(housed.wanted - founded),
-      severity: "warning",
-      ...(housed.reason ? { reason: housed.reason } : {})
-    });
+  // A compound's own engine lays its precinct, inns and works: the town's are never founded (burg-group plan §4.0 (4)).
+  if (!compound) {
+    // Religious houses take whole land blocks between the streets (P6c), after the harbour has its
+    // shore, as the mesh editor keeps harbour wards from them.
+    const housed = raiseVectorMonasteries(doc, deriveVectorBlocks(doc));
+    doc = housed.document;
+    const founded = Object.keys(doc.environment?.monasteries ?? {}).length;
+    if (founded < housed.wanted)
+      diagnostics.push({
+        code: "monastery-unplaced",
+        entityId: String(housed.wanted - founded),
+        severity: "warning",
+        ...(housed.reason ? { reason: housed.reason } : {})
+      });
+  }
   timed("connections-and-validation/monasteries");
-  // The guilds of an FMG town's economy: halls in the core, yards outside the town (P6d).
-  const guilds = raiseVectorGuilds(doc, deriveVectorBlocks(doc), bulkGatePoint(vectorCommerceRoles(doc)) ?? undefined);
-  doc = guilds.document;
-  if (guilds.placed < guilds.wanted)
-    diagnostics.push({ code: "guild-unplaced", entityId: String(guilds.wanted - guilds.placed), severity: "warning" });
-  timed("connections-and-validation/guilds");
-  // Inns and caravanserais on the busiest approach, beyond the town (P6e).
-  const lodged = raiseVectorInns(doc, deriveVectorBlocks(doc));
-  doc = lodged.document;
-  if (lodged.placed < lodged.wanted)
-    diagnostics.push({ code: "inn-unplaced", entityId: String(lodged.wanted - lodged.placed), severity: "warning" });
-  // The cargo gate works of a town with approach commerce (P9f-2), after the wayside inn as in the mesh editor.
-  const traded = raiseVectorCommerce(doc, deriveVectorBlocks(doc));
-  doc = traded.document;
-  if (traded.placed < traded.wanted)
-    diagnostics.push({
-      code: "commerce-unplaced",
-      entityId: String(traded.wanted - traded.placed),
-      severity: "warning"
-    });
-  timed("connections-and-validation/inns");
-  // Land for the extramural shanty along the busiest approaches beyond the wall (P6h), before the open landmarks.
-  const faubourg = raiseVectorShantyLand(doc, !!settings.wallShare);
-  doc = faubourg.document;
-  // A castle's curtain does not make the town walled, and a fort has no shanty (castle overhaul §6.2). A town whose
-  // wall holds a share of it finds its shanty on its residential outskirts (P9h-3).
-  if (
-    wantsShanty(doc) &&
-    !faubourg.grown &&
-    !settings.wallShare &&
-    settings.settlement !== "fort" &&
-    townWallPaths(doc).length
-  )
-    diagnostics.push({ code: "shanty-unplaced", entityId: "land", severity: "warning" });
-  timed("connections-and-validation/shanty");
-  // Land for the roadside ribbon along each approach beyond the glacis (P7a).
-  // Dwellings the interior cannot hold lengthen the ribbon, which keeps a barbican's reach in its era (W2).
-  // The interior is counted at the storeys its houses take: a tradition without varied heights builds every house
-  // at its period's standard (docs/analytics/ce-meshless-fmg-20261205.md, L).
-  const period = doc.context.historicalPeriod ?? "ageOfExploration",
-    shortfall = vectorRibbonShortfall(
+  if (!compound) {
+    // The guilds of an FMG town's economy: halls in the core, yards outside the town (P6d).
+    const guilds = raiseVectorGuilds(
       doc,
-      vectorHousingHeights(doc).expectedStoreys,
-      1,
-      vectorFacilityLand(
-        doc.context.targetPopulation ?? 0,
-        period,
-        !!doc.site?.descriptor?.burg.port,
-        doc.context.requestedSettings?.facilityLayout,
-        vectorTownCulture(vectorTownProfile(doc)),
-        economyHorseMills(doc.site?.descriptor?.economy)
-      ),
-      !!settings.wallShare
+      deriveVectorBlocks(doc),
+      bulkGatePoint(vectorCommerceRoles(doc)) ?? undefined
     );
-  const ribbon = raiseVectorRibbonLand(
-    doc,
-    !!faubourg.added,
-    shortfall.dwellings,
-    barbicanEra(period) ? MAX_BARBICAN_REACH_METERS : 0,
-    shortfall.riverside,
-    !!settings.wallShare,
-    shortfall.works
-  );
-  doc = ribbon.document;
-  if (ribbon.unplacedLength > 0)
-    diagnostics.push({
-      code: "ribbon-extent",
-      entityId: String(Math.round(ribbon.unplacedLength)),
-      severity: "warning"
-    });
-  // The fairground of an FMG burg that holds a fair, beside its busiest major approach (P9e-2).
-  const fair = raiseVectorFair(doc);
-  doc = fair.document;
-  // The fair holds its market day (P9f-3).
-  if (fair.placed) raiseVectorMarketDay(doc, FAIR_FEATURE_ID, { port: false, stallPrefix: "growth:fair-stall" });
-  if (!fair.placed && vectorGrowthPlan(doc)?.fair)
-    diagnostics.push({
-      code: "fair-unplaced",
-      entityId: FAIR_FEATURE_ID,
-      severity: "warning",
-      ...(fair.reason ? { reason: fair.reason } : {})
-    });
+    doc = guilds.document;
+    if (guilds.placed < guilds.wanted)
+      diagnostics.push({
+        code: "guild-unplaced",
+        entityId: String(guilds.wanted - guilds.placed),
+        severity: "warning"
+      });
+  }
+  timed("connections-and-validation/guilds");
+  if (!compound) {
+    // Inns and caravanserais on the busiest approach, beyond the town (P6e).
+    const lodged = raiseVectorInns(doc, deriveVectorBlocks(doc));
+    doc = lodged.document;
+    if (lodged.placed < lodged.wanted)
+      diagnostics.push({ code: "inn-unplaced", entityId: String(lodged.wanted - lodged.placed), severity: "warning" });
+    // The cargo gate works of a town with approach commerce (P9f-2), after the wayside inn as in the mesh editor.
+    const traded = raiseVectorCommerce(doc, deriveVectorBlocks(doc));
+    doc = traded.document;
+    if (traded.placed < traded.wanted)
+      diagnostics.push({
+        code: "commerce-unplaced",
+        entityId: String(traded.wanted - traded.placed),
+        severity: "warning"
+      });
+  }
+  timed("connections-and-validation/inns");
+  // A compound has no shanty, roadside ribbon or fair (burg-group plan §4.0 (4)).
+  if (!compound) {
+    // Land for the extramural shanty along the busiest approaches beyond the wall (P6h), before the open landmarks.
+    const faubourg = raiseVectorShantyLand(doc, !!settings.wallShare);
+    doc = faubourg.document;
+    // A castle's curtain does not make the town walled, and a fort has no shanty (castle overhaul §6.2). A town whose
+    // wall holds a share of it finds its shanty on its residential outskirts (P9h-3).
+    if (wantsShanty(doc) && !faubourg.grown && !settings.wallShare && townWallPaths(doc).length)
+      diagnostics.push({ code: "shanty-unplaced", entityId: "land", severity: "warning" });
+    timed("connections-and-validation/shanty");
+    // Land for the roadside ribbon along each approach beyond the glacis (P7a).
+    // Dwellings the interior cannot hold lengthen the ribbon, which keeps a barbican's reach in its era (W2).
+    // The interior is counted at the storeys its houses take: a tradition without varied heights builds every house
+    // at its period's standard (docs/analytics/ce-meshless-fmg-20261205.md, L).
+    const period = doc.context.historicalPeriod ?? "ageOfExploration",
+      shortfall = vectorRibbonShortfall(
+        doc,
+        vectorHousingHeights(doc).expectedStoreys,
+        1,
+        vectorFacilityLand(
+          doc.context.targetPopulation ?? 0,
+          period,
+          !!doc.site?.descriptor?.burg.port,
+          doc.context.requestedSettings?.facilityLayout,
+          vectorTownCulture(vectorTownProfile(doc)),
+          economyHorseMills(doc.site?.descriptor?.economy)
+        ),
+        !!settings.wallShare
+      );
+    const ribbon = raiseVectorRibbonLand(
+      doc,
+      !!faubourg.added,
+      shortfall.dwellings,
+      barbicanEra(period) ? MAX_BARBICAN_REACH_METERS : 0,
+      shortfall.riverside,
+      !!settings.wallShare,
+      shortfall.works
+    );
+    doc = ribbon.document;
+    if (ribbon.unplacedLength > 0)
+      diagnostics.push({
+        code: "ribbon-extent",
+        entityId: String(Math.round(ribbon.unplacedLength)),
+        severity: "warning"
+      });
+    // The fairground of an FMG burg that holds a fair, beside its busiest major approach (P9e-2).
+    const fair = raiseVectorFair(doc);
+    doc = fair.document;
+    // The fair holds its market day (P9f-3).
+    if (fair.placed) raiseVectorMarketDay(doc, FAIR_FEATURE_ID, { port: false, stallPrefix: "growth:fair-stall" });
+    if (!fair.placed && vectorGrowthPlan(doc)?.fair)
+      diagnostics.push({
+        code: "fair-unplaced",
+        entityId: FAIR_FEATURE_ID,
+        severity: "warning",
+        ...(fair.reason ? { reason: fair.reason } : {})
+      });
+  }
   timed("connections-and-validation/ribbon");
   // The gallows and the windmills on open ground beyond the town (P6f).
   const marks = raiseVectorOpenLandmarks(doc, deriveVectorBlocks(doc));

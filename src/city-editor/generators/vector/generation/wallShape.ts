@@ -4,19 +4,20 @@ import { polygonArea } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { DEFAULT_INNER_WALLED_AREA_SHARE } from "@/city-editor/generators/settlementExtent";
 import { portTargets } from "@/city-editor/generators/site/siteConfig";
+import { compoundCoreTarget } from "@/city-editor/generators/vector/compound/support";
 import { WALL_TOWER_SPACING_RANGE, wallTowerSpacingMeters } from "@/city-editor/generators/wallTowerSpacing";
 import type { GenerationSettings, WallShape } from "@/city-editor/types/generation";
 import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import { unitBastionedTownArea } from "./bastions";
+import { MAX_CASTLE_RISE_METERS, vectorCastleChoice, vectorFeature } from "./castleChoice";
 import {
-  fortGarrison,
-  MAX_CASTLE_RISE_METERS,
-  vectorCastleChoice,
-  vectorFeature,
-  vectorFortChoice
-} from "./castleChoice";
-import { COMPOUND_SETTLEMENT_GROUPS, isResolvedSettlementGroup, vectorSettlementWallLess } from "./settlementGroup";
+  COMPOUND_SETTLEMENT_GROUPS,
+  isFortSettlement,
+  isResolvedSettlementGroup,
+  isRoadsideVillagePlan,
+  vectorSettlementWallLess
+} from "./settlementGroup";
 
 export const VECTOR_WALL_SHAPES: readonly WallShape[] = ["organic", "round", "oval", "square", "polygon", "bastioned"];
 export const isVectorWallShape = (wall: string): wall is WallShape =>
@@ -58,6 +59,7 @@ export function vectorWallChoice(
     | "castle"
     | "plotFabric"
     | "settlementGroup"
+    | "mode"
   >,
   seed: string,
   period: HistoricalPeriod,
@@ -76,26 +78,30 @@ export function vectorWallChoice(
   | "port"
   | "wallCoast"
   | "settlement"
+  | "settlementGroup"
   | "wallShare"
 > {
   const resolved = resolveEffectiveLayout(settings.layout ?? settings.config.layout, extentMeters, seed),
-    castle = vectorCastleChoice(settings),
+    // A fort is its castle, whatever the citadel flag (docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (c)).
+    fort = !isRoadsideVillagePlan(settings) && isFortSettlement(settings),
+    castle = vectorCastleChoice(settings, fort),
     layout = {
       ...(resolved !== "organic" ? { layout: resolved } : {}),
       ...(castle ? { castle } : {}),
       ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
   // A fort is its castle (castle overhaul §6): no town wall, the castle beside the meeting of its roads, sized for
-  // the garrison it houses.
-  if (castle && vectorFortChoice(settings)) {
+  // the garrison its castle and camp house (burg-group plan §5.2.1 (b)); the compound engine generates it (G2).
+  if (castle && fort) {
     const population = settings.population?.targetPopulation ?? settings.descriptor?.burg.population ?? 0;
     return {
       wall: "none",
       settlement: "fort",
+      settlementGroup: "fort",
       castle: {
         ...castle,
         position: castle.position === "auto" ? "central" : castle.position,
-        garrison: fortGarrison(population)
+        garrison: compoundCoreTarget("fort", population)
       },
       ...(vectorFeature(settings, "port") ? { port: true } : {})
     };

@@ -42,17 +42,20 @@ const TARGET_AREA: Record<CastleSize, number> = { tiny: 1800, small: 4000, stand
 /** Largest first: a castle that does not fit steps down. */
 const CASTLE_SIZES: CastleSize[] = ["large", "standard", "small", "tiny"];
 /**
- * Ground a garrison takes in its castle, courts, barracks and stores together: about 30 m² a man, as a Roman
- * auxiliary fort of some 500 men covered 1.5 to 2 ha (castle overhaul §6.2, an estimate).
+ * The castle a fort's core people ask for (docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (b), step 2): its
+ * garrison is every person its castle and camp are to house. A castle that does not fit steps down (`castleSiting`).
  */
-const GARRISON_M2 = 30;
-/** The castle size nearest (by ratio) to the ground its garrison takes. */
 export function garrisonCastleSize(garrison: number): CastleSize {
-  const want = Math.max(1, garrison) * GARRISON_M2;
-  return CASTLE_SIZES.reduce((best, s) =>
-    Math.abs(Math.log(TARGET_AREA[s] / want)) < Math.abs(Math.log(TARGET_AREA[best] / want)) ? s : best
-  );
+  return garrison <= 60 ? "tiny" : garrison <= 150 ? "small" : garrison <= 350 ? "standard" : "large";
 }
+/** The people a castle of each size is expected to quarter, to size a fort's site before its castle is laid out (plan
+ * §5.2.1 (b), step 3: tiny 20–40, small 60–120, standard 150–300, large 300–600). */
+export const EXPECTED_CASTLE_QUARTERS: Readonly<Record<CastleSize, number>> = {
+  tiny: 30,
+  small: 90,
+  standard: 225,
+  large: 450
+};
 /** The precinct a castle of `size` reserves. */
 export const castleSizeArea = (size: CastleSize) => TARGET_AREA[size];
 
@@ -1240,15 +1243,10 @@ export function restyleVectorCastle(doc: VectorCityDocument, style: string): Vec
   return next;
 }
 
-/**
- * The generated castle as the castle kit's parts (castle overhaul C6, §7.2), for the 3D view: its plan is laid out again
- * from the document as `raiseVectorCastle` laid it (the same curtain, gate, style and fitting), not saved. Absent when
- * the castle is not the generation's own (its curtain edited by hand) or its gate is gone. `baseMeters` is the level of
- * its court; a motte's summit stands on the raised ground, so the mound itself is not drawn.
- */
-export function vectorCastleAssembly(
-  doc: VectorCityDocument
-): { input: CastleKitInput; baseMeters: number; terrace?: Point[] } | undefined {
+/** The castle's plan laid out again from the document as `raiseVectorCastle` laid it (C6): the same curtain, gate,
+ * style and fitting, not saved. Absent when the castle is not the generation's own (its curtain edited by hand) or its
+ * gate is gone. */
+function laidCastlePlan(doc: VectorCityDocument) {
   const feature = doc.environment?.features[CASTLE_FEATURE_ID],
     settings = doc.generation?.settings,
     curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
@@ -1276,6 +1274,49 @@ export function vectorCastleAssembly(
       integrated || settings.castle.placement === "detached",
       mound?.kind === "mound" ? () => mound.center : undefined
     );
+  return { plan, site, ring, gatePoint, integrated, curtain, mound, platform };
+}
+
+/** The buildings of a castle its people sleep in: barracks, service ranges, halls and palace wings, a Japanese
+ * castle's long turret too (docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (b), step 3). */
+const QUARTERS_KINDS = new Set(["barracks", "service", "great_hall", "palace_wing", "tamon_yagura"]);
+
+/**
+ * The floor a castle quarters its people on (plan §5.2.1 (b), step 3): the footprints of its quarters as laid out
+ * (`laidCastlePlan`), and their storeys — one in a motte-and-bailey's timber halls, two in a stone castle's ranges and a
+ * bastioned citadel's barracks. Undefined for a document without the generation's own castle.
+ */
+export function vectorCastleQuarters(doc: VectorCityDocument): { areaM2: number; storeys: number } | undefined {
+  const laid = laidCastlePlan(doc);
+  if (!laid) return undefined;
+  const site = laid.site,
+    areaM2 = laid.plan.buildings
+      .filter(b => QUARTERS_KINDS.has(b.kind) && b.polygon.length >= 3)
+      // Only the precinct's own ground: a building the fitting left over the curtain counts within it.
+      .reduce(
+        (n, b) =>
+          n +
+          regionBoolean([{ outer: b.polygon, holes: [] }], [{ outer: site, holes: [] }], "intersection").reduce(
+            (m, p) => m + regionArea(p),
+            0
+          ),
+        0
+      );
+  return { areaM2, storeys: laid.plan.style === "motte-bailey" ? 1 : 2 };
+}
+
+/**
+ * The generated castle as the castle kit's parts (castle overhaul C6, §7.2), for the 3D view: its plan is laid out again
+ * from the document as `raiseVectorCastle` laid it (the same curtain, gate, style and fitting), not saved. Absent when
+ * the castle is not the generation's own (its curtain edited by hand) or its gate is gone. `baseMeters` is the level of
+ * its court; a motte's summit stands on the raised ground, so the mound itself is not drawn.
+ */
+export function vectorCastleAssembly(
+  doc: VectorCityDocument
+): { input: CastleKitInput; baseMeters: number; terrace?: Point[] } | undefined {
+  const laid = laidCastlePlan(doc);
+  if (!laid) return undefined;
+  const { plan, site, ring, gatePoint, integrated, curtain, mound, platform } = laid;
   const terrain = vectorTerrain(doc),
     range = terrain.relief ? terrain.groundRange(site) : undefined;
   let baseMeters = 0;

@@ -771,8 +771,8 @@ function* vectorUrbanSteps(
   // town radius. A roadside village keeps its core.
   const openWards = !walls.length && !villageFabric,
     wards = assignVectorWards(doc, openWards ? planned.map(p => ({ ...p, core: p.inside })) : planned, {
-      // A fort has no shanty (castle overhaul §6.2).
-      shanty: doc.generation?.settings.settlement !== "fort" && wantsShanty(doc),
+      // A fort, which has no shanty, is the compound engine's (burg-group plan G2).
+      shanty: wantsShanty(doc),
       cityRadiusMeters: openWards ? radius : radius * 0.65
     });
   const districts = planned.map(({ core: _core, ...d }) => {

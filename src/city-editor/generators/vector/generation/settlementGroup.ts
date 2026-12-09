@@ -28,11 +28,10 @@ export const COMPOUND_SETTLEMENT_GROUPS: ReadonlySet<ResolvedSettlementGroup> = 
 ]);
 
 /**
- * The compound groups the dispatcher already sends to the compound engine (plan §4.0, M2): empty in phase G0, so every
- * city takes the town and village engine; G2 adds `fort`, G3 `monastery` and G4 the caravanserai and trading post,
- * after which the set goes. `vectorUrbanAlgorithm` reads it too, so a recipe link checks against the same engine.
+ * The compound groups the dispatcher already sends to the compound engine (plan §4.0, M2): the fort since phase G2;
+ * G3 adds `monastery` and G4 the caravanserai and trading post, after which the set goes. `vectorUrbanAlgorithm` reads it too, so a recipe link checks against the same engine.
  */
-export const COMPOUND_ENABLED_GROUPS: ReadonlySet<ResolvedSettlementGroup> = new Set<ResolvedSettlementGroup>();
+export const COMPOUND_ENABLED_GROUPS: ReadonlySet<ResolvedSettlementGroup> = new Set<ResolvedSettlementGroup>(["fort"]);
 
 /** The groups without a town wall (docs/plan/ce-meshless-burg-group-generation.md §4.3 (2)): a compound has an
  * enclosure of its own, a hamlet none. A village on roadside tofts is unwalled too (`settlementWallLess`). */
@@ -45,15 +44,15 @@ export const isWallLess = (group: ResolvedSettlementGroup | undefined): boolean 
   group !== undefined && WALL_LESS_SETTLEMENT_GROUPS.has(group);
 
 /**
- * Whether the settings build no town wall, whatever their wall settings (plan §4.3 (2)): a roadside village, a fort,
- * or a group without a wall chosen in the panels. `auto` keeps the wall of a monastery, caravanserai or trading post
+ * Whether the settings build no town wall, whatever their wall settings (plan §4.3 (2)): a roadside village, a fort
+ * (an FMG burg of the fort group too), or a group without a wall chosen in the panels. `auto` keeps the wall of a monastery, caravanserai or trading post
  * until its group moves to the compound engine.
  */
 export function vectorSettlementWallLess(
-  settings: Pick<GenerationSettings, "settlementGroup" | "config" | "descriptor" | "population" | "plotFabric">
+  settings: Pick<GenerationSettings, "settlementGroup" | "mode" | "config" | "descriptor" | "population" | "plotFabric">
 ): boolean {
   const chosen = chosenSettlementGroup(settings);
-  return isRoadsideVillagePlan(settings) || isWallLess(chosen) || vectorFortChoice(settings);
+  return isRoadsideVillagePlan(settings) || isWallLess(chosen) || isFortSettlement(settings);
 }
 
 export const isResolvedSettlementGroup = (value: unknown): value is ResolvedSettlementGroup =>
@@ -64,6 +63,10 @@ export const isSettlementGroup = (value: unknown): value is SettlementGroup =>
 /** Whether the compound engine generates this group (plan §4.0). */
 export const usesCompoundEngine = (group: ResolvedSettlementGroup | undefined): boolean =>
   group !== undefined && COMPOUND_ENABLED_GROUPS.has(group);
+/** Whether a skeleton is laid for the compound engine: without the town's inns, guilds, religious houses, shanty,
+ * roadside ribbons and fair, which a compound never has (plan §4.0 (4)). */
+export const isCompoundSkeleton = (settings: Pick<VectorGenerationSettings, "settlementGroup" | "settlement">) =>
+  usesCompoundEngine(vectorSettlementGroupOf(settings));
 
 /** The settlement group a generation's settings were resolved to; a document from before the groups that holds
  * `settlement: "fort"` alone is a fort (plan §4.1, D5). */
@@ -102,6 +105,11 @@ export function fmgSettlementGroup(descriptor: BurgSiteDescriptor): ResolvedSett
   if (pop <= 2000 && !burg.walls) return "village";
   return "town";
 }
+
+/** Whether the settings generate a fort (plan §5.2.1 (c)): the group resolves to it, chosen or not. */
+export const isFortSettlement = (
+  settings: Pick<GenerationSettings, "settlementGroup" | "mode" | "descriptor" | "config" | "population" | "plotFabric">
+) => resolveVectorSettlementGroup(settings) === "fort";
 
 /** The largest hamlet (FMG's `hamlet` holds at most 100 people). */
 export const HAMLET_MAX_POPULATION = 100;

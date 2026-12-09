@@ -6,21 +6,23 @@ import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { VECTOR_URBAN_ALGORITHM, vectorUrbanAlgorithm } from "./urbanState";
 
-describe("generation dispatcher in phase G0 (docs/plan/ce-meshless-burg-group-generation.md §4.0)", () => {
-  it("sends every group to the town and village engine while none is moved to the compound engine", () => {
-    expect(COMPOUND_ENABLED_GROUPS.size).toBe(0);
+describe("generation dispatcher (docs/plan/ce-meshless-burg-group-generation.md §4.0)", () => {
+  it("sends the fort to the compound engine and every other group to the town and village engine (G2)", () => {
+    expect([...COMPOUND_ENABLED_GROUPS]).toEqual(["fort"]);
     const input = syntheticVectorInput("dispatch-g0", 100, false);
-    for (const settlementGroup of ["fort", "monastery", "caravanserai", "trading_post", "town"] as const) {
+    for (const settlementGroup of ["monastery", "caravanserai", "trading_post", "town"] as const) {
       const urban: VectorUrbanSettings = { ...DEFAULT_VECTOR_URBAN, settlementGroup };
       expect(vectorGenerationEngine(input, { kind: "urban", settings: urban })).toBe("urban");
       expect(vectorUrbanAlgorithm(urban)).toBe(VECTOR_URBAN_ALGORITHM);
     }
+    expect(vectorUrbanAlgorithm({ settlementGroup: "fort" })).toBe("vector-urban-compound-v1");
+    // A document from before the groups that holds `settlement: "fort"` alone is a fort (D5).
     expect(
       vectorGenerationEngine(input, {
         kind: "skeleton",
         settings: { ...DEFAULT_VECTOR_GENERATION, settlement: "fort" }
       })
-    ).toBe("urban");
+    ).toBe("compound");
   });
 
   it("generates a city exactly as the skeleton and urban passes did before it", () => {

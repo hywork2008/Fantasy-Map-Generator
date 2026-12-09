@@ -4,7 +4,6 @@ import type { SettlementGroup } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
-import { fortHousehold } from "./castleChoice";
 import { DEFAULT_VECTOR_FRAME_LIMIT, type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
 import {
@@ -154,7 +153,8 @@ export function vectorCityRequest(
       urban: {
         ...DEFAULT_VECTOR_URBAN,
         mode: choices.mode,
-        population: editorWall?.settlement === "fort" ? fortHousehold(target) : target,
+        // Every person, a fort's too: its compound houses them in its castle, camp and huts (burg-group plan G2).
+        population: target,
         lotOccupancy: choices.lotOccupancy,
         tanneryBends: choices.tanneryBends,
         // The compound engine is told its group (plan §4.0); the town engine runs as before without it.

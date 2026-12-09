@@ -15,8 +15,8 @@ const WALLED_VILLAGE_POPULATION = 1000;
  * - Capital, city, town: compact plots on medium blocks (block edge multiplier 1.5).
  * - Village, hamlet: the roadside village; a walled one above 1,000 people takes burgage plots with yards, or dense
  *   burgage plots with `walledVillagePlots: "burgage-dense"` (the user's decision 2026-12-05).
- * - Fort: the fort town of the castle overhaul (C2, `vectorFortChoice`) on compact plots: a war post, its houses
- *   without burgage plots and yards (the user's decision 2026-12-05). A fort grown into a town is an FMG village.
+ * - Fort: the compound engine's castle, camp and huts (docs/plan/ce-meshless-burg-group-generation.md G2), which lay
+ *   no street blocks: its plot pattern is only what the panels show. A fort grown into a town is an FMG village.
  * - Monastery, caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
  * A roadside village too large for its plan, and any other group, opens as a town.
  */

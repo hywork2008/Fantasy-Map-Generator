@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
+import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
+import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
+import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
+import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
+import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
+import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
+import type { GenerationSettings } from "@/city-editor/types/generation";
+import { vectorCompoundBreakdown } from "./breakdown";
+import { CAMP_BARRACKS_CAPACITY, CAMP_TENT_CAPACITY } from "./fortCompound";
+import { compoundSupportDwellings } from "./support";
+
+const frame = { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 };
+
+/** A standalone fort of `population` people on the editor's settings, generated as the panel's Generate city does. */
+function fort(population: number, seed: string, rivers = false, extra: Partial<GenerationSettings> = {}) {
+  const settings: GenerationSettings = {
+    ...defaultGenerationSettings(),
+    population: defaultPopulationSettings(population),
+    historicalPeriod: "highMedieval",
+    ...extra
+  };
+  settings.config = withPortTargets({
+    ...settings.config,
+    ...(rivers ? {} : { rivers: [] }),
+    features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
+  });
+  const editorInput = { seed, settings, frame, lotOccupancy: 1 },
+    request = vectorCityRequest(
+      editorInput,
+      { ...defaultVectorCityChoices(editorInput), seed, targetPopulation: population, mode: "medieval-facilities" },
+      () => {
+        throw new Error("editor input expected");
+      }
+    );
+  return { request, doc: dispatchVectorGeneration(request.source, request.task).document };
+}
+
+describe("fort compound (docs/plan/ce-meshless-burg-group-generation.md G2)", () => {
+  it.each([
+    [50, "fort-50"],
+    [400, "fort-400"],
+    [1000, "fort-1000"]
+  ])(
+    "houses a fort of %i in its castle, camp and huts, with no town around it",
+    (population, seed) => {
+      const { request, doc } = fort(population, seed),
+        u = doc.urban!,
+        r = u.report;
+      expect(request.task.settings).toMatchObject({ wall: "none", settlement: "fort", settlementGroup: "fort" });
+      expect(request.task.urban.population).toBe(population);
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(u.algorithm).toBe("vector-urban-compound-v1");
+      expect(u.compound!.group).toBe("fort");
+      // No street blocks, houses, plaza or parish church: only the huts' dwellings and the camp.
+      expect(doc.fabric).toBeUndefined();
+      expect(r.requiredDwellings).toBe(compoundSupportDwellings("fort", population));
+      expect(r.housingBuildings).toBeLessThanOrEqual(4);
+      // Its one graveyard stands outside the castle; no plaza or parish church (plan §5.2.1 (c)).
+      expect(Object.keys(doc.environment?.features ?? {}).filter(id => id.startsWith("feature:civic-"))).toEqual(
+        population >= 400 ? ["feature:civic-cemetery"] : expect.any(Array)
+      );
+      expect(doc.environment?.features["feature:civic-church"]).toBeUndefined();
+      expect(doc.environment?.features["feature:civic-plaza"]).toBeUndefined();
+      expect(Object.keys(doc.environment?.inns ?? [])).toEqual([]);
+      expect(Object.values(doc.paths).some(p => p.role === "wall" && !p.id.startsWith(CASTLE_FEATURE_ID))).toBe(false);
+      // The castle quarters what its buildings hold; the camp the rest, a barrack or a tent each.
+      const castle = u.compound!.entries.find(e => e.role === "castle")!;
+      expect(castle.id).toBe(CASTLE_FEATURE_ID);
+      for (const e of u.compound!.entries.filter(e => e.role === "camp"))
+        expect([CAMP_BARRACKS_CAPACITY, CAMP_TENT_CAPACITY]).toContain(e.capacity);
+      expect(r.assignedPopulation + r.coreHousedPopulation! + r.unplacedPopulation).toBe(population);
+      const shares = vectorCompoundBreakdown(doc)!;
+      expect(shares.core).toBe(castle.housed);
+      expect(shares.core + shares.annex + shares.support + shares.unplaced).toBe(population);
+      // Every person finds a place on a site sized for the castle and camp.
+      expect(r.unplacedPopulation).toBe(0);
+      // The 2D and 3D views draw it: the castle kit's parts, and the camp's barracks as their massing until the camp's
+      // models join the placement catalogue (plan G5).
+      expect(vectorRenderData(doc).castle).toBeDefined();
+      if (population >= 400)
+        expect(
+          Object.values(doc.placements).filter(p => p.modelId === "compound-facility.barracks").length
+        ).toBeGreaterThan(0);
+    },
+    240000
+  );
+
+  it("keeps a standalone fort's camp to the castle's bank where its river has no bridge", () => {
+    const { doc } = fort(300, "fr-1", true);
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.urban!.report.unplacedPopulation).toBe(0);
+  }, 240000);
+
+  it("houses an FMG fort handed over without its citadel flag in its castle, camp and huts", () => {
+    const descriptor = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+    Object.assign(descriptor.burg, {
+      group: "fort",
+      population: 600,
+      walls: false,
+      citadel: false,
+      plaza: false,
+      temple: true,
+      port: false
+    });
+    descriptor.burg.dwellings = Math.ceil(600 / 4.5);
+    const settings: GenerationSettings = {
+        ...defaultGenerationSettings(),
+        ...vectorHandoffSettings(descriptor),
+        population: defaultPopulationSettings(600),
+        descriptor
+      },
+      editorInput = { seed: "fmg-fort", settings, frame, lotOccupancy: 1 },
+      request = vectorCityRequest(
+        editorInput,
+        {
+          ...defaultVectorCityChoices(editorInput),
+          seed: "fmg-fort",
+          targetPopulation: 600,
+          mode: "medieval-facilities"
+        },
+        () => {
+          throw new Error("editor input expected");
+        }
+      ),
+      doc = dispatchVectorGeneration(request.source, request.task).document;
+    expect(request.task.settings).toMatchObject({ wall: "none", settlementGroup: "fort" });
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.context.settlementGroup).toBe("fort");
+    expect(doc.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
+    // A Christian fort's temple flag raises no parish church beside its castle's chapel.
+    expect(doc.environment!.features["feature:civic-church"]).toBeUndefined();
+    expect(doc.urban!.report.housingBuildings).toBeLessThanOrEqual(4);
+    const r = doc.urban!.report;
+    expect(r.assignedPopulation + r.coreHousedPopulation! + r.unplacedPopulation + (r.outsideMapPopulation ?? 0)).toBe(
+      600
+    );
+  }, 240000);
+});

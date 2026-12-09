@@ -85,3 +85,4 @@
 | `coreHousedPopulation`（`doc.urban.report.coreHousedPopulation`） | 中核収容人口 | 非住宅収容人口 | 城郭・軍営・修道院・隊商宿・交易所・季節野営が直接収容する人口 |
 | `supportHuts`（`compound/supportHuts.ts`） | 門前支援小屋 | 支援小屋、丸太小屋 | 拠点複合体の門前・柵外に 1 棟＝1 戸で置くごく少数の一般住宅 |
 | `camp`、`seasonalCamp`（`VectorUrbanCompoundEntry["role"]`） | 城外軍営・季節野営 | 軍営、野営地 | 城外・柵外で兵員や季節交易民を一時収容する非一般住宅区画 |
+| `compound:camp-street:*`（`fortCompound.ts` の `layCampStreets`） | 軍営の通り | 軍営内の道 | 道路沿いだけでは兵舎が並びきらない時に、城門近くから区画の奥へ通す幅 4 m の道 |
