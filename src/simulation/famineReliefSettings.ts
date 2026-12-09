@@ -90,8 +90,9 @@ export function setBurgUprisingsEnabled(enabled: boolean): boolean {
 /**
  * Whether a town in uprising for 12 months leaves its State, going autonomous or defecting to a
  * hostile neighbour with food to spare (docs/plan/burg-defection.md §4, §5). Works only while
- * `fmg-burg-uprisings` is on. Off by default until the measurement after decision 19 (a calming
- * town stays) shows the departures settle (famine-relief-and-discontent.md §19).
+ * `fmg-burg-uprisings` is on. Off by default, a setting the player chooses: it redraws borders and
+ * starts wars, and famine uprisings rarely ended in secession (famine-relief-and-discontent.md
+ * decision 23).
  * Saved with the world; the Simulation settings tab edits it.
  */
 export const BURG_DEFECTION_KEY = "fmg-burg-defection";

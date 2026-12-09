@@ -50,7 +50,23 @@
 | famine-p5-20261209/famine-d21-playerDirected/r-2104.jsonl | 799637 | `b09d7f9f9180a1655da918f80756ba6b5c1949f151383ad4f89fea5934a02461` |
 | famine-p5-20261209/famine-d21-playerDirected/r-2113.jsonl | 631834 | `6f7332f66fc9593b56bbaa31246ae80ada956eb4973ea347c2214fea76f02fa7` |
 
-再実行（地図ごと、`<mode>` は `playerDirected` か `autonomous`、`<dir>` は `famine-<mode>`・`famine-after-<mode>`・`famine-d21-<mode>`）:
+## 決めること22を入れた後（[famine-relief-and-discontent.md](../plan/famine-relief-and-discontent.md) §24）
+
+- コード: 87cad79e0 と、まだコミットしていない決めること18・19・21・22の変更とデバッグ命令。場面と設定は上と同じ。8本で6.0 MB。
+- 2103 の2本、2113 の2本、`playerDirected` の 2104 は、上の「決めること21を入れた後」と同じバイト列になった。
+
+| ファイル（docs/analytics/raw/） | バイト数 | SHA-256 |
+| --- | ---: | --- |
+| famine-p5-20261209/famine-d22-autonomous/r-2101.jsonl | 878719 | `9f2d6a0273c07c98fff0aaa991996830f24ca19dcd1673922daddebb2e14dcc0` |
+| famine-p5-20261209/famine-d22-autonomous/r-2103.jsonl | 677808 | `8638e103d93502dca416d2f3342080880b9e8f7aae5331f1b22d078e5e9b7b36` |
+| famine-p5-20261209/famine-d22-autonomous/r-2104.jsonl | 803317 | `5a52e9d082b1bda6fbf9ddabbd5405c6a249fcb72822f57594544eb39664f3e6` |
+| famine-p5-20261209/famine-d22-autonomous/r-2113.jsonl | 609703 | `300394f532c11a50ed69205b3d9c4ae55b914a5a47bc620dd14132811219edcb` |
+| famine-p5-20261209/famine-d22-playerDirected/r-2101.jsonl | 872638 | `0ec58962637a0cdb71837898f50f6affb8bf8d709ff0b8381a470a8d8feabbb3` |
+| famine-p5-20261209/famine-d22-playerDirected/r-2103.jsonl | 674404 | `7dc334589fe03618460bc6cdc6c71f3c34ec8407539521c19cc7f49b3d0439ac` |
+| famine-p5-20261209/famine-d22-playerDirected/r-2104.jsonl | 799637 | `b09d7f9f9180a1655da918f80756ba6b5c1949f151383ad4f89fea5934a02461` |
+| famine-p5-20261209/famine-d22-playerDirected/r-2113.jsonl | 631834 | `6f7332f66fc9593b56bbaa31246ae80ada956eb4973ea347c2214fea76f02fa7` |
+
+再実行（地図ごと、`<mode>` は `playerDirected` か `autonomous`、`<dir>` は `famine-<mode>`・`famine-after-<mode>`・`famine-d21-<mode>`・`famine-d22-<mode>`）:
 
 ```sh
 NODE_OPTIONS=--max-old-space-size=1536 npx tsx scripts/auditFamineRelief.mts docs/analytics/raw/normal-weather-20261128/maps/world-2101.fmg docs/analytics/raw/famine-p5-20261209/<dir>/r-2101.jsonl 48 --commands docs/analytics/inputs/scenarios/famine-by-form.json --then 23 docs/analytics/inputs/scenarios/famine-by-form-end.json --setting fmg-burg-uprisings=on --setting fmg-burg-defection=on --option conflictAutonomy=<mode>

@@ -7,7 +7,7 @@ import { evaluateDiplomaticIncorporation } from "@/generators/independentBurgInc
 import { setBurgDefectionEnabled, setBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { settleAutonomyMood, settleBurgDefections } from "./burgDefection";
 import { clearBurgHinterlands } from "./burgHinterlands";
-import { getUprisingLines, monthIndex } from "./burgUnrest";
+import { monthIndex } from "./burgUnrest";
 import type { Market } from "./marketTypes";
 
 // The totals need a whole map; here only the call is checked.
@@ -151,22 +151,20 @@ describe("burgDefection", () => {
     expect(burgs()[3].state).toBe(1);
   });
 
-  it("keeps a town calming below the line it would rise at now (decision 19)", () => {
+  it("keeps a town calming below the uprising line of 80, ties or not (decisions 19 and 22)", () => {
     setUp("Rival");
-    // Town 3 is tied to town 2 in uprising, so its line is below 80 (swept or invited).
-    const line = getUprisingLines().get(3) ?? 80;
-    expect(line).toBeLessThan(80);
-    burgs()[3].discontent = line - 1;
+    // Town 3 is tied to town 2 in uprising; the tie lowers its joining line, not this one.
+    burgs()[3].discontent = 79;
     expect(settleBurgDefections()).toBeNull();
     expect(burgs()[3].state).toBe(1);
-    burgs()[3].discontent = line;
+    burgs()[3].discontent = 80;
     expect(settleBurgDefections()).not.toBeNull();
     expect(burgs()[3].state).not.toBe(1);
   });
 
-  it("leaves a tied town calming below its line behind when the group goes (decision 21)", () => {
+  it("leaves a tied town calming below the uprising line behind when the group goes (decisions 21 and 22)", () => {
     setUp("Rival");
-    burgs()[2].discontent = (getUprisingLines().get(2) ?? 80) - 1;
+    burgs()[2].discontent = 79;
     expect(settleBurgDefections()).toEqual({ autonomy: 0, defection: 1, civilUnrest: [] });
     expect(burgs()[2].state).toBe(1);
     expect(burgs()[2].unrestStage).toBe("uprising");

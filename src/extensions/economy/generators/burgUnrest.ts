@@ -294,31 +294,6 @@ function strongestTies(rising: ReadonlySet<number>): Map<number, { tie: number; 
   return result;
 }
 
-/**
- * For each town in uprising, the discontent at which it would rise this month: the uprising line,
- * lowered by its strongest tie to another town in uprising as far as being swept along
- * (`contagionShift`) or invited (`inviteReach`) would lower it (burg-defection.md §4.1). A town
- * that has calmed below this line no longer holds to the uprising as it did when it rose.
- */
-export function getUprisingLines(): Map<number, number> {
-  const burgs = ((getWorldContext().pack.burgs ?? []) as Burg[]).filter(
-    burg => burg?.i && !burg.removed && burg.state && burg.unrestStage === "uprising"
-  );
-  const ties = strongestTies(new Set(burgs.map(burg => burg.i as number)));
-  const lines = new Map<number, number>();
-  for (const burg of burgs) {
-    const tie = Math.max(0, Math.min(1, ties.get(burg.i as number)?.tie ?? 0));
-    lines.set(
-      burg.i as number,
-      Math.min(
-        UNREST_RULES.uprisingDiscontent - UNREST_RULES.contagionShift * tie,
-        UNREST_RULES.inviteJoin - UNREST_RULES.inviteReach * tie
-      )
-    );
-  }
-  return lines;
-}
-
 /** One pass over every live town. Call once per collectTaxes() cycle, after the discontent pass. */
 export function settleAllBurgUnrest(): void {
   const { pack } = getWorldContext();
