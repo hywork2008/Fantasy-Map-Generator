@@ -322,7 +322,8 @@ export function validateVectorUrban(doc: VectorCityDocument): string[] {
             nonnegative(e.housed) &&
             e.housed <= e.capacity
         ) ||
-        new Set(u.compound.entries.map(e => e.id)).size !== u.compound.entries.length)) ||
+        // A structure houses people once in each role (a monastery's ranges and its outer court apart).
+        new Set(u.compound.entries.map(e => `${e.id}|${e.role}`)).size !== u.compound.entries.length)) ||
     !Array.isArray(u.domain) ||
     !u.domain.every(polygon) ||
     !Array.isArray(u.laneBlocks) ||

@@ -8,7 +8,12 @@ import { economyHorseMills } from "@/city-editor/generators/populationFacilityRe
 import { planPopulation } from "@/city-editor/generators/populationPlan";
 import { riverSettings } from "@/city-editor/generators/site/siteConfig";
 import { synthSite } from "@/city-editor/generators/site/synthSite";
-import { compoundSupportDwellings, compoundSupportPopulation } from "@/city-editor/generators/vector/compound/support";
+import {
+  compoundSupportDwellings,
+  compoundSupportPopulation,
+  isVectorCompoundGroup,
+  monasteryLandM2
+} from "@/city-editor/generators/vector/compound/support";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
@@ -34,7 +39,7 @@ import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProf
 import { expectedVectorHouseStoreys } from "./housingHeights";
 import { syntheticVectorInput, vectorInputFromDescriptor } from "./input";
 import { rerouteApproachesOnRelief } from "./reliefRoutes";
-import { isRoadsideVillagePlan } from "./settlementGroup";
+import { isRoadsideVillagePlan, resolveVectorSettlementGroup, usesCompoundEngine } from "./settlementGroup";
 import { vectorFacilityLand } from "./suburbs";
 import { bridgeSyntheticCrossings } from "./syntheticCrossings";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius, meshlessSiteFillScale } from "./urbanSizing";
@@ -106,7 +111,12 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   const bearings = manualRoadBearings(settings);
   // A roadside village is laid along its approaches, not on a round site (ce-meshless-roadside-burgage-village.md
   // §5.1): its site holds only the centre, and its map reaches as far as its roads must run.
-  const village = isRoadsideVillagePlan(settings) && !settings.descriptor;
+  // A compound (docs/plan/ce-meshless-burg-group-generation.md §4.0) is laid out by its own engine, whatever its plot
+  // pattern: never as a roadside village.
+  const group = resolveVectorSettlementGroup(settings),
+    compound = usesCompoundEngine(group) && isVectorCompoundGroup(group) ? group : undefined,
+    villagePlan = isRoadsideVillagePlan(settings) && !compound;
+  const village = villagePlan && !settings.descriptor;
   const input =
     village && settings.population
       ? {
@@ -162,18 +172,24 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // ce-meshless-burg-group-generation.md §5.2.1): the site is sized for the huts as houses, and for the castle's
   // precinct and the camp of the people the castle is not expected to quarter. A fort has no plaza, no parish church
   // and no town facilities: its chapel is the castle's.
+  // A monastery's people live in its precinct and its outer court, and a few huts before its gate (§5.2.2): the site
+  // is sized for those huts and the house's land, with no plaza, parish church, churchyard or town facilities.
   const fort = wall.settlement === "fort",
     housed = (population: number) =>
-      fort ? compoundSupportPopulation(population, compoundSupportDwellings("fort", population)) : population,
+      compound ? compoundSupportPopulation(population, compoundSupportDwellings(compound, population)) : population,
     garrison = fort ? wall.castle?.garrison : undefined,
     castleSize = garrison !== undefined ? garrisonCastleSize(garrison) : undefined,
     castleM2 =
       castleSize && garrison !== undefined
         ? castleSizeArea(castleSize) +
           Math.max(0, garrison - EXPECTED_CASTLE_QUARTERS[castleSize]) * FORT_CAMP_LAND_M2_PER_PERSON
-        : 0,
-    facilityLand = (land: number) => (fort ? 0 : land);
-  if (fort) {
+        : compound === "monastery" && settings.population
+          ? monasteryLandM2(settings.population.targetPopulation)
+          : 0,
+    facilityLand = (land: number) => (compound ? 0 : land),
+    // A monastery's church is its worship and its graveyard lies in its outer court: no civic centre at all.
+    civicCentre = compound !== "monastery";
+  if (compound) {
     civicOptions.plaza = false;
     civicOptions.temple = false;
   }
@@ -235,7 +251,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // village's is, as far as FMG's roads run (they reach the descriptor's 1.5 km window).
   // A village with no land road of FMG's lays a street of its own (`layVillageStreet`), which runs as far as the
   // village needs: its map is widened as a standalone village's, or the street stopped short of the window's edge.
-  if (descriptor && settings.descriptor && isRoadsideVillagePlan(settings) && settings.population) {
+  if (descriptor && settings.descriptor && villagePlan && settings.population) {
     const landRoads = descriptor.roads
         .filter(r => r.group !== "searoutes")
         .flatMap(r => [r.path, ...(r.sharedBranches ?? []).map(b => b.path)])
@@ -362,7 +378,8 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   };
   /** An FMG village reached only by sea takes a street along its shore to lay its tofts on (`layVillageStreet`). */
   const withVillageStreet = (doc: VectorCityDocument) => {
-    if (isRoadsideVillagePlan(settings) && settings.population)
+    // A compound reached only by sea takes the same street as its axis (plan §4.2 (C) 3).
+    if ((villagePlan || compound) && settings.population)
       layVillageStreet(doc, villageReachMeters(getUrbanDwellings(settings.population.targetPopulation)));
     return doc;
   };
@@ -408,12 +425,12 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         if ("failure" in fortified) throw new Error(fortified.failure);
         doc = fortified.document;
       }
-      if (civic) seedVectorCivicCentre(doc, civicOptions, burial.profile);
+      if (civic && civicCentre) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }
     if (!native) {
       applyRelief(doc);
       // An FMG city or a synthesized site takes its civic centre where its roads and water leave room (P9d).
-      if (civic) seedVectorCivicCentre(doc, civicOptions, burial.profile);
+      if (civic && civicCentre) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }
     return doc;
   };
@@ -428,13 +445,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // and is resized the same way (P9e).
   // A roadside village's site is its centre alone (as a standalone village's, below): its houses stand on tofts along
   // its roads, not on a round site sized for them.
-  if (
-    descriptor &&
-    settings.descriptor &&
-    input.lotOccupancy !== undefined &&
-    settings.population &&
-    !isRoadsideVillagePlan(settings)
-  ) {
+  if (descriptor && settings.descriptor && input.lotOccupancy !== undefined && settings.population && !villagePlan) {
     // A fort is sized as a standalone one: houses for the people outside its castle, the castle's land, and a site
     // reaching past its far corner (castle overhaul C2; FMG's town radius of a small fort held no castle).
     const dwellings = getUrbanDwellings(housed(settings.population.targetPopulation)),
@@ -477,7 +488,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         settings.descriptor.civilization
       ),
       castleLandM2 = (radius: number) => {
-        if (fort) return castleM2;
+        if (compound) return castleM2;
         if (!wall.castle || wall.wall === "none") return 0;
         const side = Math.sqrt(castleSizeArea(radius <= 120 ? "small" : "standard")),
           glacis = castleGlacisWidth(side, bastionedCastle);
@@ -498,7 +509,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
             housing ** 2 +
               ((facilityM2 / wallShare()) * burgageLandFactor(settings, "facility") + castleLandM2(housing)) / Math.PI
           ),
-          fort ? castleReach : 0
+          compound ? castleReach : 0
         );
       });
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -527,7 +538,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   // An FMG city is generated on as much of the window FMG exported as its generation range takes (plan §10, W2c):
   // the descriptor's roads, rivers and coast reach that window, wider than the map the editor fits the town in. A
   // roadside village keeps its map, which already reaches as far as its roads must run.
-  if (descriptor && settings.descriptor && !isRoadsideVillagePlan(settings)) {
+  if (descriptor && settings.descriptor && !villagePlan) {
     const town = descriptor.frame.extentMeters,
       exported = descriptor.regionalContext ? requiredSiteExtent(descriptor.regionalContext.coverageBounds) : town;
     span = { town, range: Math.max(town, Math.min(exported, frameLimit * descriptor.frame.cityRadiusMeters)) };
@@ -541,7 +552,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     const civicWanted = vectorCivicLayout(settings.population?.targetPopulation ?? 0, civicOptions).specs.length > 0,
       hasCivic = (d: VectorCityDocument) =>
         Object.keys(d.environment?.features ?? {}).some(id => id.startsWith("feature:civic-"));
-    if (descriptor && settings.descriptor && isRoadsideVillagePlan(settings) && civicWanted)
+    if (descriptor && settings.descriptor && villagePlan && civicWanted)
       for (let attempt = 0; attempt < 3 && !hasCivic(doc); attempt++) {
         descriptor.frame.cityRadiusMeters *= 1.3;
         doc = build(meshRadius);

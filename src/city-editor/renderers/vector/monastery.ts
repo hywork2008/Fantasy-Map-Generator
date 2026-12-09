@@ -13,7 +13,12 @@ const HEIGHT: Record<PrecinctBuilding["role"], number> = {
   "bell-tower": 22,
   dome: 16
 };
-const COURT: Record<"garth" | "yard" | "garden", string> = { garth: "#9fb582", yard: "#c9bea6", garden: "#8fae70" };
+const COURT: Record<"garth" | "yard" | "garden" | "cemetery", string> = {
+  garth: "#9fb582",
+  yard: "#c9bea6",
+  garden: "#8fae70",
+  cemetery: "#a7ad8f"
+};
 
 /** A religious house: its precinct ground, courts, buildings as massing and its wall. */
 export function vectorMonasterySurfaces(m: Monastery): VectorRenderSurface[] {

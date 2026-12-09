@@ -7,10 +7,10 @@ import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "./urban";
 import { VECTOR_URBAN_ALGORITHM, vectorUrbanAlgorithm } from "./urbanState";
 
 describe("generation dispatcher (docs/plan/ce-meshless-burg-group-generation.md §4.0)", () => {
-  it("sends the fort to the compound engine and every other group to the town and village engine (G2)", () => {
-    expect([...COMPOUND_ENABLED_GROUPS]).toEqual(["fort"]);
+  it("sends the fort and the monastery to the compound engine and every other group to the town engine (G3)", () => {
+    expect([...COMPOUND_ENABLED_GROUPS]).toEqual(["fort", "monastery"]);
     const input = syntheticVectorInput("dispatch-g0", 100, false);
-    for (const settlementGroup of ["monastery", "caravanserai", "trading_post", "town"] as const) {
+    for (const settlementGroup of ["caravanserai", "trading_post", "town"] as const) {
       const urban: VectorUrbanSettings = { ...DEFAULT_VECTOR_URBAN, settlementGroup };
       expect(vectorGenerationEngine(input, { kind: "urban", settings: urban })).toBe("urban");
       expect(vectorUrbanAlgorithm(urban)).toBe(VECTOR_URBAN_ALGORITHM);

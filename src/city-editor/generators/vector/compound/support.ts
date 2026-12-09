@@ -29,3 +29,19 @@ export const compoundSupportPopulation = (population: number, dwellings: number)
 /** The people a compound's core structures are to house (`P_core_target`). */
 export const compoundCoreTarget = (group: VectorCompoundGroup, population: number) =>
   Math.max(0, population - compoundSupportPopulation(population, compoundSupportDwellings(group, population)));
+
+/** The monks a monastery's own ranges are expected to sleep, and the people one outer-court building houses on
+ * average (docs/plan/ce-meshless-burg-group-generation.md §5.2.2 (b): 60–80 monks; dormitory 30, hospice 40,
+ * infirmary 25). */
+const EXPECTED_MONASTERY_INNER = 70;
+const EXPECTED_CURIA_CAPACITY = 95 / 3;
+/** Ground a monastery's precinct takes with a little of its outer court (`fitMonastery` 62 × 47.5 m with its margin),
+ * and a further outer-court building with its share of the court round it. */
+const MONASTERY_PRECINCT_M2 = 6500;
+const CURIA_BUILDING_M2 = 1100;
+/** The land a monastery of `population` people takes, to size its site before its precinct is laid out. */
+export function monasteryLandM2(population: number): number {
+  const core = compoundCoreTarget("monastery", population),
+    curia = Math.ceil(Math.max(0, core - EXPECTED_MONASTERY_INNER) / EXPECTED_CURIA_CAPACITY);
+  return MONASTERY_PRECINCT_M2 + curia * CURIA_BUILDING_M2;
+}

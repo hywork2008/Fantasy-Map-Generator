@@ -16,6 +16,8 @@ import {
   isFortSettlement,
   isResolvedSettlementGroup,
   isRoadsideVillagePlan,
+  resolveVectorSettlementGroup,
+  usesCompoundEngine,
   vectorSettlementWallLess
 } from "./settlementGroup";
 
@@ -106,6 +108,11 @@ export function vectorWallChoice(
       ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
   }
+  // A monastery (and the other compounds as they move to the compound engine) has its own enclosure and no castle or
+  // town wall (docs/plan/ce-meshless-burg-group-generation.md §4.0): the compound engine lays it.
+  const group = resolveVectorSettlementGroup(settings);
+  if (group !== "fort" && usesCompoundEngine(group))
+    return { wall: "none", settlementGroup: group, ...(vectorFeature(settings, "port") ? { port: true } : {}) };
   // A roadside village is unwalled whatever the wall settings say (ce-meshless-roadside-burgage-village.md §4.3), and
   // so is a group chosen without a town wall (docs/plan/ce-meshless-burg-group-generation.md §4.3 (2)).
   if (vectorSettlementWallLess(settings)) return { wall: "none", ...layout };

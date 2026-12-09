@@ -20,11 +20,11 @@ import {
   type VectorCompoundPlanner
 } from "./pipeline";
 
-// The dispatcher sends the monastery to the compound engine here, as phase G3 will (plan §4.0, M2).
+// The dispatcher sends the monastery and the caravanserai to the compound engine here (plan §4.0, M2).
 vi.mock("@/city-editor/generators/vector/generation/settlementGroup", async original => ({
   ...(await original<typeof import("@/city-editor/generators/vector/generation/settlementGroup")>()),
-  COMPOUND_ENABLED_GROUPS: new Set(["monastery"]),
-  usesCompoundEngine: (group: string | undefined) => group === "monastery"
+  COMPOUND_ENABLED_GROUPS: new Set(["monastery", "caravanserai"]),
+  usesCompoundEngine: (group: string | undefined) => group === "monastery" || group === "caravanserai"
 }));
 
 const square = (c: Point, half: number): VectorPolygon => ({
@@ -295,8 +295,10 @@ describe("compound engine skeleton (docs/plan/ce-meshless-burg-group-generation.
     const source = skeleton(),
       task = { kind: "urban" as const, settings };
     expect(vectorGenerationEngine(source, task)).toBe("compound");
-    // No monastery planner is registered yet: reaching the compound engine is what refuses.
-    expect(() => dispatchVectorGeneration(source, task)).toThrow("compound-planner-missing");
+    // No caravanserai planner is registered yet (G4): reaching the compound engine is what refuses.
+    expect(() =>
+      dispatchVectorGeneration(source, { kind: "urban", settings: { ...settings, settlementGroup: "caravanserai" } })
+    ).toThrow("compound-planner-missing");
     const doc = generateVectorCompound(source, settings, { planners: { monastery: testPlanner() } });
     expect(vectorGenerationEngine(doc, task)).toBe("compound");
     expect(vectorGenerationEngine(source, { kind: "urban", settings: { ...settings, settlementGroup: "town" } })).toBe(
@@ -305,7 +307,9 @@ describe("compound engine skeleton (docs/plan/ce-meshless-burg-group-generation.
   });
 
   it("refuses a group without a planner or outside the compound groups", () => {
-    expect(() => generateVectorCompound(skeleton(), settings)).toThrow("compound-planner-missing");
+    expect(() => generateVectorCompound(skeleton(), { ...settings, settlementGroup: "caravanserai" })).toThrow(
+      "compound-planner-missing"
+    );
     expect(() => generateVectorCompound(skeleton(), { ...settings, settlementGroup: "town" })).toThrow(
       "compound-group"
     );

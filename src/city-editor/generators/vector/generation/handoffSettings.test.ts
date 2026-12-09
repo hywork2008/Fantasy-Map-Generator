@@ -20,7 +20,10 @@ describe("the settings an FMG city opens the meshless editor with (P9k-1)", () =
     // A fort is the castle overhaul's fort town (C2), on compact plots, walled or not.
     for (const walls of [false, true])
       expect(vectorHandoffSettings(burg("fort", 400, walls)).plotFabric).toBe("compact-medium");
-    for (const group of ["monastery", "caravanserai", "trading_post"]) {
+    // A monastery is the compound engine's (burg-group plan G3): its plot pattern only shows in the panels.
+    for (const walls of [false, true])
+      expect(vectorHandoffSettings(burg("monastery", 400, walls)).plotFabric).toBe("compact-medium");
+    for (const group of ["caravanserai", "trading_post"]) {
       expect(vectorHandoffSettings(burg(group, 400, true)).plotFabric).toBe("burgage");
       expect(vectorHandoffSettings(burg(group, 400, false)).plotFabric).toBe("burgage-village");
     }

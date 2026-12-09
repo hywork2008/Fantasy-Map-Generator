@@ -23,6 +23,7 @@ import type {
   VectorUrbanSettings
 } from "@/city-editor/types/vector/urban";
 import { planVectorFort } from "./fortCompound";
+import { planVectorMonastery } from "./monasteryCompound";
 import {
   compoundSupportDwellings,
   compoundSupportPopulation,
@@ -68,9 +69,10 @@ export interface VectorCompoundPlan {
 }
 export type VectorCompoundPlanner = (doc: VectorCityDocument, context: VectorCompoundContext) => VectorCompoundPlan;
 
-/** The planners of the groups implemented: the fort since phase G2 (G3 the monastery, G4 the rest). */
+/** The planners of the groups implemented: the fort since phase G2, the monastery since G3 (G4 the rest). */
 export const VECTOR_COMPOUND_PLANNERS: Partial<Record<VectorCompoundGroup, VectorCompoundPlanner>> = {
-  fort: planVectorFort
+  fort: planVectorFort,
+  monastery: planVectorMonastery
 };
 
 export interface VectorCompoundRun {

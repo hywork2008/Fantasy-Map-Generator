@@ -17,7 +17,8 @@ const WALLED_VILLAGE_POPULATION = 1000;
  *   burgage plots with `walledVillagePlots: "burgage-dense"` (the user's decision 2026-12-05).
  * - Fort: the compound engine's castle, camp and huts (docs/plan/ce-meshless-burg-group-generation.md G2), which lay
  *   no street blocks: its plot pattern is only what the panels show. A fort grown into a town is an FMG village.
- * - Monastery, caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
+ * - Monastery: the compound engine's religious house and its outer court (burg-group plan G3), likewise.
+ * - Caravanserai, trading post: burgage plots with yards when walled, else the roadside village.
  * A roadside village too large for its plan, and any other group, opens as a town.
  */
 export function vectorHandoffSettings(
@@ -30,13 +31,13 @@ export function vectorHandoffSettings(
     town = { plotFabric: "compact-medium" as PlotFabric },
     village = population > VILLAGE_MAX_POPULATION ? town : { plotFabric: "burgage-village" as PlotFabric };
   const plots =
-    TOWN_GROUPS.has(group) || group === "fort"
+    TOWN_GROUPS.has(group) || group === "fort" || group === "monastery"
       ? town
       : VILLAGE_GROUPS.has(group)
         ? walls && population > WALLED_VILLAGE_POPULATION
           ? { plotFabric: (settings.walledVillagePlots ?? "burgage") as PlotFabric }
           : village
-        : ["monastery", "caravanserai", "trading_post"].includes(group)
+        : ["caravanserai", "trading_post"].includes(group)
           ? walls
             ? { plotFabric: "burgage" as PlotFabric }
             : village

@@ -2,7 +2,7 @@
 
 作成日: 2026-12-09
 更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: Phase G2 実装済み（次は Phase G3: `monastery` 独立化）
+状態: Phase G3 実装済み（次は Phase G4: `caravanserai`・`trading_post` 独立化）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -718,4 +718,19 @@ flowchart LR
 | 3D | 城は従来どおり castle kit で描く。軍営の兵舎・天幕・支援小屋は CE の配置カタログにモデルが無いため仮の箱（provisional）で描く。MV の `citadel-barracks` などの接続は G5 で行う |
 | `handoffSettings.ts` | 返却値は変えず、砦の説明のみ更新（区画パターンは拠点複合体では使わない） |
 | 既知の不具合（範囲外） | 単独起動で川があり城のある町は、種によって川の合成が `width-fold` で失敗する（変更前から市壁ありの町で再現）。砦は用地の大きさが変わったため同じ種で当たるようになった |
+
+### 7.10 Phase G3 の実装記録（2026-12-10）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| 有効化 | `COMPOUND_ENABLED_GROUPS` に `"monastery"` を追加し、`VECTOR_COMPOUND_PLANNERS` に `planVectorMonastery`（`compound/monasteryCompound.ts`）を登録。`vectorWallChoice()` は修道院に城も市壁も付けず `settlementGroup: "monastery"` を返す。`vectorSettlementWallLess()` は拠点複合体エンジンへ送る群を `auto` でも市壁なしとする |
+| 件数規則の迂回 | `raiseVectorMonasteries()` に `options.kinds`・`options.margin` を追加し、修道院集落では `monasteryCountFor()` と町の件数規則を通さず 1 棟を必ず置く。種類と外観は `monasteryHouseFor()` が決める: その信仰・時代に修道院があればそれ（ラテン圏は `abbey`、正教圏は `orthodoxMonastery`）、無ければ `orthodoxMonastery` の中庭平面に外観区分 `Monastery.profile`（`classical`・`protestant`・`islamic`・`dharmic`・`eastAsian`・`folk`）を付ける（D4）。3D の外観切替（`friaryMeshes.ts`）は G5 |
+| 収容式 | 内郭: 回廊の付属棟（`range`）の床面積 ÷ 10 m²、上限 120 人（`monasteryInnerCapacity()`、修道院本体で約 75〜89 人）。外郭 *curia*: 境内のゆとり（`margin`）を 12〜82 m の段階で広げ、余地に修道院墓地（20 × 14 m の `cemetery` 中庭）と、平修士宿舎（30 人）・巡礼宿坊（40 人）・施療院（25 人）を門に近い所から順に並べる（`layVectorCuria()`）。必要な外郭の建物数から足りそうなゆとりを見積もって、そこから試す |
+| 外郭の囲壁（D9） | 修道院の境内の塀（`Monastery.wall`）が外郭の囲壁を兼ねる。専用の `curiaWall` キーは設けていない。水際の検査（`detectWallWaterViolations` の拡張）は G4 |
+| `u.compound` の内訳 | 1 つの修道院が `monasteryInner` と `monasteryCuria` の 2 件を持つため、`validation/urban.ts` の重複検査を「id と役割の組」に改めた |
+| 用地（`editorInput.ts`） | 拠点複合体の群は沿道村として扱わない（`villagePlan`）。修道院には広場・教区教会・市民墓地を置かず（市民中心を作らない）、施設用地を 0 とし、用地を「支援小屋の住宅＋`monasteryLandM2()`（境内 6,500 m² ＋外郭の建物 1 棟あたり 1,100 m²）」で見積もる。陸路の無い修道院は `layVillageStreet()` の通りを基準軸として引く（§4.2 (C) 3） |
+| `handoffSettings.ts` | FMG の修道院は市壁の有無にかかわらず `compact-medium` を返す（拠点複合体では使わない。沿道村として開かれて村扱いになるのを防ぐ）。`handoffSettings.test.ts` を更新 |
+| 門前・領民小屋 | 0〜8 戸を修道院の門の近くに置く（`placeSupportHuts()`） |
+| 2D | 修道院墓地の中庭の色を `renderers/vector/monastery.ts` に追加 |
+| 未対応 | 修道院の境内・外郭の建物は環境データのため、`urbanState.ts` の指紋の対象（`environment.monasteries`）には加えていない。加えると既存の採用済み文書の指紋が一致しなくなるため |
 
