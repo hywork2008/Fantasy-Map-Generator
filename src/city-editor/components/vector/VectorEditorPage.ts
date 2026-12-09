@@ -531,9 +531,13 @@ export function mountVectorCityEditor(
     },
     () => scope.invalidate("vector-generation-input")
   );
-  // The plot pattern chosen in the generation panel turns the city settings' wall settings on or off.
+  // The plot pattern and the settlement group chosen in the generation panel turn the city settings' wall settings on
+  // or off; the settlement group chosen in either panel shows in the other (docs/plan/ce-meshless-burg-group-generation.md
+  // D3).
   scope.listen(controls, "change", event => {
-    if ((event.target as HTMLElement).dataset?.generationField === "plotFabric") citySettingsPanel?.refresh();
+    const target = event.target as HTMLElement;
+    if (["plotFabric", "settlementGroup"].includes(target.dataset?.generationField ?? "")) citySettingsPanel?.refresh();
+    if (target.dataset?.citySetting) generationPanel?.syncSettlementGroup();
   });
   editPanel = createVectorEditPanel(
     scope,

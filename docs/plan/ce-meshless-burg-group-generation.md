@@ -2,7 +2,7 @@
 
 作成日: 2026-12-09
 更新日: 2026-12-09（第5回レビュー R5-1〜R5-4 ほか反映、D1〜D9 確定）
-状態: Phase G0 実装済み（次は Phase G1: UI 対応）
+状態: Phase G1 実装済み（次は Phase G2: `fort` 独立化）
 対象: CE meshless（`src/city-editor/generators/vector/`）の共通基盤と 2 エンジン・論理 3 系統生成パイプライン（都市・農村エンジン＋拠点複合体エンジン `src/city-editor/generators/vector/compound/`）、および連携する 3D 描画・入力検証・共有レシピ・City Simulator 取り込み層。mesh-first（`src/city-editor/generators/fortGeneration.ts` の `FortSite` 等は構成要素の参照先として言及）および廃止予定の CG は対象外。屋内平面（部屋・壁・扉・中庭の屋内編集）は既存の独立サブシステム DE（`src/dungeon-editor/`）が担い、CE と DE 間のデータ受け渡し連携は本設計の範囲外とする。
 関連設計書:
 - [メッシュなしCEの城の手入れ: 立地・様式・砦の町・3Dの部品](ce-meshless-castle-overhaul.md)
@@ -689,4 +689,17 @@ flowchart LR
 | 検証・切り出し・共有 | `validation/document.ts`・`generation.ts`・`urban.ts`（`compound-hut.*` 規則、`urban-compound` 検査、L427 総和、ベースライン環境、`allocateVectorResidents()` 第 4 引数）・`fabric.ts`・`wallShape.ts`・`urbanCapacity.ts`（需要 0 時の全員未配置ガード）・`mapCrop.ts`・`share.ts`（許可キー・`baseEnvironment` 復元）を更新 |
 | `editorInput.ts` | 沿道村の判定 6 か所を `isRoadsideVillagePlan()` に一本化（挙動は不変）。集落群への置換は G5 で行う |
 | 未変更 | `handoffSettings.ts` の返却値、都市・農村エンジンの出力（`settlementGroup` をまだ書き出さない） |
+
+### 7.8 Phase G1 の実装記録（2026-12-09）
+
+| 項目 | 実装内容 |
+| --- | --- |
+| 選択欄と同期（D3） | 生成パネル（`data-generation-field="settlementGroup"`）と都市設定パネル（`data-city-setting="settlementGroup"`）の両方に `"auto"` と 9 種の選択欄を置き、どちらも `input.settings.settlementGroup`（`"auto"` は未設定として保存）を編集する。`VectorEditorPage.ts` が一方の変更で他方を再同期する。FMG 連携時も無効化しない。`"auto"` の時は生成パネルに解決先、都市設定パネルの title に同じ内容を示す |
+| 明示選択の生成への反映 | `VectorCityChoices.settlementGroup` を追加し、`vectorCityRequest()` が解決結果を `context.settlementGroup` に書く。明示した `fort` は citadel 設定にかかわらず城を置き（`vectorCastleChoice()`）、砦の町として生成する（`vectorFortChoice()`。明示した他の群は砦にしない）。市壁を持たない群の判定は `vectorSettlementWallLess()` に一本化し、`vectorWallChoice()`・`editorCity.ts`・両パネルが同じ判定を使う |
+| 市壁なしの範囲 | 沿道村、砦、明示選択した `monastery`・`caravanserai`・`trading_post`・`hamlet`。`"auto"` で FMG の市壁ありの隊商宿・交易所などは、その群を拠点複合体エンジンへ移すまで従来どおり市壁を持つ（UI の無効化も同じ判定なので食い違わない） |
+| 広場・教会・貧民街と `skeleton` | 都市設定パネルの `plaza`/`temple`/`shanty` の無効化と、生成パネルの `Generate skeleton` ボタンの無効化は、`COMPOUND_ENABLED_GROUPS` に入った群（`usesCompoundEngine()`）でだけ働く。G1 の時点では都市・農村エンジンが生成しており、これらの設定を使うため |
+| ステータス内訳 | `compound/breakdown.ts` の `vectorCompoundBreakdown()` を新設し、`showUrban()` が §4.3(3) の 4 種別ラベルで中核・付属/軍営・支援小屋（・地図外）を表示する（拠点複合体の文書がある時のみ） |
+| `develop` | 拠点複合体エンジンへ送る群では `VectorUrbanSettings.settlementGroup` を渡す。`fortHousehold()` の切替は計画どおり G2 で行う |
+| 設定対応表 | `MESHLESS_SETTING_SUPPORT` と `docs/plan/data/ce-meshless-parity.json` に `settlementGroup`（`equivalent`、`G1`）を追加 |
+| i18n | `cityEditor.vector.generation.settlementGroup*`・`compoundBreakdown.*`・`compoundNoSkeleton`・`outsideMap`・`urbanDiagnostics.compound-capacity`、`cityEditor.vector.settings.settlementGroup`・`groupUnwalled`・`compoundUnused`・`fortCastle` を英日に追加 |
 

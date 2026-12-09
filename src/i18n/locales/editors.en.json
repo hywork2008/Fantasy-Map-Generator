@@ -378,7 +378,8 @@
           "facility-space-shortfall": "Facility demand that was fully searched and still does not fit is retained.",
           "facility-search-starved": "Some facilities were not fully searched because the attempt budget ran out.",
           "manual-capacity-unverified": "Existing buildings without capacity metadata are excluded from capacity.",
-          "placement-budget": "The placement budget was reached."
+          "placement-budget": "The placement budget was reached.",
+          "compound-capacity": "The compound's structures could not house all of its people."
         },
         "missing": {
           "space": "Insufficient accessible land",
@@ -401,6 +402,44 @@
             "missing": "not supported yet",
             "equivalent": "supported",
             "not-applicable": "cell-specific; not used"
+          }
+        },
+        "settlementGroup": "Settlement group",
+        "settlementGroupResolved": "Auto: generated as {{value0}}",
+        "compoundNoSkeleton": "A compound is generated whole: use Generate city.",
+        "outsideMap": "Housed beyond the map",
+        "settlementGroupOptions": {
+          "auto": "Auto (the FMG burg's group, or by the settings)",
+          "capital": "Capital",
+          "city": "City",
+          "town": "Town",
+          "fort": "Fort",
+          "monastery": "Monastery",
+          "caravanserai": "Caravanserai",
+          "trading_post": "Trading post",
+          "village": "Village",
+          "hamlet": "Hamlet"
+        },
+        "compoundBreakdown": {
+          "fort": {
+            "core": "In the castle",
+            "annex": "In the camp outside",
+            "support": "In the huts before the gate"
+          },
+          "monastery": {
+            "core": "In the inner cloister",
+            "annex": "In the outer curia",
+            "support": "In the gate and tenant huts"
+          },
+          "caravanserai": {
+            "core": "In the main han",
+            "annex": "In the second han and corral",
+            "support": "In the keepers' and tea huts"
+          },
+          "trading_post": {
+            "core": "In the stockade",
+            "annex": "In the seasonal camp",
+            "support": "In the log huts outside"
           }
         }
       },
@@ -802,7 +841,11 @@
         "housingWalls": "House walls",
         "changeHousingAppearance": "Change housing appearance",
         "biome": "Biome",
-        "buildingHeights": "Building heights"
+        "buildingHeights": "Building heights",
+        "settlementGroup": "Settlement group",
+        "groupUnwalled": "This settlement group has no town wall: these settings are not used.",
+        "compoundUnused": "This settlement group is generated as a compound, without a plaza, parish church or shanty.",
+        "fortCastle": "A fort always has its castle."
       }
     },
     "forest": {

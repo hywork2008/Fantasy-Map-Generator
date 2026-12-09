@@ -2,7 +2,7 @@ import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteD
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { ResolvedSettlementGroup, SettlementGroup } from "@/city-editor/types/generationSettings";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
-import { vectorFortChoice } from "./castleChoice";
+import { chosenSettlementGroup, vectorFortChoice } from "./castleChoice";
 
 /** FMG's nine default burg groups, in the order `getDefaultGroups` defines them. */
 export const RESOLVED_SETTLEMENT_GROUPS: readonly ResolvedSettlementGroup[] = [
@@ -33,6 +33,28 @@ export const COMPOUND_SETTLEMENT_GROUPS: ReadonlySet<ResolvedSettlementGroup> = 
  * after which the set goes. `vectorUrbanAlgorithm` reads it too, so a recipe link checks against the same engine.
  */
 export const COMPOUND_ENABLED_GROUPS: ReadonlySet<ResolvedSettlementGroup> = new Set<ResolvedSettlementGroup>();
+
+/** The groups without a town wall (docs/plan/ce-meshless-burg-group-generation.md §4.3 (2)): a compound has an
+ * enclosure of its own, a hamlet none. A village on roadside tofts is unwalled too (`settlementWallLess`). */
+export const WALL_LESS_SETTLEMENT_GROUPS: ReadonlySet<ResolvedSettlementGroup> = new Set([
+  ...COMPOUND_SETTLEMENT_GROUPS,
+  "hamlet"
+]);
+/** Whether a group has no town wall of its own. */
+export const isWallLess = (group: ResolvedSettlementGroup | undefined): boolean =>
+  group !== undefined && WALL_LESS_SETTLEMENT_GROUPS.has(group);
+
+/**
+ * Whether the settings build no town wall, whatever their wall settings (plan §4.3 (2)): a roadside village, a fort,
+ * or a group without a wall chosen in the panels. `auto` keeps the wall of a monastery, caravanserai or trading post
+ * until its group moves to the compound engine.
+ */
+export function vectorSettlementWallLess(
+  settings: Pick<GenerationSettings, "settlementGroup" | "config" | "descriptor" | "population" | "plotFabric">
+): boolean {
+  const chosen = chosenSettlementGroup(settings);
+  return isRoadsideVillagePlan(settings) || isWallLess(chosen) || vectorFortChoice(settings);
+}
 
 export const isResolvedSettlementGroup = (value: unknown): value is ResolvedSettlementGroup =>
   typeof value === "string" && (RESOLVED_SETTLEMENT_GROUPS as readonly string[]).includes(value);

@@ -7,6 +7,7 @@ import {
   usesCompactBlockScale
 } from "@/city-editor/generators/compactBlocks";
 import { randomSeed } from "@/city-editor/generators/generation/settings";
+import { vectorCompoundBreakdown } from "@/city-editor/generators/vector/compound/breakdown";
 import { fortHousehold } from "@/city-editor/generators/vector/generation/castleChoice";
 import { vectorCityRequest, vectorPlotSettings } from "@/city-editor/generators/vector/generation/editorCity";
 import {
@@ -23,6 +24,15 @@ import {
   type VectorGenerationResult
 } from "@/city-editor/generators/vector/generation/pipeline";
 import { meshlessSettingGaps } from "@/city-editor/generators/vector/generation/settingSupport";
+import {
+  fmgSettlementGroup,
+  isWallLess,
+  resolveVectorSettlementGroup,
+  SETTLEMENT_GROUPS,
+  usesCompoundEngine,
+  vectorSettlementGroupOf,
+  vectorSettlementWallLess
+} from "@/city-editor/generators/vector/generation/settlementGroup";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "@/city-editor/generators/vector/generation/urban";
 import { vectorWallShares } from "@/city-editor/generators/vector/generation/urbanCapacity";
 import { VECTOR_WALL_SHAPES, vectorWallChoice } from "@/city-editor/generators/vector/generation/wallShape";
@@ -41,6 +51,7 @@ import {
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { ResolvedSettlementGroup, SettlementGroup } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorStage } from "@/city-editor/types/vector/urban";
@@ -367,7 +378,7 @@ export function createVectorGenerationPanel(
         }
       });
   };
-  button("generate", () => {
+  const skeletonButton = button("generate", () => {
     const settings: VectorGenerationSettings = {
       ...DEFAULT_VECTOR_GENERATION,
       seed: seed.value,
@@ -452,19 +463,21 @@ export function createVectorGenerationPanel(
     frameScale: clampNumber(frameScale.value, 1, FRAME_SCALE_MAX, 1),
     frameLimit: clampNumber(frameLimit.value, 1, FRAME_LIMIT_MAX, DEFAULT_VECTOR_FRAME_LIMIT)
   });
-  // A roadside village is unwalled (plan §4.3): its wall choice is off, and the city settings learn the pattern, so
-  // they turn their wall settings off too. Its map already reaches as far as its roads run, so it has no multiplier.
-  const showVillage = () => {
-    const village = plotFabric.value === "burgage-village";
-    wall.disabled = village;
-    wall.title = village ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey) : "";
-    frameScale.disabled = frameLimit.disabled = village || !editorInput;
-    frameScale.title = village ? text("frameVillage") : text("frameScaleTip");
-    frameLimit.title = village ? text("frameVillage") : text("frameLimitTip");
-    if (editorInput) editorInput.settings.plotFabric = plotFabric.value as PlotFabric;
-  };
-  showVillage();
-  scope.listen(plotFabric, "change", showVillage);
+  // The settlement group generated (docs/plan/ce-meshless-burg-group-generation.md §4.3): `auto` or one of FMG's
+  // nine, shared with the city settings, which show the same choice.
+  const settlementGroup = document.createElement("select"),
+    settlementGroupResolved = document.createElement("small");
+  settlementGroup.dataset.generationField = "settlementGroup";
+  for (const value of SETTLEMENT_GROUPS) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text(`settlementGroupOptions.${value}`);
+    settlementGroup.append(option);
+  }
+  settlementGroup.value = editorInput?.settings.settlementGroup ?? "auto";
+  settlementGroupResolved.dataset.settlementGroupResolved = "";
+  settlementGroupResolved.style.cssText = "display:block;opacity:0.8";
+  field("settlementGroup", settlementGroup).after(settlementGroupResolved);
   /** The plot pattern with its block edge multiplier, which only medium-block compact patterns keep. */
   const plotSettings = () => vectorPlotSettings(plotFabric.value as PlotFabric, Number(blockScale.value));
   const population = number(
@@ -480,6 +493,62 @@ export function createVectorGenerationPanel(
   expansion.checked = true;
   expansion.dataset.generationField = "allowExpansion";
   field("allowExpansion", expansion);
+  /** The editor's settings with the panel's group, plot pattern and people. */
+  const panelSettings = (): GenerationSettings | undefined =>
+    editorInput && {
+      ...editorInput.settings,
+      settlementGroup: settlementGroup.value as SettlementGroup,
+      plotFabric: plotFabric.value as PlotFabric,
+      population: {
+        ...editorInput.settings.population!,
+        targetPopulation: Number(population.value)
+      }
+    };
+  /** The group the panel's choices generate: the editor's settings resolve `auto`, else the FMG burg or the city. */
+  const resolvedGroup = (): ResolvedSettlementGroup => {
+    const settings = panelSettings(),
+      chosen = settlementGroup.value as SettlementGroup;
+    if (settings) return resolveVectorSettlementGroup(settings);
+    if (chosen !== "auto") return chosen;
+    return linked ? fmgSettlementGroup(linked) : (vectorSettlementGroupOf(read().generation?.settings) ?? "town");
+  };
+  // A roadside village is unwalled (ce-meshless-roadside-burgage-village.md §4.3), and so are a fort and a group chosen
+  // without a town wall (plan §4.3 (2)): the wall choice is off, and the city settings learn the pattern and the
+  // group, so they turn their wall settings off too. A village's map already reaches as far as its roads run, so it
+  // has no multiplier. A compound is generated whole: it has no skeleton of its own (D7).
+  const showGroup = () => {
+    const village = plotFabric.value === "burgage-village",
+      group = resolvedGroup(),
+      settings = panelSettings(),
+      wallLess = settings
+        ? vectorSettlementWallLess(settings)
+        : village || isWallLess(settlementGroup.value === "auto" ? undefined : group);
+    wall.disabled = wallLess;
+    if (wallLess) wall.value = "none";
+    wall.title = village
+      ? editorText("cityEditor.vector.settings.villageUnwalled" as EditorMessageKey)
+      : wallLess
+        ? editorText("cityEditor.vector.settings.groupUnwalled" as EditorMessageKey)
+        : "";
+    frameScale.disabled = frameLimit.disabled = village || !editorInput;
+    frameScale.title = village ? text("frameVillage") : text("frameScaleTip");
+    frameLimit.title = village ? text("frameVillage") : text("frameLimitTip");
+    skeletonButton.disabled = usesCompoundEngine(group);
+    skeletonButton.title = skeletonButton.disabled ? text("compoundNoSkeleton") : "";
+    settlementGroupResolved.hidden = settlementGroup.value !== "auto";
+    settlementGroupResolved.textContent = editorText(
+      "cityEditor.vector.generation.settlementGroupResolved" as EditorMessageKey,
+      { value0: text(`settlementGroupOptions.${group}`) }
+    );
+    if (editorInput) {
+      editorInput.settings.plotFabric = plotFabric.value as PlotFabric;
+      if (settlementGroup.value === "auto") delete editorInput.settings.settlementGroup;
+      else editorInput.settings.settlementGroup = settlementGroup.value as SettlementGroup;
+    }
+  };
+  showGroup();
+  for (const control of [plotFabric, settlementGroup]) scope.listen(control, "change", showGroup);
+  scope.listen(population, "change", showGroup);
   // Stage timings of the last generation, always kept: shown here and logged to the developer console.
   const timingBox = document.createElement("details"),
     timingSummary = document.createElement("summary"),
@@ -517,6 +586,12 @@ export function createVectorGenerationPanel(
       // A shop-house's rear works is counted with its house (docs/plan/ce-town-trade-rear-works.md R2).
       .filter(p => p.building?.kind === "facility" && !p.building.annexOf);
     status.textContent = `${text("population")}: ${u.report.targetPopulation}; ${text("capacity")}: ${c?.capacityDwellings ?? u.report.capacityDwellings} / ${u.report.requiredDwellings}; ${text("unplaced")}: ${c?.unplacedPopulation ?? u.report.unplacedPopulation}; ${text("facilities")}: ${visibleFacilities.length} / ${u.report.requiredFacilities}; ${text("provisional")}: ${visibleFacilities.filter(p => p.building?.provenance === "provisional").length}${c ? `; ${text("stagePopulation")}: ${c.assignedPopulation}` : ""}`;
+    // A compound's people by shelter: its core, its annex or camp, its support huts (plan §4.3 (3)).
+    const compound = vectorCompoundBreakdown(doc);
+    if (compound) {
+      const label = (key: string) => text(`compoundBreakdown.${compound.group}.${key}`);
+      status.textContent += `; ${label("core")}: ${compound.core}; ${label("annex")}: ${compound.annex}; ${label("support")}: ${compound.support}${compound.outsideMap ? `; ${text("outsideMap")}: ${compound.outsideMap}` : ""}`;
+    }
     // A fort's garrison lives in its castle, outside the houses' count (castle overhaul §6.2).
     const garrison =
       doc.generation?.settings.settlement === "fort" ? doc.generation.settings.castle?.garrison : undefined;
@@ -561,6 +636,8 @@ export function createVectorGenerationPanel(
   /** Percent in the panel, a share in the settings. */
   const lotOccupancy = () => Math.min(1, Math.max(0.1, Number(occupancy.value) / 100 || 1));
   button("develop", () => {
+    // The compound engine is told the group of the city it generates again (plan §4.0 (3), D7).
+    const group = vectorSettlementGroupOf(read().generation?.settings) ?? resolvedGroup();
     run(
       {
         kind: "urban",
@@ -578,7 +655,8 @@ export function createVectorGenerationPanel(
           allowExpansion: expansion.checked,
           lotOccupancy: lotOccupancy(),
           tanneryBends: tanneryBends.value as TanneryBends,
-          ...plotSettings()
+          ...plotSettings(),
+          ...(usesCompoundEngine(group) ? { settlementGroup: group } : {})
         }
       },
       "develop"
@@ -622,6 +700,7 @@ export function createVectorGenerationPanel(
           tanneryBends: tanneryBends.value as TanneryBends,
           wall: wall.value as VectorGenerationSettings["wall"],
           wallPicked,
+          settlementGroup: settlementGroup.value as SettlementGroup,
           ...frameChoices()
         },
         () =>
@@ -731,6 +810,9 @@ export function createVectorGenerationPanel(
       frameLimit.value = String(doc.context.frameLimit ?? editorInput?.frameLimit ?? DEFAULT_VECTOR_FRAME_LIMIT);
       if (usesCompactBlockScale(doc.urban?.settings.plotFabric))
         blockScale.value = String(compactBlockScale(doc.urban!.settings));
+      settlementGroup.value =
+        editorInput?.settings.settlementGroup ?? doc.context.requestedSettings?.settlementGroup ?? "auto";
+      showGroup();
       stage.disabled = !!doc.generation && doc.generation.inputRevision !== doc.revision;
       status.textContent = doc.generation
         ? doc.generation.inputRevision === doc.revision
@@ -740,6 +822,11 @@ export function createVectorGenerationPanel(
           ? text("inputReady")
           : text("readyCity");
       showUrban(doc);
+    },
+    /** Show the settlement group the city settings chose (plan D3). */
+    syncSettlementGroup() {
+      settlementGroup.value = editorInput?.settings.settlementGroup ?? "auto";
+      showGroup();
     }
   };
 }

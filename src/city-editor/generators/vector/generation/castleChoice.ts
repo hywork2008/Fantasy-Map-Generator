@@ -15,11 +15,16 @@ export function vectorFeature(
 /** The highest castle platform a document holds (P9h-2): the mesh editor sets no bound; this keeps it a castle mound. */
 export const MAX_CASTLE_RISE_METERS = 40;
 
-/** The castle the mesh editor's settings ask for (P4e), or none. */
+/** The settlement group chosen in the panels, or none for `auto` (docs/plan/ce-meshless-burg-group-generation.md §4.2). */
+export const chosenSettlementGroup = (settings: Pick<GenerationSettings, "settlementGroup">) =>
+  settings.settlementGroup && settings.settlementGroup !== "auto" ? settings.settlementGroup : undefined;
+
+/** The castle the mesh editor's settings ask for (P4e), or none. A fort chosen as the settlement group is its castle,
+ * whatever the citadel flag (plan §5.2.1 (c)). */
 export function vectorCastleChoice(
-  settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats">
+  settings: Pick<GenerationSettings, "config" | "descriptor" | "castle" | "moats" | "settlementGroup">
 ): VectorGenerationSettings["castle"] {
-  const wanted = vectorFeature(settings, "citadel");
+  const wanted = vectorFeature(settings, "citadel") || chosenSettlementGroup(settings) === "fort";
   if (!wanted) return undefined;
   const c = settings.castle ?? {};
   return {
@@ -46,13 +51,16 @@ export const FORT_MAX_POPULATION = 1000;
 export const FORT_GARRISON_SHARE = 0.54;
 
 /**
- * Whether the settings ask for a fort (castle overhaul §6.1): an FMG city of the `fort` burg group, or a standalone
- * town with its castle, no town wall and at most `FORT_MAX_POPULATION` people.
+ * Whether the settings ask for a fort (castle overhaul §6.1): the fort chosen as the settlement group, an FMG city of
+ * the `fort` burg group, or a standalone town with its castle, no town wall and at most `FORT_MAX_POPULATION` people.
+ * Another group chosen is never a fort.
  */
 export function vectorFortChoice(
-  settings: Pick<GenerationSettings, "config" | "descriptor" | "population" | "plotFabric">
+  settings: Pick<GenerationSettings, "config" | "descriptor" | "population" | "plotFabric" | "settlementGroup">
 ): boolean {
   if (settings.plotFabric === "burgage-village") return false;
+  const chosen = chosenSettlementGroup(settings);
+  if (chosen) return chosen === "fort";
   if (settings.descriptor) return settings.descriptor.burg.group === "fort" && settings.descriptor.burg.citadel;
   const population = settings.population?.targetPopulation;
   return (

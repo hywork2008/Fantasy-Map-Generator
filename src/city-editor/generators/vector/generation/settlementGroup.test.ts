@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
-import { resolveVectorSettlementGroup, vectorSettlementGroupOf } from "./settlementGroup";
-import { vectorWallSettings } from "./wallShape";
+import { vectorCastleChoice, vectorFortChoice } from "./castleChoice";
+import { resolveVectorSettlementGroup, vectorSettlementGroupOf, vectorSettlementWallLess } from "./settlementGroup";
+import { vectorWallChoice, vectorWallSettings } from "./wallShape";
 
 type Burg = BurgSiteDescriptor["burg"];
 const fmg = (burg: Partial<Burg>, tags?: string[], settlementGroup?: GenerationSettings["settlementGroup"]) =>
@@ -36,6 +37,18 @@ const standalone = (
     ...(population === undefined ? {} : { population: { targetPopulation: population } }),
     ...extra
   } as GenerationSettings);
+
+const settingsOf = (burg: Partial<Burg>): GenerationSettings =>
+  ({
+    config: {
+      features: { walls: true, plaza: true, temple: true, citadel: false, port: false, shanty: true },
+      wall: {}
+    },
+    population: { targetPopulation: burg.population ?? 1000 },
+    descriptor: {
+      burg: { capital: false, citadel: false, walls: false, plaza: false, port: false, temple: false, ...burg }
+    }
+  }) as unknown as GenerationSettings;
 
 describe("settlement group resolution (docs/plan/ce-meshless-burg-group-generation.md §4.2)", () => {
   it("takes an FMG burg's own group, unless another is chosen", () => {
@@ -98,5 +111,27 @@ describe("settlement group resolution (docs/plan/ce-meshless-burg-group-generati
     expect(vectorWallSettings({ wall: "round", settlementGroup: "city" })).toBe(true);
     expect(vectorWallSettings({ wall: "none", settlementGroup: "town", settlement: "fort", castle })).toBe(false);
     expect(vectorWallSettings({ wall: "none", settlementGroup: "castle" as never })).toBe(false);
+  });
+
+  it("makes a fort of the fort chosen, never of another group, and unwalls a group without a wall", () => {
+    const fortBurg = { group: "fort", citadel: true, walls: false, population: 400 };
+    // An FMG fort read as a town is no fort; a town chosen as a fort is one, its castle whatever its citadel flag.
+    expect(vectorFortChoice({ ...settingsOf(fortBurg), settlementGroup: "town" })).toBe(false);
+    expect(vectorFortChoice(settingsOf(fortBurg))).toBe(true);
+    const town = settingsOf({ group: "town", citadel: false, walls: true, population: 3000 });
+    expect(vectorFortChoice({ ...town, settlementGroup: "fort" })).toBe(true);
+    expect(vectorCastleChoice({ ...town, settlementGroup: "fort" })).toBeDefined();
+    expect(vectorCastleChoice(town)).toBeUndefined();
+    expect(vectorSettlementWallLess(town)).toBe(false);
+    for (const group of ["fort", "monastery", "caravanserai", "trading_post", "hamlet"] as const)
+      expect(vectorSettlementWallLess({ ...town, settlementGroup: group })).toBe(true);
+    expect(vectorSettlementWallLess({ ...town, settlementGroup: "village" })).toBe(false);
+    expect(vectorSettlementWallLess({ ...town, plotFabric: "burgage-village" })).toBe(true);
+    // Auto keeps a walled FMG caravanserai's wall until the compound engine takes it (G4).
+    expect(vectorSettlementWallLess(settingsOf({ group: "caravanserai", walls: true, population: 600 }))).toBe(false);
+    const wall = vectorWallChoice({ ...town, settlementGroup: "monastery" }, "s", "lateMedieval");
+    expect(wall.wall).toBe("none");
+    expect(vectorWallChoice(town, "s", "lateMedieval").wall).not.toBe("none");
+    expect(vectorWallChoice({ ...town, settlementGroup: "fort" }, "s", "lateMedieval").settlement).toBe("fort");
   });
 });

@@ -378,7 +378,8 @@
           "facility-space-shortfall": "探索し終えた施設需要のうち、置けないものを保持しています。",
           "facility-search-starved": "一部の施設は探索上限のため、最後まで確認できていません。",
           "manual-capacity-unverified": "容量未設定の既存建物は人口容量に加算していません。",
-          "placement-budget": "配置処理の上限に達しました。"
+          "placement-budget": "配置処理の上限に達しました。",
+          "compound-capacity": "拠点複合体の建物に全員を収容しきれませんでした。"
         },
         "missing": {
           "space": "接道敷地が不足",
@@ -401,6 +402,44 @@
             "missing": "未対応",
             "equivalent": "対応済み",
             "not-applicable": "セル固有のため使わない"
+          }
+        },
+        "settlementGroup": "集落群",
+        "settlementGroupResolved": "自動: {{value0}}として生成",
+        "compoundNoSkeleton": "拠点複合体は一度に生成します。「都市を生成」を使ってください。",
+        "outsideMap": "地図外に収容",
+        "settlementGroupOptions": {
+          "auto": "自動（FMGの集落群、または設定から判定）",
+          "capital": "首都",
+          "city": "大都市",
+          "town": "町",
+          "fort": "砦",
+          "monastery": "修道院",
+          "caravanserai": "隊商宿",
+          "trading_post": "交易所",
+          "village": "村",
+          "hamlet": "小村"
+        },
+        "compoundBreakdown": {
+          "fort": {
+            "core": "城郭内収容",
+            "annex": "城外軍営収容",
+            "support": "門前支援小屋"
+          },
+          "monastery": {
+            "core": "修道院内郭収容",
+            "annex": "外郭 curia 収容",
+            "support": "門前・領民小屋"
+          },
+          "caravanserai": {
+            "core": "隊商宿本館収容",
+            "annex": "第2宿・囲い場収容",
+            "support": "管理・茶屋小屋"
+          },
+          "trading_post": {
+            "core": "柵内商館・宿舎収容",
+            "annex": "柵外季節野営収容",
+            "support": "柵外丸太小屋"
           }
         }
       },
@@ -802,7 +841,11 @@
         "housingWalls": "住宅の壁",
         "changeHousingAppearance": "住宅の外観を変更",
         "biome": "生物群系",
-        "buildingHeights": "建物の高さ"
+        "buildingHeights": "建物の高さ",
+        "settlementGroup": "集落群",
+        "groupUnwalled": "この集落群には市壁がないため、この設定は使いません。",
+        "compoundUnused": "この集落群は拠点複合体として生成するため、広場・教区教会・貧民街は作りません。",
+        "fortCastle": "砦には必ず城を置きます。"
       }
     },
     "forest": {

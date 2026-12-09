@@ -1,11 +1,18 @@
 import { compactBlockScale, usesCompactBlockScale } from "@/city-editor/generators/compactBlocks";
 import type { PlotFabric } from "@/city-editor/types/contracts/burgage";
+import type { SettlementGroup } from "@/city-editor/types/generationSettings";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import type { TanneryBends, VectorUrbanSettings } from "@/city-editor/types/vector/urban";
 import { fortHousehold } from "./castleChoice";
 import { DEFAULT_VECTOR_FRAME_LIMIT, type VectorEditorGenerationInput, vectorInputFromEditor } from "./editorInput";
 import { DEFAULT_VECTOR_GENERATION } from "./pipeline";
+import {
+  isWallLess,
+  resolveVectorSettlementGroup,
+  usesCompoundEngine,
+  vectorSettlementWallLess
+} from "./settlementGroup";
 import { DEFAULT_VECTOR_URBAN, vectorUrbanMode } from "./urban";
 import { VILLAGE_MAX_POPULATION } from "./villagePlan";
 import { vectorWallChoice } from "./wallShape";
@@ -28,6 +35,9 @@ export interface VectorCityChoices {
    * absent: the editor input's. */
   frameScale?: number;
   frameLimit?: number;
+  /** The settlement group chosen (docs/plan/ce-meshless-burg-group-generation.md §4.1); absent: the editor's, else
+   * `auto`. */
+  settlementGroup?: SettlementGroup;
 }
 
 export type VectorCityRequest = {
@@ -71,7 +81,8 @@ export function vectorCityRequest(
   fallback: () => VectorCityDocument
 ): VectorCityRequest {
   const target = choices.targetPopulation,
-    villagePlots = choices.plotFabric === "burgage-village";
+    villagePlots = choices.plotFabric === "burgage-village",
+    settlementGroup = choices.settlementGroup ?? editorInput?.settings.settlementGroup;
   // A roadside village is a village; a larger settlement is a town (plan §14.3).
   if (villagePlots && target > VILLAGE_MAX_POPULATION) throw new Error("urban-village-population");
   // The building generation chosen, not the one the editor opened with: it sizes the site for the facilities' land
@@ -82,6 +93,7 @@ export function vectorCityRequest(
     ...editorInput.settings,
     facilityLayout,
     plotFabric: choices.plotFabric,
+    ...(settlementGroup ? { settlementGroup } : {}),
     population: {
       ...(editorInput.settings.population ?? {
         version: 1 as const,
@@ -114,10 +126,19 @@ export function vectorCityRequest(
     if (scale !== undefined && scale !== 1) source.context.frameScale = scale;
     if (limit !== undefined && limit !== DEFAULT_VECTOR_FRAME_LIMIT) source.context.frameLimit = limit;
   }
+  // The group the city is generated as (plan §4.2), kept with it; the group chosen stays in its requested settings.
+  const group = editorSettings
+    ? resolveVectorSettlementGroup(editorSettings)
+    : settlementGroup && settlementGroup !== "auto"
+      ? settlementGroup
+      : undefined;
+  if (group) source.context.settlementGroup = group;
+  // A roadside village, a fort and a group chosen without a town wall are unwalled whatever wall was picked
+  // (ce-meshless-roadside-burgage-village.md §4.3, plan §4.3 (2)).
+  const wallLess = editorSettings ? vectorSettlementWallLess(editorSettings) : villagePlots || isWallLess(group);
   // The editor's wall settings decide the wall, resolved on this seed (P4a).
-  // A roadside village is unwalled, whatever wall was picked (ce-meshless-roadside-burgage-village.md §4.3).
   const editorWall =
-    editorInput && editorSettings && (!choices.wallPicked || villagePlots)
+    editorInput && editorSettings && (!choices.wallPicked || wallLess)
       ? // With the chosen population: a small castle town is a fort (castle overhaul §6.1).
         vectorWallChoice(editorSettings, choices.seed, source.context.historicalPeriod, editorInput.frame.extentMeters)
       : undefined;
@@ -128,7 +149,7 @@ export function vectorCityRequest(
       settings: {
         ...DEFAULT_VECTOR_GENERATION,
         seed: choices.seed,
-        ...(editorWall ?? { wall: villagePlots ? "none" : choices.wall })
+        ...(editorWall ?? { wall: wallLess ? "none" : choices.wall })
       },
       urban: {
         ...DEFAULT_VECTOR_URBAN,
@@ -136,6 +157,8 @@ export function vectorCityRequest(
         population: editorWall?.settlement === "fort" ? fortHousehold(target) : target,
         lotOccupancy: choices.lotOccupancy,
         tanneryBends: choices.tanneryBends,
+        // The compound engine is told its group (plan §4.0); the town engine runs as before without it.
+        ...(usesCompoundEngine(group) ? { settlementGroup: group } : {}),
         ...vectorPlotSettings(choices.plotFabric, choices.compactBlockScale)
       }
     },

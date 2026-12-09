@@ -12,6 +12,7 @@ import { vectorRecipe } from "@/city-editor/services/io/vector/share";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPlacement } from "@/city-editor/types/vector/document";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import { vectorCompoundBreakdown } from "./breakdown";
 import {
   compoundSupportDwellings,
   compoundSupportPopulation,
@@ -219,6 +220,21 @@ describe("compound engine skeleton (docs/plan/ce-meshless-burg-group-generation.
     const tall = structuredClone(doc);
     tall.placements["compound:hut:0"].building!.storeys = 2;
     expect(validateVectorDocument(tall)).toContain("building:compound:hut:0");
+  });
+
+  it("breaks its people down by shelter for the status line", () => {
+    const doc = generateVectorCompound(skeleton(), settings, { planners: { monastery: testPlanner() } });
+    doc.urban!.compound!.entries[0].role = "monasteryCuria";
+    expect(vectorCompoundBreakdown(doc)).toEqual({
+      group: "monastery",
+      total: 300,
+      core: 0,
+      annex: 24,
+      support: doc.urban!.report.assignedPopulation,
+      unplaced: doc.urban!.report.unplacedPopulation,
+      outsideMap: 0
+    });
+    expect(vectorCompoundBreakdown(skeleton())).toBeUndefined();
   });
 
   it("houses nobody in the huts of a compound too small for one, every person counted", () => {
