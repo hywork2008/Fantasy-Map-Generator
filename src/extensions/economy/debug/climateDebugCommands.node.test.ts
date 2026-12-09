@@ -112,3 +112,19 @@ it("rejects a shortfall of 1 or more and an unknown stage", () => {
   expect(() => run({ stateId: state.i, stage: "severe", shortfall: 1 })).toThrow(/shortfall/);
   expect(() => run({ stateId: state.i, stage: "famine", shortfall: 0.3 })).toThrow(/stage/);
 });
+
+it("writes the discontent of one town or of every town of a State (P5)", () => {
+  const set = (payload: unknown) =>
+    host.dispatch({ extensionId: "economy", name: "debug.economy.setBurgDiscontent", payload })?.result as
+      | { burgIds: number[]; discontent: number }
+      | undefined;
+  const state = largestState();
+  const towns = host.world.pack.burgs.filter(burg => burg?.i && !burg.removed && burg.state === state.i);
+  const all = set({ stateId: state.i, discontent: 85 });
+  expect(all?.burgIds.sort()).toEqual(towns.map(burg => burg.i).sort());
+  for (const burg of towns) expect(burg.discontent).toBe(85);
+  expect(set({ burgId: towns[0].i, discontent: 10 })).toEqual({ burgIds: [towns[0].i], discontent: 10 });
+  expect(towns[0].discontent).toBe(10);
+  expect(() => set({ stateId: state.i, burgId: towns[0].i, discontent: 10 })).toThrow(/either/);
+  expect(() => set({ stateId: state.i, discontent: 101 })).toThrow(/discontent/);
+});

@@ -26,7 +26,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getBurgMarketLedgers } from "../src/extensions/economy/context/trade";
 import { DISCONTENT_EFFECT_FLOOR } from "../src/extensions/economy/generators/burgDiscontent";
-import { getReliefExpectation } from "../src/extensions/economy/generators/famineRelief";
+import { getReliefExpectation, getRulerCompassion } from "../src/extensions/economy/generators/famineRelief";
 import { enemyArmyPositions, warIntensityCap } from "../src/extensions/economy/generators/warFront";
 import { isWarFootingActive } from "../src/extensions/economy/generators/warFooting";
 import type { Burg, State } from "../src/extensions/hostTypes";
@@ -104,6 +104,8 @@ function stateRow(state: State, towns: Burg[]) {
     stage: state.droughtStage ?? "calm",
     shortfall: round(state.droughtSeverity ?? 0),
     expected: round(getReliefExpectation(state)),
+    // The ruler's compassion answers petitions (§4.8); a successor brings their own.
+    rulerCompassion: getRulerCompassion(state),
     coverage: state.reliefCoverage ?? null,
     relief: relief ? { year: relief.year, remission: relief.remission, alms: relief.alms, grain: relief.grain } : null,
     treasury: round(state.treasury ?? 0, 0),

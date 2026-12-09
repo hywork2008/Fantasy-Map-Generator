@@ -32,6 +32,7 @@ import {
   shouldSuppressConflictAdvance,
   startPlayerConflict
 } from "./conflictDirector";
+import { registerRulerDebugCommands } from "./debug/rulerDebugCommands";
 import { registerWarDebugCommands } from "./debug/warDebugCommands";
 import { Characters } from "./generators/characterLifecycle";
 import { pruneDeadCharactersAnnual } from "./generators/characterPruning";
@@ -159,6 +160,8 @@ function register(api: SimulationExtensionAPI): () => void {
 
   // docs/plan/war-status-review.md §12.
   const unregisterWarDebugCommands = registerWarDebugCommands(command => api.registerExtensionCommand(command));
+  // docs/plan/simulation-debug-commands.md §5.10 (famine-relief-and-discontent.md P5).
+  const unregisterRulerDebugCommands = registerRulerDebugCommands(command => api.registerExtensionCommand(command));
 
   const unsubscribe = api.subscribeExtensionState((state, prevState) => {
     const isEnabled = state.enabledExtensions[NOBILITY_EXTENSION_ID];
@@ -431,6 +434,7 @@ function register(api: SimulationExtensionAPI): () => void {
     clearVoyageIntel();
     unregisterRegenerateCommand();
     unregisterWarDebugCommands();
+    unregisterRulerDebugCommands();
     // Reverse order: the registry refuses to remove a system another one still declares `after`.
     while (_unregisterTickSystems.length) _unregisterTickSystems.pop()?.();
     unregisterRosterProvider();

@@ -84,3 +84,28 @@ it("starts a player-directed war through a player authorization", () => {
   expect(isStateInActiveConflict(attacker)).toBe(false);
   expect(relation(defender, attacker)).toBe("Rival");
 });
+
+it("sets the ruler's compassion that petitions read, and scenario steps find both families (P5)", async () => {
+  const { getRulerCompassion } = await import("@/extensions/economy/generators/famineRelief");
+  const state = host.world.pack.states[attacker];
+  const result = host.dispatch({
+    extensionId: "nobility",
+    name: "debug.ruler.setPersonality",
+    payload: { stateId: attacker, personality: { compassion: 90 } }
+  })?.result as Record<string, unknown>;
+  expect(result).toMatchObject({ id: attacker, personality: { compassion: 90 } });
+  expect(getRulerCompassion(state)).toBe(90);
+  const scenario = await host.runDebugScenario([
+    { command: "debug.ruler.setPersonality", payload: { stateId: attacker, personality: { compassion: 20 } } },
+    { command: "debug.war.end", payload: { attackerStateId: attacker, defenderStateId: defender } }
+  ]);
+  expect(scenario.ok).toBe(true);
+  expect(getRulerCompassion(state)).toBe(20);
+  expect(() =>
+    host.dispatch({
+      extensionId: "nobility",
+      name: "debug.ruler.setPersonality",
+      payload: { stateId: attacker, personality: { charm: 50 } }
+    })
+  ).toThrow(/Unknown personality trait/);
+});

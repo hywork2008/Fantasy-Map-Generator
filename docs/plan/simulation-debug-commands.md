@@ -108,6 +108,7 @@
 - 拡張の値を変える命令は、その拡張が自分の `extensionId` で登録する。拡張が無効なら命令も無い。
     - Economy: `debug.mineral.*`・`debug.mines.*`・`debug.markets.*`・`debug.trade.*`・`debug.procurement.*`・`debug.economy.*`
     - Characters: `debug.characters.*`
+    - Nobility: `debug.war.*`・`debug.ruler.*`
     - Shipbuilding: `debug.hulls.*`
 - host の値（技術の段階、国・町）を変える命令は、新しく `extensionId: "debug"` で登録する。host には今、命令の置き場所が無いためである。拡張の有効・無効とは関わらず、いつでもある。
 - お金を動かす命令は、host には置かない。国庫を書く `setStateCash()` は Economy の `accounts.ts` にあり、`.treasury` への直の書き込みは `npm run lint:money-writes` が拒む。host が Economy の中を import すると、拡張の分離にも反する。国庫の命令は Economy の `debug.economy.setStateTreasury` とする（§5.5）。
@@ -141,6 +142,7 @@
 | --- | --- | --- |
 | `debug.state.setContactMobility` | `stateId`、`value`、`pin?` | 人の交わりを決める |
 | `debug.state.setMedicalDoctrine` | `stateId`、`shares`（`bloodletting` など）、`pin?` | 医療の教えの割合を決める |
+| `debug.state.setForm` | `stateId`、`form`（`Monarchy` / `Republic` / `Union` / `Theocracy` / `Anarchy`）、`formName?` | 統治形態を決める（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) P5。形態ごとの比較に要る国が無い地図のため）。国の編集の画面と同じく `form`・`formName`・`fullName` を書く。`formName` を省くと、形態が同じなら今の名を残し、変わるなら形態の普段の名（`Kingdom`・`Republic`・`Union`・`Theocracy`・`Council`）にする。正式名は `States.getFullName()` で作る。乱数は引かない。形態を読む所はすぐに新しい形態で動く。前の形態から作られた物（称号、領地）は作り直さず、普段の処理に任せる。前の形態と名を返す |
 | `debug.burg.setPopulation` | `burgId`、`population` | 町の人口を決める。Burg Editor と同じ経路（`burgEditorActions.changePopulation`）で、`burg.population` を書いて人口構成（`demographics`）を町の種類の割合で作り直す。`pack.burgs[].population` は `SimulationContext.burgs[id].population` の写し（getter/setter、`simulationBurgState.ts`）なので、両方が揃う。`population` は `pack.burgs[].population` の単位（`debug.read` で見える値）で、人数ではない。結果に人数（`people`）も返す |
 
 国庫の命令は Economy に置く（§4、§5.5）。
@@ -194,6 +196,10 @@
   - その年の処理が済んでいる時は、その場で書き、年の残りの月の収穫に効く。救済は、その年に払った額を引いた残りだけ払う。
   - `pin: false`（既定）の印は、使った年の処理が外す。`pin: true` の印は、`debug.unpin`（`id` は国の ID）で外すまで、毎年の処理が使う。
 - **天候の抽選は止めない。** 年の処理は、印のある国でも天候の抽選をそのまま行い、その国のセルの係数だけを置き換える。乱数の並びは変わらない。
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.economy.setBurgDiscontent` | `discontent`（0〜100）、`burgId` か `stateId` のどちらか | 町の不満（`burg.discontent`）を書く（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) P5）。`stateId` ならその国の町すべて。一度書くだけで固定しない。次の税の期からは普段の決まりで動く。強訴と一揆の段は書かない。段は普段の決まり（閾値を超えた月の数）で進み、強訴に入れば為政者が普段どおり応える。凶作を2年待たずに、強訴・一揆・離反の流れを見るために使う。書いた町の ID を返す |
+
 - 場面のファイル: [famine-severe.json](../analytics/inputs/scenarios/famine-severe.json)（人口の多い国を `severe`・不足0.4に固定）、[famine-neighbors.json](../analytics/inputs/scenarios/famine-neighbors.json)（さらに隣の国を `active`・不足0.25に固定）。
 
 ### 5.6 運ぶ（Economy）
@@ -262,13 +268,16 @@
 - 外国への護衛の船（`duty: "overseas"`）は、Economy の遠征が数えているので拒む。
 - 完成した船の数（`completedHulls`）と軍の艦隊の補正は戻さない。
 
-### 5.10 戦（Nobility）
+### 5.10 戦と為政者（Nobility）
 
 | 命令 | 引数 | すること |
 | --- | --- | --- |
 | `debug.war.start` | `attackerStateId`、`defenderStateId`、`targetBurgId?` | 2国を戦の最中（`isStateInActiveConflict()`）にする。外交を両方から `Enemy` にし、攻める国に、守る国の町を囲む戦の目標を緊張度100で置く（`committedMonth` は今の月）。町を省くと、攻める国の首都に最も近い守る国の町。`playerDirected` では、プレイヤーの承認（`startPlayerConflict()`）も置く。承認が無いと、計画が目標を捨てるためである。`autonomous` では、攻める国の兵が目標の町に向かった時から戦の最中になる（[war-status-review.md](war-status-review.md) §13）。平和モード（`conflictAutonomy` = `peace`）では失敗にする。前の外交の関係を返す（[war-status-review.md](war-status-review.md) §12） |
 | `debug.war.end` | `attackerStateId`、`defenderStateId`、`relation?` | 2国の戦を終える。承認と、互いへの戦の目標（向かう兵の命令も）を `endPlayerConflict()` で取り除き、外交を両方から `relation`（既定 `Neutral`。`Enemy` は選べない）にする。どのモードでも使える。取り除いた目標の数を返す |
 
+| `debug.ruler.setPersonality` | `stateId`、`personality`（`compassion`・`greed` など `CharacterPersonality` の欄の一部、0〜100） | 国の今の為政者（`getRulerId()` の生きている人物）の性格を書く（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) P5。強訴への応えは為政者の慈悲で決まるため、同じ国で応える為政者と拒む為政者を比べる）。能力の写し（`abilityProfile.values`）にも同じ値を書く。固定しない。跡継ぎが立つと跡継ぎの性格になる（計測の道具 auditFamineRelief.mts は国ごとに毎月 `rulerCompassion` を出す）。為政者のいない国は失敗にする。前の値と人物の ID を返す |
+
+- `debug.war.*`・`debug.ruler.*` の持ち主は Nobility（場面のファイルの持ち主の表 `DEBUG_COMMAND_OWNERS` に、2026-12-09 に足した。それまで `debug.war.*` は場面のファイルから `extensionId` を書かないと呼べなかった）。
 - 目標は普段の戦の目標と同じく進む。兵が向かい、囲みか戦があれば続き、どちらも無ければ `fmg-war-goal-patience`（既定12か月）で諦める（[war-status-review.md](war-status-review.md) §5.2）。決まった期間だけ戦わせたい時は、`--then` などで `debug.war.end` を流す。
 
 ## 6. 場面を流し込む

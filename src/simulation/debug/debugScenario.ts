@@ -57,6 +57,8 @@ export const DEBUG_COMMAND_OWNERS: Readonly<Record<string, string>> = {
   economy: "economy",
   climate: "economy",
   characters: "characters",
+  war: "nobility",
+  ruler: "nobility",
   hulls: "shipbuilding",
   fleet: "shipbuilding"
 };

@@ -140,3 +140,15 @@ it("lowers a whole world, advances a year and keeps pins through recalculation a
   expect(host.world.pack.states[stateId].contactMobility).not.toBe(0.9);
   expect(host.simulation.debug?.log.some(entry => entry.command === "debug.unpin")).toBe(true);
 }, 300_000);
+
+it("sets a State's form with its usual form name and full name (debug.state.setForm)", () => {
+  const state = host.world.pack.states.find(entry => entry.i && !entry.removed && entry.form !== "Republic")!;
+  const result = run("debug.state.setForm", { stateId: state.i, form: "Republic" });
+  expect(result).toMatchObject({ id: state.i, form: "Republic", formName: "Republic" });
+  expect(state.form).toBe("Republic");
+  expect(state.formName).toBe("Republic");
+  expect(state.fullName).toBe(result?.fullName);
+  run("debug.state.setForm", { stateId: state.i, form: "Union", formName: "League" });
+  expect([state.form, state.formName]).toEqual(["Union", "League"]);
+  expect(() => run("debug.state.setForm", { stateId: state.i, form: "Empire" })).toThrow(/form must be/);
+});
