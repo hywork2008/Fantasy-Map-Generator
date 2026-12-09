@@ -7,7 +7,7 @@ import { evaluateDiplomaticIncorporation } from "@/generators/independentBurgInc
 import { setBurgDefectionEnabled, setBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { settleAutonomyMood, settleBurgDefections } from "./burgDefection";
 import { clearBurgHinterlands } from "./burgHinterlands";
-import { monthIndex } from "./burgUnrest";
+import { getUprisingLines, monthIndex } from "./burgUnrest";
 import type { Market } from "./marketTypes";
 
 // The totals need a whole map; here only the call is checked.
@@ -149,6 +149,19 @@ describe("burgDefection", () => {
     setBurgDefectionEnabled(false);
     expect(settleBurgDefections()).toBeNull();
     expect(burgs()[3].state).toBe(1);
+  });
+
+  it("keeps a town calming below the line it would rise at now (decision 19)", () => {
+    setUp("Rival");
+    // Town 3 is tied to town 2 in uprising, so its line is below 80 (swept or invited).
+    const line = getUprisingLines().get(3) ?? 80;
+    expect(line).toBeLessThan(80);
+    burgs()[3].discontent = line - 1;
+    expect(settleBurgDefections()).toBeNull();
+    expect(burgs()[3].state).toBe(1);
+    burgs()[3].discontent = line;
+    expect(settleBurgDefections()).not.toBeNull();
+    expect(burgs()[3].state).not.toBe(1);
   });
 
   it("keeps a town that left a State within a year where it is, even when swept into an uprising (D2)", () => {

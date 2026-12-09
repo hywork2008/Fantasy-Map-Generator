@@ -62,13 +62,14 @@ export function setCrossBorderMigrationEnabled(enabled: boolean): boolean {
 
 /**
  * Whether a town whose discontent stays high petitions its ruler and then rises in revolt,
- * withholding its taxes (docs/plan/famine-relief-and-discontent.md §4.8, §5). Off by default until
- * the P5 measurement shows the uprisings settle; off, towns keep no unrest stage. Saved with the
- * world; the Simulation settings tab edits it.
+ * withholding its taxes (docs/plan/famine-relief-and-discontent.md §4.8, §5). On by default since
+ * the P5 measurement (decision 18): only famine relief short of what is expected and long wars on
+ * the front raise them. Off, towns keep no unrest stage. Saved with the world; the Simulation
+ * settings tab edits it.
  */
 export const BURG_UPRISINGS_KEY = "fmg-burg-uprisings";
 
-export const DEFAULT_BURG_UPRISINGS = false;
+export const DEFAULT_BURG_UPRISINGS = true;
 
 export function isBurgUprisingsEnabled(): boolean {
   try {
@@ -89,7 +90,8 @@ export function setBurgUprisingsEnabled(enabled: boolean): boolean {
 /**
  * Whether a town in uprising for 12 months leaves its State, going autonomous or defecting to a
  * hostile neighbour with food to spare (docs/plan/burg-defection.md §4, §5). Works only while
- * `fmg-burg-uprisings` is on. Off by default until the measurement shows the departures settle.
+ * `fmg-burg-uprisings` is on. Off by default until the measurement after decision 19 (a calming
+ * town stays) shows the departures settle (famine-relief-and-discontent.md §19).
  * Saved with the world; the Simulation settings tab edits it.
  */
 export const BURG_DEFECTION_KEY = "fmg-burg-defection";

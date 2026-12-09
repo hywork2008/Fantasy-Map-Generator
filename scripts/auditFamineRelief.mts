@@ -248,9 +248,11 @@ for (let month = 1; month <= months; month++) {
     })}\n`
   );
   if (month === thenMonth && thenCommands) {
-    const then = await host.runDebugScenario(bind(JSON.parse(readFileSync(thenCommands, "utf8")), boundIds()) as never);
+    const thenSteps = JSON.parse(readFileSync(thenCommands, "utf8"));
+    const then = await host.runDebugScenario(bind(thenSteps, boundIds()) as never);
     appendFileSync(output, `${JSON.stringify({ month, then: then.results })}\n`);
-    if (!then.ok) {
+    // As with the first scenario, a failed `optional` step (a name no State was bound to) does not stop the run.
+    if (then.results.some(result => !result.ok && !thenSteps[result.index]?.optional)) {
       host.dispose();
       throw new Error("The --then scenario failed; see its line");
     }

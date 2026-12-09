@@ -1,8 +1,9 @@
 /**
  * Towns that leave their State after a long uprising (docs/plan/burg-defection.md §4, Phase D1).
  *
- * - A town in uprising for `DEFECTION_RULES.months` (12) months leaves, unless it is a capital or
- *   its ruler granted alms or a remission in those months (§4.1).
+ * - A town in uprising for `DEFECTION_RULES.months` (12) months leaves, unless it is a capital, its
+ *   ruler granted alms or a remission in those months (§4.1), or its discontent has fallen below the
+ *   line it would rise at now (`getUprisingLines()`; famine-relief-and-discontent.md decision 19).
  * - It leaves with the towns in uprising tied to it (`getBurgBonds()`, solidarity): the group
  *   is the town plus every tied town of its State in uprising, transitively. Capitals stay.
  * - Each member that sees a hostile State with grain to spare (foreign view ≥ 0.6, diplomacy
@@ -22,7 +23,7 @@ import type { Burg, IndependentBurgGovernance, State } from "@/extensions/hostTy
 import { simEvents } from "@/simulation/events";
 import { isBurgDefectionEnabled, isBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { clearBurgHinterlands, getBurgBonds, getBurgHinterlands, getForeignViews } from "./burgHinterlands";
-import { clearUnrest, monthIndex } from "./burgUnrest";
+import { clearUnrest, getUprisingLines, monthIndex, UNREST_RULES } from "./burgUnrest";
 import { appendCouncilLog } from "./councilSession";
 import { applyDefectionCivilUnrest } from "./coupAftermath";
 import { readRelation, writeBilateralRelation } from "./diplomacyRelations";
@@ -249,12 +250,15 @@ function recordLosses(state: State, burgIds: number[], now: number): boolean {
 
 /** The towns ready to leave this month (§4.1). */
 function readyTowns(burgs: Burg[], states: State[], now: number): Burg[] {
+  const lines = getUprisingLines();
   return burgs.filter(burg => {
     if (!burg?.i || burg.removed || burg.capital || burg.unrestStage !== "uprising") return false;
     if (!liveState(states, burg.state ?? 0)) return false;
     if ((states[burg.state as number] as State).capital === burg.i) return false;
     if (leftRecently(burg, now)) return false;
     if (burg.uprisingSince === undefined || now - burg.uprisingSince < DEFECTION_RULES.months) return false;
+    // A town calming down (below the line it would rise at now) stays (famine-relief-and-discontent.md decision 19).
+    if ((burg.discontent ?? 0) < (lines.get(burg.i as number) ?? UNREST_RULES.uprisingDiscontent)) return false;
     return !(
       burg.lastConcessionMonth !== undefined && now - burg.lastConcessionMonth < DEFECTION_RULES.concessionMemory
     );
