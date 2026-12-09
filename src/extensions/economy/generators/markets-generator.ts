@@ -32,7 +32,8 @@ import {
   SHIPBUILDING_MATERIAL_IDS,
   type ShipbuildingMaterialRequestResult,
   type ShipbuildingMaterialShortage,
-  type ShipbuildingMaterials
+  type ShipbuildingMaterials,
+  type ShipbuildingOwner
 } from "@/extensions/hostTypes";
 import { getColors, getRandomColor, minmax, rn, TIME } from "@/extensions/hostUtils";
 import { deliverConversionTimber } from "@/generators/landUse";
@@ -210,6 +211,11 @@ import {
   recordContainerFilling
 } from "./returnableContainers";
 import { seaDeparturePortBurgId } from "./seaRoutePorts";
+import {
+  getShipwrightWagePerPersonMonth,
+  noteShipwrightWagePayment,
+  SHIPWRIGHT_WAGES_CHANNEL
+} from "./shipwrightWages";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
 import { creditStockOwner, payForDrawnStock, payForStockDraw, type StockDrawPayer } from "./stockDrawPayment";
@@ -2967,14 +2973,17 @@ export class MarketsModule {
    * and only the rest is bought from the market (docs/plan/farm-labour-calibration.md §21).
    * `payerBurgId` is the town whose households own the hull, `payerStateId` the State that owns it:
    * either pays the market its buying price for what is bought, or nothing is drawn
-   * (docs/plan/carrier-freight-payment.md §8.3, unpaid-payments.md §3.4).
+   * (docs/plan/carrier-freight-payment.md §8.3, unpaid-payments.md §3.4). The same payer pays the
+   * shipwrights of `shipwright.personMonths` into the households of the yard's town `shipwright.yardBurgId`
+   * (docs/plan/ship-value.md §6.4): when it cannot pay both, it pays neither.
    */
   tryConsumeShipbuildingMaterials(
     marketId: number,
     materials: ShipbuildingMaterials,
     timberCellId?: number,
     payerBurgId?: number,
-    payerStateId?: number
+    payerStateId?: number,
+    shipwright?: { yardBurgId: number; owner: ShipbuildingOwner; personMonths: number }
   ): ShipbuildingMaterialRequestResult {
     // `marketById` is populated during generation; saved maps can reach this path
     // before an explicit `Markets.sync()`, so retain a canonical pack fallback.
@@ -3017,18 +3026,49 @@ export class MarketsModule {
       ),
       2
     );
+    const wages =
+      shipwright && shipwright.personMonths > 0
+        ? rn(shipwright.personMonths * getShipwrightWagePerPersonMonth(market), 2)
+        : 0;
+    const due = rn(bill + wages, 2);
     const payerState = payerStateId ? getWorldContext().pack.states[payerStateId] : undefined;
     let payer: StockDrawPayer | undefined;
-    if (payerBurgId !== undefined && bill > 0) {
-      if (getHouseholdWealth(payerBurgId) + 0.000001 < bill) return { status: "insufficientFunds" };
+    if (payerBurgId !== undefined && due > 0) {
+      if (getHouseholdWealth(payerBurgId) + 0.000001 < due) return { status: "insufficientFunds" };
       payer = { kind: "burg", burgId: payerBurgId };
-      const paid = debitHouseholdWealth(payerBurgId, bill, "shipbuilding.materials");
-      this.creditShipbuildingMaterials(market, required, paid, payerBurgId);
-    } else if (payerState && !payerState.removed && bill > 0) {
-      if ((payerState.treasury ?? 0) + 0.000001 < bill) return { status: "insufficientFunds" };
+      if (bill > 0) {
+        const paid = debitHouseholdWealth(payerBurgId, bill, "shipbuilding.materials");
+        this.creditShipbuildingMaterials(market, required, paid, payerBurgId);
+      }
+      if (wages > 0 && shipwright) {
+        const paid = debitHouseholdWealth(payerBurgId, wages, SHIPWRIGHT_WAGES_CHANNEL);
+        creditHouseholdWealth(shipwright.yardBurgId, paid, SHIPWRIGHT_WAGES_CHANNEL);
+        noteShipwrightWagePayment({
+          yardBurgId: shipwright.yardBurgId,
+          marketId,
+          owner: shipwright.owner,
+          payer: "burg",
+          amount: paid
+        });
+      }
+    } else if (payerState && !payerState.removed && due > 0) {
+      if ((payerState.treasury ?? 0) + 0.000001 < due) return { status: "insufficientFunds" };
       payer = { kind: "state", state: payerState };
-      postStateCash(payerState, -bill, "shipbuilding.materials");
-      this.creditShipbuildingMaterials(market, required, bill, payerBurgId);
+      if (bill > 0) {
+        postStateCash(payerState, -bill, "shipbuilding.materials");
+        this.creditShipbuildingMaterials(market, required, bill, payerBurgId);
+      }
+      if (wages > 0 && shipwright) {
+        postStateCash(payerState, -wages, SHIPWRIGHT_WAGES_CHANNEL);
+        creditHouseholdWealth(shipwright.yardBurgId, wages, SHIPWRIGHT_WAGES_CHANNEL);
+        noteShipwrightWagePayment({
+          yardBurgId: shipwright.yardBurgId,
+          marketId,
+          owner: shipwright.owner,
+          payer: "state",
+          amount: wages
+        });
+      }
     }
 
     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);

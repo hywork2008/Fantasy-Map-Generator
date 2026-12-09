@@ -2048,7 +2048,8 @@ function register(api: SimulationExtensionAPI): () => void {
       detail.materials,
       detail.timberCellId,
       detail.payerBurgId,
-      detail.payerStateId
+      detail.payerStateId,
+      { yardBurgId: detail.burgId, owner: detail.owner, personMonths: detail.shipwrightPersonMonths ?? 0 }
     );
   });
 

@@ -1,3 +1,4 @@
+import { SHIPWRIGHT_WAGE_MULTIPLE } from "@/types/shipClasses";
 import { worldSettings } from "./worldSettings";
 
 /**
@@ -61,8 +62,8 @@ export function setShipyardViabilityCheckEnabled(enabled: boolean): boolean {
 }
 
 /**
- * Years a new merchant hull has to earn its materials back in, counted from launch
- * (docs/plan/shipbuilding-viability.md §7.3). Hulls are not lost for good and do not age, so this is
+ * Years a new merchant hull has to earn its materials and shipwrights' wages back in, counted from
+ * launch (docs/plan/shipbuilding-viability.md §7.3, ship-value.md §6.4). Hulls are not lost for good and do not age, so this is
  * not their life.
  */
 export const SHIPYARD_PAYBACK_YEARS_KEY = "fmg-shipyard-payback-years";
@@ -90,4 +91,36 @@ export function setShipyardPaybackYears(value: number): number {
   const years = clampYears(value);
   worldSettings.setItem(SHIPYARD_PAYBACK_YEARS_KEY, String(years));
   return years;
+}
+
+/**
+ * Shipwrights' wage as a multiple of the town wage (docs/plan/ship-value.md §6.4): 4-5 d a day in
+ * 1294-97 against 1.25-1.8 d for a farm hand. Each 2.5 points of a hull pay their shipwrights with
+ * their materials. The ship goods' values keep the default, whatever this is set to.
+ */
+export const SHIPWRIGHT_WAGE_MULTIPLE_KEY = "fmg-shipwright-wage-multiple";
+
+export const DEFAULT_SHIPWRIGHT_WAGE_MULTIPLE = SHIPWRIGHT_WAGE_MULTIPLE;
+
+export const SHIPWRIGHT_WAGE_MULTIPLE_LIMITS = { min: 1, max: 5, step: 0.1 } as const;
+
+function clampWageMultiple(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULT_SHIPWRIGHT_WAGE_MULTIPLE;
+  return Math.max(SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.min, Math.min(SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.max, value));
+}
+
+export function getShipwrightWageMultiple(): number {
+  try {
+    const stored = worldSettings.getItem(SHIPWRIGHT_WAGE_MULTIPLE_KEY);
+    if (stored !== null) return clampWageMultiple(Number(stored));
+  } catch {
+    // Blocked storage: the code default applies.
+  }
+  return DEFAULT_SHIPWRIGHT_WAGE_MULTIPLE;
+}
+
+export function setShipwrightWageMultiple(value: number): number {
+  const multiple = clampWageMultiple(value);
+  worldSettings.setItem(SHIPWRIGHT_WAGE_MULTIPLE_KEY, String(multiple));
+  return multiple;
 }

@@ -40,6 +40,12 @@ export function getMaterialsForWork(shipClass: ShipClass, workPoints: number): S
   return materials;
 }
 
+/** The shipwrights' person-months of `workPoints` of work on a hull of `shipClass` (docs/plan/ship-value.md §6.4). */
+export function getShipwrightPersonMonthsForWork(shipClass: ShipClass, workPoints: number): number {
+  if (!(shipClass.buildPointsRequired > 0)) return 0;
+  return (shipClass.shipwrightPersonMonths * Math.max(0, workPoints)) / shipClass.buildPointsRequired;
+}
+
 /** Material demand forecast for one continuously supplied shipyard working on `shipClass` for a year. */
 export function getAnnualShipbuildingMaterialDemand(shipClass: ShipClass): ShipbuildingMaterials {
   return getMaterialsForWork(shipClass, getShipyardBuildPointsPerYear());

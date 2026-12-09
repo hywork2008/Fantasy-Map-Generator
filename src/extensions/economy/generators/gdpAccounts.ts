@@ -1,4 +1,5 @@
 import { getMarketSettings } from "@/simulation/marketSettings";
+import type { ShipwrightWagePayment } from "./shipwrightWages";
 
 /** One step's money moved into (+) or out of (−) the purses, as the money flow recorder reports it. */
 export interface PurseFlowRow {
@@ -45,6 +46,19 @@ export const CONSTRUCTION_STEP = "production:construction";
 export function getConstructionLabourIncome(rows: readonly PurseFlowRow[]): number {
   let total = 0;
   for (const row of rows) if (row.step === CONSTRUCTION_STEP) total += inflow(-Number(row.burgTreasury ?? 0));
+  return total;
+}
+
+/**
+ * Shipwrights' labour (docs/plan/ship-value.md §6.4): the wages paid for State hulls and for the
+ * merchant hulls a market orders or a yard builds for its town, industry as the builders' are. A
+ * surplus ship's wages (owner "shipyard") are in the ship good's sale to the market, so they are
+ * not counted again. Read from the payments themselves (`setShipwrightWageObserver()`): between two
+ * towns' households the money flows cancel out.
+ */
+export function getShipwrightLabourIncome(payments: readonly ShipwrightWagePayment[]): number {
+  let total = 0;
+  for (const payment of payments) if (payment.owner !== "shipyard") total += Math.max(0, payment.amount);
   return total;
 }
 

@@ -3,7 +3,8 @@
  * (docs/plan/shipbuilding-viability.md §3, §9.2, §9.7). Shipbuilding follows the answer while the
  * check (`fmg-shipyard-viability-check`) is on; each estimate also goes to the observer.
  *
- * C: the class's whole bill of materials at the yard market's buying prices (timber included, §2.3).
+ * C: the class's whole bill of materials at the yard market's buying prices (timber included, §2.3),
+ * and its shipwrights at the yard market's wage (docs/plan/ship-value.md §6.4).
  * P: per ended month of the port's record (`portHullWaits.ts`), the sea freight of the cargo that
  * waited for a hull, less what hulls already on the slip, ordered or sailing in ballast for the port
  * could take, and no more than the class carries in a month. The verdict takes the mean of those
@@ -24,6 +25,7 @@ import {
   notePortHullWaitClock,
   type PortHullWaitMonth
 } from "./portHullWaits";
+import { getShipwrightWagePerPersonMonth } from "./shipwrightWages";
 
 /**
  * Loaded voyages a new hull makes a month: a loaded passage was 13-15 days on the measured maps,
@@ -142,6 +144,14 @@ function materialCost(marketId: number, materials: Readonly<Record<string, numbe
   return cost;
 }
 
+/** The class's shipwrights at the yard market's wage (docs/plan/ship-value.md §6.4). */
+function labourCost(marketId: number, shipClass: { shipwrightPersonMonths?: number }): number {
+  const personMonths = shipClass.shipwrightPersonMonths ?? 0;
+  if (!(personMonths > 0)) return 0;
+  const market = getMarkets().find(entry => entry?.i === marketId);
+  return market ? personMonths * getShipwrightWagePerPersonMonth(market) : Number.NaN;
+}
+
 const BASES: readonly ShipViabilityBasis[] = ["trade", "withTown", "withTownFirst"];
 
 export function estimateShipViability(request: ShipbuildingKeelViabilityRequest): ShipViabilityEstimate {
@@ -156,7 +166,7 @@ export function estimateShipViability(request: ShipbuildingKeelViabilityRequest)
     return {
       id: shipClass.id,
       cargoSlots: shipClass.cargoSlots,
-      cost: materialCost(request.marketId, shipClass.materials),
+      cost: materialCost(request.marketId, shipClass.materials) + labourCost(request.marketId, shipClass),
       annual
     };
   });

@@ -214,11 +214,14 @@ import {
   type SettlementRebuildShipsMode
 } from "@/simulation/settlementRebuild";
 import {
+  getShipwrightWageMultiple,
   getShipyardBuildPointsPerYear,
   getShipyardPaybackYears,
   isShipyardViabilityCheckEnabled,
+  SHIPWRIGHT_WAGE_MULTIPLE_LIMITS,
   SHIPYARD_BUILD_POINTS_LIMITS,
   SHIPYARD_PAYBACK_YEARS_LIMITS,
+  setShipwrightWageMultiple,
   setShipyardBuildPointsPerYear,
   setShipyardPaybackYears,
   setShipyardViabilityCheckEnabled
@@ -300,6 +303,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [warRearBurden, setWarRearBurdenState] = useState(getWarRearBurden);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
+  const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
   const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
@@ -2728,6 +2732,23 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={v => {
                   const years = Number(v);
                   if (Number.isFinite(years)) setShipyardPaybackYearsState(setShipyardPaybackYears(years));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipwrightWageMultipleTip")}>
+            <td />
+            <td>{t("simulation.shipwrightWageMultiple")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipwrightWageMultiple"
+                min={SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.min}
+                max={SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.max}
+                step={SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.step}
+                value={shipwrightWageMultiple}
+                onChange={v => {
+                  const multiple = Number(v);
+                  if (Number.isFinite(multiple)) setShipwrightWageMultipleState(setShipwrightWageMultiple(multiple));
                 }}
               />
             </td>

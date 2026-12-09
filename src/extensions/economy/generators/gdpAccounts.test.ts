@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
-import { getConstructionLabourIncome, getRuralImputedRent, getServiceIncome } from "./gdpAccounts";
+import {
+  getConstructionLabourIncome,
+  getRuralImputedRent,
+  getServiceIncome,
+  getShipwrightLabourIncome
+} from "./gdpAccounts";
 
 describe("gdpAccounts", () => {
   afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
@@ -27,6 +32,17 @@ describe("gdpAccounts", () => {
     ];
     expect(getConstructionLabourIncome(rows)).toBe(30);
     expect(getServiceIncome(rows)).toBe(3);
+  });
+
+  it("counts the shipwrights' wages of State and merchant hulls, not of surplus ships sold as goods", () => {
+    const paid = (owner: "state" | "market" | "shipyard", amount: number) => ({
+      yardBurgId: 1,
+      marketId: 1,
+      owner,
+      payer: owner === "state" ? ("state" as const) : ("burg" as const),
+      amount
+    });
+    expect(getShipwrightLabourIncome([paid("state", 5), paid("market", 3), paid("shipyard", 7)])).toBe(8);
   });
 
   it("imputes farm house rent as a share of the rural staple", () => {

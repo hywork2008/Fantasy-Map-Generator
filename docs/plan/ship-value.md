@@ -13,7 +13,7 @@
 - [unpaid-payments.md](unpaid-payments.md) §3.5・§6（余りの船を市場が船の品の値段で買う。財布が足りずに待った船）
 - [carrier-freight-payment.md](carrier-freight-payment.md) §8.3（船の持ち主が材料を払う）
 
-状態: SV1 実装済み（2026-12-10、§11）。次は Phase SV2（船大工の賃金）。
+状態: SV1・SV2 実装済み（2026-12-10、§11・§12）。次は Phase SV3（4枚の地図での計測）。
 
 ## 1. 問題
 
@@ -328,3 +328,32 @@ golden の監査（`tests/fixtures/sim-golden.fmg`、1,095日、変える前と�
 - この地図では、国の船は3年とも目標（国1: 60隻、国2: 20隻）に届いていて、国の造船所は船を起こさない。商会の造船所も船を起こさず、余りの船（町15）は2年目から点が貯まったまま進まない（変える前も同じ）。材料を引く船が無いので、待ちが0なのは確かめになっていない。材料の待ちと小さな市場の Nails の待ちは、船を造る地図を使う SV3 で見る。
 - Nails の値段は値（3）の約1.3〜1.7倍で、在庫は造船の引き出しの無いままでも薄い。町の家の需要（`ironwareBuyers.ts`）だけで値段が値を上回っている。
 - 全量の出力は `docs/analytics/raw/ship-value-sv1/`（Git 管理外）。before.json の SHA-256 は `f16946fe7f3bad56176e49e87a56aed37fc9466ff761dbc073875085d12f2b3a`、after.json は `5053250ca1bdc15c30f1979ad3775a96239209c8bb6d5f65fda6db9cad3765d1`。監査のスクリプトに、材料の値段（`stockByMonth[].prices`）と Nails を足した。
+
+## 12. SV2 の記録（2026-12-10）
+
+### 12.1 実装
+
+- **設定**: 船大工の賃金の倍率（`fmg-shipwright-wage-multiple`、新しい地図での既定3、範囲1〜5、刻み0.1）を Simulation settings に置いた（`getShipwrightWageMultiple()`、`shipyardBuildSettings.ts`）。既定値は船の値の計算と同じ定数（`SHIPWRIGHT_WAGE_MULTIPLE`）から取る。地図に保存する設定（`WORLD_SETTING_KEYS`）に足した。
+- **賃金の率**: 1人・月の船大工の賃金（`getShipwrightWagePerPersonMonth()`、`shipwrightWages.ts`）= 造船所の市場の町の賃金（`getSubsistenceWage()` ÷ 1,000）× 倍率。
+- **要求**: 造船所の材料の要求（`ShipbuildingMaterialRequest`）に、その点の人手（`shipwrightPersonMonths` = 型の人手 × 進めた点 ÷ 型の点、`getShipwrightPersonMonthsForWork()`）を足した。国の船・市場の注文・商会の自分の列（`advanceQueueWithMaterials()`）と余りの船（`advanceSurplusQueue()`）の両方が送る。
+- **払い方**（`tryConsumeShipbuildingMaterials()`）: 材料の代金と賃金の計を払い手が払えるかを先に見て、払えない時は何も引かず `insufficientFunds` を返す。払える時は、材料の代金（`shipbuilding.materials`）と賃金（`shipbuilding.wages`）を別に記録する。賃金は払い手の側も造船所の町の家の側も `shipbuilding.wages` で記録する。
+- **判定の C**: `estimateShipViability()` の C に、型の人手 × 造船所の市場の賃金の率を足した。判定の要求の型（`classes[].shipwrightPersonMonths`）で人手を渡す。設定の説明（回収の年数と判定）も「材料の代金と船大工の賃金」に直した。
+- **GDP**: `getShipwrightLabourIncome()`（`gdpAccounts.ts`）は、払いの記録（`setShipwrightWageObserver()`）から、余りの船（`owner: "shipyard"`）を除いた賃金を足す。
+
+### 12.2 SV2 で決めたこと
+
+- **GDP を払いの記録から数える**: お金の流れの集計（`startMoneyFlowTotals()`）は種類ごとの差し引きだけを持つ。市場の注文は母港の町の家から造船所の町の家へ動くので、町の家の差し引きでは0になり、賃金が見えない。そのため、払いごとの記録を観測の口（`setShipwrightWageObserver()`）から取る形にした。
+- **GDP に数える船**: §6.4 の国の船・市場の注文に加えて、商会の自分の列（`owner: "market"`）も数える。売られずに町の家の持ち物になる船で、市場の注文と同じだから。除くのは、船の品として市場に売られる余りの船だけ。
+- **払い手の無い船**: 払い手の無い要求（払い手の町も国も無い時）は、今までどおり材料の代金を払わず、賃金も払わない。
+- **今の GDP の比べのスクリプト**（docs/analytics の `basket.mts` など）は過去の回の写しなので直していない。次に GDP を計る時に `getShipwrightLabourIncome()` を工業に足す（construction-wages.md §7.1 と同じ扱い）。
+
+### 12.3 確かめたこと
+
+テスト（`npx vitest run`）:
+
+- `markets-generator.test.ts` に足したテスト: 材料は払えても賃金まで払えない時は、材料も賃金も引かない。市場の注文では母港の町の家から造船所の町の家へ賃金が動き、払いの記録が1件残る。国の船では国庫が材料と賃金を払い、造船所の町の家に賃金が入る。
+- `shipViability.test.ts`: C に人手の分が入る。`gdpAccounts.test.ts`: 余りの船の賃金を数えない。
+- `src/extensions/shipbuilding`・`strategicProcurement.test.ts`・`worldSettings.test.ts`・`moneyAccounts.node.test.ts`（golden の2か月で、お金の種類ごとの差が記録と合う）。
+- `shipVoyages.test.ts` の3件は SV1 の前から失敗しているもので、この変更とは関わらない。
+
+golden の監査は回していない。§11.3 のとおり golden では3年間船を起こさないので、賃金の払いが起きない。賃金の流れの量と判定への効きは SV3 で見る。

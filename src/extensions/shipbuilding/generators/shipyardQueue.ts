@@ -24,6 +24,7 @@ import {
   getMaterialsForWork,
   getShipClass,
   getShipSizeTier,
+  getShipwrightPersonMonthsForWork,
   getShipyardBuildPointsPerYear,
   SHIP_CLASSES,
   type ShipClass
@@ -1058,7 +1059,8 @@ function buildKeelViabilityRequest(
   ).map(candidate => ({
     id: candidate.id,
     cargoSlots: candidate.cargoCapacitySlots,
-    materials: getMaterialsForWork(candidate, candidate.buildPointsRequired)
+    materials: getMaterialsForWork(candidate, candidate.buildPointsRequired),
+    shipwrightPersonMonths: candidate.shipwrightPersonMonths
   }));
   return {
     source,
@@ -1151,7 +1153,8 @@ function advanceQueueWithMaterials(
       shipClassId: shipClass.id,
       owner: entry.owner,
       workPoints: requestedWorkPoints,
-      materials: getMaterialsForWork(shipClass, requestedWorkPoints)
+      materials: getMaterialsForWork(shipClass, requestedWorkPoints),
+      shipwrightPersonMonths: getShipwrightPersonMonthsForWork(shipClass, requestedWorkPoints)
     });
 
     if (result.status !== "fulfilled") {
@@ -1262,6 +1265,7 @@ function advanceSurplusQueue(
       owner: "shipyard",
       workPoints: requested,
       materials: getMaterialsForWork(shipClass, requested),
+      shipwrightPersonMonths: getShipwrightPersonMonthsForWork(shipClass, requested),
       payerBurgId: burg.i
     });
     if (result.status !== "fulfilled") {

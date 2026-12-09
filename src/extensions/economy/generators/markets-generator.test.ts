@@ -43,6 +43,11 @@ import type { Caravan, Market, TransportReservation } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
+import {
+  getShipwrightWagePerPersonMonth,
+  type ShipwrightWagePayment,
+  setShipwrightWageObserver
+} from "./shipwrightWages";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { getWardrobesPerPersonYear } from "./textileHouseholdPolicy";
 
@@ -2042,6 +2047,58 @@ describe("MarketsModule shipbuilding material consumption", () => {
     });
     expect(market.marketTreasury.balance).toBeGreaterThan(0);
     expect(state.treasury).toBeCloseTo(1000 - market.marketTreasury.balance, 2);
+  });
+
+  it("has the payer pay the shipwrights with the materials, or neither (ship-value.md §6.4)", () => {
+    market.marketTreasury = { balance: 0 };
+    const materials = { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 };
+    const shipwright = { yardBurgId: 1, owner: "market" as const, personMonths: 10 };
+    const wages = Math.round(10 * getShipwrightWagePerPersonMonth(market) * 100) / 100;
+    const bill =
+      2 * marketsModule.customerBuyPrice(4, 2, 0) +
+      2 * marketsModule.customerBuyPrice(8, 2, 1) +
+      2 * marketsModule.customerBuyPrice(6, 2, 2) +
+      marketsModule.customerBuyPrice(3, 2, 3);
+    const ledgers = (homeWealth: number) =>
+      setBurgMarketLedgers([
+        { burgId: 1, marketId: 1, merchants: [], householdWealth: 0 },
+        { burgId: 2, marketId: 1, merchants: [], householdWealth: homeWealth }
+      ]);
+    // The home port could buy the materials but not pay the shipwrights too: nothing is drawn.
+    ledgers(bill + wages / 2);
+    const before = structuredClone(market.goods);
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, 2, undefined, shipwright)).toEqual({
+      status: "insufficientFunds"
+    });
+    expect(market.goods).toEqual(before);
+    expect(getBurgMarketLedgers()[1].householdWealth).toBeCloseTo(bill + wages / 2, 2);
+
+    // A market's order: the home port's households pay the yard town's.
+    const payments: ShipwrightWagePayment[] = [];
+    setShipwrightWageObserver(payment => payments.push(payment));
+    ledgers(1000);
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, 2, undefined, shipwright)).toEqual({
+      status: "fulfilled"
+    });
+    setShipwrightWageObserver(null);
+    expect(wages).toBeGreaterThan(0);
+    expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(wages, 2);
+    expect(getBurgMarketLedgers()[1].householdWealth).toBeCloseTo(1000 - bill - wages, 2);
+    expect(market.marketTreasury.balance).toBeCloseTo(bill, 2);
+    expect(payments).toEqual([{ yardBurgId: 1, marketId: 1, owner: "market", payer: "burg", amount: wages }]);
+
+    // A State hull: the treasury pays both.
+    const state = { i: 1, treasury: 1000 };
+    worldContext.pack.states = [{ i: 0 }, state] as unknown as typeof worldContext.pack.states;
+    ledgers(0);
+    expect(
+      marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, undefined, 1, {
+        ...shipwright,
+        owner: "state"
+      })
+    ).toEqual({ status: "fulfilled" });
+    expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(wages, 2);
+    expect(state.treasury).toBeCloseTo(1000 - wages - (market.marketTreasury.balance - bill), 2);
   });
 
   it("does not consume any material when one required stock is insufficient", () => {

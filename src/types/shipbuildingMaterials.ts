@@ -124,6 +124,11 @@ export interface ShipbuildingMaterialRequest {
   owner: ShipbuildingOwner;
   workPoints: number;
   materials: ShipbuildingMaterials;
+  /**
+   * Shipwrights' person-months of these points (docs/plan/ship-value.md §6.4): the payer pays their
+   * wages with the materials, into the yard town's households, or nothing is drawn. Absent: none.
+   */
+  shipwrightPersonMonths?: number;
   /** Woodland cell the shipyard fells for its own timber; its Wood is cut there before buying. */
   timberCellId?: number;
   /**
@@ -245,7 +250,9 @@ export function isShipbuildingMaterialRequest(value: unknown): value is Shipbuil
     !request.materials ||
     typeof request.materials !== "object" ||
     (request.payerBurgId !== undefined && !Number.isInteger(request.payerBurgId)) ||
-    (request.payerStateId !== undefined && !Number.isInteger(request.payerStateId))
+    (request.payerStateId !== undefined && !Number.isInteger(request.payerStateId)) ||
+    (request.shipwrightPersonMonths !== undefined &&
+      !(Number.isFinite(request.shipwrightPersonMonths) && request.shipwrightPersonMonths >= 0))
   ) {
     return false;
   }
@@ -379,8 +386,11 @@ export interface ShipbuildingKeelViabilityRequest {
   /** Home port of the new hull: where its earnings are measured. */
   portBurgId: number;
   shipClassId: string;
-  /** Merchant classes the yard could build that the port can berth, with each one's whole bill of materials. */
-  classes: { id: string; cargoSlots: number; materials: ShipbuildingMaterials }[];
+  /**
+   * Merchant classes the yard could build that the port can berth, with each one's whole bill of
+   * materials and shipwrights' person-months (docs/plan/ship-value.md §6.4).
+   */
+  classes: { id: string; cargoSlots: number; materials: ShipbuildingMaterials; shipwrightPersonMonths?: number }[];
   /** Cargo slots of other hulls on the slip or ordered for this port. */
   pendingSlots: number;
   /** Whether the keel pays back, and the class among `classes` that pays back soonest. Absent without Economy. */

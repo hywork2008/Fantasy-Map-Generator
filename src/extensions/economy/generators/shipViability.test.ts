@@ -31,6 +31,7 @@ vi.mock("./markets-generator", () => ({
 vi.mock("./merchantTransportAssets", () => ({
   MerchantTransportAssets: { ballastInboundSlotsToBurg: () => state.ballast }
 }));
+vi.mock("./shipwrightWages", () => ({ getShipwrightWagePerPersonMonth: () => 0.5 }));
 vi.mock("./portHullWaits", () => ({
   getPortHullWaitHistory: () => state.history,
   getPortHullWaitMonthKey: () => state.monthKey,
@@ -58,7 +59,7 @@ const request: ShipbuildingKeelViabilityRequest = {
   shipClassId: "caravel",
   classes: [
     { id: "sloop", cargoSlots: 100, materials: { Wood: 10, Sails: 1, Ropes: 0, Tar: 0 } },
-    { id: "caravel", cargoSlots: 300, materials: { Wood: 31, Sails: 3, Ropes: 0, Tar: 0 } }
+    { id: "caravel", cargoSlots: 300, materials: { Wood: 31, Sails: 3, Ropes: 0, Tar: 0 }, shipwrightPersonMonths: 8 }
   ],
   pendingSlots: 50
 };
@@ -71,13 +72,14 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     state.slice = {};
   });
 
-  it("prices each class's materials at the yard market and counts only the waiting cargo no other hull will take", () => {
+  it("prices each class's materials and shipwrights at the yard market and counts only the waiting cargo no other hull will take", () => {
     state.ballast = 50;
     // 400 slots waited at 0.1 a slot; 100 are taken by the hull on the slip and the one coming in ballast.
     state.history = [month([200, 20], [200, 20]), month([0, 0]), month([0, 0]), month([0, 0])];
     const estimate = estimateShipViability(request);
     const [sloop, caravel] = estimate.classes;
-    expect([sloop.cost, caravel.cost]).toEqual([20, 61]);
+    // The caravel's 8 person-months at 0.5 a month (ship-value.md §6.4).
+    expect([sloop.cost, caravel.cost]).toEqual([20, 61 + 4]);
     expect(estimate.months).toBe(4);
     // A sloop carries 100 of the 300 left in a month, a caravel all 300.
     expect(sloop.annual.withTown.mean).toBeCloseTo((10 / 4) * 12, 10);
