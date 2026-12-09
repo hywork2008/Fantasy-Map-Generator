@@ -3,8 +3,9 @@ import { setMarkets } from "@/extensions/economy/context/trade";
 import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { evaluateDiplomaticIncorporation } from "@/generators/independentBurgIncorporation";
 import { setBurgDefectionEnabled, setBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
-import { settleBurgDefections } from "./burgDefection";
+import { settleAutonomyMood, settleBurgDefections } from "./burgDefection";
 import { clearBurgHinterlands } from "./burgHinterlands";
 import { monthIndex } from "./burgUnrest";
 import type { Market } from "./marketTypes";
@@ -148,5 +149,39 @@ describe("burgDefection", () => {
     setBurgDefectionEnabled(false);
     expect(settleBurgDefections()).toBeNull();
     expect(burgs()[3].state).toBe(1);
+  });
+
+  it("keeps a town that left a State within a year where it is, even when swept into an uprising (D2)", () => {
+    setUp("Rival");
+    const year = 1000;
+    burgs()[2].defection = { year, month: 1, fromStateId: 2, toStateId: 1, kind: "defection", cells: [2] };
+    expect(settleBurgDefections()).toEqual({ autonomy: 0, defection: 1, civilUnrest: [] });
+    expect(burgs()[2].state).toBe(1);
+    burgs()[3].state = 1;
+    burgs()[3].defection = { year, month: 1, fromStateId: 2, toStateId: 1, kind: "defection", cells: [3] };
+    Object.assign(burgs()[3], { unrestStage: "uprising", uprisingSince: monthIndex() - 13 });
+    expect(settleBurgDefections()).toBeNull();
+  });
+
+  it("softens an autonomous town toward its old State as its discontent falls (D2)", () => {
+    setUp("Neutral");
+    settleBurgDefections();
+    const town = burgs()[3];
+    const offer = () =>
+      evaluateDiplomaticIncorporation({
+        burg: town,
+        state: states()[1],
+        stance: town.independentGovernance!.stances[1],
+        guaranteeAutonomy: true
+      }).accepted;
+    expect(offer()).toBe(false);
+    town.discontent = 50;
+    expect(settleAutonomyMood(town)).toBe(true);
+    expect(town.independentGovernance?.stances[1]?.overallStance).toBe("cautious");
+    expect(offer()).toBe(false);
+    town.discontent = 40;
+    settleAutonomyMood(town);
+    expect(offer()).toBe(true);
+    expect(settleAutonomyMood(town)).toBe(false);
   });
 });

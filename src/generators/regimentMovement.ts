@@ -471,6 +471,9 @@ function reclaimableEnemyCells(
 export function isOccupiedHomeBurg(pack: PackedGraph, burg: Burg, ownState: number): boolean {
   if (!burg.i || burg.removed || burg.state === ownState) return false;
   if (!burg.stateHistory?.includes(ownState)) return false;
+  // A town that left this State of its own will (docs/plan/burg-defection.md) does not open its
+  // gates to its old masters; it is taken back by a siege (strategic-planner.ts) instead.
+  if (burg.defection?.fromStateId === ownState) return false;
   const { cells } = pack;
   const neighbors = (cells.c[burg.cell] ?? []).filter(n => cells.h[n] >= 20);
   if (!neighbors.length) return false;

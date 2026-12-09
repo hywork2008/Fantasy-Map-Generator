@@ -78,7 +78,7 @@ import { AcidPlants } from "./generators/acidPlants";
 import { AgTechInvestment } from "./generators/agTechInvestment";
 import { ApothecaryWorkshops } from "./generators/apothecaryWorkshops";
 import { reconcileAnnualBasicEmploymentWorkers } from "./generators/basicEmployment";
-import { settleBurgDefections } from "./generators/burgDefection";
+import { settleAllAutonomyMoods, settleBurgDefections } from "./generators/burgDefection";
 import { clearBurgMarketLedgers, syncBurgMarketLedgers } from "./generators/burgMarketLedgers";
 import { reanchorBurgWorks } from "./generators/burgWorksMarkets";
 import { Caravans } from "./generators/caravans";
@@ -2226,6 +2226,8 @@ function register(api: SimulationExtensionAPI): () => void {
     // Towns in uprising for a year leave their State (docs/plan/burg-defection.md §4.1).
     if (settleBurgDefections())
       writer.markChanged("map.politics", "map.settlements", "simulation.burgs", "simulation.cells");
+    // An autonomous town's mind toward its old State follows its discontent (burg-defection.md D2).
+    if (settleAllAutonomyMoods()) writer.markChanged("simulation.burgs");
   });
 
   registerEconomyTickSystem("economy.marketTerritorySync", (_context, _writer) => {

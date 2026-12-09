@@ -2,12 +2,13 @@
  * Famine relief and the towns' discontent, State by State, month by month
  * (docs/plan/famine-relief-and-discontent.md §7). Only reads the world; no money moves.
  * Usage: tsx scripts/auditFamineRelief.mts <archive.fmg> <output.jsonl> [months=13] [--commands scenario.json]
- *   [--then <month> scenario.json] [--setting key=value]...
+ *   [--then <month> scenario.json] [--setting key=value]... [--option key=value]...
  * `--commands` runs a debug scenario first (docs/plan/simulation-debug-commands.md §6), e.g. one that
  * pins some States in famine with `debug.climate.setDisaster`; a failing step stops the run unless it
  * is `optional`. `--then` runs a second scenario after that month (e.g. `debug.unpin` to end the
  * famine); its `$name` values are the ids the first scenario bound. `--setting` sets a world setting
- * (e.g. `fmg-burg-uprisings=on`).
+ * (e.g. `fmg-burg-uprisings=on`). `--option` sets a map option after loading (e.g.
+ * `conflictAutonomy=autonomous`, so States plan their own wars; docs/plan/burg-defection.md D2).
  * The first line is a header with the scenario's results; then one line a month with, for every
  * State with towns: form, famine stage and shortfall, the year's relief by means, coverage `r` and
  * expectation `e`, and over its towns the relief grievance (and how many weigh a foreign State's
@@ -35,6 +36,12 @@ for (let at = argv.indexOf("--setting"); at >= 0; at = argv.indexOf("--setting")
   if (!key || value === undefined) throw new Error("--setting needs key=value");
   settings[key] = value;
 }
+const mapOptions: Record<string, string> = {};
+for (let at = argv.indexOf("--option"); at >= 0; at = argv.indexOf("--option")) {
+  const [key, value] = (argv.splice(at, 2)[1] ?? "").split("=");
+  if (!key || value === undefined) throw new Error("--option needs key=value");
+  mapOptions[key] = value;
+}
 const [input, output, length = "13"] = argv;
 const months = Number(length);
 if (
@@ -59,9 +66,10 @@ await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteL
   "fmg-caravan-raids": "off",
   ...settings
 };
+Object.assign(getWorldContext().options as Record<string, unknown>, mapOptions);
 const steps = commands ? JSON.parse(readFileSync(commands, "utf8")) : undefined;
 const scenario = steps ? await host.runDebugScenario(steps) : undefined;
-writeFileSync(output, `${JSON.stringify({ input, months, settings, scenario: scenario?.results })}\n`);
+writeFileSync(output, `${JSON.stringify({ input, months, settings, mapOptions, scenario: scenario?.results })}\n`);
 // A failed `optional` step (a form no State has here) does not stop the run.
 if (scenario?.results.some(result => !result.ok && !steps[result.index]?.optional)) {
   host.dispose();
@@ -128,6 +136,8 @@ function stateRow(state: State, towns: Burg[]) {
 
 const stageOf = new Map<number, string>();
 const departed = new Set<number>();
+/** The State each town that left was under last month, to see it taken back (burg-defection.md D2). */
+const ownerOfLeft = new Map<number, number>();
 for (let month = 1; month <= months; month++) {
   await advanceWorld(host, { months: 1 });
   const { pack } = getWorldContext();
@@ -161,6 +171,35 @@ for (let month = 1; month <= months; month++) {
       discontent: round(burg.discontent ?? 0, 1)
     });
   }
+  // A town that left changing hands again: taken back by force, incorporated, or taken by another.
+  const retaken = [];
+  for (const burg of burgs) {
+    if (!departed.has(burg.i as number)) continue;
+    const before = ownerOfLeft.get(burg.i as number);
+    const now = burg.state ?? 0;
+    if (before !== undefined && before !== now) {
+      const left = burg.defection;
+      const sameMonth =
+        left && left.year === host.simulation.currentYear && left.month === host.simulation.currentMonth;
+      retaken.push({
+        burg: burg.i,
+        from: before,
+        to: now,
+        how: sameMonth ? left.kind : burg.independentGovernance?.protectorStateId === now ? "incorporation" : "capture",
+        discontent: round(burg.discontent ?? 0, 1)
+      });
+    }
+    ownerOfLeft.set(burg.i as number, now);
+  }
+  // Each State's war goals on towns that left it (`stateHistory`), with their tension.
+  const goals = (host.simulation as { strategicGoals?: Record<number, { targetBurg: number; targetState: number; tension: number }[]> }).strategicGoals ?? {};
+  const reclaimGoals = [];
+  for (const [stateId, list] of Object.entries(goals)) {
+    for (const goal of list ?? []) {
+      if (!departed.has(goal.targetBurg)) continue;
+      reclaimGoals.push({ state: Number(stateId), burg: goal.targetBurg, targetState: goal.targetState, tension: round(goal.tension, 1) });
+    }
+  }
   const cellsOf = new Map<number, number>();
   for (const stateId of pack.cells.state) cellsOf.set(stateId, (cellsOf.get(stateId) ?? 0) + 1);
   const free = burgs.filter(burg => !burg.state && burg.defection);
@@ -178,6 +217,8 @@ for (let month = 1; month <= months; month++) {
       states: rows,
       unrestChanges: changes,
       defections,
+      retaken,
+      reclaimGoals,
       autonomous: { towns: free.length, leagues: new Set(free.map(burg => burg.independentGovernance?.leagueId)).size }
     })}\n`
   );

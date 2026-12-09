@@ -17,8 +17,8 @@
  */
 
 import { getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
-import { recomputePoliticalAggregates } from "@/extensions/hostCore";
-import type { Burg, IndependentBurgGovernance, Province, State } from "@/extensions/hostTypes";
+import { recomputePoliticalAggregates, transferCellsToState } from "@/extensions/hostCore";
+import type { Burg, IndependentBurgGovernance, State } from "@/extensions/hostTypes";
 import { simEvents } from "@/simulation/events";
 import { isBurgDefectionEnabled, isBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { clearBurgHinterlands, getBurgBonds, getBurgHinterlands, getForeignViews } from "./burgHinterlands";
@@ -27,8 +27,6 @@ import { appendCouncilLog } from "./councilSession";
 import { applyDefectionCivilUnrest } from "./coupAftermath";
 import { readRelation, writeBilateralRelation } from "./diplomacyRelations";
 import { sellableGrain } from "./grainArbitrage";
-
-const LAND_HEIGHT = 20;
 
 /** Provisional values (burg-defection.md §4, decisions 1–6). */
 export const DEFECTION_RULES = {
@@ -108,8 +106,14 @@ function isHostileAndFed(states: State[], fromStateId: number, stateId: number):
   return stage === "calm" || stage === "watch";
 }
 
+/** Whether the town left a State within `months` months (it stays put that long, D2). */
+function leftRecently(burg: Burg, now: number): boolean {
+  const last = burg.defection;
+  return !!last && now - (last.year * 12 + last.month) < DEFECTION_RULES.months;
+}
+
 /** Groups the ready towns with the tied towns of their State in uprising (solidarity). */
-function departingGroups(ready: Burg[], burgs: Burg[]): Burg[][] {
+function departingGroups(ready: Burg[], burgs: Burg[], now: number): Burg[][] {
   const bonds = getBurgBonds();
   const taken = new Set<number>();
   const groups: Burg[][] = [];
@@ -124,7 +128,7 @@ function departingGroups(ready: Burg[], burgs: Burg[]): Burg[][] {
       for (const otherId of bonds.get(burg.i as number)?.keys() ?? []) {
         const other = burgs[otherId];
         if (taken.has(otherId) || !other || other.removed || other.capital) continue;
-        if (other.state !== seed.state || other.unrestStage !== "uprising") continue;
+        if (other.state !== seed.state || other.unrestStage !== "uprising" || leftRecently(other, now)) continue;
         taken.add(otherId);
         queue.push(other);
       }
@@ -134,48 +138,47 @@ function departingGroups(ready: Burg[], burgs: Burg[]): Burg[][] {
   return groups;
 }
 
-/** The target's province nearest to `cellIds`, through land (0 when it has none). */
-function nearestProvince(stateId: number, cellIds: number[]): number {
-  const { cells, provinces } = getWorldContext().pack;
-  const owns = (provinceId: number) => {
-    const province = (provinces as Province[] | undefined)?.[provinceId];
-    return !!province && !province.removed && province.state === stateId;
+/**
+ * An autonomous town's mind toward the State it left follows its discontent (D2): the
+ * independence faction weighs the discontent, the rest want to return, and the affinity to the
+ * old State is 40 − discontent. The old State's yearly offer (`evaluateDiplomaticIncorporation`,
+ * with its autonomy guarantee) passes once discontent falls below about 45.
+ */
+export function settleAutonomyMood(burg: Burg): boolean {
+  const governance = burg.independentGovernance;
+  const fromStateId = burg.defection?.fromStateId;
+  if (!governance || !fromStateId || burg.state || governance.autonomyStatus !== "full_independent") return false;
+  const discontent = Math.max(0, Math.min(100, Math.round(burg.discontent ?? 0)));
+  const affinity = 40 - discontent;
+  const factions = [
+    { targetStateId: 0, weight: discontent, label: "Independence" },
+    { targetStateId: fromStateId, weight: 100 - discontent, label: "Return" }
+  ];
+  const old = governance.stances[fromStateId];
+  const overallStance = affinity < -20 ? "hostile" : affinity < 20 ? "cautious" : "friendly";
+  if (
+    old?.affinity === affinity &&
+    old.overallStance === overallStance &&
+    governance.factions[0]?.weight === discontent &&
+    governance.factions.length === 2
+  )
+    return false;
+  governance.factions = factions;
+  governance.stances[fromStateId] = {
+    targetStateId: fromStateId,
+    affinity,
+    threat: old?.threat ?? 60,
+    economicDependence: old?.economicDependence ?? 30,
+    overallStance
   };
-  const seen = new Set(cellIds);
-  const queue = [...cellIds];
-  for (let head = 0; head < queue.length; head++) {
-    const cellId = queue[head];
-    const provinceId = cells.province?.[cellId] ?? 0;
-    if (cells.state[cellId] === stateId && owns(provinceId)) return provinceId;
-    for (const next of cells.c[cellId] ?? []) {
-      if (seen.has(next) || cells.h[next] < LAND_HEIGHT) continue;
-      seen.add(next);
-      queue.push(next);
-    }
-  }
-  return 0;
+  return true;
 }
 
-function autonomousGovernance(burg: Burg, fromStateId: number, inLeague: boolean): IndependentBurgGovernance {
-  // The people want no return while discontent lasts: the independence faction holds the
-  // town's discontent as its weight, so a peaceful return (evaluateDiplomaticIncorporation)
-  // is out of reach for the old State until the town calms down.
-  const independence = Math.max(50, Math.min(100, Math.round(burg.discontent ?? 50)));
+function autonomousGovernance(inLeague: boolean): IndependentBurgGovernance {
   return {
     form: "free_commune",
-    factions: [
-      { targetStateId: 0, weight: independence, label: "Independence" },
-      { targetStateId: fromStateId, weight: 100 - independence, label: "Return" }
-    ],
-    stances: {
-      [fromStateId]: {
-        targetStateId: fromStateId,
-        affinity: -40,
-        threat: 60,
-        economicDependence: 30,
-        overallStance: "hostile"
-      }
-    },
+    factions: [],
+    stances: {},
     autonomyStatus: "full_independent",
     defenseResolve: inLeague ? DEFECTION_RULES.leagueResolve : DEFECTION_RULES.autonomyResolve
   };
@@ -191,11 +194,7 @@ function leave(burg: Burg, toStateId: number, hinterland: Int32Array): number[] 
     moved.push(cellId);
   }
   if (typeof burg.cell === "number" && !moved.includes(burg.cell)) moved.push(burg.cell);
-  const province = toStateId ? nearestProvince(toStateId, moved) : 0;
-  for (const cellId of moved) {
-    cells.state[cellId] = toStateId;
-    if (cells.province) cells.province[cellId] = province;
-  }
+  transferCellsToState(getWorldContext().pack, moved, toStateId);
   burg.state = toStateId;
   const history = burg.stateHistory?.length ? [...burg.stateHistory] : [fromStateId];
   history.push(toStateId);
@@ -254,11 +253,26 @@ function readyTowns(burgs: Burg[], states: State[], now: number): Burg[] {
     if (!burg?.i || burg.removed || burg.capital || burg.unrestStage !== "uprising") return false;
     if (!liveState(states, burg.state ?? 0)) return false;
     if ((states[burg.state as number] as State).capital === burg.i) return false;
+    if (leftRecently(burg, now)) return false;
     if (burg.uprisingSince === undefined || now - burg.uprisingSince < DEFECTION_RULES.months) return false;
     return !(
       burg.lastConcessionMonth !== undefined && now - burg.lastConcessionMonth < DEFECTION_RULES.concessionMemory
     );
   });
+}
+
+let moodMonth = -1;
+
+/** Once a month, each autonomous town's mind toward its old State (D2). Returns whether any changed. */
+export function settleAllAutonomyMoods(): boolean {
+  const now = monthIndex();
+  if (now === moodMonth) return false;
+  moodMonth = now;
+  let changed = false;
+  for (const burg of (getWorldContext().pack.burgs ?? []) as Burg[]) {
+    if (burg?.i && !burg.removed && burg.defection?.kind === "autonomy" && settleAutonomyMood(burg)) changed = true;
+  }
+  return changed;
 }
 
 /**
@@ -280,7 +294,7 @@ export function settleBurgDefections(): BurgDefectionResult | null {
   const result: BurgDefectionResult = { autonomy: 0, defection: 0, civilUnrest: [] };
   const lost = new Map<number, number[]>();
 
-  for (const group of departingGroups(ready, burgs)) {
+  for (const group of departingGroups(ready, burgs, now)) {
     const fromStateId = group[0].state as number;
     const from = states[fromStateId];
     // The State the group calls in: the most known hostile State with grain to spare.
@@ -319,10 +333,11 @@ export function settleBurgDefections(): BurgDefectionResult | null {
       appendCouncilLog(target, "note", `${names} of ${from.name} came over to us; ${from.name} is now our enemy.`);
     }
     for (const burg of autonomous) {
-      burg.independentGovernance = autonomousGovernance(burg, fromStateId, leagueId !== undefined);
+      burg.independentGovernance = autonomousGovernance(leagueId !== undefined);
       if (leagueId !== undefined) burg.independentGovernance.leagueId = leagueId;
       const cells = leave(burg, 0, hinterland);
       settle(burg, fromStateId, 0, cells, now);
+      settleAutonomyMood(burg);
       result.autonomy++;
     }
     if (autonomous.length) {

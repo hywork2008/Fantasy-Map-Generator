@@ -525,3 +525,100 @@ describe("StrategicPlannerGenerator.getActiveSiegeTargets", () => {
     expect(planner.getActiveSiegeTargets().has(1)).toBe(false);
   });
 });
+
+describe("StrategicPlannerGenerator: towns that broke away (burg-defection.md D2)", () => {
+  beforeEach(() => {
+    initNobilityContext({ worldContext } as unknown as ExtensionAPI);
+    worldContext.options = { year: 1000, conflictAutonomy: "autonomous" } as never;
+    simulationContext.currentYear = 1000;
+    simulationContext.strategicGoals = {};
+    simulationContext.intelligence = {};
+  });
+
+  afterEach(() => clearNobilityContext());
+
+  function rebelPack(attackerPower: number): PackedGraph {
+    // Cell 0: State 1. Cells 1–2: the autonomous town at cell 2 and its hinterland at cell 1.
+    return {
+      cells: {
+        i: [0, 1, 2],
+        h: [50, 50, 50],
+        c: [[1], [0, 2], [1]],
+        state: [1, 0, 0],
+        f: [1, 1, 1],
+        p: [
+          [0, 0],
+          [10, 0],
+          [20, 0]
+        ]
+      },
+      states: [
+        { i: 0, name: "Neutrals", diplomacy: [] },
+        {
+          i: 1,
+          name: "Old",
+          diplomacy: ["x", "x"],
+          military: [{ i: 0, a: attackerPower, x: 0, y: 0, u: { infantry: attackerPower }, state: 1 }]
+        }
+      ],
+      burgs: [
+        { i: 0, cell: -1, x: 0, y: 0 },
+        {
+          i: 1,
+          cell: 2,
+          x: 20,
+          y: 0,
+          state: 0,
+          population: 20,
+          stateHistory: [1, 0],
+          defection: { year: 999, month: 1, fromStateId: 1, toStateId: 0, kind: "autonomy", cells: [1, 2] },
+          independentGovernance: {
+            form: "free_commune",
+            factions: [],
+            stances: {},
+            defenseResolve: 80,
+            autonomyStatus: "full_independent"
+          }
+        }
+      ],
+      characters: []
+    } as unknown as PackedGraph;
+  }
+
+  it("plans to take back a town of no State that left it, when strong enough", () => {
+    worldContext.pack = rebelPack(1000);
+    new StrategicPlannerGenerator().generate();
+    expect(simulationContext.strategicGoals[1]).toEqual([
+      expect.objectContaining({ targetBurg: 1, targetState: 0, type: "siege" })
+    ]);
+  });
+
+  it("leaves it alone when too weak", () => {
+    worldContext.pack = rebelPack(0);
+    new StrategicPlannerGenerator().generate();
+    expect(simulationContext.strategicGoals[1] ?? []).toEqual([]);
+  });
+
+  it("does not write the chronicle (States[0].diplomacy) when the goal is ripe", () => {
+    worldContext.pack = rebelPack(1000);
+    // The town is out of reach, so the goal waits at tension 100.
+    worldContext.pack.burgs[1].x = 5000;
+    simulationContext.strategicGoals = {
+      1: [
+        {
+          targetBurg: 1,
+          targetState: 0,
+          type: "siege",
+          tension: 99.9,
+          expectedCasualties: "moderate",
+          justification: "",
+          requiredAttackForce: 1
+        }
+      ]
+    };
+    new StrategicPlannerGenerator().advanceTension();
+    expect(worldContext.pack.states[0].diplomacy).toEqual([]);
+    expect(worldContext.pack.states[1].diplomacy).toEqual(["x", "x"]);
+    expect(simulationContext.strategicGoals[1][0].tension).toBe(100);
+  });
+});

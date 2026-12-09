@@ -12,6 +12,7 @@ import {
   type StrategicGoal,
   simulationContext
 } from "@/extensions/hostCore";
+import type { Burg, State } from "@/extensions/hostTypes";
 import { mayAdvanceAutonomousConflict, mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
 import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { BattleResolutionGenerator } from "./battle-resolution";
@@ -65,10 +66,12 @@ export class StrategicPlannerGenerator {
       const attackerIntel = simulationContext.intelligence[attacker.i] || {};
 
       const segments = frontiers.get(attacker.i);
-      if (!segments) continue;
 
       // Calculate global power just for deterrence, but we'll calculate local power for the attack
       const globalAttackerPower = attacker.military?.reduce((sum, reg) => sum + (reg.a || 0), 0) || 0;
+
+      this.planRebelReclaims(attacker, burgs, segments ?? [], globalAttackerPower, seaRouteGraph);
+      if (!segments) continue;
 
       for (const segment of segments) {
         const targetStateId = segment.neighborState;
@@ -242,6 +245,75 @@ export class StrategicPlannerGenerator {
     }
   }
 
+  /**
+   * A State takes back by force the towns that broke away into self-rule
+   * (docs/plan/burg-defection.md D2): a town of no State that left a State (`burg.defection`),
+   * was once the attacker's (`stateHistory`: it may have left another State since), and whose
+   * land touches the attacker's. Towns of no State are on no
+   * frontier segment, so they get their own pass; the force and deterrence tests are those of
+   * `generate()`. A defector to another State needs no pass of its own: its `stateHistory` makes it
+   * the first target on that frontier (`historicallyOwn`).
+   */
+  private planRebelReclaims(
+    attacker: State,
+    burgs: Burg[],
+    segments: { neighborState: number; threatWeight: number }[],
+    globalAttackerPower: number,
+    seaRouteGraph: ReturnType<typeof buildSeaRouteGraph>
+  ): void {
+    const { pack, options, populationRate, urbanization } = getWorldContext();
+    const { cells } = pack;
+    const characters = pack.characters || [];
+    const goals = simulationContext.strategicGoals[attacker.i];
+    if (!mayAdvanceConflict(attacker.i, 0)) return;
+    const ruler = characters.find(c => c.i === getRulerId(attacker));
+    const boldness = ruler?.personality.boldness ?? 50;
+    for (const burg of burgs) {
+      if (burg.state || !burg.defection || !burg.stateHistory?.includes(attacker.i) || burg.i === undefined) continue;
+      const status = burg.independentGovernance?.autonomyStatus;
+      if (status === "protectorate" || status === "tributary") continue;
+      if (goals.some(goal => goal.targetBurg === burg.i)) continue;
+      const held = [burg.cell, ...burg.defection.cells.filter(cellId => !cells.state[cellId])];
+      if (!held.some(cellId => (cells.c[cellId] ?? []).some(next => cells.state[next] === attacker.i))) continue;
+
+      const isFortified = isBurgFortified(burg);
+      let localAttackerPower = 0;
+      for (const regiment of attacker.military || []) {
+        if (regiment.a <= 0 || regiment.n) continue;
+        localAttackerPower +=
+          calculateEffectiveSiegePower(regiment, isFortified, options.military || []) *
+          commanderPowerMultiplier(characters, regiment);
+      }
+      const warDrive = getWarDriveModifiers(ruler, { isCornered: false, historicallyOwn: true });
+      const requiredAttackForce =
+        estimateLocalDefendingForce(pack, burg, characters, seaRouteGraph, populationRate, urbanization) *
+        fortificationAttackRatio(burg, FIELD_ATTACK_RATIO) *
+        warDrive.forceRequirementMultiplier;
+      const willing =
+        localAttackerPower >= requiredAttackForce || (boldness > 80 && localAttackerPower >= requiredAttackForce * 0.6);
+      if (!willing) continue;
+
+      const attackerIntel = simulationContext.intelligence[attacker.i] || {};
+      let surroundingThreat = 0;
+      for (const segment of segments) {
+        if (segment.threatWeight >= 0.2)
+          surroundingThreat += attackerIntel[segment.neighborState]?.estimatedMilitaryPower ?? 0;
+      }
+      const requiredDeterrence = 100 - boldness > 70 ? surroundingThreat / 2 : surroundingThreat / 3;
+      if (globalAttackerPower - requiredAttackForce < requiredDeterrence) continue;
+
+      goals.push({
+        targetBurg: burg.i,
+        targetState: 0,
+        type: "siege",
+        tension: 10 + appServices.rng.rand() * 20 + warDrive.initialTensionBonus,
+        expectedCasualties: localAttackerPower >= requiredAttackForce * 1.5 ? "low" : "moderate",
+        justification: warDrive.justification,
+        requiredAttackForce
+      });
+    }
+  }
+
   public advanceTension(): boolean {
     const { strategicGoals } = simulationContext;
     const { pack } = getWorldContext();
@@ -327,11 +399,12 @@ export class StrategicPlannerGenerator {
         goal.tension += (baseIncrement + noise) * frequencyMultiplier + groundClashBonus;
 
         if (goal.tension >= 100) {
-          if (state.diplomacy) {
+          // A town of no State (targetState 0) has no diplomacy; States[0].diplomacy is the chronicle.
+          if (state.diplomacy && goal.targetState) {
             state.diplomacy[goal.targetState] = "Enemy";
           }
           const target = pack.states[goal.targetState];
-          if (target?.diplomacy) {
+          if (target?.diplomacy && goal.targetState) {
             target.diplomacy[stateId] = "Enemy";
           }
 
