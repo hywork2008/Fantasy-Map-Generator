@@ -36,7 +36,14 @@ import { buyMarketGoods } from "./marketPurchases";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import { createPersonalCashState } from "./personalCashLedger";
-import { buyHouseholdSalt, priceSalt, saltCreditRoom, saltFreightPerBag, saltPayable } from "./saltFinance";
+import {
+  buyHouseholdSalt,
+  paySaltWholesale,
+  priceSalt,
+  saltCreditRoom,
+  saltFreightPerBag,
+  saltPayable
+} from "./saltFinance";
 import {
   auditSaltPopulationCoverage,
   SALT_HOUSEHOLD_KILOGRAMS_PER_PERSON_YEAR,
@@ -792,6 +799,23 @@ describe("SaltLogisticsModule", () => {
     const noCrew = createSaltProductionBudget();
     noCrew.capacity(operation);
     expect(noCrew.produce(operation, 1)).toBe(0);
+  });
+
+  it("never lets the owner advance more freight than its cash and the buyer's cash cover", () => {
+    SaltLogistics.generate();
+    const operation = getSaltworks()[0];
+    operation.kind = "rockSaltMine";
+    expect(setSaltworksOwner(operation.i, { kind: "state", id: operation.stateId })).toBe(true);
+    worldContext.pack.states[operation.stateId].treasury = 1;
+    const budget = createSaltProductionBudget();
+    budget.capacity(operation);
+    const unitCost = budget.unitCost(operation);
+    const sale = { pricePerBag: unitCost * 1.05, freightPerBag: unitCost * 2, buyerCash: 0 };
+    const bags = budget.produce(operation, 1e6, sale);
+    expect(bags).toBeGreaterThan(0);
+    const market = getMarkets()[0];
+    paySaltWholesale(operation, market, market, operation.stateId, bags, sale.pricePerBag, sale.freightPerBag, true, 0);
+    expect(getSaltOwnerAccount(operation)!.balance).toBeGreaterThanOrEqual(0);
   });
 
   it("caps boiling by physical Wood and charges only actual output once", () => {

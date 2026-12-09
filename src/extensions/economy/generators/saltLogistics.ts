@@ -803,7 +803,11 @@ export class SaltLogisticsModule {
             limits.capacity += remaining - afterCapacity;
             limits.buyerCash += afterCapacity - Math.min(afterCapacity, cashLimit);
           }
-          const output = production.produce(operation, Math.min(remaining, remainingCapacity, cashLimit));
+          const output = production.produce(operation, Math.min(remaining, remainingCapacity, cashLimit), {
+            pricePerBag: quote,
+            freightPerBag: freight,
+            buyerCash: cash
+          });
           if (output <= 0) continue;
           const payment = paySaltWholesale(
             operation,
