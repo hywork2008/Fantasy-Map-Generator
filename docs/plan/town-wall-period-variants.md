@@ -2,7 +2,7 @@
 
 作成日: 2026-12-10
 状態: 計画（未着手）。§9 の決定事項は 2026-12-10 に推奨案のとおり決定。次の作業は P0（§10）。作業の引き継ぎは §11。
-改訂: 2026-12-10 石積みを「形はコード、石積みはテクスチャ」に変更。同日、既存のモデルとの見た目や互換性を考えない前提で作り方を見直し、Blender のスクリプトで塔・門を作り、幕壁は CE が線に沿って作る方式に変更（§4〜§6）。
+改訂: 2026-12-10 石積みを「形はコード、石積みはテクスチャ」に変更。同日、既存のモデルとの見た目や互換性を考えない前提で作り方を見直し、Blender のスクリプトで塔・門を作り、幕壁は CE が線に沿って作る方式に変更（§4〜§6）。同日、作業環境を Claude Desktop に移したので、Blender をプラグイン（Blender Lab の MCP サーバー）で操作する前提に改め、書き出しを2段に分けた（§4.2・§5.4・§8・§10・§11）。
 対象: 新しい部品の作成（`assets-src/fortifications/`・`public/models/fortifications/`、いずれも新設の案）、MV の Town walls（`src/model-viewer/`）、CE の3D（`src/city3d/three/townWallMeshes.ts`）、CE の2Dと3Dの量塊の塔の平面形（`src/city-editor/renderers/structureMassing.ts`）。CG は見ない。
 
 ## 1. 目的
@@ -63,7 +63,7 @@
 
 | 部分 | 作り方 | 理由 |
 | --- | --- | --- |
-| 塔・門 | Blender の Python スクリプト（`bpy`）で作り、Blender をコマンドで動かして glTF（`.glb`）と圧縮テクスチャ（KTX2）に書き出す | 決まった位置に置く部品なので、作り置きの形が使える。面取り・UV 展開・高精細の石から凹凸の画像を焼き付ける（ベイク）・遠景用に面を減らす作業は、Blender が得意で、コードの three.js だけでは手間が大きい |
+| 塔・門 | Blender の Python スクリプト（`bpy`）で作り、glTF（`.glb`）と圧縮テクスチャ（KTX2）に書き出す | 決まった位置に置く部品なので、作り置きの形が使える。面取り・UV 展開・高精細の石から凹凸の画像を焼き付ける（ベイク）・遠景用に面を減らす作業は、Blender が得意で、コードの three.js だけでは手間が大きい |
 | 幕壁 | CE が市壁の線に沿って、断面（基部の斜面・壁体・通路・胸壁）を押し出して作る。凸壁・矢狭間・木の回廊などの小物は、`.glb` の部品を等間隔に並べる（インスタンス描画） | 市壁は曲がり、地形で上下する。決まった長さの部品を曲げて並べると、継ぎ目と歪みが出る。線に沿って作ると、テクスチャを線の長さで張れて、石の層が全周で途切れない |
 | 石積み | 継ぎ目なく繰り返せるテクスチャ（色・凹凸・陰影と粗さ）を Blender で作り、塔・門・幕壁の全てで共有する | 三角形を増やさずに目地と凹凸が出せる。同じ画像を共有するので、部品の継ぎ目で見た目が揃う |
 
@@ -73,9 +73,14 @@
 
 使う。ただし、画面で手作業するのではなく、`bpy` のスクリプトを正本にする。
 
-- 正本がスクリプトなので、差分が読め、同じ手順で作り直せる。乱数の種と Blender の版（手元は 5.3.1、`/opt/homebrew/bin/blender`）を固定し、書き出した部品の一覧（§5.4）に記録する。
-- Claude はこのリポジトリの Claude Code からスクリプトを書き、Blender をコマンド（`blender --background --python …`）で動かして書き出し、確認用の画像を描画して見た目を確かめられる。デスクトップアプリの Blender のプラグインは、形を手で触って確かめたい時の補助にとどめ、必須にしない。
-- 弱み: 部品を作り直すには手元に Blender が要る。CI では Blender を動かさず、書き出したファイルと一覧の整合（§8）だけを確かめる。
+- 正本がスクリプトなので、差分が読め、同じ手順で作り直せる。乱数の種と Blender の版（手元は 5.3.1、`/Applications/Blender.app`）を固定する。版は書き出しの時に `bpy.app.version_string` を読んで部品の一覧（§5.4）に記録し、決めた版と違えば書き出しを止める。
+- Claude は Claude Desktop で作業し、Blender は Claude Desktop の Blender のプラグイン（Blender Lab の MCP サーバー）で操作する。Claude のシェルは Mac ではなく Linux の仮想環境で動き、Mac の Blender を直接起動できないためである。
+  - 作る途中は、開いている Blender でスクリプトを実行し（`execute_blender_code`）、画面の画像（`get_screenshot_of_area_as_image` の `VIEW_3D`・`UV` など）と物体の一覧（`get_objects_summary`・`get_object_detail_summary`）で確かめながら直す。三角形の数・接続点・外形などの数値は、実行の戻り値で受け取る。
+  - 書き出しの本番は、プラグインの背景モード（`execute_blender_code_for_cli`、`blender --background` で動く）か、Mac のターミナルの `npm run assets:fortifications`（§5.4）で行う。
+  - Blender 5.x の API（焼き付け・glTF の書き出しの引数など）は、記憶で書かず、プラグインの `get_python_api_docs`・`search_api_docs` で手元の版の説明を確かめてから書く。
+- スクリプトは `build(part_id, out_dir, seed)` のような関数を持つモジュールにし、対話モードでは `importlib.reload` して何度も呼べるようにする。毎回場面を空にしてから作り、同じ入力なら同じ結果になるようにする。
+- プラグインに渡すファイルの場所は Mac の道筋（`/Volumes/mm1ed1/projects/fmg-2/…`）で書く。Claude のシェルからは同じフォルダが別の道筋に見える。
+- 弱み: 部品を作り直すには手元に Blender が要り、プラグインを使う時は Blender を開いてアドオンのサーバー（localhost:9876）を起動しておく必要がある。CI では Blender を動かさず、書き出したファイルと一覧の整合（§8）だけを確かめる。
 
 コードの three.js だけで作る案（今の作り方の延長）は、軽さは同等にできるが、石の凹凸の焼き付け・UV 展開・遠景用の面の削減を自前で書くことになり、見た目で劣る。
 
@@ -129,9 +134,12 @@
 
 ### 5.4 書き出しと部品の一覧
 
-- `npm run assets:fortifications`（案）が Blender を動かし、`.glb`（meshopt で圧縮）と `.ktx2` を書き出し、`manifest.json` を作る。
+- 書き出しは2段に分ける。
+  1. Blender の段: スクリプトが未圧縮の `.glb` と焼き付けた画像（PNG）を書き出す。プラグインからも Mac のターミナルからも呼べる形にする。
+  2. 仕上げの段: Node で `.glb` を meshopt で圧縮し、画像を `.ktx2` にし、`manifest.json` を作る。Blender が無い場所でも流せる。
+- `npm run assets:fortifications`（案）は、Mac のターミナルで1と2を続けて流す。Claude Desktop からは、1をプラグインで、2を別に流す。
 - `manifest.json` には、部品の id・型・接続点・平面形・外形の大きさ・遠近の段階（LOD）ごとの三角形の数・ファイルの SHA-256・Blender の版・乱数の種・出典を書く。
-- 圧縮には `@gltf-transform/cli`（npm の開発用の依存）と KTX-Software（`ktx`）を使う。どちらも手元に無いので P0 で入れる。
+- 圧縮には `@gltf-transform/cli`（npm の開発用の依存）と KTX-Software（`ktx`）を使う。どちらも手元に無いので P0 で入れる。`node_modules` は Mac と Claude のシェル（Linux）で共有されるので、ネイティブの部品を含む依存は片方で入れるともう片方で動かない恐れがある。どちらで仕上げの段を流すかは P0 で決める。
 
 ### 5.5 遠近の段階（LOD）と予算
 
@@ -167,7 +175,7 @@ MV は `manifest.json` から型ごとの部品を一覧にし、接続点と平
 
 - 一覧の検査（Vitest）: `manifest.json` とファイルの SHA-256 の一致、各部品の接続点の有無、三角形の数とテクスチャの大きさが予算以内、合計の大きさが上限以内。CI ではこれだけを確かめ、Blender は動かさない。
 - CE のテスト: 型の選択（時代と乱数の種から決まること）、接続点に合わせた配置で門が道を塞がないこと、2D の平面形が型の輪郭になること。
-- 目視: Blender の確認用の描画、MV の各部品、CE の各時代の町（Settlement pattern が Standard の地図）。壁・塔・門のつながり、石の層の揃い方、遠近の切り替え、屋根の色を確かめる。
+- 目視: Blender の画面の画像と確認用の描画（プラグインの `get_screenshot_of_area_as_image`・`render_thumbnail_to_path`）、MV の各部品、CE の各時代の町（Settlement pattern が Standard の地図）。壁・塔・門のつながり、石の層の揃い方、遠近の切り替え、屋根の色を確かめる。
 
 ## 9. 決定事項
 
@@ -190,7 +198,7 @@ MV は `manifest.json` から型ごとの部品を一覧にし、接続点と平
 
 | 段階 | 内容 | 完了の条件 |
 | --- | --- | --- |
-| P0 | 一本通しの試作: `late-medieval` の D字形の塔を1つ、スクリプト→`.glb`・KTX2→MV の表示→CE の配置まで通す。石積みのテクスチャの焼き付け、`@gltf-transform/cli` と KTX-Software の導入、`WebGPURenderer` での KTX2 の表示、遠近の段階の切り替え方の確認、三角形・テクスチャ・読み込み時間の測定 | 予算（§5.5）と切り替え方を本書に書く |
+| P0 | 一本通しの試作: `late-medieval` の D字形の塔を1つ、スクリプト→`.glb`・KTX2→MV の表示→CE の配置まで通す。プラグインでの実行と背景モードでの書き出しの確認（背景モードに渡す `.blend` の扱い、焼き付けが1回の呼び出しで終わるか）、石積みのテクスチャの焼き付け、`@gltf-transform/cli` と KTX-Software の導入、`WebGPURenderer` での KTX2 の表示、遠近の段階の切り替え方の確認、三角形・テクスチャ・読み込み時間の測定 | 予算（§5.5）と切り替え方を本書に書く |
 | P1 | 書き出しの仕組み（`npm run assets:fortifications`・`manifest.json`・一覧の検査）と、CE の型の表（`townWallStyle.ts`）・非同期の読み込み・接続点に合わせた配置・2D の平面形 | 一覧の検査が通り、CE で試作の塔が並ぶ |
 | P2 | 幕壁を線に沿って作る仕組み（断面の押し出し・線の長さの UV・小物のインスタンス）。`late-medieval` の型を完成させる（塔2種・門・小物） | 中世後期の町が新しい型だけで描かれ、石の層が全周で途切れない |
 | P3 | `roman`（古典古代） | 古典古代の町で方形の塔と二連のアーチの門が並ぶ |
@@ -206,6 +214,7 @@ P2 が終われば、中世後期の町の石積みの問題は CE で解消す�
 計画は VS Code の Claude Code で作った。実装は Claude Desktop で本書を元に進める。
 
 - 次の作業: P0。`late-medieval` の D字形の塔を1つ、`bpy` のスクリプト→`.glb`・KTX2→MV の表示→CE の配置まで通し、§5.5 の予算と §6 の4.（遠近の段階の切り替え方）を測って本書に書く。
-- 手元の環境: Blender 5.3.1（`/opt/homebrew/bin/blender`）。`@gltf-transform/cli` と KTX-Software（`ktx`）は未導入。
+- 手元の環境: Blender 5.3.1（`/Applications/Blender.app`）。Blender はプラグインで操作する（§4.2）。作業の前に Blender を開き、Edit > Preferences > Add-ons の MCP の項目でサーバー（localhost:9876）を起動しておく。2026-12-10 にプラグインから 5.3.1 につながることを確かめた。`@gltf-transform/cli` と KTX-Software（`ktx`）は未導入。
 - 作業の規則は AGENTS.md に従う（日本語で行う、ソースコードは英語、ファイルを直したら `npm run lint`、関連するテストだけを実行）。
 - 書き出したファイルの置き場とスクリプトの置き場（§4.3）は案なので、P0 で決めたら本書に書く。
+- 未確認の点（P0 の最初に確かめる）: プラグインの背景モードは `.blend` の指定が必須で、`.blend` を入れない方針（§9 の7）のまま何を渡すか。長い焼き付けが1回の呼び出しの時間制限に収まるか（収まらなければ部品ごと・テクスチャごとに分けて呼ぶ）。
