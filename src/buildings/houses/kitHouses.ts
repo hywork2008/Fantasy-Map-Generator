@@ -3,7 +3,13 @@ import { BUILDING_PALETTES } from "@/buildings/appearance/palette";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { roofOutline } from "@/utils/roofOutline";
-import { createPolygonHouseGeometry, type PolygonHouseSpec, polygonHouseSpecKey } from "./polygonHouses";
+import kitParts from "./kitParts.json";
+import {
+  createPolygonHouseGeometry,
+  createPolygonHouses,
+  type PolygonHouseSpec,
+  polygonHouseSpecKey
+} from "./polygonHouses";
 import type { RegionalHouseQuality } from "./regionalHouses";
 
 /**
@@ -110,6 +116,34 @@ class Soup {
       this.positions.push(p[0], p[1], p[2]);
       this.normals.push(nx, ny, nz);
       this.colors.push(color[0], color[1], color[2]);
+    }
+  }
+  /** One triangle with a colour per corner (the Blender parts' baked shades), turned to face `out`. */
+  shadedTriangle(a: V3, b: V3, c: V3, colors: readonly [RGB, RGB, RGB], out: V3) {
+    const ux = b[0] - a[0],
+      uy = b[1] - a[1],
+      uz = b[2] - a[2],
+      vx = c[0] - a[0],
+      vy = c[1] - a[1],
+      vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx;
+    const length = Math.hypot(nx, ny, nz);
+    if (length < 1e-10) return;
+    let order = [0, 1, 2];
+    if (nx * out[0] + ny * out[1] + nz * out[2] < 0) {
+      order = [0, 2, 1];
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    }
+    const corners = [a, b, c];
+    for (const k of order) {
+      const p = corners[k];
+      this.positions.push(p[0], p[1], p[2]);
+      this.normals.push(nx / length, ny / length, nz / length);
+      this.colors.push(colors[k][0], colors[k][1], colors[k][2]);
     }
   }
   /** A planar or slightly twisted quad, counter-clockwise seen from its front. */
@@ -251,7 +285,22 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
       }
       // A party wall is blind: the neighbour stands against it.
       if (!party.has(i))
-        wallDetails(soup, rng, a, u, length, y, h, level, i === front, framed, frame, detailed, spec.entrance);
+        wallDetails(
+          soup,
+          rng,
+          a,
+          u,
+          length,
+          y,
+          h,
+          level,
+          i === front,
+          framed,
+          frame,
+          detailed,
+          spec.entrance,
+          massing.floors[0].use
+        );
     }
     if (level > 0 && jetty) {
       // Soffit under the jettied front and the joist ends that carry it.
@@ -261,12 +310,31 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
         b1 = r[(front + 1) % n];
       soup.quad(v3(a0, y), v3(b0, y), v3(b1, y), v3(a1, y), scale(frame, 0.7), [0, -1, 0]);
       if (detailed) {
+        // The jetty after the reference house: joist ends at 0.42 m carry the upper sill (bressummer), whose
+        // lower arris is moulded; on a framed house curved brackets stand under it from the ground-floor posts.
         const length = distance(a1, b1),
           u: Point = [(b1[0] - a1[0]) / length, (b1[1] - a1[1]) / length],
-          reach = jetty * Math.min(level, 2) + 0.08;
-        for (let j = 1, k = Math.floor(length / 0.5); j < k; j++) {
-          const p = lerp2(a1, b1, j / k);
-          soup.box([p[0] - u[0] * 0.06, p[1] - u[1] * 0.06], y - 0.16, u, 0.12, -reach, 0.16, scale(frame, 0.85));
+          step = jetty * (Math.min(level, 2) - Math.min(level - 1, 2));
+        const reach = distance(a0, a1) > 1e-6 ? step : 0;
+        for (let j = 0, k = Math.max(1, Math.round((length - 0.14) / 0.42)); j <= k; j++) {
+          const p = lerp2(a1, b1, (0.07 + ((length - 0.14) * j) / k) / length);
+          soup.box(
+            [p[0] - u[0] * 0.07, p[1] - u[1] * 0.07],
+            y - 0.18,
+            u,
+            0.14,
+            -reach - 0.05,
+            0.18,
+            scale(frame, 0.82)
+          );
+        }
+        const upper: Face = { soup, a: a1, u, n: [u[1], -u[0]], length, y, h: 0 };
+        slab(upper, rect(0, 0.0, length, 0.06), 0.04, 0.1, scale(frame, 0.9));
+        if (framed && reach > 0.1) {
+          const lowerLength = distance(a0, b0),
+            lu: Point = [(b0[0] - a0[0]) / lowerLength, (b0[1] - a0[1]) / lowerLength];
+          const lower: Face = { soup, a: a0, u: lu, n: [lu[1], -lu[0]], length: lowerLength, y: y - 0.18, h: 0 };
+          for (const s of [0.11, lowerLength - 0.11]) placePart(lower, "bracket", s, 0, frame, reach / 0.5);
         }
       }
     }
@@ -284,6 +352,140 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
   return geometry;
 }
 
+/** A wall face seen from outside: s runs along it (left to right), z up from the floor, out away from the wall. */
+interface Face {
+  soup: Soup;
+  a: Point;
+  u: Point;
+  n: Point;
+  length: number;
+  y: number;
+  h: number;
+}
+const faceAt = (f: Face, s: number, z: number, out: number): V3 => [
+  f.a[0] + f.u[0] * s + f.n[0] * out,
+  f.y + z,
+  -(f.a[1] + f.u[1] * s + f.n[1] * out)
+];
+
+/** A convex outline in the wall's (s, z) plane standing out of the wall from `out0` to `out1`: a timber or board. */
+function slab(f: Face, poly: readonly (readonly [number, number])[], out0: number, out1: number, color: RGB) {
+  if (poly.length < 3) return;
+  const front = poly.map(([s, z]) => faceAt(f, s, z, out1));
+  const back = poly.map(([s, z]) => faceAt(f, s, z, out0));
+  const outward: V3 = [f.n[0], 0, -f.n[1]];
+  for (let i = 1; i < poly.length - 1; i++) f.soup.triangle(front[0], front[i], front[i + 1], color, outward);
+  const cs = poly.reduce((m, p) => m + p[0], 0) / poly.length,
+    cz = poly.reduce((m, p) => m + p[1], 0) / poly.length;
+  for (let i = 0; i < poly.length; i++) {
+    const j = (i + 1) % poly.length,
+      side = faceAt(f, (poly[i][0] + poly[j][0]) / 2 - cs, (poly[i][1] + poly[j][1]) / 2 - cz, 0),
+      origin = faceAt(f, 0, 0, 0);
+    f.soup.quad(back[i], back[j], front[j], front[i], scale(color, 0.82), [
+      side[0] - origin[0],
+      side[1] - origin[1],
+      side[2] - origin[2]
+    ]);
+  }
+}
+const rect = (s0: number, z0: number, s1: number, z1: number): [number, number][] => [
+  [s0, z0],
+  [s1, z0],
+  [s1, z1],
+  [s0, z1]
+];
+
+/** A brace along a-b, clipped to the panel between its post, plate and sill faces so its ends sit flush on them
+ * (as in the reference model's braces). */
+function bracePoly(
+  sa: number,
+  za: number,
+  sb: number,
+  zb: number,
+  box: readonly [number, number, number, number],
+  w = 0.16
+): [number, number][] {
+  const L = Math.hypot(sb - sa, zb - za),
+    us = (sb - sa) / L,
+    uz = (zb - za) / L,
+    ns = (-uz * w) / 2,
+    nz = (us * w) / 2;
+  let poly: [number, number][] = [
+    [sa - us + ns, za - uz + nz],
+    [sb + us + ns, zb + uz + nz],
+    [sb + us - ns, zb + uz - nz],
+    [sa - us - ns, za - uz - nz]
+  ];
+  const planes: [0 | 1, number, boolean][] = [
+    [0, box[0], true],
+    [0, box[1], false],
+    [1, box[2], true],
+    [1, box[3], false]
+  ];
+  for (const [axis, bound, above] of planes) {
+    const out: [number, number][] = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length],
+        pin = above ? p[axis] >= bound : p[axis] <= bound,
+        qin = above ? q[axis] >= bound : q[axis] <= bound;
+      if (pin) out.push(p);
+      if (pin !== qin) {
+        const t = (bound - p[axis]) / (q[axis] - p[axis]);
+        out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    });
+    poly = out;
+  }
+  return poly;
+}
+
+type PartName = keyof typeof kitParts.parts;
+const ROLE_COLOURS: Record<string, RGB | null> = {
+  timber: null,
+  leaf: rgb("#5A3B26"),
+  board: rgb("#6A5038"),
+  dark: rgb("#1D1915"),
+  iron: rgb("#2B2724")
+};
+
+/** Place a Blender part (assets-src/models/house_parts.py) on the face: its x along s from `s`, y up from `z`, z out
+ * of the wall (stretched by `reach`). Timber takes the house's frame colour; every corner keeps its baked shade. */
+function placePart(f: Face, name: PartName, s: number, z: number, timber: RGB, reach = 1, wide = 1) {
+  const part = kitParts.parts[name];
+  const p = part.positions,
+    nrm = part.normals;
+  for (let t = 0; t < part.roles.length; t++) {
+    const role = kitParts.roles[part.roles[t]];
+    const base = ROLE_COLOURS[role] ?? timber;
+    const corner = (k: number): V3 =>
+      faceAt(f, s + p[9 * t + 3 * k] * wide, z + p[9 * t + 3 * k + 1], p[9 * t + 3 * k + 2] * reach);
+    const nx = nrm[9 * t] / wide,
+      ny = nrm[9 * t + 1],
+      nz = nrm[9 * t + 2] / reach;
+    const normal: V3 = [f.u[0] * nx + f.n[0] * nz, ny, -(f.u[1] * nx + f.n[1] * nz)];
+    f.soup.shadedTriangle(
+      corner(0),
+      corner(1),
+      corner(2),
+      [0, 1, 2].map(k => scale(base, part.shades[3 * t + k])) as [RGB, RGB, RGB],
+      normal
+    );
+  }
+}
+
+interface Opening {
+  s0: number;
+  s1: number;
+  z0: number;
+  z1: number;
+}
+
+/**
+ * The face of one wall on one floor, after the reference jettied house (docs/plan/jetty-house-reference.md): corner
+ * posts (jowled upstairs), sill and plate, a rail at window-sill height, studs (close on the street front), braces cut
+ * flush into the end panels, and the Blender parts for the door, shop front and windows. Only `framed` walls get
+ * the timbers; every wall gets its openings.
+ */
 function wallDetails(
   soup: Soup,
   rng: () => number,
@@ -297,131 +499,164 @@ function wallDetails(
   framed: boolean,
   frame: RGB,
   detailed: boolean,
-  entrance: Point
+  entrance: Point,
+  groundUse: string
 ) {
-  const tone = (k: number) => scale(frame, k * (1 + 0.12 * (rng() - 0.5)));
-  // A timber laid on the wall face, standing 7 cm proud.
-  const member = (s: number, z0: number, w: number, hh: number, k = 1) =>
-    soup.box([a[0] + u[0] * s, a[1] + u[1] * s], y + z0, u, w, 0.07, hh, tone(k));
-  if (framed && detailed) {
-    member(0, 0, 0.22, h);
-    member(length - 0.22, 0, 0.22, h);
-    member(0, 0, length, 0.2, 0.9);
-    member(0, h - 0.2, length, 0.2, 0.9);
-  }
-  const bays = Math.max(1, Math.floor(length / 2.4)),
-    bay = length / bays;
-  // The door stands at CE's entrance on the ground floor of the front (where the street or court path arrives);
-  // the window bays keep clear of it.
-  const doorWidth = Math.min(1.0, length - 0.6);
-  const door =
-    isFront && level === 0 && doorWidth >= 0.6
-      ? Math.max(
-          doorWidth / 2 + 0.3,
-          Math.min(length - doorWidth / 2 - 0.3, (entrance[0] - a[0]) * u[0] + (entrance[1] - a[1]) * u[1])
-        )
-      : null;
-  if (door !== null) opening(soup, a, u, door, y, doorWidth, Math.min(2.05, h - 0.3), 0, frame, true, detailed);
-  for (let k = 0; k < bays; k++) {
-    const c = (k + 0.5) * bay;
-    // Bay posts stop at the door frame; window bays keep a clear metre beside it.
-    if (framed && detailed && k > 0 && (door === null || Math.abs(k * bay - door) > doorWidth / 2 + 0.2))
-      member(k * bay - 0.1, 0.2, 0.2, h - 0.4);
-    if (door !== null && Math.abs(c - door) < doorWidth / 2 + 0.95) continue;
-    if (length < 1.6 || rng() < 0.25) {
-      if (framed && detailed) brace(soup, a, u, k * bay, bay, y, h, tone(0.9));
-      continue;
-    }
-    const sill = level ? 0.95 : 1.0;
-    const wh = Math.min(level ? 1.0 : 0.9, h - 0.25 - sill);
-    if (wh < 0.4) continue;
-    opening(soup, a, u, c, y, Math.min(0.75, bay - 0.6), wh, sill, frame, false, detailed);
-    if (framed && detailed) {
-      member(c - 0.6, sill - 0.12, 1.2, 0.1, 0.95);
-      for (const side of [-1, 1]) member(c + side * 0.425 - 0.05, 0.2, 0.1, h - 0.4, 1.05);
+  if (!detailed || length < 0.9) return;
+  const f: Face = { soup, a, u, n: [u[1], -u[0]], length, y, h };
+  const tone = (k = 1) => scale(frame, k * (0.88 + 0.24 * rng()));
+  const openings: Opening[] = [];
+  const free = (s0: number, s1: number) =>
+    s0 >= 0.3 && s1 <= length - 0.3 && openings.every(o => s1 + 0.25 < o.s0 || s0 - 0.25 > o.s1);
+  // The door stands at CE's entrance, where the street or court path arrives.
+  if (isFront && level === 0 && length >= 1.7) {
+    const along = (entrance[0] - a[0]) * u[0] + (entrance[1] - a[1]) * u[1];
+    const s = Math.max(0.78, Math.min(length - 0.78, along));
+    placePart(f, "door", s, 0, frame);
+    openings.push({ s0: s - 0.61, s1: s + 0.61, z0: 0, z1: 2.06 });
+    // A shop or workshop opens its front beside the door (Abbey Lawn Cottages), on the wider side, between the door
+    // post and the corner post; a narrow front takes a narrower shop (down to 1.5 m overall).
+    if ((groundUse === "retail" || groundUse === "craft") && h >= 2.5) {
+      const shopWidth = kitParts.parts.shop.width,
+        gap = 0.16,
+        corner = 0.22;
+      const rightRoom = length - corner - (s + 0.61 + gap),
+        leftRoom = s - 0.61 - gap - corner;
+      const room = Math.max(rightRoom, leftRoom);
+      if (room >= 1.5) {
+        const w = Math.min(shopWidth, room);
+        const c = rightRoom >= leftRoom ? s + 0.61 + gap + w / 2 : s - 0.61 - gap - w / 2;
+        placePart(f, "shop", c, 0, frame, 1, w / shopWidth);
+        openings.push({ s0: c - w / 2, s1: c + w / 2, z0: 0.81, z1: 2.27 });
+      }
     }
   }
-}
+  const sill = level === 0 ? 1.05 : 0.9;
+  const fits = (wh: number) => sill + wh + 0.3 <= h;
+  const tryWindow = (name: "window2" | "window4", c: number, wh: number, width: number) => {
+    if (!fits(wh) || !free(c - width / 2, c + width / 2)) return false;
+    placePart(f, name, c, sill, frame);
+    openings.push({ s0: c - width / 2, s1: c + width / 2, z0: sill - 0.1, z1: sill + wh + 0.1 });
+    return true;
+  };
+  if (isFront && level > 0) {
+    // The street front of an upper floor: a long window of four lights, with a smaller one where there is room.
+    const placedWide = length >= 2.6 && tryWindow("window4", length * 0.58, 0.8, 1.65);
+    if (!placedWide) tryWindow("window2", length / 2, 0.72, 0.91);
+    if (placedWide) tryWindow("window2", length * 0.58 - 1.45, 0.72, 0.91);
+  } else {
+    const bays = Math.max(1, Math.floor(length / 2.6));
+    for (let k = 0; k < bays; k++)
+      if (rng() < (isFront ? 0.9 : 0.55)) tryWindow("window2", ((k + 0.5) * length) / bays, 0.72, 0.91);
+  }
+  if (!framed) return;
 
-function brace(soup: Soup, a: Point, u: Point, s0: number, bay: number, y: number, h: number, color: RGB) {
-  if (bay < 0.8) return;
-  const n: Point = [u[1], -u[0]];
-  const at = (s: number, q: number, lift: number): V3 => [
-    a[0] + u[0] * s + n[0] * 0.06,
-    y + q + lift,
-    -(a[1] + u[1] * s + n[1] * 0.06)
-  ];
-  const s1 = s0 + 0.15,
-    s2 = s0 + bay - 0.15,
-    w = 0.11;
-  soup.quad(at(s1, 0.25, -w), at(s2, h - 0.25, -w), at(s2, h - 0.25, w), at(s1, 0.25, w), color, [n[0], 0, -n[1]]);
-}
-
-function opening(
-  soup: Soup,
-  a: Point,
-  u: Point,
-  c: number,
-  y: number,
-  w: number,
-  hgt: number,
-  sill: number,
-  frame: RGB,
-  door: boolean,
-  detailed: boolean
-) {
-  if (w < 0.3) return;
-  const n: Point = [u[1], -u[0]];
-  const s0 = c - w / 2;
-  const at = (s: number, q: number, out: number): V3 => [
-    a[0] + u[0] * s + n[0] * out,
-    y + sill + q,
-    -(a[1] + u[1] * s + n[1] * out)
-  ];
-  const leaf = rgb(door ? "#5A3B26" : "#1D2226");
-  const outward: V3 = [n[0], 0, -n[1]];
-  soup.quad(at(s0, 0, 0.005), at(s0 + w, 0, 0.005), at(s0 + w, hgt, 0.005), at(s0, hgt, 0.005), leaf, outward);
-  if (door && detailed)
-    for (let k = 1; k < 4; k++) {
-      const s = s0 + (w * k) / 4;
-      soup.quad(
-        at(s - 0.012, 0, 0.01),
-        at(s + 0.012, 0, 0.01),
-        at(s + 0.012, hgt, 0.01),
-        at(s - 0.012, hgt, 0.01),
-        rgb("#241A12"),
-        outward
+  const post = 0.22,
+    plate = 0.2,
+    proud = 0.06;
+  const member = (s0: number, z0: number, s1: number, z1: number, k = 1, out = proud) =>
+    slab(f, rect(s0, z0, s1, z1), 0, out, tone(k));
+  // Corner posts, sill and plate.
+  member(0, 0, post, h);
+  member(length - post, 0, length, h);
+  member(post, 0, length - post, plate, 0.92);
+  member(post, h - plate, length - post, h, 0.92);
+  if (level > 0) {
+    // Jowled heads: the corner posts swell under the plate.
+    for (const [s, dir] of [
+      [post, 1],
+      [length - post, -1]
+    ] as const)
+      slab(
+        f,
+        [
+          [s, h - plate - 0.45],
+          [s + dir * 0.06, h - plate - 0.18],
+          [s + dir * 0.06, h - plate],
+          [s, h - plate]
+        ],
+        0,
+        proud,
+        tone()
       );
+  }
+  // Every opening stands between two full-height posts (a door and a shop side by side share one); the short
+  // studs come only above and below a window, inside its width. No stud is cut off beside an opening.
+  const jambs: { s: number; w: number }[] = [];
+  for (const o of openings) {
+    const w = o.z0 < 0.9 ? 0.18 : 0.15;
+    for (const s of [o.s0 - w / 2, o.s1 + w / 2]) {
+      const near = jambs.find(j => Math.abs(j.s - s) < 0.2);
+      if (near) {
+        near.s = (near.s + s) / 2;
+        near.w = Math.max(near.w, w);
+      } else jambs.push({ s, w });
     }
-  if (!detailed) return;
-  // Reveals 12 cm proud make the leaf read as set back into the wall.
-  const f = scale(frame, 1.08),
-    t = 0.1;
-  const base = (s: number): Point => [a[0] + u[0] * s, a[1] + u[1] * s];
-  soup.box(base(s0 - t), y + sill, u, t, 0.12, hgt + t, f);
-  soup.box(base(s0 + w), y + sill, u, t, 0.12, hgt + t, f);
-  soup.box(base(s0 - t), y + sill + hgt, u, w + 2 * t, 0.12, t, f);
-  if (door) return;
-  soup.box(base(s0 - t - 0.03), y + sill - 0.06, u, w + 2 * t + 0.06, 0.16, 0.07, f);
-  const shutter = scale(frame, 0.8);
-  soup.box(
-    [base(s0 - t - w / 2)[0] + n[0] * 0.02, base(s0 - t - w / 2)[1] + n[1] * 0.02],
-    y + sill,
-    u,
-    w / 2,
-    0.035,
-    hgt,
-    shutter
-  );
-  soup.box(
-    [base(s0 + w + t)[0] + n[0] * 0.02, base(s0 + w + t)[1] + n[1] * 0.02],
-    y + sill,
-    u,
-    w / 2,
-    0.035,
-    hgt,
-    shutter
-  );
+  }
+  for (const j of jambs)
+    if (j.s - j.w / 2 > post + 0.04 && j.s + j.w / 2 < length - post - 0.04)
+      member(j.s - j.w / 2, plate, j.s + j.w / 2, h - plate, 1, proud - 0.005);
+  const rail = sill - 0.12;
+  const blocked = (s0: number, s1: number, z0: number, z1: number) =>
+    openings.some(o => s1 > o.s0 - 0.2 && s0 < o.s1 + 0.2 && z1 > o.z0 && z0 < o.z1);
+  // The rail at window-sill height runs on under the windows (their sills sit on it) and stops only at the door and
+  // the shop, whose openings go down through it.
+  let start = post;
+  const cuts = [...openings].filter(o => o.z0 < rail && o.z1 > rail).sort((p, q) => p.s0 - q.s0);
+  for (const o of cuts) {
+    if (o.s0 - 0.09 > start) member(start, rail, o.s0 - (o.z0 < 0.9 ? 0.18 : 0), rail + 0.12, 0.95, proud - 0.01);
+    start = Math.max(start, o.s1 + (o.z0 < 0.9 ? 0.18 : 0));
+  }
+  if (length - post > start) member(start, rail, length - post, rail + 0.12, 0.95, proud - 0.01);
+  // Braces in the end panels: from the corner post's head down to the sill (upward only at the back of a house
+  // is not known here, so all are tension braces), cut flush; none where a window or door stands.
+  const braceRun = Math.min(1.0, length / 3);
+  for (const [corner, dir] of [
+    [post, 1],
+    [length - post, -1]
+  ] as const) {
+    const far = corner + dir * braceRun;
+    const top = isFront && level > 0 ? rail + 0.12 : plate;
+    if (blocked(Math.min(corner, far), Math.max(corner, far), top, h - plate) || braceRun < 0.6) continue;
+    const box: [number, number, number, number] =
+      dir > 0 ? [corner, length, top, h - plate] : [0, corner, top, h - plate];
+    slab(f, bracePoly(corner, h - plate, far, top, box), 0, proud + 0.01, tone(0.95));
+  }
+  // Studs: close on the street front, wider elsewhere; split round openings and the rail.
+  const spacing = isFront ? 0.45 : 0.62;
+  const bands: [number, number][] = [
+    [plate, rail],
+    [rail + 0.12, h - plate]
+  ];
+  // Each panel between two full-height members (corner posts and jamb posts) is divided evenly, so no stud stands
+  // in a sliver beside a post; inside an opening's width the studs come only above and below it.
+  const edges: [number, number][] = [
+    [0, post],
+    ...jambs
+      .filter(j => j.s - j.w / 2 > post + 0.04 && j.s + j.w / 2 < length - post - 0.04)
+      .map(j => [j.s - j.w / 2, j.s + j.w / 2] as [number, number]),
+    [length - post, length]
+  ];
+  edges.sort((p, q) => p[0] - q[0]);
+  const studs: number[] = [];
+  for (let e = 0; e + 1 < edges.length; e++) {
+    const left = edges[e][1],
+      width = edges[e + 1][0] - left;
+    const n = Math.max(0, Math.round((width + 0.15) / spacing) - 1);
+    for (let i = 1; i <= n; i++) studs.push(left + (width * i) / (n + 1));
+  }
+  for (const s of studs) {
+    for (const [z0, z1] of bands) {
+      if (z1 - z0 < 0.2) continue;
+      let lo = z0;
+      const hits = openings.filter(o => s > o.s0 && s < o.s1 && o.z1 > z0 && o.z0 < z1).sort((p, q) => p.z0 - q.z0);
+      for (const o of hits) {
+        if (o.z0 - lo > 0.15) member(s - 0.075, lo, s + 0.075, o.z0, 1, proud - 0.015);
+        lo = Math.max(lo, o.z1);
+      }
+      if (z1 - lo > 0.15) member(s - 0.075, lo, s + 0.075, z1, 1, proud - 0.015);
+    }
+  }
 }
 
 function addRoof(
@@ -646,6 +881,72 @@ export function createKitHouse(spec: PolygonHouseSpec, quality: RegionalHouseQua
     dispose() {
       geometry.dispose();
       material.dispose();
+    }
+  };
+}
+
+/**
+ * A terrace of three jettied shops on the reference house's plots (docs/plan/jetty-house-reference.md: 4.2 m fronts,
+ * 5.8 m deep, eaves to the street, plain tiles), the back wall a little skewed as CE's lots are. The middle house
+ * has party walls on both sides, the ends on one.
+ */
+export function kitTerraceSpecs(): PolygonHouseSpec[] {
+  return [0, 1, 2].map(k => {
+    const x0 = (k - 1.5) * 4.2,
+      x1 = x0 + 4.2,
+      skew = 0.25;
+    const partyWalls = k === 0 ? [1] : k === 2 ? [3] : [1, 3];
+    return {
+      footprint: [
+        [x0, -2.9],
+        [x1, -2.9],
+        [x1 + skew, 2.9],
+        [x0 + skew, 2.9]
+      ],
+      entrance: [x0 + 1.0, -2.9],
+      massing: {
+        storeys: 2,
+        floors: [
+          { level: 0, use: k === 1 ? "craft" : "retail", heightMeters: 2.75 },
+          { level: 1, use: "residential", heightMeters: 2.55 }
+        ],
+        cellar: false,
+        jettyMeters: 0.45,
+        eaveHeightMeters: 5.3,
+        baseElevationMeters: 0,
+        tint: 1,
+        wall: "timber-frame",
+        roof: { form: "gable", pitchDeg: 50, ridgeAzimuth: 0, material: "tile", partyWalls }
+      },
+      appearance: {
+        version: 1,
+        profileId: "northern-urban",
+        wallPaletteId: "limewash",
+        roofPaletteId: "urban-tile",
+        framePaletteId: "timber",
+        shadeBin: k as 0 | 1 | 2,
+        wallFinish: "plaster-infill"
+      }
+    } as PolygonHouseSpec;
+  });
+}
+
+/** MV's kit samples: CE's three polygon sample lots and, behind them, the jettied terrace. */
+export function createKitHouseSamples(quality: RegionalHouseQuality = "high"): CityStructureMeshes {
+  const samples = createPolygonHouses(quality, createKitHouse);
+  const row = kitTerraceSpecs().map(spec => createKitHouse(spec, quality));
+  const group = new THREE.Group();
+  group.add(samples.group);
+  for (const house of row) {
+    house.group.position.z = -12;
+    group.add(house.group);
+  }
+  return {
+    group,
+    pickables: [...samples.pickables, ...row.flatMap(house => house.pickables)],
+    dispose() {
+      samples.dispose();
+      for (const house of row) house.dispose();
     }
   };
 }

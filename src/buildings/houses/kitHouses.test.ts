@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Point } from "@/city-editor/types/primitives";
 import { adoptedVariant } from "@/city3d/adoption";
 import { POLYGON_HOUSE_VARIANTS } from "./houseVariants";
-import { createKitHouse, createKitHouseGeometry, kitHouseSupported } from "./kitHouses";
+import { createKitHouse, createKitHouseGeometry, kitHouseSupported, kitTerraceSpecs } from "./kitHouses";
 import { defaultPolygonHouseSpec, type PolygonHouseSpec } from "./polygonHouses";
 
 const thatched = (footprint: Point[], entrance: Point, jetty = 0.4): PolygonHouseSpec => {
@@ -102,7 +102,8 @@ describe("kit houses", () => {
       expect(out.dot(new THREE.Vector3(normal.getX(i), 0, normal.getZ(i)))).toBeGreaterThan(0);
       walls++;
     }
-    expect(walls).toBeGreaterThanOrEqual(4 * 6);
+    // The low tier has no parts: each side shows at least its ground-floor wall's foot.
+    expect(walls).toBeGreaterThanOrEqual(4 * 3);
     geometry.dispose();
   });
 
@@ -169,5 +170,36 @@ describe("kit houses", () => {
     }
     // ...but out over the street.
     expect(front).toBeLessThan(-5.3);
+  });
+  it("dresses a jettied shop front with the Blender door, shop and windows inside its plot and budget", () => {
+    const [shop] = kitTerraceSpecs();
+    const home = {
+      ...shop,
+      massing: {
+        ...shop.massing,
+        floors: shop.massing.floors.map(f => (f.level === 0 ? { ...f, use: "residential" } : f))
+      }
+    } as PolygonHouseSpec;
+    const triangles = (spec: PolygonHouseSpec, quality: "high" | "low") =>
+      createKitHouseGeometry(spec, quality).getAttribute("position").count / 3;
+    // The shop part's counter and pentice reach into the street below the jetty (front wall at z = 2.9).
+    const reach = (spec: PolygonHouseSpec) => {
+      const p = createKitHouseGeometry(spec, "high").getAttribute("position");
+      let z = -Infinity;
+      for (let k = 0; k < p.count; k++) if (p.getY(k) < 2.4) z = Math.max(z, p.getZ(k));
+      return z;
+    };
+    expect(reach(shop)).toBeGreaterThan(3.3);
+    expect(reach(home)).toBeLessThan(3.1);
+    // Budgets: a detailed street house stays under 3,000 triangles, the far one under 100.
+    expect(triangles(shop, "high")).toBeLessThan(3000);
+    expect(triangles(shop, "low")).toBeLessThan(100);
+    // The parts stay between the party wall lines (the plot runs x -6.3..-2.1, its far end 0.25 m over).
+    const p = createKitHouseGeometry(shop, "high").getAttribute("position");
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k),
+        y = -p.getZ(k);
+      expect(x).toBeLessThan(-2.1 + (0.25 * (y + 2.9)) / 5.8 + 0.07);
+    }
   });
 });

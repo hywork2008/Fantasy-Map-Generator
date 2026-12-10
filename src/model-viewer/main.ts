@@ -1,7 +1,7 @@
 import { createFlintlockMusket, FLINTLOCK_MUSKET } from "@/buildings/arms/flintlockMusket";
 import { createPavise, PAVISE } from "@/buildings/arms/pavise";
 import { type Author, DEFAULT_AUTHOR } from "@/buildings/authors";
-import { createKitHouse, KIT_HOUSES } from "@/buildings/houses/kitHouses";
+import { createKitHouseSamples, KIT_HOUSES } from "@/buildings/houses/kitHouses";
 import { createPolygonHouses, POLYGON_HOUSES } from "@/buildings/houses/polygonHouses";
 import { AMPHITHEATRE, createAmphitheatre } from "@/buildings/roman/amphitheatre";
 import { createForumBaths, FORUM_BATHS } from "@/buildings/roman/forumBaths";
@@ -4530,7 +4530,7 @@ function showPolygonHouses(): void {
   // On the first click the author list still belongs to the previous model; the kit house is the primary author.
   const kit = selectedId !== polygonButton.dataset.id || authorSelect.value !== POLYGON_HOUSES.author;
   comparisonModel = { path: kit ? "polygon-kit" : "polygon", quality: quality };
-  massing = createPolygonHouses(quality, kit ? createKitHouse : undefined);
+  massing = kit ? createKitHouseSamples(quality) : createPolygonHouses(quality);
   scene.add(massing.group);
   ground.visible = true;
   frame({ occupancyMeters: { width: 24, depth: 10 } }, 10);

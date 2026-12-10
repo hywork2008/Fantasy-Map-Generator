@@ -478,10 +478,13 @@ for i in range(6):
     w6 = (SHOP1 - SHOP0) / 6
     block(f"counter.board{i}", (SHOP0 + i * w6 + 0.004, -counter_d, SHOPZ0 - 0.045),
           (SHOP0 + (i + 1) * w6 - 0.004, -0.02, SHOPZ0), "plank")
-for s in (SHOP0 + 0.12, SHOP1 - 0.12):
-    beam("counter.leg", (s, -counter_d + 0.06, 0.0), (s, -counter_d + 0.06, SHOPZ0 - 0.045), 0.07, 0.07, "oak")
-upper_h = SHOPZ1 - SHOPZ0 - 0.15
-ang = math.radians(35)
+# The counter rests on a bearer carried by raking struts tenoned into the wall below the sill: no loose legs.
+block("counter.bearer", (SHOP0 + 0.05, -0.52, SHOPZ0 - 0.105), (SHOP1 - 0.05, -0.42, SHOPZ0 - 0.045), "oak")
+for s in (SHOP0 + 0.15, SHOP1 - 0.15):
+    beam("counter.strut", (s, -0.02, SHOPZ0 - 0.6), (s, -0.47, SHOPZ0 - 0.1), 0.06, 0.06, "oak")
+upper_h = SHOPZ1 - SHOPZ0 - counter_d  # the two shutters together close the opening
+# Hooked up a little below level, so rain off the jetty runs to the street, not into the shop.
+ang = math.radians(-15)
 for i in range(6):
     w6 = (SHOP1 - SHOP0) / 6
     pb = beam(f"pentice.board{i}", (SHOP0 + (i + 0.5) * w6, 0, 0), (SHOP0 + (i + 0.5) * w6, -upper_h, 0), w6 - 0.008, 0.035,
@@ -489,7 +492,9 @@ for i in range(6):
     pb.matrix_world = Matrix.Translation((0, -0.02, SHOPZ1 + 0.02)) @ Matrix.Rotation(-ang, 4, "X") @ pb.matrix_world
 for s in (SHOP0 + 0.15, SHOP1 - 0.15):
     tip = Vector((s, -upper_h * math.cos(ang), SHOPZ1 + 0.02 - upper_h * math.sin(-ang)))
-    beam("pentice.prop", (s, -counter_d + 0.1, SHOPZ0), (s, tip.y + 0.06, tip.z - 0.03), 0.045, 0.045, "oak")
+    # Hooked up from the wall above the head: an iron hanger to the outer edge, no prop on the counter.
+    beam("pentice.hanger", (s, -0.015, SHOPZ1 + 0.32), (s, tip.y + 0.03, tip.z + 0.01), 0.018, 0.018, "iron")
+    block("pentice.staple", (s - 0.03, -0.025, SHOPZ1 + 0.29), (s + 0.03, 0.0, SHOPZ1 + 0.35), "iron")
 
 # Side and back walls, ground floor (side = end of the row, box framed with tension braces down to the sill).
 left_g = Wall("left.g", (0, D, 0), (0, -1, 0), (-1, 0, 0), D)

@@ -232,7 +232,14 @@ it("puts a polygon house door on its selected street wall without rotating the f
     mesh
   )[0]!;
   expect(hit).toBeDefined();
-  expect(prototype.geometry.getAttribute("color").getX(hit.face!.a)).toBeCloseTo(new THREE.Color("#5A3B26").r);
+  // The door leaf: the kit's door part carries the leaf colour under its baked shade, so compare the hue.
+  const color = prototype.geometry.getAttribute("color"),
+    leaf = new THREE.Color("#5A3B26");
+  const k = color.getX(hit.face!.a) / leaf.r;
+  expect(k).toBeGreaterThan(0.4);
+  expect(k).toBeLessThan(1.2);
+  expect(color.getY(hit.face!.a) / leaf.g).toBeCloseTo(k, 5);
+  expect(color.getZ(hit.face!.a) / leaf.b).toBeCloseTo(k, 5);
   prototype.release();
   expect(cache.size).toBe(0);
 });

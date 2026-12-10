@@ -23,9 +23,8 @@ scope.onmessage = async ({ data }) => {
         return createBasilicaTemple(data.quality);
       }
       if (data.modulePath === "polygon-kit") {
-        const { createPolygonHouses } = await import("@/buildings/houses/polygonHouses");
-        const { createKitHouse } = await import("@/buildings/houses/kitHouses");
-        return createPolygonHouses(data.quality, createKitHouse);
+        const { createKitHouseSamples } = await import("@/buildings/houses/kitHouses");
+        return createKitHouseSamples(data.quality);
       }
       if (["earthen", "polygon"].includes(data.modulePath) || data.modulePath.startsWith("regional:")) {
         const { createRegionalHouses } = await import("@/buildings/houses/regionalHouses");
