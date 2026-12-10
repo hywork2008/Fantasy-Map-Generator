@@ -1,0 +1,129 @@
+import * as THREE from "three";
+import { describe, expect, it, vi } from "vitest";
+import type { Point } from "@/city-editor/types/primitives";
+import { adoptedVariant } from "@/city3d/adoption";
+import { POLYGON_HOUSE_VARIANTS } from "./houseVariants";
+import { createKitHouse, createKitHouseGeometry, kitHouseSupported } from "./kitHouses";
+import { defaultPolygonHouseSpec, type PolygonHouseSpec } from "./polygonHouses";
+
+const thatched = (footprint: Point[], entrance: Point, jetty = 0.4): PolygonHouseSpec => {
+  const base = defaultPolygonHouseSpec(0);
+  return {
+    ...base,
+    footprint,
+    entrance,
+    massing: {
+      ...base.massing,
+      jettyMeters: jetty,
+      roof: { form: "gable", pitchDeg: 45, ridgeAzimuth: Math.PI / 2, material: "thatch" }
+    }
+  };
+};
+// A skewed lot: the back wall is 25 degrees off square.
+const skewed = thatched(
+  [
+    [-3, -5],
+    [3, -5],
+    [3, 5],
+    [-3, 7.8]
+  ],
+  [0, -5]
+);
+// A rectangle with a 1 cm grid jog in its side wall, which CE used to roof flat.
+const jogged = thatched(
+  [
+    [-3, -5],
+    [3, -5],
+    [3, 0],
+    [3.01, 0],
+    [3.01, 5],
+    [-3, 5]
+  ],
+  [0, -5]
+);
+
+function bounds(geometry: THREE.BufferGeometry) {
+  geometry.computeBoundingBox();
+  return geometry.boundingBox!;
+}
+
+describe("kit houses", () => {
+  it("are registered for house.polygon and adopted by CE at both levels", () => {
+    for (const level of ["low", "high"]) {
+      const ids = POLYGON_HOUSE_VARIANTS.filter(v => v.level === level).map(v => v.id);
+      expect(ids).toContain(`house.polygon@${level}#codex-gpt-6.1-sol`);
+      expect(ids).toContain(`house.polygon@${level}#claude-opus-5.5`);
+      expect(adoptedVariant("house.polygon", level).id).toBe(`house.polygon@${level}#claude-opus-5.5`);
+    }
+  });
+
+  it.each([
+    ["skewed", skewed],
+    ["jogged", jogged],
+    ["narrow", defaultPolygonHouseSpec(0)],
+    ["trapezoidal hip", defaultPolygonHouseSpec(1)]
+  ] as const)("build a %s lot on its outline with a pitched roof, finite and coloured", (_, spec) => {
+    expect(kitHouseSupported(spec)).toBe(true);
+    for (const quality of ["low", "high"] as const) {
+      const geometry = createKitHouseGeometry(spec, quality);
+      const box = bounds(geometry);
+      const xs = spec.footprint.map(p => p[0]),
+        zs = spec.footprint.map(p => -p[1]);
+      // Walls stand on the lot; only eaves (0.35 m), the jettied front and ridge pieces reach past it.
+      expect(box.min.x).toBeGreaterThan(Math.min(...xs) - 1.3);
+      expect(box.max.x).toBeLessThan(Math.max(...xs) + 1.3);
+      expect(box.min.z).toBeGreaterThan(Math.min(...zs) - 1.3);
+      expect(box.max.z).toBeLessThan(Math.max(...zs) + 1.3);
+      expect(box.min.y).toBeCloseTo(0, 5);
+      const eave = spec.massing.eaveHeightMeters;
+      // A pitched roof: well above the eaves, never above CE's 4 m rise plus covering and chimney.
+      expect(box.max.y).toBeGreaterThan(eave + 1);
+      expect(box.max.y).toBeLessThan(eave + 4 + 0.4 + 1.3);
+      for (const name of ["position", "normal", "color"]) {
+        const values = Array.from(geometry.getAttribute(name).array);
+        expect(values.every(Number.isFinite)).toBe(true);
+        if (name === "color") expect(values.every(v => v >= 0 && v <= 1)).toBe(true);
+      }
+      const triangles = geometry.getAttribute("position").count / 3;
+      expect(triangles).toBeLessThan(quality === "high" ? 6000 : 600);
+      geometry.dispose();
+    }
+  });
+
+  it("puts a wall under every side of the outline and faces walls outwards", () => {
+    const geometry = createKitHouseGeometry(skewed, "low");
+    const position = geometry.getAttribute("position"),
+      normal = geometry.getAttribute("normal");
+    const centre = new THREE.Vector3(0, 0, -1);
+    let walls = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(normal.getY(i)) > 0.01 || position.getY(i) > 3) continue;
+      const out = new THREE.Vector3(position.getX(i) - centre.x, 0, position.getZ(i) - centre.z);
+      expect(out.dot(new THREE.Vector3(normal.getX(i), 0, normal.getZ(i)))).toBeGreaterThan(0);
+      walls++;
+    }
+    expect(walls).toBeGreaterThanOrEqual(4 * 6);
+    geometry.dispose();
+  });
+
+  it("is the same house every time and owns its resources", () => {
+    const a = createKitHouseGeometry(skewed, "high"),
+      b = createKitHouseGeometry(skewed, "high");
+    expect(Array.from(a.getAttribute("position").array)).toEqual(Array.from(b.getAttribute("position").array));
+    expect(Array.from(a.getAttribute("color").array)).toEqual(Array.from(b.getAttribute("color").array));
+    a.dispose();
+    b.dispose();
+    const house = createKitHouse(skewed, "high");
+    const mesh = house.pickables[0];
+    const spies = [mesh.geometry, mesh.material as THREE.Material].map(r => vi.spyOn(r, "dispose"));
+    house.dispose();
+    for (const spy of spies) expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a truly concave lot to the polygon house", () => {
+    expect(kitHouseSupported(defaultPolygonHouseSpec(2))).toBe(false);
+    const geometry = createKitHouseGeometry(defaultPolygonHouseSpec(2), "low");
+    expect(geometry.getAttribute("position").count).toBeGreaterThan(0);
+    geometry.dispose();
+  });
+});

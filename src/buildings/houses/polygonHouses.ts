@@ -222,10 +222,13 @@ export function defaultPolygonHouseSpec(variant: 0 | 1 | 2): PolygonHouseSpec {
   };
 }
 
-export function createPolygonHouses(quality: RegionalHouseQuality = "high"): CityStructureMeshes {
+export function createPolygonHouses(
+  quality: RegionalHouseQuality = "high",
+  create: (spec: PolygonHouseSpec, quality: RegionalHouseQuality) => CityStructureMeshes = createPolygonHouse
+): CityStructureMeshes {
   const group = new THREE.Group();
   const houses = ([0, 1, 2] as const).map(variant => {
-    const house = createPolygonHouse(defaultPolygonHouseSpec(variant), quality);
+    const house = create(defaultPolygonHouseSpec(variant), quality);
     house.group.position.x = (variant - 1) * 8;
     group.add(house.group);
     return house;

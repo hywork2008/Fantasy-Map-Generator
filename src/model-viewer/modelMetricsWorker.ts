@@ -22,6 +22,11 @@ scope.onmessage = async ({ data }) => {
         const { createBasilicaTemple } = await import("@/buildings/temples/basilicaTemple");
         return createBasilicaTemple(data.quality);
       }
+      if (data.modulePath === "polygon-kit") {
+        const { createPolygonHouses } = await import("@/buildings/houses/polygonHouses");
+        const { createKitHouse } = await import("@/buildings/houses/kitHouses");
+        return createPolygonHouses(data.quality, createKitHouse);
+      }
       if (["earthen", "polygon"].includes(data.modulePath) || data.modulePath.startsWith("regional:")) {
         const { createRegionalHouses } = await import("@/buildings/houses/regionalHouses");
         const { createEarthenHouses } = await import("@/buildings/houses/earthenHouses");

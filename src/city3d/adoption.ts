@@ -181,6 +181,17 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       note: "Grok 4.7 High is a BV comparison edition. CE keeps the Codex High and its cargo-quay dimensions."
     }
   },
+  // Kit houses on the measured, possibly skewed lot outline (docs/plan/house-kit.md §5).
+  "house.polygon": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `house.polygon@${level}#claude-opus-5.5`,
+        since: "2026-12-10",
+        note: "Opus kit house: level ridge over the measured outline, eaves, jettied street front, set-in openings"
+      }
+    ])
+  ),
   "medieval.trade-workshop.dedicated-bakehouse": Object.fromEntries(
     (["low", "high"] as const).map(level => [
       level,

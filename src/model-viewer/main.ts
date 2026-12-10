@@ -1,6 +1,7 @@
 import { createFlintlockMusket, FLINTLOCK_MUSKET } from "@/buildings/arms/flintlockMusket";
 import { createPavise, PAVISE } from "@/buildings/arms/pavise";
 import { type Author, DEFAULT_AUTHOR } from "@/buildings/authors";
+import { createKitHouse, KIT_HOUSES } from "@/buildings/houses/kitHouses";
 import { createPolygonHouses, POLYGON_HOUSES } from "@/buildings/houses/polygonHouses";
 import { AMPHITHEATRE, createAmphitheatre } from "@/buildings/roman/amphitheatre";
 import { createForumBaths, FORUM_BATHS } from "@/buildings/roman/forumBaths";
@@ -4507,7 +4508,8 @@ polygonButton.type = "button";
 polygonButton.textContent = "Polygonal and narrow houses";
 polygonButton.dataset.id = "regional-polygon";
 AUTHORED_VARIANTS[polygonButton.dataset.id] = {
-  author: POLYGON_HOUSES.author,
+  author: KIT_HOUSES.author,
+  authors: [KIT_HOUSES.author, POLYGON_HOUSES.author],
   primary: true,
   quality: true,
   show: showPolygonHouses
@@ -4525,8 +4527,10 @@ function showPolygonHouses(): void {
   levelTitle.textContent = "Roof plan";
   showQuality(true);
   const quality = qualitySelect.value as RegionalHouseQuality;
-  comparisonModel = { path: `polygon`, quality: quality };
-  massing = createPolygonHouses(quality);
+  // On the first click the author list still belongs to the previous model; the kit house is the primary author.
+  const kit = selectedId !== polygonButton.dataset.id || authorSelect.value !== POLYGON_HOUSES.author;
+  comparisonModel = { path: kit ? "polygon-kit" : "polygon", quality: quality };
+  massing = createPolygonHouses(quality, kit ? createKitHouse : undefined);
   scene.add(massing.group);
   ground.visible = true;
   frame({ occupancyMeters: { width: 24, depth: 10 } }, 10);
@@ -4537,7 +4541,8 @@ function showPolygonHouses(): void {
   mountPlan(levelHost, meshProjection(massing, "top"));
   appendFacts(
     fact("Quality", quality === "high" ? "High" : "Low — joinery and roof courses omitted"),
-    fact("Construction", POLYGON_HOUSES.note),
+    fact("Construction", kit ? KIT_HOUSES.note : POLYGON_HOUSES.note),
+    fact("CE adoption", kit ? "Adopted" : "Not adopted"),
     fact("Envelope", "2.4 m narrow gable, trapezoidal hip and concave flat-roof houses"),
     fact("CE placement", "Automatic when a supported domestic lot cannot fit the rectangular regional model"),
     fact("Omitted", "Interiors")
