@@ -1,0 +1,225 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "month": 3,
+ "total": {
+  "source|importArrival": 13.8,
+  "sink|recipeInput|Tools": 45.9,
+  "sink|recipeInput|Cauldrons": 9.3,
+  "sink|smelting": 96.9,
+  "sink|recipeInput|Horseshoes": 7.5,
+  "sink|recipeInput|Nails": 6.7,
+  "sink|recipeInput|Arms": 1.8,
+  "source|smelterSupply": 90.6,
+  "source|burgCraft": 43.9,
+  "sink|recipeInput|Mail Hauberk": 0.1,
+  "sink|recipeInput|Squire's Armor": 0.5,
+  "sink|exportDeparture": 0.8,
+  "transfer|military": 4.4,
+  "sink|recipeInput|Bronze": 0.7
+ },
+ "markets": {
+  "1": {
+   "floor": 24.1,
+   "stock": 0.9,
+   "flows": {
+    "source|importArrival": 0.3,
+    "sink|recipeInput|Tools": 0.3,
+    "sink|recipeInput|Cauldrons": 0.1
+   }
+  },
+  "2": {
+   "floor": 33,
+   "stock": 0,
+   "flows": {
+    "source|importArrival": 0.6,
+    "sink|smelting": 2.1,
+    "sink|recipeInput|Tools": 3.6,
+    "sink|recipeInput|Cauldrons": 0.6,
+    "sink|recipeInput|Horseshoes": 0.1,
+    "sink|recipeInput|Nails": 0.7,
+    "sink|recipeInput|Arms": 0.2
+   }
+  },
+  "3": {
+   "floor": 15.9,
+   "stock": 0,
+   "flows": {
+    "source|importArrival": 0.3,
+    "source|smelterSupply": 36.8,
+    "sink|smelting": 38.9,
+    "sink|recipeInput|Tools": 1.6,
+    "sink|recipeInput|Cauldrons": 0.3,
+    "source|burgCraft": 1.2,
+    "sink|recipeInput|Horseshoes": 0,
+    "sink|recipeInput|Nails": 0.1,
+    "sink|recipeInput|Arms": 0
+   }
+  },
+  "4": {
+   "floor": 31.7,
+   "stock": 0.1,
+   "flows": {
+    "source|importArrival": 4.6,
+    "sink|recipeInput|Tools": 3.5,
+    "sink|recipeInput|Horseshoes": 0.6,
+    "sink|recipeInput|Cauldrons": 0.8,
+    "sink|recipeInput|Nails": 0.7,
+    "sink|recipeInput|Arms": 0.5,
+    "source|burgCraft": 3,
+    "sink|recipeInput|Mail Hauberk": 0.1
+   }
+  },
+  "5": {
+   "floor": 14.8,
+   "stock": 0,
+   "flows": {
+    "source|importArrival": 1,
+    "source|smelterSupply": 26.4,
+    "sink|smelting": 24.2,
+    "sink|recipeInput|Tools": 2.2,
+    "sink|recipeInput|Horseshoes": 0.8,
+    "sink|recipeInput|Cauldrons": 0.6,
+    "sink|recipeInput|Nails": 0.2,
+    "sink|recipeInput|Arms": 0.3
+   }
+  },
+  "6": {
+   "floor": 18.8,
+   "stock": 0,
+   "flows": {
+    "source|importArrival": 1.6,
+    "sink|recipeInput|Tools": 1.9,
+    "sink|recipeInput|Cauldrons": 0.4,
+    "sink|recipeInput|Horseshoes": 0.2,
+    "sink|recipeInput|Nails": 0.1,
+    "source|burgCraft": 0.4
+   }
+  },
+  "7": {
+   "floor": 40,
+   "stock": 4.3,
+   "flows": {
+    "source|importArrival": 0.4,
+    "sink|recipeInput|Tools": 1.4,
+    "sink|recipeInput|Cauldrons": 0.2,
+    "sink|recipeInput|Horseshoes": 0.2
+   }
+  },
+  "8": {
+   "floor": 22.5,
+   "stock": 0,
+   "flows": {
+    "source|importArrival": 0.3,
+    "sink|recipeInput|Tools": 3.1,
+    "sink|recipeInput|Cauldrons": 0.5,
+    "sink|recipeInput|Horseshoes": 0.3,
+    "sink|recipeInput|Nails": 0.1,
+    "source|burgCraft": 2,
+    "sink|recipeInput|Arms": 0
+   }
+  },
+  "9": {
+   "floor": 29.3,
+   "stock": 0.1,
+   "flows": {
+    "source|importArrival": 3,
+    "sink|recipeInput|Tools": 6.1,
+    "sink|recipeInput|Cauldrons": 1.1,
+    "sink|recipeInput|Horseshoes": 0.5,
+    "sink|recipeInput|Nails": 1.2,
+    "source|burgCraft": 8.6,
+    "sink|recipeInput|Arms": 0.5,
+    "sink|recipeInput|Squire's Armor": 0.3,
+    "sink|exportDeparture": 0.8
+   }
+  },
+  "10": {
+   "floor": 29.2,
+   "stock": 4.9,
+   "flows": {
+    "source|importArrival": 0.4,
+    "sink|recipeInput|Tools": 6.6,
+    "sink|recipeInput|Horseshoes": 1.8,
+    "sink|recipeInput|Cauldrons": 1.3,
+    "source|burgCraft": 13.6,
+    "sink|recipeInput|Nails": 0.1,
+    "sink|recipeInput|Squire's Armor": 0.2
+   }
+  },
+  "11": {
+   "floor": 11.5,
+   "stock": 0,
+   "flows": {
+    "sink|smelting": 0,
+    "sink|recipeInput|Tools": 0.4,
+    "sink|recipeInput|Horseshoes": 0.1,
+    "sink|recipeInput|Cauldrons": 0.1
+   }
+  },
+  "12": {
+   "floor": 9.2,
+   "stock": 0,
+   "flows": {
+    "source|smelterSupply": 5.8,
+    "sink|smelting": 5,
+    "sink|recipeInput|Tools": 2.3,
+    "sink|recipeInput|Horseshoes": 0.3,
+    "sink|recipeInput|Nails": 1.7,
+    "sink|recipeInput|Cauldrons": 0.4,
+    "sink|recipeInput|Arms": 0.3
+   }
+  },
+  "13": {
+   "floor": 31.6,
+   "stock": 0,
+   "flows": {
+    "source|smelterSupply": 10.4,
+    "sink|smelting": 13.9,
+    "transfer|military": 2.2,
+    "sink|recipeInput|Tools": 4,
+    "sink|recipeInput|Cauldrons": 1.1,
+    "sink|recipeInput|Horseshoes": 1.1,
+    "source|burgCraft": 4.3,
+    "sink|recipeInput|Nails": 0.6
+   }
+  },
+  "14": {
+   "floor": 24.9,
+   "stock": 0,
+   "flows": {
+    "source|importArrival": 1.3,
+    "transfer|military": 2.2,
+    "sink|recipeInput|Tools": 2.4,
+    "sink|recipeInput|Cauldrons": 0.7,
+    "sink|recipeInput|Horseshoes": 0.4,
+    "sink|recipeInput|Nails": 1.3
+   }
+  },
+  "15": {
+   "floor": 3.4,
+   "stock": 0.2,
+   "flows": {
+    "source|importArrival": 0.1,
+    "sink|recipeInput|Tools": 1.1,
+    "sink|recipeInput|Cauldrons": 0.2,
+    "sink|recipeInput|Horseshoes": 0.1,
+    "sink|recipeInput|Nails": 0,
+    "source|burgCraft": 1.4
+   }
+  },
+  "16": {
+   "floor": 25.9,
+   "stock": 1.7,
+   "flows": {
+    "source|smelterSupply": 11.2,
+    "sink|smelting": 12.8,
+    "sink|recipeInput|Bronze": 0.7,
+    "sink|recipeInput|Tools": 5.7,
+    "sink|recipeInput|Horseshoes": 1,
+    "sink|recipeInput|Cauldrons": 0.9,
+    "sink|recipeInput|Nails": 0,
+    "source|burgCraft": 9.4
+   }
+  }
+ }
+}

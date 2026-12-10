@@ -1,0 +1,66 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "harnessLifetimeYears": 10,
+ "recordedMonths": 1,
+ "monthly": [
+  {
+   "month": 3,
+   "grownHorses": 943304,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 81,
+    "Charcoal": 88,
+    "Wood": 139794
+   },
+   "marketsWithoutIngot": 13
+  }
+ ],
+ "flowsPerMonth": {
+  "Wood": {
+   "sink|funeral": 585.08,
+   "source|vesselSalvage": 250,
+   "sink|navyExport": 1300.63,
+   "source|importArrival": 8.36,
+   "source|ruralHarvest": 35569.47,
+   "sink|smelting": 2.09,
+   "sink|construction": 4217.09,
+   "sink|recipeInput": 991.16,
+   "sink|marketInvestment": 465.5,
+   "source|burgCraft": 36.48,
+   "sink|burgDemand": 49.02,
+   "sink|householdHeating": 21317.01
+  },
+  "Charcoal": {
+   "source|importArrival": 16.87,
+   "sink|smelting": 95.14,
+   "source|smelterSupply": 108.14,
+   "transfer|military": 6.6,
+   "sink|recipeInput": 67.67,
+   "source|burgCraft": 44.51,
+   "sink|exportDeparture": 0.5,
+   "sink|burgDemand": 0.04
+  }
+ },
+ "productionPerMonth": {
+  "Charcoal": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "ranking": 681,
+     "ok": 37,
+     "materials+labor": 10
+    }
+   },
+   "execution": {
+    "outputLots": 50.35,
+    "laborPoints": 0.001,
+    "constraints": {
+     "ok": 21,
+     "funds": 22
+    }
+   }
+  }
+ }
+}
