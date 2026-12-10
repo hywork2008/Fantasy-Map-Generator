@@ -1,5 +1,6 @@
 import type { BuildingMassing, RoofForm } from "@/city-editor/types/contracts/buildingMassing";
 import type { Point } from "@/city-editor/types/primitives";
+import { roofOutline } from "@/utils/roofOutline";
 import { planVertex } from "./planFrame";
 
 type V3 = [number, number, number];
@@ -456,7 +457,9 @@ export function buildingSurfaces(
   massing: BuildingMassing,
   options: { maximumRoofRiseMeters?: number; includeWallPanels?: boolean } = {}
 ): BuildingSurfaces | null {
-  const base = cleanRing(polygon);
+  // Walls and roof stand on the outline without the grid's centimetre jogs, which would otherwise make the house
+  // concave and its roof flat (docs/plan/house-kit.md §5.1).
+  const base = cleanRing(roofOutline(polygon));
   if (!base.length || !massing.floors.length) return null;
   const convex = isConvex(base);
   const jetty = convex ? massing.jettyMeters : 0;

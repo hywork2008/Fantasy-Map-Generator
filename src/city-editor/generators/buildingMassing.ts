@@ -9,6 +9,7 @@ import type { CityDocument } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { FaithFamily, FortificationFamily } from "@/data/civilizationTraditions";
 import { periodIndex } from "@/data/civilizationTraditions";
+import { roofOutline } from "@/utils/roofOutline";
 import { growthRandom, residentialStoreys } from "@/utils/urbanMorphology";
 import { buildingFloorSpecs } from "./buildingFloors";
 import { applyBuildingHeightLimits, effectiveHeightLimit } from "./buildingHeightLimits";
@@ -205,7 +206,7 @@ function roofForm(
   convex: boolean,
   aspect: number
 ): RoofForm {
-  if (!convex || lot.polygon.length === 3) return "flat";
+  if (!convex || roofOutline(lot.polygon).length === 3) return "flat";
   if (lot.role === "shed" || lot.role === "stable") return "lean-to";
   if (wall === "mudbrick" || (ANTIQUITY.has(period) && storeys >= 4)) return "flat";
   return aspect >= 1.45 ? "gable" : "hip";
@@ -225,8 +226,11 @@ export function lotMassing(
 ): BuildingMassing {
   const { period, climate, tradition, seed } = context;
   const wall = wallMaterial(context.fortification, lot, period, climate, tradition);
-  const convex = isConvex(lot.polygon);
-  const bounds = roofBounds(lot.polygon);
+  // The roof follows the outline without the grid's centimetre jogs (docs/plan/house-kit.md §5.1): a jog must not
+  // turn a pitched house into a flat-roofed one.
+  const outline = roofOutline(lot.polygon);
+  const convex = isConvex(outline);
+  const bounds = roofBounds(outline);
   const aspect = bounds.width > 0 ? bounds.length / bounds.width : 1;
   const form = roofForm(lot, wall, period, storeys, convex, aspect);
   const material = roofMaterial(wall, period, tradition);
