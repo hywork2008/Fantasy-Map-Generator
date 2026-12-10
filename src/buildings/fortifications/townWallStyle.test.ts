@@ -53,6 +53,16 @@ describe("town wall styles", () => {
     const passage = gate.sockets.find(socket => socket.kind === "passage");
     expect(passage?.kind === "passage" && passage.passageWidth).toBeGreaterThanOrEqual(3.5);
     expect(townWallHasCurtain("late-medieval")).toBe(true);
-    expect(townWallGatePart("roman")).toBeUndefined();
+    expect(townWallGatePart("artillery")).toBeUndefined();
+  });
+
+  it("gives classical towns the square Roman tower and the double-arched gate in Roman ashlar", () => {
+    expect(townWallTowerPart("roman", "any")!.id).toBe("roman.square-tower");
+    const gate = townWallGatePart("roman")!;
+    expect(gate.id).toBe("roman.gate");
+    expect(gate.material).toBe("roman-ashlar");
+    const passage = gate.sockets.find(socket => socket.kind === "passage");
+    expect(passage?.kind === "passage" && passage.lanes).toBe(2);
+    expect(townWallHasCurtain("roman")).toBe(true);
   });
 });

@@ -29,7 +29,7 @@ import {
   loadFortificationMaterial,
   loadFortificationPart
 } from "./fortificationAssets";
-import { curtainGeometry, LATE_MEDIEVAL_CURTAIN } from "./townWallCurtain";
+import { CURTAIN_PROFILES, curtainGeometry } from "./townWallCurtain";
 
 const part = (name: "wall" | "bare" | "tower" | "gate") =>
   adopt(TOWN_WALL_PART_VARIANTS, `town-wall-part.${name}`, "default");
@@ -318,7 +318,7 @@ export function createTownWallParts(
   const style = town.style ?? (framed ? townWallPartStyle(framed.part) : townWallStyle(town.period, ""));
   // Styles built in Blender replace the Codex modules only where a renderer can load their parts (never in tests).
   const modern = fortificationPartsAvailable();
-  const sweep = modern && townWallHasCurtain(style);
+  const curtainProfile = modern && townWallHasCurtain(style) && style ? CURTAIN_PROFILES[style] : undefined;
   const gatePart = modern ? townWallGatePart(style) : undefined;
   // Blender-built towers (`partFrame`), by part id; drawn wherever a renderer can load them (never in tests, which
   // keep their massing).
@@ -372,12 +372,12 @@ export function createTownWallParts(
     for (const part of walls) {
       const path = ribbon(part);
       if (!path) continue;
-      if (sweep) {
+      if (curtainProfile) {
         const geometry = curtainGeometry(
           path,
           part.widthMeters! / 2,
-          LATE_MEDIEVAL_CURTAIN,
-          FORTIFICATION_MANIFEST.materials.masonry.tileMeters,
+          curtainProfile,
+          FORTIFICATION_MANIFEST.materials[curtainProfile.material].tileMeters,
           part.parapet !== "none"
         );
         const count = geometry.getAttribute("position").count;
@@ -556,7 +556,8 @@ export function createTownWallParts(
     for (const piece of curtains) piece.dispose();
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
-    const shared = loadedFortificationMaterial("masonry");
+    const materialId = curtainProfile!.material;
+    const shared = loadedFortificationMaterial(materialId);
     // Until the shared masonry maps arrive, a plain stone colour stands in for them.
     const mesh = new THREE.Mesh(
       geometry,
@@ -565,7 +566,7 @@ export function createTownWallParts(
     mesh.name = "fortification-curtains";
     curtainMeshes.push(mesh);
     if (!shared)
-      loadFortificationMaterial("masonry").then(
+      loadFortificationMaterial(materialId).then(
         material => {
           if (disposed) return;
           (mesh.material as THREE.Material).dispose();
@@ -614,7 +615,8 @@ export function createTownWallParts(
         if (towers.includes(mesh as THREE.BatchedMesh)) continue;
         mesh.geometry.dispose();
         // The curtains' masonry material is shared with the page once loaded.
-        if (curtainMeshes.includes(mesh) && mesh.material === loadedFortificationMaterial("masonry")) continue;
+        if (curtainMeshes.includes(mesh) && mesh.material === loadedFortificationMaterial(curtainProfile!.material))
+          continue;
         (mesh.material as THREE.Material).dispose();
       }
       for (const mesh of towers) mesh.dispose();

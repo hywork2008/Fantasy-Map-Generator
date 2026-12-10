@@ -26,8 +26,11 @@ export interface LoadedFortificationPart {
 export const FORTIFICATION_MODELS_URL = `${import.meta.env.BASE_URL}models/fortifications/`;
 const TRANSCODER_URL = `${import.meta.env.BASE_URL}libs/basis/`;
 
-/** Linear multiplier on the masonry albedo. */
-const MASONRY_TINT = [1.3, 1.25, 1.15] as const;
+/** Linear multiplier on each material's baked albedo, so the stone reads as light as the scene's Lambert walls. */
+const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
+  masonry: [1.3, 1.25, 1.15],
+  "roman-ashlar": [1.15, 1.12, 1.08]
+};
 
 let renderer: object | null = null;
 let ktx2: KTX2Loader | null = null;
@@ -109,9 +112,9 @@ function loadMaterial(id: string, loader: KTX2Loader): Promise<THREE.MeshStandar
       aoMap: orm,
       metalness: 0,
       vertexColors: true,
-      // The baked albedo is a mid grey-beige; lift it and soften the baked occlusion so the stone reads as light
-      // as the scene's Lambert limewash and ashlar under the same sun and sky (§12.4).
-      color: new THREE.Color(MASONRY_TINT[0], MASONRY_TINT[1], MASONRY_TINT[2]),
+      // Lift the baked albedo and soften the baked occlusion so the stone reads as light as the scene's Lambert
+      // limewash and ashlar under the same sun and sky (§14.3).
+      color: new THREE.Color(...(MATERIAL_TINTS[id] ?? [1, 1, 1])),
       aoMapIntensity: 0.5
     });
     loadedMaterials.set(id, material);

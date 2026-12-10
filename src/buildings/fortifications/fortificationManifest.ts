@@ -24,6 +24,8 @@ export interface FortificationPassageSocket {
   position: [number, number, number];
   passageWidth: number;
   clearHeight: number;
+  /** Carriageways side by side (a Roman double gate has 2, split by a pier on the centre line); default 1. */
+  lanes?: number;
 }
 
 export type FortificationSocket = FortificationCurtainSocket | FortificationPassageSocket;

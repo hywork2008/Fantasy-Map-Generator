@@ -186,8 +186,109 @@ class Builder:
         return obj
 
 
-def loft(builder, outline, profile):
-    """Sweep the (height, offset) profile around the outline; one face winding gives outward normals throughout."""
+RECESS_DEPTH = 0.5
+
+
+class Assembly:
+    """One LOD built from closed solids, which window and loop recesses are carved into, plus details (merlons,
+    corbels, piers) that stand on or against them. Recesses are cut into the wall to RECESS_DEPTH, never through:
+    their reveals keep the masonry and their backs are dark, so the opening reads from any angle without alpha or
+    see-through geometry."""
+
+    def __init__(self):
+        self.solids = []
+        self.details = Builder()
+
+    def solid(self):
+        builder = Builder()
+        builder.cuts = []
+        self.solids.append(builder)
+        return builder
+
+    def finish(self, name, material):
+        objects = []
+        for index, builder in enumerate(self.solids):
+            # A loft closed to an apex leaves coincident vertices; weld them so the solid is closed.
+            bmesh.ops.remove_doubles(builder.bm, verts=builder.bm.verts, dist=1e-4)
+            cuts = builder.cuts
+            obj = builder.finish(f"{name}-solid-{index}", material)
+            carve(obj, cuts, material)
+            objects.append(obj)
+        if self.details.bm.faces:
+            objects.append(self.details.finish(f"{name}-details", material))
+        else:
+            self.details.bm.free()
+        target = objects[0]
+        if len(objects) > 1:
+            self._join(target, objects)
+        target.name = name
+        target.data.name = name
+        for polygon in target.data.polygons:
+            polygon.use_smooth = True
+        target.data.set_sharp_from_angle(angle=math.radians(40))
+        return target
+
+    @staticmethod
+    def _join(target, objects):
+        with bpy.context.temp_override(
+            active_object=target, object=target, selected_objects=objects, selected_editable_objects=objects
+        ):
+            bpy.ops.object.join()
+
+
+def recess(builder, corners, normal):
+    """Record a recess on a solid: a box from 8 corners (4 at the face's depth, 4 standing proud of it)."""
+    builder.cuts.append((corners, normal))
+
+
+def carve(obj, cuts, material):
+    """Cut every recess out of a closed solid at once (exact boolean difference)."""
+    if not cuts:
+        return
+    cutter = Builder()
+    for corners, normal in cuts:
+        before = len(cutter.bm.faces)
+        cutter.box(corners, STONE)
+        cutter.bm.faces.ensure_lookup_table()
+        for face in list(cutter.bm.faces)[before:]:
+            # The box face deepest in the wall becomes the dark back of the opening.
+            if face.normal.dot(normal) < -0.9:
+                for loop in face.loops:
+                    loop[cutter.color] = SLIT
+    tool = cutter.finish(f"{obj.name}-cutter", material)
+    modifier = obj.modifiers.new("recesses", "BOOLEAN")
+    modifier.operation = "DIFFERENCE"
+    modifier.solver = "EXACT"
+    modifier.object = tool
+    modifier.use_self = True
+    modifier.use_hole_tolerant = True
+    modifier.material_mode = "TRANSFER"
+    with bpy.context.temp_override(active_object=obj, object=obj):
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    bpy.data.objects.remove(tool)
+
+
+def piece_recess(builder, outline, piece, s0, s1, y0, y1, depth=RECESS_DEPTH):
+    """A recess in a straight or curved face of the outline between line lengths s0..s1 and heights y0..y1."""
+    corners = []
+    for y in (y0, y1):
+        for s, d in ((s0, -depth), (s1, -depth), (s1, 0.3), (s0, 0.3)):
+            corners.append(blender(outline.piece_point(piece, s, d)[0], y))
+    n = outline.piece_point(piece, (s0 + s1) / 2, 0.0)[1]
+    recess(builder, corners, Vector((n[0], -n[1], 0.0)))
+
+
+def front_recess(builder, a0, a1, f, y0, y1, depth=RECESS_DEPTH):
+    """A recess in a face of constant f facing the field."""
+    corners = [blender((a, ff), y) for y in (y0, y1) for a, ff in ((a0, f - depth), (a1, f - depth), (a1, f + 0.3),
+                                                                    (a0, f + 0.3))]
+    recess(builder, corners, Vector((0.0, -1.0, 0.0)))
+
+
+def loft(builder, outline, profile, colors=None, cap=True, base=False):
+    """Sweep the (height, offset) profile around the outline; one face winding gives outward normals throughout.
+    `colors` gives each profile segment's vertex colour (default stone); `cap` closes the top ring and `base` the
+    bottom one, so a solid can be carved (Assembly)."""
     lengths, total = outline.lengths()
     n = len(outline.stations)
     rings = [[builder.bm.verts.new(blender(outline.point(st, d), y)) for st in outline.stations] for y, d in profile]
@@ -205,8 +306,13 @@ def loft(builder, outline, profile):
             builder.face(
                 [rings[i][j], rings[i + 1][j], rings[i + 1][k], rings[i][k]],
                 [(u0, v0), (u0, v1), (u1, v1), (u1, v0)],
-                STONE,
+                colors[i] if colors else STONE,
             )
+    if base:
+        bottom = rings[0]
+        builder.face(bottom, [(v.co.x / TILE_METERS, v.co.y / TILE_METERS) for v in bottom], STONE)
+    if not cap:
+        return
     top = rings[-1]
     y, d = profile[-1]
     builder.face(
@@ -235,10 +341,15 @@ def block(builder, outline, piece, s0, s1, d0, d1, y0, y1, color=STONE):
     builder.box(corners, color)
 
 
-def slit(builder, outline, piece, s, y0, y1, color=SLIT):
-    """A cross-shaped arrow loop on a face, a few centimetres proud of it, dark inside."""
-    block(builder, outline, piece, s - 0.08, s + 0.08, -0.02, 0.03, y0, y1, color)
+def slit(builder, outline, piece, s, y0, y1, color=SLIT, solid=None):
+    """A cross-shaped arrow loop: recessed into `solid` when given (LOD0), else a dark patch a few centimetres proud
+    of the face."""
     mid = (y0 + y1) / 2
+    if solid is not None:
+        piece_recess(solid, outline, piece, s - 0.08, s + 0.08, y0, y1, 0.35)
+        piece_recess(solid, outline, piece, s - 0.3, s + 0.3, mid - 0.08, mid + 0.08, 0.35)
+        return
+    block(builder, outline, piece, s - 0.08, s + 0.08, -0.02, 0.03, y0, y1, color)
     block(builder, outline, piece, s - 0.3, s + 0.3, -0.02, 0.03, mid - 0.08, mid + 0.08, color)
 
 
@@ -267,7 +378,7 @@ class CorbelledTower:
     PARAPET_TOP = 15.0
     MERLON_TOP = 16.2
     LODS = {
-        "lod0": {"arc": 48, "corbels": True, "merlons": True, "slits": True},
+        "lod0": {"arc": 48, "corbels": True, "merlons": True, "slits": True, "recess": True},
         "lod1": {"arc": 24, "corbels": False, "merlons": True, "slits": True},
         "lod2": {"arc": 12, "corbels": False, "merlons": False, "slits": False},
     }
@@ -286,9 +397,11 @@ class CorbelledTower:
         top = self.PARAPET_TOP if lod["merlons"] else (self.PARAPET_TOP + self.MERLON_TOP) / 2
         return base + [(top, self.OVERHANG), (top, self.INNER), (self.PLATFORM, self.INNER)]
 
-    def shaft(self, builder, outline, lod):
+    def shaft(self, assembly, outline, lod):
         """Loft, corbels, merlons and loops of one shaft."""
-        loft(builder, outline, self.profile(lod))
+        solid = assembly.solid()
+        builder = assembly.details
+        loft(solid, outline, self.profile(lod), base=True)
         if lod["corbels"]:
             # Three-step corbels carry the parapet; the open slots between them are the machicolations.
             def corbel(piece, s0, s1):
@@ -310,12 +423,12 @@ class CorbelledTower:
             )
         if lod["slits"]:
             for piece, s, y0, y1 in self.loops(outline):
-                slit(builder, outline, piece, s, y0, y1)
+                slit(builder, outline, piece, s, y0, y1, solid=solid if lod.get("recess") else None)
 
     def build_lod(self, name, lod, material):
-        builder = Builder()
-        self.shaft(builder, self.outline(lod), lod)
-        return builder.finish(name, material)
+        assembly = Assembly()
+        self.shaft(assembly, self.outline(lod), lod)
+        return assembly.finish(name, material)
 
     def footprint(self, segments=48):
         """The plan at ground level (outside the talus), in the glTF frame: [x, z] with +z toward the field."""
@@ -429,7 +542,7 @@ class Gatehouse:
     WALK = 8.0
     CURTAIN = 2.6
     LODS = {
-        "lod0": {"arc": 32, "corbels": True, "merlons": True, "slits": True, "vault": True},
+        "lod0": {"arc": 32, "corbels": True, "merlons": True, "slits": True, "vault": True, "recess": True},
         "lod1": {"arc": 16, "corbels": False, "merlons": True, "slits": True, "vault": True},
         "lod2": {"arc": 8, "corbels": False, "merlons": False, "slits": False, "vault": False},
     }
@@ -442,9 +555,10 @@ class Gatehouse:
         return [Shifted(self.tower.outline(lod), sign * self.offset) for sign in (-1, 1)]
 
     def build_lod(self, name, lod, material):
-        builder = Builder()
+        assembly = Assembly()
+        builder = assembly.details
         for outline in self.towers(lod):
-            self.tower.shaft(builder, outline, lod)
+            self.tower.shaft(assembly, outline, lod)
         t = self.tower
         half, front, back = self.PASSAGE / 2, t.CENTRE, -t.BACK
         # The gate block over the passage; its sides are the drums' inner flanks.
@@ -478,7 +592,7 @@ class Gatehouse:
                 for i in range(2):
                     a = -half + self.PASSAGE * (i + 0.5) / 2
                     cuboid(builder, a - 0.5, a + 0.5, f0, f1, parapet, parapet + 1.2)
-        return builder.finish(name, material)
+        return assembly.finish(name, material)
 
     def footprint(self, segments=32):
         """Both drums and the passage front, outside the talus, as one ring: [x, z] with +z toward the field."""

@@ -15,32 +15,59 @@ import numpy as np
 
 from common import TILE_METERS
 
-COURSES = 5
-GAP = 0.02  # mortar joint, metres
 DEPTH = 0.3
-# Linear-light stone colours: warm limestone and a cooler grey, mixed per stone.
-WARM = (0.46, 0.37, 0.25)
-COOL = (0.34, 0.33, 0.30)
-MORTAR = (0.22, 0.20, 0.17)
+# Each material's stonework. Colours are linear light: a warm and a cool stone, mixed per stone, and the mortar.
+STYLES = {
+    # Late-medieval coursed ashlar: five courses of uneven height, stones of mixed length, worn and chipped.
+    "masonry": {
+        "courses": 5,
+        "course": (0.34, 0.46),
+        "length": (0.45, 0.95),
+        "min_end": 0.4,
+        "split": 1.05,
+        "gap": 0.02,
+        "bevel": (0.02, 0.04),
+        "swell": 0.018,
+        "chip": 0.012,
+        "warm": (0.46, 0.37, 0.25),
+        "cool": (0.34, 0.33, 0.30),
+        "mortar": (0.22, 0.20, 0.17),
+    },
+    # Roman opus quadratum: four even courses of long dressed blocks, laid almost dry, in pale travertine and tuff.
+    "roman-ashlar": {
+        "courses": 4,
+        "course": (0.47, 0.53),
+        "length": (0.95, 1.45),
+        "min_end": 0.6,
+        "split": 1.6,
+        "gap": 0.008,
+        "bevel": (0.008, 0.016),
+        "swell": 0.008,
+        "chip": 0.006,
+        "warm": (0.58, 0.50, 0.37),
+        "cool": (0.47, 0.45, 0.40),
+        "mortar": (0.30, 0.28, 0.24),
+    },
+}
 # Seconds each map took in the last bake (the first includes building the stones' modifier stacks).
 TIMINGS = {}
 
 
-def _course_heights(rng):
-    raw = [rng.uniform(0.34, 0.46) for _ in range(COURSES)]
+def _course_heights(rng, style):
+    raw = [rng.uniform(*style["course"]) for _ in range(style["courses"])]
     scale = TILE_METERS / sum(raw)
     return [h * scale for h in raw]
 
 
-def _course_stones(rng):
+def _course_stones(rng, style):
     """Stone spans along one course, wrapping across the tile so the course closes seamlessly."""
     start = rng.uniform(0, TILE_METERS)
     spans, x = [], start
     while x < start + TILE_METERS - 1e-6:
-        length = rng.uniform(0.45, 0.95)
+        length = rng.uniform(*style["length"])
         remaining = start + TILE_METERS - x
-        if remaining - length < 0.4:
-            length = remaining if remaining < 1.05 else remaining / 2
+        if remaining - length < style["min_end"]:
+            length = remaining if remaining < style["split"] else remaining / 2
         spans.append((x, length))
         x += length
     return spans
@@ -82,15 +109,15 @@ def _stone_material():
     return material
 
 
-def _mortar_material():
+def _mortar_material(style):
     material = bpy.data.materials.new("bake-mortar")
     bsdf = material.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (*MORTAR, 1)
+    bsdf.inputs["Base Color"].default_value = (*style["mortar"], 1)
     bsdf.inputs["Roughness"].default_value = 0.96
     return material
 
 
-def _stone(name, width, height, rng, material, chip, swell):
+def _stone(name, width, height, rng, material, chip, swell, style):
     bpy.ops.mesh.primitive_cube_add(size=1)
     stone = bpy.context.active_object
     stone.name = name
@@ -100,31 +127,35 @@ def _stone(name, width, height, rng, material, chip, swell):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     stone.data.materials.append(material)
     bevel = stone.modifiers.new("bevel", "BEVEL")
-    bevel.width = rng.uniform(0.02, 0.04)
+    bevel.width = rng.uniform(*style["bevel"])
     bevel.segments = 2
     subsurf = stone.modifiers.new("subsurf", "SUBSURF")
     subsurf.levels = subsurf.render_levels = 4
-    for texture, strength in ((swell, 0.018), (chip, 0.012)):
+    for texture, strength in ((swell, style["swell"]), (chip, style["chip"])):
         displace = stone.modifiers.new("displace", "DISPLACE")
         displace.texture = texture
         displace.texture_coords = "LOCAL"
         displace.strength = strength
     tone = rng.random()
     value = rng.uniform(0.7, 1.15)
-    stone.color = (*[value * (WARM[i] * (1 - tone) + COOL[i] * tone) for i in range(3)], 1)
+    warm, cool = style["warm"], style["cool"]
+    stone.color = (*[value * (warm[i] * (1 - tone) + cool[i] * tone) for i in range(3)], 1)
     return stone
 
 
-def _build_tile(seed):
+def _build_tile(seed, style):
     rng = random.Random(seed)
-    stone_material, mortar_material = _stone_material(), _mortar_material()
+    gap = style["gap"]
+    stone_material, mortar_material = _stone_material(), _mortar_material(style)
     chip = _noise_texture("chip", 0.03, 2)
     swell = _noise_texture("swell", 0.22, 1)
     sources = []
     y = 0.0
-    for course, height in enumerate(_course_heights(rng)):
-        for index, (x, length) in enumerate(_course_stones(rng)):
-            stone = _stone(f"stone-{course}-{index}", length - GAP, height - GAP, rng, stone_material, chip, swell)
+    for course, height in enumerate(_course_heights(rng, style)):
+        for index, (x, length) in enumerate(_course_stones(rng, style)):
+            stone = _stone(
+                f"stone-{course}-{index}", length - gap, height - gap, rng, stone_material, chip, swell, style
+            )
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):
                     copy = stone if dx == 0 and dy == 0 else stone.copy()
@@ -171,8 +202,10 @@ def _image(name, size, data):
     return image
 
 
-def bake(out_dir, seed=1, size=1024, samples=32):
-    """Bake the tile to base colour, tangent normal and ORM PNGs in out_dir. Returns their paths."""
+def bake(out_dir, seed=1, size=1024, samples=32, material="masonry"):
+    """Bake the material's tile to base colour, tangent normal and ORM PNGs `<material>-<map>.png` in out_dir.
+    Returns their paths."""
+    style = STYLES[material]
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -184,7 +217,7 @@ def bake(out_dir, seed=1, size=1024, samples=32):
         scene.cycles.device = "CPU"
     scene.cycles.seed = seed
     scene.world.light_settings.distance = 0.25
-    sources = _build_tile(seed)
+    sources = _build_tile(seed, style)
     target, node = _target(size)
     bpy.ops.object.select_all(action="DESELECT")
     for source in sources:
@@ -204,7 +237,7 @@ def bake(out_dir, seed=1, size=1024, samples=32):
         ("ao", "AO", True, samples),
         ("rough", "ROUGHNESS", True, 1),
     ):
-        image = _image(f"masonry-{key}", size, data)
+        image = _image(f"{material}-{key}", size, data)
         node.image = image
         scene.cycles.samples = count
         kwargs = {"type": kind, "use_selected_to_active": True, "margin": 0}
@@ -219,7 +252,7 @@ def bake(out_dir, seed=1, size=1024, samples=32):
     os.makedirs(out_dir, exist_ok=True)
     paths = {}
     for key in ("color", "normal"):
-        path = os.path.join(out_dir, f"masonry-{key}.png")
+        path = os.path.join(out_dir, f"{material}-{key}.png")
         images[key].filepath_raw = path
         images[key].file_format = "PNG"
         images[key].save()
@@ -230,9 +263,9 @@ def bake(out_dir, seed=1, size=1024, samples=32):
     orm[:, 0] = ao[:, 0]
     orm[:, 1] = rough[:, 0]
     orm[:, 3] = 1.0
-    image = _image("masonry-orm", size, True)
+    image = _image(f"{material}-orm", size, True)
     image.pixels[:] = orm.ravel()
-    image.filepath_raw = os.path.join(out_dir, "masonry-orm.png")
+    image.filepath_raw = os.path.join(out_dir, f"{material}-orm.png")
     image.file_format = "PNG"
     image.save()
     paths["orm"] = image.filepath_raw

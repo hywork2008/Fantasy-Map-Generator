@@ -26,9 +26,10 @@ import bpy  # noqa: E402
 import common  # noqa: E402
 import masonry  # noqa: E402
 import material  # noqa: E402
+import roman  # noqa: E402
 import towers  # noqa: E402
 
-PART_CLASSES = (towers.DTower, towers.SquareTower, towers.Gatehouse)
+PART_CLASSES = (towers.DTower, towers.SquareTower, towers.Gatehouse, roman.RomanTower, roman.RomanGate)
 PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
     {"title": "Wikipedia · Fortified tower", "url": "https://en.wikipedia.org/wiki/Fortified_tower"},
@@ -36,14 +37,22 @@ SOURCES = [
     {"title": "Wikipedia · Arrowslit", "url": "https://en.wikipedia.org/wiki/Arrowslit"},
     {"title": "Wikipedia · Gatehouse", "url": "https://en.wikipedia.org/wiki/Gatehouse"},
 ]
+ROMAN_SOURCES = [
+    {"title": "Wikipedia · Opus quadratum", "url": "https://en.wikipedia.org/wiki/Opus_quadratum"},
+    {"title": "Wikipedia · Porta Palatina", "url": "https://en.wikipedia.org/wiki/Porta_Palatina"},
+    {"title": "Wikipedia · Aurelian Walls", "url": "https://en.wikipedia.org/wiki/Aurelian_Walls"},
+]
 
 
 def reload():
     """Pick up edited modules in a long-running Blender session."""
-    for module in (common, masonry, material, towers):
+    for module in (common, masonry, material, towers, roman):
         importlib.reload(module)
     PARTS.clear()
-    PARTS.update({cls.PART_ID: cls for cls in (towers.DTower, towers.SquareTower, towers.Gatehouse)})
+    PARTS.update({
+        cls.PART_ID: cls
+        for cls in (towers.DTower, towers.SquareTower, towers.Gatehouse, roman.RomanTower, roman.RomanGate)
+    })
 
 
 def log(out_dir, message):
@@ -53,25 +62,26 @@ def log(out_dir, message):
     print(message, flush=True)
 
 
-def textures(out_dir, seed, size, samples, rebake):
+def textures(out_dir, material_id, seed, size, samples, rebake):
     folder = os.path.join(out_dir, "textures")
-    paths = {key: os.path.join(folder, f"masonry-{key}.png") for key in ("color", "normal", "orm")}
+    paths = {key: os.path.join(folder, f"{material_id}-{key}.png") for key in ("color", "normal", "orm")}
     if not rebake and all(os.path.exists(path) for path in paths.values()):
         return paths, False
-    return masonry.bake(folder, seed, size, samples), True
+    return masonry.bake(folder, seed, size, samples, material_id), True
 
 
 def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False):
     common.check_version()
     started = time.time()
     common.reset_scene()
-    log(out_dir, f"{part_id}: masonry")
-    paths, baked = textures(out_dir, seed, texture_size, samples, rebake)
+    part = PARTS[part_id]()
+    material_id = getattr(part, "MATERIAL", "masonry")
+    log(out_dir, f"{part_id}: {material_id}")
+    paths, baked = textures(out_dir, material_id, seed, texture_size, samples, rebake)
     bake_seconds = time.time() - started
     common.reset_scene()
     log(out_dir, f"{part_id}: geometry")
-    part = PARTS[part_id]()
-    shared = material.masonry_material(paths)
+    shared = material.masonry_material(paths, material_id)
     lods, objects = [], []
     for name, settings in part.LODS.items():
         obj = part.build_lod(f"{part_id}.{name}", settings, shared)
@@ -108,7 +118,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         "kind": part.KIND,
         "file": os.path.basename(glb),
         "lods": lods,
-        "material": "masonry",
+        "material": material_id,
         "bounds": bounds,
         "sockets": sockets,
         "footprint": part.footprint(),
@@ -116,7 +126,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         "textures": {key: os.path.basename(path) for key, path in paths.items()},
         "blender": bpy.app.version_string,
         "seed": seed,
-        "sources": SOURCES,
+        "sources": ROMAN_SOURCES if part.STYLE == "roman" else SOURCES,
         "seconds": {
             "masonry": round(bake_seconds, 1),
             "maps": dict(masonry.TIMINGS) if baked else {},

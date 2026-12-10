@@ -1,6 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { type CurtainPath, curtainGeometry, curtainStations, LATE_MEDIEVAL_CURTAIN } from "./townWallCurtain";
+import {
+  type CurtainPath,
+  curtainGeometry,
+  curtainStations,
+  LATE_MEDIEVAL_CURTAIN,
+  ROMAN_CURTAIN
+} from "./townWallCurtain";
 
 const TILE = 2;
 
@@ -60,10 +66,12 @@ describe("town wall curtain sweep", () => {
   it("faces outward on either side of the line, straight or curved", () => {
     for (const kind of ["straight", "arc"] as const)
       for (const field of [1, -1] as const) {
-        const geometry = curtainGeometry(path(kind, field), 1.3, LATE_MEDIEVAL_CURTAIN, TILE);
-        expect(windingAgrees(geometry), `${kind} ${field}`).toBe(true);
-        const values = geometry.getAttribute("position").array as Float32Array;
-        expect(values.every(Number.isFinite)).toBe(true);
+        for (const profile of [LATE_MEDIEVAL_CURTAIN, ROMAN_CURTAIN]) {
+          const geometry = curtainGeometry(path(kind, field), 1.3, profile, TILE);
+          expect(windingAgrees(geometry), `${profile.material} ${kind} ${field}`).toBe(true);
+          const values = geometry.getAttribute("position").array as Float32Array;
+          expect(values.every(Number.isFinite)).toBe(true);
+        }
       }
   });
 
@@ -96,5 +104,13 @@ describe("town wall curtain sweep", () => {
     expect(top(crenellated)).toBeCloseTo(8 + p.breast + p.merlon, 5);
     expect(top(bare)).toBeCloseTo(8, 5);
     expect(crenellated.index!.count).toBeGreaterThan(bare.index!.count * 3);
+  });
+
+  it("builds the Roman curtain as a plain vertical face with a flush parapet", () => {
+    const geometry = curtainGeometry(path("straight", 1), 1.2, ROMAN_CURTAIN, TILE);
+    geometry.computeBoundingBox();
+    // No batter and no overhang: the field face stays at the half width all the way up.
+    expect(geometry.boundingBox!.max.z).toBeCloseTo(1.2, 5);
+    expect(geometry.boundingBox!.max.y).toBeCloseTo(8 + ROMAN_CURTAIN.breast + ROMAN_CURTAIN.merlon, 5);
   });
 });

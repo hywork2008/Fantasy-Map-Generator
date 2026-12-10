@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { TownWallStyle } from "@/buildings/fortifications/townWallStyle";
 
 /**
  * Curtain walls swept along the wall line (docs/plan/town-wall-period-variants.md §5.3, §6): a style's cross-section
@@ -29,11 +30,13 @@ export interface CurtainPath {
 
 /** A style's curtain cross-section, metres. Offsets are from the half width, positive toward the field. */
 export interface CurtainProfile {
+  /** Key of the manifest's shared materials. */
+  material: string;
   /** Extra width of the battered footing at the ground. */
   talus: number;
   /** Height of the batter (capped at a third of the wall). */
   talusHeight: number;
-  /** The parapet overhangs the field face by this much, on corbels from `corbelDrop` below the walk. */
+  /** The parapet overhangs the field face by this much, on corbels from `corbelDrop` below the walk (0: flush). */
   overhang: number;
   corbelDrop: number;
   /** Parapet breast height above the walk, thickness and merlon height above the breast. */
@@ -43,13 +46,14 @@ export interface CurtainProfile {
   /** Merlon length and merlon-to-merlon pitch along the line. */
   merlonLength: number;
   merlonPitch: number;
-  /** Corbel width and pitch along the line. */
+  /** Corbel width and pitch along the line (width 0: no corbels). */
   corbelWidth: number;
   corbelPitch: number;
 }
 
 /** Late-medieval curtain: battered footing, corbelled machicolated parapet with merlons (§5.1). */
 export const LATE_MEDIEVAL_CURTAIN: CurtainProfile = {
+  material: "masonry",
   talus: 0.5,
   talusHeight: 2,
   overhang: 0.4,
@@ -61,6 +65,28 @@ export const LATE_MEDIEVAL_CURTAIN: CurtainProfile = {
   merlonPitch: 2.2,
   corbelWidth: 0.36,
   corbelPitch: 1.1
+};
+
+/** Roman curtain: a plain vertical ashlar face, a flush breastwork and square merlons (§5.1). */
+export const ROMAN_CURTAIN: CurtainProfile = {
+  material: "roman-ashlar",
+  talus: 0,
+  talusHeight: 0,
+  overhang: 0,
+  corbelDrop: 0,
+  breast: 1.2,
+  parapetThickness: 0.6,
+  merlon: 1.1,
+  merlonLength: 1.4,
+  merlonPitch: 2.4,
+  corbelWidth: 0,
+  corbelPitch: 1
+};
+
+/** The curtain cross-section of each style CE sweeps (townWallHasCurtain). */
+export const CURTAIN_PROFILES: Partial<Record<TownWallStyle, CurtainProfile>> = {
+  roman: ROMAN_CURTAIN,
+  "late-medieval": LATE_MEDIEVAL_CURTAIN
 };
 
 /** Longest step between stations, metres: the footing follows the terrain this closely. */
@@ -121,17 +147,26 @@ export function curtainGeometry(
   // footing or (`walk`) above the walk].
   type Row = { d: number; y: number; walk: boolean };
   const rows = (talusTop: number): Row[] => {
-    const field: Row[] = [
-      { d: hw + p.talus, y: 0, walk: false },
-      { d: hw, y: talusTop, walk: false }
-    ];
+    const field: Row[] =
+      p.talus > 0
+        ? [
+            { d: hw + p.talus, y: 0, walk: false },
+            { d: hw, y: talusTop, walk: false }
+          ]
+        : [{ d: hw, y: 0, walk: false }];
     if (!parapet)
       return [...field, { d: hw, y: 0, walk: true }, { d: -hw, y: 0, walk: true }, { d: -hw, y: 0, walk: false }];
     const inner = hw - p.parapetThickness;
+    const corbelled: Row[] =
+      p.overhang > 0
+        ? [
+            { d: hw, y: -p.corbelDrop, walk: true },
+            { d: hw + p.overhang, y: -p.corbelDrop * 0.3, walk: true }
+          ]
+        : [];
     return [
       ...field,
-      { d: hw, y: -p.corbelDrop, walk: true },
-      { d: hw + p.overhang, y: -p.corbelDrop * 0.3, walk: true },
+      ...corbelled,
       { d: hw + p.overhang, y: p.breast, walk: true },
       { d: inner, y: p.breast, walk: true },
       { d: inner, y: 0, walk: true },
@@ -192,7 +227,7 @@ export function curtainGeometry(
         tileMeters
       );
     }
-    const corbels = Math.max(0, Math.floor(path.total / p.corbelPitch));
+    const corbels = p.corbelWidth > 0 ? Math.max(0, Math.floor(path.total / p.corbelPitch)) : 0;
     const start = (path.total - (corbels - 1) * p.corbelPitch) / 2;
     for (let i = 0; i < corbels; i++) {
       const mid = start + i * p.corbelPitch;

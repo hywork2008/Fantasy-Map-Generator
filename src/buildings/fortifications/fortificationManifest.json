@@ -26,6 +26,31 @@
           "pngBytes": 614734
         }
       }
+    },
+    "roman-ashlar": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/roman-ashlar-color.ktx2",
+          "bytes": 76423,
+          "sha256": "6a085104cea7b409c9f8e4f18e403096a3afb8c8c632557abf1d9aa8a14935a3",
+          "pngBytes": 660002
+        },
+        "orm": {
+          "file": "textures/roman-ashlar-orm.ktx2",
+          "bytes": 104375,
+          "sha256": "974184269a352ae7cc6b7e0855894c23d8f738cff631bff1a401cb4b05302a67",
+          "pngBytes": 629152
+        },
+        "normal": {
+          "file": "textures/roman-ashlar-normal.ktx2",
+          "bytes": 566817,
+          "sha256": "1888fae0bb42d294be7ee759a3de231feabfc11989b7eee7b1ca4ae7c31e92d7",
+          "pngBytes": 328734
+        }
+      }
     }
   },
   "parts": [
@@ -37,19 +62,19 @@
         {
           "name": "lod0",
           "node": "late-medieval.d-tower.lod0",
-          "triangles": 2390,
-          "vertices": 1456
+          "triangles": 2596,
+          "vertices": 1514
         },
         {
           "name": "lod1",
           "node": "late-medieval.d-tower.lod1",
-          "triangles": 890,
+          "triangles": 916,
           "vertices": 520
         },
         {
           "name": "lod2",
           "node": "late-medieval.d-tower.lod2",
-          "triangles": 206,
+          "triangles": 220,
           "vertices": 112
         }
       ],
@@ -323,8 +348,8 @@
         }
       ],
       "file": "late-medieval/late-medieval.d-tower.glb",
-      "bytes": 83260,
-      "sha256": "34f0a9b9144c36ca518e4d70711b08e158c94a48c0647026f0968bc0177dd6f8"
+      "bytes": 88516,
+      "sha256": "2803f3261b4c65f8657c505f94e45c755c7eb151b2ade4a08ead0f524c89e6e4"
     },
     {
       "id": "late-medieval.gatehouse",
@@ -334,19 +359,19 @@
         {
           "name": "lod0",
           "node": "late-medieval.gatehouse.lod0",
-          "triangles": 3752,
-          "vertices": 2312
+          "triangles": 3988,
+          "vertices": 2372
         },
         {
           "name": "lod1",
           "node": "late-medieval.gatehouse.lod1",
-          "triangles": 1416,
+          "triangles": 1452,
           "vertices": 840
         },
         {
           "name": "lod2",
           "node": "late-medieval.gatehouse.lod2",
-          "triangles": 368,
+          "triangles": 388,
           "vertices": 208
         }
       ],
@@ -696,8 +721,8 @@
         }
       ],
       "file": "late-medieval/late-medieval.gatehouse.glb",
-      "bytes": 131156,
-      "sha256": "d3c5a4b24743743129b3d4168fbb56b9b71d3846850106b93df875db96aa5af6"
+      "bytes": 137048,
+      "sha256": "9ea60945ebdf61c2fe9ce29deed6112bfe7ae126cf9ffb63df3cfbad1c7a4a4b"
     },
     {
       "id": "late-medieval.square-tower",
@@ -707,19 +732,19 @@
         {
           "name": "lod0",
           "node": "late-medieval.square-tower.lod0",
-          "triangles": 1461,
-          "vertices": 962
+          "triangles": 1606,
+          "vertices": 1013
         },
         {
           "name": "lod1",
           "node": "late-medieval.square-tower.lod1",
-          "triangles": 453,
+          "triangles": 456,
           "vertices": 290
         },
         {
           "name": "lod2",
           "node": "late-medieval.square-tower.lod2",
-          "triangles": 63,
+          "triangles": 66,
           "vertices": 35
         }
       ],
@@ -805,8 +830,483 @@
         }
       ],
       "file": "late-medieval/late-medieval.square-tower.glb",
-      "bytes": 55660,
-      "sha256": "fd746c3890274d68538baca2bd2dda3ec479ef3c89442eafb6e8e8476000b550"
+      "bytes": 58696,
+      "sha256": "7b6b499b0eb224426e979a4f5076ceabd95a330da816dd49a2f731dd89373ab9"
+    },
+    {
+      "id": "roman.gate",
+      "style": "roman",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "roman.gate.lod0",
+          "triangles": 2992,
+          "vertices": 1632
+        },
+        {
+          "name": "lod1",
+          "node": "roman.gate.lod1",
+          "triangles": 1808,
+          "vertices": 1104
+        },
+        {
+          "name": "lod2",
+          "node": "roman.gate.lod2",
+          "triangles": 496,
+          "vertices": 272
+        }
+      ],
+      "material": "roman-ashlar",
+      "bounds": {
+        "min": [
+          -13.65,
+          0,
+          -3.25
+        ],
+        "max": [
+          13.65,
+          15.7,
+          4.85
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -13.399999999999999,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            13.399999999999999,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 9.2,
+          "clearHeight": 4.4,
+          "lanes": 2
+        }
+      ],
+      "footprint": [
+        [
+          -13.65,
+          -3.25
+        ],
+        [
+          13.65,
+          -3.25
+        ],
+        [
+          13.65,
+          0.6
+        ],
+        [
+          13.63,
+          1.017
+        ],
+        [
+          13.568,
+          1.429
+        ],
+        [
+          13.467,
+          1.834
+        ],
+        [
+          13.326,
+          2.226
+        ],
+        [
+          13.148,
+          2.603
+        ],
+        [
+          12.934,
+          2.961
+        ],
+        [
+          12.685,
+          3.296
+        ],
+        [
+          12.405,
+          3.605
+        ],
+        [
+          12.096,
+          3.885
+        ],
+        [
+          11.761,
+          4.134
+        ],
+        [
+          11.403,
+          4.348
+        ],
+        [
+          11.026,
+          4.526
+        ],
+        [
+          10.634,
+          4.667
+        ],
+        [
+          10.229,
+          4.768
+        ],
+        [
+          9.817,
+          4.83
+        ],
+        [
+          9.4,
+          4.85
+        ],
+        [
+          8.983,
+          4.83
+        ],
+        [
+          8.571,
+          4.768
+        ],
+        [
+          8.166,
+          4.667
+        ],
+        [
+          7.774,
+          4.526
+        ],
+        [
+          7.397,
+          4.348
+        ],
+        [
+          7.039,
+          4.134
+        ],
+        [
+          6.704,
+          3.885
+        ],
+        [
+          6.395,
+          3.605
+        ],
+        [
+          6.115,
+          3.296
+        ],
+        [
+          5.866,
+          2.961
+        ],
+        [
+          5.652,
+          2.603
+        ],
+        [
+          5.474,
+          2.226
+        ],
+        [
+          5.333,
+          1.834
+        ],
+        [
+          5.232,
+          1.429
+        ],
+        [
+          5.17,
+          1.017
+        ],
+        [
+          5.15,
+          0.6
+        ],
+        [
+          -5.15,
+          0.6
+        ],
+        [
+          -5.17,
+          1.017
+        ],
+        [
+          -5.232,
+          1.429
+        ],
+        [
+          -5.333,
+          1.834
+        ],
+        [
+          -5.474,
+          2.226
+        ],
+        [
+          -5.652,
+          2.603
+        ],
+        [
+          -5.866,
+          2.961
+        ],
+        [
+          -6.115,
+          3.296
+        ],
+        [
+          -6.395,
+          3.605
+        ],
+        [
+          -6.704,
+          3.885
+        ],
+        [
+          -7.039,
+          4.134
+        ],
+        [
+          -7.397,
+          4.348
+        ],
+        [
+          -7.774,
+          4.526
+        ],
+        [
+          -8.166,
+          4.667
+        ],
+        [
+          -8.571,
+          4.768
+        ],
+        [
+          -8.983,
+          4.83
+        ],
+        [
+          -9.4,
+          4.85
+        ],
+        [
+          -9.817,
+          4.83
+        ],
+        [
+          -10.229,
+          4.768
+        ],
+        [
+          -10.634,
+          4.667
+        ],
+        [
+          -11.026,
+          4.526
+        ],
+        [
+          -11.403,
+          4.348
+        ],
+        [
+          -11.761,
+          4.134
+        ],
+        [
+          -12.096,
+          3.885
+        ],
+        [
+          -12.405,
+          3.605
+        ],
+        [
+          -12.685,
+          3.296
+        ],
+        [
+          -12.934,
+          2.961
+        ],
+        [
+          -13.148,
+          2.603
+        ],
+        [
+          -13.326,
+          2.226
+        ],
+        [
+          -13.467,
+          1.834
+        ],
+        [
+          -13.568,
+          1.429
+        ],
+        [
+          -13.63,
+          1.017
+        ],
+        [
+          -13.65,
+          0.6
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Opus quadratum",
+          "url": "https://en.wikipedia.org/wiki/Opus_quadratum"
+        },
+        {
+          "title": "Wikipedia · Porta Palatina",
+          "url": "https://en.wikipedia.org/wiki/Porta_Palatina"
+        },
+        {
+          "title": "Wikipedia · Aurelian Walls",
+          "url": "https://en.wikipedia.org/wiki/Aurelian_Walls"
+        }
+      ],
+      "file": "roman/roman.gate.glb",
+      "bytes": 117456,
+      "sha256": "150ff1f562dc2aa224e2f4cfebc625108f510c91d586ae13f4ce0bef44d6225e"
+    },
+    {
+      "id": "roman.square-tower",
+      "style": "roman",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "roman.square-tower.lod0",
+          "triangles": 242,
+          "vertices": 123
+        },
+        {
+          "name": "lod1",
+          "node": "roman.square-tower.lod1",
+          "triangles": 158,
+          "vertices": 101
+        },
+        {
+          "name": "lod2",
+          "node": "roman.square-tower.lod2",
+          "triangles": 38,
+          "vertices": 21
+        }
+      ],
+      "material": "roman-ashlar",
+      "bounds": {
+        "min": [
+          -3.25,
+          0,
+          -2.25
+        ],
+        "max": [
+          3.25,
+          14.6,
+          4.25
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.25
+        ],
+        [
+          3.25,
+          -2.25
+        ],
+        [
+          3.25,
+          4.25
+        ],
+        [
+          -3.25,
+          4.25
+        ],
+        [
+          -3.25,
+          -2.25
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Opus quadratum",
+          "url": "https://en.wikipedia.org/wiki/Opus_quadratum"
+        },
+        {
+          "title": "Wikipedia · Porta Palatina",
+          "url": "https://en.wikipedia.org/wiki/Porta_Palatina"
+        },
+        {
+          "title": "Wikipedia · Aurelian Walls",
+          "url": "https://en.wikipedia.org/wiki/Aurelian_Walls"
+        }
+      ],
+      "file": "roman/roman.square-tower.glb",
+      "bytes": 16232,
+      "sha256": "dc9bdb2cbbb13f60bad0bf754e8714708dff8f6f84ba5abb41b75d04efe7bed0"
     }
   ]
 }
