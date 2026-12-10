@@ -118,13 +118,33 @@ export const HIGH_MEDIEVAL_CURTAIN: CurtainProfile = {
   corbelPitch: 1
 };
 
+/**
+ * Gunpowder-age curtain: rusticated sandstone on a steep batter, and a low, thick breastwork whose long solid
+ * stretches are cut by wide gun embrasures instead of merlons and crenels (§5.1).
+ */
+export const ARTILLERY_CURTAIN: CurtainProfile = {
+  material: "rusticated-sandstone",
+  talus: 0.8,
+  talusHeight: 3,
+  overhang: 0,
+  corbelDrop: 0,
+  breast: 0.9,
+  parapetThickness: 1.2,
+  merlon: 0.7,
+  merlonLength: 4.4,
+  merlonPitch: 6,
+  corbelWidth: 0,
+  corbelPitch: 1
+};
+
 /** The curtain cross-section of each style CE sweeps (townWallHasCurtain). */
 export const CURTAIN_PROFILES: Partial<Record<TownWallStyle, CurtainProfile>> = {
   roman: ROMAN_CURTAIN,
   "late-roman": LATE_ROMAN_CURTAIN,
   "high-medieval-square": HIGH_MEDIEVAL_CURTAIN,
   "high-medieval-round": HIGH_MEDIEVAL_CURTAIN,
-  "late-medieval": LATE_MEDIEVAL_CURTAIN
+  "late-medieval": LATE_MEDIEVAL_CURTAIN,
+  artillery: ARTILLERY_CURTAIN
 };
 
 /** Longest step between stations, metres: the footing follows the terrain this closely. */

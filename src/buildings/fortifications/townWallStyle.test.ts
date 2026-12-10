@@ -53,7 +53,19 @@ describe("town wall styles", () => {
     const passage = gate.sockets.find(socket => socket.kind === "passage");
     expect(passage?.kind === "passage" && passage.passageWidth).toBeGreaterThanOrEqual(3.5);
     expect(townWallHasCurtain("late-medieval")).toBe(true);
-    expect(townWallGatePart("artillery")).toBeUndefined();
+  });
+
+  it("gives towns of the gunpowder age the low roundel and the roundel gate in rusticated sandstone", () => {
+    for (const period of ["ageOfExploration", "maritimeEra"] as const) {
+      const style = townWallStyle(period, "any");
+      expect(townWallTowerPart(style, "any")!.id).toBe("artillery.roundel");
+      const gate = townWallGatePart(style)!;
+      expect(gate.id).toBe("artillery.gate");
+      expect(gate.material).toBe("rusticated-sandstone");
+      const passage = gate.sockets.find(socket => socket.kind === "passage");
+      expect(passage?.kind === "passage" && passage.passageWidth).toBeGreaterThanOrEqual(4);
+      expect(townWallHasCurtain(style)).toBe(true);
+    }
   });
 
   it("gives late-antique and early-medieval towns the U-shaped tower and the twin-tower gate in opus mixtum", () => {

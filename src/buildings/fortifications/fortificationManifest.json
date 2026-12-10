@@ -126,9 +126,608 @@
           "pngBytes": 417052
         }
       }
+    },
+    "rusticated-sandstone": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/rusticated-sandstone-color.ktx2",
+          "bytes": 67214,
+          "sha256": "660cc10262b3e7caa56696bbb530b40ee28095b825b4b2726ef87ebc150cb1b6",
+          "pngBytes": 559689
+        },
+        "orm": {
+          "file": "textures/rusticated-sandstone-orm.ktx2",
+          "bytes": 188012,
+          "sha256": "874ca3dd366482fe6411f8759e41c21926004afc232cf5b1797a8a3a87cb0005",
+          "pngBytes": 951496
+        },
+        "normal": {
+          "file": "textures/rusticated-sandstone-normal.ktx2",
+          "bytes": 926828,
+          "sha256": "3eabdc593af775fe081d7921d4db08fc1395416f2f0b9dd487c7f24046a458bd",
+          "pngBytes": 555581
+        }
+      }
     }
   },
   "parts": [
+    {
+      "id": "artillery.gate",
+      "style": "artillery",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "artillery.gate.lod0",
+          "triangles": 3256,
+          "vertices": 1758
+        },
+        {
+          "name": "lod1",
+          "node": "artillery.gate.lod1",
+          "triangles": 1264,
+          "vertices": 720
+        },
+        {
+          "name": "lod2",
+          "node": "artillery.gate.lod2",
+          "triangles": 472,
+          "vertices": 256
+        }
+      ],
+      "material": "rusticated-sandstone",
+      "bounds": {
+        "min": [
+          -13.8,
+          0,
+          -4.3
+        ],
+        "max": [
+          13.8,
+          10.55,
+          7.3
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -12.77,
+            8,
+            0
+          ],
+          "curtainWidth": 3,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            12.77,
+            8,
+            0
+          ],
+          "curtainWidth": 3,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.4,
+          "clearHeight": 4
+        }
+      ],
+      "footprint": [
+        [
+          8,
+          -4.3
+        ],
+        [
+          9.132,
+          -4.189
+        ],
+        [
+          10.22,
+          -3.859
+        ],
+        [
+          11.222,
+          -3.323
+        ],
+        [
+          12.101,
+          -2.601
+        ],
+        [
+          12.823,
+          -1.722
+        ],
+        [
+          13.359,
+          -0.72
+        ],
+        [
+          13.689,
+          0.368
+        ],
+        [
+          13.8,
+          1.5
+        ],
+        [
+          13.689,
+          2.632
+        ],
+        [
+          13.359,
+          3.72
+        ],
+        [
+          12.823,
+          4.722
+        ],
+        [
+          12.101,
+          5.601
+        ],
+        [
+          11.222,
+          6.323
+        ],
+        [
+          10.22,
+          6.859
+        ],
+        [
+          9.132,
+          7.189
+        ],
+        [
+          8,
+          7.3
+        ],
+        [
+          6.868,
+          7.189
+        ],
+        [
+          5.78,
+          6.859
+        ],
+        [
+          4.778,
+          6.323
+        ],
+        [
+          3.899,
+          5.601
+        ],
+        [
+          3.177,
+          4.722
+        ],
+        [
+          2.641,
+          3.72
+        ],
+        [
+          2.311,
+          2.632
+        ],
+        [
+          2.2,
+          1.5
+        ],
+        [
+          -2.2,
+          1.5
+        ],
+        [
+          -2.311,
+          2.632
+        ],
+        [
+          -2.641,
+          3.72
+        ],
+        [
+          -3.177,
+          4.722
+        ],
+        [
+          -3.899,
+          5.601
+        ],
+        [
+          -4.778,
+          6.323
+        ],
+        [
+          -5.78,
+          6.859
+        ],
+        [
+          -6.868,
+          7.189
+        ],
+        [
+          -8,
+          7.3
+        ],
+        [
+          -9.132,
+          7.189
+        ],
+        [
+          -10.22,
+          6.859
+        ],
+        [
+          -11.222,
+          6.323
+        ],
+        [
+          -12.101,
+          5.601
+        ],
+        [
+          -12.823,
+          4.722
+        ],
+        [
+          -13.359,
+          3.72
+        ],
+        [
+          -13.689,
+          2.632
+        ],
+        [
+          -13.8,
+          1.5
+        ],
+        [
+          -13.689,
+          0.368
+        ],
+        [
+          -13.359,
+          -0.72
+        ],
+        [
+          -12.823,
+          -1.722
+        ],
+        [
+          -12.101,
+          -2.601
+        ],
+        [
+          -11.222,
+          -3.323
+        ],
+        [
+          -10.22,
+          -3.859
+        ],
+        [
+          -9.132,
+          -4.189
+        ],
+        [
+          -8,
+          -4.3
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Roundel (fortification)",
+          "url": "https://en.wikipedia.org/wiki/Roundel_(fortification)"
+        },
+        {
+          "title": "Wikipedia · Battery tower",
+          "url": "https://en.wikipedia.org/wiki/Battery_tower"
+        },
+        {
+          "title": "Wikipedia · City walls of Nuremberg",
+          "url": "https://en.wikipedia.org/wiki/City_walls_of_Nuremberg"
+        }
+      ],
+      "file": "artillery/artillery.gate.glb",
+      "bytes": 83188,
+      "sha256": "53ab79258d2685c224ade8e354f53c647f5b9897b30111620efffc5d2baa4705"
+    },
+    {
+      "id": "artillery.roundel",
+      "style": "artillery",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "artillery.roundel.lod0",
+          "triangles": 1574,
+          "vertices": 837
+        },
+        {
+          "name": "lod1",
+          "node": "artillery.roundel.lod1",
+          "triangles": 560,
+          "vertices": 312
+        },
+        {
+          "name": "lod2",
+          "node": "artillery.roundel.lod2",
+          "triangles": 188,
+          "vertices": 96
+        }
+      ],
+      "material": "rusticated-sandstone",
+      "bounds": {
+        "min": [
+          -7,
+          0,
+          -4.5
+        ],
+        "max": [
+          7,
+          10.55,
+          9.5
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -5.454,
+            8,
+            0
+          ],
+          "curtainWidth": 3,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            5.454,
+            8,
+            0
+          ],
+          "curtainWidth": 3,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -4.5
+        ],
+        [
+          0.914,
+          -4.44
+        ],
+        [
+          1.812,
+          -4.261
+        ],
+        [
+          2.679,
+          -3.967
+        ],
+        [
+          3.5,
+          -3.562
+        ],
+        [
+          4.261,
+          -3.053
+        ],
+        [
+          4.95,
+          -2.45
+        ],
+        [
+          5.553,
+          -1.761
+        ],
+        [
+          6.062,
+          -1
+        ],
+        [
+          6.467,
+          -0.179
+        ],
+        [
+          6.761,
+          0.688
+        ],
+        [
+          6.94,
+          1.586
+        ],
+        [
+          7,
+          2.5
+        ],
+        [
+          6.94,
+          3.414
+        ],
+        [
+          6.761,
+          4.312
+        ],
+        [
+          6.467,
+          5.179
+        ],
+        [
+          6.062,
+          6
+        ],
+        [
+          5.553,
+          6.761
+        ],
+        [
+          4.95,
+          7.45
+        ],
+        [
+          4.261,
+          8.053
+        ],
+        [
+          3.5,
+          8.562
+        ],
+        [
+          2.679,
+          8.967
+        ],
+        [
+          1.812,
+          9.261
+        ],
+        [
+          0.914,
+          9.44
+        ],
+        [
+          0,
+          9.5
+        ],
+        [
+          -0.914,
+          9.44
+        ],
+        [
+          -1.812,
+          9.261
+        ],
+        [
+          -2.679,
+          8.967
+        ],
+        [
+          -3.5,
+          8.562
+        ],
+        [
+          -4.261,
+          8.053
+        ],
+        [
+          -4.95,
+          7.45
+        ],
+        [
+          -5.553,
+          6.761
+        ],
+        [
+          -6.062,
+          6
+        ],
+        [
+          -6.467,
+          5.179
+        ],
+        [
+          -6.761,
+          4.312
+        ],
+        [
+          -6.94,
+          3.414
+        ],
+        [
+          -7,
+          2.5
+        ],
+        [
+          -6.94,
+          1.586
+        ],
+        [
+          -6.761,
+          0.688
+        ],
+        [
+          -6.467,
+          -0.179
+        ],
+        [
+          -6.062,
+          -1
+        ],
+        [
+          -5.553,
+          -1.761
+        ],
+        [
+          -4.95,
+          -2.45
+        ],
+        [
+          -4.261,
+          -3.053
+        ],
+        [
+          -3.5,
+          -3.562
+        ],
+        [
+          -2.679,
+          -3.967
+        ],
+        [
+          -1.812,
+          -4.261
+        ],
+        [
+          -0.914,
+          -4.44
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Roundel (fortification)",
+          "url": "https://en.wikipedia.org/wiki/Roundel_(fortification)"
+        },
+        {
+          "title": "Wikipedia · Battery tower",
+          "url": "https://en.wikipedia.org/wiki/Battery_tower"
+        },
+        {
+          "title": "Wikipedia · City walls of Nuremberg",
+          "url": "https://en.wikipedia.org/wiki/City_walls_of_Nuremberg"
+        }
+      ],
+      "file": "artillery/artillery.roundel.glb",
+      "bytes": 41000,
+      "sha256": "7648c3aedeb4a803d1efe1ab1a69ffbf6be7365db84d17b40c98be2a4ae4d213"
+    },
     {
       "id": "high-medieval.gate-tower",
       "style": "high-medieval-square",

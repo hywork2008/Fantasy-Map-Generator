@@ -23,6 +23,7 @@ if HERE not in sys.path:
 
 import bpy  # noqa: E402
 
+import artillery  # noqa: E402
 import common  # noqa: E402
 import masonry  # noqa: E402
 import high_medieval  # noqa: E402
@@ -43,6 +44,8 @@ PART_CLASSES = (
     high_medieval.RoundTower,
     high_medieval.SquareGateTower,
     high_medieval.TwinRoundGate,
+    artillery.Roundel,
+    artillery.ArtilleryGate,
 )
 PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
@@ -67,17 +70,23 @@ HIGH_MEDIEVAL_SOURCES = [
     {"title": "Wikipedia · Walls of Ávila", "url": "https://en.wikipedia.org/wiki/Walls_of_%C3%81vila"},
     {"title": "Wikipedia · Wall of Philip II Augustus", "url": "https://en.wikipedia.org/wiki/Wall_of_Philip_II_Augustus"},
 ]
+ARTILLERY_SOURCES = [
+    {"title": "Wikipedia · Roundel (fortification)", "url": "https://en.wikipedia.org/wiki/Roundel_(fortification)"},
+    {"title": "Wikipedia · Battery tower", "url": "https://en.wikipedia.org/wiki/Battery_tower"},
+    {"title": "Wikipedia · City walls of Nuremberg", "url": "https://en.wikipedia.org/wiki/City_walls_of_Nuremberg"},
+]
 STYLE_SOURCES = {
     "roman": ROMAN_SOURCES,
     "late-roman": LATE_ROMAN_SOURCES,
     "high-medieval-square": HIGH_MEDIEVAL_SOURCES,
     "high-medieval-round": HIGH_MEDIEVAL_SOURCES,
+    "artillery": ARTILLERY_SOURCES,
 }
 
 
 def reload():
     """Pick up edited modules in a long-running Blender session."""
-    for module in (common, masonry, material, towers, roman, late_roman, high_medieval):
+    for module in (common, masonry, material, towers, roman, late_roman, high_medieval, artillery):
         importlib.reload(module)
     PARTS.clear()
     PARTS.update({
@@ -94,6 +103,8 @@ def reload():
             high_medieval.RoundTower,
             high_medieval.SquareGateTower,
             high_medieval.TwinRoundGate,
+            artillery.Roundel,
+            artillery.ArtilleryGate,
         )
     })
 

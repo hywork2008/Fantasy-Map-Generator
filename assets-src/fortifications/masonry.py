@@ -97,6 +97,22 @@ STYLES = {
         "cool": (0.34, 0.34, 0.32),
         "mortar": (0.38, 0.35, 0.29),
     },
+    # Gunpowder-age rusticated sandstone (Nuremberg's roundels and gates): large squared blocks with rough bossed
+    # faces and drafted, rounded edges, in fine joints, red to yellow-grey.
+    "rusticated-sandstone": {
+        "courses": 4,
+        "course": (0.42, 0.56),
+        "length": (0.6, 1.1),
+        "min_end": 0.45,
+        "split": 1.2,
+        "gap": 0.018,
+        "bevel": (0.05, 0.08),
+        "swell": 0.045,
+        "chip": 0.02,
+        "warm": (0.5, 0.33, 0.24),
+        "cool": (0.45, 0.39, 0.31),
+        "mortar": (0.34, 0.3, 0.26),
+    },
     # Weathered oak boards for hoardings and roofs (the trim material of timbered parts): courses are boards about
     # 0.25 m wide with butt joints, `grain` streaks each board along its length. Parts map the boards upright on
     # walls and squeeze them into shingles on roofs.

@@ -35,6 +35,7 @@ const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   "roman-ashlar": [1.15, 1.12, 1.08],
   "late-roman-mixtum": [1.2, 1.15, 1.1],
   "high-medieval-rubble": [1.25, 1.2, 1.15],
+  "rusticated-sandstone": [1.25, 1.2, 1.15],
   timber: [1.2, 1.15, 1.1]
 };
 
