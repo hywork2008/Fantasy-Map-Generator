@@ -49,7 +49,7 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [
   a[2] + (b[2] - a[2]) * t
 ];
 
-function hashString(text: string): number {
+export function hashString(text: string): number {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
   return h >>> 0;
@@ -217,10 +217,32 @@ export function kitHouseSupported(spec: PolygonHouseSpec): boolean {
   return isConvex(ccw);
 }
 
-export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: RegionalHouseQuality = "high") {
+/** What a street house built on the kit (the Opus shop-house, docs/plan/house-kit.md §12) fixes itself. */
+export interface KitHouseOptions {
+  /** Eaves reach past the walls, so a house keeps its plot's margins. */
+  eaves?: number;
+  /** The street front's shop openings, metres along it from its first corner, in place of the kit's own choice. */
+  shops?: readonly { a: number; b: number }[];
+  /** Shops let down for trade, or shuttered. */
+  shopsOpen?: boolean;
+  /** Eaves reach past each wall of the footprint (by its index), party walls included, in place of `eaves`. */
+  reach?: readonly number[];
+  /** How many storeys step out over the street, each by the jetty (the kit's own is two). */
+  jettyLevels?: number;
+  /** Doors, windows, shops and the jetty, but no studs or braces, plain walls and a coarse roof: a Low shop-house. */
+  lean?: boolean;
+  /** Fixes the house's random choices (windows, chimney) in place of its spec, e.g. whichever side walls are seen. */
+  seed?: number;
+}
+
+export function createKitHouseGeometry(
+  spec: PolygonHouseSpec,
+  quality: RegionalHouseQuality = "high",
+  options: KitHouseOptions = {}
+) {
   if (!kitHouseSupported(spec)) return createPolygonHouseGeometry(spec, quality);
   const detailed = quality === "high";
-  const seed = hashString(polygonHouseSpecKey(spec));
+  const seed = options.seed ?? hashString(polygonHouseSpecKey(spec));
   const outline = roofOutline(spec.footprint);
   const reversed = signedArea(outline) <= 0;
   const ring = reversed ? [...outline].reverse() : outline;
@@ -242,12 +264,13 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
     .sort((a, b) => a.d - b.d)[0].i;
   // Upper floors overhang the street only (CE pushes every wall out, into the neighbours).
   const jetty = isConvex(ring) && n === 4 ? Math.min(JETTY_CAP, massing.jettyMeters) : 0;
+  const jettyLevels = options.jettyLevels ?? 2;
   const rings: Point[][] = massing.floors.map((_, level) => {
     if (!jetty || level === 0) return ring;
     const a = ring[front],
       b = ring[(front + 1) % n],
       length = distance(a, b),
-      reach = jetty * Math.min(level, 2),
+      reach = jetty * Math.min(level, jettyLevels),
       normal: Point = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length];
     // Each front corner slides along its side wall, so on a skewed lot the overhang stays on the party-wall line
     // instead of leaning into the neighbour.
@@ -274,7 +297,7 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
         length = distance(a, b);
       if (length < 0.05) continue;
       const u: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
-      const steps = detailed ? Math.max(1, Math.round(length / 0.8)) : 1;
+      const steps = detailed && !options.lean ? Math.max(1, Math.round(length / 0.8)) : 1;
       for (let s = 0; s < steps; s++) {
         const p0 = lerp2(a, b, s / steps),
           p1 = lerp2(a, b, (s + 1) / steps);
@@ -299,7 +322,8 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
           frame,
           detailed,
           spec.entrance,
-          massing.floors[0].use
+          massing.floors[0].use,
+          options
         );
     }
     if (level > 0 && jetty) {
@@ -314,9 +338,9 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
         // lower arris is moulded; on a framed house curved brackets stand under it from the ground-floor posts.
         const length = distance(a1, b1),
           u: Point = [(b1[0] - a1[0]) / length, (b1[1] - a1[1]) / length],
-          step = jetty * (Math.min(level, 2) - Math.min(level - 1, 2));
+          step = jetty * (Math.min(level, jettyLevels) - Math.min(level - 1, jettyLevels));
         const reach = distance(a0, a1) > 1e-6 ? step : 0;
-        for (let j = 0, k = Math.max(1, Math.round((length - 0.14) / 0.42)); j <= k; j++) {
+        for (let j = 0, k = Math.max(1, Math.round((length - 0.14) / 0.42)); j <= k && !options.lean; j++) {
           const p = lerp2(a1, b1, (0.07 + ((length - 0.14) * j) / k) / length);
           soup.box(
             [p[0] - u[0] * 0.07, p[1] - u[1] * 0.07],
@@ -353,7 +377,12 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
     wall,
     detailed,
     party,
-    framed ? frame : null
+    framed && !options.lean ? frame : null,
+    // Per-wall reach is given for the spec's footprint; the ring may run the other way (an involution, as for party).
+    options.reach
+      ? ring.map((_, k) => options.reach?.[reversed ? (2 * n - 2 - k) % n : k] ?? 0)
+      : (options.eaves ?? EAVES_OVERHANG),
+    options.lean === true
   );
 
   const geometry = new THREE.BufferGeometry();
@@ -513,7 +542,8 @@ function wallDetails(
   frame: RGB,
   detailed: boolean,
   entrance: Point,
-  groundUse: string
+  groundUse: string,
+  options: KitHouseOptions = {}
 ) {
   if (!detailed || length < 0.9) return;
   const f: Face = { soup, a, u, n: [u[1], -u[0]], length, y, h };
@@ -526,14 +556,28 @@ function wallDetails(
   // The door stands at CE's entrance, where the street or court path arrives.
   if (isFront && level === 0 && length >= 1.7) {
     const along = (entrance[0] - a[0]) * u[0] + (entrance[1] - a[1]) * u[1];
-    const s = Math.max(0.78, Math.min(length - 0.78, along));
+    const edge = options.shops ? 0.66 : 0.78;
+    const s = Math.max(edge, Math.min(length - edge, along));
     placePart(f, "door", s, 0, frame);
     openings.push({ s0: s - 0.61, s1: s + 0.61, z0: 0, z1: 2.06 });
+    const shopWidth = kitParts.parts.shop.width;
+    for (const { a: s0, b: s1 } of options.shops ?? []) {
+      // The shop part's 2.0 m opening, stretched to the given one.
+      const c = (s0 + s1) / 2,
+        w = s1 - s0 + 0.2;
+      if (options.shopsOpen === false) {
+        // Shuttered: the two leaves stand closed in the opening, with their ledges.
+        slab(f, rect(s0, 0.95, s1, 2.15), 0, 0.05, ROLE_COLOURS.board!);
+        for (const z of [1.2, 1.9]) slab(f, rect(s0 + 0.05, z, s1 - 0.05, z + 0.1), 0.05, 0.09, ROLE_COLOURS.board!);
+        slab(f, rect(s0 - 0.1, 0.81, s1 + 0.1, 0.95), 0, 0.1, scale(frame, 0.92));
+        slab(f, rect(s0 - 0.1, 2.15, s1 + 0.1, 2.27), 0, 0.1, scale(frame, 0.92));
+      } else placePart(f, "shop", c, 0, frame, 1, w / shopWidth);
+      openings.push({ s0: c - w / 2, s1: c + w / 2, z0: 0.81, z1: 2.27 });
+    }
     // A shop or workshop opens its front beside the door (Abbey Lawn Cottages), on the wider side, between the door
     // post and the corner post; a narrow front takes a narrower shop (down to 1.5 m overall).
-    if ((groundUse === "retail" || groundUse === "craft") && h >= 2.5) {
-      const shopWidth = kitParts.parts.shop.width,
-        gap = 0.16,
+    if (!options.shops && (groundUse === "retail" || groundUse === "craft") && h >= 2.5) {
+      const gap = 0.16,
         corner = 0.22;
       const rightRoom = length - corner - (s + 0.61 + gap),
         leftRoom = s - 0.61 - gap - corner;
@@ -550,7 +594,11 @@ function wallDetails(
   const fits = (wh: number) => sill + wh + 0.3 <= h;
   const tryWindow = (name: "window2" | "window4", c: number, wh: number, width: number) => {
     if (!fits(wh) || !free(c - width / 2, c + width / 2)) return false;
-    placePart(f, name, c, sill, frame);
+    if (options.lean && !isFront) {
+      // Seen from afar: the dark light in its frame, without the part's mullions and shutters.
+      slab(f, rect(c - width / 2, sill - 0.06, c + width / 2, sill + wh + 0.06), 0, 0.03, scale(frame, 0.9));
+      slab(f, rect(c - width / 2 + 0.08, sill, c + width / 2 - 0.08, sill + wh), 0.03, 0.035, ROLE_COLOURS.dark!);
+    } else placePart(f, name, c, sill, frame);
     openings.push({ s0: c - width / 2, s1: c + width / 2, z0: sill - 0.1, z1: sill + wh + 0.1 });
     return true;
   };
@@ -564,7 +612,8 @@ function wallDetails(
     for (let k = 0; k < bays; k++)
       if (rng() < (isFront ? 0.9 : 0.55)) tryWindow("window2", ((k + 0.5) * length) / bays, 0.72, 0.91);
   }
-  if (!framed) return;
+  // A lean house frames only its street front; its other walls keep their windows.
+  if (!framed || (options.lean && !isFront)) return;
 
   const post = 0.22,
     plate = 0.2,
@@ -576,7 +625,7 @@ function wallDetails(
   member(length - post, 0, length, h);
   member(post, 0, length - post, plate, 0.92);
   member(post, h - plate, length - post, h, 0.92);
-  if (level > 0) {
+  if (level > 0 && !options.lean) {
     // Jowled heads: the corner posts swell under the plate.
     for (const [s, dir] of [
       [post, 1],
@@ -623,6 +672,7 @@ function wallDetails(
     start = Math.max(start, o.s1 + (o.z0 < 0.9 ? 0.18 : 0));
   }
   if (length - post > start) member(start, rail, length - post, rail + 0.12, 0.95, proud - 0.01);
+  if (options.lean) return;
   // Braces in the end panels: from the corner post's head down to the sill (upward only at the back of a house
   // is not known here, so all are tension braces), cut flush; none where a window or door stands.
   const braceRun = Math.min(1.0, length / 3);
@@ -804,7 +854,9 @@ function addRoof(
   wall: RGB,
   detailed: boolean,
   party: ReadonlySet<number>,
-  frame: RGB | null
+  frame: RGB | null,
+  eaves: number | readonly number[],
+  lean = false
 ) {
   const { massing } = spec;
   const material = massing.roof.material;
@@ -846,7 +898,7 @@ function addRoof(
   /** A roof slope over wall `edge` (from ring[edge] to the next corner), rising to ridge points q0 and q1. */
   type Slope = { edge: number; q0: Point; q1: Point };
   /** How far each wall's eaves reach past it: gable walls carry no verge, so a terrace closes up. */
-  const reach = ring.map((_, k) => (party.has(k) ? 0 : EAVES_OVERHANG));
+  const reach = ring.map((_, k) => (typeof eaves === "number" ? (party.has(k) ? 0 : eaves) : eaves[k]));
   const slopes: Slope[] = [];
   const ends: { edge: number; a: Point; b: Point; q: Point }[] = [];
   let rise: number;
@@ -901,7 +953,7 @@ function addRoof(
     for (let k = 0; k < n; k++) slopes.push({ edge: k, q0: onRidge(k), q1: onRidge((k + 1) % n) });
   }
   const top = y + rise;
-  const step = detailed ? 0.6 : 3;
+  const step = detailed && !lean ? 0.6 : 3;
   const planCentre = ring.reduce<Point>((m, p) => [m[0] + p[0] / n, m[1] + p[1] / n], [0, 0]);
   const centre3 = v3(planCentre, y);
   // Eaves corners: where the walls' lines, each moved out by its reach, meet. Shared by neighbouring slopes, so
@@ -984,10 +1036,12 @@ function addRoof(
       scale(roof, material === "tile" ? 0.8 : 0.7)
     );
   }
-  if (length > 1.5 && rng() < 0.7) {
+  // The chimney draws from its own stream, so it stands in the same place however finely the roof is cut.
+  const stack = random(seed + 4271);
+  if (length > 1.5 && stack() < 0.7) {
     // A chimney stack astride the ridge, a quarter of the way along.
     const u: Point = [(r1[0] - r0[0]) / length, (r1[1] - r0[1]) / length];
-    const at = lerp2(r0, r1, rng() < 0.5 ? 0.25 : 0.75);
+    const at = lerp2(r0, r1, stack() < 0.5 ? 0.25 : 0.75);
     const stone = rgb(material === "thatch" ? "#8A7F70" : "#8D5A45");
     const o: Point = [at[0] - u[0] * 0.4 + u[1] * 0.3, at[1] - u[1] * 0.4 - u[0] * 0.3];
     soup.box(o, top - 1.2, u, 0.8, -0.6, 2.3, stone);

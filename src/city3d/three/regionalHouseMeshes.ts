@@ -259,9 +259,9 @@ export function regionalHouseSite(
   if (
     !(width >= 3 && width <= 18 && depth >= 4 && depth <= 28) ||
     width * depth - area(outline) > RECTANGLE_SLIVER_METERS * (width + depth) ||
-    // The regional model steps its upper floors out on all four sides; in a row that would push them into the
-    // neighbours, so a jettied house with party walls takes the kit, which jetties over the street only.
-    (massing.jettyMeters > 0 && massing.storeys > 1 && (massing.roof.partyWalls?.length ?? 0) > 0)
+    // A timber-framed house takes the kit (docs/plan/house-kit.md §12): its frame, doors, windows and jetty come
+    // from the reference jettied house, where the regional model jetties on all four sides into the neighbours.
+    appearance.wallFinish === "plaster-infill"
   )
     return polygonHouseSite(lot, lotIndex, elevation, quality, resolveFrontage);
   const storeys = massing.storeys;
@@ -325,14 +325,8 @@ export function regionalHouseSite(
     roof: appearance.roofPaletteId,
     wall: appearance.wallPaletteId,
     frame: appearance.framePaletteId,
-    finish:
-      finish === "plaster-infill"
-        ? "frame"
-        : finish === "timber-boarding"
-          ? "boarding"
-          : finish === "stone"
-            ? "stone"
-            : "masonry",
+    // A timber-framed house never gets here: it takes the kit above.
+    finish: finish === "timber-boarding" ? "boarding" : finish === "stone" ? "stone" : "masonry",
     quoins: finish === "limewash" || finish === "brick",
     jetty: massing.jettyMeters,
     shade: appearance.shadeBin,
