@@ -9,7 +9,9 @@ import {
   getCalibratedMonthlyLots,
   getGoodDemandCalibration,
   laborPointsForLots,
-  recipesForIndustrialDemand
+  recipesForIndustrialDemand,
+  setForgeCharcoalProvider,
+  setHorseGoodFloorProvider
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { OCCUPATIONAL_CALIBRATION, referenceFixtureExpectedPeople } from "./occupationalCalibration";
@@ -141,6 +143,26 @@ describe("craftDemandCalibration", () => {
       expect(getAnnualLotsPerTownPerson(tools)).toBeCloseTo(0.0028);
       expect(getAnnualLotsPerTownPerson(charcoal)).toBeCloseTo(0.006);
     } finally {
+      setMarketSettings(DEFAULT_MARKET_SETTINGS);
+    }
+  });
+
+  it("sets a market's Charcoal floor from its forged goods' floors times their recipes' Charcoal", () => {
+    const charcoal = getGoodDemandCalibration("Charcoal")!;
+    try {
+      setMarketSettings({ ...DEFAULT_MARKET_SETTINGS, townToolsKgPerPerson: 1.4 });
+      setHorseGoodFloorProvider((_marketId, goodName) => (goodName === "Horseshoes" ? 0.12 : 0));
+      setForgeCharcoalProvider(() => [
+        { goodName: "Tools", sacksPerLot: 1 },
+        { goodName: "Horseshoes", sacksPerLot: 0.2 }
+      ]);
+      // Tools 0.0028 sets a sack each, and the budget's 0.12 lots of shoes a fifth of a sack each.
+      expect(getAnnualLotsPerTownPerson(charcoal, { i: 1 })).toBeCloseTo(0.0028 + 0.024, 10);
+      // Without a market it stays on the Tools floor.
+      expect(getAnnualLotsPerTownPerson(charcoal)).toBeCloseTo(0.006);
+    } finally {
+      setForgeCharcoalProvider(undefined);
+      setHorseGoodFloorProvider(undefined);
       setMarketSettings(DEFAULT_MARKET_SETTINGS);
     }
   });

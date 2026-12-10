@@ -694,7 +694,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     laborPointsPerLotAtDefaultRate: 0.00002,
     residualWeight: 1,
     sources: [
-      "the towns' own forging: Tools 0.02 + Bronze 0.0027 + Arms 0.0005 lots a person a year, one 50 kg sack each; forge orders add at runtime",
+      "the towns' own forging: Tools 0.02 + Bronze 0.0027 + Arms 0.0005 lots a person a year, one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
       "0.6 person-day a sack: an earth kiln of ~1 t takes two colliers about a week (urban-craft-staffing.md §10.3). It was 21.5 person-months, and at that a winning step made a town's colliers 1,000 strong"
     ]
   },
@@ -846,6 +846,40 @@ export function setHorseGoodFloorProvider(provider: HorseGoodFloorProvider | und
   horseGoodFloor = provider;
 }
 
+/** A calibrated good whose typical recipe burns Charcoal, and the sacks one lot of it takes. */
+export interface ForgeCharcoalUse {
+  goodName: string;
+  sacksPerLot: number;
+}
+
+/**
+ * The calibrated goods that burn Charcoal (forgeCharcoalFloor.ts registers them from the goods' recipes,
+ * docs/plan/arms-stockpile.md §9.5 option S2). Registered rather than imported, as the horse goods are.
+ */
+type ForgeCharcoalProvider = () => readonly ForgeCharcoalUse[];
+let forgeCharcoalUses: ForgeCharcoalProvider | undefined;
+
+export function setForgeCharcoalProvider(provider: ForgeCharcoalProvider | undefined): void {
+  forgeCharcoalUses = provider;
+}
+
+/**
+ * Sacks of Charcoal a year a town person of the market stands for: each forged good's floor there times its
+ * recipe's Charcoal. The smiths' fuel follows what they are set to make, the horseshoes the budget buys included.
+ */
+function getForgeCharcoalAnnualSacksPerTownPerson(
+  market: Pick<Market, "i">,
+  uses: readonly ForgeCharcoalUse[]
+): number {
+  let sacks = 0;
+  for (const { goodName, sacksPerLot } of uses) {
+    if (goodName === "Charcoal") continue;
+    const monthly = getCalibratedMonthlyLots({ goodName, laborPeopleBurg: 1, port: false, market });
+    sacks += monthly * 12 * sacksPerLot;
+  }
+  return sacks;
+}
+
 /** Household goods every household of the market buys, the countryside's included (ironwareHouseholds.ts). */
 export const TOWN_AND_COUNTRY_HOUSEHOLD_GOODS: ReadonlySet<string> = new Set(["Cauldrons"]);
 
@@ -869,9 +903,13 @@ export function getAnnualLotsPerTownPerson(
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the
   // market's farm families too, as the footwear does, and ironwareHouseholds.ts has both pay their share.
   if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName)) return row.annualLotsPerPerson * getMarketBuyerFactor(market);
-  // The towns' forging fuel follows their Tools floor, a sack a set.
-  if (row.goodName === "Charcoal")
+  if (row.goodName === "Charcoal") {
+    // In a market, the towns' forging fuel is what their forged goods' floors burn (arms-stockpile.md §9.5 S2).
+    const uses = market && forgeCharcoalUses?.();
+    if (market && uses?.length) return getForgeCharcoalAnnualSacksPerTownPerson(market, uses);
+    // Without one, it follows their Tools floor, a sack a set.
     return Math.max(0, row.annualLotsPerPerson - CHARCOAL_FLOOR_AUTHORED_TOOLS_SETS + getTownToolsSetsPerPerson());
+  }
   // Rural home-dipped tallow candles leave town workshops serving only town residents, still at the
   // effective era/setting per-person candle rate (not the countryside multiplier).
   if (row.goodName === "Tallow Candles" && isRuralTallowCandlesHomeDip())

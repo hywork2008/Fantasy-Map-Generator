@@ -87,6 +87,8 @@ import {
 } from "./footwearDemand";
 import { hasForestGlasshouses } from "./forestGlasshouses";
 import { hasForestTarKilns } from "./forestTarKilns";
+// Registers the towns' Charcoal floor from the forged goods' recipes (docs/plan/arms-stockpile.md §9.5 option S2).
+import "./forgeCharcoalFloor";
 import type { DemandCategory, Good } from "./goods-generator";
 import {
   DEMAND_PRIORITY,
@@ -1223,10 +1225,19 @@ export class ProductionModule {
         if (domain) byDomain.set(domain, (byDomain.get(domain) ?? 0) + labor);
       };
 
-      const failedGoodIds = new Set<number>();
+      // The towns' Charcoal comes first, so the smiths after it find their fuel in the market
+      // (docs/plan/arms-stockpile.md §9.5 option S2). Charcoal has no guild row: burning it was the colliers'
+      // work in the woods, outside the town crafts, so its labor is bounded by its own floor, not a craft's.
+      const localGoods: { good: Good; row: OccupationalCalibrationRow | null }[] = [];
+      const charcoal = index.productiveGoods.find(good => good.name === "Charcoal");
+      if (charcoal) localGoods.push({ good: charcoal, row: null });
       for (const good of index.productiveGoods) {
         const row = getOccupationalRowForGood(good.name);
-        if (!row) continue;
+        if (row) localGoods.push({ good, row });
+      }
+
+      const failedGoodIds = new Set<number>();
+      for (const { good, row } of localGoods) {
         state.activeGoalGoodId = null;
         // The stage spends none of the Burg's steps: a step is a population point of work, and a
         // town of 3,000 people with three of them had no step left for its shoemakers after its
@@ -1234,7 +1245,12 @@ export class ProductionModule {
         // attempts a good, for an ingredient or two before the good itself.
         for (let attempt = 0; attempt < LOCAL_STAGE_ATTEMPTS_PER_GOOD; attempt++) {
           if (this.getLocalCalibratedLots(state, good.i) <= 0.001) break;
-          const workersLeft = Math.min(state.workforce - workersUsed, craftLeft(row));
+          const workersLeft = Math.min(
+            state.workforce - workersUsed,
+            row
+              ? craftLeft(row)
+              : this.getLocalCalibratedLots(state, good.i) * laborPointsForLots(good.name, 1, populationRate)
+          );
           const workerFraction = Math.min(1, workersLeft);
           if (workerFraction <= 1e-9) break;
 
@@ -1269,7 +1285,8 @@ export class ProductionModule {
           // orders and phase 2 still try the good, so it is not skipped for the rest of the cycle.
           const localSkips = new Set<number>();
           this.settleCalibratedProduction(state, actionGood.i, yieldLots, laborUsed, true, localSkips);
-          spend(row, getCraftDomainForGood(actionGood.name), laborUsed);
+          if (row) spend(row, getCraftDomainForGood(actionGood.name), laborUsed);
+          else workersUsed += laborUsed;
           // A good whose whole target, orders included, is made is done for the cycle.
           if ((state.remainingCalibratedLots.get(actionGood.i) ?? 1) <= 0.001) skippedGoodIds.add(actionGood.i);
           if (laborUsed <= 1e-9) {

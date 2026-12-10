@@ -1,0 +1,250 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "month": 3,
+ "total": {
+  "sink|smelting": 95.1,
+  "source|smelterSupply": 40.5,
+  "source|burgCraft": 383.6,
+  "sink|exportDeparture": 15.8,
+  "source|importArrival": 20.1,
+  "transfer|military": 2.6,
+  "sink|burgDemand": 0.1,
+  "sink|recipeInput|Nails": 6.2,
+  "sink|recipeInput|Arms": 1.7,
+  "sink|recipeInput|Tools": 0.7,
+  "sink|recipeInput|Horseshoes": 0.3,
+  "sink|recipeInput|Cauldrons": 0.3
+ },
+ "markets": {
+  "1": {
+   "floor": 16.3,
+   "stock": 22.1,
+   "flows": {
+    "sink|smelting": 24.9,
+    "source|smelterSupply": 20.4,
+    "source|burgCraft": 7.2,
+    "sink|exportDeparture": 3.1
+   }
+  },
+  "2": {
+   "floor": 70.4,
+   "stock": 139.4,
+   "flows": {
+    "source|importArrival": 3.1,
+    "sink|smelting": 1.1,
+    "source|burgCraft": 52.9
+   }
+  },
+  "3": {
+   "floor": 38.2,
+   "stock": 73.3,
+   "flows": {
+    "source|importArrival": 1.9,
+    "source|burgCraft": 34.5,
+    "sink|exportDeparture": 8.5
+   }
+  },
+  "4": {
+   "floor": 13.4,
+   "stock": 26.2,
+   "flows": {
+    "source|burgCraft": 10.9
+   }
+  },
+  "5": {
+   "floor": 26.3,
+   "stock": 40.3,
+   "flows": {
+    "source|importArrival": 3.1,
+    "source|burgCraft": 17.9
+   }
+  },
+  "6": {
+   "floor": 16.8,
+   "stock": 34,
+   "flows": {
+    "source|burgCraft": 12.3
+   }
+  },
+  "7": {
+   "floor": 19.9,
+   "stock": 42.6,
+   "flows": {
+    "source|burgCraft": 15.5
+   }
+  },
+  "8": {
+   "floor": 18.4,
+   "stock": 45.1,
+   "flows": {
+    "source|importArrival": 5.4,
+    "source|burgCraft": 14.2
+   }
+  },
+  "9": {
+   "floor": 22.4,
+   "stock": 46.7,
+   "flows": {
+    "transfer|military": 1.3,
+    "source|burgCraft": 18.6,
+    "sink|burgDemand": 0
+   }
+  },
+  "10": {
+   "floor": 34.7,
+   "stock": 36.8,
+   "flows": {
+    "sink|smelting": 6.1,
+    "source|burgCraft": 18.4
+   }
+  },
+  "11": {
+   "floor": 9.6,
+   "stock": 18.6,
+   "flows": {
+    "source|burgCraft": 8.8
+   }
+  },
+  "12": {
+   "floor": 19.2,
+   "stock": 38.9,
+   "flows": {
+    "source|importArrival": 0,
+    "source|burgCraft": 13.3,
+    "sink|burgDemand": 0
+   }
+  },
+  "13": {
+   "floor": 10.5,
+   "stock": 9.9,
+   "flows": {
+    "source|smelterSupply": 5.3,
+    "sink|smelting": 8.7,
+    "source|burgCraft": 5.1
+   }
+  },
+  "14": {
+   "floor": 23.3,
+   "stock": 37.9,
+   "flows": {
+    "source|importArrival": 2.4,
+    "source|burgCraft": 16.4,
+    "sink|recipeInput|Nails": 2.3,
+    "sink|recipeInput|Arms": 0.1,
+    "sink|exportDeparture": 4.2
+   }
+  },
+  "15": {
+   "floor": 53.5,
+   "stock": 31.3,
+   "flows": {
+    "sink|smelting": 31,
+    "source|smelterSupply": 11.9,
+    "source|burgCraft": 21.8,
+    "sink|recipeInput|Arms": 1.2,
+    "sink|burgDemand": 0
+   }
+  },
+  "16": {
+   "floor": 9,
+   "stock": 20.5,
+   "flows": {
+    "source|burgCraft": 8.1
+   }
+  },
+  "17": {
+   "floor": 18.5,
+   "stock": 19.9,
+   "flows": {
+    "sink|smelting": 3,
+    "source|burgCraft": 7.8
+   }
+  },
+  "18": {
+   "floor": 26.5,
+   "stock": 13.7,
+   "flows": {
+    "sink|smelting": 5.7,
+    "source|burgCraft": 8.9
+   }
+  },
+  "19": {
+   "floor": 14.4,
+   "stock": 31.7,
+   "flows": {
+    "source|burgCraft": 12.3
+   }
+  },
+  "20": {
+   "floor": 9.7,
+   "stock": 22.1,
+   "flows": {
+    "source|burgCraft": 8.3
+   }
+  },
+  "21": {
+   "floor": 13.1,
+   "stock": 32,
+   "flows": {
+    "source|burgCraft": 11.1
+   }
+  },
+  "22": {
+   "floor": 13.7,
+   "stock": 28.2,
+   "flows": {
+    "sink|smelting": 1.7,
+    "source|burgCraft": 11.3,
+    "sink|burgDemand": 0
+   }
+  },
+  "23": {
+   "floor": 14.7,
+   "stock": 33.8,
+   "flows": {
+    "sink|smelting": 0,
+    "source|burgCraft": 12.6
+   }
+  },
+  "24": {
+   "floor": 11.8,
+   "stock": 11.2,
+   "flows": {
+    "sink|smelting": 8,
+    "source|smelterSupply": 2.8,
+    "source|burgCraft": 5.2,
+    "sink|recipeInput|Arms": 0
+   }
+  },
+  "25": {
+   "floor": 6.6,
+   "stock": 16.8,
+   "flows": {
+    "source|importArrival": 4.2,
+    "sink|smelting": 5.1,
+    "source|burgCraft": 5.2,
+    "sink|burgDemand": 0
+   }
+  },
+  "26": {
+   "floor": 6.9,
+   "stock": 0,
+   "flows": {
+    "transfer|military": 1.3,
+    "sink|recipeInput|Tools": 0.7,
+    "sink|recipeInput|Horseshoes": 0.3,
+    "sink|recipeInput|Cauldrons": 0.3,
+    "sink|recipeInput|Nails": 0
+   }
+  },
+  "27": {
+   "floor": 54.8,
+   "stock": 79.1,
+   "flows": {
+    "source|burgCraft": 25,
+    "sink|recipeInput|Nails": 3.9,
+    "sink|recipeInput|Arms": 0.4
+   }
+  }
+ }
+}
