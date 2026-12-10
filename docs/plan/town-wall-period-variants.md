@@ -1,7 +1,7 @@
 # 市壁の時代別バリエーションと作り方の刷新
 
 作成日: 2026-12-10
-状態: P0 完了（2026-12-10、結果は §12）。§9 の決定事項は 2026-12-10 に推奨案のとおり決定。次の作業は P1（§10）。作業の引き継ぎは §11。
+状態: P0・P1 完了（2026-12-10、結果は §12・§13）。§9 の決定事項は 2026-12-10 に推奨案のとおり決定。次の作業は P2（§10）。作業の引き継ぎは §11。
 改訂: 2026-12-10 石積みを「形はコード、石積みはテクスチャ」に変更。同日、既存のモデルとの見た目や互換性を考えない前提で作り方を見直し、Blender のスクリプトで塔・門を作り、幕壁は CE が線に沿って作る方式に変更（§4〜§6）。同日、作業環境を Claude Desktop に移したので、Blender をプラグイン（Blender Lab の MCP サーバー）で操作する前提に改め、書き出しを2段に分けた（§4.2・§5.4・§8・§10・§11）。
 対象: 新しい部品の作成（`assets-src/fortifications/`・`public/models/fortifications/`、いずれも新設の案）、MV の Town walls（`src/model-viewer/`）、CE の3D（`src/city3d/three/townWallMeshes.ts`）、CE の2Dと3Dの量塊の塔の平面形（`src/city-editor/renderers/structureMassing.ts`）。CG は見ない。
 
@@ -211,10 +211,11 @@ MV は `manifest.json` から型ごとの部品を一覧にし、接続点と平
 
 P2 が終われば、中世後期の町の石積みの問題は CE で解消する。P3〜P6 は互いに独立していて、順番を入れ替えられる。
 
-## 11. 引き継ぎ（2026-12-10、P0 の後に更新）
+## 11. 引き継ぎ（2026-12-10、P1 の後に更新）
 
-- 次の作業: P1（§10）。§12.4 の残した物のうち、2D の平面形・塔の選択・テクスチャの共有・一覧の検査は P1 で行う。
-- 部品を作り直す手順は §12.1。Blender の段はプラグインの呼び出しの時間制限に収まらないので、焼き付けを含む時は別の Blender の処理として流す。
+- 次の作業: P2（§10）。幕壁を線に沿って作る仕組みと、`late-medieval` の型の残りの部品（2つ目の塔・門・小物）。§13.4 の残した物を合わせて行う。
+- 部品の一覧は `src/buildings/fortifications/fortificationManifest.json`、時代から型と部品を選ぶ表は `townWallStyle.ts`（§13.1）。部品を足したら `STYLE_TOWERS` に載せる。
+- 部品を作り直す手順は §12.1（P1 で置き場が変わった所は §13.1）。Blender の段はプラグインの呼び出しの時間制限に収まらないので、焼き付けを含む時は別の Blender の処理として流す。
 
 以下は P0 の前の引き継ぎ。
 
@@ -278,3 +279,40 @@ P2 が終われば、中世後期の町の石積みの問題は CE で解消す�
 - メッシュなしの CE（`createTownWallParts` を直接呼ぶ `scene3d.ts`）は、塔を読み終えても描き直しを頼まないので、次に描く時に現れる（P1）。
 - `public/libs/basis/` の変換器は three の版を上げる時に写し直す。写しが `node_modules` と同じかを一覧の検査（§8）で確かめる（P1）。
 - 時代から型を選ぶ表（`townWallStyle.ts`）はまだ無く、`DRUM_TOWER_PERIODS`（`lateMedieval`）の町で glTF の塔を使う（P1）。
+
+## 13. P1 の結果（2026-12-10）
+
+一覧の検査が通り、CE の中世後期の石の町で D字形の塔が 2D・3D とも並ぶ（選択もできる）。§12.4 の残した物のうち、明るさ以外を片付けた。
+
+### 13.1 置き場の変更と仕組み
+
+| 物 | 置き場・内容 |
+| --- | --- |
+| 部品の一覧 | `src/buildings/fortifications/fortificationManifest.json`（版 2）。`public/` から移し、ソースから `import` する（非同期に取らずに型と平面形を決められる）。型は `fortificationManifest.ts` |
+| 共有のテクスチャ | `public/models/fortifications/textures/masonry-{color,normal,orm}.ktx2`。材質ごとに1回だけ変換し、一覧の `materials.masonry` に大きさと SHA-256 を書く。部品の `.glb` はテクスチャと材質を持たない（81 KB、P0 は 1.21 MB） |
+| 時代から型と部品を選ぶ表 | `src/buildings/fortifications/townWallStyle.ts`。§9 のとおり、盛期中世は町の種の FNV ハッシュで方形 60%・円形 40%。部品がある型は今は `late-medieval` だけ |
+| 接続点に合わせた配置 | `townWallStationFrame`（壁の線の向きと町の内側から、部品の原点・外側・倍率を決める）。量塊の塔に `partFrame` を持たせ、3D はそれを回転だけの行列にする |
+
+- `DRUM_TOWER_PERIODS` を消し、表（`townWallStyle`）で部品がある町だけ glTF の塔を使う。
+- 2D（`townFortificationSvg.ts`）と3Dの量塊（`structureMassing.ts`、メッシュなしは `vector/structureMassing.ts`）の塔は、部品の平面形（D字、タルスの外周）と高さ（`bounds.max[1]` × 倍率）を使う。木の壁と城の壁は今までの円のまま。
+- 選択: 塔の `BatchedMesh` を `pickables` に入れ、`batchId` から塔の番号を引く（`TownWalls.indexOf`）。選択の輪郭は LOD1 の形を使う（`userData.selectionPositions`）。CE で塔をクリックすると「Tower · Stone · Overall height 16.2 m」と黄色の輪郭が出る。
+- メッシュなしの CE: 塔を読み終えたら `onPartsLoaded` で描き直し、`view3d.ts` は renderer の初期化の後に部品が使えるようになったら作り直す。
+- 焼き付けは、高精細の石の変形を焼き付けの前にメッシュに適用して 265 秒から 185〜199 秒（1枚あたり約45秒）になった。同じ種で2回焼き、PNG 3枚の SHA-256 が一致した。
+
+### 13.2 一覧の検査
+
+`fortificationManifest.test.ts`（関連のテストとして流す）: ファイルの SHA-256 と大きさが一覧と合う、接続点（左右）がある、LOD の三角形が予算（§5.5）以内で細かい順、KTX2 が 1024 px 以下、`public/models/fortifications/` が 20 MB 以下、`public/libs/basis/` の変換器が `node_modules/three` の物と同じ。`townWallStyle.test.ts` は時代の対応、方形の割合、配置が鏡に映らないことを見る。
+
+### 13.3 測定
+
+| 項目 | 値 |
+| --- | --- |
+| `.glb`（塔1つ） | 81 KB |
+| テクスチャ（共有） | 色 76 KB・凹凸 904 KB・ORM 167 KB |
+| 焼き付け | 185〜199 秒（P0 は 265 秒） |
+
+### 13.4 残した物
+
+- 塔の材質が今の幕壁より暗い（P2 で幕壁を同じ石積みにする時に合わせる）。
+- `artillery`・盛期中世などの型は表にあるが部品が無く、今までの塔で描く（P3〜P6）。
+- メッシュなしの CE の 3D で D字形の塔が出ることは画面で確かめていない。描き直しの仕組みは入れたが、確認に使ったメッシュなしの町では塔が今までの円の形で描かれた（時代の設定が中世後期になっていなかった可能性がある）。P2 の最初に確かめる。

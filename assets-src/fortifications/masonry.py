@@ -103,8 +103,7 @@ def _stone(name, width, height, rng, material, chip, swell):
     bevel.width = rng.uniform(0.02, 0.04)
     bevel.segments = 2
     subsurf = stone.modifiers.new("subsurf", "SUBSURF")
-    subsurf.levels = 2
-    subsurf.render_levels = 4
+    subsurf.levels = subsurf.render_levels = 4
     for texture, strength in ((swell, 0.018), (chip, 0.012)):
         displace = stone.modifiers.new("displace", "DISPLACE")
         displace.texture = texture
@@ -146,7 +145,13 @@ def _build_tile(seed):
     displace.texture = chip
     displace.strength = 0.01
     sources.append(mortar)
-    return sources
+    # Apply the modifier stacks once: every bake otherwise evaluates the subdivided, displaced stones again.
+    bpy.ops.object.select_all(action="DESELECT")
+    for source in sources:
+        source.select_set(True)
+    bpy.context.view_layer.objects.active = sources[0]
+    bpy.ops.object.convert(target="MESH")
+    return list(bpy.context.selected_objects)
 
 
 def _target(size):

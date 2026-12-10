@@ -2,95 +2,60 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
+import {
+  FORTIFICATION_MANIFEST,
+  type FortificationPartInfo,
+  fortificationPart
+} from "@/buildings/fortifications/fortificationManifest";
 
 /**
- * Town wall parts built in Blender and shipped as glTF with KTX2 textures (docs/plan/town-wall-period-variants.md).
- * public/models/fortifications/manifest.json lists them; scripts/buildFortificationAssets.mjs writes it.
+ * Loads the Blender-built town wall parts (docs/plan/town-wall-period-variants.md): each part's .glb (geometry and
+ * sockets) and its material's KTX2 maps, which every part of that material shares.
  */
-
-/** Where the curtain meets a part, in the part frame: +Y up, +Z toward the field, the curtain centre line at z = 0. */
-export interface FortificationSocket {
-  name: string;
-  kind: "curtain";
-  side: "left" | "right";
-  position: [number, number, number];
-  curtainWidth: number;
-  walkHeight: number;
-}
-
-export interface FortificationPartInfo {
-  id: string;
-  style: string;
-  kind: "tower" | "gate";
-  /** Relative to the fortification models folder. */
-  file: string;
-  bytes: number;
-  sha256: string;
-  /** Finest first. `node` is the glTF node name. */
-  lods: { name: string; node: string; triangles: number; vertices: number }[];
-  sockets: FortificationSocket[];
-  /** Ground plan in the part frame, [x, z] with +z toward the field. */
-  footprint: [number, number][];
-  textureTileMeters: number;
-  textures: Record<string, { pngBytes: number; ktx2Bytes: number }>;
-  blender: string;
-  seed: number;
-  sources: { title: string; url: string }[];
-}
-
-export interface FortificationManifest {
-  version: 1;
-  ktx: string;
-  parts: FortificationPartInfo[];
-}
 
 export interface LoadedFortificationPart {
   info: FortificationPartInfo;
   /** One geometry per LOD in the part frame, finest first; all share the attribute layout. */
   lods: THREE.BufferGeometry[];
+  /** Shared by every part of the same material; never dispose it. */
   material: THREE.MeshStandardMaterial;
-  /** Fetch, decode and KTX2 transcode time in milliseconds. */
+  /** Fetch, decode and KTX2 transcode time in milliseconds (the material's maps count for its first part only). */
   loadMilliseconds: number;
 }
 
 export const FORTIFICATION_MODELS_URL = `${import.meta.env.BASE_URL}models/fortifications/`;
 const TRANSCODER_URL = `${import.meta.env.BASE_URL}libs/basis/`;
 
-let renderer: THREE.WebGLRenderer | { isWebGPURenderer: true } | null = null;
-let loader: GLTFLoader | null = null;
-let manifest: Promise<FortificationManifest> | null = null;
+let renderer: object | null = null;
+let ktx2: KTX2Loader | null = null;
+let gltf: GLTFLoader | null = null;
 const parts = new Map<string, Promise<LoadedFortificationPart>>();
 const loaded = new Map<string, LoadedFortificationPart>();
+const materials = new Map<string, Promise<THREE.MeshStandardMaterial>>();
 
 /**
- * Lets this page load fortification parts. KTX2 textures are transcoded to a format the renderer supports, so
- * nothing loads until a renderer is known (and tests, which have none, keep the procedural parts).
+ * Lets this page load fortification parts. KTX2 maps are transcoded to a format the renderer supports, so nothing
+ * loads until a renderer is known; a renderer without texture-format queries (a test double) keeps the procedural
+ * parts.
  */
 export function setFortificationRenderer(next: object): void {
   if (renderer === next) return;
-  renderer = next as typeof renderer;
-  loader = null;
-  const ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODER_URL);
+  renderer = next;
+  gltf = null;
+  ktx2?.dispose();
+  ktx2 = new KTX2Loader().setTranscoderPath(TRANSCODER_URL);
   try {
     ktx2.detectSupport(next as THREE.WebGLRenderer);
   } catch {
-    // A renderer without texture-format queries (a test double) keeps the procedural parts.
     ktx2.dispose();
+    ktx2 = null;
     return;
   }
-  loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+  gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 }
 
 export function fortificationPartsAvailable(): boolean {
-  return loader !== null;
-}
-
-export function loadFortificationManifest(): Promise<FortificationManifest> {
-  manifest ??= fetch(`${FORTIFICATION_MODELS_URL}manifest.json`).then(response => {
-    if (!response.ok) throw new Error(`Fortification manifest: HTTP ${response.status}`);
-    return response.json() as Promise<FortificationManifest>;
-  });
-  return manifest;
+  return gltf !== null;
 }
 
 /** A loaded part, or undefined while it is not loaded yet. */
@@ -115,27 +80,63 @@ function floatGeometry(source: THREE.BufferGeometry, matrix: THREE.Matrix4): THR
   return geometry;
 }
 
+function loadMaterial(id: string, loader: KTX2Loader): Promise<THREE.MeshStandardMaterial> {
+  let promise = materials.get(id);
+  if (promise) return promise;
+  const info = FORTIFICATION_MANIFEST.materials[id];
+  if (!info) return Promise.reject(new Error(`Fortification material ${id} is not in the manifest`));
+  promise = (async () => {
+    const [color, normal, orm] = await Promise.all(
+      (["color", "normal", "orm"] as const).map(key =>
+        loader.loadAsync(`${FORTIFICATION_MODELS_URL}${info.textures[key].file}`)
+      )
+    );
+    for (const texture of [color, normal, orm]) {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      // glTF UVs have their origin at the top left; the KTX2 maps keep the PNGs' row order.
+      texture.flipY = false;
+    }
+    color.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({
+      name: `fortification-${id}`,
+      map: color,
+      normalMap: normal,
+      roughnessMap: orm,
+      aoMap: orm,
+      metalness: 0,
+      vertexColors: true
+    });
+  })();
+  materials.set(id, promise);
+  promise.catch(() => materials.delete(id));
+  return promise;
+}
+
 /** Loads a part once per page and shares it among every town that uses it. */
 export function loadFortificationPart(id: string): Promise<LoadedFortificationPart> {
   let promise = parts.get(id);
   if (promise) return promise;
-  const gltfLoader = loader;
-  if (!gltfLoader) return Promise.reject(new Error("No renderer for fortification parts"));
+  const gltfLoader = gltf,
+    ktx2Loader = ktx2;
+  if (!gltfLoader || !ktx2Loader) return Promise.reject(new Error("No renderer for fortification parts"));
+  const info = fortificationPart(id);
+  if (!info) return Promise.reject(new Error(`Fortification part ${id} is not in the manifest`));
   promise = (async () => {
     const started = performance.now();
-    const info = (await loadFortificationManifest()).parts.find(part => part.id === id);
-    if (!info) throw new Error(`Fortification part ${id} is not in the manifest`);
-    const gltf = await gltfLoader.loadAsync(`${FORTIFICATION_MODELS_URL}${info.file}`);
-    gltf.scene.updateMatrixWorld(true);
+    const [model, material] = await Promise.all([
+      gltfLoader.loadAsync(`${FORTIFICATION_MODELS_URL}${info.file}`),
+      loadMaterial(info.material, ktx2Loader)
+    ]);
+    model.scene.updateMatrixWorld(true);
     const lods = info.lods.map(lod => {
-      const mesh = gltf.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(lod.node));
+      const mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(lod.node));
       if (!(mesh instanceof THREE.Mesh)) throw new Error(`Fortification part ${id}: no mesh ${lod.node}`);
       return floatGeometry(mesh.geometry, mesh.matrixWorld);
     });
-    const first = gltf.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(info.lods[0].node)) as THREE.Mesh;
-    const material = (first.material as THREE.MeshStandardMaterial).clone();
-    gltf.scene.traverse(object => {
-      if (object instanceof THREE.Mesh) object.geometry.dispose();
+    model.scene.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.geometry.dispose();
+      (object.material as THREE.Material).dispose();
     });
     const part = { info, lods, material, loadMilliseconds: performance.now() - started };
     loaded.set(id, part);

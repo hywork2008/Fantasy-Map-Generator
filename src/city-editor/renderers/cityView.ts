@@ -1161,7 +1161,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
     }
     const defense = townWalls?.resolve(hit);
     if (defense) {
-      const index = (hit.object as THREE.Mesh).geometry.getAttribute("buildingIndex").getX(hit.face.a);
+      const index = townWalls!.indexOf(hit);
       const geometry = structureSelectionGeometry(townWalls!.pickables, index);
       try {
         showStructure(defense, geometry);

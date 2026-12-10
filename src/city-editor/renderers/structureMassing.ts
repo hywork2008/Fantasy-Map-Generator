@@ -1,4 +1,12 @@
 import basilicaRecord from "@/buildings/catalogue/basilica-temple.json";
+import type { FortificationPartInfo } from "@/buildings/fortifications/fortificationManifest";
+import {
+  type TownWallPartFrame,
+  townWallPartFootprint,
+  townWallStationFrame,
+  townWallStyle,
+  townWallTowerPart
+} from "@/buildings/fortifications/townWallStyle";
 import { BASILICA_NAVE_METERS } from "@/buildings/temples/basilicaDimensions";
 import { validateBuildingRecord } from "@/buildings/validate";
 import { fortressOwnsTownWall } from "@/city-editor/generators/bastionedTown/reserve";
@@ -282,6 +290,7 @@ function curtainTowers(
   out: StructureMassing[]
 ): void {
   if (isNewStyleCastleWall(document, group.id)) return;
+  const info = castleWallIds(document).has(group.id) ? undefined : townCurtainTowerPart(document);
   curtainTowersAlong(
     {
       wallId: group.id,
@@ -290,6 +299,7 @@ function curtainTowers(
       widthMeters: group.style.widthMeters,
       height,
       spacing: curtainTowerSpacing(document, group.id),
+      part: info ? { info, inside: wallInteriorPoint(document, group) } : undefined,
       skip: position =>
         inRiver(document, position, group.style.widthMeters) ||
         nearGate(document, position, gateTowerClearance(document, group))
@@ -321,15 +331,41 @@ export function curtainTowersAlong(
     spacing: number;
     /** True where no tower may stand (a river, a gate). */
     skip: (position: Point) => boolean;
+    /** The town style's Blender-built tower and a point inside the town (its field side faces away). */
+    part?: { info: FortificationPartInfo; inside: Point };
   },
   out: StructureMassing[]
 ): void {
   const { points, spacing, material } = wall;
   const radius = wall.widthMeters * 0.8;
-  for (const station of curtainTowerStations(points, spacing, wall.skip))
+  for (const station of curtainTowerStations(points, spacing, wall.skip)) {
+    const id = curtainTowerId(wall.wallId, station);
+    if (wall.part && material === "stone") {
+      const a = points[station.segment - 1],
+        b = points[station.segment];
+      const frame = townWallStationFrame(
+        wall.part.info,
+        station.point,
+        [b[0] - a[0], b[1] - a[1]],
+        wall.part.inside,
+        wall.height
+      );
+      out.push(
+        blank({
+          id,
+          kind: "tower",
+          material,
+          footprint: townWallPartFootprint(frame, wall.part.info),
+          heightMeters: wall.part.info.bounds.max[1] * frame.scale,
+          roof: "flat",
+          partFrame: frame
+        })
+      );
+      continue;
+    }
     out.push(
       blank({
-        id: curtainTowerId(wall.wallId, station),
+        id,
         kind: "tower",
         material,
         footprint: circle(station.point, radius),
@@ -337,6 +373,42 @@ export function curtainTowersAlong(
         roof: material === "wood" ? "flat" : "pyramid"
       })
     );
+  }
+}
+
+/**
+ * The Blender-built tower on a curtain station of a town wall, framed as the massing frames it (so the 2D plan draws
+ * the same footprint); undefined where the wall keeps round towers (timber, castle walls, styles without parts).
+ */
+export function townCurtainTowerAt(
+  document: CityDocument,
+  group: EdgeFeatureGroup,
+  points: readonly Point[],
+  station: CurtainTowerStation
+): { frame: TownWallPartFrame; footprint: Point[] } | undefined {
+  if (group.wallMaterial === "wood" || castleWallIds(document).has(group.id)) return;
+  const info = townCurtainTowerPart(document);
+  const a = points[station.segment - 1],
+    b = points[station.segment];
+  if (!info || !a || !b) return;
+  const height = wallBodyHeight(
+    "stone",
+    resolveWallGeometry(group.style.widthMeters, "stone", group.walkway).hasWalkway
+  );
+  const frame = townWallStationFrame(
+    info,
+    station.point,
+    [b[0] - a[0], b[1] - a[1]],
+    wallInteriorPoint(document, group),
+    height
+  );
+  return { frame, footprint: townWallPartFootprint(frame, info) };
+}
+
+/** The Blender-built curtain tower of a town's wall style (late-medieval towns so far), if any. */
+export function townCurtainTowerPart(document: CityDocument): FortificationPartInfo | undefined {
+  const seed = document.generationSeed ?? "";
+  return townWallTowerPart(townWallStyle(document.historicalPeriod, seed), seed);
 }
 
 /** The id of a curtain tower, shared by the 2D plan and the 3D massing. */

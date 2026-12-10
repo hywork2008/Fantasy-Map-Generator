@@ -2,8 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@/buildings/appearance/resolver";
 import { BUILDING_APPEARANCE_VERSION, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
-import { DRUM_RADIUS } from "@/buildings/fortifications/opusArtilleryTower";
-import { DRUM_TOWER_PART_VARIANT, TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
+import { TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
 import type { ModelQuality } from "@/buildings/modelQuality";
 import { featureGroupVertices } from "@/city-editor/generators/features";
 import { castleWallIds } from "@/city-editor/generators/fortifications";
@@ -53,19 +52,6 @@ function definitionsFor(profile: BuildingAppearanceProfile) {
   return definitions;
 }
 
-/** Late-medieval curtain towers: Opus's D-shaped archers' tower, which has no roof to colour by culture. */
-const DRUM_TOWER: BvDefinition = {
-  id: "opus-drum-tower",
-  cacheKey: DRUM_TOWER_PART_VARIANT.id,
-  variant: DRUM_TOWER_PART_VARIANT.id,
-  create: () => DRUM_TOWER_PART_VARIANT.create()
-};
-
-/** Periods whose stone curtain towers are the D-shaped archers' tower rather than the Codex round tower. */
-const DRUM_TOWER_PERIODS: ReadonlySet<string> = new Set(["lateMedieval"]);
-
-/** The Blender-built late-medieval D-shaped tower (P0 of docs/plan/town-wall-period-variants.md). */
-const LATE_MEDIEVAL_TOWER = "late-medieval.d-tower";
 /** Camera distances in metres beyond which a glTF part drops to its next LOD. */
 export const FORTIFICATION_LOD_DISTANCES = [150, 450] as const;
 
@@ -73,7 +59,7 @@ export const FORTIFICATION_LOD_DISTANCES = [150, 450] as const;
  * Glb towers as one BatchedMesh: one draw call for every tower of the town, each instance switched to the LOD
  * of its distance from the camera just before the batch draws.
  */
-function fortificationInstances(part: LoadedFortificationPart, placements: readonly THREE.Matrix4[]) {
+function fortificationInstances(part: LoadedFortificationPart, placements: readonly TowerPlacement[]) {
   const vertices = part.lods.reduce((sum, lod) => sum + lod.getAttribute("position").count, 0);
   const indices = part.lods.reduce((sum, lod) => sum + (lod.index?.count ?? 0), 0);
   const mesh = new THREE.BatchedMesh(placements.length, vertices, indices, part.material);
@@ -81,12 +67,32 @@ function fortificationInstances(part: LoadedFortificationPart, placements: reado
   const ids = part.lods.map(lod => mesh.addGeometry(lod));
   const centres: THREE.Vector3[] = [];
   const current: number[] = [];
-  for (const matrix of placements) {
+  for (const { matrix } of placements) {
     const instance = mesh.addInstance(ids[ids.length - 1]);
     mesh.setMatrixAt(instance, matrix);
     centres.push(new THREE.Vector3().setFromMatrixPosition(matrix));
     current.push(ids.length - 1);
   }
+  // Picking reports the instance (`batchId`); selection outlines take the middle LOD of the picked instances.
+  mesh.userData.structureIndices = placements.map(placement => placement.index);
+  mesh.userData.selectionPositions = (index: number) => {
+    const positions: number[] = [];
+    const source = part.lods[Math.min(1, part.lods.length - 1)];
+    const points = source.getAttribute("position");
+    const vertex = new THREE.Vector3();
+    placements.forEach((placement, instance) => {
+      if (placement.index !== index) return;
+      mesh.updateWorldMatrix(true, false);
+      const world = new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, placement.matrix);
+      const count = source.index?.count ?? points.count;
+      for (let i = 0; i < count; i++) {
+        vertex.fromBufferAttribute(points, source.index?.getX(i) ?? i).applyMatrix4(world);
+        positions.push(vertex.x, vertex.y, vertex.z);
+      }
+      void instance;
+    });
+    return positions;
+  };
   const eye = new THREE.Vector3();
   const draw = mesh.onBeforeRender.bind(mesh);
   mesh.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
@@ -281,14 +287,13 @@ export function createTownWallParts(
 ) {
   const { profile, wallIds } = town;
   const definitions = definitionsFor(profile);
-  const drumTowers = !!town.period && DRUM_TOWER_PERIODS.has(town.period);
   const group = new THREE.Group();
   group.name = "ce-codex-town-walls";
   const replaced = new Set<string>();
   const pieces: THREE.BufferGeometry[] = [];
-  // The glTF tower replaces the procedural drum wherever a renderer can load it (never in tests).
-  const gltfTowers = drumTowers && fortificationPartsAvailable();
-  const towerPlacements: THREE.Matrix4[] = [];
+  // Blender-built towers (`partFrame`), by part id; drawn wherever a renderer can load them (never in tests, which
+  // keep their massing).
+  const towerPlacements = new Map<string, TowerPlacement[]>();
   const leases = new Map<BvDefinition, NonNullable<ReturnType<BvPrototypeCache["acquire"]>>>();
   const prototype = (definition: BvDefinition) => {
     let lease = leases.get(definition);
@@ -373,6 +378,15 @@ export function createTownWallParts(
         !wallIds.some(id => part.id.startsWith(`tower-${id}-`))
       )
         continue;
+      if (part.partFrame) {
+        // The plan already has the part's footprint; without a loadable model the massing draws it.
+        if (!fortificationPartsAvailable()) continue;
+        const list = towerPlacements.get(part.partFrame.part) ?? [];
+        list.push({ index, matrix: partMatrix(part.partFrame, part.baseElevationMeters) });
+        towerPlacements.set(part.partFrame.part, list);
+        replaced.add(part.id);
+        continue;
+      }
       const ring = part.footprint;
       const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length,
         cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
@@ -400,16 +414,10 @@ export function createTownWallParts(
           outward = Math.sign(-ty * (cx - anchor[0]) + tx * (cy - anchor[1])) || 1;
         }
       }
-      if (gltfTowers) {
-        towerPlacements.push(towerPlacement(cx, cy, tx, ty, outward, part.baseElevationMeters, part.heightMeters));
-        replaced.add(part.id);
-        continue;
-      }
-      // The Codex drum is 3.3 m in radius; the D-shaped tower's 5.5 m drum stands forward of the curtain centre line,
-      // so it is scaled to the footprint's radius and keeps its projection toward the field.
-      const scale = radius / (drumTowers ? DRUM_RADIUS : 3.3);
+      // The Codex drum is 3.3 m in radius, scaled to the footprint's radius.
+      const scale = radius / 3.3;
       if (
-        append(drumTowers ? DRUM_TOWER : definitions.tower, index, (x, y, z, out) => {
+        append(definitions.tower, index, (x, y, z, out) => {
           const along = x * scale,
             field = z * scale * outward;
           out[0] = cx + tx * along - ty * field;
@@ -451,25 +459,27 @@ export function createTownWallParts(
     }
   }
   let disposed = false;
-  let towers: THREE.BatchedMesh | null = null;
-  const addTowers = (loaded: LoadedFortificationPart) => {
-    towers = fortificationInstances(loaded, towerPlacements);
-    group.add(towers);
+  const towers: THREE.BatchedMesh[] = [];
+  const pickables: THREE.Mesh[] = [];
+  const addTowers = (loaded: LoadedFortificationPart, placements: readonly TowerPlacement[]) => {
+    const mesh = fortificationInstances(loaded, placements);
+    towers.push(mesh);
+    pickables.push(mesh);
+    group.add(mesh);
   };
-  if (towerPlacements.length) {
-    const ready = loadedFortificationPart(LATE_MEDIEVAL_TOWER);
-    if (ready) addTowers(ready);
+  for (const [id, placements] of towerPlacements) {
+    const ready = loadedFortificationPart(id);
+    if (ready) addTowers(ready, placements);
     else
-      loadFortificationPart(LATE_MEDIEVAL_TOWER).then(
+      loadFortificationPart(id).then(
         loaded => {
           if (disposed) return;
-          addTowers(loaded);
+          addTowers(loaded, placements);
           town.onPartsLoaded?.();
         },
         error => console.warn("Town wall towers:", error)
       );
   }
-  const pickables: THREE.Mesh[] = [];
   if (pieces.length) {
     const geometry = mergeGeometries(pieces)!;
     for (const piece of pieces) piece.dispose();
@@ -487,60 +497,63 @@ export function createTownWallParts(
     group,
     pickables,
     replaced,
+    /** Index in `structures` of the part a hit landed on, or -1. */
+    indexOf(hit: THREE.Intersection): number {
+      if (!pickables.includes(hit.object as THREE.Mesh)) return -1;
+      const indices = hit.object.userData.structureIndices as number[] | undefined;
+      if (indices) return hit.batchId === undefined ? -1 : (indices[hit.batchId] ?? -1);
+      if (!hit.face) return -1;
+      return (hit.object as THREE.Mesh).geometry.getAttribute("buildingIndex").getX(hit.face.a);
+    },
     resolve(hit: THREE.Intersection) {
-      if (!pickables.includes(hit.object as THREE.Mesh) || !hit.face) return;
-      return structures[(hit.object as THREE.Mesh).geometry.getAttribute("buildingIndex").getX(hit.face.a)];
+      const index = this.indexOf(hit);
+      return index < 0 ? undefined : structures[index];
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       for (const mesh of pickables) {
+        // A tower batch shares its part's geometries and material with the page; only its own buffers go.
+        if (towers.includes(mesh as THREE.BatchedMesh)) continue;
         mesh.geometry.dispose();
         (mesh.material as THREE.Material).dispose();
       }
+      for (const mesh of towers) mesh.dispose();
       for (const lease of leases.values()) lease.release();
-      // The part's LOD geometries and material are shared by the page; only the batch's own buffers go.
-      (towers as THREE.BatchedMesh | null)?.dispose();
       group.clear();
     }
   };
 }
 type Point3 = [number, number, number];
 
-/**
- * A glTF tower's placement: its frame (+X along the curtain, +Z to the field, origin on the curtain centre line)
- * on the station, uniformly scaled so its 8 m wall-walk meets the curtain's. A proper rotation, never a mirror:
- * the D-shaped tower is symmetric along the curtain, and instanced draws do not flip a mirrored winding.
- */
-function towerPlacement(
-  cx: number,
-  cy: number,
-  tx: number,
-  ty: number,
-  outward: number,
-  base: number,
-  height: number
-): THREE.Matrix4 {
-  const scale = Math.max(0.6, Math.min(1.5, (height - 4) / 8));
-  const fieldX = -ty * outward,
-    fieldZ = -tx * outward;
+interface TowerPlacement {
+  /** Index of the tower in the layer's structures. */
+  index: number;
+  matrix: THREE.Matrix4;
+}
+
+/** A part's 3D placement from its plan frame (`townWallFramePoint`): plan [x, y] is 3D (x, -z). A rotation only. */
+function partMatrix(frame: NonNullable<StructureMassing["partFrame"]>, base: number): THREE.Matrix4 {
+  const [fx, fy] = frame.field,
+    s = frame.scale;
   return new THREE.Matrix4().set(
-    fieldZ * scale,
+    -fy * s,
     0,
-    fieldX * scale,
-    cx,
+    fx * s,
+    frame.point[0],
     0,
-    scale,
+    s,
     0,
     base,
-    -fieldX * scale,
+    -fx * s,
     0,
-    fieldZ * scale,
-    -cy,
+    -fy * s,
+    -frame.point[1],
     0,
     0,
     0,
     1
   );
 }
+
 export type TownWalls = ReturnType<typeof createTownWalls>;

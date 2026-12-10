@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { BUILDING_PALETTES } from "@/buildings/appearance/palette";
 import { townWallRoofPalette } from "@/buildings/fortifications/townWallRoof";
-import { DRUM_TOWER_PART_VARIANT, TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
+import { TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
 import { standaloneHousingDocument } from "@/city-editor/renderers/standaloneHousingAppearance";
 import { collectCityStructures } from "@/city-editor/renderers/structureMassing";
 import type { StructureMassing } from "@/city-editor/types/contracts/structureMassing";
@@ -52,27 +52,31 @@ function cast(layer: ReturnType<typeof createTownWalls>, origin: THREE.Vector3, 
 }
 
 describe("CE Codex town defenses", () => {
-  it("gives late-medieval towns the D-shaped archers' tower, projecting toward the field", () => {
+  it("gives late-medieval towns the Blender-built D-shaped tower plan, projecting toward the field", () => {
     const codexTower = TOWN_WALL_PART_VARIANTS.find(variant => variant.family === "town-wall-part.tower")!.id;
     const cache = createBvPrototypeCache();
     for (const period of ["lateMedieval", "ageOfExploration"] as const) {
       const city = { ...town(), historicalPeriod: period },
         parts = collectCityStructures(city),
-        index = parts.findIndex(part => part.kind === "tower"),
-        layer = createTownWalls(city, parts, cache, "high"),
-        geometry = structureSelectionGeometry(layer.pickables, index)!;
+        tower = parts.find(part => part.kind === "tower")!,
+        layer = createTownWalls(city, parts, cache, "high");
       try {
-        const variants: string[] = layer.group.userData.modelVariants;
-        expect(variants.includes(DRUM_TOWER_PART_VARIANT.id)).toBe(period === "lateMedieval");
-        expect(variants.includes(codexTower)).toBe(period !== "lateMedieval");
-        expect(layer.replaced.has(parts[index].id)).toBe(true);
-        // The wall runs along x through z = 0; the D-shaped drum stands out on one side only.
-        const bounds = geometry.boundingBox!;
-        const reach = [-bounds.min.z, bounds.max.z].sort((a, b) => a - b);
-        if (period === "lateMedieval") expect(reach[1] - reach[0]).toBeGreaterThan(2);
-        else expect(reach[1] - reach[0]).toBeLessThan(0.5);
+        const variants: string[] = layer.group.userData.modelVariants ?? [];
+        if (period === "lateMedieval") {
+          expect(tower.partFrame?.part).toBe("late-medieval.d-tower");
+          expect(variants.includes(codexTower)).toBe(false);
+          // Without a renderer no model loads (as in tests): the massing draws the part's own plan.
+          expect(layer.replaced.has(tower.id)).toBe(false);
+          // The wall runs along x through y = 0; the D-shaped drum stands out on one side only.
+          const ys = tower.footprint!.map(point => point[1]);
+          const reach = [-Math.min(...ys), Math.max(...ys)].sort((a, b) => a - b);
+          expect(reach[1] - reach[0]).toBeGreaterThan(2);
+        } else {
+          expect(tower.partFrame).toBeUndefined();
+          expect(variants.includes(codexTower)).toBe(true);
+          expect(layer.replaced.has(tower.id)).toBe(true);
+        }
       } finally {
-        geometry.dispose();
         layer.dispose();
       }
     }

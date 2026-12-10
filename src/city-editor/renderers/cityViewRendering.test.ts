@@ -105,6 +105,7 @@ it("reports rendered overall height separately from elevation for both tagged to
     group,
     pickables: [mesh],
     replaced: new Set(),
+    indexOf: hit => (hit.object === mesh ? 0 : -1),
     resolve: hit => (hit.object === mesh ? tower : undefined),
     dispose: () => {
       towerGeometry.dispose();

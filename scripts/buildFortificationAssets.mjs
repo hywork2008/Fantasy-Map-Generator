@@ -5,10 +5,12 @@
  * Stage 1 (Blender): assets-src/fortifications/build.py writes an uncompressed .glb, a part .json and the shared
  * masonry PNGs into temp/fortifications/raw/. Skipped with --skip-blender, e.g. when the Blender MCP plugin
  * already ran it.
- * Stage 2 (this script): compresses the geometry with meshopt and the textures to KTX2 (KTX-Software `ktx`),
- * writes public/models/fortifications/<style>/<part>.glb and public/models/fortifications/manifest.json.
+ * Stage 2 (this script): compresses the geometry with meshopt and the shared textures to KTX2 (KTX-Software `ktx`):
+ * public/models/fortifications/<style>/<part>.glb (geometry and sockets, no textures),
+ * public/models/fortifications/textures/<material>-<map>.ktx2 (shared by every part), and the manifest
+ * src/buildings/fortifications/fortificationManifest.json, which the app imports and the manifest test checks.
  *
- * Usage: node scripts/buildFortificationAssets.mjs [--skip-blender] [--part <id>] [--rebake]
+ * Usage: node scripts/buildFortificationAssets.mjs [--skip-blender] [--part <id>] [--rebake] [--skip-textures]
  * Env: BLENDER (default /Applications/Blender.app/Contents/MacOS/Blender), KTX (default `ktx` on PATH, then
  * ~/.local/share/ktx-software/bin/ktx).
  */
@@ -18,14 +20,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from "@gltf-transform/extensions";
+import { ALL_EXTENSIONS, EXTMeshoptCompression } from "@gltf-transform/extensions";
 import { dedup, prune, reorder } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const RAW = path.join(ROOT, "temp/fortifications/raw");
 const OUT = path.join(ROOT, "public/models/fortifications");
-const MANIFEST = path.join(OUT, "manifest.json");
+const MANIFEST = path.join(ROOT, "src/buildings/fortifications/fortificationManifest.json");
 const BLENDER = process.env.BLENDER ?? "/Applications/Blender.app/Contents/MacOS/Blender";
 const args = process.argv.slice(2);
 const flag = name => args.includes(name);
@@ -66,34 +68,33 @@ function runBlender() {
   });
 }
 
-/** Which masonry map an image is, from the PNG name the Blender stage gave it. */
-function textureKey(image) {
-  const name = `${image.getName()} ${image.getURI()}`;
-  return ["color", "normal", "orm"].find(key => name.includes(`masonry-${key}`));
-}
-
-function encodeKtx(ktx, key, png, work) {
-  const input = path.join(work, `${key}.png`);
+function encodeKtx(ktx, key, input, work) {
   const output = path.join(work, `${key}.ktx2`);
-  fs.writeFileSync(input, png);
   execFileSync(ktx, ["create", ...ENCODING[key], "--generate-mipmap", input, output], { stdio: "inherit" });
   return fs.readFileSync(output);
 }
 
-async function finishPart(io, ktx, info) {
-  const document = await io.read(path.join(RAW, info.file));
+/** The shared masonry maps: PNGs from the Blender stage to KTX2 files every part's material reads. */
+function finishTextures(ktx, material) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "fortification-"));
   const textures = {};
-  document.createExtension(KHRTextureBasisu).setRequired(true);
-  for (const texture of document.getRoot().listTextures()) {
-    const key = textureKey(texture);
-    if (!key) throw new Error(`${info.id}: unknown texture ${texture.getName()}`);
-    const png = texture.getImage();
-    const encoded = encodeKtx(ktx, key, png, work);
-    texture.setImage(encoded).setMimeType("image/ktx2").setURI(`masonry-${key}.ktx2`);
-    textures[key] = { pngBytes: png.byteLength, ktx2Bytes: encoded.byteLength };
+  for (const key of Object.keys(ENCODING)) {
+    const png = path.join(RAW, "textures", `${material}-${key}.png`);
+    const bytes = encodeKtx(ktx, key, png, work);
+    const file = `textures/${material}-${key}.ktx2`;
+    fs.mkdirSync(path.join(OUT, "textures"), { recursive: true });
+    fs.writeFileSync(path.join(OUT, file), bytes);
+    textures[key] = { file, bytes: bytes.byteLength, sha256: sha256(bytes), pngBytes: fs.statSync(png).size };
   }
   fs.rmSync(work, { recursive: true, force: true });
+  return textures;
+}
+
+async function finishPart(io, info) {
+  const document = await io.read(path.join(RAW, info.file));
+  // The app builds the material from the shared KTX2 maps; the part file carries geometry and sockets only.
+  for (const texture of document.getRoot().listTextures()) texture.dispose();
+  for (const material of document.getRoot().listMaterials()) material.dispose();
   document
     .createExtension(EXTMeshoptCompression)
     .setRequired(true)
@@ -103,8 +104,8 @@ async function finishPart(io, ktx, info) {
   const file = `${info.style}/${info.id}.glb`;
   fs.mkdirSync(path.dirname(path.join(OUT, file)), { recursive: true });
   fs.writeFileSync(path.join(OUT, file), bytes);
-  const { seconds: _seconds, file: _raw, textures: _png, ...rest } = info;
-  return { ...rest, file, bytes: bytes.byteLength, sha256: sha256(bytes), textures };
+  const { seconds: _seconds, file: _raw, textures: _png, textureTileMeters: _tile, ...rest } = info;
+  return { ...rest, file, bytes: bytes.byteLength, sha256: sha256(bytes) };
 }
 
 async function main() {
@@ -121,14 +122,26 @@ async function main() {
     .filter(name => name.endsWith(".json"))
     .map(name => JSON.parse(fs.readFileSync(path.join(RAW, name), "utf8")))
     .filter(info => !parts.length || parts.includes(info.id));
-  const previous = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, "utf8")).parts : [];
+  const previous = fs.existsSync(MANIFEST) ? JSON.parse(fs.readFileSync(MANIFEST, "utf8")) : {};
+  const materials = { ...(previous.materials ?? {}) };
+  const encoded = new Set();
+  for (const info of infos) {
+    if (encoded.has(info.material) || (flag("--skip-textures") && materials[info.material])) continue;
+    encoded.add(info.material);
+    materials[info.material] = {
+      tileMeters: info.textureTileMeters,
+      blender: info.blender,
+      seed: info.seed,
+      textures: finishTextures(ktx, info.material)
+    };
+  }
   const finished = [];
-  for (const info of infos) finished.push(await finishPart(io, ktx, info));
-  const merged = [...previous.filter(part => !finished.some(item => item.id === part.id)), ...finished].sort(
-    (a, b) => a.id.localeCompare(b.id)
-  );
-  const manifest = { version: 1, ktx: ktxVersion, parts: merged };
+  for (const info of infos) finished.push(await finishPart(io, info));
+  const merged = [...(previous.parts ?? []).filter(part => !finished.some(item => item.id === part.id)), ...finished]
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const manifest = { version: 2, ktx: ktxVersion, materials, parts: merged };
   fs.writeFileSync(MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`Manifest: ${path.relative(ROOT, MANIFEST)}`);
   for (const part of finished) {
     const kb = (part.bytes / 1024).toFixed(0);
     console.log(`${part.file}: ${kb} KiB, LOD triangles ${part.lods.map(lod => lod.triangles).join(" / ")}`);

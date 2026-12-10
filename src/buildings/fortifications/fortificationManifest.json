@@ -1,6 +1,33 @@
 {
-  "version": 1,
+  "version": 2,
   "ktx": "ktx version: v4.4.2",
+  "materials": {
+    "masonry": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/masonry-color.ktx2",
+          "bytes": 75958,
+          "sha256": "041a4fe9c1eed39a84af903c504eb8d5fc983733a826415cfacdf579b1cd6d9d",
+          "pngBytes": 591032
+        },
+        "orm": {
+          "file": "textures/masonry-orm.ktx2",
+          "bytes": 167423,
+          "sha256": "2606667ed78fa61be6f8f01586e3321ee9531bd0da2e2683537643553e965449",
+          "pngBytes": 872873
+        },
+        "normal": {
+          "file": "textures/masonry-normal.ktx2",
+          "bytes": 903921,
+          "sha256": "d7e5e26b6051fa91a8ede7c6875c31faf5b4b1e60e2d1c34214f90219728feb9",
+          "pngBytes": 614734
+        }
+      }
+    }
+  },
   "parts": [
     {
       "id": "late-medieval.d-tower",
@@ -26,6 +53,19 @@
           "vertices": 112
         }
       ],
+      "material": "masonry",
+      "bounds": {
+        "min": [
+          -5.9,
+          0,
+          -2.5
+        ],
+        "max": [
+          5.9,
+          16.2,
+          7.4
+        ]
+      },
       "sockets": [
         {
           "name": "socket-curtain-left",
@@ -262,7 +302,6 @@
           -2.5
         ]
       ],
-      "textureTileMeters": 2,
       "blender": "5.3.1",
       "seed": 1,
       "sources": [
@@ -280,22 +319,8 @@
         }
       ],
       "file": "late-medieval/late-medieval.d-tower.glb",
-      "bytes": 1239300,
-      "sha256": "0f44eac1ce86ca909a205cc287d4c8785b47ba3ef2908589470c590d65a9d58b",
-      "textures": {
-        "normal": {
-          "pngBytes": 614796,
-          "ktx2Bytes": 903889
-        },
-        "orm": {
-          "pngBytes": 864920,
-          "ktx2Bytes": 175206
-        },
-        "color": {
-          "pngBytes": 591031,
-          "ktx2Bytes": 75958
-        }
-      }
+      "bytes": 83260,
+      "sha256": "34f0a9b9144c36ca518e4d70711b08e158c94a48c0647026f0968bc0177dd6f8"
     }
   ]
 }

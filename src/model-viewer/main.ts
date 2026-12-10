@@ -19,6 +19,7 @@ import { createTudorLodging, TUDOR_LODGING } from "@/buildings/camps/tudorLodgin
 import { contentDigest } from "@/buildings/canonicalJson";
 import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "@/buildings/chapels/stGeorgesChapel";
 import { CODEX_TOWN_WALL_PERIOD, CODEX_TOWN_WALLS } from "@/buildings/fortifications/codexTownWalls";
+import { FORTIFICATION_MANIFEST, type FortificationPartInfo } from "@/buildings/fortifications/fortificationManifest";
 import { GATEHOUSE } from "@/buildings/fortifications/gatehouse";
 import { ARTILLERY_TOWER } from "@/buildings/fortifications/opusArtilleryTower";
 import { FLANKING_TOWER } from "@/buildings/fortifications/opusFlankingTower";
@@ -160,12 +161,7 @@ import { catalogueMassing } from "@/city3d/core/catalogueMassing";
 import { structureSurfaces } from "@/city3d/core/structureGeometry";
 import { createTownBuildingDetails, type TownBuildingDetails } from "@/city3d/three/buildingDetails";
 import { createCityMassing } from "@/city3d/three/cityMeshes";
-import {
-  type FortificationPartInfo,
-  loadFortificationManifest,
-  loadFortificationPart,
-  setFortificationRenderer
-} from "@/city3d/three/fortificationAssets";
+import { loadFortificationPart, setFortificationRenderer } from "@/city3d/three/fortificationAssets";
 import { type CityStructureMeshes, createStructureMassing } from "@/city3d/three/structureMeshes";
 import type { TownWaterMeshes } from "@/city3d/three/waterMeshes";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
@@ -4206,20 +4202,21 @@ async function showFortificationPart(info: FortificationPartInfo, button: HTMLBu
   mountPlan(roofHost, plan);
   levelHost.replaceChildren();
   const kib = (bytes: number) => `${(bytes / 1024).toFixed(0)} KiB`;
+  const material = FORTIFICATION_MANIFEST.materials[info.material];
   appendFacts(
     fact("Model", `${info.id} · style ${info.style}`),
     fact("Created by", FORTIFICATION_AUTHOR),
     fact("Built with", `Blender ${info.blender} script (assets-src/fortifications), seed ${info.seed}`),
     fact("LOD triangles", info.lods.map(entry => `${entry.name} ${entry.triangles.toLocaleString("en")}`).join(" · ")),
     fact("Mesh dimensions", `${extent.x.toFixed(2)} × ${extent.z.toFixed(2)} × ${extent.y.toFixed(2)} m`),
-    fact("File", `${info.file} · ${kib(info.bytes)} (meshopt, KTX2 textures inside)`),
+    fact("File", `${info.file} · ${kib(info.bytes)} (geometry and sockets, meshopt)`),
     fact(
-      "Masonry textures",
-      Object.entries(info.textures)
-        .map(([key, size]) => `${key} ${kib(size.ktx2Bytes)} KTX2 (PNG ${kib(size.pngBytes)})`)
+      `Material · ${info.material}`,
+      Object.entries(material.textures)
+        .map(([key, size]) => `${key} ${kib(size.bytes)} KTX2 (PNG ${kib(size.pngBytes)})`)
         .join(" · ")
     ),
-    fact("Texture scale", `one repeat = ${info.textureTileMeters} m, shared by every part`),
+    fact("Texture scale", `one repeat = ${material.tileMeters} m, shared by every part of the material`),
     fact(
       "Load time",
       `${part.loadMilliseconds.toFixed(0)} ms (fetch, meshopt decode, KTX2 transcode; first view only)`
@@ -4247,18 +4244,14 @@ async function showFortificationPart(info: FortificationPartInfo, button: HTMLBu
 
 setFortificationRenderer(renderer);
 const fortificationHeading = modelCategory("Town wall styles (Blender)");
-void loadFortificationManifest()
-  .then(manifest => {
-    for (const info of manifest.parts) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = `${info.style} · ${info.id.split(".").pop()}`;
-      button.dataset.id = info.id;
-      button.addEventListener("click", () => void showFortificationPart(info, button));
-      fortificationHeading.append(button);
-    }
-  })
-  .catch(error => console.warn("Fortification manifest:", error));
+for (const info of FORTIFICATION_MANIFEST.parts) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = `${info.style} · ${info.id.split(".").pop()}`;
+  button.dataset.id = info.id;
+  button.addEventListener("click", () => void showFortificationPart(info, button));
+  fortificationHeading.append(button);
+}
 
 const barbicansHeading = modelCategory("Barbicans");
 for (const definition of BARBICANS) {

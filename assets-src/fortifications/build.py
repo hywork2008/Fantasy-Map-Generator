@@ -99,12 +99,15 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         export_image_format="AUTO",
         export_animations=False,
     )
+    bounds = part_bounds([obj for obj in objects if obj.type == "MESH" and obj.name.endswith("lod0")])
     info = {
         "id": part_id,
         "style": part.STYLE,
         "kind": "tower",
         "file": os.path.basename(glb),
         "lods": lods,
+        "material": "masonry",
+        "bounds": bounds,
         "sockets": sockets,
         "footprint": part.footprint(),
         "textureTileMeters": common.TILE_METERS,
@@ -122,6 +125,21 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
     common.write_json(os.path.join(out_dir, f"{part_id}.json"), info)
     log(out_dir, f"{part_id}: done in {info['seconds']['total']} s")
     return info
+
+
+def part_bounds(objects):
+    """Axis-aligned bounds of the finest LOD in the glTF frame (+Y up, +Z toward the field)."""
+    xs, ys, zs = [], [], []
+    for obj in objects:
+        for vertex in obj.data.vertices:
+            co = obj.matrix_world @ vertex.co
+            xs.append(co.x)
+            ys.append(co.z)
+            zs.append(-co.y)
+    return {
+        "min": [round(min(xs), 3), round(min(ys), 3), round(min(zs), 3)],
+        "max": [round(max(xs), 3), round(max(ys), 3), round(max(zs), 3)],
+    }
 
 
 def main(argv):
