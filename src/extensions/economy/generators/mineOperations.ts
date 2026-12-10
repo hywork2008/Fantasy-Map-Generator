@@ -19,6 +19,7 @@ import type { Good } from "./goodsGeneratorTypes";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
 import { getMinedGoodName, type MineOperation, type MineralCommodity, type MineralDeposit } from "./mineralResources";
+import type { MineralSurveyEvidence } from "./mineralResourcesTypes";
 import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
@@ -32,6 +33,11 @@ const REQUIRED_WORKERS_BASE = 4;
 /** Additional headcount per richness point (1..5) to run the deposit at full extractionFactor. */
 const REQUIRED_WORKERS_PER_RICHNESS = 6;
 const MAX_STATE_SURVEY_HOPS = 20;
+/**
+ * Signs of iron a settled countryside saw without a survey: red oxidised outcrops and bog ore. The
+ * Forest of Dean and the Weald had been worked since Roman times by 1300 (docs/plan/iron-supply.md §3).
+ */
+const KNOWN_SURFACE_EVIDENCE: ReadonlySet<MineralSurveyEvidence> = new Set(["ironOxideOutcrop", "bogIron"]);
 
 export interface StateProspectingInput {
   readonly stateId: number;
@@ -271,6 +277,39 @@ export class MineOperationsModule {
     }
 
     setMineOperations(operations);
+    this.openKnownSurfaceDeposits();
+  }
+
+  /**
+   * Opens the deposits inside a State that show iron at the surface (`KNOWN_SURFACE_EVIDENCE`): long
+   * known in a settled land, whatever the roads (docs/plan/iron-supply.md §4 案B). A deposit off the
+   * network gets a supply trail first. Unclaimed land is left to the States' surveys and to Frontier
+   * expeditions. Run at generation and once on worlds saved before it (loadedWorldMigrations.ts).
+   */
+  openKnownSurfaceDeposits(): number {
+    const { cells } = getWorldContext().pack;
+    const marketById = new Set(getMarkets().map(market => market.i));
+    const marketColumn = getMarketCellColumn();
+    const operations = getMineOperations();
+    const operationDepositIds = new Set(operations.map(operation => operation.depositId));
+    let opened = 0;
+    for (const deposit of getMineralDeposits()) {
+      if (deposit.exhausted || operationDepositIds.has(deposit.i) || !((cells.state?.[deposit.cell] ?? 0) > 0))
+        continue;
+      if (!(deposit.surveyEvidence ?? []).some(evidence => KNOWN_SURFACE_EVIDENCE.has(evidence))) continue;
+      const marketId = marketColumn[deposit.cell] ?? 0;
+      if (!marketId || !marketById.has(marketId)) continue;
+      const burgId = this.findNearestBurgId(deposit.cell, marketId);
+      if (!burgId) continue;
+      this.ensureNetworkAccess(deposit);
+      deposit.accessibility = this.getAccessibility(deposit.cell);
+      deposit.discovered = true;
+      operations.push(this.createOperation(operations.length + 1, deposit, burgId, marketId));
+      operationDepositIds.add(deposit.i);
+      opened++;
+    }
+    if (opened) setMineOperations(operations);
+    return opened;
   }
 
   clear(): void {
@@ -332,7 +371,8 @@ export class MineOperationsModule {
   }
 
   /**
-   * One State's annual survey. Unlike the legacy bulk `prospect()` command,
+   * One State's annual survey of its own land and the unclaimed land beyond it
+   * (docs/plan/iron-supply.md §4 案A). Unlike the legacy bulk `prospect()` command,
    * this is deliberately limited to land the survey party can plausibly reach
    * from that State. River-borne gold and iron are favoured when the State
    * already controls part of the same river; shallow iron can also be found
@@ -356,7 +396,10 @@ export class MineOperationsModule {
     const candidates = getMineralDeposits()
       .filter(
         deposit =>
-          !deposit.exhausted && !deposit.discovered && cells.state[deposit.cell] === 0 && reachable.has(deposit.cell)
+          !deposit.exhausted &&
+          !deposit.discovered &&
+          (cells.state[deposit.cell] === 0 || cells.state[deposit.cell] === input.stateId) &&
+          reachable.has(deposit.cell)
       )
       .map(deposit =>
         this.scoreStateSurveyCandidate(
@@ -410,9 +453,13 @@ export class MineOperationsModule {
     return reanchored;
   }
 
-  /** Opens only already-discovered deposits that have become part of a market area. */
+  /**
+   * Opens only already-discovered deposits that have become part of a market area. A deposit inside a
+   * State gets a supply trail first, as `prospect()` gave one (docs/plan/iron-supply.md §4 案A).
+   */
   openDiscoveredAccessibleOperations(): number {
     this.reanchorOperations();
+    const { cells } = getWorldContext().pack;
     const marketById = new Set(getMarkets().map(market => market.i));
     const marketColumn = getMarketCellColumn();
     const operations = getMineOperations();
@@ -420,9 +467,11 @@ export class MineOperationsModule {
     let opened = 0;
     for (const deposit of getMineralDeposits()) {
       if (!deposit.discovered || deposit.exhausted || operationDepositIds.has(deposit.i)) continue;
-      deposit.accessibility = this.getAccessibility(deposit.cell);
       const marketId = marketColumn[deposit.cell] ?? 0;
-      if (deposit.accessibility < PROSPECTING_ACCESSIBILITY || !marketId || !marketById.has(marketId)) continue;
+      if (!marketId || !marketById.has(marketId)) continue;
+      if ((cells.state?.[deposit.cell] ?? 0) > 0) this.ensureNetworkAccess(deposit);
+      deposit.accessibility = this.getAccessibility(deposit.cell);
+      if (deposit.accessibility < PROSPECTING_ACCESSIBILITY) continue;
       const burgId = this.findNearestBurgId(deposit.cell, marketId);
       if (!burgId) continue;
       operations.push(this.createOperation(operations.length + 1, deposit, burgId, marketId, true));

@@ -66,6 +66,7 @@ import {
   migrateWoolClothYield
 } from "./generators/goods-generator";
 import { MetallurgWork } from "./generators/metallurgWork";
+import { MineOperations } from "./generators/mineOperations";
 import { migrateLegacyPlayerGrainInventory } from "./generators/playerCommerce";
 import { getSaltworksOwner } from "./generators/saltOwnership";
 import { migrateLegacyGrainInventory } from "./generators/stapleCropInventory";
@@ -237,6 +238,12 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   },
   grainInventory: { id: "economy.grainInventory", version: 1, run: migrateMarketGrainInventories },
   playerGrainInventory: { id: "economy.playerGrainInventory", version: 1, run: migrateLegacyPlayerGrainInventory },
+  // docs/plan/iron-supply.md §4 案B: iron showing at the surface inside a State is known and worked.
+  knownSurfaceDeposits: {
+    id: "economy.knownSurfaceDeposits",
+    version: 1,
+    run: () => MineOperations.openKnownSurfaceDeposits() > 0
+  },
   metallurgUnitScale: {
     id: "economy.metallurgUnitScale",
     version: 1,

@@ -1572,7 +1572,8 @@ function runStateProspecting(api: SimulationExtensionAPI, random: () => number):
     });
     if (!result.discovered || result.cellId === undefined || result.commodity === undefined) continue;
     discoveries++;
-    if (frontierMode) {
+    // A find in the State's own land needs no expedition or claim (docs/plan/iron-supply.md §4 案A).
+    if (frontierMode && !world.pack.cells.state?.[result.cellId]) {
       simEvents.dispatchEvent(
         new CustomEvent("fmg:frontier-resource-discovered", {
           detail: {
@@ -1910,7 +1911,13 @@ function register(api: SimulationExtensionAPI): () => void {
     else markWorldBirthHerdsSettled();
     // Last year's salt, clothes and bedding for a world saved at birth (start-provisioning.md).
     settleStartProvisioning();
-    if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
+    // Iron long known in settled land, opened once on worlds saved before docs/plan/iron-supply.md I1.
+    const openedKnownDeposits = runLoadedWorldMigration("knownSurfaceDeposits");
+    if (
+      openedKnownDeposits ||
+      MineOperations.reanchorOperations() ||
+      (!getSmelterOperations().length && getMineOperations().length)
+    ) {
       SmelterOperations.generate();
     }
     if (!getTradeSecurityLedgers().length) TradeSecurity.generate();

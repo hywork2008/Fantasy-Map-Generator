@@ -646,6 +646,93 @@ describe("MineOperationsModule", () => {
     expect(getMineOperations()).toHaveLength(1);
   });
 
+  describe("iron in a State's own land (docs/plan/iron-supply.md §4)", () => {
+    const setTwoCellState = (state: number[]) => {
+      worldContext.pack = {
+        burgs: [{ i: 0 }, { i: 1, cell: 1, x: 10, y: 0, state: 1, market: 1, feature: 1 }],
+        cells: {
+          i: [0, 1],
+          c: [[1], [0]],
+          h: Uint8Array.from([60, 25]),
+          r: Uint16Array.from([0, 0]),
+          biomeCode: [1, 1],
+          p: [
+            [0, 0],
+            [10, 0]
+          ],
+          burg: [0, 1],
+          f: [1, 1],
+          state,
+          routes: {}
+        },
+        routes: []
+      } as unknown as PackedGraph;
+      worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
+      setGoods([{ i: 1, name: "Iron Ore", tags: ["ore"], value: 3, unit: "wagon", icon: "iron", color: "#777" }]);
+      setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: {} }]);
+      setGoodCellColumn(new Uint16Array([0, 0]));
+      setMarketCellColumn(new Uint16Array([1, 1]));
+    };
+    const ironDeposit = (depth: "surface" | "deep", surveyEvidence: ("ironOxideOutcrop" | "magneticAnomaly")[]) => ({
+      i: 1,
+      districtId: 1,
+      cell: 0,
+      type: "bandedIron" as const,
+      primaryCommodity: "iron" as const,
+      commodities: ["iron" as const],
+      yields: [{ commodity: "iron" as const, reserveTons: 1000, annualCapacityTons: 180 }],
+      richness: 1,
+      depth,
+      surveyEvidence,
+      accessibility: 0.35,
+      discovered: false,
+      exhausted: false
+    });
+
+    it("opens an outcrop inside a State at generation, with a trail to the network", () => {
+      setTwoCellState([1, 1]);
+      setMineralDeposits([ironDeposit("surface", ["ironOxideOutcrop"])]);
+
+      MineOperations.generate();
+
+      expect(getMineOperations()).toHaveLength(1);
+      expect(getMineralDeposits()[0].discovered).toBe(true);
+      expect(worldContext.pack.cells.routes[0]).toBeDefined();
+      expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
+    });
+
+    it("leaves an outcrop in unclaimed land and a deep deposit with no surface sign to the surveys", () => {
+      setTwoCellState([0, 1]);
+      setMineralDeposits([ironDeposit("surface", ["ironOxideOutcrop"])]);
+      MineOperations.generate();
+      expect(getMineOperations()).toHaveLength(0);
+
+      setTwoCellState([1, 1]);
+      setMineralDeposits([ironDeposit("deep", ["magneticAnomaly"])]);
+      MineOperations.generate();
+      expect(getMineOperations()).toHaveLength(0);
+      expect(getMineralDeposits()[0].discovered).toBe(false);
+    });
+
+    it("surveys the State's own land and opens the find with a trail", () => {
+      setTwoCellState([1, 1]);
+      setMineralDeposits([ironDeposit("deep", [])]);
+
+      const result = MineOperations.prospectForState({
+        stateId: 1,
+        geography: 100,
+        engineering: 100,
+        surveyAdvantage: 0,
+        random: () => 0
+      });
+      expect(result).toMatchObject({ discovered: true, cellId: 0, commodity: "iron", method: "geologicalSurvey" });
+
+      expect(MineOperations.openDiscoveredAccessibleOperations()).toBe(1);
+      expect(worldContext.pack.cells.routes[0]).toBeDefined();
+      expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
+    });
+  });
+
   it("caps zero-demand modern minerals at a 1-unit discovery sample", () => {
     setGoods([{ i: 1, name: "Crude Oil", tags: ["mineral"], value: 5, unit: "barrel", icon: "oil", color: "#222" }]);
     const market = getMarkets()[0];
