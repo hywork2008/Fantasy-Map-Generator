@@ -9,6 +9,7 @@ import { addCivilianMalePeople, isManpowerSimEnabled, Military } from "@/extensi
 import { rn } from "@/extensions/hostUtils";
 import { getGunpowderDemandTechMultiplier } from "@/generators/technologyProgress";
 import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
+import { getArmsMonthlyReplacementShare, getArmsSetsPerSoldier } from "./armsStockpile";
 import { Markets } from "./markets-generator";
 import { isMountedUnit } from "./militaryLogistics";
 import {
@@ -43,7 +44,7 @@ const ARCHER_ARROWS_PER_HEAD = 0.05;
 // directly — ARTILLERY_LEAD_PER_GUN above still draws raw Lead Ingot for artillery's own
 // grapeshot/lining use, which Bullets doesn't cover. Uncalibrated.
 const FIREARM_BULLETS_PER_HEAD = 0.012;
-/** Replacement weapons and personal protection for every active troop. */
+/** Replacement firearms a year for every firearm troop (population point). Generic Arms follow armsStockpile.ts. */
 const ARMS_PER_HEAD = 0.01;
 /**
  * Wood a year per artillery population point (1,000 crew) to build and keep its engines: about 50
@@ -317,7 +318,11 @@ export class MilitaryResourcesModule {
     if (fodder > 0) demand.fodder = fodder;
     const arrows = rn(archers * ARCHER_ARROWS_PER_HEAD, 4);
     if (arrows > 0) demand.arrows = arrows;
-    const arms = rn(troops * ARMS_PER_HEAD, 4);
+    // The armoury's yearly replacement of its arms (docs/plan/arms-stockpile.md §4.4); the orders come from
+    // metallurgWork.ts, so this is the figure shown.
+    const armsPerTroopYear =
+      populationRate * getArmsSetsPerSoldier() * getArmsMonthlyReplacementShare() * MONTHS_PER_YEAR;
+    const arms = rn(troops * armsPerTroopYear, 4);
     if (arms > 0) demand.arms = arms;
 
     // docs/plan/military-era-progression.md §5 Phase 3-4 — computed unconditionally (unlike the
@@ -382,7 +387,7 @@ export class MilitaryResourcesModule {
     const muskets = rn(firearmEstablishment * ARMS_PER_HEAD, 4);
     if (muskets > 0) {
       demand.muskets = muskets;
-      const meleeArms = rn((troops - firearms) * ARMS_PER_HEAD, 4);
+      const meleeArms = rn((troops - firearms) * armsPerTroopYear, 4);
       if (meleeArms > 0) demand.arms = meleeArms;
       else delete demand.arms;
     }

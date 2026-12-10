@@ -251,7 +251,9 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
       const harnesses = MetallurgWork.migrateLegacyHarnessUnitScale();
       return MetallurgWork.migrateLegacyToolsUnitScale() || harnesses;
     }
-  }
+  },
+  // docs/plan/arms-stockpile.md §4.5: the State armoury counts `armsKgPerSoldier` of iron a soldier.
+  armsStockpile: { id: "economy.armsStockpile", version: 1, run: () => MetallurgWork.migrateLegacyArmsStockpileScale() }
 } as const satisfies Record<string, LoadedWorldMigration>;
 
 export type EconomyLoadedWorldMigrationKey = keyof typeof ECONOMY_LOADED_WORLD_MIGRATIONS;

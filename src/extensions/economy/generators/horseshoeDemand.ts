@@ -32,15 +32,14 @@ export function getGrownHorsesByMarket(): Map<number, number> {
   return heads;
 }
 
-/** This month's horseshoe lots per town person by market, kept for the month (the herds change by the season). */
+/** This month's grown horses per town person by market, kept for the month (the herds change by the season). */
 let cache: { table: object | null; key: string; perTownPerson: Map<number, number> } | undefined;
 
 /**
- * The horseshoe lots a year that a town person of the market stands for: the market's grown horses' shoes
- * over its town people, so the towns' per-head floor (people × this) makes the shoes the market's horses
- * wear out. 0 for a market with no town people or no horses.
+ * The market's grown horses over its town people (laborPeople), so a per-head floor of the towns (people × horses a
+ * person × lots a horse) makes what the market's horses wear out. 0 for a market with no town people or no horses.
  */
-export function getHorseshoeAnnualLotsPerTownPerson(marketId: number): number {
+export function getGrownHorsesPerTownPerson(marketId: number): number {
   const table = getOrCreateFaunaStockTable();
   const key = `${getSimulationYear()}:${getSimulationMonth()}:${getMarkets().length}`;
   if (!cache || cache.table !== table || cache.key !== key) {
@@ -54,9 +53,18 @@ export function getHorseshoeAnnualLotsPerTownPerson(marketId: number): number {
     const perTownPerson = new Map<number, number>();
     for (const [id, horses] of getGrownHorsesByMarket()) {
       const people = laborPeople(townPoints.get(id) ?? 0, rate);
-      if (people > 0) perTownPerson.set(id, (horses * HORSESHOE_LOTS_PER_HORSE) / people);
+      if (people > 0) perTownPerson.set(id, horses / people);
     }
     cache = { table, key, perTownPerson };
   }
   return cache.perTownPerson.get(marketId) ?? 0;
+}
+
+/**
+ * The horseshoe lots a year that a town person of the market stands for: the market's grown horses' shoes
+ * over its town people, so the towns' per-head floor (people × this) makes the shoes the market's horses
+ * wear out. 0 for a market with no town people or no horses.
+ */
+export function getHorseshoeAnnualLotsPerTownPerson(marketId: number): number {
+  return getGrownHorsesPerTownPerson(marketId) * HORSESHOE_LOTS_PER_HORSE;
 }

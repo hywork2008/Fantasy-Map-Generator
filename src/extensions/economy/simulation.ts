@@ -1753,7 +1753,11 @@ function register(api: SimulationExtensionAPI): () => void {
         syncBurgMarketLedgers();
         synchronizePlayerCommerce();
         FoodProduction.seedFoodLedgerBootstrap();
-        const migratedMetallurg = runLoadedWorldMigration("metallurgUnitScale");
+        // Both run: each records its version (the armoury's scale, docs/plan/arms-stockpile.md §4.5).
+        const migratedMetallurg = [
+          runLoadedWorldMigration("metallurgUnitScale"),
+          runLoadedWorldMigration("armsStockpile")
+        ].some(Boolean);
         if (!getMetallurgAssetLedgers().length) {
           MetallurgWork.generate();
           MetallurgWork.settleMonthly();
@@ -1924,7 +1928,11 @@ function register(api: SimulationExtensionAPI): () => void {
     }
     if (!getTradeSecurityLedgers().length) TradeSecurity.generate();
     if (!getDistantRealms().length) OverseasRelations.generate();
-    const migratedMetallurg = runLoadedWorldMigration("metallurgUnitScale");
+    // Both run: each records its version (the armoury's scale, docs/plan/arms-stockpile.md §4.5).
+    const migratedMetallurg = [
+      runLoadedWorldMigration("metallurgUnitScale"),
+      runLoadedWorldMigration("armsStockpile")
+    ].some(Boolean);
     if (!getMetallurgAssetLedgers().length) {
       MetallurgWork.generate();
       MetallurgWork.settleMonthly();

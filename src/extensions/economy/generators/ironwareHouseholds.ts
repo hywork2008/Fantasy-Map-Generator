@@ -1,7 +1,8 @@
 /**
  * Households buy the iron goods they wear out each month from the market (docs/plan/iron-uses-1300.md §7.5).
  * Cauldrons are the first: every household, town or country, replaces its cauldron and hearth iron over its
- * years. The month's need counts the market's towns and countryside (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS), and each
+ * years. Arms are the militia's, which the households keep against war and replace over the arms' lifetime
+ * (docs/plan/arms-stockpile.md §4.2; their stock counts as complete, so only the replacement is bought). The month's need counts the market's towns and countryside (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS), and each
  * pays its share by its people, as the household foods do: the town households from their cash above their
  * buffer, the farm families from their month's town budget (foodProcessingLedger.ts payForHouseholdGoods). The
  * goods leave the market stock as a household sink; the money goes to the market treasury, so none is made or lost.
@@ -18,7 +19,7 @@ import { getRuralPopulationByMarket } from "./householdWealth";
 import { setStock } from "./stockMoves";
 
 /** Iron goods the households buy from the market each month (the others are bought by the towns and states). */
-export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons"] as const;
+export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons", "Arms"] as const;
 
 /** The towns' population of each market, by market id, from one walk over the towns. */
 export function getTownPopulationByMarket(): Map<number, number> {

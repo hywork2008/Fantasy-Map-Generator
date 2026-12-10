@@ -1638,6 +1638,76 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.armsKgPerSoldierTip")}>
+            <td />
+            <td>{t("simulation.armsKgPerSoldier")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="armsKgPerSoldier"
+                min={MARKET_SETTING_LIMITS.armsKgPerSoldier.min}
+                max={MARKET_SETTING_LIMITS.armsKgPerSoldier.max}
+                step={MARKET_SETTING_LIMITS.armsKgPerSoldier.step}
+                value={marketSettings.armsKgPerSoldier}
+                onChange={v => updateMarketSetting("armsKgPerSoldier", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.militiaArmsKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.militiaArmsKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="militiaArmsKgPerPerson"
+                min={MARKET_SETTING_LIMITS.militiaArmsKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.militiaArmsKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.militiaArmsKgPerPerson.step}
+                value={marketSettings.militiaArmsKgPerPerson}
+                onChange={v => updateMarketSetting("militiaArmsKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.armsLifetimeYearsTip")}>
+            <td />
+            <td>{t("simulation.armsLifetimeYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="armsLifetimeYears"
+                min={MARKET_SETTING_LIMITS.armsLifetimeYears.min}
+                max={MARKET_SETTING_LIMITS.armsLifetimeYears.max}
+                step={MARKET_SETTING_LIMITS.armsLifetimeYears.step}
+                value={marketSettings.armsLifetimeYears}
+                onChange={v => updateMarketSetting("armsLifetimeYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.armsBuildUpYearsTip")}>
+            <td />
+            <td>{t("simulation.armsBuildUpYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="armsBuildUpYears"
+                min={MARKET_SETTING_LIMITS.armsBuildUpYears.min}
+                max={MARKET_SETTING_LIMITS.armsBuildUpYears.max}
+                step={MARKET_SETTING_LIMITS.armsBuildUpYears.step}
+                value={marketSettings.armsBuildUpYears}
+                onChange={v => updateMarketSetting("armsBuildUpYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.harnessLifetimeYearsTip")}>
+            <td />
+            <td>{t("simulation.harnessLifetimeYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="harnessLifetimeYears"
+                min={MARKET_SETTING_LIMITS.harnessLifetimeYears.min}
+                max={MARKET_SETTING_LIMITS.harnessLifetimeYears.max}
+                step={MARKET_SETTING_LIMITS.harnessLifetimeYears.step}
+                value={marketSettings.harnessLifetimeYears}
+                onChange={v => updateMarketSetting("harnessLifetimeYears", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.townLeadKgPerPersonTip")}>
             <td />
             <td>{t("simulation.townLeadKgPerPerson")}</td>

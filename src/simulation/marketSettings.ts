@@ -377,6 +377,16 @@ export type MarketSettings = {
   townLeadKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
   townPewterKgPerPerson: number;
+  /** Iron of a State soldier's arms in the armoury, kg (docs/plan/arms-stockpile.md §4.1; assumed). */
+  armsKgPerSoldier: number;
+  /** Iron of the militia arms the households keep, kg a person (docs/plan/arms-stockpile.md §4.2; Devon c. 1584). */
+  militiaArmsKgPerPerson: number;
+  /** Years arms last before they are replaced (docs/plan/arms-stockpile.md §4.1; assumed). */
+  armsLifetimeYears: number;
+  /** Years an armoury takes to make up what it lacks (docs/plan/arms-stockpile.md §4.1). */
+  armsBuildUpYears: number;
+  /** Years a horse harness lasts (docs/plan/arms-stockpile.md §4.3; assumed). */
+  harnessLifetimeYears: number;
   saltImports: SaltImportMode;
   /** Months of their need the markets keep in salt: the summer's pans must carry them from October to June. */
   saltReserveMonths: number;
@@ -858,6 +868,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   townToolsKgPerPerson: 0.8,
   townLeadKgPerPerson: 0.1,
   townPewterKgPerPerson: 0.02,
+  armsKgPerSoldier: 10,
+  militiaArmsKgPerPerson: 0.056,
+  armsLifetimeYears: 25,
+  armsBuildUpYears: 10,
+  harnessLifetimeYears: 10,
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,
@@ -1054,6 +1069,11 @@ export const MARKET_SETTING_LIMITS = {
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
+  militiaArmsKgPerPerson: { min: 0, max: 0.5, step: 0.002 },
+  armsLifetimeYears: { min: 5, max: 60, step: 1 },
+  armsBuildUpYears: { min: 1, max: 30, step: 1 },
+  harnessLifetimeYears: { min: 3, max: 30, step: 1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
@@ -1554,6 +1574,11 @@ function readMarketSettings(stored: string | null): MarketSettings {
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
+    armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
+    militiaArmsKgPerPerson: clamp("militiaArmsKgPerPerson", parsed.militiaArmsKgPerPerson),
+    armsLifetimeYears: clamp("armsLifetimeYears", parsed.armsLifetimeYears),
+    armsBuildUpYears: clamp("armsBuildUpYears", parsed.armsBuildUpYears),
+    harnessLifetimeYears: clamp("harnessLifetimeYears", parsed.harnessLifetimeYears),
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
@@ -1774,6 +1799,11 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
+    armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),
+    militiaArmsKgPerPerson: clamp("militiaArmsKgPerPerson", next.militiaArmsKgPerPerson),
+    armsLifetimeYears: clamp("armsLifetimeYears", next.armsLifetimeYears),
+    armsBuildUpYears: clamp("armsBuildUpYears", next.armsBuildUpYears),
+    harnessLifetimeYears: clamp("harnessLifetimeYears", next.harnessLifetimeYears),
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),

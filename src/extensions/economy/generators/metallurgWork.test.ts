@@ -138,13 +138,14 @@ describe("MetallurgWorkModule", () => {
       expect.arrayContaining([
         // Arms now covers only the non-firearm troops (cavalry 10 + archers 20); the 30
         // musketeers draw the dedicated Muskets plan below instead (militaryResources.ts's
-        // matching arms/muskets demand split).
+        // matching arms/muskets demand split). Each soldier's arms are 10 kg, a 500 kg set
+        // (docs/plan/arms-stockpile.md §4.1).
         expect.objectContaining({
           ownerKind: "state",
           ownerId: 1,
           productGoodId: 4,
-          targetUnits: 30,
-          serviceableUnits: 30
+          targetUnits: 0.6,
+          serviceableUnits: 0.6
         }),
         expect.objectContaining({
           ownerKind: "state",
@@ -225,6 +226,61 @@ describe("MetallurgWorkModule", () => {
     });
   });
 
+  it("makes up an armoury that lacks arms a month's build-up at a time (docs/plan/arms-stockpile.md §4.1)", () => {
+    MetallurgWork.generate();
+    const arms = getMetallurgAssetLedgers().find(asset => asset.ownerKind === "state" && asset.productGoodId === 4)!;
+    arms.serviceableUnits = 0;
+    MetallurgWork.settleMonthly();
+    const order = getMetallurgWorkOrders().find(
+      candidate => candidate.productGoodId === 4 && candidate.kind === "newBuild"
+    );
+    // 0.6 sets over 10 years of build-up.
+    expect(order?.requestedUnits).toBeCloseTo(0.6 / 120, 4);
+  });
+
+  it("rescales a State Arms asset saved at a set per thousand soldiers, with its open orders", () => {
+    worldContext.populationRate = 1000;
+    setMetallurgAssetLedgers([
+      {
+        ownerKind: "state",
+        ownerId: 1,
+        productGoodId: 4,
+        targetUnits: 0.03,
+        serviceableUnits: 0.03,
+        maintenanceBacklogWork: 0.001,
+        lastSettledMonth: 0
+      }
+    ]);
+    setMetallurgWorkOrders([
+      {
+        id: 1,
+        ownerKind: "state",
+        ownerId: 1,
+        destinationMarketId: 1,
+        productGoodId: 4,
+        kind: "maintenance",
+        recipeIndex: 0,
+        requestedUnits: 0.002,
+        completedUnits: 0.001,
+        plannedWork: 0.002,
+        completedWork: 0.001,
+        materials: [{ goodId: 1, units: 0.0005 }],
+        status: "inProgress",
+        createdMonth: 0,
+        updatedMonth: 0
+      }
+    ]);
+
+    // 30 soldiers at 10 kg each are 0.6 sets of 500 kg: 20 times the saved 0.03.
+    expect(MetallurgWork.migrateLegacyArmsStockpileScale()).toBe(true);
+    expect(getMetallurgAssetLedgers()[0]).toMatchObject({ targetUnits: 0.6, serviceableUnits: 0.6 });
+    expect(getMetallurgWorkOrders()[0]).toMatchObject({
+      requestedUnits: 0.04,
+      completedUnits: 0.02,
+      materials: [{ goodId: 1, units: 0.01 }]
+    });
+  });
+
   it("starts firearm equipment at zero and creates state procurement orders when configured", () => {
     worldContext.options.initialFirearmsUnstocked = true;
     worldContext.pack.states[1].military = [{ i: 1, u: { cavalry: 10, archers: 20, musketeers: 30, artillery: 2 } }];
@@ -254,7 +310,7 @@ describe("MetallurgWorkModule", () => {
       expect.arrayContaining([
         // Unstocked artillery has neither a cannon nor an active crew yet, so it does not
         // consume generic Arms until a cannon delivery activates the formation.
-        expect.objectContaining({ ownerKind: "state", ownerId: 1, productGoodId: 4, serviceableUnits: 30 }),
+        expect.objectContaining({ ownerKind: "state", ownerId: 1, productGoodId: 4, serviceableUnits: 0.6 }),
         expect.objectContaining({ ownerKind: "state", ownerId: 1, productGoodId: 9, serviceableUnits: 0 }),
         expect.objectContaining({ ownerKind: "state", ownerId: 1, productGoodId: 11, serviceableUnits: 0 })
       ])
@@ -497,6 +553,8 @@ describe("MetallurgWorkModule", () => {
   });
 
   it("asks production only for the finished goods the market's stock does not already cover", () => {
+    // An army large enough that a month's replacement of its arms is well above the rounding.
+    worldContext.pack.states[1].military = [{ i: 1, u: { cavalry: 1000, archers: 2000, musketeers: 30 } }] as never;
     MetallurgWork.generate();
     MetallurgWork.settleMonthly();
     const armsOutstanding = getMetallurgWorkOrders()

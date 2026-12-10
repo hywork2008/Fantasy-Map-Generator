@@ -27,7 +27,7 @@ import {
   TARGET_TOOLS_PER_HECTARE
 } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
-import { getStateHorseshoeYearCost } from "./ironwareBuyers";
+import { getStateHorseIronwareYearCost } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
 
 /**
@@ -119,8 +119,8 @@ export class AgTechInvestmentModule {
     const nextStockByState =
       stockByState.length >= states.length ? stockByState.slice() : new Float32Array(states.length);
     const coverageByState = new Float32Array(states.length);
-    // The farm budget buys the year's horseshoes first (ironwareBuyers.ts); the tools and works get the rest.
-    const horseshoeYearCost = getStateHorseshoeYearCost();
+    // The farm budget buys the year's horseshoes and harness first (ironwareBuyers.ts); the tools and works get the rest.
+    const horseIronwareYearCost = getStateHorseIronwareYearCost();
 
     for (const state of states) {
       if (!state?.i || state.removed) continue;
@@ -134,7 +134,7 @@ export class AgTechInvestmentModule {
       }
 
       const farmBudget = Math.max(0, state.treasury ?? 0) * STATE_BUDGET_SHARE_OF_TREASURY;
-      const totalBudget = Math.max(0, farmBudget - (horseshoeYearCost.get(state.i) ?? 0));
+      const totalBudget = Math.max(0, farmBudget - (horseIronwareYearCost.get(state.i) ?? 0));
       let purchasedTotal = 0;
       let requestedTotal = 0;
 

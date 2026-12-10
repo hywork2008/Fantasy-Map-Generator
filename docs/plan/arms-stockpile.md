@@ -11,7 +11,7 @@
 
 ## 状態
 
-設計中。決めること（§6）が残る。
+実装した（2026-12-11、§7）。§6 はすべて推した案に決めた。計測 I10 は §8。
 
 ## 1. 目的
 
@@ -28,8 +28,9 @@
 | 騎兵の馬具 | 同（`Harnesses`、`HARNESS_SETS_PER_LOT` 100組/lot） | 騎兵1人に1組。2104 で約448 lot、手入れ月約3.6 lot | 国 |
 | 町の下限（Arms・Harnesses） | `fixtureLotsPerMonth`（craftDemandCalibration.ts）、`getCalibratedMonthlyLots()` | 町の人9,000人で Arms 月0.4組・Harnesses 月0.3 lot。2104 で Arms 月60.8組（延べ棒30.4 t）、Harnesses 月45.6 lot（11.4 t） | いない |
 | 軍の帳簿の武具 | `ARMS_PER_HEAD` 0.01/年（militaryResources.ts） | 兵の点（1,000人）あたり年0.01組。表示の数で、注文は武具庫が出す | — |
-| 延べ棒の値段の需要 | `addCalibratedMetalInputDemand()`（markets-generator.ts） | 町の下限の材料だけを数える。鍛冶の注文の材料は数えない | — |
+| 延べ棒の値段の需要 | `collectOutstandingStateMetallurgDemand()`・`addCalibratedMetalInputDemand()`（markets-generator.ts） | 鍛冶の注文の残りの材料と、町の下限の材料を数える | — |
 
+- 直し（実装の時に確かめた）: 書いた時は「鍛冶の注文の材料は数えない」としたが、値段の需要は鍛冶の注文の残りの材料も数えていた（`collectOutstandingStateMetallurgDemand()`）。武具庫は揃っていて、注文は月の手入れの分だけなので、値段の需要の大きな部分は町の下限だった。
 - 町の下限は、9,000人の町の鍛冶108人を品に割り振った人手から出した数で、史料の根拠が無い（iron-supply.md §18.5）。買い手がいないので、市場の在庫が下限の3か月分（`CALIBRATED_RESERVE_MONTHS`）になると作るのを止め、延べ棒の値段の需要だけが残る。I8 で、延べ棒の値段の需要の約2/3が買い手のいない目標だった（iron-supply.md §18.2）。
 - 武具庫の目標（兵1人に延べ棒0.5 kg）は、史料の武具の鉄（パイク兵の鎧7.5〜9.3 kg、鎖帷子4.5〜14 kg）の1/10〜1/20しかない。Arms の1組（500 kg）を「兵1,000人の武具」と数えているためで、1組が500 kg になる前の数え方が残っているとみられる。
 - 民兵（家に置く武具）は無い。
@@ -109,8 +110,47 @@ Simulation settings に置く（新しい地図での既定は §3 の見積も�
 
 ## 6. 決めること
 
+2026-12-11 に、すべて推した案に決めた（1 は既定の10 kg）。
+
 1. 国の兵1人の武具の鉄の既定（10 kg、仮定）。民兵の約4 kg（デヴォン）との間の値にするか。
 2. 民兵の武具の買い手を家にするか（推す）、町の金庫にするか。ウィンチェスター法・1558年の法は、家ごとに武具を置かせた。
 3. 民の馬の馬具の買い手を国の農業の予算にするか（推す、蹄鉄と同じ）。
 4. 保存した地図で、武具庫の蓄えを新しい目標まで揃っているとするか（推す）、揃える年数で揃えていくか。後者は保存した地図で10年間、延べ棒の需要が月約12 t 増える（2104、武具庫の不足約890 t と民兵の529 t を120か月で）。
 5. Muskets・Artillery の数え方（兵1,000人に1組）は、今回は変えずに後で確かめるか（推す）。
+
+## 7. 実装（2026-12-11）
+
+| 何 | 実装 |
+| --- | --- |
+| 設定 | `armsKgPerSoldier`・`militiaArmsKgPerPerson`・`armsLifetimeYears`・`armsBuildUpYears`・`harnessLifetimeYears`（marketSettings.ts、Simulation settings）。数は armsStockpile.ts で出す |
+| 武具庫の目標 | `stateForcePlans()`: Arms の組 = 兵の人数 × `armsKgPerSoldier` ÷ 500 kg（`ARMS_KG_PER_SET`） |
+| 手入れ | Arms は目標 ÷（`armsLifetimeYears` × 12）、騎兵の Harnesses は目標 ÷（`harnessLifetimeYears` × 12）。どちらも丸ごと入れ替えるので、材料は注文の組の全部（修理の0.18倍ではない）。Muskets・Artillery は今のまま（月0.008、材料0.18倍） |
+| 揃える | Arms・Harnesses は、足りない分のうち目標 ÷（`armsBuildUpYears` × 12）までを毎月の新しく作る注文にする（残っている注文を引く）。Muskets・Artillery は今のまま一度に注文する |
+| 保存した地図 | 読み込みの移行 `economy.armsStockpile`（`migrateLegacyArmsStockpileScale()`）が、国の Arms の目標・蓄え・注文を（`populationRate` × 兵1人の組）倍にする。揃っていた武具庫は揃ったまま |
+| 民兵の武具 | Arms の町の下限を、住民1人・年 `militiaArmsKgPerPerson` ÷ 500 ÷ `armsLifetimeYears` の組（市場の農村を含む、`getMarketBuyerFactor()`）にした。家が鍋と同じく買う（`HOUSEHOLD_IRONWARE_GOODS`） |
+| 民の馬の馬具 | Harnesses の町の下限を、市場の育った馬 × 1 ÷ `harnessLifetimeYears` ÷ 100組（`getGrownHorsesPerTownPerson()`、`getHarnessAnnualLotsPerHorse()`）にした。国が農業の予算から蹄鉄の後に買う（`settleIronwareBuyers()`）。年の農業の投資は、蹄鉄と馬具の1年分を先に取っておく（`getStateHorseIronwareYearCost()`） |
+| 値段の需要 | 町の下限を市場の買い手で数える（`addCalibratedMetalInputDemand()` に市場を渡す）。武具・馬具のほか、蹄鉄（市場の馬）と鍋（市場の農村）の値段の需要も、実際の買い手の数になる |
+| 軍の帳簿 | `annualDemand.arms` を武具庫の年の入れ替え（兵 × 兵1人の組 ÷ 耐用年数）にした。Muskets は今の `ARMS_PER_HEAD` のまま |
+
+設計と違えたところ:
+
+- 民兵の蓄え（§4.2 の1・2）は記録せず、揃っているとみなして手入れの分だけを買う。新しい地図も保存した地図も揃っているとする（§6 の4）ので、足りない分ができるのは住民が増えた時だけである。召集の仕組み（§4.2 の4）を作る時に蓄えを記録する。
+- 値段の需要の注文の分（§4.4 の2）は、もともと数えていた（§2 の直し）。
+
+## 8. 計測 I10（2026-12-11）
+
+記録は [iron-supply-i10-20261211.md](../analytics/iron-supply-i10-20261211.md)。4枚・36か月、変える前は I9。
+
+1. 武具庫は手入れの量（2104 で月7.4組、見込み6.3組）を受け取った。積もっていた Arms は武具庫と家に渡り、在庫は1か月分ほどになった。
+2. 家の民兵の武具は見込みの半分ほど（2104 で月1.8組、見込み3.5組）。市場の Arms が足りない。
+3. 民の馬の馬具は 2104 で月22.5 lot（見込み15 lot）。馬具の延べ棒は月2.9 → 7.3 t。
+4. 延べ棒は1〜5% 増え、値段はどの市場でも上がった（鉄の無い市場の 2103 で値の1.46 → 1.83）。値段の需要の下がる見込み（§4.5）より、実際に買われる量の増えた方が大きかった。
+5. 造船所の材料の待ちは減った（2104 で1,224 → 431日、断った起工54 → 7）。
+6. 国の買う蹄鉄が2〜4割減った（2104 で月101 → 68 lot）。予算ではなく作る量が減っており、町の鍛冶が馬具と蹄鉄で延べ棒か人手を取り合っているとみられる（確かめていない）。
+
+残った課題:
+
+- 蹄鉄の減り（6）の原因を確かめる。延べ棒か、鍛冶の人手か。
+- 民の馬の馬具の量（3）が見込みより多い理由（育った馬の数、運びの馬の分の重なり）を確かめる。
+- 延べ棒の量そのもの（iron-supply.md §19.3 の案I2・T22）。値段が上がったので、製錬所の木炭で止まる割合（0.68〜0.83）が次の上限になる。
+- 計測の結果は、近世の鉄の使い道の割合を探すほど史料から離れてはいない（武具は延べ棒の約7%、馬具は約11%、2104）。ただし確かめる史料の数は無いので、iron-supply.md §18.7 の3 は保留のまま。

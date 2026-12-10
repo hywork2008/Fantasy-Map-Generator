@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import {
   clearEconomyContext,
+  getGoods,
   getMarkets,
   getStateAgriculturalProductivity,
   initEconomyContext,
@@ -22,7 +23,7 @@ import {
 import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
-import { getStateHorseshoeYearCost, settleIronwareBuyers } from "./ironwareBuyers";
+import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
 
 const HORSESHOES_ID = 1;
@@ -103,7 +104,7 @@ describe("ironwareBuyers horseshoes", () => {
   });
 
   it("gives the year's shoes the first call on the farm budget before the tools", () => {
-    const yearCost = getStateHorseshoeYearCost().get(1) ?? 0;
+    const yearCost = getStateHorseIronwareYearCost().get(1) ?? 0;
     expect(yearCost).toBeGreaterThan(0);
     // A farm budget that covers only the year's shoes leaves nothing for the state's tools.
     setup(yearCost / STATE_BUDGET_SHARE_OF_TREASURY);
@@ -128,5 +129,39 @@ describe("ironwareBuyers town tools", () => {
     expect(market.goods[TOOLS_ID].stock).toBeCloseTo(100 - requested, 2);
     expect(1000 - town.treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+});
+
+describe("ironwareBuyers harness", () => {
+  const HARNESSES_ID = 3;
+  /** 150 grown horses wear a set each over 10 years: 15 sets, 0.15 lots a year (docs/plan/arms-stockpile.md §4.3). */
+  const MONTHLY_HARNESS_LOTS = 150 / 10 / 100 / 12;
+  const addHarnesses = () => {
+    setGoods([
+      ...getGoods(),
+      { i: HARNESSES_ID, name: "Harnesses", tags: ["military"], value: 10, unit: "lot", icon: "", color: "" }
+    ]);
+    Goods.sync();
+    getMarkets()[0].goods[HARNESSES_ID] = { stock: 10, price: 10 };
+    Markets.sync();
+  };
+  afterEach(() => clearEconomyContext());
+
+  it("buys the grown horses' harness from the state's farm budget after their shoes", () => {
+    setup(1200);
+    addHarnesses();
+    settleIronwareBuyers();
+    const market = getMarkets()[0];
+    expect(market.goods[HORSESHOES_ID].stock).toBeCloseTo(10 - MONTHLY_LOTS, 4);
+    expect(market.goods[HARNESSES_ID].stock).toBeCloseTo(10 - MONTHLY_HARNESS_LOTS, 4);
+    expect(1200 - state().treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
+  });
+
+  it("leaves the harness unbought when the month's budget goes on the shoes", () => {
+    // A twelfth of 12 × 0.1 is 0.1: less than the 0.3 the month's shoes cost.
+    setup(12);
+    addHarnesses();
+    settleIronwareBuyers();
+    expect(getMarkets()[0].goods[HARNESSES_ID].stock).toBe(10);
   });
 });

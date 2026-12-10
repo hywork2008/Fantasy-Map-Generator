@@ -3246,11 +3246,14 @@ export class MarketsModule {
       if (!burg?.i || burg.removed || !burg.market || !(population > 0)) continue;
       const laborPeopleBurg = laborPeople(population, populationRate);
       for (const { good, inputs } of metalRecipes) {
+        // The market's own buyers: its horses' shoes and harness, its countryside's cauldrons and militia arms
+        // (docs/plan/arms-stockpile.md §4.4).
         const lots = getCalibratedMonthlyLots({
           goodName: good.name,
           laborPeopleBurg,
           port: Boolean(burg.port),
-          capital: Boolean(burg.capital)
+          capital: Boolean(burg.capital),
+          market: { i: burg.market }
         });
         if (!(lots > 0)) continue;
         const demandByGood = demandByMarket.get(burg.market) ?? new Map<number, number>();
