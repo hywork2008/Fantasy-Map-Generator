@@ -37,6 +37,13 @@ export interface FortificationFile {
   sha256: string;
 }
 
+export interface FortificationLodInfo {
+  name: string;
+  node: string;
+  triangles: number;
+  vertices: number;
+}
+
 export interface FortificationPartInfo extends FortificationFile {
   id: string;
   style: string;
@@ -44,7 +51,9 @@ export interface FortificationPartInfo extends FortificationFile {
   /** Key of `FortificationManifest.materials`. */
   material: string;
   /** Finest first. `node` is the glTF node name. */
-  lods: { name: string; node: string; triangles: number; vertices: number }[];
+  lods: FortificationLodInfo[];
+  /** Timberwork (hoardings, roofs) in a second shared material: one mesh per LOD beside the masonry one. */
+  trim?: { material: string; lods: FortificationLodInfo[] };
   sockets: FortificationSocket[];
   /** Ground plan in the part frame, [x, z] with +z toward the field. */
   footprint: [number, number][];

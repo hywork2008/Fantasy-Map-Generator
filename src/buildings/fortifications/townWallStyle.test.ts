@@ -67,6 +67,21 @@ describe("town wall styles", () => {
     }
   });
 
+  it("gives high-medieval towns square or round towers and the matching gate, one kind per town", () => {
+    const parts = new Map<string, string>();
+    for (let i = 0; i < 50; i++) {
+      const style = townWallStyle("highMedieval", `town-${i}`)!;
+      parts.set(townWallTowerPart(style, `town-${i}`)!.id, townWallGatePart(style)!.id);
+      expect(townWallHasCurtain(style)).toBe(true);
+    }
+    expect(parts).toEqual(
+      new Map([
+        ["high-medieval.square-tower", "high-medieval.gate-tower"],
+        ["high-medieval.round-tower", "high-medieval.twin-round-gate"]
+      ])
+    );
+  });
+
   it("gives classical towns the square Roman tower and the double-arched gate in Roman ashlar", () => {
     expect(townWallTowerPart("roman", "any")!.id).toBe("roman.square-tower");
     const gate = townWallGatePart("roman")!;

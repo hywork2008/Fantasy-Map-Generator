@@ -25,6 +25,7 @@ import bpy  # noqa: E402
 
 import common  # noqa: E402
 import masonry  # noqa: E402
+import high_medieval  # noqa: E402
 import late_roman  # noqa: E402
 import material  # noqa: E402
 import roman  # noqa: E402
@@ -38,6 +39,10 @@ PART_CLASSES = (
     roman.RomanGate,
     late_roman.UTower,
     late_roman.LateRomanGate,
+    high_medieval.OpenSquareTower,
+    high_medieval.RoundTower,
+    high_medieval.SquareGateTower,
+    high_medieval.TwinRoundGate,
 )
 PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
@@ -56,12 +61,23 @@ LATE_ROMAN_SOURCES = [
     {"title": "Wikipedia · Roman walls of Lugo", "url": "https://en.wikipedia.org/wiki/Roman_walls_of_Lugo"},
     {"title": "Wikipedia · Walls of Constantinople", "url": "https://en.wikipedia.org/wiki/Walls_of_Constantinople"},
 ]
-STYLE_SOURCES = {"roman": ROMAN_SOURCES, "late-roman": LATE_ROMAN_SOURCES}
+HIGH_MEDIEVAL_SOURCES = [
+    {"title": "Wikipedia · Hoarding (castle)", "url": "https://en.wikipedia.org/wiki/Hoarding_(castle)"},
+    {"title": "Wikipedia · Rubble masonry", "url": "https://en.wikipedia.org/wiki/Rubble_masonry"},
+    {"title": "Wikipedia · Walls of Ávila", "url": "https://en.wikipedia.org/wiki/Walls_of_%C3%81vila"},
+    {"title": "Wikipedia · Wall of Philip II Augustus", "url": "https://en.wikipedia.org/wiki/Wall_of_Philip_II_Augustus"},
+]
+STYLE_SOURCES = {
+    "roman": ROMAN_SOURCES,
+    "late-roman": LATE_ROMAN_SOURCES,
+    "high-medieval-square": HIGH_MEDIEVAL_SOURCES,
+    "high-medieval-round": HIGH_MEDIEVAL_SOURCES,
+}
 
 
 def reload():
     """Pick up edited modules in a long-running Blender session."""
-    for module in (common, masonry, material, towers, roman, late_roman):
+    for module in (common, masonry, material, towers, roman, late_roman, high_medieval):
         importlib.reload(module)
     PARTS.clear()
     PARTS.update({
@@ -74,6 +90,10 @@ def reload():
             roman.RomanGate,
             late_roman.UTower,
             late_roman.LateRomanGate,
+            high_medieval.OpenSquareTower,
+            high_medieval.RoundTower,
+            high_medieval.SquareGateTower,
+            high_medieval.TwinRoundGate,
         )
     })
 
@@ -101,17 +121,34 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
     material_id = getattr(part, "MATERIAL", "masonry")
     log(out_dir, f"{part_id}: {material_id}")
     paths, baked = textures(out_dir, material_id, seed, texture_size, samples, rebake)
+    timings = dict(masonry.TIMINGS) if baked else {}
+    trim_id = getattr(part, "TRIM", None)
+    if trim_id:
+        log(out_dir, f"{part_id}: trim {trim_id}")
+        trim_paths, trim_baked = textures(out_dir, trim_id, seed, texture_size, samples, rebake)
+        if trim_baked:
+            timings[trim_id] = dict(masonry.TIMINGS)
     bake_seconds = time.time() - started
     common.reset_scene()
     log(out_dir, f"{part_id}: geometry")
     shared = material.masonry_material(paths, material_id)
-    lods, objects = [], []
+    if trim_id:
+        material.masonry_material(trim_paths, trim_id).name = towers.TRIM_MATERIAL
+    lods, objects, trim_lods = [], [], []
+
+    def stats(obj, name):
+        obj.data.calc_loop_triangles()
+        return {"name": name, "node": obj.name, "triangles": len(obj.data.loop_triangles),
+                "vertices": len(obj.data.vertices)}
+
     for name, settings in part.LODS.items():
         obj = part.build_lod(f"{part_id}.{name}", settings, shared)
-        obj.data.calc_loop_triangles()
-        lods.append({"name": name, "node": obj.name, "triangles": len(obj.data.loop_triangles),
-                     "vertices": len(obj.data.vertices)})
+        lods.append(stats(obj, name))
         objects.append(obj)
+        trim = bpy.data.objects.get(f"{obj.name}-trim")
+        if trim_id and trim is not None:
+            trim_lods.append(stats(trim, name))
+            objects.append(trim)
     sockets = part.sockets()
     objects += towers.add_sockets(sockets)
     bpy.ops.object.select_all(action="DESELECT")
@@ -134,7 +171,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         export_image_format="AUTO",
         export_animations=False,
     )
-    bounds = part_bounds([obj for obj in objects if obj.type == "MESH" and obj.name.endswith("lod0")])
+    bounds = part_bounds([obj for obj in objects if obj.type == "MESH" and obj.name.split("-trim")[0].endswith("lod0")])
     info = {
         "id": part_id,
         "style": part.STYLE,
@@ -142,6 +179,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         "file": os.path.basename(glb),
         "lods": lods,
         "material": material_id,
+        **({"trim": {"material": trim_id, "lods": trim_lods}} if trim_lods else {}),
         "bounds": bounds,
         "sockets": sockets,
         "footprint": part.footprint(),
@@ -152,7 +190,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         "sources": STYLE_SOURCES.get(part.STYLE, SOURCES),
         "seconds": {
             "masonry": round(bake_seconds, 1),
-            "maps": dict(masonry.TIMINGS) if baked else {},
+            "maps": timings,
             "baked": baked,
             "total": round(time.time() - started, 1),
         },

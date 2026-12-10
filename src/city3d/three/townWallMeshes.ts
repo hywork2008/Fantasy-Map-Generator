@@ -69,14 +69,20 @@ export const FORTIFICATION_LOD_DISTANCES = [150, 450] as const;
 
 /**
  * Glb towers as one BatchedMesh: one draw call for every tower of the town, each instance switched to the LOD
- * of its distance from the camera just before the batch draws.
+ * of its distance from the camera just before the batch draws. A part's timberwork (`trim`) is a second batch of
+ * the same instances in its own material.
  */
-function fortificationInstances(part: LoadedFortificationPart, placements: readonly TowerPlacement[]) {
-  const vertices = part.lods.reduce((sum, lod) => sum + lod.getAttribute("position").count, 0);
-  const indices = part.lods.reduce((sum, lod) => sum + (lod.index?.count ?? 0), 0);
-  const mesh = new THREE.BatchedMesh(placements.length, vertices, indices, part.material);
-  mesh.name = "fortification-towers";
-  const ids = part.lods.map(lod => mesh.addGeometry(lod));
+function fortificationInstances(
+  part: LoadedFortificationPart,
+  placements: readonly TowerPlacement[],
+  lods: readonly THREE.BufferGeometry[] = part.lods,
+  material: THREE.Material = part.material
+) {
+  const vertices = lods.reduce((sum, lod) => sum + lod.getAttribute("position").count, 0);
+  const indices = lods.reduce((sum, lod) => sum + (lod.index?.count ?? 0), 0);
+  const mesh = new THREE.BatchedMesh(placements.length, vertices, indices, material);
+  mesh.name = lods === part.lods ? "fortification-towers" : "fortification-tower-trim";
+  const ids = lods.map(lod => mesh.addGeometry(lod));
   const centres: THREE.Vector3[] = [];
   const current: number[] = [];
   for (const { matrix } of placements) {
@@ -533,10 +539,13 @@ export function createTownWallParts(
   const curtainMeshes: THREE.Mesh[] = [];
   const pickables: THREE.Mesh[] = [];
   const addTowers = (loaded: LoadedFortificationPart, placements: readonly TowerPlacement[]) => {
-    const mesh = fortificationInstances(loaded, placements);
-    towers.push(mesh);
-    pickables.push(mesh);
-    group.add(mesh);
+    const meshes = [fortificationInstances(loaded, placements)];
+    if (loaded.trim) meshes.push(fortificationInstances(loaded, placements, loaded.trim.lods, loaded.trim.material));
+    for (const mesh of meshes) {
+      towers.push(mesh);
+      pickables.push(mesh);
+      group.add(mesh);
+    }
   };
   for (const [id, placements] of towerPlacements) {
     const ready = loadedFortificationPart(id);

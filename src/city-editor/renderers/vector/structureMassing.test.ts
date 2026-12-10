@@ -113,7 +113,11 @@ describe("meshless stone walls as the mesh editor's BV town walls (feature parit
     for (let i = 0; i < index.count; i++) ids.add(index.getX(i));
     const replaced = [...ids].map(i => wall.parts[i].kind);
     expect(replaced.filter(k => k === "gate")).toHaveLength(wall.gates!.length);
-    expect(replaced.filter(k => k === "tower").length).toBeGreaterThan(0);
+    // Curtain towers of a style with Blender-built parts carry their frame instead; without a renderer (tests) the
+    // massing draws their plan.
+    const towers = wall.parts.filter(part => part.kind === "tower" && part.id.startsWith("tower-"));
+    expect(towers.length).toBeGreaterThan(0);
+    expect(towers.every(tower => tower.partFrame || ids.has(wall.parts.indexOf(tower)))).toBe(true);
     expect(replaced.filter(k => k === "wall").length).toBeGreaterThan(0);
     scene.dispose();
   });

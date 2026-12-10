@@ -76,9 +76,931 @@
           "pngBytes": 855030
         }
       }
+    },
+    "high-medieval-rubble": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/high-medieval-rubble-color.ktx2",
+          "bytes": 70779,
+          "sha256": "6839c2e5efd369bd19a4ff45447c7b5bd40dcebacb6a3e9a03febdccab2aae7c",
+          "pngBytes": 526324
+        },
+        "orm": {
+          "file": "textures/high-medieval-rubble-orm.ktx2",
+          "bytes": 192342,
+          "sha256": "7119e14bae40be754316768e5e2ff1e5e24b02824ff7f821e758cb4a4420a4b3",
+          "pngBytes": 962805
+        },
+        "normal": {
+          "file": "textures/high-medieval-rubble-normal.ktx2",
+          "bytes": 1021408,
+          "sha256": "56ebf2929e39f861bba7a40196f69ce349a4b055d919192435cb0fd18834f299",
+          "pngBytes": 878117
+        }
+      }
+    },
+    "timber": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/timber-color.ktx2",
+          "bytes": 53148,
+          "sha256": "bc30b2f46a2b3c1335f2aa4e5e0f8897abb56c8d394ee8159518e0315d3cd0ad",
+          "pngBytes": 330832
+        },
+        "orm": {
+          "file": "textures/timber-orm.ktx2",
+          "bytes": 99803,
+          "sha256": "87c5ea08ca1892f8f1b2b166d549f8f26083c711f464b6a5b0dbbaa828da611e",
+          "pngBytes": 484296
+        },
+        "normal": {
+          "file": "textures/timber-normal.ktx2",
+          "bytes": 583200,
+          "sha256": "9719690b0bb6ed14cf357bb9d9c23a7f64e0fbde53b47e9edd771c32c295c5f1",
+          "pngBytes": 417052
+        }
+      }
     }
   },
   "parts": [
+    {
+      "id": "high-medieval.gate-tower",
+      "style": "high-medieval-square",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.gate-tower.lod0",
+          "triangles": 504,
+          "vertices": 274
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.gate-tower.lod1",
+          "triangles": 204,
+          "vertices": 136
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.gate-tower.lod2",
+          "triangles": 48,
+          "vertices": 32
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "high-medieval.gate-tower.lod0-trim",
+            "triangles": 739,
+            "vertices": 489
+          },
+          {
+            "name": "lod1",
+            "node": "high-medieval.gate-tower.lod1-trim",
+            "triangles": 43,
+            "vertices": 25
+          },
+          {
+            "name": "lod2",
+            "node": "high-medieval.gate-tower.lod2-trim",
+            "triangles": 43,
+            "vertices": 25
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -5.55,
+          0,
+          -4.55
+        ],
+        "max": [
+          5.55,
+          19,
+          5.55
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -4.5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            4.5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4,
+          "clearHeight": 3.6
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -3.5
+        ],
+        [
+          4.5,
+          -3.5
+        ],
+        [
+          4.5,
+          4.5
+        ],
+        [
+          -4.5,
+          4.5
+        ],
+        [
+          -4.5,
+          -3.5
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Hoarding (castle)",
+          "url": "https://en.wikipedia.org/wiki/Hoarding_(castle)"
+        },
+        {
+          "title": "Wikipedia · Rubble masonry",
+          "url": "https://en.wikipedia.org/wiki/Rubble_masonry"
+        },
+        {
+          "title": "Wikipedia · Walls of Ávila",
+          "url": "https://en.wikipedia.org/wiki/Walls_of_%C3%81vila"
+        },
+        {
+          "title": "Wikipedia · Wall of Philip II Augustus",
+          "url": "https://en.wikipedia.org/wiki/Wall_of_Philip_II_Augustus"
+        }
+      ],
+      "file": "high-medieval-square/high-medieval.gate-tower.glb",
+      "bytes": 47384,
+      "sha256": "4c53b01fe1148390689b2d729900a23ce0b6f9ab9c46cb1d0d639b2c761ba414"
+    },
+    {
+      "id": "high-medieval.round-tower",
+      "style": "high-medieval-round",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.round-tower.lod0",
+          "triangles": 496,
+          "vertices": 250
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.round-tower.lod1",
+          "triangles": 236,
+          "vertices": 140
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.round-tower.lod2",
+          "triangles": 56,
+          "vertices": 30
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "high-medieval.round-tower.lod0-trim",
+            "triangles": 848,
+            "vertices": 552
+          },
+          {
+            "name": "lod1",
+            "node": "high-medieval.round-tower.lod1-trim",
+            "triangles": 160,
+            "vertices": 100
+          },
+          {
+            "name": "lod2",
+            "node": "high-medieval.round-tower.lod2-trim",
+            "triangles": 80,
+            "vertices": 50
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -5.35,
+          0,
+          -3.35
+        ],
+        "max": [
+          5.35,
+          18.6,
+          7.35
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.693,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.693,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.8
+        ],
+        [
+          0.751,
+          -2.741
+        ],
+        [
+          1.483,
+          -2.565
+        ],
+        [
+          2.179,
+          -2.277
+        ],
+        [
+          2.821,
+          -1.883
+        ],
+        [
+          3.394,
+          -1.394
+        ],
+        [
+          3.883,
+          -0.821
+        ],
+        [
+          4.277,
+          -0.179
+        ],
+        [
+          4.565,
+          0.517
+        ],
+        [
+          4.741,
+          1.249
+        ],
+        [
+          4.8,
+          2
+        ],
+        [
+          4.741,
+          2.751
+        ],
+        [
+          4.565,
+          3.483
+        ],
+        [
+          4.277,
+          4.179
+        ],
+        [
+          3.883,
+          4.821
+        ],
+        [
+          3.394,
+          5.394
+        ],
+        [
+          2.821,
+          5.883
+        ],
+        [
+          2.179,
+          6.277
+        ],
+        [
+          1.483,
+          6.565
+        ],
+        [
+          0.751,
+          6.741
+        ],
+        [
+          0,
+          6.8
+        ],
+        [
+          -0.751,
+          6.741
+        ],
+        [
+          -1.483,
+          6.565
+        ],
+        [
+          -2.179,
+          6.277
+        ],
+        [
+          -2.821,
+          5.883
+        ],
+        [
+          -3.394,
+          5.394
+        ],
+        [
+          -3.883,
+          4.821
+        ],
+        [
+          -4.277,
+          4.179
+        ],
+        [
+          -4.565,
+          3.483
+        ],
+        [
+          -4.741,
+          2.751
+        ],
+        [
+          -4.8,
+          2
+        ],
+        [
+          -4.741,
+          1.249
+        ],
+        [
+          -4.565,
+          0.517
+        ],
+        [
+          -4.277,
+          -0.179
+        ],
+        [
+          -3.883,
+          -0.821
+        ],
+        [
+          -3.394,
+          -1.394
+        ],
+        [
+          -2.821,
+          -1.883
+        ],
+        [
+          -2.179,
+          -2.277
+        ],
+        [
+          -1.483,
+          -2.565
+        ],
+        [
+          -0.751,
+          -2.741
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Hoarding (castle)",
+          "url": "https://en.wikipedia.org/wiki/Hoarding_(castle)"
+        },
+        {
+          "title": "Wikipedia · Rubble masonry",
+          "url": "https://en.wikipedia.org/wiki/Rubble_masonry"
+        },
+        {
+          "title": "Wikipedia · Walls of Ávila",
+          "url": "https://en.wikipedia.org/wiki/Walls_of_%C3%81vila"
+        },
+        {
+          "title": "Wikipedia · Wall of Philip II Augustus",
+          "url": "https://en.wikipedia.org/wiki/Wall_of_Philip_II_Augustus"
+        }
+      ],
+      "file": "high-medieval-round/high-medieval.round-tower.glb",
+      "bytes": 55484,
+      "sha256": "61f814eeb1c14110f95a28ee2ee8f388e244345edcf88d53fa91ebfb9b4c60c3"
+    },
+    {
+      "id": "high-medieval.square-tower",
+      "style": "high-medieval-square",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.square-tower.lod0",
+          "triangles": 300,
+          "vertices": 156
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.square-tower.lod1",
+          "triangles": 156,
+          "vertices": 104
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.square-tower.lod2",
+          "triangles": 36,
+          "vertices": 24
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "high-medieval.square-tower.lod0-trim",
+            "triangles": 595,
+            "vertices": 393
+          },
+          {
+            "name": "lod1",
+            "node": "high-medieval.square-tower.lod1-trim",
+            "triangles": 43,
+            "vertices": 25
+          },
+          {
+            "name": "lod2",
+            "node": "high-medieval.square-tower.lod2-trim",
+            "triangles": 43,
+            "vertices": 25
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -4.55,
+          0,
+          -2.45
+        ],
+        "max": [
+          4.55,
+          17.6,
+          6.05
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -3.5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            3.5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -1.4
+        ],
+        [
+          3.5,
+          -1.4
+        ],
+        [
+          3.5,
+          5
+        ],
+        [
+          -3.5,
+          5
+        ],
+        [
+          -3.5,
+          -1.4
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Hoarding (castle)",
+          "url": "https://en.wikipedia.org/wiki/Hoarding_(castle)"
+        },
+        {
+          "title": "Wikipedia · Rubble masonry",
+          "url": "https://en.wikipedia.org/wiki/Rubble_masonry"
+        },
+        {
+          "title": "Wikipedia · Walls of Ávila",
+          "url": "https://en.wikipedia.org/wiki/Walls_of_%C3%81vila"
+        },
+        {
+          "title": "Wikipedia · Wall of Philip II Augustus",
+          "url": "https://en.wikipedia.org/wiki/Wall_of_Philip_II_Augustus"
+        }
+      ],
+      "file": "high-medieval-square/high-medieval.square-tower.glb",
+      "bytes": 39424,
+      "sha256": "21647a002fa6271bf70a7d70fbc61b699452fadae6447b2d7c2a9e2a6e6ff1b4"
+    },
+    {
+      "id": "high-medieval.twin-round-gate",
+      "style": "high-medieval-round",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "high-medieval.twin-round-gate.lod0",
+          "triangles": 1176,
+          "vertices": 630
+        },
+        {
+          "name": "lod1",
+          "node": "high-medieval.twin-round-gate.lod1",
+          "triangles": 616,
+          "vertices": 384
+        },
+        {
+          "name": "lod2",
+          "node": "high-medieval.twin-round-gate.lod2",
+          "triangles": 160,
+          "vertices": 96
+        }
+      ],
+      "material": "high-medieval-rubble",
+      "trim": {
+        "material": "timber",
+        "lods": [
+          {
+            "name": "lod0",
+            "node": "high-medieval.twin-round-gate.lod0-trim",
+            "triangles": 1472,
+            "vertices": 960
+          },
+          {
+            "name": "lod1",
+            "node": "high-medieval.twin-round-gate.lod1-trim",
+            "triangles": 256,
+            "vertices": 160
+          },
+          {
+            "name": "lod2",
+            "node": "high-medieval.twin-round-gate.lod2-trim",
+            "triangles": 128,
+            "vertices": 80
+          }
+        ]
+      },
+      "bounds": {
+        "min": [
+          -10.85,
+          0,
+          -3.65
+        ],
+        "max": [
+          10.85,
+          19,
+          6.05
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -9.606,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            9.606,
+            8,
+            0
+          ],
+          "curtainWidth": 2.4,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 3.8,
+          "clearHeight": 3.8
+        }
+      ],
+      "footprint": [
+        [
+          6,
+          -2.9
+        ],
+        [
+          6.8,
+          -2.821
+        ],
+        [
+          7.569,
+          -2.588
+        ],
+        [
+          8.278,
+          -2.209
+        ],
+        [
+          8.899,
+          -1.699
+        ],
+        [
+          9.409,
+          -1.078
+        ],
+        [
+          9.788,
+          -0.369
+        ],
+        [
+          10.021,
+          0.4
+        ],
+        [
+          10.1,
+          1.2
+        ],
+        [
+          10.021,
+          2
+        ],
+        [
+          9.788,
+          2.769
+        ],
+        [
+          9.409,
+          3.478
+        ],
+        [
+          8.899,
+          4.099
+        ],
+        [
+          8.278,
+          4.609
+        ],
+        [
+          7.569,
+          4.988
+        ],
+        [
+          6.8,
+          5.221
+        ],
+        [
+          6,
+          5.3
+        ],
+        [
+          5.2,
+          5.221
+        ],
+        [
+          4.431,
+          4.988
+        ],
+        [
+          3.722,
+          4.609
+        ],
+        [
+          3.101,
+          4.099
+        ],
+        [
+          2.591,
+          3.478
+        ],
+        [
+          2.212,
+          2.769
+        ],
+        [
+          1.979,
+          2
+        ],
+        [
+          1.9,
+          1.2
+        ],
+        [
+          -1.9,
+          1.2
+        ],
+        [
+          -1.979,
+          2
+        ],
+        [
+          -2.212,
+          2.769
+        ],
+        [
+          -2.591,
+          3.478
+        ],
+        [
+          -3.101,
+          4.099
+        ],
+        [
+          -3.722,
+          4.609
+        ],
+        [
+          -4.431,
+          4.988
+        ],
+        [
+          -5.2,
+          5.221
+        ],
+        [
+          -6,
+          5.3
+        ],
+        [
+          -6.8,
+          5.221
+        ],
+        [
+          -7.569,
+          4.988
+        ],
+        [
+          -8.278,
+          4.609
+        ],
+        [
+          -8.899,
+          4.099
+        ],
+        [
+          -9.409,
+          3.478
+        ],
+        [
+          -9.788,
+          2.769
+        ],
+        [
+          -10.021,
+          2
+        ],
+        [
+          -10.1,
+          1.2
+        ],
+        [
+          -10.021,
+          0.4
+        ],
+        [
+          -9.788,
+          -0.369
+        ],
+        [
+          -9.409,
+          -1.078
+        ],
+        [
+          -8.899,
+          -1.699
+        ],
+        [
+          -8.278,
+          -2.209
+        ],
+        [
+          -7.569,
+          -2.588
+        ],
+        [
+          -6.8,
+          -2.821
+        ],
+        [
+          -6,
+          -2.9
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Hoarding (castle)",
+          "url": "https://en.wikipedia.org/wiki/Hoarding_(castle)"
+        },
+        {
+          "title": "Wikipedia · Rubble masonry",
+          "url": "https://en.wikipedia.org/wiki/Rubble_masonry"
+        },
+        {
+          "title": "Wikipedia · Walls of Ávila",
+          "url": "https://en.wikipedia.org/wiki/Walls_of_%C3%81vila"
+        },
+        {
+          "title": "Wikipedia · Wall of Philip II Augustus",
+          "url": "https://en.wikipedia.org/wiki/Wall_of_Philip_II_Augustus"
+        }
+      ],
+      "file": "high-medieval-round/high-medieval.twin-round-gate.glb",
+      "bytes": 103032,
+      "sha256": "b53699a14a9123f2364f64c6d9fe5f7caee9204a265bf462219c90b631a24d97"
+    },
     {
       "id": "late-medieval.d-tower",
       "style": "late-medieval",

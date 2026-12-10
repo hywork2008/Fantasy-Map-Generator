@@ -20,6 +20,8 @@ const HIGH_MEDIEVAL_SQUARE_SHARE = 0.6;
 const STYLE_TOWERS: Partial<Record<TownWallStyle, readonly string[]>> = {
   roman: ["roman.square-tower"],
   "late-roman": ["late-roman.u-tower"],
+  "high-medieval-square": ["high-medieval.square-tower"],
+  "high-medieval-round": ["high-medieval.round-tower"],
   // Decision 6: D-shaped or square flanking towers, one kind per town.
   "late-medieval": ["late-medieval.d-tower", "late-medieval.square-tower"]
 };
@@ -28,11 +30,19 @@ const STYLE_TOWERS: Partial<Record<TownWallStyle, readonly string[]>> = {
 const STYLE_GATES: Partial<Record<TownWallStyle, string>> = {
   roman: "roman.gate",
   "late-roman": "late-roman.gate",
+  "high-medieval-square": "high-medieval.gate-tower",
+  "high-medieval-round": "high-medieval.twin-round-gate",
   "late-medieval": "late-medieval.gatehouse"
 };
 
 /** Styles whose curtain CE sweeps along the wall line (townWallCurtain.ts) instead of the Codex modules. */
-const STYLE_CURTAINS: ReadonlySet<TownWallStyle> = new Set(["roman", "late-roman", "late-medieval"]);
+const STYLE_CURTAINS: ReadonlySet<TownWallStyle> = new Set([
+  "roman",
+  "late-roman",
+  "high-medieval-square",
+  "high-medieval-round",
+  "late-medieval"
+]);
 
 /** The model's wall-walk height, metres: a tower is scaled so this meets the curtain's walk. */
 const MODEL_WALK_METERS = 8;

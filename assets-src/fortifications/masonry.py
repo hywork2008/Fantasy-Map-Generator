@@ -82,6 +82,39 @@ STYLES = {
         },
         "mortar": (0.42, 0.39, 0.33),
     },
+    # High-medieval coursed rubble: roughly squared, rounded stones of uneven size in thick lime mortar.
+    "high-medieval-rubble": {
+        "courses": 6,
+        "course": (0.26, 0.4),
+        "length": (0.35, 0.75),
+        "min_end": 0.3,
+        "split": 0.85,
+        "gap": 0.03,
+        "bevel": (0.035, 0.055),
+        "swell": 0.025,
+        "chip": 0.015,
+        "warm": (0.42, 0.38, 0.31),
+        "cool": (0.34, 0.34, 0.32),
+        "mortar": (0.38, 0.35, 0.29),
+    },
+    # Weathered oak boards for hoardings and roofs (the trim material of timbered parts): courses are boards about
+    # 0.25 m wide with butt joints, `grain` streaks each board along its length. Parts map the boards upright on
+    # walls and squeeze them into shingles on roofs.
+    "timber": {
+        "courses": 8,
+        "course": (0.2, 0.3),
+        "length": (0.6, 1.5),
+        "min_end": 0.4,
+        "split": 1.7,
+        "gap": 0.014,
+        "bevel": (0.004, 0.01),
+        "swell": 0.006,
+        "chip": 0.004,
+        "grain": True,
+        "warm": (0.33, 0.25, 0.17),
+        "cool": (0.29, 0.27, 0.24),
+        "mortar": (0.035, 0.03, 0.025),
+    },
 }
 # Seconds each map took in the last bake (the first includes building the stones' modifier stacks).
 TIMINGS = {}
@@ -107,6 +140,13 @@ def _course_stones(rng, style):
     return spans
 
 
+def _courses(rng, style):
+    """(height, settings) of every course, bottom to top."""
+    if "pattern" in style:
+        return [(band["height"], {**style, **style["kinds"][band["kind"]]}) for band in style["pattern"]]
+    return [(height, style) for height in _course_heights(rng, style)]
+
+
 def _noise_texture(name, scale, depth):
     texture = bpy.data.textures.new(name, "CLOUDS")
     texture.noise_scale = scale
@@ -114,7 +154,7 @@ def _noise_texture(name, scale, depth):
     return texture
 
 
-def _stone_material():
+def _stone_material(style):
     material = bpy.data.materials.new("bake-stone")
     nodes, links = material.node_tree.nodes, material.node_tree.links
     bsdf = nodes["Principled BSDF"]
@@ -123,10 +163,21 @@ def _stone_material():
     noise = nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 9.0
     noise.inputs["Detail"].default_value = 6.0
-    links.new(coords.outputs["Object"], noise.inputs["Vector"])
     shade = nodes.new("ShaderNodeMapRange")
     shade.inputs["To Min"].default_value = 0.72
     shade.inputs["To Max"].default_value = 1.18
+    if style.get("grain"):
+        # Wood grain: noise stretched along the board (object X), in fine streaks across it.
+        stretch = nodes.new("ShaderNodeVectorMath")
+        stretch.operation = "MULTIPLY"
+        stretch.inputs[1].default_value = (0.08, 3.5, 3.5)
+        links.new(coords.outputs["Object"], stretch.inputs[0])
+        links.new(stretch.outputs["Vector"], noise.inputs["Vector"])
+        noise.inputs["Detail"].default_value = 10.0
+        shade.inputs["To Min"].default_value = 0.6
+        shade.inputs["To Max"].default_value = 1.25
+    else:
+        links.new(coords.outputs["Object"], noise.inputs["Vector"])
     links.new(noise.outputs["Fac"], shade.inputs["Value"])
     tint = nodes.new("ShaderNodeMix")
     tint.data_type = "RGBA"
@@ -179,16 +230,12 @@ def _stone(name, width, height, rng, material, chip, swell, style):
 
 def _build_tile(seed, style):
     rng = random.Random(seed)
-    stone_material, mortar_material = _stone_material(), _mortar_material(style)
+    stone_material, mortar_material = _stone_material(style), _mortar_material(style)
     chip = _noise_texture("chip", 0.03, 2)
     swell = _noise_texture("swell", 0.22, 1)
     sources = []
     y = 0.0
-    if "pattern" in style:
-        courses = [(band["height"], {**style, **style["kinds"][band["kind"]]}) for band in style["pattern"]]
-    else:
-        courses = [(height, style) for height in _course_heights(rng, style)]
-    for course, (height, spec) in enumerate(courses):
+    for course, (height, spec) in enumerate(_courses(rng, style)):
         gap = spec["gap"]
         for index, (x, length) in enumerate(_course_stones(rng, spec)):
             stone = _stone(

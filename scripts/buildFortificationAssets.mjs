@@ -126,14 +126,16 @@ async function main() {
   const materials = { ...(previous.materials ?? {}) };
   const encoded = new Set();
   for (const info of infos) {
-    if (encoded.has(info.material) || (flag("--skip-textures") && materials[info.material])) continue;
-    encoded.add(info.material);
-    materials[info.material] = {
-      tileMeters: info.textureTileMeters,
-      blender: info.blender,
-      seed: info.seed,
-      textures: finishTextures(ktx, info.material)
-    };
+    for (const material of [info.material, info.trim?.material].filter(Boolean)) {
+      if (encoded.has(material) || (flag("--skip-textures") && materials[material])) continue;
+      encoded.add(material);
+      materials[material] = {
+        tileMeters: info.textureTileMeters,
+        blender: info.blender,
+        seed: info.seed,
+        textures: finishTextures(ktx, material)
+      };
+    }
   }
   const finished = [];
   for (const info of infos) finished.push(await finishPart(io, info));

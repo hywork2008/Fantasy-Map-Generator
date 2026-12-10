@@ -4159,7 +4159,8 @@ async function showFortificationPart(info: FortificationPartInfo, button: HTMLBu
   for (const [index, entry] of info.lods.entries()) {
     const option = document.createElement("option");
     option.value = String(index);
-    option.textContent = `${LOD_LABELS[index] ?? entry.name} · ${entry.triangles.toLocaleString("en")} triangles`;
+    const triangles = entry.triangles + (info.trim?.lods[index]?.triangles ?? 0);
+    option.textContent = `${LOD_LABELS[index] ?? entry.name} · ${triangles.toLocaleString("en")} triangles`;
     select.append(option);
   }
   select.value = String(lod);
@@ -4171,6 +4172,8 @@ async function showFortificationPart(info: FortificationPartInfo, button: HTMLBu
   const group = new THREE.Group();
   const mesh = new THREE.Mesh(part.lods[lod], part.material);
   group.add(mesh);
+  const trim = part.trim ? new THREE.Mesh(part.trim.lods[lod], part.trim.material) : undefined;
+  if (trim) group.add(trim);
   const markerGeometry = new THREE.SphereGeometry(0.3, 12, 8);
   const markerMaterial = new THREE.MeshLambertMaterial({ color: 0xc0392b });
   for (const socket of info.sockets) {
@@ -4181,7 +4184,7 @@ async function showFortificationPart(info: FortificationPartInfo, button: HTMLBu
   // The LOD geometries and material belong to the page-wide part cache; only the markers are this view's.
   massing = {
     group,
-    pickables: [mesh],
+    pickables: trim ? [mesh, trim] : [mesh],
     dispose: () => {
       markerGeometry.dispose();
       markerMaterial.dispose();
@@ -4218,6 +4221,14 @@ async function showFortificationPart(info: FortificationPartInfo, button: HTMLBu
         .join(" · ")
     ),
     fact("Texture scale", `one repeat = ${material.tileMeters} m, shared by every part of the material`),
+    ...(info.trim
+      ? [
+          fact(
+            `Timberwork · ${info.trim.material}`,
+            info.trim.lods.map(entry => `${entry.name} ${entry.triangles.toLocaleString("en")}`).join(" · ")
+          )
+        ]
+      : []),
     fact(
       "Load time",
       `${part.loadMilliseconds.toFixed(0)} ms (fetch, meshopt decode, KTX2 transcode; first view only)`

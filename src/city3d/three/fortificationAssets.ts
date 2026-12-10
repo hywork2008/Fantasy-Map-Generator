@@ -4,6 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import {
   FORTIFICATION_MANIFEST,
+  type FortificationLodInfo,
   type FortificationPartInfo,
   fortificationPart
 } from "@/buildings/fortifications/fortificationManifest";
@@ -19,6 +20,8 @@ export interface LoadedFortificationPart {
   lods: THREE.BufferGeometry[];
   /** Shared by every part of the same material; never dispose it. */
   material: THREE.MeshStandardMaterial;
+  /** Timberwork in its own shared material, one geometry per LOD like `lods`. */
+  trim?: { lods: THREE.BufferGeometry[]; material: THREE.MeshStandardMaterial };
   /** Fetch, decode and KTX2 transcode time in milliseconds (the material's maps count for its first part only). */
   loadMilliseconds: number;
 }
@@ -30,7 +33,9 @@ const TRANSCODER_URL = `${import.meta.env.BASE_URL}libs/basis/`;
 const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   masonry: [1.3, 1.25, 1.15],
   "roman-ashlar": [1.15, 1.12, 1.08],
-  "late-roman-mixtum": [1.2, 1.15, 1.1]
+  "late-roman-mixtum": [1.2, 1.15, 1.1],
+  "high-medieval-rubble": [1.25, 1.2, 1.15],
+  timber: [1.2, 1.15, 1.1]
 };
 
 let renderer: object | null = null;
@@ -148,22 +153,26 @@ export function loadFortificationPart(id: string): Promise<LoadedFortificationPa
   if (!info) return Promise.reject(new Error(`Fortification part ${id} is not in the manifest`));
   promise = (async () => {
     const started = performance.now();
-    const [model, material] = await Promise.all([
+    const [model, material, trimMaterial] = await Promise.all([
       gltfLoader.loadAsync(`${FORTIFICATION_MODELS_URL}${info.file}`),
-      loadMaterial(info.material, ktx2Loader)
+      loadMaterial(info.material, ktx2Loader),
+      info.trim ? loadMaterial(info.trim.material, ktx2Loader) : undefined
     ]);
     model.scene.updateMatrixWorld(true);
-    const lods = info.lods.map(lod => {
-      const mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(lod.node));
-      if (!(mesh instanceof THREE.Mesh)) throw new Error(`Fortification part ${id}: no mesh ${lod.node}`);
-      return floatGeometry(mesh.geometry, mesh.matrixWorld);
-    });
+    const geometries = (entries: FortificationLodInfo[]) =>
+      entries.map(lod => {
+        const mesh = model.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(lod.node));
+        if (!(mesh instanceof THREE.Mesh)) throw new Error(`Fortification part ${id}: no mesh ${lod.node}`);
+        return floatGeometry(mesh.geometry, mesh.matrixWorld);
+      });
+    const lods = geometries(info.lods);
+    const trim = info.trim && trimMaterial ? { lods: geometries(info.trim.lods), material: trimMaterial } : undefined;
     model.scene.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
       object.geometry.dispose();
       (object.material as THREE.Material).dispose();
     });
-    const part = { info, lods, material, loadMilliseconds: performance.now() - started };
+    const part = { info, lods, material, trim, loadMilliseconds: performance.now() - started };
     loaded.set(id, part);
     return part;
   })();

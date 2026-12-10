@@ -53,6 +53,17 @@ describe("fortification manifest", () => {
       // Finer LODs carry more detail.
       for (let i = 1; i < part.lods.length; i++)
         expect(part.lods[i].triangles).toBeLessThan(part.lods[i - 1].triangles);
+      if (part.trim) {
+        expect(FORTIFICATION_MANIFEST.materials[part.trim.material], part.id).toBeDefined();
+        expect(
+          part.trim.lods.map(lod => lod.name),
+          part.id
+        ).toEqual(part.lods.map(lod => lod.name));
+        for (const [index, lod] of part.trim.lods.entries())
+          expect(lod.triangles + part.lods[index].triangles, `${part.id} ${lod.name}`).toBeLessThanOrEqual(
+            budgets[index]
+          );
+      }
     }
   });
 

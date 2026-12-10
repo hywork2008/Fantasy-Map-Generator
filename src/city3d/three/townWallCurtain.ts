@@ -102,10 +102,28 @@ export const LATE_ROMAN_CURTAIN: CurtainProfile = {
   corbelPitch: 1
 };
 
+/** High-medieval curtain: coursed rubble on a slight batter, a plain breastwork and tall merlons (§5.1). */
+export const HIGH_MEDIEVAL_CURTAIN: CurtainProfile = {
+  material: "high-medieval-rubble",
+  talus: 0.3,
+  talusHeight: 1.5,
+  overhang: 0,
+  corbelDrop: 0,
+  breast: 1,
+  parapetThickness: 0.5,
+  merlon: 1.4,
+  merlonLength: 1.5,
+  merlonPitch: 2.6,
+  corbelWidth: 0,
+  corbelPitch: 1
+};
+
 /** The curtain cross-section of each style CE sweeps (townWallHasCurtain). */
 export const CURTAIN_PROFILES: Partial<Record<TownWallStyle, CurtainProfile>> = {
   roman: ROMAN_CURTAIN,
   "late-roman": LATE_ROMAN_CURTAIN,
+  "high-medieval-square": HIGH_MEDIEVAL_CURTAIN,
+  "high-medieval-round": HIGH_MEDIEVAL_CURTAIN,
   "late-medieval": LATE_MEDIEVAL_CURTAIN
 };
 

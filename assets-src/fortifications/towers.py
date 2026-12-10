@@ -115,6 +115,32 @@ class RectOutline:
         return (base[0] + normal[0] * d, base[1] + normal[1] * d), normal
 
 
+class CircleOutline:
+    """A round plan of radius r centred `centre` metres toward the field, from the back point round to it again."""
+
+    def __init__(self, radius, centre, segments):
+        self.r, self.c = radius, centre
+        self.stations = [("arc", -math.pi / 2 + 2 * math.pi * k / segments) for k in range(segments)]
+        self.total = 2 * math.pi * radius
+        self.pieces = [("arc", 0.0, self.total)]
+
+    def point(self, station, d):
+        theta = station[1]
+        return ((self.r + d) * math.cos(theta), self.c + (self.r + d) * math.sin(theta))
+
+    def lengths(self):
+        return [self.r * (st[1] + math.pi / 2) for st in self.stations], self.total
+
+    def piece_point(self, piece, s, d):
+        theta = -math.pi / 2 + s / self.r
+        normal = (math.cos(theta), math.sin(theta))
+        return ((self.r + d) * normal[0], self.c + (self.r + d) * normal[1]), normal
+
+    def at(self, degrees):
+        """Line length of the point at `degrees` (0 along +a, 90 straight toward the field)."""
+        return self.r * (math.radians(degrees) + math.pi / 2)
+
+
 class Shifted:
     """An outline moved `dx` metres along the curtain."""
 
@@ -187,6 +213,8 @@ class Builder:
 
 
 RECESS_DEPTH = 0.5
+# The Blender material of Assembly.trim, made by build.py before a part with a TRIM material builds its LODs.
+TRIM_MATERIAL = "trim"
 
 
 class Assembly:
@@ -198,6 +226,8 @@ class Assembly:
     def __init__(self):
         self.solids = []
         self.details = Builder()
+        # Timberwork (hoardings, roofs) in the part's trim material: a second mesh `<name>-trim`.
+        self.trim = Builder()
 
     def solid(self):
         builder = Builder()
@@ -226,6 +256,10 @@ class Assembly:
         for polygon in target.data.polygons:
             polygon.use_smooth = True
         target.data.set_sharp_from_angle(angle=math.radians(40))
+        if self.trim.bm.faces:
+            self.trim.finish(f"{name}-trim", bpy.data.materials[TRIM_MATERIAL])
+        else:
+            self.trim.bm.free()
         return target
 
     @staticmethod
@@ -285,10 +319,16 @@ def front_recess(builder, a0, a1, f, y0, y1, depth=RECESS_DEPTH):
     recess(builder, corners, Vector((0.0, -1.0, 0.0)))
 
 
+def flank_recess(builder, a, sign, f0, f1, y0, y1, depth=RECESS_DEPTH):
+    """A recess in a face of constant a facing +a (sign 1) or -a (sign -1)."""
+    a0, a1 = sorted((a - sign * depth, a + sign * 0.3))
+    corners = [blender((aa, f), y) for y in (y0, y1) for aa, f in ((a0, f0), (a1, f0), (a1, f1), (a0, f1))]
+    recess(builder, corners, Vector((float(sign), 0.0, 0.0)))
+
+
 def loft(builder, outline, profile, colors=None, cap=True, base=False):
     """Sweep the (height, offset) profile around the outline; one face winding gives outward normals throughout.
-    `colors` gives each profile segment's vertex colour (default stone); `cap` closes the top ring and `base` the
-    bottom one, so a solid can be carved (Assembly)."""
+    `colors` gives each profile segment's vertex colour (default stone); `cap` closes the top ring and `base` the bottom one, so a solid can be carved (Assembly)."""
     lengths, total = outline.lengths()
     n = len(outline.stations)
     rings = [[builder.bm.verts.new(blender(outline.point(st, d), y)) for st in outline.stations] for y, d in profile]
@@ -310,7 +350,11 @@ def loft(builder, outline, profile, colors=None, cap=True, base=False):
             )
     if base:
         bottom = rings[0]
-        builder.face(bottom, [(v.co.x / TILE_METERS, v.co.y / TILE_METERS) for v in bottom], STONE)
+        builder.face(
+            bottom,
+            [(v.co.x / TILE_METERS, v.co.y / TILE_METERS) for v in bottom],
+            colors[0] if colors else STONE,
+        )
     if not cap:
         return
     top = rings[-1]
