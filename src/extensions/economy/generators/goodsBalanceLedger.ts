@@ -84,6 +84,13 @@ export interface GoodBalanceInterval {
   readonly luxuryPurchase: number;
   readonly characterLuxury: number;
   readonly lordHousehold: number;
+  /**
+   * A town's own shelf during its production cycle, outside the market stock (transfers): made onto it, used from it
+   * as recipe inputs, and left unsold. Made = used + sold to the market (in `burgCraft`) + unsold.
+   */
+  readonly burgShelfMade: number;
+  readonly burgShelfUse: number;
+  readonly burgShelfUnsold: number;
   /** The stock change the stock moves posted: the granaries' moves for the staples, the rows' for the rest. */
   readonly postedChange: number;
   /** Positive means stock left without a stock move: opening + posted - closing. */
@@ -435,6 +442,9 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         theft: categoryTotal(flows, "theft", good.i),
         farmReturn: categoryTotal(flows, "farmReturn", good.i),
         farmRetention: categoryTotal(flows, "farmRetention", good.i),
+        burgShelfMade: categoryTotal(flows, "burgShelfMade", good.i),
+        burgShelfUse: categoryTotal(flows, "burgShelfUse", good.i),
+        burgShelfUnsold: categoryTotal(flows, "burgShelfUnsold", good.i),
         postedChange: posted,
         accountingGap: opening + posted - closing,
         unrecordedFlow: opening + sources - sinks - closing

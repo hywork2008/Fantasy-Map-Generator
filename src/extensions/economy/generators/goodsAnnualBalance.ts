@@ -108,7 +108,11 @@ export const GOODS_BALANCE_GROUPS: Readonly<Record<GoodFlowCategory, GoodsBalanc
   spoilage: "lost",
   theft: "lost",
   importArrival: "tradeIn",
-  exportDeparture: "tradeOut"
+  exportDeparture: "tradeOut",
+  // A town's own shelf is recorded as transfers, which the annual balance skips.
+  burgShelfMade: "other",
+  burgShelfUse: "other",
+  burgShelfUnsold: "other"
 };
 
 export const SUPPLY_GROUPS: readonly GoodsBalanceGroup[] = ["harvested", "made", "fromOffMap", "unsold"];

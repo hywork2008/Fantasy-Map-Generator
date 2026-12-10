@@ -51,7 +51,17 @@ export type GoodFlowCategory =
   /** Horses and other uneaten live animals above a market's keep taken back to the farms' work (markets-generator.ts). */
   | "farmReturn"
   /** Slaughter byproducts retained directly on farms (salve, cart grease, home-dipped candles, draft harness leather). */
-  | "farmRetention";
+  | "farmRetention"
+  /**
+   * A town's production cycle keeps what its workshops make (and its local resource bonus) on its own shelf
+   * (`BurgProductionState.inventory`) until the cycle sells it to the market. Recorded as `transfer`, so the market
+   * balance, the prices and the annual balance do not count them: the shelf is outside the markets' stock.
+   */
+  | "burgShelfMade"
+  /** Units a town's workshop took from its own shelf as a recipe input (`relatedGoodId` is what it made). */
+  | "burgShelfUse"
+  /** Units left on a town's shelf that the market neither bought nor took on consignment, dropped with the shelf. */
+  | "burgShelfUnsold";
 
 export interface GoodFlowRecord {
   /** Recorded source cell; absent for legacy stock, imports and unknown origins. */

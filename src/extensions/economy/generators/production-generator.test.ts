@@ -22,6 +22,7 @@ import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getGoodDemandCalibration, laborPointsForLots } from "./craftDemandCalibration";
 import { smoothCraftWorkers } from "./craftEmployment";
 import { type Good, Goods } from "./goods-generator";
+import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import {
@@ -157,6 +158,8 @@ describe("ProductionModule byproducts", () => {
       strategicDemandByGood: new Map<number, never>()
     };
     const production = new ProductionModule() as unknown as ManufactureHarness;
+    const flows: GoodFlowRecord[] = [];
+    setGoodFlowObserver(flow => flows.push(flow));
 
     production.executeManufacture(
       state,
@@ -180,8 +183,19 @@ describe("ProductionModule byproducts", () => {
       1
     );
 
+    setGoodFlowObserver(null);
     expect(state.inventory[3]).toBe(1);
     expect(state.market.goods[4].stock).toBe(0.1);
+    // The town's own Clay and Wood, and the Brick it made, stay on its shelf: transfers, not market sinks or sources.
+    const shelf = flows.filter(flow => flow.category.startsWith("burgShelf"));
+    expect(shelf.every(flow => flow.direction === "transfer")).toBe(true);
+    expect(
+      shelf.map(({ category, goodId, units, relatedGoodId }) => ({ category, goodId, units, relatedGoodId }))
+    ).toEqual([
+      { category: "burgShelfUse", goodId: 1, units: 1, relatedGoodId: 3 },
+      { category: "burgShelfUse", goodId: 2, units: 0.1, relatedGoodId: 3 },
+      { category: "burgShelfMade", goodId: 3, units: 1, relatedGoodId: undefined }
+    ]);
     expect(state.records.find((record): record is MfgRecord => "recipe" in record)?.byproducts).toEqual([
       { goodId: 4, units: 0.1 }
     ]);

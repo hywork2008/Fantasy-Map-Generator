@@ -353,3 +353,23 @@ Phase 3 と同じやり方で `.stock` の 100 か所を `moveGoods` へ移す�
 sim-golden は小さい地図で、起きない出来事（封鎖、市場の消滅など）の経路は、この総当たりでも通っていない可能性がある。
 
 **書き方の決まり。** 違反が出たら、宣言を足す前に、その段がその口座を動かしてよいかを確かめる。設定しだいで動く口座も宣言に入れる。
+
+## 11. 町の棚の流れの記録（2026-12-11）
+
+町の生産の1サイクル（`produceForBurg`）は、作った品を町の棚（`BurgProductionState.inventory`）に置き、最後に市場へ売るか預ける（`sellInventoryToMarket`）。同じ町で作って材料に使った分（炭を焼いて同じ町の鍛冶が使う、など）は棚から出るので、品の流れ（`recordGoodFlow`）に残らなかった。市場へ売った分だけが「作った」（`burgCraft`）、市場から買った分だけが「材料」（`recipeInput`）に出る（[arms-stockpile.md](../arms-stockpile.md) §9.7 の6）。
+
+**記録の仕方。** 棚の動きを、向き「移し」（`transfer`）の3つの分類で記録する（production-generator.ts の `recordBurgShelf()`）。
+
+| 分類 | 中身 |
+| --- | --- |
+| `burgShelfMade` | 町の工房が作って棚に置いた量（`executeManufacture`）と、町の地元の資源の加算（`createBurgProductionState`） |
+| `burgShelfUse` | 工房が棚から材料に使った量。`relatedGoodId` は作った品 |
+| `burgShelfUnsold` | 市場が買わず、預かりもしなかった量。棚と一緒に消える。既定の預かり（`craftSalePayment` の `consignment`）ではほぼ0で、`cash` の時と、無効になった品で出る |
+
+品ごとに、作った − 使った − 売れ残り ＝ 市場へ売った・預けた量（`burgCraft` のうち棚から出た分）になる。
+
+**結果を変えないこと。** 「移し」は、期間の収支の在庫の式（`unrecordedFlow`・`accountingGap`）にも、年間の収支（`recordAnnualGoodFlow`）にも入らない。材料の流れから動く値付けや窯の量（原料の値段 `rawProcessingUse`、灰・ガラス・タールの保ち量など）は「出」（`sink`）だけを見るので、これも動かない。2101 の2か月目で、棚以外の流れ448項目が変える前と同じ値だった。
+
+**見える所。** 期間の収支の列 `burgShelfMade`・`burgShelfUse`・`burgShelfUnsold`（収支履歴の CSV の Town Shelf Made / Used / Unsold）、出入りの内訳の CSV、観測の `setGoodFlowObserver`。2101 の2か月目で、棚から材料に使ったのは21品・月387。多いのは Barrels 169（醸造）、Charcoal 79、Pig 30、Shellfish 21、Furs 17、Sheep 16、Game 14、Clay 12。
+
+注意: 期間の収支の分類ごとの列（`categoryTotal`）は向きを見ないので、国の鍛冶の注文の材料の移し（`metallurgWork.ts`、分類 `military`）は「軍」（`military`）の列に足されている。棚の分類は列を分けたので混ざらない。

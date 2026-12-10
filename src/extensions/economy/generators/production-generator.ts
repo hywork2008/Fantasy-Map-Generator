@@ -263,6 +263,23 @@ const SMITH_REPAIR_SHARE = 0.3;
 /** Planning attempts the local stage gives one good in a cycle. */
 const LOCAL_STAGE_ATTEMPTS_PER_GOOD = 4;
 
+/**
+ * Records a move on a town's own production shelf (`BurgProductionState.inventory`): what its workshops made onto it,
+ * what they took from it as inputs, and what was left unsold. Transfers: the shelf is outside the market stock, and
+ * these change no price or balance. Without them, a good made and used in the same town showed in no flow.
+ */
+function recordBurgShelf(
+  category: "burgShelfMade" | "burgShelfUse" | "burgShelfUnsold",
+  goodId: number,
+  units: number,
+  marketId: number,
+  burgId: number | undefined,
+  relatedGoodId?: number
+): void {
+  if (!(units > 1e-9)) return;
+  recordGoodFlow({ direction: "transfer", category, goodId, units, marketId, burgId, relatedGoodId });
+}
+
 /** State-scoped technology availability for otherwise globally registered manufactured goods. */
 export function isGoodManufacturableInState(good: Pick<Good, "name" | "requiredTechnology">, stateId: number): boolean {
   if (
@@ -897,6 +914,7 @@ export class ProductionModule {
       if (localBonus > 0) {
         inventory[good.i] = (inventory[good.i] || 0) + localBonus;
         records.push({ goodId: good.i, units: rn(localBonus, 2) });
+        recordBurgShelf("burgShelfMade", good.i, localBonus, market.i, burg.i);
       }
     }
 
@@ -1826,6 +1844,7 @@ export class ProductionModule {
       if (ingredient) recordFoodProcessingConsumption(state.market, ingredient.name, amount);
 
       state.inventory[ingredientId] = Math.max(0, (state.inventory[ingredientId] || 0) - fromInventory);
+      recordBurgShelf("burgShelfUse", ingredientId, fromInventory, state.market.i, state.burg.i, good.i);
       this.addDemandCoverage(state.demandCoverage, ingredientId, -fromInventory, index.demandCoverageByGood);
     }
 
@@ -1837,6 +1856,7 @@ export class ProductionModule {
     }
 
     state.inventory[good.i] = (state.inventory[good.i] || 0) + produced;
+    recordBurgShelf("burgShelfMade", good.i, produced, state.market.i, state.burg.i);
 
     const producedByproducts: ProductionRecipeEntry[] = [];
     for (const byproduct of byproducts) {
@@ -1954,7 +1974,10 @@ export class ProductionModule {
       if (units <= 0) continue;
 
       const good = Goods.get(goodId);
-      if (!good || !isGoodEnabled(good)) continue;
+      if (!good || !isGoodEnabled(good)) {
+        recordBurgShelf("burgShelfUnsold", goodId, units, state.market.i, state.burg.i);
+        continue;
+      }
       const exactUnits = hasPhysicalWoodRecipe(good.name) || hasPhysicalTextileRecipe(good.name);
       const deal = Markets.sell({
         burg: state.burg,
@@ -1964,7 +1987,10 @@ export class ProductionModule {
         budget: remainingBudget,
         exactUnits
       });
-      if (consign) Markets.consign({ burg: state.burg, good, units: units - (deal?.units ?? 0), exactUnits });
+      const consigned = consign
+        ? Markets.consign({ burg: state.burg, good, units: units - (deal?.units ?? 0), exactUnits })
+        : 0;
+      recordBurgShelf("burgShelfUnsold", goodId, units - (deal?.units ?? 0) - consigned, state.market.i, state.burg.i);
       if (!deal) continue;
 
       remainingBudget = rn(Math.max(0, remainingBudget - deal.units * deal.price), 2);
