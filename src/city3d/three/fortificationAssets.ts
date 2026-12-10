@@ -29,7 +29,8 @@ const TRANSCODER_URL = `${import.meta.env.BASE_URL}libs/basis/`;
 /** Linear multiplier on each material's baked albedo, so the stone reads as light as the scene's Lambert walls. */
 const MATERIAL_TINTS: Record<string, readonly [number, number, number]> = {
   masonry: [1.3, 1.25, 1.15],
-  "roman-ashlar": [1.15, 1.12, 1.08]
+  "roman-ashlar": [1.15, 1.12, 1.08],
+  "late-roman-mixtum": [1.2, 1.15, 1.1]
 };
 
 let renderer: object | null = null;

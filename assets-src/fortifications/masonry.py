@@ -48,6 +48,40 @@ STYLES = {
         "cool": (0.47, 0.45, 0.40),
         "mortar": (0.30, 0.28, 0.24),
     },
+    # Late-Roman opus mixtum (Le Mans, Lugo, the Theodosian Walls): bands of small squared stones (petit appareil)
+    # in thick lime mortar, laced through with courses of flat brick. `pattern` lists the courses bottom to top,
+    # each overriding the shared settings.
+    "late-roman-mixtum": {
+        "pattern": [
+            *[{"height": 0.28, "kind": "stone"}] * 5,
+            *[{"height": 0.1, "kind": "brick"}] * 6,
+        ],
+        "kinds": {
+            "stone": {
+                "length": (0.22, 0.38),
+                "min_end": 0.15,
+                "split": 0.45,
+                "gap": 0.025,
+                "bevel": (0.01, 0.02),
+                "swell": 0.01,
+                "chip": 0.008,
+                "warm": (0.50, 0.44, 0.34),
+                "cool": (0.42, 0.40, 0.36),
+            },
+            "brick": {
+                "length": (0.42, 0.6),
+                "min_end": 0.25,
+                "split": 0.7,
+                "gap": 0.04,
+                "bevel": (0.004, 0.008),
+                "swell": 0.004,
+                "chip": 0.006,
+                "warm": (0.42, 0.17, 0.09),
+                "cool": (0.34, 0.15, 0.09),
+            },
+        },
+        "mortar": (0.42, 0.39, 0.33),
+    },
 }
 # Seconds each map took in the last bake (the first includes building the stones' modifier stacks).
 TIMINGS = {}
@@ -145,16 +179,20 @@ def _stone(name, width, height, rng, material, chip, swell, style):
 
 def _build_tile(seed, style):
     rng = random.Random(seed)
-    gap = style["gap"]
     stone_material, mortar_material = _stone_material(), _mortar_material(style)
     chip = _noise_texture("chip", 0.03, 2)
     swell = _noise_texture("swell", 0.22, 1)
     sources = []
     y = 0.0
-    for course, height in enumerate(_course_heights(rng, style)):
-        for index, (x, length) in enumerate(_course_stones(rng, style)):
+    if "pattern" in style:
+        courses = [(band["height"], {**style, **style["kinds"][band["kind"]]}) for band in style["pattern"]]
+    else:
+        courses = [(height, style) for height in _course_heights(rng, style)]
+    for course, (height, spec) in enumerate(courses):
+        gap = spec["gap"]
+        for index, (x, length) in enumerate(_course_stones(rng, spec)):
             stone = _stone(
-                f"stone-{course}-{index}", length - gap, height - gap, rng, stone_material, chip, swell, style
+                f"stone-{course}-{index}", length - gap, height - gap, rng, stone_material, chip, swell, spec
             )
             for dx in (-1, 0, 1):
                 for dy in (-1, 0, 1):

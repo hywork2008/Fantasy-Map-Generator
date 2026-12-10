@@ -83,9 +83,29 @@ export const ROMAN_CURTAIN: CurtainProfile = {
   corbelPitch: 1
 };
 
+/**
+ * Late-Roman curtain: a high plain face in opus mixtum, a thick flush breastwork and square merlons, close-set
+ * (§5.1). The wall's own thickness comes from the plan.
+ */
+export const LATE_ROMAN_CURTAIN: CurtainProfile = {
+  material: "late-roman-mixtum",
+  talus: 0,
+  talusHeight: 0,
+  overhang: 0,
+  corbelDrop: 0,
+  breast: 1.3,
+  parapetThickness: 0.7,
+  merlon: 1.2,
+  merlonLength: 1.2,
+  merlonPitch: 2,
+  corbelWidth: 0,
+  corbelPitch: 1
+};
+
 /** The curtain cross-section of each style CE sweeps (townWallHasCurtain). */
 export const CURTAIN_PROFILES: Partial<Record<TownWallStyle, CurtainProfile>> = {
   roman: ROMAN_CURTAIN,
+  "late-roman": LATE_ROMAN_CURTAIN,
   "late-medieval": LATE_MEDIEVAL_CURTAIN
 };
 

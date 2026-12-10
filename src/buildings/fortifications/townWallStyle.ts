@@ -19,6 +19,7 @@ const HIGH_MEDIEVAL_SQUARE_SHARE = 0.6;
 /** The Blender-built tower parts of each style, chosen per town; styles without parts keep the procedural towers. */
 const STYLE_TOWERS: Partial<Record<TownWallStyle, readonly string[]>> = {
   roman: ["roman.square-tower"],
+  "late-roman": ["late-roman.u-tower"],
   // Decision 6: D-shaped or square flanking towers, one kind per town.
   "late-medieval": ["late-medieval.d-tower", "late-medieval.square-tower"]
 };
@@ -26,11 +27,12 @@ const STYLE_TOWERS: Partial<Record<TownWallStyle, readonly string[]>> = {
 /** The Blender-built gate of each style; styles without one keep the procedural gate. */
 const STYLE_GATES: Partial<Record<TownWallStyle, string>> = {
   roman: "roman.gate",
+  "late-roman": "late-roman.gate",
   "late-medieval": "late-medieval.gatehouse"
 };
 
 /** Styles whose curtain CE sweeps along the wall line (townWallCurtain.ts) instead of the Codex modules. */
-const STYLE_CURTAINS: ReadonlySet<TownWallStyle> = new Set(["roman", "late-medieval"]);
+const STYLE_CURTAINS: ReadonlySet<TownWallStyle> = new Set(["roman", "late-roman", "late-medieval"]);
 
 /** The model's wall-walk height, metres: a tower is scaled so this meets the curtain's walk. */
 const MODEL_WALK_METERS = 8;

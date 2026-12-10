@@ -51,6 +51,31 @@
           "pngBytes": 328734
         }
       }
+    },
+    "late-roman-mixtum": {
+      "tileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "textures": {
+        "color": {
+          "file": "textures/late-roman-mixtum-color.ktx2",
+          "bytes": 76780,
+          "sha256": "b0dc213156b16fe656b4d6855f7f4aba2aab09917ab6b45d8df9ff0d0ccd8a00",
+          "pngBytes": 506321
+        },
+        "orm": {
+          "file": "textures/late-roman-mixtum-orm.ktx2",
+          "bytes": 165614,
+          "sha256": "5fd3b5c4dee7d27f8301c038466a21e800cd79717751ceb5f76f8365543cb0d4",
+          "pngBytes": 887066
+        },
+        "normal": {
+          "file": "textures/late-roman-mixtum-normal.ktx2",
+          "bytes": 943635,
+          "sha256": "d6d3c9e0e75034fa27fafb080bed4696eb6c18ef765ebd890231c4c524e65743",
+          "pngBytes": 855030
+        }
+      }
     }
   },
   "parts": [
@@ -832,6 +857,396 @@
       "file": "late-medieval/late-medieval.square-tower.glb",
       "bytes": 58696,
       "sha256": "7b6b499b0eb224426e979a4f5076ceabd95a330da816dd49a2f731dd89373ab9"
+    },
+    {
+      "id": "late-roman.gate",
+      "style": "late-roman",
+      "kind": "gate",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-roman.gate.lod0",
+          "triangles": 1212,
+          "vertices": 714
+        },
+        {
+          "name": "lod1",
+          "node": "late-roman.gate.lod1",
+          "triangles": 992,
+          "vertices": 640
+        },
+        {
+          "name": "lod2",
+          "node": "late-roman.gate.lod2",
+          "triangles": 236,
+          "vertices": 136
+        }
+      ],
+      "material": "late-roman-mixtum",
+      "bounds": {
+        "min": [
+          -11.1,
+          0,
+          -2.3
+        ],
+        "max": [
+          11.1,
+          16.5,
+          6.8
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -10.8,
+            8,
+            0
+          ],
+          "curtainWidth": 2.8,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            10.8,
+            8,
+            0
+          ],
+          "curtainWidth": 2.8,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-passage",
+          "kind": "passage",
+          "side": "centre",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "passageWidth": 4.4,
+          "clearHeight": 4.4
+        }
+      ],
+      "footprint": [
+        [
+          -11.1,
+          -2.3
+        ],
+        [
+          11.1,
+          -2.3
+        ],
+        [
+          11.1,
+          6.8
+        ],
+        [
+          2.5,
+          6.8
+        ],
+        [
+          2.5,
+          1.5
+        ],
+        [
+          -2.5,
+          1.5
+        ],
+        [
+          -2.5,
+          6.8
+        ],
+        [
+          -11.1,
+          6.8
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Opus mixtum",
+          "url": "https://en.wikipedia.org/wiki/Opus_mixtum"
+        },
+        {
+          "title": "Wikipedia · Roman walls of Lugo",
+          "url": "https://en.wikipedia.org/wiki/Roman_walls_of_Lugo"
+        },
+        {
+          "title": "Wikipedia · Walls of Constantinople",
+          "url": "https://en.wikipedia.org/wiki/Walls_of_Constantinople"
+        }
+      ],
+      "file": "late-roman/late-roman.gate.glb",
+      "bytes": 61412,
+      "sha256": "d87ce8de33661d6d8f41de5768bdd95ad132d468c0bfeecf4a774ecb0ebf8eff"
+    },
+    {
+      "id": "late-roman.u-tower",
+      "style": "late-roman",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-roman.u-tower.lod0",
+          "triangles": 1348,
+          "vertices": 710
+        },
+        {
+          "name": "lod1",
+          "node": "late-roman.u-tower.lod1",
+          "triangles": 752,
+          "vertices": 440
+        },
+        {
+          "name": "lod2",
+          "node": "late-roman.u-tower.lod2",
+          "triangles": 220,
+          "vertices": 112
+        }
+      ],
+      "material": "late-roman-mixtum",
+      "bounds": {
+        "min": [
+          -4.8,
+          0,
+          -2.1
+        ],
+        "max": [
+          4.8,
+          15.5,
+          8.8
+        ]
+      },
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -4.5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.8,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            4.5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.8,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.1
+        ],
+        [
+          4.8,
+          -2.1
+        ],
+        [
+          4.8,
+          4
+        ],
+        [
+          4.785,
+          4.377
+        ],
+        [
+          4.741,
+          4.751
+        ],
+        [
+          4.667,
+          5.121
+        ],
+        [
+          4.565,
+          5.483
+        ],
+        [
+          4.435,
+          5.837
+        ],
+        [
+          4.277,
+          6.179
+        ],
+        [
+          4.093,
+          6.508
+        ],
+        [
+          3.883,
+          6.821
+        ],
+        [
+          3.65,
+          7.117
+        ],
+        [
+          3.394,
+          7.394
+        ],
+        [
+          3.117,
+          7.65
+        ],
+        [
+          2.821,
+          7.883
+        ],
+        [
+          2.508,
+          8.093
+        ],
+        [
+          2.179,
+          8.277
+        ],
+        [
+          1.837,
+          8.435
+        ],
+        [
+          1.483,
+          8.565
+        ],
+        [
+          1.121,
+          8.667
+        ],
+        [
+          0.751,
+          8.741
+        ],
+        [
+          0.377,
+          8.785
+        ],
+        [
+          0,
+          8.8
+        ],
+        [
+          -0.377,
+          8.785
+        ],
+        [
+          -0.751,
+          8.741
+        ],
+        [
+          -1.121,
+          8.667
+        ],
+        [
+          -1.483,
+          8.565
+        ],
+        [
+          -1.837,
+          8.435
+        ],
+        [
+          -2.179,
+          8.277
+        ],
+        [
+          -2.508,
+          8.093
+        ],
+        [
+          -2.821,
+          7.883
+        ],
+        [
+          -3.117,
+          7.65
+        ],
+        [
+          -3.394,
+          7.394
+        ],
+        [
+          -3.65,
+          7.117
+        ],
+        [
+          -3.883,
+          6.821
+        ],
+        [
+          -4.093,
+          6.508
+        ],
+        [
+          -4.277,
+          6.179
+        ],
+        [
+          -4.435,
+          5.837
+        ],
+        [
+          -4.565,
+          5.483
+        ],
+        [
+          -4.667,
+          5.121
+        ],
+        [
+          -4.741,
+          4.751
+        ],
+        [
+          -4.785,
+          4.377
+        ],
+        [
+          -4.8,
+          4
+        ],
+        [
+          -4.8,
+          -2.1
+        ]
+      ],
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Opus mixtum",
+          "url": "https://en.wikipedia.org/wiki/Opus_mixtum"
+        },
+        {
+          "title": "Wikipedia · Roman walls of Lugo",
+          "url": "https://en.wikipedia.org/wiki/Roman_walls_of_Lugo"
+        },
+        {
+          "title": "Wikipedia · Walls of Constantinople",
+          "url": "https://en.wikipedia.org/wiki/Walls_of_Constantinople"
+        }
+      ],
+      "file": "late-roman/late-roman.u-tower.glb",
+      "bytes": 51232,
+      "sha256": "5d97f5cb2d86534656d31f33a8b5ba0478f2e2f59e77621cc59f8b6f5d361f7a"
     },
     {
       "id": "roman.gate",

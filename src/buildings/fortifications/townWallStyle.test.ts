@@ -56,6 +56,17 @@ describe("town wall styles", () => {
     expect(townWallGatePart("artillery")).toBeUndefined();
   });
 
+  it("gives late-antique and early-medieval towns the U-shaped tower and the twin-tower gate in opus mixtum", () => {
+    for (const period of ["lateAntiquity", "earlyMedieval"] as const) {
+      const style = townWallStyle(period, "any");
+      expect(townWallTowerPart(style, "any")!.id).toBe("late-roman.u-tower");
+      const gate = townWallGatePart(style)!;
+      expect(gate.id).toBe("late-roman.gate");
+      expect(gate.material).toBe("late-roman-mixtum");
+      expect(townWallHasCurtain(style)).toBe(true);
+    }
+  });
+
   it("gives classical towns the square Roman tower and the double-arched gate in Roman ashlar", () => {
     expect(townWallTowerPart("roman", "any")!.id).toBe("roman.square-tower");
     const gate = townWallGatePart("roman")!;

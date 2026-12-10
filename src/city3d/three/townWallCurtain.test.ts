@@ -5,6 +5,7 @@ import {
   curtainGeometry,
   curtainStations,
   LATE_MEDIEVAL_CURTAIN,
+  LATE_ROMAN_CURTAIN,
   ROMAN_CURTAIN
 } from "./townWallCurtain";
 
@@ -66,7 +67,7 @@ describe("town wall curtain sweep", () => {
   it("faces outward on either side of the line, straight or curved", () => {
     for (const kind of ["straight", "arc"] as const)
       for (const field of [1, -1] as const) {
-        for (const profile of [LATE_MEDIEVAL_CURTAIN, ROMAN_CURTAIN]) {
+        for (const profile of [LATE_MEDIEVAL_CURTAIN, ROMAN_CURTAIN, LATE_ROMAN_CURTAIN]) {
           const geometry = curtainGeometry(path(kind, field), 1.3, profile, TILE);
           expect(windingAgrees(geometry), `${profile.material} ${kind} ${field}`).toBe(true);
           const values = geometry.getAttribute("position").array as Float32Array;

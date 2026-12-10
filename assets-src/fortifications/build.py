@@ -25,11 +25,20 @@ import bpy  # noqa: E402
 
 import common  # noqa: E402
 import masonry  # noqa: E402
+import late_roman  # noqa: E402
 import material  # noqa: E402
 import roman  # noqa: E402
 import towers  # noqa: E402
 
-PART_CLASSES = (towers.DTower, towers.SquareTower, towers.Gatehouse, roman.RomanTower, roman.RomanGate)
+PART_CLASSES = (
+    towers.DTower,
+    towers.SquareTower,
+    towers.Gatehouse,
+    roman.RomanTower,
+    roman.RomanGate,
+    late_roman.UTower,
+    late_roman.LateRomanGate,
+)
 PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
     {"title": "Wikipedia · Fortified tower", "url": "https://en.wikipedia.org/wiki/Fortified_tower"},
@@ -42,16 +51,30 @@ ROMAN_SOURCES = [
     {"title": "Wikipedia · Porta Palatina", "url": "https://en.wikipedia.org/wiki/Porta_Palatina"},
     {"title": "Wikipedia · Aurelian Walls", "url": "https://en.wikipedia.org/wiki/Aurelian_Walls"},
 ]
+LATE_ROMAN_SOURCES = [
+    {"title": "Wikipedia · Opus mixtum", "url": "https://en.wikipedia.org/wiki/Opus_mixtum"},
+    {"title": "Wikipedia · Roman walls of Lugo", "url": "https://en.wikipedia.org/wiki/Roman_walls_of_Lugo"},
+    {"title": "Wikipedia · Walls of Constantinople", "url": "https://en.wikipedia.org/wiki/Walls_of_Constantinople"},
+]
+STYLE_SOURCES = {"roman": ROMAN_SOURCES, "late-roman": LATE_ROMAN_SOURCES}
 
 
 def reload():
     """Pick up edited modules in a long-running Blender session."""
-    for module in (common, masonry, material, towers, roman):
+    for module in (common, masonry, material, towers, roman, late_roman):
         importlib.reload(module)
     PARTS.clear()
     PARTS.update({
         cls.PART_ID: cls
-        for cls in (towers.DTower, towers.SquareTower, towers.Gatehouse, roman.RomanTower, roman.RomanGate)
+        for cls in (
+            towers.DTower,
+            towers.SquareTower,
+            towers.Gatehouse,
+            roman.RomanTower,
+            roman.RomanGate,
+            late_roman.UTower,
+            late_roman.LateRomanGate,
+        )
     })
 
 
@@ -126,7 +149,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
         "textures": {key: os.path.basename(path) for key, path in paths.items()},
         "blender": bpy.app.version_string,
         "seed": seed,
-        "sources": ROMAN_SOURCES if part.STYLE == "roman" else SOURCES,
+        "sources": STYLE_SOURCES.get(part.STYLE, SOURCES),
         "seconds": {
             "masonry": round(bake_seconds, 1),
             "maps": dict(masonry.TIMINGS) if baked else {},
