@@ -181,6 +181,16 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       note: "Grok 4.7 High is a BV comparison edition. CE keeps the Codex High and its cargo-quay dimensions."
     }
   },
+  "medieval.trade-workshop.dedicated-bakehouse": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-bakehouse@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-10",
+        note: "Blender-built stone bakehouse with its domed oven outside the gable and a faggot shed; same 14.5 x 10.5 m site"
+      }
+    ])
+  ),
   "medieval.plain-stone-grave-marker": {
     default: {
       variant: "medieval.plain-stone-grave-marker@default#claude-opus-5.5~blender",

@@ -2,8 +2,9 @@
 
 blender --background --factory-startup --python assets-src/models/build.py -- [model ...]
 
-Each model module returns its objects, a per-corner colour function and metadata; the result is written to
-src/buildings/blender/models/<id>.json as flat vertex arrays that MV and CE load synchronously.
+Each model module builds its objects for a quality level; the result is written to
+src/buildings/blender/models/<id>.json (one level "default") or <id>.<level>.json, as flat vertex arrays that MV
+and CE load synchronously.
 """
 
 import importlib
@@ -17,21 +18,32 @@ if HERE not in sys.path:
 
 import common  # noqa: E402
 
-MODELS = {"plain-stone-grave-marker": "grave_marker"}
+MODELS = {
+    "plain-stone-grave-marker": "grave_marker",
+    "trade-workshop.dedicated-bakehouse": "bakehouse",
+}
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "blender", "models"))
 
 
 def build(model_id):
     common.check_version()
-    common.reset_scene()
     module = importlib.import_module(MODELS[model_id])
     importlib.reload(module)
-    started = time.time()
-    objects, colour_of, meta = module.build()
-    path = os.path.join(OUT_DIR, f"{model_id}.json")
-    triangles = common.export_vertices(objects, colour_of, path, meta)
-    print(f"[models] {model_id}: {triangles} triangles in {time.time() - started:.1f}s -> {path}", flush=True)
-    return triangles
+    levels = getattr(module, "LEVELS", ("default",))
+    for level in levels:
+        common.reset_scene()
+        started = time.time()
+        if levels == ("default",):
+            objects, colour_of, meta = module.build()
+            name = f"{model_id}.json"
+        else:
+            objects, soot, meta = module.build(level)
+            common.bake_ambient_occlusion(objects, rays=getattr(module, "AO_RAYS", 48), distance=getattr(module, "AO_DISTANCE", 1.5))
+            colour_of = common.paint_of(module.SEED, soot)
+            name = f"{model_id}.{level}.json"
+        path = os.path.join(OUT_DIR, name)
+        triangles = common.export_vertices(objects, colour_of, path, meta)
+        print(f"[models] {model_id} {level}: {triangles} triangles in {time.time() - started:.1f}s -> {path}", flush=True)
 
 
 def main():

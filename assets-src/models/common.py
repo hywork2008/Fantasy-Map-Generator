@@ -150,3 +150,14 @@ def export_vertices(objects, colour_of, path, meta):
 
 def srgb_to_linear(c):
     return c / 12.92 if c <= 0.04045 else math.pow((c + 0.055) / 1.055, 2.4)
+
+
+def paint_of(seed, soot):
+    """The per-corner colour function of a painted model (kit.paint_colour) after `bake_ambient_occlusion`."""
+    from kit import paint_colour
+
+    def colour_of(obj, loop, p):
+        ao = obj.data.color_attributes["ao"].data[loop].color[0]
+        return paint_colour(obj, ao, p, seed, soot)
+
+    return colour_of

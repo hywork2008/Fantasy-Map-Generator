@@ -8,8 +8,8 @@ CE の 3D で多く描かれる MV（Model Viewer）のモデルから順に、B
 
 | 物 | 置き場・内容 |
 | --- | --- |
-| Blender のスクリプト | `assets-src/models/`。`build.py` が入口で、`common.py` は版の確認・場面の初期化・AO の焼き付け・書き出し。モデルごとに1ファイル（墓標は `grave_marker.py`） |
-| 書き出した物 | `src/buildings/blender/models/<モデル>.json`。三角形ごとの頂点の位置・法線・色（線形）を並べた配列と、Blender の版・乱数の種・三角形の数・外形 |
+| Blender のスクリプト | `assets-src/models/`。`build.py` が入口で、`common.py` は版の確認・場面の初期化・AO の焼き付け・書き出し、`kit.py` は MV 座標での部品（箱・角柱・板・円柱・横倒しの円柱・ドーム）、仕上げ（面取り・格子状の分割）と塗り（`obj["paint"]` から下地・斑・雨だれ・根元の汚れ・煤）。モデルごとに1ファイル（墓標は `grave_marker.py`、パン焼き小屋は `bakehouse.py`） |
+| 書き出した物 | `src/buildings/blender/models/<モデル>.json`（品質が `low`・`high` に分かれる物は `<モデル>.<品質>.json`）。三角形ごとの頂点の位置・法線・色（線形）を並べた配列と、Blender の版・乱数の種・三角形の数・外形 |
 | 読み込み | `src/buildings/blender/blenderModel.ts` の `blenderModelMeshes`。JSON をソースから `import` し、頂点の色の `MeshLambertMaterial` 1つで描く |
 | MV と CE への登録 | 元のモデルのファイルで、同じファミリーに作製 AI と edition `blender` のバリアントを足し、`src/city3d/adoption.ts` の `CE_ADOPTION` で CE の採用を切り替える |
 
@@ -28,9 +28,21 @@ CE の 3D で多く描かれる MV（Model Viewer）のモデルから順に、B
 - 登録: バリアント `medieval.plain-stone-grave-marker@default#claude-opus-5.5~blender`（MV の Quality「Blender」）。CE の採用を Codex の `default` から切り替えた。Codex の `low`・`high`・`default` は MV に残る。
 - 確認: `blenderGraveMarker.test.ts`（登録と採用、接地と外形、頂点の色、墓地での描画）、`graveAndTextileDetails.test.ts` の CE の採用の期待を更新。MV と、メッシュなしの CE の中世後期の町の墓地で表示を確かめた。
 
-## 4. 残した物・次の候補
+## 4. パン焼き小屋（`medieval.trade-workshop.dedicated-bakehouse`、2026-12-10）
+
+工房（`medieval.trade-workshop.*`）で数が最も多い固定形状（48 都市で 301 棟）。
+
+- 形: 中世から近世のイングランドでは、パン窯は火を恐れて住まいから離した小さな建物に置かれた。1室の石造の小屋で、ドーム形の窯を妻壁に作り付け、窯の丸い背は妻壁の外へ突き出して専用の下屋を掛け、窯口と煙道は室内の妻壁にあって煙突が棟の上へ抜ける。窯は柴（枝の束）で焚き、柴は近くの吹き放しの小屋に積んだ（例: サフォークの Clay Hall の独立した台所・パン焼き小屋 Suffolk HER MSF38316、バースの Sally Lunn's の柴窯）。
+- モデル: 石灰塗りの乱石積みの小屋（8 × 6 m、軒 3.0 m、棟 5.2 m、勾配 36° の平瓦、隅石）、正面 x = 0 に奥へ引っ込めた戸口と敷居、鎧戸の窓、東の妻壁の石の煙突（頂部 6.07 m）、乱石の台に載った粘土のドーム窯とその下屋、敷地の東端の柴小屋。`high` は柴を1束ずつ（長さ約 1.2 m）2列に積み、戸口脇の水桶、薪割り台、長椅子を足す。`low` は柴を箱でまとめ、面取りなし。
+- CE の約束は変えない: 敷地（x -4.5〜10、z -3.5〜7）を石敷きの作業場が覆い、軒の出も敷地に収めたので、足跡（`placementFootprints.json`）は Codex のままの halfX 7.25・halfZ 5.25・中心 (2.75, 1.75)。戸口から敷地の前端まで通路を空ける。高さだけが 4.71 m から 6.07 m に変わり（`placementHeights.json` を更新、宣言外形も高さ 6.1 m に）、町の配置は変わらない。
+- 数値: `low` 1,102 三角形（JSON 約 160 KB）、`high` 7,912 三角形（約 1.2 MB）。2回のビルドで SHA-256 が一致。
+- 登録: `…@low#claude-opus-5.5~blender`・`…@high#claude-opus-5.5~blender`（MV の Quality「Blender Low」「Blender High」）。CE の採用を Codex の `low`・`high` から切り替えた。Blender 版は1つの焼き付けたメッシュなので、MV の部品一覧は出さない。
+- 確認: `blenderBakehouse.test.ts`（登録と採用、敷地の外形、戸口の前の通路、頂点の色）、`detachedBakehouse.test.ts` の品質の期待を Codex の物に絞った。
+
+## 5. 残した物・次の候補
 
 - 墓標は全部同じ形で並ぶ。傾きや大きさの違いは、墓地の配置（`openSpaceSites.ts`）でインスタンスごとに少し変えるか、形を数種類作るかを別に決める。
 - 古典古代の町でも中世の墓標が描かれる（レポートの「時代別の数」）。時代ごとの墓の形は別の課題。
-- 次の候補はレポートの固定形状の上位: 井戸（`well.medieval`）、工房（`medieval.trade-workshop.*`、19種）、醸造所（`medieval.ale-brewhouse`）。住宅（`house.regional`・`house.polygon`）と町家（`medieval.trade-workhome.*`）は区画ごとに形が変わるので、部品のキットにする作り方を先に決める。
+- 工房の続き（固定形状、数の順）: 皮なめし（wet-tannery 242）、金物（metalwares 185）、鍛冶（smithy 168）、樽（cooperage 151）、魚屋（fishmongery 111）、石灰・瓦（lime-tile-yard 104）、馬の粉挽き（horse-mill 96）、蝋燭（chandlery 87）、刃物（cutlery 58）、肉屋（butchery 53）、綱（ropewalk）。`rear-works.*` は区画で形が変わるので後回し。
+- 次の候補はレポートの固定形状の上位: 井戸（`well.medieval`）、醸造所（`medieval.ale-brewhouse`）。住宅（`house.regional`・`house.polygon`）と町家（`medieval.trade-workhome.*`）は区画ごとに形が変わるので、部品のキットにする作り方を先に決める。
 - 屋根付きの墓地の門（`medieval.lych-gate`）を作る時は、史料で形を調べ、通路を塞がないようにする（今のモデルは中央に台、左右に長椅子があり通れない）。
