@@ -1,0 +1,94 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "recordedMonths": 12,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 62.5,
+  "sink|recipeInput": 58.7,
+  "source|importArrival": 34.6,
+  "sink|exportDeparture": 34.4,
+  "source|stapleImport": 5.2,
+  "transfer|military": 0
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 35.3,
+  "Horseshoes": 5.3,
+  "Cauldrons": 5.3,
+  "Arms": 4.4,
+  "Nails": 4,
+  "Arrows": 2.1,
+  "Harnesses": 1.3,
+  "Horse Bard": 0.4,
+  "Squire's Armor": 0.3,
+  "Milanese Armor": 0.1,
+  "Mail Hauberk": 0.1,
+  "Spinning Wheel": 0
+ },
+ "productFlowsPerMonth": {
+  "Cauldrons": {
+   "source|burgCraft": 67.2,
+   "sink|householdFood": 65.1,
+   "source|importArrival": 2.3,
+   "sink|exportDeparture": 2.1
+  },
+  "Harnesses": {
+   "source|burgCraft": 5.6,
+   "sink|military": 3,
+   "sink|lordHousehold": 1.4,
+   "sink|marketInvestment": 0.6,
+   "source|importArrival": 0.1
+  },
+  "Nails": {
+   "source|burgCraft": 45.6,
+   "sink|marketInvestment": 41.6,
+   "source|importArrival": 2.6,
+   "sink|exportDeparture": 2.6,
+   "sink|shipbuilding": 1.6
+  },
+  "Tools": {
+   "source|burgCraft": 70.1,
+   "sink|marketInvestment": 67.7,
+   "source|importArrival": 2.9,
+   "sink|exportDeparture": 2.9,
+   "sink|recipeInput": 2.3,
+   "sink|burgDemand": 0.1
+  },
+  "Arrows": {
+   "source|burgCraft": 64.3,
+   "sink|burgDemand": 57.5,
+   "sink|exportDeparture": 1.5,
+   "source|importArrival": 0.9,
+   "sink|military": 0.1
+  },
+  "Horseshoes": {
+   "source|burgCraft": 67.4,
+   "sink|marketInvestment": 67.1,
+   "sink|exportDeparture": 1.7,
+   "source|importArrival": 1.4
+  },
+  "Arms": {
+   "source|burgCraft": 9.2,
+   "sink|military": 7.2,
+   "sink|householdFood": 1.8
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 161,
+  "Tools": 3,
+  "Horseshoes": 1,
+  "Nails": 190,
+  "Arms": 10,
+  "Harnesses": 14,
+  "Arrows": 45,
+  "Cauldrons": 86
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 1.05,
+  "Tools": 1.25,
+  "Horseshoes": 1.24,
+  "Nails": 1.07,
+  "Arms": 1.31,
+  "Harnesses": 1.66,
+  "Arrows": 1.68,
+  "Cauldrons": 1.03
+ }
+}

@@ -23,6 +23,7 @@ import {
 import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
+import { clearHorseIronwareBudget } from "./horseIronwareBudget";
 import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
 
@@ -32,6 +33,7 @@ const TOOLS_ID = 2;
 const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 
 function setup(stateTreasury: number): void {
+  clearHorseIronwareBudget();
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
   worldContext.options = { year: 500 };
   worldContext.populationRate = 1000;
@@ -93,6 +95,17 @@ describe("ironwareBuyers horseshoes", () => {
     const monthBudget = (12 * STATE_BUDGET_SHARE_OF_TREASURY) / 12;
     expect(12 - state().treasury).toBeLessThanOrEqual(monthBudget + 1e-9);
     expect(getMarkets()[0].goods[HORSESHOES_ID].stock).toBeGreaterThan(10 - MONTHLY_LOTS);
+  });
+
+  it("makes the smiths' floor of shoes only what the state's budget buys (docs/plan/arms-stockpile.md §9.1 option Q)", () => {
+    // A month's budget of 0.1 buys 0.1 ÷ the customer price of the 0.1 lots the horses wear out.
+    setup(12);
+    (worldContext.pack.burgs[1] as { population: number }).population = 2;
+    const row = getGoodDemandCalibration("Horseshoes")!;
+    const perPerson = getAnnualLotsPerTownPerson(row, getMarkets()[0]) ?? 0;
+    const price = Markets.customerBuyPrice(3, 1, HORSESHOES_ID);
+    expect((perPerson * 2000) / 12).toBeCloseTo(0.1 / price, 6);
+    expect((perPerson * 2000) / 12).toBeLessThan(MONTHLY_LOTS);
   });
 
   it("makes the smiths' floor of shoes what the market's horses wear out, whatever its town people", () => {

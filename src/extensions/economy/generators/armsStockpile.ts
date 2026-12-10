@@ -35,3 +35,16 @@ export function getMilitiaArmsAnnualSetsPerPerson(): number {
 export function getHarnessMonthlyReplacementShare(): number {
   return 1 / (Math.max(1, getMarketSettings().harnessLifetimeYears) * MONTHS_PER_YEAR);
 }
+
+/**
+ * Sets of harness in a lot of Harnesses: the calibrated workshop takes 54 person-months a lot
+ * (craftDemandCalibration.ts), about two weeks a set, and a lot is worth 10, a tenth of a set's
+ * worth for each set. A rider needs one set, a convoy horse one (port-freight-queue-and-warehouses.md
+ * §10.18). The State's mounted demand used to count a lot per thousand riders.
+ */
+export const HARNESS_SETS_PER_LOT = 100;
+
+/** Lots of Harnesses a horse wears out a year: a set over its lifetime (setting `harnessLifetimeYears`). */
+export function getHarnessAnnualLotsPerHorse(): number {
+  return 1 / Math.max(1, getMarketSettings().harnessLifetimeYears) / HARNESS_SETS_PER_LOT;
+}
