@@ -1,7 +1,7 @@
 # 市壁の時代別バリエーションと作り方の刷新
 
 作成日: 2026-12-10
-状態: 計画（未着手）。§9 の決定事項は 2026-12-10 に推奨案のとおり決定。次の作業は P0（§10）。作業の引き継ぎは §11。
+状態: P0 完了（2026-12-10、結果は §12）。§9 の決定事項は 2026-12-10 に推奨案のとおり決定。次の作業は P1（§10）。作業の引き継ぎは §11。
 改訂: 2026-12-10 石積みを「形はコード、石積みはテクスチャ」に変更。同日、既存のモデルとの見た目や互換性を考えない前提で作り方を見直し、Blender のスクリプトで塔・門を作り、幕壁は CE が線に沿って作る方式に変更（§4〜§6）。同日、作業環境を Claude Desktop に移したので、Blender をプラグイン（Blender Lab の MCP サーバー）で操作する前提に改め、書き出しを2段に分けた（§4.2・§5.4・§8・§10・§11）。
 対象: 新しい部品の作成（`assets-src/fortifications/`・`public/models/fortifications/`、いずれも新設の案）、MV の Town walls（`src/model-viewer/`）、CE の3D（`src/city3d/three/townWallMeshes.ts`）、CE の2Dと3Dの量塊の塔の平面形（`src/city-editor/renderers/structureMassing.ts`）。CG は見ない。
 
@@ -151,6 +151,8 @@
 
 数値は案で、P0 で1つ作って測ってから決める。テクスチャは全ての型で合わせて GPU 上 32 MB 以下を目安とする。
 
+P0 の測定（§12.2）で、上の表の数値をそのまま予算に決めた。中世後期の D字形の塔は LOD0 2,390・LOD1 890・LOD2 206 で、塔の予算に余裕がある（扉・通路の口・屋根を足す余地として残す）。
+
 ## 6. CE への接続
 
 1. 時代から型を選ぶ表を一か所にまとめる（`src/buildings/fortifications/townWallStyle.ts`、案）。今の `DRUM_TOWER_PERIODS` はこの表に置き換える。
@@ -209,7 +211,12 @@ MV は `manifest.json` から型ごとの部品を一覧にし、接続点と平
 
 P2 が終われば、中世後期の町の石積みの問題は CE で解消する。P3〜P6 は互いに独立していて、順番を入れ替えられる。
 
-## 11. 引き継ぎ（2026-12-10）
+## 11. 引き継ぎ（2026-12-10、P0 の後に更新）
+
+- 次の作業: P1（§10）。§12.4 の残した物のうち、2D の平面形・塔の選択・テクスチャの共有・一覧の検査は P1 で行う。
+- 部品を作り直す手順は §12.1。Blender の段はプラグインの呼び出しの時間制限に収まらないので、焼き付けを含む時は別の Blender の処理として流す。
+
+以下は P0 の前の引き継ぎ。
 
 計画は VS Code の Claude Code で作った。実装は Claude Desktop で本書を元に進める。
 
@@ -218,3 +225,56 @@ P2 が終われば、中世後期の町の石積みの問題は CE で解消す�
 - 作業の規則は AGENTS.md に従う（日本語で行う、ソースコードは英語、ファイルを直したら `npm run lint`、関連するテストだけを実行）。
 - 書き出したファイルの置き場とスクリプトの置き場（§4.3）は案なので、P0 で決めたら本書に書く。
 - 未確認の点（P0 の最初に確かめる）: プラグインの背景モードは `.blend` の指定が必須で、`.blend` を入れない方針（§9 の7）のまま何を渡すか。長い焼き付けが1回の呼び出しの時間制限に収まるか（収まらなければ部品ごと・テクスチャごとに分けて呼ぶ）。
+
+## 12. P0 の結果（2026-12-10）
+
+`late-medieval` の D字形の塔（`late-medieval.d-tower`）を1つ、スクリプト→`.glb`・KTX2→MV→CE まで通した。
+
+### 12.1 置き場と手順
+
+| 物 | 置き場 |
+| --- | --- |
+| Blender のスクリプト | `assets-src/fortifications/`（`build.py` が入口。`masonry.py` 石積みの焼き付け、`towers.py` 塔の形、`material.py` 材質、`common.py` 版の確認と場面の初期化） |
+| Blender の段の出力 | `temp/fortifications/raw/`（Git 管理外）。部品ごとの未圧縮の `.glb` と `.json`、`textures/` に石積みの PNG 3枚 |
+| 仕上げの段 | `scripts/buildFortificationAssets.mjs`（`npm run assets:fortifications`） |
+| 書き出したファイル | `public/models/fortifications/<型>/<部品>.glb` と `public/models/fortifications/manifest.json` |
+| KTX2 の読み込みに要る変換器 | `public/libs/basis/`（three r187 の `basis_transcoder.js`・`.wasm` の写し） |
+| 読み込み | `src/city3d/three/fortificationAssets.ts`（MV と CE で共有） |
+
+- Mac のターミナルで `npm run assets:fortifications` を流すと、Blender の段（`blender --background --factory-startup --python assets-src/fortifications/build.py`）と仕上げの段を続けて行う。石積みの PNG がある時は焼き付けを飛ばす（`--rebake` で焼き直す）。
+- Claude Desktop からは、Blender の段をプラグインで、仕上げの段を Mac の Node で流す。仕上げの段は Mac で流すと決めた。`node_modules` は Mac で入れた物（`@esbuild/darwin-arm64` など）で、Claude のシェル（Linux）では vite・biome・vitest が動かないためである。
+- 入れた物: npm の開発用の依存に `@gltf-transform/core`・`@gltf-transform/extensions`・`@gltf-transform/functions`・`meshoptimizer`。§5.4 の `@gltf-transform/cli` は入れず、ライブラリをスクリプトから呼ぶ形にした。KTX-Software 4.4.2 は Homebrew に無いので、公式の `.pkg` を展開して `~/.local/share/ktx-software/bin/ktx` に置いた（管理者の権限は要らない）。スクリプトは環境変数 `KTX`、`PATH` の `ktx`、この置き場の順に探す。
+
+### 12.2 測定
+
+| 項目 | 値 |
+| --- | --- |
+| 三角形（LOD0・LOD1・LOD2） | 2,390・890・206 |
+| `.glb` の大きさ | 1.21 MB（テクスチャを含む） |
+| テクスチャ（1024×1024 px、1回の繰り返しが 2 m） | 色 74 KB（ETC1S）、ORM 171 KB（ETC1S）、凹凸 883 KB（UASTC、RDO と zstd）。PNG では 577・845・600 KB |
+| GPU 上のテクスチャ | 3枚で約 4 MB 以下（1画素1バイトの形式に変換した時、ミップマップ込み） |
+| 読み込み時間 | 113 ms（MV、手元の開発サーバー。取得・meshopt の展開・KTX2 の変換を含む、初回のみ） |
+| 焼き付けの時間 | 265 秒（M4 の GPU、色・凹凸・陰影・粗さの4枚がそれぞれ約65秒）。塔の形と書き出しは 0.2 秒 |
+| 同じ入力で同じ結果になるか | 同じ種で2回焼き付け、PNG 3枚の SHA-256 が一致した |
+
+- 焼き付けの時間は試料の数（1〜32）によらず1枚あたり約65秒で、ほとんどが高精細の石の変形（細分化と凹凸）の評価である。焼き付けの前に変形を一度だけ適用すれば短くなる見込みで、P1 で試す。
+- 凹凸の画像は UASTC が大きい。512 px にするか ETC1S にするかは、幕壁を含めて見た目を比べる P2 で決める。
+
+### 12.3 確かめたこと
+
+- プラグインの対話モード（`execute_blender_code`）は、返事を 140 秒で待ち切る（Blender の中の処理は続く）。背景モード（`execute_blender_code_for_cli`）は 120 秒で止められる。焼き付け（265 秒）はどちらにも収まらないので、プラグインから別の Blender の処理を立ち上げ（または Mac のターミナルで `npm run assets:fortifications`）、`temp/fortifications/raw/build.log` で進み具合を見る。焼き付けを飛ばす時の塔の作り直しは、どちらのモードでも1回の呼び出しで終わる。
+- 背景モードに渡す `.blend` は、空の `.blend` を `bpy.data.libraries.write(path, set())` で `temp/fortifications/empty.blend` に作って使う。スクリプトは毎回場面を空にするので、中身は使わない。`.blend` をリポジトリに入れない方針（§9 の7）のままでよい。
+- MV（`WebGLRenderer`）と CE（`WebGPURenderer`）の両方で KTX2 と meshopt の `.glb` を表示できた。`ktx create` の `--normal-mode` は凹凸の画像を2成分（Z を捨てる）にし、three.js は Z を作り直さないので面が暗く崩れて見えた。使わない。
+- 遠近の段階の切り替え（§6 の4.）は `BatchedMesh` にした。町の全ての塔を1回の描画で描き、描く直前（`onBeforeRender`）にカメラからの距離で各塔の段階（`setGeometryIdAt`）を替える。境は 150 m と 450 m（`FORTIFICATION_LOD_DISTANCES`）。段階ごとに `InstancedMesh` を分ける案は描画の回数が段階の数だけ増えるので採らなかった。
+- CE: 中世後期の石の町（Model quality `high`）で、glTF の塔が今の塔（W06 の弓兵の形）に代わって並ぶ。塔の向きは鏡に映さない回転だけにした（インスタンス描画は鏡に映した面の向きを直さない）。大きさは市壁の高さに合わせて一様に拡大縮小する（`(heightMeters - 4) / 8`、0.6〜1.5倍）。テスト（renderer の代わりの物を使う）では glTF を読まず、今までの塔のままになる。
+- MV: 「Town wall styles (Blender)」の一覧に部品を出し、段階の切り替え、接続点、平面形、`manifest.json` の数値と説明を表示する。
+
+### 12.4 残した物
+
+- 2D と3Dの量塊の塔の平面形は、まだ円（半径は壁の厚さの0.8倍、約 2 m）のままで、3D の塔（幅 10 m）と合わない（P1）。
+- CE の 3D で glTF の塔をクリックしても選べない（`pickables` に入れていない、P1）。
+- 塔の材質（`MeshStandardMaterial`）が、今の幕壁（`MeshLambertMaterial`）より暗く見える。幕壁を同じ石積みにする P2 で光の当たり方を合わせる。
+- 石積みのテクスチャを部品ごとの `.glb` に埋め込んでいる。部品が増えると同じ画像を何度も読むので、P1 でテクスチャを別のファイルにして部品の間で共有する。
+- メッシュなしの CE（`createTownWallParts` を直接呼ぶ `scene3d.ts`）は、塔を読み終えても描き直しを頼まないので、次に描く時に現れる（P1）。
+- `public/libs/basis/` の変換器は three の版を上げる時に写し直す。写しが `node_modules` と同じかを一覧の検査（§8）で確かめる（P1）。
+- 時代から型を選ぶ表（`townWallStyle.ts`）はまだ無く、`DRUM_TOWER_PERIODS`（`lateMedieval`）の町で glTF の塔を使う（P1）。

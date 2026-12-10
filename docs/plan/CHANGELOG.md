@@ -2,7 +2,7 @@
 
 2026-12-10
 
-- docs/plan/town-wall-period-variants.md - CEで表示する市壁を、古典古代（`classicalAntiquity`）から大航海時代（`ageOfExploration`）までの時代ごとの型（`TownWallStyle`案: `roman`・`late-roman`・`high-medieval-square`・`high-medieval-round`・`late-medieval`・`artillery`）に揃え、W05・W06の石の面に継ぎ目が無い問題を含めて石積みの見た目を刷新する計画。既存モデルとの互換性を考えない前提で、塔・門はBlenderの`bpy`スクリプトで作りglTF・KTX2で書き出し（接続点・平面形・LOD・`manifest.json`）、幕壁はCEが線に沿って断面を押し出して作る方式を推奨。Blenderの使い方・リポジトリを分けるか・FMGからCEを分けるかの検討、決定事項の推奨案、段階P0〜P7。
+- docs/plan/town-wall-period-variants.md - CEで表示する市壁を、古典古代（`classicalAntiquity`）から大航海時代（`ageOfExploration`）までの時代ごとの型（`TownWallStyle`案: `roman`・`late-roman`・`high-medieval-square`・`high-medieval-round`・`late-medieval`・`artillery`）に揃え、W05・W06の石の面に継ぎ目が無い問題を含めて石積みの見た目を刷新する計画。既存モデルとの互換性を考えない前提で、塔・門はBlenderの`bpy`スクリプトで作りglTF・KTX2で書き出し（接続点・平面形・LOD・`manifest.json`）、幕壁はCEが線に沿って断面を押し出して作る方式を推奨。Blenderの使い方・リポジトリを分けるか・FMGからCEを分けるかの検討、決定事項の推奨案、段階P0〜P7。同日、P0 として中世後期の D字形の塔（`late-medieval.d-tower`）を Blender のスクリプト（`assets-src/fortifications/`）から `.glb`・KTX2（`npm run assets:fortifications`、`public/models/fortifications/manifest.json`）を経て MV と CE の中世後期の町まで通し、置き場と手順、三角形・大きさ・読み込み時間・焼き付けの時間の測定、プラグインの時間制限と背景モードの `.blend` の扱い、`BatchedMesh` による遠近の段階の切り替え、残した物を§12に記録
 
 2026-12-09
 

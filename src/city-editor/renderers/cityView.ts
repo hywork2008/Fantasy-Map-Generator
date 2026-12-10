@@ -38,6 +38,7 @@ import { createTownCranes, createTownHarborCargo } from "@/city3d/three/craneMes
 import { createTownFacilities, type TownFacilities } from "@/city3d/three/facilityMeshes";
 import { createTownFarms, type TownFarmMeshes } from "@/city3d/three/farmMeshes";
 import { createTownForest, type TownForest } from "@/city3d/three/forestMeshes";
+import { setFortificationRenderer } from "@/city3d/three/fortificationAssets";
 import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
 import { createTownObjects } from "@/city3d/three/objectMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
@@ -569,7 +570,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
     }
     specialBuildings = nextSpecial;
     scene.add(specialBuildings.group);
-    const nextWalls = createTownWalls(city, grounded, bvPrototypes, quality);
+    const nextWalls = createTownWalls(city, grounded, bvPrototypes, quality, () => requestRender());
     if (townWalls) {
       scene.remove(townWalls.group);
       townWalls.dispose();
@@ -630,6 +631,7 @@ export function mountCity3d(initialOptions: City3dMountOptions): {
     const finish = () => {
       if (disposed) return fail();
       renderer = created;
+      setFortificationRenderer(created);
       // Shadows refresh from each light. The renderer flag only enables them.
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;

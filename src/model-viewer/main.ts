@@ -160,6 +160,12 @@ import { catalogueMassing } from "@/city3d/core/catalogueMassing";
 import { structureSurfaces } from "@/city3d/core/structureGeometry";
 import { createTownBuildingDetails, type TownBuildingDetails } from "@/city3d/three/buildingDetails";
 import { createCityMassing } from "@/city3d/three/cityMeshes";
+import {
+  type FortificationPartInfo,
+  loadFortificationManifest,
+  loadFortificationPart,
+  setFortificationRenderer
+} from "@/city3d/three/fortificationAssets";
 import { type CityStructureMeshes, createStructureMassing } from "@/city3d/three/structureMeshes";
 import type { TownWaterMeshes } from "@/city3d/three/waterMeshes";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
@@ -4104,6 +4110,155 @@ AUTHORED_VARIANTS[ARTILLERY_TOWER.id] = {
   show: () => artilleryTowerButton.click()
 };
 townWallsHeading.append(artilleryTowerButton);
+
+// Town wall parts built in Blender (docs/plan/town-wall-period-variants.md): glTF + KTX2 from the manifest.
+const FORTIFICATION_AUTHOR: Author = "Claude Opus 5.5";
+const LOD_LABELS = ["LOD0 · near", "LOD1 · standard distance", "LOD2 · far"];
+
+function fortificationPlanSvg(info: FortificationPartInfo): string {
+  const xs = info.footprint.map(p => p[0]),
+    zs = info.footprint.map(p => p[1]);
+  const minX = Math.min(...xs) - 2,
+    minZ = Math.min(...zs) - 3,
+    width = Math.max(...xs) + 2 - minX,
+    height = Math.max(...zs) + 2 - minZ;
+  const ring = info.footprint.map(([x, z]) => `${x.toFixed(2)},${z.toFixed(2)}`).join(" ");
+  const curtain = info.sockets
+    .map(socket => {
+      const [x, , z] = socket.position;
+      const half = socket.curtainWidth / 2;
+      const outer = socket.side === "left" ? minX : minX + width;
+      return `<rect x="${Math.min(x, outer).toFixed(2)}" y="${(z - half).toFixed(2)}" width="${Math.abs(outer - x).toFixed(2)}" height="${socket.curtainWidth}" fill="#d8d2c4" stroke="#8a8172" stroke-width="0.08"/>`;
+    })
+    .join("");
+  const sockets = info.sockets
+    .map(socket => `<circle cx="${socket.position[0]}" cy="${socket.position[2]}" r="0.35" fill="#c0392b"/>`)
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minZ} ${width} ${height}">${curtain}<polygon points="${ring}" fill="#b9b1a0" stroke="#4d463c" stroke-width="0.12"/>${sockets}</svg>`;
+}
+
+async function showFortificationPart(info: FortificationPartInfo, button: HTMLButtonElement, lod = 0): Promise<void> {
+  const token = ++selection;
+  for (const item of list.querySelectorAll("button")) item.setAttribute("aria-current", String(item === button));
+  clearMesh();
+  floors.replaceChildren();
+  facts.replaceChildren();
+  banner.hidden = true;
+  roofTitle.textContent = "Plan · footprint, curtain and sockets";
+  levelTitle.textContent = "Sockets (red) where the curtain meets the part";
+  let part: Awaited<ReturnType<typeof loadFortificationPart>>;
+  try {
+    part = await loadFortificationPart(info.id);
+  } catch (error) {
+    if (token === selection) appendFacts(fact("Load error", String(error)));
+    return;
+  }
+  if (token !== selection) return;
+  modelOptions.hidden = false;
+  const row = document.createElement("label");
+  row.textContent = "Level of detail: ";
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "Level of detail");
+  for (const [index, entry] of info.lods.entries()) {
+    const option = document.createElement("option");
+    option.value = String(index);
+    option.textContent = `${LOD_LABELS[index] ?? entry.name} · ${entry.triangles.toLocaleString("en")} triangles`;
+    select.append(option);
+  }
+  select.value = String(lod);
+  select.addEventListener("change", () => void showFortificationPart(info, button, Number(select.value)));
+  row.append(select);
+  const paragraph = document.createElement("p");
+  paragraph.append(row);
+  optionFields.append(paragraph);
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh(part.lods[lod], part.material);
+  group.add(mesh);
+  const markerGeometry = new THREE.SphereGeometry(0.3, 12, 8);
+  const markerMaterial = new THREE.MeshLambertMaterial({ color: 0xc0392b });
+  for (const socket of info.sockets) {
+    const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+    marker.position.fromArray(socket.position);
+    group.add(marker);
+  }
+  // The LOD geometries and material belong to the page-wide part cache; only the markers are this view's.
+  massing = {
+    group,
+    pickables: [mesh],
+    dispose: () => {
+      markerGeometry.dispose();
+      markerMaterial.dispose();
+    }
+  };
+  scene.add(group);
+  ground.visible = true;
+  group.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(group, true);
+  const center = bounds.getCenter(new THREE.Vector3());
+  const extent = bounds.getSize(new THREE.Vector3());
+  const radius = Math.max(extent.x, extent.y, extent.z, 1);
+  camera.position.copy(center).add(new THREE.Vector3(radius * 0.85, radius * 0.62, radius * 1.25));
+  controls.target.copy(center);
+  controls.update();
+  ground.geometry.dispose();
+  ground.geometry = new THREE.CircleGeometry(Math.max(radius * 0.85, 8), 48);
+  const plan = fortificationPlanSvg(info);
+  mountPlan(roofHost, plan);
+  levelHost.replaceChildren();
+  const kib = (bytes: number) => `${(bytes / 1024).toFixed(0)} KiB`;
+  appendFacts(
+    fact("Model", `${info.id} · style ${info.style}`),
+    fact("Created by", FORTIFICATION_AUTHOR),
+    fact("Built with", `Blender ${info.blender} script (assets-src/fortifications), seed ${info.seed}`),
+    fact("LOD triangles", info.lods.map(entry => `${entry.name} ${entry.triangles.toLocaleString("en")}`).join(" · ")),
+    fact("Mesh dimensions", `${extent.x.toFixed(2)} × ${extent.z.toFixed(2)} × ${extent.y.toFixed(2)} m`),
+    fact("File", `${info.file} · ${kib(info.bytes)} (meshopt, KTX2 textures inside)`),
+    fact(
+      "Masonry textures",
+      Object.entries(info.textures)
+        .map(([key, size]) => `${key} ${kib(size.ktx2Bytes)} KTX2 (PNG ${kib(size.pngBytes)})`)
+        .join(" · ")
+    ),
+    fact("Texture scale", `one repeat = ${info.textureTileMeters} m, shared by every part`),
+    fact(
+      "Load time",
+      `${part.loadMilliseconds.toFixed(0)} ms (fetch, meshopt decode, KTX2 transcode; first view only)`
+    ),
+    fact(
+      "Construction",
+      "A D-shaped curtain tower of c. 1300–1450. The semicircular field face offers no corner to rams, miners or " +
+        "missiles and leaves little dead ground; the straight flanks carry the curtain at an 8 m wall-walk. A " +
+        "battered talus with a roll cordon thickens the foot, cross-shaped arrow loops pierce the drum in two " +
+        "tiers, and three-step corbels carry a crenellated parapet whose open slots between the corbels are " +
+        "stone machicolations, the successor of timber hoardings. Proportions are interpretive."
+    )
+  );
+  for (const source of info.sources) {
+    const sourceRow = document.createElement("p");
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.textContent = source.title;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    sourceRow.append(link);
+    appendFacts(sourceRow);
+  }
+}
+
+setFortificationRenderer(renderer);
+const fortificationHeading = modelCategory("Town wall styles (Blender)");
+void loadFortificationManifest()
+  .then(manifest => {
+    for (const info of manifest.parts) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = `${info.style} · ${info.id.split(".").pop()}`;
+      button.dataset.id = info.id;
+      button.addEventListener("click", () => void showFortificationPart(info, button));
+      fortificationHeading.append(button);
+    }
+  })
+  .catch(error => console.warn("Fortification manifest:", error));
 
 const barbicansHeading = modelCategory("Barbicans");
 for (const definition of BARBICANS) {

@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "ktx": "ktx version: v4.4.2",
+  "parts": [
+    {
+      "id": "late-medieval.d-tower",
+      "style": "late-medieval",
+      "kind": "tower",
+      "lods": [
+        {
+          "name": "lod0",
+          "node": "late-medieval.d-tower.lod0",
+          "triangles": 2390,
+          "vertices": 1456
+        },
+        {
+          "name": "lod1",
+          "node": "late-medieval.d-tower.lod1",
+          "triangles": 890,
+          "vertices": 520
+        },
+        {
+          "name": "lod2",
+          "node": "late-medieval.d-tower.lod2",
+          "triangles": 206,
+          "vertices": 112
+        }
+      ],
+      "sockets": [
+        {
+          "name": "socket-curtain-left",
+          "kind": "curtain",
+          "side": "left",
+          "position": [
+            -5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.6,
+          "walkHeight": 8
+        },
+        {
+          "name": "socket-curtain-right",
+          "kind": "curtain",
+          "side": "right",
+          "position": [
+            5,
+            8,
+            0
+          ],
+          "curtainWidth": 2.6,
+          "walkHeight": 8
+        }
+      ],
+      "footprint": [
+        [
+          0,
+          -2.5
+        ],
+        [
+          5.9,
+          -2.5
+        ],
+        [
+          5.9,
+          1.5
+        ],
+        [
+          5.887,
+          1.886
+        ],
+        [
+          5.85,
+          2.27
+        ],
+        [
+          5.787,
+          2.651
+        ],
+        [
+          5.699,
+          3.027
+        ],
+        [
+          5.587,
+          3.396
+        ],
+        [
+          5.451,
+          3.758
+        ],
+        [
+          5.292,
+          4.11
+        ],
+        [
+          5.11,
+          4.45
+        ],
+        [
+          4.906,
+          4.778
+        ],
+        [
+          4.681,
+          5.092
+        ],
+        [
+          4.436,
+          5.39
+        ],
+        [
+          4.172,
+          5.672
+        ],
+        [
+          3.89,
+          5.936
+        ],
+        [
+          3.592,
+          6.181
+        ],
+        [
+          3.278,
+          6.406
+        ],
+        [
+          2.95,
+          6.61
+        ],
+        [
+          2.61,
+          6.792
+        ],
+        [
+          2.258,
+          6.951
+        ],
+        [
+          1.896,
+          7.087
+        ],
+        [
+          1.527,
+          7.199
+        ],
+        [
+          1.151,
+          7.287
+        ],
+        [
+          0.77,
+          7.35
+        ],
+        [
+          0.386,
+          7.387
+        ],
+        [
+          0,
+          7.4
+        ],
+        [
+          -0.386,
+          7.387
+        ],
+        [
+          -0.77,
+          7.35
+        ],
+        [
+          -1.151,
+          7.287
+        ],
+        [
+          -1.527,
+          7.199
+        ],
+        [
+          -1.896,
+          7.087
+        ],
+        [
+          -2.258,
+          6.951
+        ],
+        [
+          -2.61,
+          6.792
+        ],
+        [
+          -2.95,
+          6.61
+        ],
+        [
+          -3.278,
+          6.406
+        ],
+        [
+          -3.592,
+          6.181
+        ],
+        [
+          -3.89,
+          5.936
+        ],
+        [
+          -4.172,
+          5.672
+        ],
+        [
+          -4.436,
+          5.39
+        ],
+        [
+          -4.681,
+          5.092
+        ],
+        [
+          -4.906,
+          4.778
+        ],
+        [
+          -5.11,
+          4.45
+        ],
+        [
+          -5.292,
+          4.11
+        ],
+        [
+          -5.451,
+          3.758
+        ],
+        [
+          -5.587,
+          3.396
+        ],
+        [
+          -5.699,
+          3.027
+        ],
+        [
+          -5.787,
+          2.651
+        ],
+        [
+          -5.85,
+          2.27
+        ],
+        [
+          -5.887,
+          1.886
+        ],
+        [
+          -5.9,
+          1.5
+        ],
+        [
+          -5.9,
+          -2.5
+        ]
+      ],
+      "textureTileMeters": 2,
+      "blender": "5.3.1",
+      "seed": 1,
+      "sources": [
+        {
+          "title": "Wikipedia · Fortified tower",
+          "url": "https://en.wikipedia.org/wiki/Fortified_tower"
+        },
+        {
+          "title": "Wikipedia · Machicolation",
+          "url": "https://en.wikipedia.org/wiki/Machicolation"
+        },
+        {
+          "title": "Wikipedia · Arrowslit",
+          "url": "https://en.wikipedia.org/wiki/Arrowslit"
+        }
+      ],
+      "file": "late-medieval/late-medieval.d-tower.glb",
+      "bytes": 1239300,
+      "sha256": "0f44eac1ce86ca909a205cc287d4c8785b47ba3ef2908589470c590d65a9d58b",
+      "textures": {
+        "normal": {
+          "pngBytes": 614796,
+          "ktx2Bytes": 903889
+        },
+        "orm": {
+          "pngBytes": 864920,
+          "ktx2Bytes": 175206
+        },
+        "color": {
+          "pngBytes": 591031,
+          "ktx2Bytes": 75958
+        }
+      }
+    }
+  ]
+}

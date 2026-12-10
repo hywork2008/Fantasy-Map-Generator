@@ -1,0 +1,142 @@
+"""Build fortification parts in Blender: the Blender stage of `npm run assets:fortifications`.
+
+Writes, for each part, an uncompressed `<part>.glb` with its LODs and sockets, and `<part>.json` with the
+facts the finishing stage puts into manifest.json. The shared masonry PNGs go to `<out>/textures/`.
+
+Terminal:
+    blender --background --factory-startup --python assets-src/fortifications/build.py -- \
+        --part late-medieval.d-tower --out temp/fortifications/raw
+Interactive (the Blender MCP plugin):
+    import sys; sys.path.insert(0, "<repo>/assets-src/fortifications"); import build
+    build.build("late-medieval.d-tower", "<repo>/temp/fortifications/raw")
+"""
+
+import argparse
+import importlib
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import bpy  # noqa: E402
+
+import common  # noqa: E402
+import masonry  # noqa: E402
+import material  # noqa: E402
+import towers  # noqa: E402
+
+PARTS = {towers.DTower.PART_ID: towers.DTower}
+SOURCES = [
+    {"title": "Wikipedia · Fortified tower", "url": "https://en.wikipedia.org/wiki/Fortified_tower"},
+    {"title": "Wikipedia · Machicolation", "url": "https://en.wikipedia.org/wiki/Machicolation"},
+    {"title": "Wikipedia · Arrowslit", "url": "https://en.wikipedia.org/wiki/Arrowslit"},
+]
+
+
+def reload():
+    """Pick up edited modules in a long-running Blender session."""
+    for module in (common, masonry, material, towers):
+        importlib.reload(module)
+    PARTS.clear()
+    PARTS[towers.DTower.PART_ID] = towers.DTower
+
+
+def log(out_dir, message):
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "build.log"), "a", encoding="utf-8") as handle:
+        handle.write(f"{time.strftime('%H:%M:%S')} {message}\n")
+    print(message, flush=True)
+
+
+def textures(out_dir, seed, size, samples, rebake):
+    folder = os.path.join(out_dir, "textures")
+    paths = {key: os.path.join(folder, f"masonry-{key}.png") for key in ("color", "normal", "orm")}
+    if not rebake and all(os.path.exists(path) for path in paths.values()):
+        return paths, False
+    return masonry.bake(folder, seed, size, samples), True
+
+
+def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False):
+    common.check_version()
+    started = time.time()
+    common.reset_scene()
+    log(out_dir, f"{part_id}: masonry")
+    paths, baked = textures(out_dir, seed, texture_size, samples, rebake)
+    bake_seconds = time.time() - started
+    common.reset_scene()
+    log(out_dir, f"{part_id}: geometry")
+    part = PARTS[part_id]()
+    shared = material.masonry_material(paths)
+    lods, objects = [], []
+    for name, settings in part.LODS.items():
+        obj = part.build_lod(f"{part_id}.{name}", settings, shared)
+        obj.data.calc_loop_triangles()
+        lods.append({"name": name, "node": obj.name, "triangles": len(obj.data.loop_triangles),
+                     "vertices": len(obj.data.vertices)})
+        objects.append(obj)
+    sockets = part.sockets()
+    objects += towers.add_sockets(sockets)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    glb = os.path.join(out_dir, f"{part_id}.glb")
+    log(out_dir, f"{part_id}: export")
+    bpy.ops.export_scene.gltf(
+        filepath=glb,
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_apply=True,
+        export_extras=True,
+        export_normals=True,
+        export_tangents=False,
+        export_texcoords=True,
+        export_materials="EXPORT",
+        export_vertex_color="ACTIVE",
+        export_image_format="AUTO",
+        export_animations=False,
+    )
+    info = {
+        "id": part_id,
+        "style": part.STYLE,
+        "kind": "tower",
+        "file": os.path.basename(glb),
+        "lods": lods,
+        "sockets": sockets,
+        "footprint": part.footprint(),
+        "textureTileMeters": common.TILE_METERS,
+        "textures": {key: os.path.basename(path) for key, path in paths.items()},
+        "blender": bpy.app.version_string,
+        "seed": seed,
+        "sources": SOURCES,
+        "seconds": {
+            "masonry": round(bake_seconds, 1),
+            "maps": dict(masonry.TIMINGS) if baked else {},
+            "baked": baked,
+            "total": round(time.time() - started, 1),
+        },
+    }
+    common.write_json(os.path.join(out_dir, f"{part_id}.json"), info)
+    log(out_dir, f"{part_id}: done in {info['seconds']['total']} s")
+    return info
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Build fortification parts")
+    parser.add_argument("--part", action="append", help="part id; repeat for several (default: all)")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--texture-size", type=int, default=1024)
+    parser.add_argument("--samples", type=int, default=32)
+    parser.add_argument("--rebake", action="store_true", help="bake the masonry even if its PNGs exist")
+    args = parser.parse_args(argv)
+    out = os.path.abspath(args.out)
+    for part_id in args.part or sorted(PARTS):
+        build(part_id, out, args.seed, args.texture_size, args.samples, args.rebake)
+
+
+if __name__ == "__main__":
+    main(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
