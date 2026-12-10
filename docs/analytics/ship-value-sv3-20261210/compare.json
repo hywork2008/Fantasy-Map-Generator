@@ -1,0 +1,900 @@
+{
+ "before-2101": {
+  "months": 36,
+  "hulls": {
+   "start": 626,
+   "end": 626,
+   "classesEnd": {
+    "sloop": 618,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 626.0,
+  "keels": {
+   "surplus|fail": 1461,
+   "own|fail": 835,
+   "order|fail": 14
+  },
+  "keelCost": {
+   "sloop": 151.5
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 1.1,
+   "tradeSeaFreight": 0.07,
+   "townSlots": 1077.3,
+   "townSeaFreight": 8.83
+  },
+  "shortfallSlots": 1.1,
+  "loadedSlots": 39196.2,
+  "money": {
+   "shipbuilding.materials": {},
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 14.358,
+    "last": 13.795,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.649,
+    "last": 0.625,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.257,
+    "last": 0.255,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 151.565,
+    "last": 140.003,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.706,
+    "last": 3.754,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 56.56,
+    "last": 54.491,
+    "value": 50
+   },
+   "Ropes": {
+    "mean": 5.067,
+    "last": 4.936,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 3.733,
+    "last": 3.744,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.761,
+    "last": 0.691,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0128
+  },
+  "yardNailsPrice": null,
+  "sloopMaterialCost": 150.7,
+  "deals": 3413.8,
+  "population": 6679.7,
+  "purses": {
+   "start": {
+    "households": 286347.4,
+    "towns": 185350.8,
+    "states": 74843,
+    "markets": 207840.1
+   },
+   "end": {
+    "households": 390679.8,
+    "towns": 218301.2,
+    "states": 94282.9,
+    "markets": 28961.9
+   }
+  }
+ },
+ "before-2103": {
+  "months": 36,
+  "hulls": {
+   "start": 474,
+   "end": 475,
+   "classesEnd": {
+    "sloop": 468,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 474.9,
+  "keels": {
+   "surplus|fail": 763,
+   "own|fail": 339,
+   "order|fail": 76,
+   "own|pass": 1,
+   "surplus|pass": 3
+  },
+  "keelCost": {
+   "sloop": 150.6
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 573.4,
+   "tradeSeaFreight": 9.12,
+   "townSlots": 4339.2,
+   "townSeaFreight": 54.67
+  },
+  "shortfallSlots": 573.4,
+  "loadedSlots": 34914.3,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -14.87,
+    "market": 14.87
+   },
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {
+    "urbanHousehold": 1.82,
+    "market": -1.82
+   }
+  },
+  "prices": {
+   "Linen": {
+    "mean": 10.102,
+    "last": 9.6,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.735,
+    "last": 0.756,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.214,
+    "last": 0.221,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 163.21,
+    "last": 156.141,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 4.145,
+    "last": 4.337,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 63.364,
+    "last": 62.511,
+    "value": 50
+   },
+   "Ropes": {
+    "mean": 6.032,
+    "last": 5.936,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.302,
+    "last": 4.267,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.826,
+    "last": 0.808,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9832
+  },
+  "yardNailsPrice": null,
+  "sloopMaterialCost": 145.9,
+  "deals": 4952.6,
+  "population": 10506,
+  "purses": {
+   "start": {
+    "households": 395695.7,
+    "towns": 258256.7,
+    "states": 124289.4,
+    "markets": 246077.7
+   },
+   "end": {
+    "households": 463504.4,
+    "towns": 283563.7,
+    "states": 155391.1,
+    "markets": 23699.3
+   }
+  }
+ },
+ "before-2104": {
+  "months": 36,
+  "hulls": {
+   "start": 565,
+   "end": 566,
+   "classesEnd": {
+    "sloop": 559,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 565.2,
+  "keels": {
+   "surplus|fail": 1106,
+   "own|fail": 520,
+   "order|fail": 76,
+   "own|pass": 1
+  },
+  "keelCost": {
+   "sloop": 159.3
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 2587.6,
+   "tradeSeaFreight": 67.29,
+   "townSlots": 1838.4,
+   "townSeaFreight": 28.52
+  },
+  "shortfallSlots": 2587.6,
+  "loadedSlots": 33447.6,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -3.57,
+    "market": 3.57
+   },
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 12.214,
+    "last": 12.287,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.775,
+    "last": 0.766,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.246,
+    "last": 0.239,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 171.999,
+    "last": 173.902,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 4.01,
+    "last": 4.066,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 61.954,
+    "last": 61.709,
+    "value": 50
+   },
+   "Ropes": {
+    "mean": 6.165,
+    "last": 6.02,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.594,
+    "last": 4.531,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.847,
+    "last": 0.813,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0065
+  },
+  "yardNailsPrice": null,
+  "sloopMaterialCost": 159.5,
+  "deals": 5128.4,
+  "population": 9504.7,
+  "purses": {
+   "start": {
+    "households": 410579.3,
+    "towns": 271036,
+    "states": 116508.6,
+    "markets": 285228.8
+   },
+   "end": {
+    "households": 529397.9,
+    "towns": 280369,
+    "states": 170888.7,
+    "markets": 47085.6
+   }
+  }
+ },
+ "before-2113": {
+  "months": 36,
+  "hulls": {
+   "start": 417,
+   "end": 417,
+   "classesEnd": {
+    "sloop": 409,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 417.0,
+  "keels": {
+   "surplus|fail": 1012,
+   "own|fail": 571,
+   "order|fail": 75
+  },
+  "keelCost": {
+   "sloop": 156.7
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 643.8,
+   "tradeSeaFreight": 15.74,
+   "townSlots": 2902.4,
+   "townSeaFreight": 45.93
+  },
+  "shortfallSlots": 643.8,
+  "loadedSlots": 25382.8,
+  "money": {
+   "shipbuilding.materials": {},
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 11.314,
+    "last": 11.248,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.692,
+    "last": 0.677,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.236,
+    "last": 0.236,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 166.463,
+    "last": 167.726,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.908,
+    "last": 3.846,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 63.401,
+    "last": 63.422,
+    "value": 50
+   },
+   "Ropes": {
+    "mean": 5.796,
+    "last": 5.685,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.111,
+    "last": 4.092,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.784,
+    "last": 0.704,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9865
+  },
+  "yardNailsPrice": null,
+  "sloopMaterialCost": 151.8,
+  "deals": 3014.8,
+  "population": 10326.9,
+  "purses": {
+   "start": {
+    "households": 384585.9,
+    "towns": 246772.3,
+    "states": 114093.7,
+    "markets": 268656.1
+   },
+   "end": {
+    "households": 525635.7,
+    "towns": 282729,
+    "states": 163390.1,
+    "markets": 101771.6
+   }
+  }
+ },
+ "after-2101": {
+  "months": 36,
+  "hulls": {
+   "start": 626,
+   "end": 626,
+   "classesEnd": {
+    "sloop": 618,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 626.0,
+  "keels": {
+   "surplus|fail": 1460,
+   "own|fail": 833,
+   "order|fail": 15
+  },
+  "keelCost": {
+   "sloop": 94.3
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 137.3,
+   "tradeSeaFreight": 2.29,
+   "townSlots": 1300.2,
+   "townSeaFreight": 11.08
+  },
+  "shortfallSlots": 137.3,
+  "loadedSlots": 37486.9,
+  "money": {
+   "shipbuilding.materials": {},
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 14.127,
+    "last": 13.713,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.643,
+    "last": 0.619,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.255,
+    "last": 0.256,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 151.104,
+    "last": 138.981,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 2.812,
+    "last": 2.811,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 17.532,
+    "last": 17.103,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 5.143,
+    "last": 4.979,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 3.709,
+    "last": 3.663,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.763,
+    "last": 0.655,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0119
+  },
+  "yardNailsPrice": 2.991,
+  "sloopMaterialCost": 74.9,
+  "deals": 3135.2,
+  "population": 6679.3,
+  "purses": {
+   "start": {
+    "households": 291059.4,
+    "towns": 181423.3,
+    "states": 75075,
+    "markets": 201475.3
+   },
+   "end": {
+    "households": 383821.6,
+    "towns": 222905.1,
+    "states": 92807.8,
+    "markets": 24094.7
+   }
+  }
+ },
+ "after-2103": {
+  "months": 36,
+  "hulls": {
+   "start": 474,
+   "end": 477,
+   "classesEnd": {
+    "sloop": 470,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 476.2,
+  "keels": {
+   "surplus|fail": 718,
+   "own|fail": 298,
+   "order|fail": 78,
+   "own|pass": 3,
+   "surplus|pass": 2,
+   "order|pass": 1
+  },
+  "keelCost": {
+   "sloop": 107.3
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {
+    "market:Nails": 365,
+    "shipyard:Nails": 1462
+   },
+   "materialsByMarket": {
+    "18:Nails": 1125,
+    "4:Nails": 489,
+    "12:Nails": 213
+   }
+  },
+  "hullWait": {
+   "tradeSlots": 1984.6,
+   "tradeSeaFreight": 31.55,
+   "townSlots": 4048.1,
+   "townSeaFreight": 51.67
+  },
+  "shortfallSlots": 1984.6,
+  "loadedSlots": 34653.0,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -12.06,
+    "market": 12.06
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 9.946,
+    "last": 9.384,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.739,
+    "last": 0.762,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.218,
+    "last": 0.211,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 165.21,
+    "last": 151.485,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 4.192,
+    "last": 4.655,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 15.041,
+    "last": 14.253,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 6.145,
+    "last": 6.241,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.342,
+    "last": 4.523,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.829,
+    "last": 0.883,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9798
+  },
+  "yardNailsPrice": 5.132,
+  "sloopMaterialCost": 95.5,
+  "deals": 4893.7,
+  "population": 10504.7,
+  "purses": {
+   "start": {
+    "households": 406221.2,
+    "towns": 252516,
+    "states": 124557.1,
+    "markets": 235172.9
+   },
+   "end": {
+    "households": 468874.5,
+    "towns": 277960.6,
+    "states": 153791.5,
+    "markets": 23020.1
+   }
+  }
+ },
+ "after-2104": {
+  "months": 36,
+  "hulls": {
+   "start": 565,
+   "end": 569,
+   "classesEnd": {
+    "sloop": 562,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 566.8,
+  "keels": {
+   "surplus|fail": 1064,
+   "own|fail": 483,
+   "order|fail": 87,
+   "own|pass": 3,
+   "surplus|pass": 2,
+   "order|pass": 1
+  },
+  "keelCost": {
+   "sloop": 122.9
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {
+    "market:Nails": 730,
+    "market:Ropes": 29,
+    "shipyard:Nails": 1063,
+    "shipyard:Ropes": 4
+   },
+   "materialsByMarket": {
+    "22:Nails": 1734,
+    "3:Nails": 59,
+    "22:Ropes": 29,
+    "3:Ropes": 4
+   }
+  },
+  "hullWait": {
+   "tradeSlots": 3753.9,
+   "tradeSeaFreight": 80.05,
+   "townSlots": 2505.0,
+   "townSeaFreight": 37.06
+  },
+  "shortfallSlots": 3753.9,
+  "loadedSlots": 34287.8,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -10.93,
+    "market": 10.93
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {
+    "urbanHousehold": 3.35,
+    "market": -3.35
+   }
+  },
+  "prices": {
+   "Linen": {
+    "mean": 12.059,
+    "last": 12.05,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.777,
+    "last": 0.766,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.25,
+    "last": 0.248,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 172.595,
+    "last": 174.853,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 4.225,
+    "last": 4.638,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 16.972,
+    "last": 17.029,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 6.24,
+    "last": 6.032,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.64,
+    "last": 4.565,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.845,
+    "last": 0.796,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0071
+  },
+  "yardNailsPrice": 4.754,
+  "sloopMaterialCost": 98.7,
+  "deals": 5279.1,
+  "population": 9505.5,
+  "purses": {
+   "start": {
+    "households": 418781.2,
+    "towns": 266435.5,
+    "states": 116771.8,
+    "markets": 272022.9
+   },
+   "end": {
+    "households": 520980.7,
+    "towns": 284197.1,
+    "states": 159310.7,
+    "markets": 54045.7
+   }
+  }
+ },
+ "after-2113": {
+  "months": 36,
+  "hulls": {
+   "start": 417,
+   "end": 421,
+   "classesEnd": {
+    "sloop": 413,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 418.7,
+  "keels": {
+   "surplus|fail": 993,
+   "own|fail": 566,
+   "order|fail": 67,
+   "surplus|pass": 1,
+   "order|pass": 4
+  },
+  "keelCost": {
+   "sloop": 101.3
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 635.1,
+   "tradeSeaFreight": 14.53,
+   "townSlots": 3830.9,
+   "townSeaFreight": 44.66
+  },
+  "shortfallSlots": 635.1,
+  "loadedSlots": 26032.4,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -8.99,
+    "market": 8.99
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {
+    "urbanHousehold": 3.93,
+    "market": -3.93
+   }
+  },
+  "prices": {
+   "Linen": {
+    "mean": 11.118,
+    "last": 10.628,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.691,
+    "last": 0.677,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.238,
+    "last": 0.223,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 168.709,
+    "last": 167.277,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.463,
+    "last": 3.351,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 15.933,
+    "last": 15.654,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 5.849,
+    "last": 5.723,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.089,
+    "last": 4.064,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.786,
+    "last": 0.71,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9823
+  },
+  "yardNailsPrice": 3.743,
+  "sloopMaterialCost": 81.3,
+  "deals": 2923.5,
+  "population": 10324.8,
+  "purses": {
+   "start": {
+    "households": 390397.6,
+    "towns": 242628,
+    "states": 114236.5,
+    "markets": 260595
+   },
+   "end": {
+    "households": 506007.7,
+    "towns": 287172.7,
+    "states": 161833.9,
+    "markets": 84323
+   }
+  }
+ }
+}

@@ -16,6 +16,10 @@
  *   population and household money.
  * - `portHullWaits`: per port burg, the last ended month of the saved hull-wait record
  *   (`portHullWaits.ts`, §9.2): trade cargo and town cargo that waited for a hull, slots and sea freight.
+ * - `yardDays`: yard-days held for money (by owner; a finished surplus ship its market could not buy
+ *   apart) and for materials (by owner and good, by market and good); `prices`: mean market price of
+ *   the textile, iron and ship materials and the staple crops' price over value; `purses`: town
+ *   households, town treasuries, States and markets (docs/plan/ship-value.md SV3).
  * - `keels`: each merchant keel laid in the month with its cost and one more hull's year of freight by
  *   class (`shipViability.ts`, §9.2 4); the keels are laid whatever the estimate says.
  * The first line holds the classes and every port burg's berth capacity. Only observers are
@@ -28,6 +32,7 @@ import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
 import { getGoods, getMarkets, getMerchantTransportLedgers } from "../src/extensions/economy/context/trade";
 import { setMoneyLedger } from "../src/extensions/economy/generators/accounts";
+import { getHouseholdWealth } from "../src/extensions/economy/generators/burgMarketLedgers";
 import { getMarketPriceLevel } from "../src/extensions/economy/generators/currencySufficiency";
 import { Markets } from "../src/extensions/economy/generators/markets-generator";
 import { MerchantYardMaterials } from "../src/extensions/economy/generators/merchantYardMaterials";
@@ -267,6 +272,82 @@ setMoneyLedger({
   }
 });
 
+// --- Yards held back, prices and purses (docs/plan/ship-value.md SV3) -----------------------
+type YardDays = {
+  /** Yard-days a queue waited for money, by owner; `surplusBuild` is a surplus ship's materials. */
+  funds: Record<string, number>;
+  /** Surplus-ship yard-days a finished ship waited for its market to buy it (unpaid-payments.md §3.5). */
+  unsold: number;
+  /** Yard-days waiting for materials, by `owner:good` and by `market:good`. */
+  materials: Record<string, number>;
+  materialsByMarket: Record<string, number>;
+};
+const newYardDays = (): YardDays => ({ funds: {}, unsold: 0, materials: {}, materialsByMarket: {} });
+let yardDays = newYardDays();
+const bump = (record: Record<string, number>, key: string) => {
+  record[key] = (record[key] ?? 0) + 1;
+};
+const sampleYards = () => {
+  const runtime = getShipbuildingRuntimeState() as any;
+  const burgs = world().pack.burgs ?? [];
+  const visit = (burgId: string, entry: any, surplus: boolean) => {
+    if (!entry?.blockedReason) return;
+    const owner = surplus ? "shipyard" : entry.owner;
+    if (entry.blockedReason === "insufficientFunds") {
+      const required = SHIP_CLASSES.find(c => c.id === entry.shipClassId)?.buildPointsRequired ?? Infinity;
+      if (surplus && entry.progress >= required - 1e-6) yardDays.unsold++;
+      else bump(yardDays.funds, surplus ? "surplusBuild" : owner);
+      return;
+    }
+    const market = burgs[Number(burgId)]?.market;
+    const missing = Object.keys(entry.missingMaterials ?? {});
+    if (!missing.length) bump(yardDays.materials, `${owner}:${entry.blockedReason}`);
+    for (const name of missing) {
+      bump(yardDays.materials, `${owner}:${name}`);
+      bump(yardDays.materialsByMarket, `${market}:${name}`);
+    }
+  };
+  for (const [burgId, entry] of Object.entries(runtime.queues ?? {})) visit(burgId, entry, false);
+  for (const [burgId, entry] of Object.entries(runtime.surplusQueues ?? {})) visit(burgId, entry, true);
+};
+const WATCHED_PRICES = ["Linen", "Hemp", "Flax", "Cloth", "Nails", "Sails", "Ropes", "Tar", "Wood"];
+/** Mean market price by good (markets holding a price), and the staple crops' mean price over value. */
+const goodPrices = () => {
+  const markets = getMarkets().filter(Boolean);
+  const out: Record<string, { mean: number; markets: number; value: number }> = {};
+  const meanPrice = (goodId: number) => {
+    const prices = markets
+      .map(market => market.goods[goodId]?.price)
+      .filter((price): price is number => typeof price === "number" && price > 0);
+    return { mean: prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : 0, markets: prices.length };
+  };
+  const ratios: number[] = [];
+  for (const good of getGoods()) {
+    if (WATCHED_PRICES.includes(good.name)) {
+      const { mean, markets: count } = meanPrice(good.i);
+      out[good.name] = { mean: round(mean), markets: count, value: good.value };
+    }
+    if (good.tags?.includes("stapleCrop") && good.value > 0) {
+      const { mean, markets: count } = meanPrice(good.i);
+      if (count) ratios.push(mean / good.value);
+    }
+  }
+  const staple = ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : 0;
+  return { goods: out, stapleCropPriceOverValue: round(staple, 4) };
+};
+const purses = () => {
+  const burgs = (world().pack.burgs ?? []).filter((burg: any) => burg?.i && !burg.removed);
+  const total = (values: number[]) => round(values.reduce((a, b) => a + b, 0), 1);
+  return {
+    households: total(burgs.map((burg: any) => getHouseholdWealth(burg.i))),
+    towns: total(burgs.map((burg: any) => burg.treasury ?? 0)),
+    states: total(
+      (world().pack.states ?? []).filter((state: any) => state?.i && !state.removed).map((state: any) => state.treasury ?? 0)
+    ),
+    markets: total(getMarkets().map(market => market.marketTreasury?.balance ?? 0))
+  };
+};
+
 // --- Trade matching and the merchants' grain runs -------------------------------------------
 let stages = new Map<string, number>();
 let deals = { count: 0, units: 0, value: 0, km: 0, days: 0 };
@@ -415,6 +496,9 @@ const snapshot = () => {
       .map(market => ({ market: market.i, priceLevel: round(getMarketPriceLevel(market), 4) })),
     moneyScale: nominal(1),
     yardCost,
+    yardDays,
+    prices: goodPrices(),
+    purses: purses(),
     shipbuildingMoney: Object.fromEntries([...shipbuildingMoney].map(([key, value]) => [key, round(value, 2)])),
     economy: economySnapshot(),
     portHullWaits: getPortHullWaitPortIds().flatMap(burgId => {
@@ -464,6 +548,7 @@ for (let month = 1; month <= months; month++) {
   do {
     await advanceWorld(host, { days: 1 });
     sampleDay();
+    sampleYards();
     days++;
   } while (sim.currentMonth === startMonth && days < 40);
   appendFileSync(
@@ -471,6 +556,7 @@ for (let month = 1; month <= months; month++) {
     `${JSON.stringify({ month, date: [sim.currentYear, sim.currentMonth, sim.currentDay], days, ...snapshot(), keels })}\n`
   );
   keels = [];
+  yardDays = newYardDays();
   console.error(`[ship-earnings] month ${month} (${days} days)`);
   shortfall = new Map();
   booked = new Map();
