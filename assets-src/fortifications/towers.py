@@ -74,6 +74,66 @@ class DOutline:
         return (base[0] + normal[0] * d, base[1] + normal[1] * d), normal
 
 
+class RectOutline:
+    """A rectangular plan: a front face `front` metres toward the field, a back face `back` metres inside, and
+    flanks at a = +-half. The stations run in the same order as DOutline's, so lofts wind the same way."""
+
+    def __init__(self, half, front, back):
+        self.half, self.front, self.back = half, front, back
+        self.stations = [("back", 0.0), ("corner", (1, -1)), ("corner", (1, 1)), ("corner", (-1, 1)), ("corner", (-1, -1))]
+        depth = front + back
+        self.pieces = [("back", -half, half), ("right", 0.0, depth), ("front", 0.0, 2 * half), ("left", 0.0, depth)]
+        self.total = 4 * half + 2 * depth
+
+    def point(self, station, d):
+        kind, value = station
+        if kind == "back":
+            return (0.0, -self.back - d)
+        sx, sy = value
+        return (sx * (self.half + d), self.front + d if sy > 0 else -self.back - d)
+
+    def lengths(self):
+        out, s, previous = [], 0.0, None
+        for station in self.stations:
+            p = self.point(station, 0.0)
+            if previous is not None:
+                s += math.hypot(p[0] - previous[0], p[1] - previous[1])
+            out.append(s)
+            previous = p
+        return out, self.total
+
+    def piece_point(self, piece, s, d):
+        h, b, f = self.half, self.back, self.front
+        if piece == "back":
+            base, normal = (-s, -b), (0.0, -1.0)
+        elif piece == "right":
+            base, normal = (h, -b + s), (1.0, 0.0)
+        elif piece == "front":
+            base, normal = (h - s, f), (0.0, 1.0)
+        else:
+            base, normal = (-h, f - s), (-1.0, 0.0)
+        return (base[0] + normal[0] * d, base[1] + normal[1] * d), normal
+
+
+class Shifted:
+    """An outline moved `dx` metres along the curtain."""
+
+    def __init__(self, outline, dx):
+        self.outline, self.dx = outline, dx
+        self.stations, self.pieces = outline.stations, outline.pieces
+
+    def point(self, station, d):
+        a, f = self.outline.point(station, d)
+        return (a + self.dx, f)
+
+    def lengths(self):
+        return self.outline.lengths()
+
+    def piece_point(self, piece, s, d):
+        (a, f), normal = self.outline.piece_point(piece, s, d)
+        return (a + self.dx, f), normal
+
+
 def blender(p, height):
     return Vector((p[0], -p[1], height))
 
@@ -175,26 +235,30 @@ def block(builder, outline, piece, s0, s1, d0, d1, y0, y1, color=STONE):
     builder.box(corners, color)
 
 
-def slit(builder, outline, theta, y0, y1, color=SLIT):
-    """A cross-shaped arrow loop on the drum, a few centimetres proud of the face, dark inside."""
-    s = theta * outline.r
-    block(builder, outline, "arc", s - 0.08, s + 0.08, -0.02, 0.03, y0, y1, color)
+def slit(builder, outline, piece, s, y0, y1, color=SLIT):
+    """A cross-shaped arrow loop on a face, a few centimetres proud of it, dark inside."""
+    block(builder, outline, piece, s - 0.08, s + 0.08, -0.02, 0.03, y0, y1, color)
     mid = (y0 + y1) / 2
-    block(builder, outline, "arc", s - 0.3, s + 0.3, -0.02, 0.03, mid - 0.08, mid + 0.08, color)
+    block(builder, outline, piece, s - 0.3, s + 0.3, -0.02, 0.03, mid - 0.08, mid + 0.08, color)
 
 
-class DTower:
-    """Late-medieval D-shaped curtain tower, c. 1300–1450: battered talus with a roll cordon, a closed drum
-    pierced by cross-shaped arrow loops, and a crenellated parapet corbelled out over continuous machicolations."""
+def cuboid(builder, a0, a1, f0, f1, y0, y1, color=STONE):
+    """An axis-aligned box in plan coordinates (a along the curtain, f toward the field)."""
+    corners = [blender((a, f), y) for y in (y0, y1) for a, f in ((a0, f0), (a1, f0), (a1, f1), (a0, f1))]
+    builder.box(corners, color)
 
-    PART_ID = "late-medieval.d-tower"
+
+class CorbelledTower:
+    """A late-medieval curtain tower, c. 1300-1450: battered talus with a roll cordon, a closed shaft pierced by
+    cross-shaped arrow loops, and a crenellated parapet corbelled out over continuous machicolations. Subclasses
+    give the plan (`outline`) and where the loops go (`loops`)."""
+
     STYLE = "late-medieval"
-    RADIUS = 5.0
-    CENTRE = 1.5
-    BACK = 1.6
+    KIND = "tower"
     WALK = 8.0
     CURTAIN = 2.6
     TALUS = 0.9
+    TALUS_TOP = 2.8
     CORBEL_BASE = 12.6
     SHAFT_TOP = 13.3
     OVERHANG = 0.55
@@ -209,19 +273,21 @@ class DTower:
     }
 
     def profile(self, lod):
-        base = [(0.0, self.TALUS), (2.8, 0.0)]
+        cordon = self.TALUS_TOP
+        base = [(0.0, self.TALUS), (cordon, 0.0)]
         if lod["corbels"]:
-            base += [(2.8, 0.18), (3.05, 0.18), (3.05, 0.0), (self.SHAFT_TOP, 0.0), (self.SHAFT_TOP, self.OVERHANG)]
+            base += [(cordon, 0.18), (cordon + 0.25, 0.18), (cordon + 0.25, 0.0), (self.SHAFT_TOP, 0.0),
+                     (self.SHAFT_TOP, self.OVERHANG)]
         elif lod["merlons"]:
-            base += [(2.8, 0.18), (3.05, 0.18), (3.05, 0.0), (self.CORBEL_BASE, 0.0), (self.SHAFT_TOP, self.OVERHANG)]
+            base += [(cordon, 0.18), (cordon + 0.25, 0.18), (cordon + 0.25, 0.0), (self.CORBEL_BASE, 0.0),
+                     (self.SHAFT_TOP, self.OVERHANG)]
         else:
             base += [(self.CORBEL_BASE, 0.0), (self.SHAFT_TOP, self.OVERHANG)]
         top = self.PARAPET_TOP if lod["merlons"] else (self.PARAPET_TOP + self.MERLON_TOP) / 2
         return base + [(top, self.OVERHANG), (top, self.INNER), (self.PLATFORM, self.INNER)]
 
-    def build_lod(self, name, lod, material):
-        outline = DOutline(self.RADIUS, self.CENTRE, self.BACK, lod["arc"])
-        builder = Builder()
+    def shaft(self, builder, outline, lod):
+        """Loft, corbels, merlons and loops of one shaft."""
         loft(builder, outline, self.profile(lod))
         if lod["corbels"]:
             # Three-step corbels carry the parapet; the open slots between them are the machicolations.
@@ -243,16 +309,21 @@ class DTower:
                 ),
             )
         if lod["slits"]:
-            for theta in (35, 90, 145):
-                slit(builder, outline, math.radians(theta), 4.2, 5.8)
-            for theta in (62, 118):
-                slit(builder, outline, math.radians(theta), 9.2, 10.8)
+            for piece, s, y0, y1 in self.loops(outline):
+                slit(builder, outline, piece, s, y0, y1)
+
+    def build_lod(self, name, lod, material):
+        builder = Builder()
+        self.shaft(builder, self.outline(lod), lod)
         return builder.finish(name, material)
 
     def footprint(self, segments=48):
         """The plan at ground level (outside the talus), in the glTF frame: [x, z] with +z toward the field."""
-        outline = DOutline(self.RADIUS, self.CENTRE, self.BACK, segments)
-        return [list(map(lambda v: round(v, 3), outline.point(st, self.TALUS))) for st in outline.stations]
+        outline = self.outline({"arc": segments})
+        return [[round(v, 3) for v in outline.point(st, self.TALUS)] for st in outline.stations]
+
+    def half_width(self):
+        return self.RADIUS
 
     def sockets(self):
         """Where the curtain meets the tower: left and right flanks, on the curtain centre line at walk height."""
@@ -262,10 +333,187 @@ class DTower:
                 "name": f"socket-curtain-{side}",
                 "kind": "curtain",
                 "side": side,
-                "position": [sign * self.RADIUS, self.WALK, 0.0],
+                "position": [sign * self.half_width(), self.WALK, 0.0],
                 "curtainWidth": self.CURTAIN,
                 "walkHeight": self.WALK,
             })
+        return out
+
+
+class DTower(CorbelledTower):
+    """Late-medieval D-shaped curtain tower: a semicircular drum projecting into the field."""
+
+    PART_ID = "late-medieval.d-tower"
+    RADIUS = 5.0
+    CENTRE = 1.5
+    BACK = 1.6
+
+    def outline(self, lod):
+        return DOutline(self.RADIUS, self.CENTRE, self.BACK, lod["arc"])
+
+    def loops(self, outline):
+        r = self.RADIUS
+        return [("arc", math.radians(t) * r, 4.2, 5.8) for t in (35, 90, 145)] + [
+            ("arc", math.radians(t) * r, 9.2, 10.8) for t in (62, 118)
+        ]
+
+
+class SquareTower(CorbelledTower):
+    """Late-medieval square flanking tower: a rectangular shaft projecting into the field, a little taller than the
+    D-shaped tower, with loops in the front and both flanks to rake the curtain."""
+
+    PART_ID = "late-medieval.square-tower"
+    RADIUS = 4.0
+    FRONT = 6.0
+    BACK = 1.6
+    TALUS = 0.7
+    CORBEL_BASE = 13.4
+    SHAFT_TOP = 14.0
+    OVERHANG = 0.45
+    PLATFORM = 14.9
+    PARAPET_TOP = 15.7
+    MERLON_TOP = 16.9
+
+    def outline(self, lod):
+        return RectOutline(self.RADIUS, self.FRONT, self.BACK)
+
+    def loops(self, outline):
+        depth = self.FRONT + self.BACK
+        flank = depth - 2.2
+        return [
+            ("front", self.RADIUS, 4.2, 5.8),
+            ("front", self.RADIUS - 2.0, 9.6, 11.2),
+            ("front", self.RADIUS + 2.0, 9.6, 11.2),
+            ("right", flank, 6.8, 8.4),
+            ("left", depth - flank, 6.8, 8.4),
+        ]
+
+
+class GateTower(CorbelledTower):
+    """One flanking drum of the twin-tower gatehouse; taller and slimmer than the curtain towers."""
+
+    RADIUS = 3.6
+    CENTRE = 1.4
+    BACK = 2.0
+    # A slight batter: the talus must not narrow the passage between the drums.
+    TALUS = 0.3
+    TALUS_TOP = 2.4
+    CORBEL_BASE = 14.0
+    SHAFT_TOP = 14.7
+    OVERHANG = 0.5
+    PLATFORM = 15.4
+    PARAPET_TOP = 16.2
+    MERLON_TOP = 17.4
+
+    def outline(self, lod):
+        return DOutline(self.RADIUS, self.CENTRE, self.BACK, lod["arc"])
+
+    def loops(self, outline):
+        r = self.RADIUS
+        return [("arc", math.radians(t) * r, 4.6, 6.2) for t in (50, 130)] + [
+            ("arc", math.radians(90) * r, 9.6, 11.2)
+        ]
+
+
+class Gatehouse:
+    """Late-medieval twin-tower gatehouse: two D-shaped drums flank a vaulted passage under a crenellated gate block
+    whose front parapet is corbelled out as a machicolation over the gate."""
+
+    PART_ID = "late-medieval.gatehouse"
+    STYLE = "late-medieval"
+    KIND = "gate"
+    PASSAGE = 4.4
+    SPRING = 3.8
+    CROWN = 5.0
+    BLOCK_TOP = 13.6
+    WALK = 8.0
+    CURTAIN = 2.6
+    LODS = {
+        "lod0": {"arc": 32, "corbels": True, "merlons": True, "slits": True, "vault": True},
+        "lod1": {"arc": 16, "corbels": False, "merlons": True, "slits": True, "vault": True},
+        "lod2": {"arc": 8, "corbels": False, "merlons": False, "slits": False, "vault": False},
+    }
+
+    def __init__(self):
+        self.tower = GateTower()
+        self.offset = self.PASSAGE / 2 + self.tower.RADIUS
+
+    def towers(self, lod):
+        return [Shifted(self.tower.outline(lod), sign * self.offset) for sign in (-1, 1)]
+
+    def build_lod(self, name, lod, material):
+        builder = Builder()
+        for outline in self.towers(lod):
+            self.tower.shaft(builder, outline, lod)
+        t = self.tower
+        half, front, back = self.PASSAGE / 2, t.CENTRE, -t.BACK
+        # The gate block over the passage; its sides are the drums' inner flanks.
+        cuboid(builder, -half, half, back, front, self.CROWN, self.BLOCK_TOP)
+        if lod["vault"]:
+            # A stepped pointed vault from the springing to the crown.
+            steps = ((self.SPRING, 0.3), (self.SPRING + 0.5, 0.75), (self.SPRING + 0.95, 1.3))
+            for k, (y0, inset) in enumerate(steps):
+                y1 = steps[k + 1][0] if k + 1 < len(steps) else self.CROWN
+                for sign in (-1, 1):
+                    a0, a1 = sorted((sign * half, sign * (half - inset)))
+                    cuboid(builder, a0, a1, back, front, y0, y1)
+        else:
+            for sign in (-1, 1):
+                a0, a1 = sorted((sign * half, sign * (half - 0.75)))
+                cuboid(builder, a0, a1, back, front, self.SPRING, self.CROWN)
+        overhang = t.OVERHANG if lod["corbels"] else 0.0
+        parapet = self.BLOCK_TOP + 0.9
+        cuboid(builder, -half, half, front - 0.5, front + overhang, self.BLOCK_TOP, parapet)
+        cuboid(builder, -half, half, back, back + 0.5, self.BLOCK_TOP, parapet)
+        if lod["corbels"]:
+            count = 4
+            for i in range(count):
+                a = -half + self.PASSAGE * (i + 0.5) / count
+                for k in range(3):
+                    rise = 0.7 / 3
+                    cuboid(builder, a - 0.21, a + 0.21, front - 0.02, front + overhang * (k + 1) / 3,
+                           self.BLOCK_TOP - 0.7 + rise * k, self.BLOCK_TOP - 0.7 + rise * (k + 1))
+        if lod["merlons"]:
+            for f0, f1 in ((front - 0.5, front + overhang), (back, back + 0.5)):
+                for i in range(2):
+                    a = -half + self.PASSAGE * (i + 0.5) / 2
+                    cuboid(builder, a - 0.5, a + 0.5, f0, f1, parapet, parapet + 1.2)
+        return builder.finish(name, material)
+
+    def footprint(self, segments=32):
+        """Both drums and the passage front, outside the talus, as one ring: [x, z] with +z toward the field."""
+        t = self.tower
+        right, left = (DOutline(t.RADIUS, t.CENTRE, t.BACK, segments) for _ in range(2))
+        d = t.TALUS
+        ring = [(-self.offset - t.RADIUS - d, -t.BACK - d), (self.offset + t.RADIUS + d, -t.BACK - d)]
+        for station in right.stations:
+            if station[0] == "arc":
+                a, f = right.point(station, d)
+                ring.append((a + self.offset, f))
+        for station in left.stations:
+            if station[0] == "arc":
+                a, f = left.point(station, d)
+                ring.append((a - self.offset, f))
+        return [[round(a, 3), round(f, 3)] for a, f in ring]
+
+    def sockets(self):
+        width = self.offset + self.tower.RADIUS
+        out = [{
+            "name": f"socket-curtain-{side}",
+            "kind": "curtain",
+            "side": side,
+            "position": [sign * width, self.WALK, 0.0],
+            "curtainWidth": self.CURTAIN,
+            "walkHeight": self.WALK,
+        } for side, sign in (("left", -1), ("right", 1))]
+        out.append({
+            "name": "socket-passage",
+            "kind": "passage",
+            "side": "centre",
+            "position": [0.0, 0.0, 0.0],
+            "passageWidth": round(self.PASSAGE - 2 * self.tower.TALUS, 3),
+            "clearHeight": self.SPRING,
+        })
         return out
 
 
@@ -276,8 +524,9 @@ def add_sockets(sockets):
         empty = bpy.data.objects.new(socket["name"], None)
         empty.empty_display_type = "ARROWS"
         empty.location = (x, -z, y)
-        for key in ("kind", "side", "curtainWidth", "walkHeight"):
-            empty[key] = socket[key]
+        for key in ("kind", "side", "curtainWidth", "walkHeight", "passageWidth", "clearHeight"):
+            if key in socket:
+                empty[key] = socket[key]
         bpy.context.scene.collection.objects.link(empty)
         objects.append(empty)
     return objects

@@ -4120,6 +4120,7 @@ function fortificationPlanSvg(info: FortificationPartInfo): string {
     height = Math.max(...zs) + 2 - minZ;
   const ring = info.footprint.map(([x, z]) => `${x.toFixed(2)},${z.toFixed(2)}`).join(" ");
   const curtain = info.sockets
+    .flatMap(socket => (socket.kind === "curtain" ? [socket] : []))
     .map(socket => {
       const [x, , z] = socket.position;
       const half = socket.curtainWidth / 2;

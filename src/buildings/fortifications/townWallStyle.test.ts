@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { HISTORICAL_PERIODS } from "@/types/historicalPeriod";
+import { fortificationPart } from "./fortificationManifest";
 import {
   townWallFramePoint,
+  townWallGatePart,
+  townWallHasCurtain,
   townWallPartScale,
   townWallStationFrame,
   townWallStyle,
@@ -27,8 +30,7 @@ describe("town wall styles", () => {
   });
 
   it("frames a tower on the curtain with its field side away from the town, never mirrored", () => {
-    const part = townWallTowerPart("late-medieval", "a")!;
-    expect(part.id).toBe("late-medieval.d-tower");
+    const part = fortificationPart("late-medieval.d-tower")!;
     // A wall running east with the town to the north: the drum projects south.
     const frame = townWallStationFrame(part, [10, 0], [5, 0], [10, 50], 8);
     expect(frame.field[0]).toBeCloseTo(0);
@@ -40,5 +42,17 @@ describe("town wall styles", () => {
     const right = townWallFramePoint(frame, 1, 0);
     expect(right[0] - 10).toBeCloseTo(-frame.field[1]);
     expect(right[1]).toBeCloseTo(frame.field[0]);
+  });
+
+  it("gives late-medieval towns D-shaped or square towers, one kind per town, and the twin-tower gatehouse", () => {
+    const towers = Array.from({ length: 200 }, (_, i) => townWallTowerPart("late-medieval", `town-${i}`)!.id);
+    expect(new Set(towers)).toEqual(new Set(["late-medieval.d-tower", "late-medieval.square-tower"]));
+    expect(townWallTowerPart("late-medieval", "town-3")!.id).toBe(towers[3]);
+    const gate = townWallGatePart("late-medieval")!;
+    expect(gate.kind).toBe("gate");
+    const passage = gate.sockets.find(socket => socket.kind === "passage");
+    expect(passage?.kind === "passage" && passage.passageWidth).toBeGreaterThanOrEqual(3.5);
+    expect(townWallHasCurtain("late-medieval")).toBe(true);
+    expect(townWallGatePart("roman")).toBeUndefined();
   });
 });

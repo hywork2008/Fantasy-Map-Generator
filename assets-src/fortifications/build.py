@@ -28,11 +28,13 @@ import masonry  # noqa: E402
 import material  # noqa: E402
 import towers  # noqa: E402
 
-PARTS = {towers.DTower.PART_ID: towers.DTower}
+PART_CLASSES = (towers.DTower, towers.SquareTower, towers.Gatehouse)
+PARTS = {cls.PART_ID: cls for cls in PART_CLASSES}
 SOURCES = [
     {"title": "Wikipedia · Fortified tower", "url": "https://en.wikipedia.org/wiki/Fortified_tower"},
     {"title": "Wikipedia · Machicolation", "url": "https://en.wikipedia.org/wiki/Machicolation"},
     {"title": "Wikipedia · Arrowslit", "url": "https://en.wikipedia.org/wiki/Arrowslit"},
+    {"title": "Wikipedia · Gatehouse", "url": "https://en.wikipedia.org/wiki/Gatehouse"},
 ]
 
 
@@ -41,7 +43,7 @@ def reload():
     for module in (common, masonry, material, towers):
         importlib.reload(module)
     PARTS.clear()
-    PARTS[towers.DTower.PART_ID] = towers.DTower
+    PARTS.update({cls.PART_ID: cls for cls in (towers.DTower, towers.SquareTower, towers.Gatehouse)})
 
 
 def log(out_dir, message):
@@ -103,7 +105,7 @@ def build(part_id, out_dir, seed=1, texture_size=1024, samples=32, rebake=False)
     info = {
         "id": part_id,
         "style": part.STYLE,
-        "kind": "tower",
+        "kind": part.KIND,
         "file": os.path.basename(glb),
         "lods": lods,
         "material": "masonry",

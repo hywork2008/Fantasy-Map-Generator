@@ -7,7 +7,7 @@ import manifestJson from "./fortificationManifest.json";
  */
 
 /** Where the curtain meets a part, in the part frame: +Y up, +Z toward the field, the curtain centre line at z = 0. */
-export interface FortificationSocket {
+export interface FortificationCurtainSocket {
   name: string;
   kind: "curtain";
   side: "left" | "right";
@@ -15,6 +15,18 @@ export interface FortificationSocket {
   curtainWidth: number;
   walkHeight: number;
 }
+
+/** A gate's road passage, centred on the part origin: its clear width at the ground and height to the springing. */
+export interface FortificationPassageSocket {
+  name: string;
+  kind: "passage";
+  side: "centre";
+  position: [number, number, number];
+  passageWidth: number;
+  clearHeight: number;
+}
+
+export type FortificationSocket = FortificationCurtainSocket | FortificationPassageSocket;
 
 export interface FortificationFile {
   /** Relative to the fortification models folder. */

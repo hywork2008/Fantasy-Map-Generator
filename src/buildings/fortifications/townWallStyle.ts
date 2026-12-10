@@ -18,8 +18,17 @@ const HIGH_MEDIEVAL_SQUARE_SHARE = 0.6;
 
 /** The Blender-built tower parts of each style, chosen per town; styles without parts keep the procedural towers. */
 const STYLE_TOWERS: Partial<Record<TownWallStyle, readonly string[]>> = {
-  "late-medieval": ["late-medieval.d-tower"]
+  // Decision 6: D-shaped or square flanking towers, one kind per town.
+  "late-medieval": ["late-medieval.d-tower", "late-medieval.square-tower"]
 };
+
+/** The Blender-built gate of each style; styles without one keep the procedural gate. */
+const STYLE_GATES: Partial<Record<TownWallStyle, string>> = {
+  "late-medieval": "late-medieval.gatehouse"
+};
+
+/** Styles whose curtain CE sweeps along the wall line (townWallCurtain.ts) instead of the Codex modules. */
+const STYLE_CURTAINS: ReadonlySet<TownWallStyle> = new Set(["late-medieval"]);
 
 /** The model's wall-walk height, metres: a tower is scaled so this meets the curtain's walk. */
 const MODEL_WALK_METERS = 8;
@@ -62,6 +71,22 @@ export function townWallTowerPart(style: TownWallStyle | undefined, seed: string
   const towers = style ? STYLE_TOWERS[style] : undefined;
   if (!towers?.length) return undefined;
   return fortificationPart(towers[Math.floor(unitHash(`${seed}:town-wall-tower`) * towers.length)]);
+}
+
+/** The gate part of a style, if it has one built. */
+export function townWallGatePart(style: TownWallStyle | undefined): FortificationPartInfo | undefined {
+  const id = style ? STYLE_GATES[style] : undefined;
+  return id ? fortificationPart(id) : undefined;
+}
+
+/** Whether CE sweeps this style's curtain from its profile. */
+export function townWallHasCurtain(style: TownWallStyle | undefined): boolean {
+  return style !== undefined && STYLE_CURTAINS.has(style);
+}
+
+/** The style a part was built for (part ids are `<style>.<name>`). */
+export function townWallPartStyle(partId: string): TownWallStyle | undefined {
+  return fortificationPart(partId)?.style as TownWallStyle | undefined;
 }
 
 /** Uniform scale that brings a part's wall-walk to the curtain's (`wallHeight` is the curtain body height). */

@@ -52,7 +52,7 @@ function cast(layer: ReturnType<typeof createTownWalls>, origin: THREE.Vector3, 
 }
 
 describe("CE Codex town defenses", () => {
-  it("gives late-medieval towns the Blender-built D-shaped tower plan, projecting toward the field", () => {
+  it("gives late-medieval towns a Blender-built tower plan (D-shaped or square), projecting toward the field", () => {
     const codexTower = TOWN_WALL_PART_VARIANTS.find(variant => variant.family === "town-wall-part.tower")!.id;
     const cache = createBvPrototypeCache();
     for (const period of ["lateMedieval", "ageOfExploration"] as const) {
@@ -63,11 +63,11 @@ describe("CE Codex town defenses", () => {
       try {
         const variants: string[] = layer.group.userData.modelVariants ?? [];
         if (period === "lateMedieval") {
-          expect(tower.partFrame?.part).toBe("late-medieval.d-tower");
+          expect(tower.partFrame?.part).toMatch(/^late-medieval\.(d|square)-tower$/);
           expect(variants.includes(codexTower)).toBe(false);
           // Without a renderer no model loads (as in tests): the massing draws the part's own plan.
           expect(layer.replaced.has(tower.id)).toBe(false);
-          // The wall runs along x through y = 0; the D-shaped drum stands out on one side only.
+          // The wall runs along x through y = 0; the tower stands out on the field side only.
           const ys = tower.footprint!.map(point => point[1]);
           const reach = [-Math.min(...ys), Math.max(...ys)].sort((a, b) => a - b);
           expect(reach[1] - reach[0]).toBeGreaterThan(2);

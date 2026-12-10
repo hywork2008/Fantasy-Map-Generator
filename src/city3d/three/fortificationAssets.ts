@@ -26,12 +26,16 @@ export interface LoadedFortificationPart {
 export const FORTIFICATION_MODELS_URL = `${import.meta.env.BASE_URL}models/fortifications/`;
 const TRANSCODER_URL = `${import.meta.env.BASE_URL}libs/basis/`;
 
+/** Linear multiplier on the masonry albedo. */
+const MASONRY_TINT = [1.3, 1.25, 1.15] as const;
+
 let renderer: object | null = null;
 let ktx2: KTX2Loader | null = null;
 let gltf: GLTFLoader | null = null;
 const parts = new Map<string, Promise<LoadedFortificationPart>>();
 const loaded = new Map<string, LoadedFortificationPart>();
 const materials = new Map<string, Promise<THREE.MeshStandardMaterial>>();
+const loadedMaterials = new Map<string, THREE.MeshStandardMaterial>();
 
 /**
  * Lets this page load fortification parts. KTX2 maps are transcoded to a format the renderer supports, so nothing
@@ -97,19 +101,36 @@ function loadMaterial(id: string, loader: KTX2Loader): Promise<THREE.MeshStandar
       texture.flipY = false;
     }
     color.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshStandardMaterial({
       name: `fortification-${id}`,
       map: color,
       normalMap: normal,
       roughnessMap: orm,
       aoMap: orm,
       metalness: 0,
-      vertexColors: true
+      vertexColors: true,
+      // The baked albedo is a mid grey-beige; lift it and soften the baked occlusion so the stone reads as light
+      // as the scene's Lambert limewash and ashlar under the same sun and sky (§12.4).
+      color: new THREE.Color(MASONRY_TINT[0], MASONRY_TINT[1], MASONRY_TINT[2]),
+      aoMapIntensity: 0.5
     });
+    loadedMaterials.set(id, material);
+    return material;
   })();
   materials.set(id, promise);
   promise.catch(() => materials.delete(id));
   return promise;
+}
+
+/** A shared fortification material (manifest `materials` key), loaded once per page; never dispose it. */
+export function loadFortificationMaterial(id: string): Promise<THREE.MeshStandardMaterial> {
+  if (!ktx2) return Promise.reject(new Error("No renderer for fortification materials"));
+  return loadMaterial(id, ktx2);
+}
+
+/** A loaded shared material, or undefined while it is not loaded yet. */
+export function loadedFortificationMaterial(id: string): THREE.MeshStandardMaterial | undefined {
+  return loadedMaterials.get(id);
 }
 
 /** Loads a part once per page and shares it among every town that uses it. */
