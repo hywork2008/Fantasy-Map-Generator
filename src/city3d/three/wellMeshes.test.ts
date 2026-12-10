@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { expect, it, vi } from "vitest";
-import { createMedievalWellModel } from "@/buildings/wells/medievalWell";
-import { createPublicWaterBasinModel } from "@/buildings/wells/publicWaterBasin";
+import { WELL_VARIANTS } from "@/buildings/siteVariants";
+import { adopt } from "@/city3d/adoption";
 import { createTownWells } from "./wellMeshes";
 
 it.each(["well", "publicBasin"] as const)(
@@ -12,7 +12,8 @@ it.each(["well", "publicBasin"] as const)(
       { id: "b", point: [-17, -62] as [number, number], kind }
     ];
     const wells = createTownWells(sites, ([x]) => x + 100);
-    const reference = kind === "well" ? createMedievalWellModel() : createPublicWaterBasinModel();
+    // The model CE adopts for the family (the Blender draw well for "well", docs/plan/mv-blender-models.md §6).
+    const reference = adopt(WELL_VARIANTS, kind === "well" ? "well.medieval" : "well.publicBasin", "default").create();
     const expected = new THREE.Box3().setFromObject(reference.group);
     const matrix = new THREE.Matrix4();
     sites.forEach((site, index) => {

@@ -77,8 +77,13 @@ it("shares legacy burial plots with SVG, including path, monument and tree exclu
   );
   expect(JSON.stringify(plan)).toBe(before);
   const walls = result.sites.filter(s => s.model === "high_stone_wall");
-  expect(walls).toHaveLength(5);
-  expect(walls.filter(s => s.point[1] === -45).every(s => Math.abs(s.point[0]) - (s.width ?? 0) / 2 >= 1.5)).toBe(true);
+  // Laid in ~4 m modules end to end (the Blender wall module), leaving the 3 m gate gap.
+  expect(walls).toHaveLength(91);
+  expect(walls.every(s => (s.width ?? 0) > 3.5 && (s.width ?? 0) < 4.5)).toBe(true);
+  expect(walls.reduce((sum, s) => sum + (s.width ?? 0), 0)).toBeCloseTo(4 * 90 - 3, 6);
+  expect(
+    walls.filter(s => s.point[1] === -45).every(s => Math.abs(s.point[0]) - (s.width ?? 0) / 2 >= 1.5 - 1e-9)
+  ).toBe(true);
 });
 
 it.each(Object.values(BURIAL_CULTURE_PRESETS))(

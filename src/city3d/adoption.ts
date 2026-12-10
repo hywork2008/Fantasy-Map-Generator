@@ -104,14 +104,15 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       )
     ])
   ),
-  // The Opus smithy after Newington (docs/plan/ce-outskirts-workshop-sizes.md S2), on its smaller 10 x 8 m envelope.
+  // The smithy after Newington (docs/plan/ce-outskirts-workshop-sizes.md S2) on its 10 x 8 m envelope, rebuilt in
+  // Blender (docs/plan/mv-blender-models.md §11).
   "medieval.trade-workshop.dedicated-smithy": Object.fromEntries(
     (["low", "high"] as const).map(level => [
       level,
       {
-        variant: `medieval.trade-workshop.dedicated-smithy@${level}#claude-opus-5.5`,
-        since: "2026-11-19",
-        note: "Opus open-fronted smithy with two hearths at right angles, anvil on stone, trough and fuel store; 10 x 8 m"
+        variant: `medieval.trade-workshop.dedicated-smithy@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-10",
+        note: "Blender-built Newington smithy: daub on rubble footings, stone slates, louvre, two raised hearths with lever bellows, anvil on stone, trough, fuel store, wattled yard; 10 x 8 m"
       }
     ])
   ),
@@ -202,6 +203,61 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  "medieval.trade-workshop.dedicated-wet-tannery": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-wet-tannery@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-10",
+        note: "Blender-built tannery yard: timber-lined lime and tan pits, beam house, drying shed, bark and lime lean-to; same contract"
+      }
+    ])
+  ),
+  // Overrides the Opus town-trade entry above: the Blender pewterer's plot (docs/plan/mv-blender-models.md §10).
+  "medieval.trade-workshop.dedicated-metalwares": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-metalwares@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-10",
+        note: "Blender-built pewterer's plot: jettied shop-house with stall-board, yard, workhouse with melting hearth, moulds and wheel-driven lathe; same plot"
+      }
+    ])
+  ),
+  "medieval.trade-workshop.dedicated-cooperage": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-cooperage@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-10",
+        note: "Blender-built cooperage: open work shed with shaving horse, jointer and raising, firing over a cresset outside, stick-stacked staves, hoops and finished casks; same contract (docs/plan/mv-blender-models.md)"
+      }
+    ])
+  ),
+  "medieval.ale-brewhouse": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.ale-brewhouse@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-10",
+        note: "Blender-built rubble-stone ale brewhouse with furnace stack, ridge louvre and a firewood and cask lean-to; same site"
+      }
+    ])
+  ),
+  "well.medieval": {
+    default: {
+      variant: "well.medieval@default#claude-opus-5.5~blender",
+      since: "2026-12-10",
+      note: "Blender-built draw well: coursed stone curb, windlass between two posts, shingled roof (docs/plan/mv-blender-models.md)"
+    }
+  },
+  "cemetery.high_stone_wall": {
+    default: {
+      variant: "cemetery.high_stone_wall@default#claude-opus-5.5~blender",
+      since: "2026-12-10",
+      note: "Blender-built 4 m churchyard wall module (coursed rubble, saddleback coping), laid end to end along each side (docs/plan/mv-blender-models.md)"
+    }
+  },
   "medieval.plain-stone-grave-marker": {
     default: {
       variant: "medieval.plain-stone-grave-marker@default#claude-opus-5.5~blender",

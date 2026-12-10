@@ -7,6 +7,9 @@ import type { CemeteryPart, CemeteryPlan, CityDocument, Point } from "@/city-edi
 
 import { landscapeTreeSpecies } from "./landscapeTreeSpecies";
 
+/** Length of one churchyard stone-wall module (assets-src/models/churchyard_wall.py). */
+const WALL_MODULE = 4;
+
 export type OpenSpaceModel =
   | TreeSpecies
   | CemeteryPropKind
@@ -189,15 +192,24 @@ export function collectOpenSpacePlan(
               [Math.min(1, t + 1.5 / length), 1]
             ]
           : [[0, 1]];
-        for (const [start, end] of intervals)
-          if ((end - start) * length > 0.1)
+        for (const [start, end] of intervals) {
+          if ((end - start) * length <= 0.1) continue;
+          // The stone wall is a 4 m module of coursed stones: lay modules end to end so the stones keep their size
+          // instead of stretching one model along the whole side.
+          const modules =
+            boundary === "high_stone_wall" ? Math.max(1, Math.round(((end - start) * length) / WALL_MODULE)) : 1;
+          for (let m = 0; m < modules; m++) {
+            const s0 = start + ((end - start) * m) / modules,
+              s1 = start + ((end - start) * (m + 1)) / modules;
             sites.push({
               model: boundary,
-              point: [a[0] + ((b[0] - a[0]) * (start + end)) / 2, a[1] + ((b[1] - a[1]) * (start + end)) / 2],
+              point: [a[0] + ((b[0] - a[0]) * (s0 + s1)) / 2, a[1] + ((b[1] - a[1]) * (s0 + s1)) / 2],
               angle,
-              width: length * (end - start),
+              width: length * (s1 - s0),
               depth: boundary === "ditch_and_rampart" ? 2 : 0.65
             });
+          }
+        }
       }
     }
     if (boundary === "stepped_water_terrace") {

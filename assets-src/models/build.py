@@ -21,6 +21,13 @@ import common  # noqa: E402
 MODELS = {
     "plain-stone-grave-marker": "grave_marker",
     "trade-workshop.dedicated-bakehouse": "bakehouse",
+    "well.medieval": "well",
+    "ale-brewhouse": "brewhouse",
+    "trade-workshop.dedicated-wet-tannery": "tannery",
+    "cemetery.high_stone_wall": "churchyard_wall",
+    "trade-workshop.dedicated-metalwares": "metalwares",
+    "trade-workshop.dedicated-smithy": "smithy",
+    "trade-workshop.dedicated-cooperage": "cooperage",
 }
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "blender", "models"))
 

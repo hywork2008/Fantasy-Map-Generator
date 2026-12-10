@@ -4,14 +4,14 @@
   "halfZ": 3.6799999475479126,
   "centerX": 0.6750001907348633,
   "centerZ": -0.1799999475479126,
-  "groundY": -1.490116086078075e-10
+  "groundY": 0
  },
  "ale-brewhouse:low": {
   "halfX": 5.650000095367432,
-  "halfZ": 3.6889723929849785,
+  "halfZ": 3.6890000104904175,
   "centerX": 0.5999999046325684,
-  "centerZ": -0.18897239298497848,
-  "groundY": -1.490116086078075e-10
+  "centerZ": -0.18900001049041748,
+  "groundY": 0
  },
  "basilica-temple:high": {
   "halfX": 31.3671293258667,
@@ -886,7 +886,7 @@
   "halfZ": 6,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -5.960464455334602e-9
+  "groundY": 0
  },
  "trade-workshop.dedicated-wet-tannery:high": {
   "halfX": 9,

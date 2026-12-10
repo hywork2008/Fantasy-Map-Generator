@@ -1,5 +1,8 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
-import { variantId } from "@/buildings/modelVariants";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import metalwaresHigh from "@/buildings/blender/models/trade-workshop.dedicated-metalwares.high.json";
+import metalwaresLow from "@/buildings/blender/models/trade-workshop.dedicated-metalwares.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { MedievalModel } from "./modelKit";
 import { ModelKit } from "./modelKit";
 import { createOpusTownTrade, OPUS_TOWN_TRADES } from "./opusTownTrades";
@@ -190,3 +193,25 @@ export const models: MedievalModel[] = definitions.map((d, index) => {
     ]
   };
 });
+
+// The Blender-built pewterer's plot (assets-src/models/metalwares.py, docs/plan/mv-blender-models.md §10): a jettied
+// shop-house with its stall-board on the street, the yard, and the workhouse with the melting hearth, moulds and the
+// wheel-driven lathe, on the same 14 x 12 m plot and street door as the Opus model.
+{
+  const metal = models.find(model => model.id === "trade-workshop.dedicated-metalwares")!;
+  const family = "medieval.trade-workshop.dedicated-metalwares";
+  metal.variants = [
+    ...(metal.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-10", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () =>
+        blenderModelMeshes((quality === "low" ? metalwaresLow : metalwaresHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}

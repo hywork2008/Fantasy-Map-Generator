@@ -16,6 +16,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { BUILDING_APPEARANCE_PROFILES, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
 import { createPontDuGard, PONT_DU_GARD, pontDuGardElevation } from "@/buildings/aqueducts/pontDuGard";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import medievalWellBlender from "@/buildings/blender/models/well.medieval.json";
 import { createTudorLodging, TUDOR_LODGING } from "@/buildings/camps/tudorLodging";
 import { contentDigest } from "@/buildings/canonicalJson";
 import { createStGeorgesChapel, ST_GEORGES_CHAPEL } from "@/buildings/chapels/stGeorgesChapel";
@@ -3325,6 +3327,45 @@ wellButton.addEventListener("click", () => {
   );
 });
 wellsHeading.append(wellButton);
+/** The Blender-built late medieval draw well that CE adopts (docs/plan/mv-blender-models.md). */
+function showBlenderWell(): void {
+  selection++;
+  clearMesh();
+  floors.replaceChildren();
+  facts.replaceChildren();
+  banner.hidden = true;
+  roofTitle.textContent = "Well front elevation";
+  levelTitle.textContent = "Well roof plan";
+  roofHost.replaceChildren();
+  levelHost.replaceChildren();
+  const data = medievalWellBlender as unknown as BlenderModelData;
+  const model = blenderModelMeshes(data);
+  massing = model;
+  scene.add(model.group);
+  ground.visible = true;
+  const [x0, y0, z0] = data.bounds.min,
+    [x1, y1, z1] = data.bounds.max;
+  frame({ occupancyMeters: { width: x1 - x0, depth: z1 - z0 } }, y1 - y0);
+  camera.position.set(5.2, 4.2, 6.8);
+  controls.target.set(0, 1.5, 0);
+  controls.update();
+  appendFacts(
+    fact("Model", "Late medieval town draw well"),
+    fact("Structure", "Coursed stone curb round a 1.2 m shaft, two braced oak posts, cleft-oak shingles"),
+    fact(
+      "Lifting gear",
+      "Windlass drum on an axle with an iron crank, rope and staved bucket; a second bucket on the curb"
+    ),
+    fact("Built", `Blender ${data.blender}, bpy script assets-src/models/well.py; ${data.triangles} triangles`),
+    fact("CE adoption", "Drawn by CE for every town well"),
+    fact(
+      "Sources",
+      "Shaft sizes after Berlin-Mitte excavations (Landesdenkmalamt Berlin 2008); roofed well-heads such as Northamptonshire HER MNN108660",
+      "Water well"
+    )
+  );
+}
+AUTHORED_VARIANTS[wellButton.dataset.id] = { author: "Claude Opus 5.5", show: () => showBlenderWell() };
 
 for (const kind of WATER_BASIN_KINDS) {
   const spec = PUBLIC_WATER_BASINS[kind];
