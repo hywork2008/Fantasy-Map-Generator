@@ -209,6 +209,7 @@ import { answerKeelViability } from "./generators/shipViability";
 import { ShipyardPriceDemand } from "./generators/shipyardPriceDemand";
 import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
+import { SmelterOreDemand } from "./generators/smelterOreDemand";
 import { settleStartMoney } from "./generators/startMoney";
 import { settleStartProvisioning } from "./generators/startProvisioning";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
@@ -1430,6 +1431,7 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       MerchantTransportAssets.clear();
       TransportAssetOrders.clear();
       MerchantYardMaterials.clear();
+      SmelterOreDemand.clear();
       ShipyardPriceDemand.clear();
       setBurgMarketLedgers([]);
       clearMerchantOrganizations();

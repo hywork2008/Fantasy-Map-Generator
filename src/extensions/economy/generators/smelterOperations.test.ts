@@ -16,6 +16,7 @@ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import { getSmelterRequiredWorkers, SmelterOperations } from "./smelterOperations";
+import { SmelterOreDemand } from "./smelterOreDemand";
 
 describe("SmelterOperationsModule", () => {
   beforeEach(() => {
@@ -374,6 +375,60 @@ describe("SmelterOperationsModule", () => {
     expect(market.goods[5].stock).toBeLessThan(100);
     expect(market.goods[2].stock).toBeGreaterThan(0);
     expect(market.goods[1].stock).toBeLessThan(20);
+  });
+
+  describe("Ore stock the furnaces need (docs/plan/iron-supply.md §11.5)", () => {
+    it("asks for a month of capacity over the share of the stock a furnace draws", () => {
+      SmelterOperations.generate();
+
+      // 120 t a year is 10 t a month; the furnace draws half the stock, so it needs 20 t on hand.
+      expect(SmelterOreDemand.getDemandByGood(1).get(1)).toBeCloseTo(20, 5);
+    });
+
+    it("bounds the Ore by the charcoal the market can give", () => {
+      getMarkets()[0].goods[3].stock = 4;
+      SmelterOperations.generate();
+
+      // 4 sacks, half burnt a month at one sack a tonne: 2 t a month, 4 t on hand.
+      expect(SmelterOreDemand.getDemandByGood(1).get(1)).toBeCloseTo(4, 5);
+    });
+
+    it("counts the cordwood the furnace may coal at its market", () => {
+      setGoods([
+        { i: 1, name: "Iron Ore", tags: ["ore"], value: 2, unit: "wagon", icon: "iron", color: "#777" },
+        { i: 2, name: "Iron Ingot", tags: ["ingot"], value: 4, unit: "wagon", icon: "iron", color: "#777" },
+        {
+          i: 3,
+          name: "Charcoal",
+          tags: ["fuel"],
+          value: 3,
+          unit: "sack",
+          icon: "coal",
+          color: "#333",
+          recipes: [{ 5: 1.5 }]
+        },
+        { i: 5, name: "Wood", tags: ["fuel"], value: 1, unit: "log", icon: "wood", color: "#642" }
+      ]);
+      Goods.sync();
+      const market = getMarkets()[0];
+      market.goods[3].stock = 0;
+      market.goods[5] = { stock: 6, price: 1 };
+      SmelterOperations.generate();
+
+      // Half of 6 logs coals 2 sacks: 1 t a month, 2 t on hand.
+      expect(SmelterOreDemand.getDemandByGood(1).get(1)).toBeCloseTo(2, 5);
+    });
+
+    it("asks for no Ore where the furnace can coal nothing or its ingot does not sell", () => {
+      getMarkets()[0].goods[3].stock = 0;
+      SmelterOperations.generate();
+      expect(SmelterOreDemand.getMarketIds()).toEqual([]);
+
+      getMarkets()[0].goods[3].stock = 20;
+      getMarkets()[0].goods[2] = { stock: 50, price: 0.4 };
+      SmelterOperations.recordOreDemand();
+      expect(SmelterOreDemand.getMarketIds()).toEqual([]);
+    });
   });
 
   it("requests a State-funded Charcoal reserve at an iron smelter serving military Ingot demand", () => {

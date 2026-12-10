@@ -217,6 +217,7 @@ import {
   SHIPWRIGHT_WAGES_CHANNEL
 } from "./shipwrightWages";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+import { SmelterOreDemand } from "./smelterOreDemand";
 import { START_LINE_STOCK_GOODS, seedStartLineStock, takeStartLineStockPending } from "./startLineStock";
 import { creditStockOwner, payForDrawnStock, payForStockDraw, type StockDrawPayer } from "./stockDrawPayment";
 import { postStock, setStock } from "./stockMoves";
@@ -817,6 +818,7 @@ export class MarketsModule {
     MerchantTransportAssets.clear();
     TransportAssetOrders.clear();
     MerchantYardMaterials.clear();
+    SmelterOreDemand.clear();
     ShipyardPriceDemand.clear();
     // Market ids are regenerated together with territories, so a cohort tied to a
     // previous market map must not be reused for a different settlement network.
@@ -2203,6 +2205,7 @@ export class MarketsModule {
     // Ingot kept the stale price that made nobody carry one there (docs/plan/farm-labour-calibration.md §17).
     const metalDemandByMarket = this.collectOutstandingStateMetallurgDemand(goods);
     this.addCalibratedMetalInputDemand(goods, metalDemandByMarket);
+    this.addSmelterOreDemand(goods, metalDemandByMarket);
     // The first pricing after world birth opens these goods at their settled stock (startLineStock.ts).
     // Slaughter by-products and the goods the towns buy to a target, priced from the towns'
     // targets against stock (docs/plan/byproduct-prices.md §3).
@@ -3128,6 +3131,7 @@ export class MarketsModule {
     const industrialDemandFactors = this.collectIndustrialDemand(goods, fullConsumerDemandFactors);
     const strategicDemandByMarket = this.collectOutstandingStateMetallurgDemand(goods);
     this.addCalibratedMetalInputDemand(goods, strategicDemandByMarket);
+    this.addSmelterOreDemand(goods, strategicDemandByMarket);
     this.addFarmToolsDemand(goods, strategicDemandByMarket);
     this.addTownSoapDemand(goods, strategicDemandByMarket);
     this.addMercurialTherapyDemand(goods, strategicDemandByMarket);
@@ -3329,6 +3333,23 @@ export class MarketsModule {
    * keeps its own reserve above the demand, and a net shortfall would put the yard's market up as
    * an exporter of the very materials it waits for.
    */
+  /**
+   * The Ore stock each market's furnaces need for a full month (SmelterOreDemand,
+   * docs/plan/iron-supply.md §11.5 案F): without it the Ore a furnace drew was demand nowhere, its
+   * price sat at the floor, the mines laid off and no market bought Ore from a treeless district.
+   */
+  private addSmelterOreDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
+    const traded = new Set(goods.map(good => good.i));
+    for (const marketId of SmelterOreDemand.getMarketIds()) {
+      for (const [goodId, units] of SmelterOreDemand.getDemandByGood(marketId)) {
+        if (!traded.has(goodId) || !(units > 0)) continue;
+        const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+        demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + units);
+        demandByMarket.set(marketId, demandByGood);
+      }
+    }
+  }
+
   private addMerchantYardMaterialDemand(
     goods: readonly Good[],
     demandByMarket: Map<number, Map<number, number>>
