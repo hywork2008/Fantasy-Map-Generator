@@ -1,0 +1,28 @@
+m1 iron order:state=0.0 order:burg=0.0 pop=39.2 priceDemand=4.4 stock=6.6
+m2 iron order:state=0.0 order:burg=0.0 pop=169.2 priceDemand=19.2 stock=0.0
+m3 noIron order:state=0.0 order:burg=0.0 pop=97.8 priceDemand=11.1 stock=0.0
+m4 noIron order:state=0.0 order:burg=0.0 pop=34.1 priceDemand=3.9 stock=0.0
+m5 noIron order:burg=0.0 order:state=0.0 pop=61.7 priceDemand=7.0 stock=0.0
+m6 noIron order:burg=0.0 order:state=0.0 pop=39.0 priceDemand=4.5 stock=0.0
+m7 noIron order:state=0.0 order:burg=0.0 pop=49.5 priceDemand=5.6 stock=0.0
+m8 noIron order:state=0.0 order:burg=0.0 pop=47.8 priceDemand=5.4 stock=0.0
+m9 noIron order:state=0.0 order:burg=0.0 pop=52.1 priceDemand=5.9 stock=0.0
+m10 iron order:state=0.0 order:burg=0.0 pop=76.3 priceDemand=8.6 stock=3.9
+m11 noIron order:state=0.0 order:burg=0.0 pop=23.8 priceDemand=2.7 stock=0.0
+m12 noIron order:state=0.0 order:burg=0.0 pop=47.9 priceDemand=5.4 stock=0.0
+m13 iron order:state=0.0 order:burg=0.0 pop=25.0 priceDemand=2.8 stock=0.3
+m14 noIron order:state=0.0 order:burg=0.0 pop=60.6 priceDemand=6.9 stock=0.0
+m15 iron order:state=0.0 order:burg=0.0 pop=117.6 priceDemand=13.4 stock=20.1
+m16 noIron order:burg=0.0 pop=19.1 priceDemand=2.2 stock=1.1
+m17 iron order:state=0.0 order:burg=0.0 pop=35.4 priceDemand=4.0 stock=5.9
+m18 iron order:state=0.0 order:burg=0.0 pop=54.5 priceDemand=6.2 stock=8.2
+m19 noIron order:state=0.0 order:burg=0.0 pop=32.6 priceDemand=3.7 stock=0.8
+m20 noIron order:burg=0.0 pop=20.0 priceDemand=2.3 stock=0.0
+m21 noIron order:burg=0.0 pop=27.8 priceDemand=3.1 stock=0.0
+m22 iron order:state=0.0 order:burg=0.0 pop=24.6 priceDemand=2.8 stock=0.0
+m23 iron order:burg=0.0 pop=29.3 priceDemand=3.3 stock=2.8
+m24 iron order:state=0.0 order:burg=0.0 pop=25.3 priceDemand=2.9 stock=4.3
+m25 iron order:burg=0.0 pop=9.8 priceDemand=1.1 stock=1.7
+m26 iron order:burg=0.0 pop=13.8 priceDemand=1.6 stock=1.5
+m27 noIron order:state=0.0 order:burg=0.0 pop=132.1 priceDemand=15.0 stock=0.0
+{"iron":{"order:state":0.1,"order:burg":0,"pop":620,"priceDemand":70.3,"stock":55.2},"noIron":{"order:state":0.1,"order:burg":0,"pop":745.7,"priceDemand":84.5,"stock":2}}
