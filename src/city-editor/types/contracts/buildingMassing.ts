@@ -36,6 +36,12 @@ export interface BuildingMassing {
     /** Ridge direction in radians, CE local frame (`atan2(dy, dx)`). */
     ridgeAzimuth: number;
     material: RoofMaterial;
+    /**
+     * Walls shared with a neighbouring house, as edge indices of `roofOutline(polygon)` (edge i runs from corner i
+     * to the next). Such a wall takes no eaves and no hip, and the ridge of a terrace runs between them
+     * (`terraceRoofs.ts`, docs/plan/house-kit.md §5.2). Absent for a free-standing house.
+     */
+    partyWalls?: number[];
   };
   wall: WallMaterial;
   /** Metres above sea level. CE's local ground is flat, so this is 0 until FMG placement. */

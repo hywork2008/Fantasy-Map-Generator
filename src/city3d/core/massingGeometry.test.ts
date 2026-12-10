@@ -187,4 +187,56 @@ describe("building surfaces", () => {
     const surfaces = buildingSurfaces(concave.polygon, massing)!;
     expect(meshIsClosed(concatPositions(surfaces.walls, surfaces.roofs))).toBe(true);
   });
+  it("gables a hipped roof at a party wall and keeps the hip at the free end, either way round", () => {
+    const row: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 6],
+      [0, 6]
+    ];
+    const base = massingFor(lot({ polygon: row }));
+    const roof = { ...base.roof, form: "hip" as const, ridgeAzimuth: 0, pitchDeg: 45 };
+    const top = (polygon: [number, number][], partyWalls?: number[]) => {
+      const massing = { ...base, jettyMeters: 0, roof: { ...roof, partyWalls } };
+      const surfaces = buildingSurfaces(polygon, massing)!;
+      expect(meshIsClosed(concatPositions(surfaces.walls, surfaces.roofs))).toBe(true);
+      const p = surfaces.walls.positions,
+        xs: number[] = [];
+      for (let k = 0; k < p.length; k += 3) if (p[k + 1] > massing.eaveHeightMeters + 0.5) xs.push(p[k]);
+      return xs;
+    };
+    expect(top(row)).toEqual([]);
+    // Edge 1 (x = 10) is shared: a gable wall rises there, the hip at x = 0 stays.
+    expect(Math.max(...top(row, [1]))).toBeCloseTo(10, 6);
+    expect(Math.min(...top(row, [1]))).toBeCloseTo(10, 6);
+    // Clockwise, the same wall is edge 1 of the reversed ring too.
+    expect(Math.min(...top([...row].reverse(), [1]))).toBeCloseTo(10, 6);
+    expect(top(row, [1, 3]).some(x => Math.abs(x) < 1e-6)).toBe(true);
+  });
+  it("steps a terrace house's upper floors out over street and yard, never over a party wall", () => {
+    const massing = massingFor(lot({ polygon: rectangle }));
+    expect(massing.jettyMeters).toBeGreaterThan(0);
+    const xs = rectangle.map(p => p[0]);
+    // Party walls on both sides: edges whose ends share x.
+    const sides = rectangle.flatMap((p, k) => (p[0] === rectangle[(k + 1) % rectangle.length][0] ? [k] : []));
+    const terrace = { ...massing, roof: { ...massing.roof, partyWalls: sides } };
+    const positions = concatPositions(buildingSurfaces(rectangle, terrace)!.walls);
+    expect(
+      meshIsClosed(
+        concatPositions(buildingSurfaces(rectangle, terrace)!.walls, buildingSurfaces(rectangle, terrace)!.roofs)
+      )
+    ).toBe(true);
+    expect(minX(positions)).toBeCloseTo(Math.min(...xs), 6);
+    let maxXv = -Infinity,
+      minZ = Infinity;
+    for (let k = 0; k < positions.length; k += 3) {
+      maxXv = Math.max(maxXv, positions[k]);
+      minZ = Math.min(minZ, positions[k + 2]);
+    }
+    expect(maxXv).toBeCloseTo(Math.max(...xs), 6);
+    // The end house of a row, with one party wall, stays closed too.
+    const end = buildingSurfaces(rectangle, { ...massing, roof: { ...massing.roof, partyWalls: [sides[0]] } })!;
+    expect(meshIsClosed(concatPositions(end.walls, end.roofs))).toBe(true);
+    expect(minZ).toBeLessThan(-Math.max(...rectangle.map(p => p[1])) - 0.2);
+  });
 });

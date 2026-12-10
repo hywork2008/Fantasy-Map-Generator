@@ -16,6 +16,7 @@ import { applyBuildingHeightLimits, effectiveHeightLimit } from "./buildingHeigh
 import { hasBuildingHeightVariation } from "./buildingHeightPolicy";
 import type { BuildingLot } from "./buildingLots.types";
 import { isResidentialBuilding } from "./residentialCapacity";
+import { alignTerraceRoofs } from "./terraceRoofs";
 
 const MEDIEVAL = new Set(["earlyMedieval", "highMedieval", "lateMedieval"]);
 const ANTIQUITY = new Set(["classicalAntiquity", "lateAntiquity"]);
@@ -276,7 +277,7 @@ export function assignBuildingMassing(document: CityDocument, lots: readonly Bui
     civilization: document.civilization,
     seed: document.generationSeed || document.fabric?.seed || "massing"
   });
-  return applyBuildingHeightLimits(document, lots, hasBuildingHeightVariation(document))
+  const massed = applyBuildingHeightLimits(document, lots, hasBuildingHeightVariation(document))
     .filter(lot => lot.landmark || lot.storeys !== 0)
     .map(lot => {
       if (lot.landmark || lot.polygon.length < 3) return lot;
@@ -298,4 +299,11 @@ export function assignBuildingMassing(document: CityDocument, lots: readonly Bui
       );
       return next;
     });
+  // Houses that share walls roof as a terrace (terraceRoofs.ts, docs/plan/house-kit.md §5.2).
+  const housed = massed.filter(lot => lot.massing && !lot.landmark && lot.polygon.length >= 3);
+  const aligned = alignTerraceRoofs(housed.map(lot => ({ polygon: lot.polygon, massing: lot.massing! })));
+  housed.forEach((lot, k) => {
+    lot.massing = aligned[k];
+  });
+  return massed;
 }

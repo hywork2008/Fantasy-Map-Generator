@@ -189,9 +189,12 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
   const seed = hashString(polygonHouseSpecKey(spec));
   const rng = random(seed);
   const outline = roofOutline(spec.footprint);
-  const ring = signedArea(outline) > 0 ? outline : [...outline].reverse();
+  const reversed = signedArea(outline) <= 0;
+  const ring = reversed ? [...outline].reverse() : outline;
   const n = ring.length;
   const { massing, appearance } = spec;
+  // Walls shared with a neighbour (terraceRoofs.ts), renumbered when the ring was turned counter-clockwise.
+  const party = new Set((massing.roof.partyWalls ?? []).map(k => (reversed ? (2 * n - 2 - k) % n : k)));
   const palette = (id: keyof typeof BUILDING_PALETTES | undefined, fallback: string) =>
     rgb(id ? BUILDING_PALETTES[id][appearance.shadeBin] : fallback);
   const wall = palette(appearance.wallPaletteId, "#C5B697");
@@ -211,11 +214,21 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
     const a = ring[front],
       b = ring[(front + 1) % n],
       length = distance(a, b),
-      out: Point = [
-        ((b[1] - a[1]) / length) * jetty * Math.min(level, 2),
-        (-(b[0] - a[0]) / length) * jetty * Math.min(level, 2)
-      ];
-    return ring.map((p, i) => (i === front || i === (front + 1) % n ? [p[0] + out[0], p[1] + out[1]] : p));
+      reach = jetty * Math.min(level, 2),
+      normal: Point = [(b[1] - a[1]) / length, -(b[0] - a[0]) / length];
+    // Each front corner slides along its side wall, so on a skewed lot the overhang stays on the party-wall line
+    // instead of leaning into the neighbour.
+    const slide = (corner: Point, from: Point): Point => {
+      const side = distance(from, corner),
+        u: Point = [(corner[0] - from[0]) / side, (corner[1] - from[1]) / side],
+        along = u[0] * normal[0] + u[1] * normal[1];
+      return along > 0.5
+        ? [corner[0] + (u[0] * reach) / along, corner[1] + (u[1] * reach) / along]
+        : [corner[0] + normal[0] * reach, corner[1] + normal[1] * reach];
+    };
+    const a1 = slide(a, ring[(front + n - 1) % n]),
+      b1 = slide(b, ring[(front + 2) % n]);
+    return ring.map((p, i) => (i === front ? a1 : i === (front + 1) % n ? b1 : p));
   });
 
   let y = 0;
@@ -236,7 +249,9 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
         if (level === 0) c = mix(c, rgb("#6B5A48"), 0.12);
         soup.quad(v3(p0, y), v3(p1, y), v3(p1, y + h), v3(p0, y + h), c, [u[1], 0, u[0]]);
       }
-      wallDetails(soup, rng, a, u, length, y, h, level, i === front, framed, frame, detailed, spec.entrance);
+      // A party wall is blind: the neighbour stands against it.
+      if (!party.has(i))
+        wallDetails(soup, rng, a, u, length, y, h, level, i === front, framed, frame, detailed, spec.entrance);
     }
     if (level > 0 && jetty) {
       // Soffit under the jettied front and the joist ends that carry it.
@@ -258,7 +273,7 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
     y += h;
   });
 
-  addRoof(soup, rng, seed, spec, rings[rings.length - 1], y, roof, wall, detailed);
+  addRoof(soup, rng, seed, spec, rings[rings.length - 1], y, roof, wall, detailed, party);
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(soup.positions, 3));
@@ -418,7 +433,8 @@ function addRoof(
   y: number,
   roof: RGB,
   wall: RGB,
-  detailed: boolean
+  detailed: boolean,
+  party: ReadonlySet<number>
 ) {
   const { massing } = spec;
   const material = massing.roof.material;
@@ -460,7 +476,7 @@ function addRoof(
   /** A roof slope over wall `edge` (from ring[edge] to the next corner), rising to ridge points q0 and q1. */
   type Slope = { edge: number; q0: Point; q1: Point };
   /** How far each wall's eaves reach past it: gable walls carry no verge, so a terrace closes up. */
-  const reach = ring.map(() => EAVES_OVERHANG);
+  const reach = ring.map((_, k) => (party.has(k) ? 0 : EAVES_OVERHANG));
   const slopes: Slope[] = [];
   const ends: { a: Point; b: Point; q: Point }[] = [];
   let rise: number;
@@ -479,18 +495,24 @@ function addRoof(
       e = lerp2(C, D, 0.5),
       span = distance(s, e),
       half = (distance(A, B) + distance(C, D)) / 4;
-    const inset = form === "hip" ? Math.min(half, span / 2) : 0;
+    // A hip stands only at a free end; against a neighbour the end is a gable (house-kit.md §5.2).
+    const hip0 = form === "hip" && !party.has(i),
+      hip1 = form === "hip" && !party.has((i + 2) % 4);
+    const inset = Math.min(half, span / (hip0 && hip1 ? 2 : 1) - 0.01);
     rise = Math.min(MAX_ROOF_RISE, half * tan);
-    const t = span > 1e-6 ? inset / span : 0;
-    const r0 = lerp2(s, e, t),
-      r1 = lerp2(e, s, t);
+    const r0 = hip0 && span > 1e-6 ? lerp2(s, e, inset / span) : s,
+      r1 = hip1 && span > 1e-6 ? lerp2(e, s, inset / span) : e;
     ridge = [r0, r1];
     slopes.push({ edge: (i + 1) % 4, q0: r0, q1: r1 }, { edge: (i + 3) % 4, q0: r1, q1: r0 });
-    // Hipped ends are slopes of their own with the same eaves; gable ends are walls up to the ridge.
-    if (form === "hip") slopes.push({ edge: i, q0: r0, q1: r0 }, { edge: (i + 2) % 4, q0: r1, q1: r1 });
+    // Hipped ends are slopes of their own with the same eaves; gable ends are walls up to the ridge, with no verge.
+    if (hip0) slopes.push({ edge: i, q0: r0, q1: r0 });
     else {
-      ends.push({ a: A, b: B, q: r0 }, { a: C, b: D, q: r1 });
+      ends.push({ a: A, b: B, q: r0 });
       reach[i] = 0;
+    }
+    if (hip1) slopes.push({ edge: (i + 2) % 4, q0: r1, q1: r1 });
+    else {
+      ends.push({ a: C, b: D, q: r1 });
       reach[(i + 2) % 4] = 0;
     }
   } else {
@@ -533,12 +555,12 @@ function addRoof(
     const t = ((pk[0] - pj[0]) * dk[1] - (pk[1] - pj[1]) * dk[0]) / det;
     return [pj[0] + dj[0] * t, pj[1] + dj[1] * t];
   };
-  const eaves = y - EAVES_OVERHANG * tan;
   for (const { edge, q0, q1 } of slopes) {
     const a2 = corner(edge),
       b2 = corner((edge + 1) % n),
-      ya = eaves,
-      yb = eaves;
+      // Eaves drop by the slope over their reach; a party wall's eaves stay on the wall head.
+      ya = y - reach[edge] * tan,
+      yb = ya;
     const su = Math.max(1, Math.round(distance(a2, b2) / step)),
       sv = Math.max(1, Math.round(Math.max(distance(a2, q0), distance(b2, q1)) / step));
     const point = (i: number, j: number): V3 => {
@@ -567,17 +589,12 @@ function addRoof(
     soup.quad(under(su, 0), under(su, sv), point(su, sv), point(su, 0), rim, away(point(su, 0)));
   }
   for (const { a, b, q } of ends) {
-    if (form === "hip") {
-      const lift = thick;
-      soup.triangle(v3(a, y + lift), v3(b, y + lift), v3(q, top + lift), scale(roof, 0.97), [0, 1, 0]);
-    } else {
-      const m = lerp2(a, b, 0.5);
-      soup.triangle(v3(a, y), v3(b, y), v3(q, top), scale(wall, 0.96), [
-        m[0] - planCentre[0],
-        0,
-        -(m[1] - planCentre[1])
-      ]);
-    }
+    const m = lerp2(a, b, 0.5);
+    soup.triangle(v3(a, y), v3(b, y), v3(q, top), scale(wall, 0.96), [
+      m[0] - planCentre[0],
+      0,
+      -(m[1] - planCentre[1])
+    ]);
   }
   if (!ridge || !detailed) return;
   const [r0, r1] = ridge,

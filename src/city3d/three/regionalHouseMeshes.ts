@@ -258,7 +258,10 @@ export function regionalHouseSite(
   // the sides; a real skew or notch costs far more and still takes the polygonal model.
   if (
     !(width >= 3 && width <= 18 && depth >= 4 && depth <= 28) ||
-    width * depth - area(outline) > RECTANGLE_SLIVER_METERS * (width + depth)
+    width * depth - area(outline) > RECTANGLE_SLIVER_METERS * (width + depth) ||
+    // The regional model steps its upper floors out on all four sides; in a row that would push them into the
+    // neighbours, so a jettied house with party walls takes the kit, which jetties over the street only.
+    (massing.jettyMeters > 0 && massing.storeys > 1 && (massing.roof.partyWalls?.length ?? 0) > 0)
   )
     return polygonHouseSite(lot, lotIndex, elevation, quality, resolveFrontage);
   const storeys = massing.storeys;

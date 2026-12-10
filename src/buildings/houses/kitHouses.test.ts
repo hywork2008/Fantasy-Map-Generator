@@ -126,4 +126,48 @@ describe("kit houses", () => {
     expect(geometry.getAttribute("position").count).toBeGreaterThan(0);
     geometry.dispose();
   });
+  it("keeps a party wall blind and without eaves, also when the ring runs clockwise", () => {
+    const rect: Point[] = [
+      [-3, -5],
+      [3, -5],
+      [3, 5],
+      [-3, 5]
+    ];
+    const free = thatched(rect, [0, -5], 0);
+    const party = {
+      ...free,
+      massing: { ...free.massing, roof: { ...free.massing.roof, partyWalls: [1] } }
+    };
+    // The same house drawn clockwise: edge 1 (x = 3) becomes edge n - 2 - 1 = 1 of [-3,5],[3,5],[3,-5],[-3,-5].
+    const clockwise = { ...party, footprint: [...rect].reverse() };
+    const maxX = (spec: PolygonHouseSpec) => bounds(createKitHouseGeometry(spec, "high")).max.x;
+    expect(maxX(free)).toBeGreaterThan(3.2);
+    expect(maxX(party)).toBeLessThan(3.05);
+    expect(maxX(clockwise)).toBeLessThan(3.05);
+    expect(bounds(createKitHouseGeometry(party, "high")).min.x).toBeLessThan(-3.2);
+  });
+  it("jetties a skewed terrace house over the street only, along its party walls", () => {
+    // Side walls lean 17 degrees off square; both are shared with neighbours.
+    const lot: Point[] = [
+      [-3, -5],
+      [3, -5],
+      [6, 5],
+      [0, 5]
+    ];
+    const base = thatched(lot, [0, -5], 0.4);
+    const spec = { ...base, massing: { ...base.massing, roof: { ...base.massing.roof, partyWalls: [1, 3] } } };
+    expect(spec.massing.floors.length).toBeGreaterThan(1);
+    const p = createKitHouseGeometry(spec, "low").getAttribute("position");
+    let front = 0;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k),
+        y = -p.getZ(k);
+      // Never past either side wall's line...
+      expect(x).toBeLessThan(3 + 0.3 * (y + 5) + 0.06);
+      expect(x).toBeGreaterThan(-3 + 0.3 * (y + 5) - 0.06);
+      front = Math.min(front, y);
+    }
+    // ...but out over the street.
+    expect(front).toBeLessThan(-5.3);
+  });
 });
