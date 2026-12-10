@@ -15,6 +15,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { type MineMonthObservation, setExtractionObserver } from "./extractionObserver";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import {
@@ -128,6 +129,48 @@ describe("MineOperationsModule", () => {
     const silverTons = 20 - getMineralDeposits()[0].yields[1].reserveTons;
     expect(silverTons).toBeGreaterThan(0);
     expect(getMarkets()[0].goods[2].stock).toBeCloseTo(silverTons * 1000, 1);
+  });
+
+  it("reports each output's gate to the extraction observer without changing the month (shipyard-nails-supply.md §5)", () => {
+    getGoods()[1].unit = "kg";
+    setMineralDeposits([
+      {
+        i: 1,
+        districtId: 1,
+        cell: 0,
+        type: "polymetallicVein",
+        primaryCommodity: "lead",
+        commodities: ["lead", "silver"],
+        yields: [
+          { commodity: "lead", reserveTons: 100, annualCapacityTons: 120 },
+          { commodity: "silver", reserveTons: 20, annualCapacityTons: 12 }
+        ],
+        richness: 2,
+        depth: "surface",
+        accessibility: 1,
+        discovered: false,
+        exhausted: false
+      }
+    ]);
+    MineOperations.generate();
+    // Lead in a glut: its price a tenth of its worth.
+    const goods = getMarkets()[0].goods;
+    goods[1] ??= { stock: 0, price: 0 };
+    goods[1].price = getGoods()[0].value * 0.1;
+    const observed: MineMonthObservation[] = [];
+    setExtractionObserver({ mine: observation => observed.push(observation) });
+    try {
+      MineOperations.produceMonth();
+    } finally {
+      setExtractionObserver(null);
+    }
+    expect(observed).toHaveLength(1);
+    expect(observed[0].yields.map(entry => [entry.commodity, entry.gate])).toEqual([
+      ["lead", "unsoldPrice"],
+      ["silver", "ok"]
+    ]);
+    expect(observed[0].extractionFactor).toBeGreaterThan(0);
+    expect(observed[0].factors?.accessibility).toBe(1);
   });
 
   it("keeps unclaimed deposits undiscovered when frontier market coverage reaches them", () => {

@@ -374,8 +374,10 @@ export interface ShipbuildingSurplusShipRequest {
 
 /**
  * A merchant keel about to be laid, for Economy to weigh its cost against what one more hull would
- * earn at its port (docs/plan/shipbuilding-viability.md §9.2, §9.7). Asked before the first materials
- * are drawn. Shipbuilding follows `result` only while the check (`fmg-shipyard-viability-check`) is on.
+ * earn at its port (docs/plan/shipbuilding-viability.md §9.2, §9.7), and whether its materials reach
+ * the yard's market (docs/plan/shipyard-nails-supply.md §3 案D). Asked before the first materials are
+ * drawn. Shipbuilding follows `result` while either check (`fmg-shipyard-viability-check`,
+ * `fmg-shipyard-material-reach-check`) is on.
  */
 export interface ShipbuildingKeelViabilityRequest {
   /** A market's hull order, a merchant yard's own queue, or a surplus ship for the market's stock. */
@@ -390,11 +392,26 @@ export interface ShipbuildingKeelViabilityRequest {
    * Merchant classes the yard could build that the port can berth, with each one's whole bill of
    * materials and shipwrights' person-months (docs/plan/ship-value.md §6.4).
    */
-  classes: { id: string; cargoSlots: number; materials: ShipbuildingMaterials; shipwrightPersonMonths?: number }[];
+  classes: {
+    id: string;
+    cargoSlots: number;
+    materials: ShipbuildingMaterials;
+    shipwrightPersonMonths?: number;
+    /** What one material draw of the class takes (2.5 build points), the stock a market must hold to go on. */
+    drawMaterials?: ShipbuildingMaterials;
+  }[];
   /** Cargo slots of other hulls on the slip or ordered for this port. */
   pendingSlots: number;
-  /** Whether the keel pays back, and the class among `classes` that pays back soonest. Absent without Economy. */
-  result?: { viable: boolean; shipClassId?: string };
+  /**
+   * A keel that passed and now waits for its first materials: only whether they reach the yard is
+   * asked again, not its earnings (shipbuilding-viability.md §10.4).
+   */
+  reachOnly?: boolean;
+  /**
+   * Whether the keel may be laid, and the class among `classes` that pays back soonest. `unreachable`
+   * names the materials that kept it back. Absent without Economy.
+   */
+  result?: { viable: boolean; shipClassId?: string; unreachable?: ShipbuildingMaterialId[] };
 }
 
 export function isShipbuildingKeelViabilityRequest(value: unknown): value is ShipbuildingKeelViabilityRequest {

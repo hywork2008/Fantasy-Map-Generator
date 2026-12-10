@@ -62,6 +62,32 @@ export function setShipyardViabilityCheckEnabled(enabled: boolean): boolean {
 }
 
 /**
+ * "on": a merchant keel (a market's order, a yard's own hull, a surplus ship) is not laid in a market
+ * where the yards waited a month of the last three for a material it still lacks, and a keel waiting
+ * for its first materials there is given up (docs/plan/shipyard-nails-supply.md §3 案D). "off": keels
+ * are laid and kept whatever their materials, as before. Independent of the viability check.
+ */
+export const SHIPYARD_MATERIAL_REACH_CHECK_KEY = "fmg-shipyard-material-reach-check";
+
+export const DEFAULT_SHIPYARD_MATERIAL_REACH_CHECK = true;
+
+export function isShipyardMaterialReachCheckEnabled(): boolean {
+  try {
+    const stored = worldSettings.getItem(SHIPYARD_MATERIAL_REACH_CHECK_KEY);
+    if (stored === "on") return true;
+    if (stored === "off") return false;
+  } catch {
+    // Blocked storage: the code default applies.
+  }
+  return DEFAULT_SHIPYARD_MATERIAL_REACH_CHECK;
+}
+
+export function setShipyardMaterialReachCheckEnabled(enabled: boolean): boolean {
+  worldSettings.setItem(SHIPYARD_MATERIAL_REACH_CHECK_KEY, enabled ? "on" : "off");
+  return enabled;
+}
+
+/**
  * Years a new merchant hull has to earn its materials and shipwrights' wages back in, counted from
  * launch (docs/plan/shipbuilding-viability.md §7.3, ship-value.md §6.4). Hulls are not lost for good and do not age, so this is
  * not their life.

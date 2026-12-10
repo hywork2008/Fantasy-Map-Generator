@@ -9,6 +9,7 @@ import {
   setSmelterOperations
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { getExtractionObserver, type SmelterMonthObservation } from "./extractionObserver";
 import { harvestWood } from "./forestStock";
 import { Goods, isGoodEnabled } from "./goods-generator";
 import { getGoodUnitsPerTon } from "./goodUnits";
@@ -261,13 +262,27 @@ export class SmelterOperationsModule {
     const minesByDeposit = new Map(getMineOperations().map(operation => [operation.depositId, operation]));
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
 
+    const observe = getExtractionObserver()?.smelter;
     for (const smelter of getSmelterOperations()) {
       smelter.lastSecurityUpkeep = 0;
       smelter.lastTheftLoss = 0;
       smelter.lastTheftRisk = 0;
       const deposit = depositsById.get(smelter.depositId);
       const mine = minesByDeposit.get(smelter.depositId);
+      const observation: SmelterMonthObservation | undefined = observe
+        ? {
+            smelterId: smelter.i,
+            depositId: smelter.depositId,
+            marketId: smelter.marketId,
+            burgId: smelter.burgId,
+            ores: []
+          }
+        : undefined;
+      const stop = (reason: NonNullable<SmelterMonthObservation["stoppedBy"]>) => {
+        if (observation) observe?.({ ...observation, stoppedBy: reason });
+      };
       if (!smelter.active || !deposit || deposit.exhausted || !mine?.active) {
+        stop(!deposit ? "noDeposit" : deposit.exhausted ? "exhausted" : !mine?.active ? "mineStopped" : "inactive");
         smelter.active = false;
         continue;
       }
@@ -276,15 +291,28 @@ export class SmelterOperationsModule {
 
       const oreYields = deposit.yields.filter(yieldInfo => this.isOreCommodity(yieldInfo.commodity));
       const totalAnnualOreCapacity = this.getAnnualCapacity(oreYields);
-      if (!totalAnnualOreCapacity) continue;
+      if (!totalAnnualOreCapacity) {
+        stop("noOreYield");
+        continue;
+      }
 
       const charcoal = goodsByName.get(CHARCOAL_GOOD_NAME);
-      if (!charcoal || !isGoodEnabled(charcoal)) continue;
+      if (!charcoal || !isGoodEnabled(charcoal)) {
+        stop("noCharcoalGood");
+        continue;
+      }
       const slag = goodsByName.get(SLAG_GOOD_NAME);
 
       const processingFactor = this.getProcessingFactor(smelter);
       const monthlyCapacity = (smelter.annualCapacityTons * processingFactor) / 12;
-      if (monthlyCapacity <= 0) continue;
+      if (observation) {
+        observation.monthlyCapacityTons = monthlyCapacity;
+        observation.processingFactor = processingFactor;
+      }
+      if (monthlyCapacity <= 0) {
+        stop("noCapacity");
+        continue;
+      }
       // A furnace does not smelt an ore whose ingot would not sell. Where another ingot of the same
       // ore still sells (lead from argentiferous galena smelted for its silver), it smelts anyway
       // and piles the unsold ingot at the works instead of glutting the market (§19).
@@ -323,9 +351,19 @@ export class SmelterOperationsModule {
         if (!this.isOreCommodity(commodity)) continue;
         const ore = goodsByName.get(`${commodity} ore`);
         const ingot = goodsByName.get(getIngotGoodName(commodity));
-        if (!ore || !ingot || !isGoodEnabled(ore) || !isGoodEnabled(ingot)) continue;
+        const oreRow: SmelterMonthObservation["ores"][number] | undefined = observation
+          ? { commodity, oreGoodId: ore?.i, ingotGoodId: ingot?.i, gate: "ok" }
+          : undefined;
+        if (oreRow) observation?.ores.push(oreRow);
+        if (!ore || !ingot || !isGoodEnabled(ore) || !isGoodEnabled(ingot)) {
+          if (oreRow) oreRow.gate = "noGood";
+          continue;
+        }
         const unsold = unsoldIngotIds.has(ingot.i);
-        if (skippedModernIngotIds.has(ingot.i) || (unsold && !anyIngotSells)) continue;
+        if (skippedModernIngotIds.has(ingot.i) || (unsold && !anyIngotSells)) {
+          if (oreRow) oreRow.gate = skippedModernIngotIds.has(ingot.i) ? "unsoldModern" : "unsold";
+          continue;
+        }
         // Capacity, charcoal and slag are per tonne of ore; the market counts the ore in its own unit.
         const unitsPerTon = getGoodUnitsPerTon(ore);
         if (!unsold)
@@ -338,13 +376,22 @@ export class SmelterOperationsModule {
           monthlyCapacity * (yieldInfo.annualCapacityTons / totalAnnualOreCapacity),
           charcoalBoundCapacity
         );
+        if (oreRow) {
+          oreRow.oreStock = market?.goods[ore.i]?.stock ?? 0;
+          oreRow.charcoalStock = availableCharcoal;
+          oreRow.capacityTons = monthlyCapacity * (yieldInfo.annualCapacityTons / totalAnnualOreCapacity);
+          oreRow.charcoalBoundTons = charcoalBoundCapacity;
+        }
         const oreConsumed = Markets.consumeForSmelting(
           smelter.marketId,
           ore.i,
           capacityShare * unitsPerTon,
           MARKET_SMELTING_STOCK_SHARE
         );
-        if (!oreConsumed) continue;
+        if (!oreConsumed) {
+          if (oreRow) oreRow.gate = "noOre";
+          continue;
+        }
         const oreTons = oreConsumed / unitsPerTon;
 
         // Ore is only drawn after the available Charcoal reserve has bounded capacity above, so
@@ -355,11 +402,23 @@ export class SmelterOperationsModule {
           oreTons * CHARCOAL_PER_ORE_TON,
           MARKET_SMELTING_STOCK_SHARE
         );
-        if (charcoalConsumed < oreTons * CHARCOAL_PER_ORE_TON - 0.0001) continue;
+        if (oreRow) {
+          oreRow.oreConsumed = oreConsumed;
+          oreRow.charcoalConsumed = charcoalConsumed;
+        }
+        if (charcoalConsumed < oreTons * CHARCOAL_PER_ORE_TON - 0.0001) {
+          if (oreRow) oreRow.gate = "noCharcoal";
+          continue;
+        }
 
         const refinedIngots = oreConsumed * smelter.smeltingYield;
         const theftLoss = this.rollTheft(smelter, deposit.accessibility, refinedIngots, effectiveSecurity);
         const deliveredIngots = Math.max(0, refinedIngots - theftLoss);
+        if (oreRow) {
+          oreRow.ingotsDelivered = deliveredIngots;
+          oreRow.held = unsold;
+          oreRow.theftLoss = theftLoss;
+        }
         if (unsold) {
           smelter.heldIngots = {
             ...smelter.heldIngots,
@@ -394,6 +453,7 @@ export class SmelterOperationsModule {
           }
         }
       }
+      if (observation) observe?.(observation);
       settleExtractionPayment({
         marketId: smelter.marketId,
         burgId: smelter.burgId,

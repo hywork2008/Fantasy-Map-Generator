@@ -265,19 +265,60 @@ describe("shipyardQueue", () => {
           undefined,
           new Map(),
           request => {
-            asked.push(request.source);
+            // While it waits, only whether its materials reach the yard is asked (shipyard-nails-supply.md §3 案D).
+            asked.push(request.reachOnly ? "reach" : request.source);
             request.result = { viable: true, shipClassId: "sloop" };
           }
         );
       run(yearsFor(2.5));
       run(yearsFor(2.5));
-      expect(asked).toEqual(["own"]);
+      expect(asked).toEqual(["own", "reach"]);
       expect(getQueueEntry(1)).toMatchObject({ progress: 0, approvedKeelClassId: "sloop" });
       materials = "fulfilled";
       run(yearsFor(2.5));
-      expect(asked).toEqual(["own"]);
+      // Its earnings are weighed once; the reach is asked again each time it had waited.
+      expect(asked).toEqual(["own", "reach", "reach"]);
       expect(getQueueEntry(1)?.progress).toBeGreaterThan(0);
       expect(getQueueEntry(1)?.approvedKeelClassId).toBeUndefined();
+    });
+
+    it("gives up a keel waiting for materials that do not reach its yard (shipyard-nails-supply.md §3 案D)", () => {
+      const { burgs, candidates } = yard();
+      const drawn: number[] = [];
+      let reaches = true;
+      const run = () =>
+        runShipyardTick(
+          candidates,
+          burgs,
+          [],
+          yearsFor(2.5),
+          noSkill,
+          request => {
+            drawn.push(request.workPoints);
+            return { status: "insufficientMaterials", missing: { Nails: 2.75 } };
+          },
+          undefined,
+          undefined,
+          new Map(),
+          request => {
+            request.result =
+              request.reachOnly && !reaches
+                ? { viable: false, unreachable: ["Nails"] }
+                : { viable: true, shipClassId: "sloop" };
+          }
+        );
+      run();
+      expect(getQueueEntry(1)).toMatchObject({
+        progress: 0,
+        approvedKeelClassId: "sloop",
+        blockedReason: "insufficientMaterials"
+      });
+      reaches = false;
+      run();
+      // Refused before drawing: no second request, no approval kept, no longer waiting for materials.
+      expect(drawn).toHaveLength(1);
+      expect(getQueueEntry(1)?.approvedKeelClassId).toBeUndefined();
+      expect(getQueueEntry(1)?.blockedReason).toBeUndefined();
     });
   });
 

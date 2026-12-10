@@ -265,6 +265,7 @@ import { clearViticultureAllocationShares } from "./generators/viticultureAlloca
 import { VolcanicOperations } from "./generators/volcanicOperations";
 import { enemyArmyPositions, stepWarIntensity, warIntensityCap } from "./generators/warFront";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
+import { noteYardMaterialWait } from "./generators/yardMaterialReach";
 import { markLoadedWorldMigrationsCurrent, runLoadedWorldMigration } from "./loadedWorldMigrations";
 import {
   parseSettlementRequest,
@@ -2051,6 +2052,9 @@ function register(api: SimulationExtensionAPI): () => void {
       detail.payerStateId,
       { yardBurgId: detail.burgId, owner: detail.owner, personMonths: detail.shipwrightPersonMonths ?? 0 }
     );
+    // The days the yards wait for a material tell whether it reaches the market (shipyard-nails-supply.md §3 案D).
+    if (detail.result.status === "insufficientMaterials")
+      noteYardMaterialWait(detail.marketId, detail.owner, Object.keys(detail.result.missing));
   });
 
   on("fmg:shipbuilding-ship-good-stock-request", e => {

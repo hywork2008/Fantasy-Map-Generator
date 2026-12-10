@@ -3770,6 +3770,7 @@ export class MarketsModule {
       // Speculative opportunities (targetSalePrice set) keep the classic available/needed clamp —
       // they already use a different reserve definition and would otherwise be zeroed by cover.
       let units = Math.min(available, needed);
+      let exportBudget: number | undefined;
       if (opportunity.targetSalePrice === undefined) {
         const population = populationByMarket[opportunity.exporter.i] || 0;
         const cycleDemand =
@@ -3784,14 +3785,15 @@ export class MarketsModule {
           cargoSlotsPerUnit: getGoodCargoSlotsPerUnit(good),
           tradeReserveFactor
         });
-        units = Math.min(units, flowBudget.exportBudget);
+        exportBudget = flowBudget.exportBudget;
+        units = Math.min(units, exportBudget);
       }
       // Indivisible units ("head" livestock, ships, etc. — see INDIVISIBLE_UNITS in
       // goodsTradeLots.ts) must not fraction across a caravan trip either: a market can't
       // wholesale 0.4 of a live animal any more than a player can retail-buy one.
       units = floorToRetailLot(units, getRetailLotSize(good));
       if (units < minUnit) {
-        observe?.({ stage: "belowFlowBudget", ...leg });
+        observe?.({ stage: "belowFlowBudget", ...leg, flowBudgetUnits: { available, needed, exportBudget } });
         continue;
       }
 

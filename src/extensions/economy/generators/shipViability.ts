@@ -12,8 +12,12 @@
  * prices stood at price level 1.00 on every measured map (§8.1), so C and P are compared as they are.
  */
 
-import type { ShipbuildingKeelViabilityRequest } from "@/extensions/hostTypes";
-import { getShipyardPaybackYears, isShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
+import type { ShipbuildingKeelViabilityRequest, ShipbuildingMaterialId } from "@/extensions/hostTypes";
+import {
+  getShipyardPaybackYears,
+  isShipyardMaterialReachCheckEnabled,
+  isShipyardViabilityCheckEnabled
+} from "@/simulation/shipyardBuildSettings";
 import { getEconomySlice } from "../context/economyApi";
 import { getGoods, getMarkets } from "../context/trade";
 import { Markets } from "./markets-generator";
@@ -26,6 +30,7 @@ import {
   type PortHullWaitMonth
 } from "./portHullWaits";
 import { getShipwrightWagePerPersonMonth } from "./shipwrightWages";
+import { getUnreachableYardMaterials } from "./yardMaterialReach";
 
 /**
  * Loaded voyages a new hull makes a month: a loaded passage was 13-15 days on the measured maps,
@@ -223,14 +228,71 @@ function noteRefusal(key: string, monthKey: number): void {
   refusals[key] = monthKey;
 }
 
+/** A keel kept back because its materials do not reach the yard's market (shipyard-nails-supply.md §3 案D). */
+export interface KeelMaterialRefusal {
+  source: ShipbuildingKeelViabilityRequest["source"];
+  yardBurgId: number;
+  marketId: number;
+  shipClassId: string;
+  /** A keel that had passed and was waiting for its first materials. */
+  reachOnly: boolean;
+  unreachable: ShipbuildingMaterialId[];
+}
+
+let materialRefusalObserver: ((refusal: KeelMaterialRefusal) => void) | null = null;
+
+/** Measurement tap on the keels refused for their materials; the answers are the same without it. */
+export function setKeelMaterialRefusalObserver(next: typeof materialRefusalObserver): void {
+  materialRefusalObserver = next;
+}
+
+function refuseForMaterials(
+  request: ShipbuildingKeelViabilityRequest,
+  classId: string,
+  unreachable: ShipbuildingMaterialId[]
+): void {
+  request.result = { viable: false, unreachable };
+  materialRefusalObserver?.({
+    source: request.source,
+    yardBurgId: request.yardBurgId,
+    marketId: request.marketId,
+    shipClassId: classId,
+    reachOnly: Boolean(request.reachOnly),
+    unreachable
+  });
+}
+
+/** Materials of one draw of `classId` that do not reach the yard's market (yardMaterialReach.ts). */
+function unreachableFor(request: ShipbuildingKeelViabilityRequest, classId: string | undefined) {
+  const shipClass = request.classes.find(entry => entry.id === classId);
+  return getUnreachableYardMaterials(request.marketId, shipClass?.drawMaterials);
+}
+
 /**
- * Answers Shipbuilding's question before a merchant keel: whether it pays back, and in which class.
- * While the check is off the keel is laid anyway, so it is estimated only for an observer.
+ * Answers Shipbuilding's question before a merchant keel: whether its materials reach the yard
+ * (docs/plan/shipyard-nails-supply.md §3 案D), then whether it pays back, and in which class. A keel
+ * asked again while it waits for its first materials (`reachOnly`) is only checked for its materials.
+ * While the viability check is off the keel's earnings are estimated only for an observer.
  */
 export function answerKeelViability(request: ShipbuildingKeelViabilityRequest): void {
   notePortHullWaitClock();
+  const reaching = isShipyardMaterialReachCheckEnabled();
+  if (reaching) {
+    const unreachable = unreachableFor(request, request.shipClassId);
+    if (unreachable.length) {
+      refuseForMaterials(request, request.shipClassId, unreachable);
+      return;
+    }
+  }
+  if (request.reachOnly) {
+    request.result = { viable: true, shipClassId: request.shipClassId };
+    return;
+  }
   const checking = isShipyardViabilityCheckEnabled();
-  if (!observer && !checking) return;
+  if (!observer && !checking) {
+    if (reaching) request.result = { viable: true, shipClassId: request.shipClassId };
+    return;
+  }
   const monthKey = getPortHullWaitMonthKey();
   const key = refusalKey(request);
   if (checking && getRefusals()?.[key] === monthKey) {
@@ -239,6 +301,19 @@ export function answerKeelViability(request: ShipbuildingKeelViabilityRequest): 
   }
   const estimate = estimateShipViability(request);
   observer?.(estimate);
+  if (!checking) {
+    request.result = { viable: true, shipClassId: request.shipClassId };
+    return;
+  }
+  // The class that pays back soonest may be one whose materials the market lacks.
+  const unreachable =
+    reaching && estimate.fastestViable && estimate.fastestClassId !== request.shipClassId
+      ? unreachableFor(request, estimate.fastestClassId)
+      : [];
+  if (unreachable.length) {
+    refuseForMaterials(request, estimate.fastestClassId ?? request.shipClassId, unreachable);
+    return;
+  }
   request.result = { viable: estimate.fastestViable, shipClassId: estimate.fastestClassId };
-  if (checking && !estimate.fastestViable) noteRefusal(key, monthKey);
+  if (!estimate.fastestViable) noteRefusal(key, monthKey);
 }

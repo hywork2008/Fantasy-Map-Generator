@@ -16,7 +16,10 @@ import {
 import { getHistoricalPeriodIfReady, getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
 import { getMaxShipClassTierForState } from "@/generators/technologyProgress";
 import { simEvents } from "@/simulation/events";
-import { isShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
+import {
+  isShipyardMaterialReachCheckEnabled,
+  isShipyardViabilityCheckEnabled
+} from "@/simulation/shipyardBuildSettings";
 import type { PortCapacity } from "./portCapacity";
 import {
   getAnnualShipbuildingMaterialDemand,
@@ -37,7 +40,8 @@ import type {
   ShipHullDuty,
   ShipHullStatus,
   ShipyardOwner,
-  ShipyardQueueEntry
+  ShipyardQueueEntry,
+  SurplusShipyardQueueEntry
 } from "./shipyardQueueTypes";
 
 export type {
@@ -75,14 +79,31 @@ export type NotifySurplusShipCompletedFn = (burgId: number, marketId: number, sh
 
 const allowMaterialsForUnitTests: RequestShipbuildingMaterialsFn = () => ({ status: "fulfilled" });
 /**
- * Asked before each merchant keel (docs/plan/shipbuilding-viability.md §9.2, §9.7). Economy may fill
- * `request.result`; it is followed only while `fmg-shipyard-viability-check` is on.
+ * Asked before each merchant keel (docs/plan/shipbuilding-viability.md §9.2, §9.7) and again, for its
+ * materials only, while a keel that passed waits for its first materials (shipyard-nails-supply.md
+ * §3 案D). Economy may fill `request.result`; it is followed while `fmg-shipyard-viability-check` or
+ * `fmg-shipyard-material-reach-check` is on.
  */
 export type NotifyKeelLaidFn = (request: ShipbuildingKeelViabilityRequest) => void;
 
-/** The class to lay a keel down in at `portBurgId`, or null not to lay it. */
-type KeelCheck = (portBurgId: number, shipClass: ShipClass) => ShipClass | null;
+/**
+ * The class to lay a keel down in at `portBurgId`, or null not to lay it. `reachOnly`: a keel that
+ * passed, asked again only whether its materials reach the yard.
+ */
+type KeelCheck = (portBurgId: number, shipClass: ShipClass, reachOnly?: boolean) => ShipClass | null;
 const keepClass: KeelCheck = (_portBurgId, shipClass) => shipClass;
+
+/**
+ * A keel refused before its first materials: no approval is kept and it no longer counts as waiting
+ * for materials. Its banked points stay with the caller.
+ */
+function giveUpKeel(entry: ShipyardQueueEntry | SurplusShipyardQueueEntry): void {
+  entry.approvedKeelClassId = undefined;
+  if (entry.blockedReason === "insufficientMaterials") {
+    entry.blockedReason = undefined;
+    entry.missingMaterials = undefined;
+  }
+}
 
 const noShipGoodStock: RequestShipGoodStockFn = () => undefined;
 const noKeelNotice: NotifyKeelLaidFn = () => {};
@@ -771,8 +792,8 @@ function advanceMerchantHullOrder(
       if (order.remaining <= 0) withdraw();
       return false;
     },
-    shipClass => {
-      const chosen = checkKeel(order.homeBurgId, shipClass);
+    (shipClass, reachOnly) => {
+      const chosen = checkKeel(order.homeBurgId, shipClass, reachOnly);
       // A hull that would not pay back is not ordered after all (shipbuilding-viability.md §3.1): the
       // market asks again if its cargo still waits.
       if (!chosen) withdraw();
@@ -923,7 +944,7 @@ export function runShipyardTick(
   }
 
   const buildPointsPerYear = getShipyardBuildPointsPerYear();
-  const checkKeels = isShipyardViabilityCheckEnabled();
+  const checkKeels = isShipyardViabilityCheckEnabled() || isShipyardMaterialReachCheckEnabled();
   const orderYards = getOrderYards(candidates, burgs);
   for (const { burgId } of candidates) {
     const burg = burgs[burgId];
@@ -954,7 +975,7 @@ export function runShipyardTick(
     // fallen short (§5.1).
     const keelCheck =
       (source: ShipbuildingKeelViabilityRequest["source"]): KeelCheck =>
-      (portBurgId, shipClass) => {
+      (portBurgId, shipClass, reachOnly) => {
         const request = buildKeelViabilityRequest(
           source,
           burg,
@@ -964,6 +985,7 @@ export function runShipyardTick(
           maxTechTier,
           portCapacityByBurg
         );
+        if (reachOnly) request.reachOnly = true;
         notifyKeelLaid(request);
         if (!checkKeels || !request.result) return shipClass;
         if (!request.result.viable) return null;
@@ -1003,7 +1025,7 @@ export function runShipyardTick(
           completeHull(burg, entry.owner, entry.shipClassId, states);
           return mayLayDown();
         },
-        ownKeel && (shipClass => ownKeel(burgId, shipClass)),
+        ownKeel && ((shipClass, reachOnly) => ownKeel(burgId, shipClass, reachOnly)),
         checkKeels
       );
     }
@@ -1060,7 +1082,8 @@ function buildKeelViabilityRequest(
     id: candidate.id,
     cargoSlots: candidate.cargoCapacitySlots,
     materials: getMaterialsForWork(candidate, candidate.buildPointsRequired),
-    shipwrightPersonMonths: candidate.shipwrightPersonMonths
+    shipwrightPersonMonths: candidate.shipwrightPersonMonths,
+    drawMaterials: getMaterialsForWork(candidate, Math.min(MATERIAL_REQUEST_WORK_POINTS, candidate.buildPointsRequired))
   }));
   return {
     source,
@@ -1117,7 +1140,7 @@ function advanceQueueWithMaterials(
   earnedWorkPoints: number,
   requestMaterials: RequestShipbuildingMaterialsFn,
   onComplete: () => boolean,
-  checkKeel?: (shipClass: ShipClass) => ShipClass | null,
+  checkKeel?: (shipClass: ShipClass, reachOnly?: boolean) => ShipClass | null,
   rememberKeel = false
 ): number {
   let availableWorkPoints = entry.pendingWorkPoints + earnedWorkPoints;
@@ -1137,11 +1160,19 @@ function advanceQueueWithMaterials(
 
     // Before a new hull draws its first materials, it is weighed and its class chosen (§9.7). Every
     // class needs more than one draw of work, so the draw is the same in the chosen class. A keel
-    // that passed keeps its class while it waits for materials, without being weighed again (§10.4).
+    // that passed keeps its class while it waits for materials, without being weighed again (§10.4);
+    // only whether its materials still reach the yard is asked (shipyard-nails-supply.md §3 案D).
     if (checkKeel && entry.progress <= EPSILON) {
       const approved = entry.approvedKeelClassId ? getShipClass(entry.approvedKeelClassId) : undefined;
-      const chosen = approved ?? checkKeel(shipClass);
-      if (!chosen) return availableWorkPoints;
+      const chosen = !approved
+        ? checkKeel(shipClass)
+        : entry.blockedReason === "insufficientMaterials"
+          ? checkKeel(approved, true)
+          : approved;
+      if (!chosen) {
+        giveUpKeel(entry);
+        return availableWorkPoints;
+      }
       shipClass = chosen;
       entry.shipClassId = chosen.id;
       if (rememberKeel) entry.approvedKeelClassId = chosen.id;
@@ -1252,8 +1283,19 @@ function advanceSurplusQueue(
     // A surplus ship keeps the class the market's stock calls for; it is only weighed (§9.7), once
     // while it waits for its first materials (§10.4).
     if (entry.progress <= EPSILON && entry.approvedKeelClassId !== shipClass.id) {
-      if (!checkKeel(burg.i, shipClass)) return;
+      if (!checkKeel(burg.i, shipClass)) {
+        giveUpKeel(entry);
+        return;
+      }
       if (rememberKeel) entry.approvedKeelClassId = shipClass.id;
+    } else if (
+      entry.progress <= EPSILON &&
+      entry.blockedReason === "insufficientMaterials" &&
+      !checkKeel(burg.i, shipClass, true)
+    ) {
+      // A surplus ship that waited for materials the market does not get is given up (§3 案D).
+      giveUpKeel(entry);
+      return;
     }
 
     // The yard town's households build her on their own account and sell her to the market

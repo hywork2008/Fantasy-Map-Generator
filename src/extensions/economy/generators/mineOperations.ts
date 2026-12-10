@@ -12,6 +12,7 @@ import { Routes } from "@/generators/routes-generator";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { getMarketPriceLevel } from "./currencySufficiency";
+import { getExtractionObserver, type MineMonthObservation } from "./extractionObserver";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
@@ -545,9 +546,18 @@ export class MineOperationsModule {
 
     for (const deposit of depositsById.values()) this.replenishRenewableYields(deposit);
 
+    const observe = getExtractionObserver()?.mine;
     for (const operation of getMineOperations()) {
       const deposit = depositsById.get(operation.depositId);
       if (!deposit || deposit.exhausted || !operation.active) {
+        observe?.({
+          mineId: operation.i,
+          depositId: operation.depositId,
+          marketId: operation.marketId,
+          burgId: operation.burgId,
+          stoppedBy: !deposit ? "noDeposit" : deposit.exhausted ? "exhausted" : "inactive",
+          yields: []
+        });
         operation.active = false;
         continue;
       }
@@ -556,19 +566,28 @@ export class MineOperationsModule {
       const extractionFactor = getMineExtractionFactor({ ...operation, drainage: steamDrainage }, deposit);
       const annualOutput: Partial<Record<MineralCommodity, number>> = {};
       let outputValue = 0;
+      const yields: MineMonthObservation["yields"] | undefined = observe ? [] : undefined;
 
       for (const yieldInfo of deposit.yields) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
-        if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) continue;
-        if (
-          !operation.debugPin?.ignoreMarketPrice &&
-          getMarketPriceRatio(operation.marketId, good) <= EXTRACTION_UNSOLD_PRICE_RATIO
-        )
+        if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) {
+          yields?.push({
+            commodity: yieldInfo.commodity,
+            goodId: good?.i,
+            gate: !good || !isGoodEnabled(good) ? "noGood" : "noReserve"
+          });
           continue;
+        }
+        const priceRatio = getMarketPriceRatio(operation.marketId, good);
+        if (!operation.debugPin?.ignoreMarketPrice && priceRatio <= EXTRACTION_UNSOLD_PRICE_RATIO) {
+          yields?.push({ commodity: yieldInfo.commodity, goodId: good.i, gate: "unsoldPrice", priceRatio });
+          continue;
+        }
         const market = Markets.get(operation.marketId);
         const existingStock = market?.goods?.[good.i]?.stock ?? 0;
         const marketDemand = market?.rawGoodDemand?.[good.i] ?? 0;
         if (MODERN_DEMAND_GATED_COMMODITIES.has(yieldInfo.commodity) && !(marketDemand > 0) && existingStock >= 1) {
+          yields?.push({ commodity: yieldInfo.commodity, goodId: good.i, gate: "modernNoDemand", priceRatio });
           continue;
         }
 
@@ -580,6 +599,14 @@ export class MineOperationsModule {
           requestedUnits = Math.min(requestedUnits, Math.max(0, 1 - existingStock));
         }
         const supplied = Markets.addMineSupply(operation.marketId, good.i, requestedUnits);
+        yields?.push({
+          commodity: yieldInfo.commodity,
+          goodId: good.i,
+          gate: supplied > 0 ? "ok" : "nothingSupplied",
+          priceRatio,
+          requestedUnits,
+          suppliedUnits: supplied
+        });
         if (supplied <= 0) continue;
         outputValue += getMarketValue(operation.marketId, good.i, supplied, good.value);
         const suppliedTons = supplied / unitsPerTon;
@@ -588,6 +615,27 @@ export class MineOperationsModule {
       }
 
       operation.annualOutputTons = annualOutput;
+      if (observe && yields) {
+        const requiredWorkers = getMineRequiredWorkers(deposit);
+        observe({
+          mineId: operation.i,
+          depositId: operation.depositId,
+          marketId: operation.marketId,
+          burgId: operation.burgId,
+          workers: operation.workers,
+          requiredWorkers,
+          factors: {
+            workers: Math.min(1, operation.workers / requiredWorkers),
+            technology: operation.technology,
+            investment: 1 + MINE_TECH_BONUS_MAX * (operation.toolsInvestmentStock ?? 0),
+            drainage: getMineDrainageFactor({ drainage: steamDrainage }, deposit),
+            fuelAccess: operation.fuelAccess,
+            accessibility: deposit.accessibility
+          },
+          extractionFactor,
+          yields
+        });
+      }
       settleExtractionPayment({
         marketId: operation.marketId,
         burgId: operation.burgId,

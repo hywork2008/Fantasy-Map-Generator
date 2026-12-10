@@ -20,6 +20,12 @@
  *   apart) and for materials (by owner and good, by market and good); `prices`: mean market price of
  *   the textile, iron and ship materials and the staple crops' price over value; `purses`: town
  *   households, town treasuries, States and markets (docs/plan/ship-value.md SV3).
+ * - `materialRefusals`: merchant keels refused because a material does not reach the yard's market, by
+ *   source, market and material (`:waiting` a keel that passed and waited for its first materials);
+ *   `extraction`: the mines' and smelters' monthly gates by commodity, with a row for each iron mine
+ *   and smelter; `metalTrade`: trade gates of Iron Ore, Iron Ingot and Nails (belowFlowBudget split by
+ *   the side that left too little); `ironMarkets`: Iron Ingot, Nails and Tools in the markets with iron
+ *   works and without (docs/plan/shipyard-nails-supply.md).
  * - `keels`: each merchant keel laid in the month with its cost and one more hull's year of freight by
  *   class (`shipViability.ts`, §9.2 4); the keels are laid whatever the estimate says.
  * The first line holds the classes and every port burg's berth capacity. Only observers are
@@ -27,6 +33,7 @@
  * Usage: tsx scripts/auditShipEarnings.mts <archive.fmg> <output.jsonl> [months=36]
  * FMG_CONFLICT_AUTONOMY=peace overrides the saved conflict policy; harvest variability is 0 (FMG_HARVEST_VARIABILITY to change) and
  * caravan raids are off (FMG_CARAVAN_RAIDS=on to turn them on), as in the shipyard material measurements (docs/analytics/yard-price-20261207.md).
+ * FMG_SHIPYARD_MATERIAL_REACH_CHECK=on|off overrides the material reach check of the map (default on).
  */
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { getWorldContext } from "../src/extensions/economy/context/economyApi";
@@ -38,7 +45,17 @@ import { Markets } from "../src/extensions/economy/generators/markets-generator"
 import { MerchantYardMaterials } from "../src/extensions/economy/generators/merchantYardMaterials";
 import { nominal } from "../src/extensions/economy/generators/moneyScale";
 import { getPortHullWaitHistory, getPortHullWaitPortIds } from "../src/extensions/economy/generators/portHullWaits";
-import { type ShipViabilityEstimate, setShipViabilityObserver } from "../src/extensions/economy/generators/shipViability";
+import { getMineOperations, getMineralDeposits, getSmelterOperations } from "../src/extensions/economy/economyContext";
+import {
+  type MineMonthObservation,
+  type SmelterMonthObservation,
+  setExtractionObserver
+} from "../src/extensions/economy/generators/extractionObserver";
+import {
+  type ShipViabilityEstimate,
+  setKeelMaterialRefusalObserver,
+  setShipViabilityObserver
+} from "../src/extensions/economy/generators/shipViability";
 import {
   setCargoDepartureObserver,
   setSeaFreightObserver,
@@ -67,10 +84,14 @@ await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteL
 const raids = process.env.FMG_CARAVAN_RAIDS === "on" ? "on" : "off";
 // FMG_SHIPYARD_VIABILITY_CHECK=on lays merchant keels only when they pay back (shipbuilding-viability.md §9.7, V4).
 const viabilityCheck = process.env.FMG_SHIPYARD_VIABILITY_CHECK === "on" ? "on" : "off";
+// FMG_SHIPYARD_MATERIAL_REACH_CHECK=off lays keels whatever their materials (shipyard-nails-supply.md §3 案D);
+// unset keeps the map's setting (default on).
+const reachCheck = process.env.FMG_SHIPYARD_MATERIAL_REACH_CHECK;
 (host.simulation as any).worldSettings = {
   ...(host.simulation as any).worldSettings,
   "fmg-caravan-raids": raids,
-  "fmg-shipyard-viability-check": viabilityCheck
+  "fmg-shipyard-viability-check": viabilityCheck,
+  ...(reachCheck === "on" || reachCheck === "off" ? { "fmg-shipyard-material-reach-check": reachCheck } : {})
 };
 applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
@@ -353,6 +374,16 @@ let stages = new Map<string, number>();
 let deals = { count: 0, units: 0, value: 0, km: 0, days: 0 };
 setTradeStageObserver(event => {
   stages.set(event.stage, (stages.get(event.stage) ?? 0) + 1);
+  const metal = goodNames.get(event.goodId);
+  if (metal && METAL_TRADE_GOODS.has(metal)) {
+    let stage: string = event.stage;
+    if (event.stage === "belowFlowBudget" && event.flowBudgetUnits) {
+      const { available, needed, exportBudget } = event.flowBudgetUnits;
+      stage += Math.min(available, exportBudget ?? available) < 0.1 ? "/exporter" : needed < 0.1 ? "/importer" : "/lot";
+    }
+    bump(metalTrade, `${metal}:${stage}`);
+    if (event.stage === "deal") metalTrade[`${metal}:dealUnits`] = round((metalTrade[`${metal}:dealUnits`] ?? 0) + (event.units ?? 0));
+  }
   if (event.stage !== "deal") return;
   deals.count++;
   deals.units += event.units ?? 0;
@@ -360,6 +391,84 @@ setTradeStageObserver(event => {
   deals.km += event.distanceKm ?? 0;
   deals.days += event.durationDays ?? 0;
 });
+
+// --- Keels refused for their materials; mines, smelters and the iron trade (shipyard-nails-supply.md) ---
+let materialRefusals: Record<string, number> = {};
+setKeelMaterialRefusalObserver(refusal =>
+  bump(
+    materialRefusals,
+    `${refusal.source}:${refusal.marketId}:${refusal.unreachable.join("+")}${refusal.reachOnly ? ":waiting" : ""}`
+  )
+);
+type ExtractionTotals = { works: number; gates: Record<string, number>; units: number };
+const newExtraction = () => ({
+  mines: {} as Record<string, ExtractionTotals>,
+  smelters: {} as Record<string, ExtractionTotals>,
+  stoppedMines: {} as Record<string, number>,
+  stoppedSmelters: {} as Record<string, number>,
+  ironMines: [] as Record<string, unknown>[],
+  ironSmelters: [] as Record<string, unknown>[]
+});
+let extraction = newExtraction();
+const addTotals = (table: Record<string, ExtractionTotals>, commodity: string, gate: string, units: number) => {
+  const row = (table[commodity] ??= { works: 0, gates: {}, units: 0 });
+  row.works++;
+  bump(row.gates, gate);
+  row.units = round(row.units + units);
+};
+const isIron = (commodity: string) => commodity === "iron";
+setExtractionObserver({
+  mine: (observation: MineMonthObservation) => {
+    if (observation.stoppedBy) bump(extraction.stoppedMines, observation.stoppedBy);
+    for (const entry of observation.yields)
+      addTotals(extraction.mines, entry.commodity, entry.gate, entry.suppliedUnits ?? 0);
+    const iron = observation.yields.find(entry => isIron(entry.commodity));
+    if (!iron && !observation.stoppedBy) return;
+    if (!iron && observation.stoppedBy) {
+      const deposit = getMineralDeposits().find(candidate => candidate.i === observation.depositId);
+      if (!deposit?.commodities.includes("iron")) return;
+    }
+    extraction.ironMines.push({
+      mine: observation.mineId,
+      market: observation.marketId,
+      stoppedBy: observation.stoppedBy ?? null,
+      workers: observation.workers === undefined ? null : round(observation.workers, 1),
+      required: observation.requiredWorkers === undefined ? null : round(observation.requiredWorkers, 1),
+      factor: observation.extractionFactor === undefined ? null : round(observation.extractionFactor),
+      factors: observation.factors
+        ? Object.fromEntries(Object.entries(observation.factors).map(([key, value]) => [key, round(value)]))
+        : null,
+      gate: iron?.gate ?? null,
+      priceRatio: iron?.priceRatio === undefined ? null : round(iron.priceRatio),
+      supplied: round(iron?.suppliedUnits ?? 0)
+    });
+  },
+  smelter: (observation: SmelterMonthObservation) => {
+    if (observation.stoppedBy) bump(extraction.stoppedSmelters, observation.stoppedBy);
+    for (const entry of observation.ores)
+      addTotals(extraction.smelters, entry.commodity, entry.gate, entry.ingotsDelivered ?? 0);
+    const iron = observation.ores.find(entry => isIron(entry.commodity));
+    if (!iron) return;
+    extraction.ironSmelters.push({
+      smelter: observation.smelterId,
+      market: observation.marketId,
+      capacity: round(observation.monthlyCapacityTons ?? 0),
+      gate: iron.gate,
+      oreStock: round(iron.oreStock ?? 0),
+      charcoalStock: round(iron.charcoalStock ?? 0),
+      charcoalBound: round(iron.charcoalBoundTons ?? 0),
+      ore: round(iron.oreConsumed ?? 0),
+      ingots: round(iron.ingotsDelivered ?? 0),
+      held: Boolean(iron.held)
+    });
+  }
+});
+/** Trade gates of the iron goods by good, stage and, for belowFlowBudget, the side that left too little. */
+const METAL_TRADE_GOODS = new Set(["Iron Ore", "Iron Ingot", "Nails"]);
+let metalTrade: Record<string, number> = {};
+const goodNameById = () => new Map(getGoods().map(good => [good.i, good.name]));
+let goodNames = goodNameById();
+
 let grainRuns = { runs: 0, loaded: 0, delivered: 0, cost: 0, value: 0 };
 const MP = Object.getPrototypeOf(Markets) as any;
 const settleGrain = MP.settleGrainArbitrage;
@@ -499,6 +608,10 @@ const snapshot = () => {
     yardDays,
     prices: goodPrices(),
     purses: purses(),
+    materialRefusals,
+    extraction,
+    metalTrade,
+    ironMarkets: ironMarkets(),
     shipbuildingMoney: Object.fromEntries([...shipbuildingMoney].map(([key, value]) => [key, round(value, 2)])),
     economy: economySnapshot(),
     portHullWaits: getPortHullWaitPortIds().flatMap(burgId => {
@@ -518,6 +631,43 @@ const snapshot = () => {
       ];
     })
   };
+};
+
+/**
+ * Iron Ingot and Nails in the markets with an iron mine or smelter at work and in those without:
+ * markets, stock, mean price over value (shipyard-nails-supply.md §5).
+ */
+const ironMarkets = () => {
+  const ironDeposits = new Set(
+    getMineralDeposits()
+      .filter(deposit => deposit.commodities.includes("iron"))
+      .map(deposit => deposit.i)
+  );
+  const works = new Set(
+    [...getMineOperations(), ...getSmelterOperations()]
+      .filter(work => work.active && ironDeposits.has(work.depositId))
+      .map(work => work.marketId)
+  );
+  const byName = goodsByName();
+  const out: Record<string, Record<string, { markets: number; stock: number; priceOverValue: number; empty: number }>> = {};
+  for (const name of ["Iron Ingot", "Nails", "Tools"]) {
+    const good = byName.get(name);
+    if (!good) continue;
+    for (const side of ["iron", "noIron"] as const) {
+      const markets = getMarkets().filter(market => market && works.has(market.i) === (side === "iron"));
+      const rows = markets.map(market => market.goods[good.i]).filter(Boolean);
+      const priced = rows.filter(row => row.price > 0);
+      (out[name] ??= {})[side] = {
+        markets: markets.length,
+        stock: round(rows.reduce((sum, row) => sum + row.stock, 0), 2),
+        priceOverValue: priced.length
+          ? round(priced.reduce((sum, row) => sum + row.price, 0) / priced.length / (good.value || 1))
+          : 0,
+        empty: markets.filter(market => !((market.goods[good.i]?.stock ?? 0) > 0.05)).length
+      };
+    }
+  }
+  return out;
 };
 
 let keels: Record<string, unknown>[] = [];
@@ -564,6 +714,10 @@ for (let month = 1; month <= months; month++) {
   shipbuildingMoney = new Map();
   moneyChannels = new Map();
   stages = new Map();
+  materialRefusals = {};
+  extraction = newExtraction();
+  metalTrade = {};
+  goodNames = goodNameById();
   deals = { count: 0, units: 0, value: 0, km: 0, days: 0 };
   grainRuns = { runs: 0, loaded: 0, delivered: 0, cost: 0, value: 0 };
   departuresByWay = new Map();
@@ -573,5 +727,7 @@ setShipViabilityObserver(null);
 setCargoDepartureObserver(null);
 setTradeStageObserver(null);
 setTickStepObserver(null);
+setExtractionObserver(null);
+setKeelMaterialRefusalObserver(null);
 setMoneyLedger(null);
 process.exit(0);

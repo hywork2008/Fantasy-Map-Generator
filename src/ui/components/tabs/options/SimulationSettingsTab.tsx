@@ -217,12 +217,14 @@ import {
   getShipwrightWageMultiple,
   getShipyardBuildPointsPerYear,
   getShipyardPaybackYears,
+  isShipyardMaterialReachCheckEnabled,
   isShipyardViabilityCheckEnabled,
   SHIPWRIGHT_WAGE_MULTIPLE_LIMITS,
   SHIPYARD_BUILD_POINTS_LIMITS,
   SHIPYARD_PAYBACK_YEARS_LIMITS,
   setShipwrightWageMultiple,
   setShipyardBuildPointsPerYear,
+  setShipyardMaterialReachCheckEnabled,
   setShipyardPaybackYears,
   setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
@@ -302,6 +304,9 @@ export const SimulationSettingsTab: React.FC = () => {
   const [warGoalPatience, setWarGoalPatienceState] = useState(getWarGoalPatience);
   const [warRearBurden, setWarRearBurdenState] = useState(getWarRearBurden);
   const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
+  const [shipyardMaterialReachCheck, setShipyardMaterialReachCheckState] = useState(
+    isShipyardMaterialReachCheckEnabled
+  );
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2716,6 +2721,22 @@ export const SimulationSettingsTab: React.FC = () => {
                 type="checkbox"
                 checked={shipyardViabilityCheck}
                 onChange={e => setShipyardViabilityCheckState(setShipyardViabilityCheckEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardMaterialReachCheckTip")}>
+            <td />
+            <td>
+              <label htmlFor="shipyardMaterialReachCheck">{t("simulation.shipyardMaterialReachCheck")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="shipyardMaterialReachCheck"
+                type="checkbox"
+                checked={shipyardMaterialReachCheck}
+                onChange={e =>
+                  setShipyardMaterialReachCheckState(setShipyardMaterialReachCheckEnabled(e.target.checked))
+                }
               />
             </td>
           </tr>

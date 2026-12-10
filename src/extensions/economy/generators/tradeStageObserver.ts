@@ -50,6 +50,11 @@ export interface TradeStageEvent {
    * when the departure port is laid up for the winter or iced in.
    */
   readonly transportLimit?: "land" | "sea" | "ownLand" | "season";
+  /**
+   * `belowFlowBudget`: the exporter's stock over its reserve, the importer's reserve over its stock,
+   * and the exporter's flow budget (natural surplus trades only), to tell which side left too little.
+   */
+  readonly flowBudgetUnits?: { available: number; needed: number; exportBudget?: number };
   /** `unprofitable`: the unit prices and costs the house reckoned with (wardrobe-fibre-mix.md §11). */
   readonly unitCosts?: {
     exporterPrice: number;

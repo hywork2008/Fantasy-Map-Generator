@@ -49,6 +49,8 @@ export const WORLD_SETTING_KEYS = [
   "fmg-shipyard-build-points-per-year",
   /** "on": merchant keels are laid only when their port's freight pays them back (docs/plan/shipbuilding-viability.md §9.7). */
   "fmg-shipyard-viability-check",
+  /** "on": merchant keels are not laid where a material they need has not reached the yards (docs/plan/shipyard-nails-supply.md). */
+  "fmg-shipyard-material-reach-check",
   /** Years a new merchant hull has to earn its materials and wages back in (shipbuilding-viability.md §7.3). */
   "fmg-shipyard-payback-years",
   /** Shipwrights' wage as a multiple of the town wage (docs/plan/ship-value.md §6.4). */

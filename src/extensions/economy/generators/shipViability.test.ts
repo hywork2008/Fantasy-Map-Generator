@@ -1,25 +1,37 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShipbuildingKeelViabilityRequest } from "@/extensions/hostTypes";
-import { setShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
+import {
+  setShipyardMaterialReachCheckEnabled,
+  setShipyardViabilityCheckEnabled
+} from "@/simulation/shipyardBuildSettings";
 import type { PortHullWaitMonth } from "./portHullWaits";
 import {
   answerKeelViability,
   estimateShipViability,
   NO_RECORD_ANNUAL_INCREMENT,
+  setKeelMaterialRefusalObserver,
   setShipViabilityObserver
 } from "./shipViability";
+import { getYardMaterialWaitDays, noteYardMaterialWait, YARD_MATERIAL_WAIT_LIMIT_DAYS } from "./yardMaterialReach";
 
 const state = vi.hoisted(() => ({
   history: [] as PortHullWaitMonth[],
   ballast: 0,
   monthKey: 0,
+  month: 6,
+  day: 1,
   slice: {} as Record<string, unknown>
 }));
 
-vi.mock("../context/economyApi", () => ({ getEconomySlice: () => state.slice }));
+vi.mock("../context/economyApi", () => ({
+  getEconomySlice: () => state.slice,
+  getSimulationYear: () => 1300,
+  getSimulationMonth: () => state.month,
+  getSimulationDay: () => state.day
+}));
 
 vi.mock("../context/trade", () => ({
-  getMarkets: () => [{ i: 4 }],
+  getMarkets: () => [{ i: 4, goods: {} }],
   getGoods: () => [
     { i: 1, name: "Wood" },
     { i: 2, name: "Sails" }
@@ -69,6 +81,8 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     state.history = [];
     state.ballast = 0;
     state.monthKey = 0;
+    state.month = 6;
+    state.day = 1;
     state.slice = {};
   });
 
@@ -135,6 +149,52 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     } finally {
       setShipViabilityObserver(null);
       setShipyardViabilityCheckEnabled(false);
+    }
+  });
+
+  it("counts each day a merchant yard waited for a material once, the State's yards not at all, over 90 days", () => {
+    noteYardMaterialWait(4, "market", ["Sails"]);
+    noteYardMaterialWait(4, "shipyard", ["Sails", "Wood"]);
+    noteYardMaterialWait(4, "state", ["Ropes"]);
+    expect(getYardMaterialWaitDays(4)).toEqual({ Sails: 1, Wood: 1 });
+    state.day = 20;
+    noteYardMaterialWait(4, "market", ["Sails"]);
+    expect(getYardMaterialWaitDays(4)).toEqual({ Sails: 2, Wood: 1 });
+    // August the 30th is 90 days after June the 1st: that day has left the window, June the 20th has not.
+    state.month = 8;
+    state.day = 30;
+    expect(getYardMaterialWaitDays(4)).toEqual({ Sails: 1 });
+  });
+
+  it("refuses a keel whose materials the yards waited a month for and the market lacks, and keeps waiting keels to their reach (shipyard-nails-supply.md §3 案D)", () => {
+    setShipyardViabilityCheckEnabled(false);
+    setShipyardMaterialReachCheckEnabled(true);
+    const refusals: string[] = [];
+    setKeelMaterialRefusalObserver(refusal => refusals.push(`${refusal.reachOnly}:${refusal.unreachable.join()}`));
+    try {
+      const withDraw: ShipbuildingKeelViabilityRequest = {
+        ...request,
+        classes: request.classes.map(entry => ({ ...entry, drawMaterials: { Wood: 1, Sails: 0.3, Ropes: 0, Tar: 0 } }))
+      };
+      const ask = (reachOnly = false) => {
+        const asked = { ...withDraw, reachOnly, result: undefined };
+        answerKeelViability(asked);
+        return asked.result;
+      };
+      for (let day = 1; day < YARD_MATERIAL_WAIT_LIMIT_DAYS; day++) {
+        state.day = day;
+        noteYardMaterialWait(4, "market", ["Sails"]);
+      }
+      // 29 days: still laid, in its own class, though the viability check is off.
+      expect(ask()).toEqual({ viable: true, shipClassId: "caravel" });
+      state.day = YARD_MATERIAL_WAIT_LIMIT_DAYS;
+      noteYardMaterialWait(4, "market", ["Sails"]);
+      expect(ask()).toEqual({ viable: false, unreachable: ["Sails"] });
+      expect(ask(true)).toEqual({ viable: false, unreachable: ["Sails"] });
+      expect(refusals).toEqual(["false:Sails", "true:Sails"]);
+    } finally {
+      setKeelMaterialRefusalObserver(null);
+      setShipyardMaterialReachCheckEnabled(true);
     }
   });
 
