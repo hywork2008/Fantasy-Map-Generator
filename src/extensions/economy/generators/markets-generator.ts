@@ -3337,12 +3337,26 @@ export class MarketsModule {
    * The Ore stock each market's furnaces need for a full month (SmelterOreDemand,
    * docs/plan/iron-supply.md §11.5 案F): without it the Ore a furnace drew was demand nowhere, its
    * price sat at the floor, the mines laid off and no market bought Ore from a treeless district.
+   * Capped at what the furnaces can pay (§12.4 案H): uncapped, the Ore rose to twice its value and
+   * above what its Ingot fetched.
    */
   private addSmelterOreDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
-    const traded = new Set(goods.map(good => good.i));
+    const goodsById = new Map(goods.map(good => [good.i, good]));
     for (const marketId of SmelterOreDemand.getMarketIds()) {
-      for (const [goodId, units] of SmelterOreDemand.getDemandByGood(marketId)) {
-        if (!traded.has(goodId) || !(units > 0)) continue;
+      const market = this.get(marketId);
+      if (!market) continue;
+      const priceLevel = getMarketPriceLevel(market);
+      for (const goodId of SmelterOreDemand.getGoodIds(marketId)) {
+        const good = goodsById.get(goodId);
+        if (!good) continue;
+        // Only as much as the furnaces would buy at the price it brings (§12.4 案H).
+        const units = SmelterOreDemand.getAffordableDemand(
+          marketId,
+          goodId,
+          market.goods[goodId]?.stock ?? 0,
+          good.value * priceLevel
+        );
+        if (!(units > 0)) continue;
         const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
         demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + units);
         demandByMarket.set(marketId, demandByGood);

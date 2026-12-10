@@ -1,32 +1,78 @@
+import { LAPLACE_PRICE_SMOOTHING } from "./marketPricing";
+
+/** One furnace's Ore need: the stock it needs and the most it would pay for a unit of the Ore. */
+export interface SmelterOreBid {
+  units: number;
+  /** Its Ingot's market price times the yield, less the Charcoal a unit of Ore burns. */
+  pricePerUnit: number;
+}
+
 /**
  * The Ore stock each market's smelters need to work at full capacity next month, by market and Ore
  * (docs/plan/iron-supply.md §11.5 案F). A furnace draws only `MARKET_SMELTING_STOCK_SHARE` of the
  * market's Ore a month, so the stock it needs is its month's capacity over that share, bounded by the
  * charcoal it can coal. Without it the Ore its furnace drew was demand nowhere: the price fell to its
  * floor wherever a mine put out more than 15 t, the mines laid off, and no market bought Ore from a
- * treeless mining district. SmelterOperations replaces it after each month's smelting; the pricing and
- * the inter-market trade read it. Not saved: after a load it is empty until the next month's smelting.
+ * treeless mining district. Each furnace also states what it can pay (§12.4 案H): an ironmaster bought
+ * ore at what the bar iron fetched, less the charcoal, and no dearer.
+ * SmelterOperations replaces it after each month's smelting; the pricing and the inter-market trade
+ * read it. Not saved: after a load it is empty until the next month's smelting.
  */
 class SmelterOreDemandModule {
-  private demandByMarket = new Map<number, Map<number, number>>();
+  private bidsByMarket = new Map<number, Map<number, SmelterOreBid[]>>();
 
-  /** Replaces the demand with this month's outlook (market id → Ore good id → units). */
-  update(demandByMarket: ReadonlyMap<number, ReadonlyMap<number, number>>): void {
-    this.demandByMarket = new Map([...demandByMarket].map(([marketId, byGood]) => [marketId, new Map(byGood)]));
+  /** Replaces the demand with this month's outlook (market id → Ore good id → furnaces' bids). */
+  update(bidsByMarket: ReadonlyMap<number, ReadonlyMap<number, readonly SmelterOreBid[]>>): void {
+    this.bidsByMarket = new Map(
+      [...bidsByMarket].map(([marketId, byGood]) => [
+        marketId,
+        new Map([...byGood].map(([goodId, bids]) => [goodId, bids.map(bid => ({ ...bid }))]))
+      ])
+    );
   }
 
-  /** Ore units the market's smelters need in stock, by Ore good id. */
-  getDemandByGood(marketId: number): ReadonlyMap<number, number> {
-    return this.demandByMarket.get(marketId) ?? new Map();
+  /** The furnaces' bids for one Ore in one market. */
+  getBids(marketId: number, goodId: number): readonly SmelterOreBid[] {
+    return this.bidsByMarket.get(marketId)?.get(goodId) ?? [];
+  }
+
+  /** Ore good ids the market's furnaces ask for. */
+  getGoodIds(marketId: number): number[] {
+    return [...(this.bidsByMarket.get(marketId)?.keys() ?? [])];
+  }
+
+  /**
+   * The Ore the market's furnaces ask for at the price it would fetch: the dearest bidders first,
+   * each adding its stock while the raw-good price (`getRawGoodTargetPrice()`, base value × (demand
+   * + 5) ÷ (stock + 5)) stays within its bid; the first furnace it would outbid takes only what
+   * brings the price to its bid (§12.4 案H).
+   */
+  getAffordableDemand(marketId: number, goodId: number, stock: number, baseValue: number): number {
+    if (!(baseValue > 0)) return 0;
+    const bids = [...this.getBids(marketId, goodId)]
+      .filter(bid => bid.units > 0 && bid.pricePerUnit > 0)
+      .sort((a, b) => b.pricePerUnit - a.pricePerUnit);
+    const pricedStock = Math.max(0, stock) + LAPLACE_PRICE_SMOOTHING;
+    let demand = 0;
+    for (const bid of bids) {
+      const withBid = demand + bid.units;
+      if ((baseValue * (withBid + LAPLACE_PRICE_SMOOTHING)) / pricedStock <= bid.pricePerUnit) {
+        demand = withBid;
+        continue;
+      }
+      const atBid = (bid.pricePerUnit * pricedStock) / baseValue - LAPLACE_PRICE_SMOOTHING;
+      return Math.max(demand, Math.min(withBid, atBid));
+    }
+    return demand;
   }
 
   /** Market ids with a demand. */
   getMarketIds(): number[] {
-    return [...this.demandByMarket.keys()];
+    return [...this.bidsByMarket.keys()];
   }
 
   clear(): void {
-    this.demandByMarket.clear();
+    this.bidsByMarket.clear();
   }
 }
 

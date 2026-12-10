@@ -378,11 +378,13 @@ describe("SmelterOperationsModule", () => {
   });
 
   describe("Ore stock the furnaces need (docs/plan/iron-supply.md §11.5)", () => {
+    const oreUnits = () => SmelterOreDemand.getBids(1, 1).reduce((sum, bid) => sum + bid.units, 0);
+
     it("asks for a month of capacity over the share of the stock a furnace draws", () => {
       SmelterOperations.generate();
 
       // 120 t a year is 10 t a month; the furnace draws half the stock, so it needs 20 t on hand.
-      expect(SmelterOreDemand.getDemandByGood(1).get(1)).toBeCloseTo(20, 5);
+      expect(oreUnits()).toBeCloseTo(20, 5);
     });
 
     it("bounds the Ore by the charcoal the market can give", () => {
@@ -390,7 +392,7 @@ describe("SmelterOperationsModule", () => {
       SmelterOperations.generate();
 
       // 4 sacks, half burnt a month at one sack a tonne: 2 t a month, 4 t on hand.
-      expect(SmelterOreDemand.getDemandByGood(1).get(1)).toBeCloseTo(4, 5);
+      expect(oreUnits()).toBeCloseTo(4, 5);
     });
 
     it("counts the cordwood the furnace may coal at its market", () => {
@@ -416,7 +418,23 @@ describe("SmelterOperationsModule", () => {
       SmelterOperations.generate();
 
       // Half of 6 logs coals 2 sacks: 1 t a month, 2 t on hand.
-      expect(SmelterOreDemand.getDemandByGood(1).get(1)).toBeCloseTo(2, 5);
+      expect(oreUnits()).toBeCloseTo(2, 5);
+    });
+
+    it("bids what its Ingot fetches less the Charcoal, and the market asks for no more Ore than that buys", () => {
+      getMarkets()[0].goods[2] = { stock: 5, price: 4 };
+      SmelterOperations.generate();
+
+      // Ingot 4 × yield 0.8, less one sack of Charcoal at 3 a tonne of Ore: 0.2 a unit.
+      expect(SmelterOreDemand.getBids(1, 1)).toEqual([{ units: 20, pricePerUnit: expect.closeTo(0.2, 5) }]);
+      // At value 2 and stock 20, the price is 2 × (D + 5) / 25: it reaches 0.2 below any demand.
+      expect(SmelterOreDemand.getAffordableDemand(1, 1, 20, 2)).toBe(0);
+      // A dearer Ingot: 10 × 0.8 − 3 = 5 a unit. 2 × (D + 5) / 25 = 5 at D = 57.5, above the 20 asked.
+      getMarkets()[0].goods[2].price = 10;
+      SmelterOperations.recordOreDemand();
+      expect(SmelterOreDemand.getAffordableDemand(1, 1, 20, 2)).toBeCloseTo(20, 5);
+      // With 2 t in stock the price would pass 5 at D = 12.5: the furnace asks for no more.
+      expect(SmelterOreDemand.getAffordableDemand(1, 1, 2, 2)).toBeCloseTo(12.5, 5);
     });
 
     it("asks for no Ore where the furnace can coal nothing or its ingot does not sell", () => {

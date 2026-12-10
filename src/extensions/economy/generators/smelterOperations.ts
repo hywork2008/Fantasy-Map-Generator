@@ -17,7 +17,7 @@ import { getGuildBonus } from "./guildKnowledge";
 import { Markets } from "./markets-generator";
 import { getIngotGoodName, type MineralDeposit, ORE_COMMODITIES, type OreCommodity } from "./mineralResources";
 import { SMELTER_EMPLOYMENT_BASE_PEOPLE, type SmelterOperation } from "./smelterOperationsTypes";
-import { SmelterOreDemand } from "./smelterOreDemand";
+import { type SmelterOreBid, SmelterOreDemand } from "./smelterOreDemand";
 
 export type { SmelterOperation } from "./smelterOperationsTypes";
 export {
@@ -28,6 +28,7 @@ export {
 } from "./smelterOperationsTypes";
 
 import { setStateCash } from "./accounts";
+import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
@@ -494,15 +495,16 @@ export class SmelterOperationsModule {
    * smelt, bounded by the charcoal it could coal — the market's Charcoal, the Wood it may buy there
    * and, for a forest-sited furnace, its own woods, as `ensureCharcoalReserve()` does — over the
    * share of the stock it draws a month. Furnaces of one market and woods shared by two draw on one
-   * pool, in the order they smelt.
+   * pool, in the order they smelt. Each furnace also states the most it would pay for a unit of Ore
+   * (§12.4 案H), which caps the demand the pricing and the trade count.
    */
   recordOreDemand(): void {
-    const demandByMarket = new Map<number, Map<number, number>>();
+    const bidsByMarket = new Map<number, Map<number, SmelterOreBid[]>>();
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
     const charcoal = goodsByName.get(CHARCOAL_GOOD_NAME);
     const wood = goodsByName.get("wood");
     if (!charcoal || !isGoodEnabled(charcoal)) {
-      SmelterOreDemand.update(demandByMarket);
+      SmelterOreDemand.update(bidsByMarket);
       return;
     }
     const woodEnabled = Boolean(wood && isGoodEnabled(wood));
@@ -564,18 +566,27 @@ export class SmelterOperationsModule {
       }
       marketCharcoal.set(market.i, Math.max(0, fromMarket - Math.max(0, charcoalTaken)));
 
-      const demand = demandByMarket.get(market.i) ?? new Map<number, number>();
+      const bids = bidsByMarket.get(market.i) ?? new Map<number, SmelterOreBid[]>();
       const smeltedCapacity = this.getAnnualCapacity(smeltedYields);
+      const priceLevel = getMarketPriceLevel(market);
+      const priceOf = (good: Good) => market.goods[good.i]?.price || good.value * priceLevel;
       for (const yieldInfo of smeltedYields) {
         const ore = goodsByName.get(`${yieldInfo.commodity} ore`);
-        if (!ore) continue;
+        const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
+        if (!ore || !ingot) continue;
+        const unitsPerTon = getGoodUnitsPerTon(ore);
         const tons = smeltableTons * (yieldInfo.annualCapacityTons / smeltedCapacity);
-        const units = (tons * getGoodUnitsPerTon(ore)) / MARKET_SMELTING_STOCK_SHARE;
-        demand.set(ore.i, (demand.get(ore.i) ?? 0) + units);
+        // A unit of Ore smelts into `smeltingYield` units of Ingot (produceMonth) and burns its
+        // tonne's share of Charcoal (docs/plan/iron-supply.md §12.4 案H).
+        const pricePerUnit =
+          priceOf(ingot) * smelter.smeltingYield - (priceOf(charcoal) * CHARCOAL_PER_ORE_TON) / unitsPerTon;
+        const oreBids = bids.get(ore.i) ?? [];
+        oreBids.push({ units: (tons * unitsPerTon) / MARKET_SMELTING_STOCK_SHARE, pricePerUnit });
+        bids.set(ore.i, oreBids);
       }
-      demandByMarket.set(market.i, demand);
+      bidsByMarket.set(market.i, bids);
     }
-    SmelterOreDemand.update(demandByMarket);
+    SmelterOreDemand.update(bidsByMarket);
   }
 
   /**
