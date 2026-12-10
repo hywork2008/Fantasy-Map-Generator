@@ -221,7 +221,6 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
   if (!kitHouseSupported(spec)) return createPolygonHouseGeometry(spec, quality);
   const detailed = quality === "high";
   const seed = hashString(polygonHouseSpecKey(spec));
-  const rng = random(seed);
   const outline = roofOutline(spec.footprint);
   const reversed = signedArea(outline) <= 0;
   const ring = reversed ? [...outline].reverse() : outline;
@@ -285,9 +284,10 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
       }
       // A party wall is blind: the neighbour stands against it.
       if (!party.has(i))
+        // Each wall draws from its own stream, so its windows do not move when another wall gets more timbers.
         wallDetails(
           soup,
-          rng,
+          random(seed + 1009 * (level + 1) + 31 * i),
           a,
           u,
           length,
@@ -341,7 +341,20 @@ export function createKitHouseGeometry(spec: PolygonHouseSpec, quality: Regional
     y += h;
   });
 
-  addRoof(soup, rng, seed, spec, rings[rings.length - 1], y, roof, wall, detailed, party);
+  // The roof's own stream: the chimney stands in the same place at every level of detail.
+  addRoof(
+    soup,
+    random(seed + 7919),
+    seed,
+    spec,
+    rings[rings.length - 1],
+    y,
+    roof,
+    wall,
+    detailed,
+    party,
+    framed ? frame : null
+  );
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(soup.positions, 3));
@@ -504,7 +517,9 @@ function wallDetails(
 ) {
   if (!detailed || length < 0.9) return;
   const f: Face = { soup, a, u, n: [u[1], -u[0]], length, y, h };
-  const tone = (k = 1) => scale(frame, k * (0.88 + 0.24 * rng()));
+  // Timber shades come from a second stream: the windows (drawn from rng) stay put however many timbers there are.
+  const shades = random(Math.floor(rng() * 2 ** 31));
+  const tone = (k = 1) => scale(frame, k * (0.88 + 0.24 * shades()));
   const openings: Opening[] = [];
   const free = (s0: number, s1: number) =>
     s0 >= 0.3 && s1 <= length - 0.3 && openings.every(o => s1 + 0.25 < o.s0 || s0 - 0.25 > o.s1);
@@ -659,6 +674,125 @@ function wallDetails(
   }
 }
 
+/** Keeps the part of a convex polygon (s, z) inside the convex polygon `clip` (counter-clockwise). */
+function clipConvex(poly: [number, number][], clip: readonly (readonly [number, number])[]): [number, number][] {
+  let out = poly;
+  for (let k = 0; k < clip.length && out.length; k++) {
+    const [ps, pz] = clip[k],
+      [qs, qz] = clip[(k + 1) % clip.length];
+    const side = ([s, z]: [number, number]) => (qs - ps) * (z - pz) - (qz - pz) * (s - ps);
+    const next: [number, number][] = [];
+    for (let i = 0; i < out.length; i++) {
+      const c = out[i],
+        d = out[(i + 1) % out.length],
+        sc = side(c),
+        sd = side(d);
+      if (sc >= 0) next.push(c);
+      if (sc >= 0 !== sd >= 0) {
+        const t = sc / (sc - sd);
+        next.push([c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t]);
+      }
+    }
+    out = next;
+  }
+  return out;
+}
+
+/**
+ * The framed gable above the top floor's wall plate, after the reference house: principal rafters along the
+ * verges, a collar at mid-height, a king post up to the apex and studs in the panels, each cut to the gable.
+ */
+function gableFrame(soup: Soup, rng: () => number, a: Point, b: Point, q: Point, y: number, rise: number, frame: RGB) {
+  const length = distance(a, b);
+  if (length < 1.5 || rise < 0.8) return;
+  const u: Point = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+  const f: Face = { soup, a, u, n: [u[1], -u[0]], length, y, h: rise };
+  const apex = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1];
+  const gable: [number, number][] = [
+    [0, 0],
+    [length, 0],
+    [apex, rise]
+  ];
+  const tone = (k = 1) => scale(frame, k * (0.88 + 0.24 * rng()));
+  const proud = 0.06;
+  const put = (poly: [number, number][], k: number, out = proud) => {
+    const cut = clipConvex(poly, gable);
+    let area = 0;
+    for (let i = 0; i < cut.length; i++) {
+      const [s0, z0] = cut[i],
+        [s1, z1] = cut[(i + 1) % cut.length];
+      area += s0 * z1 - s1 * z0;
+    }
+    // Slivers in the gable's sharp corners are left out.
+    if (cut.length >= 3 && area / 2 > 0.01) slab(f, cut, 0, out, tone(k));
+  };
+  // Principal rafters: strips 0.18 m wide inside each verge.
+  const w = 0.18;
+  for (const [[s0, z0], [s1, z1]] of [
+    [gable[2], gable[0]],
+    [gable[1], gable[2]]
+  ] as const) {
+    const L = Math.hypot(s1 - s0, z1 - z0),
+      ns = (-(z1 - z0) / L) * w,
+      nz = ((s1 - s0) / L) * w;
+    put(
+      [
+        [s0, z0],
+        [s1, z1],
+        [s1 + ns, z1 + nz],
+        [s0 + ns, z0 + nz]
+      ].map(([s, z]) => [s, z] as [number, number]),
+      0.9,
+      proud + 0.01
+    );
+  }
+  // Collar and king post.
+  const collar = rise * 0.45;
+  put(
+    [
+      [0, collar],
+      [length, collar],
+      [length, collar + 0.16],
+      [0, collar + 0.16]
+    ],
+    0.92
+  );
+  put(
+    [
+      [apex - 0.1, 0],
+      [apex + 0.1, 0],
+      [apex + 0.1, rise],
+      [apex - 0.1, rise]
+    ],
+    1
+  );
+  // Studs, evenly in each half between the wall's corner and the king post, broken by the collar.
+  for (const [s0, s1] of [
+    [0.1, apex - 0.1],
+    [apex + 0.1, length - 0.1]
+  ] as const) {
+    const width = s1 - s0,
+      n = Math.max(0, Math.round((width + 0.15) / 0.5) - 1);
+    for (let i = 1; i <= n; i++) {
+      const s = s0 + (width * i) / (n + 1);
+      for (const [z0, z1] of [
+        [0, collar],
+        [collar + 0.16, rise]
+      ] as const)
+        put(
+          [
+            [s - 0.075, z0],
+            [s + 0.075, z0],
+            [s + 0.075, z1],
+            [s - 0.075, z1]
+          ],
+          1,
+          proud - 0.015
+        );
+    }
+  }
+}
+
 function addRoof(
   soup: Soup,
   rng: () => number,
@@ -669,7 +803,8 @@ function addRoof(
   roof: RGB,
   wall: RGB,
   detailed: boolean,
-  party: ReadonlySet<number>
+  party: ReadonlySet<number>,
+  frame: RGB | null
 ) {
   const { massing } = spec;
   const material = massing.roof.material;
@@ -713,7 +848,7 @@ function addRoof(
   /** How far each wall's eaves reach past it: gable walls carry no verge, so a terrace closes up. */
   const reach = ring.map((_, k) => (party.has(k) ? 0 : EAVES_OVERHANG));
   const slopes: Slope[] = [];
-  const ends: { a: Point; b: Point; q: Point }[] = [];
+  const ends: { edge: number; a: Point; b: Point; q: Point }[] = [];
   let rise: number;
   let ridge: [Point, Point] | null = null;
   if (n === 4) {
@@ -742,12 +877,12 @@ function addRoof(
     // Hipped ends are slopes of their own with the same eaves; gable ends are walls up to the ridge, with no verge.
     if (hip0) slopes.push({ edge: i, q0: r0, q1: r0 });
     else {
-      ends.push({ a: A, b: B, q: r0 });
+      ends.push({ edge: i, a: A, b: B, q: r0 });
       reach[i] = 0;
     }
     if (hip1) slopes.push({ edge: (i + 2) % 4, q0: r1, q1: r1 });
     else {
-      ends.push({ a: C, b: D, q: r1 });
+      ends.push({ edge: (i + 2) % 4, a: C, b: D, q: r1 });
       reach[(i + 2) % 4] = 0;
     }
   } else {
@@ -823,13 +958,15 @@ function addRoof(
     soup.quad(under(0, sv), under(0, 0), point(0, 0), point(0, sv), rim, away(point(0, 0)));
     soup.quad(under(su, 0), under(su, sv), point(su, sv), point(su, 0), rim, away(point(su, 0)));
   }
-  for (const { a, b, q } of ends) {
+  for (const { edge, a, b, q } of ends) {
     const m = lerp2(a, b, 0.5);
     soup.triangle(v3(a, y), v3(b, y), v3(q, top), scale(wall, 0.96), [
       m[0] - planCentre[0],
       0,
       -(m[1] - planCentre[1])
     ]);
+    if (frame && detailed && !party.has(edge))
+      gableFrame(soup, random(seed + 613 * (edge + 1)), a, b, q, y, rise, frame);
   }
   if (!ridge || !detailed) return;
   const [r0, r1] = ridge,

@@ -202,4 +202,37 @@ describe("kit houses", () => {
       expect(x).toBeLessThan(-2.1 + (0.25 * (y + 2.9)) / 5.8 + 0.07);
     }
   });
+  it("frames a free gable and keeps the windows where they are whatever the wall finish", () => {
+    const [end] = kitTerraceSpecs();
+    const plain = { ...end, appearance: { ...end.appearance, wallFinish: "limewash" } } as PolygonHouseSpec;
+    // The free end wall runs from (-6.05, 2.9) to (-6.3, -2.9); its gable stands above the 5.3 m eaves.
+    const gableTimbers = (spec: PolygonHouseSpec) => {
+      const p = createKitHouseGeometry(spec, "high").getAttribute("position");
+      let count = 0;
+      for (let k = 0; k < p.count; k++) {
+        const x = p.getX(k),
+          y = -p.getZ(k);
+        if (p.getY(k) > 5.6 && x < -6.3 + (0.25 * (y + 2.9)) / 5.8 - 0.03) count++;
+      }
+      return count;
+    };
+    expect(gableTimbers(end)).toBeGreaterThan(30);
+    expect(gableTimbers(plain)).toBe(0);
+    // Window and shop backings (the darkest faces) sit in the same places with or without the timbers.
+    const dark = (spec: PolygonHouseSpec) => {
+      const g = createKitHouseGeometry(spec, "high");
+      const p = g.getAttribute("position"),
+        c = g.getAttribute("color");
+      const out: string[] = [];
+      for (let k = 0; k < p.count; k++)
+        if (Math.max(c.getX(k), c.getY(k), c.getZ(k)) < 0.13)
+          out.push([p.getX(k), p.getY(k), p.getZ(k)].map(v => v.toFixed(3)).join(","));
+      return out.sort();
+    };
+    // (The framed house has dark timbers too, so its set holds the plain house's backings and more.)
+    const framedDark = new Set(dark(end));
+    const plainDark = dark(plain);
+    expect(plainDark.length).toBeGreaterThan(0);
+    expect(plainDark.filter(v => !framedDark.has(v))).toEqual([]);
+  });
 });
