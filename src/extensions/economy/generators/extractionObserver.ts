@@ -30,7 +30,10 @@ export interface MineMonthObservation {
   stoppedBy?: "noDeposit" | "exhausted" | "inactive";
   workers?: number;
   requiredWorkers?: number;
-  /** The factors `getMineExtractionFactor()` multiplies, steam drainage included. */
+  /**
+   * The factors `getMineExtractionFactor()` multiplies, steam drainage included. `fuelAccess` is the
+   * site's value, no longer a factor (docs/plan/iron-supply.md §16.5 option I1).
+   */
   factors?: {
     workers: number;
     technology: number;

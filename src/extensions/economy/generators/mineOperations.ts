@@ -113,7 +113,7 @@ export const MINE_MIN_CREW_PEOPLE = 4;
  */
 export function getMineEmploymentPeople(
   deposit: Pick<MineralDeposit, "richness" | "depth" | "groundwaterPressure" | "accessibility" | "yields">,
-  operation?: Pick<MineOperation, "technology" | "fuelAccess" | "toolsInvestmentStock" | "drainage">
+  operation?: Pick<MineOperation, "technology" | "toolsInvestmentStock" | "drainage">
 ): number {
   const fullStaffFactor = operation
     ? getMineExtractionFactor({ ...operation, workers: getMineRequiredWorkers(deposit) }, deposit)
@@ -225,9 +225,14 @@ export function getMineDrainageFactor(
   return Math.max(0, Math.min(1, operation.drainage / getMineDrainageRequirement(deposit)));
 }
 
-/** Share of geological capacity a staffed mine actually extracts this month. */
+/**
+ * Share of geological capacity a staffed mine actually extracts this month. The site's
+ * `fuelAccess` is not a factor: digging iron ore from outcrops and shallow pits burnt next to no
+ * fuel, and the furnace's fuel is counted at the smelter, in its processing factor and the charcoal
+ * it burns (docs/plan/iron-supply.md §16.5 option I1).
+ */
 export function getMineExtractionFactor(
-  operation: Pick<MineOperation, "workers" | "technology" | "fuelAccess" | "toolsInvestmentStock" | "drainage">,
+  operation: Pick<MineOperation, "workers" | "technology" | "toolsInvestmentStock" | "drainage">,
   deposit: Pick<MineralDeposit, "richness" | "depth" | "groundwaterPressure" | "accessibility">
 ): number {
   const workerFactor = Math.min(1, operation.workers / getMineRequiredWorkers(deposit));
@@ -240,7 +245,6 @@ export function getMineExtractionFactor(
         operation.technology *
         investmentBonus *
         getMineDrainageFactor(operation, deposit) *
-        operation.fuelAccess *
         deposit.accessibility
     )
   );
@@ -282,7 +286,7 @@ export class MineOperationsModule {
 
   /**
    * Opens the deposits inside a State that show iron at the surface (`KNOWN_SURFACE_EVIDENCE`): long
-   * known in a settled land, whatever the roads (docs/plan/iron-supply.md §4 案B). A deposit off the
+   * known in a settled land, whatever the roads (docs/plan/iron-supply.md §4 option B). A deposit off the
    * network gets a supply trail first. Unclaimed land is left to the States' surveys and to Frontier
    * expeditions. Run at generation and once on worlds saved before it (loadedWorldMigrations.ts).
    */
@@ -372,7 +376,7 @@ export class MineOperationsModule {
 
   /**
    * One State's annual survey of its own land and the unclaimed land beyond it
-   * (docs/plan/iron-supply.md §4 案A). Unlike the legacy bulk `prospect()` command,
+   * (docs/plan/iron-supply.md §4 option A). Unlike the legacy bulk `prospect()` command,
    * this is deliberately limited to land the survey party can plausibly reach
    * from that State. River-borne gold and iron are favoured when the State
    * already controls part of the same river; shallow iron can also be found
@@ -455,7 +459,7 @@ export class MineOperationsModule {
 
   /**
    * Opens only already-discovered deposits that have become part of a market area. A deposit inside a
-   * State gets a supply trail first, as `prospect()` gave one (docs/plan/iron-supply.md §4 案A).
+   * State gets a supply trail first, as `prospect()` gave one (docs/plan/iron-supply.md §4 option A).
    */
   openDiscoveredAccessibleOperations(): number {
     this.reanchorOperations();

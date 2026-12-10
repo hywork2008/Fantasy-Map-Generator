@@ -1,6 +1,6 @@
 /**
  * Whether a merchant keel's materials reach its yard's market (docs/plan/shipyard-nails-supply.md
- * §3 案D, D2). The days the yards other than the State's waited for each material are kept by market,
+ * §3 option D, D2). The days the yards other than the State's waited for each material are kept by market,
  * a window of `YARD_MATERIAL_WAIT_WINDOW_DAYS`. A material the yards waited for on
  * `YARD_MATERIAL_WAIT_LIMIT_DAYS` of them, and that the market does not hold one draw of now, does
  * not reach: in a market without iron the town smiths cannot make nails, and no merchant brings them

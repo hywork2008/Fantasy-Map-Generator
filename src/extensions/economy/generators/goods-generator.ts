@@ -220,6 +220,11 @@ function worldKnowsTechnology(technologyId: string, minimum: TechnologyStage = "
   return known.has(technologyId);
 }
 
+/** Goods whose supply is a mine or a furnace rather than a cell distribution or a recipe. */
+export function isMineOrFurnaceGood(good: Pick<Good, "tags">): boolean {
+  return good.tags.some(tag => tag === "ore" || tag === "ingot" || tag === "mineral");
+}
+
 /** Returns whether a good is available under the current world's era and technology settings. */
 export function isGoodEnabled(good: Pick<Good, "name" | "requiredTechnology">): boolean {
   if (isGunpowderEraGood(good) && getWorldContext().options.gunpowderEraEnabled === false) {

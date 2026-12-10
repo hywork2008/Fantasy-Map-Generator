@@ -265,7 +265,7 @@ describe("shipyardQueue", () => {
           undefined,
           new Map(),
           request => {
-            // While it waits, only whether its materials reach the yard is asked (shipyard-nails-supply.md §3 案D).
+            // While it waits, only whether its materials reach the yard is asked (shipyard-nails-supply.md §3 option D).
             asked.push(request.reachOnly ? "reach" : request.source);
             request.result = { viable: true, shipClassId: "sloop" };
           }
@@ -282,7 +282,7 @@ describe("shipyardQueue", () => {
       expect(getQueueEntry(1)?.approvedKeelClassId).toBeUndefined();
     });
 
-    it("gives up a keel waiting for materials that do not reach its yard (shipyard-nails-supply.md §3 案D)", () => {
+    it("gives up a keel waiting for materials that do not reach its yard (shipyard-nails-supply.md §3 option D)", () => {
       const { burgs, candidates } = yard();
       const drawn: number[] = [];
       let reaches = true;

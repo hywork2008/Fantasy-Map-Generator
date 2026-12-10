@@ -23,6 +23,7 @@ import {
   getMineDrainageFactor,
   getMineDrainageRequirement,
   getMineEmploymentPeople,
+  getMineExtractionFactor,
   getMineHiringShare,
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
@@ -485,6 +486,14 @@ describe("MineOperationsModule", () => {
     expect(result.discovered).toBe(1);
     expect(getMineralDeposits()[0].discovered).toBe(true);
     expect(getMineOperations()[0]).toMatchObject({ technology: 1.1, drainage: 0.7, fuelAccess: 0.7 });
+  });
+
+  it("digs as much whatever the site's fuel: the furnace burns the fuel (docs/plan/iron-supply.md §16.5)", () => {
+    const deposit = { richness: 1, depth: "surface" as const, accessibility: 0.6 };
+    const crew = { workers: 100, technology: 1, toolsInvestmentStock: 0, drainage: 1 };
+
+    expect(getMineExtractionFactor({ ...crew, fuelAccess: 0.65 } as typeof crew, deposit)).toBeCloseTo(0.6, 5);
+    expect(getMineExtractionFactor({ ...crew, fuelAccess: 1 } as typeof crew, deposit)).toBeCloseTo(0.6, 5);
   });
 
   it("reduces deep-mine output drainage in wet river cells while preserving legacy deposits", () => {

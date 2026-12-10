@@ -491,12 +491,12 @@ export class SmelterOperationsModule {
 
   /**
    * Records the Ore stock each market's furnaces need to work at full capacity next month
-   * (docs/plan/iron-supply.md §11.5 案F): each furnace's month of capacity in the ores it would
+   * (docs/plan/iron-supply.md §11.5 option F): each furnace's month of capacity in the ores it would
    * smelt, bounded by the charcoal it could coal — the market's Charcoal, the Wood it may buy there
    * and, for a forest-sited furnace, its own woods, as `ensureCharcoalReserve()` does — over the
    * share of the stock it draws a month. Furnaces of one market and woods shared by two draw on one
    * pool, in the order they smelt. Each furnace also states the most it would pay for a unit of Ore
-   * (§12.4 案H), which caps the demand the pricing and the trade count.
+   * (§12.4 option H), which caps the demand the pricing and the trade count.
    */
   recordOreDemand(): void {
     const bidsByMarket = new Map<number, Map<number, SmelterOreBid[]>>();
@@ -577,7 +577,7 @@ export class SmelterOperationsModule {
         const unitsPerTon = getGoodUnitsPerTon(ore);
         const tons = smeltableTons * (yieldInfo.annualCapacityTons / smeltedCapacity);
         // A unit of Ore smelts into `smeltingYield` units of Ingot (produceMonth) and burns its
-        // tonne's share of Charcoal (docs/plan/iron-supply.md §12.4 案H).
+        // tonne's share of Charcoal (docs/plan/iron-supply.md §12.4 option H).
         const pricePerUnit =
           priceOf(ingot) * smelter.smeltingYield - (priceOf(charcoal) * CHARCOAL_PER_ORE_TON) / unitsPerTon;
         const oreBids = bids.get(ore.i) ?? [];

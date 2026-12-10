@@ -791,6 +791,24 @@ describe("MarketsModule", () => {
       expect(market.rawGoodDemand?.[0]).toBe(7);
     });
 
+    it("counts the ingots its trade shipped out since the last pass in their demand (docs/plan/iron-supply.md §16.5)", () => {
+      const ingot = { ...getGoods()[0], name: "Iron Ingot", tags: ["ingot", "metal"], value: 8 };
+      delete ingot.distribution;
+      delete ingot.recipes;
+      setGoods([ingot]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 25, price: 8 } },
+        mineralExports: { 0: 15 }
+      } as Market;
+      setMarkets([market]);
+      marketsModule.initializeMarketPrices();
+      expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(15);
+      expect(market.mineralExports).toEqual({});
+    });
+
     it("records a demand for a farm crop with no cell distribution, so the market buys the crop it presses", () => {
       const olives = { ...getGoods()[0], name: "Olives", tags: ["food"], value: 1 };
       delete olives.distribution;

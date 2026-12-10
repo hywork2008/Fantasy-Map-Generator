@@ -238,7 +238,7 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   },
   grainInventory: { id: "economy.grainInventory", version: 1, run: migrateMarketGrainInventories },
   playerGrainInventory: { id: "economy.playerGrainInventory", version: 1, run: migrateLegacyPlayerGrainInventory },
-  // docs/plan/iron-supply.md §4 案B: iron showing at the surface inside a State is known and worked.
+  // docs/plan/iron-supply.md §4 option B: iron showing at the surface inside a State is known and worked.
   knownSurfaceDeposits: {
     id: "economy.knownSurfaceDeposits",
     version: 1,

@@ -1574,7 +1574,7 @@ function runStateProspecting(api: SimulationExtensionAPI, random: () => number):
     });
     if (!result.discovered || result.cellId === undefined || result.commodity === undefined) continue;
     discoveries++;
-    // A find in the State's own land needs no expedition or claim (docs/plan/iron-supply.md §4 案A).
+    // A find in the State's own land needs no expedition or claim (docs/plan/iron-supply.md §4 option A).
     if (frontierMode && !world.pack.cells.state?.[result.cellId]) {
       simEvents.dispatchEvent(
         new CustomEvent("fmg:frontier-resource-discovered", {
@@ -2061,7 +2061,7 @@ function register(api: SimulationExtensionAPI): () => void {
       detail.payerStateId,
       { yardBurgId: detail.burgId, owner: detail.owner, personMonths: detail.shipwrightPersonMonths ?? 0 }
     );
-    // The days the yards wait for a material tell whether it reaches the market (shipyard-nails-supply.md §3 案D).
+    // The days the yards wait for a material tell whether it reaches the market (shipyard-nails-supply.md §3 option D).
     if (detail.result.status === "insufficientMaterials")
       noteYardMaterialWait(detail.marketId, detail.owner, Object.keys(detail.result.missing));
   });

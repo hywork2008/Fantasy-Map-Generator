@@ -1,0 +1,8 @@
+applyCalibration=true populationRate=1000 townPeople=1367626 ruralPeople=8086339 ingotUnit=wagon ingotUnitsPerTon=1
+Harnesses (set): lots/month=45.6 recipe=[Iron Ingot×0.25 + Leather×20] ingot t/month=11.40 kg/townPerson/yr=0.100
+Tools (set): lots/month=182.4 recipe=[Iron Ingot×0.5 + Charcoal×1] ingot t/month=91.18 kg/townPerson/yr=0.800
+Horseshoes (set): lots/month=96.9 recipe=[Iron Ingot×0.1 + Charcoal×0.2] ingot t/month=9.69 kg/townPerson/yr=0.085
+Nails (keg): lots/month=57.0 recipe=[Iron Ingot×0.1 + Charcoal×0.2] ingot t/month=5.70 kg/townPerson/yr=0.050
+Arms (set): lots/month=60.8 recipe=[Iron Ingot×0.5 + Charcoal×1 + Leather×0.5] ingot t/month=30.39 kg/townPerson/yr=0.267
+Arrows (quiver): lots/month=121.6 recipe=[Wood×0.021538461538461538 + Iron Ingot×0.03333333333333333] ingot t/month=4.05 kg/townPerson/yr=0.036
+total ingot t/month=152.4 kg/townPerson/yr=1.337 kg/allPerson/yr=0.193

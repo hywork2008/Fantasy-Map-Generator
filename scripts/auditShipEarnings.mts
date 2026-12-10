@@ -84,7 +84,7 @@ await loadWorld(host, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteL
 const raids = process.env.FMG_CARAVAN_RAIDS === "on" ? "on" : "off";
 // FMG_SHIPYARD_VIABILITY_CHECK=on lays merchant keels only when they pay back (shipbuilding-viability.md §9.7, V4).
 const viabilityCheck = process.env.FMG_SHIPYARD_VIABILITY_CHECK === "on" ? "on" : "off";
-// FMG_SHIPYARD_MATERIAL_REACH_CHECK=off lays keels whatever their materials (shipyard-nails-supply.md §3 案D);
+// FMG_SHIPYARD_MATERIAL_REACH_CHECK=off lays keels whatever their materials (shipyard-nails-supply.md §3 option D);
 // unset keeps the map's setting (default on).
 const reachCheck = process.env.FMG_SHIPYARD_MATERIAL_REACH_CHECK;
 (host.simulation as any).worldSettings = {

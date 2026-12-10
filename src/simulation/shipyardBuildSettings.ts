@@ -64,7 +64,7 @@ export function setShipyardViabilityCheckEnabled(enabled: boolean): boolean {
 /**
  * "on": a merchant keel (a market's order, a yard's own hull, a surplus ship) is not laid in a market
  * where the yards waited a month of the last three for a material it still lacks, and a keel waiting
- * for its first materials there is given up (docs/plan/shipyard-nails-supply.md §3 案D). "off": keels
+ * for its first materials there is given up (docs/plan/shipyard-nails-supply.md §3 option D). "off": keels
  * are laid and kept whatever their materials, as before. Independent of the viability check.
  */
 export const SHIPYARD_MATERIAL_REACH_CHECK_KEY = "fmg-shipyard-material-reach-check";

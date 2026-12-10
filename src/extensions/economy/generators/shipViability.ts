@@ -228,7 +228,7 @@ function noteRefusal(key: string, monthKey: number): void {
   refusals[key] = monthKey;
 }
 
-/** A keel kept back because its materials do not reach the yard's market (shipyard-nails-supply.md §3 案D). */
+/** A keel kept back because its materials do not reach the yard's market (shipyard-nails-supply.md §3 option D). */
 export interface KeelMaterialRefusal {
   source: ShipbuildingKeelViabilityRequest["source"];
   yardBurgId: number;
@@ -270,7 +270,7 @@ function unreachableFor(request: ShipbuildingKeelViabilityRequest, classId: stri
 
 /**
  * Answers Shipbuilding's question before a merchant keel: whether its materials reach the yard
- * (docs/plan/shipyard-nails-supply.md §3 案D), then whether it pays back, and in which class. A keel
+ * (docs/plan/shipyard-nails-supply.md §3 option D), then whether it pays back, and in which class. A keel
  * asked again while it waits for its first materials (`reachOnly`) is only checked for its materials.
  * While the viability check is off the keel's earnings are estimated only for an observer.
  */

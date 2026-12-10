@@ -20,6 +20,11 @@ export interface Market {
    */
   rawProcessingUse?: Record<number, number>;
   /**
+   * Ore and ingots the inter-market trade took from this market since the last price pass, by good
+   * id; the pass counts them in the good's demand and starts it again (docs/plan/iron-supply.md §16.5 option J).
+   */
+  mineralExports?: Record<number, number>;
+  /**
    * Last raw-good pricing's demand by Good, a month's stock; caps what the market buys from the farms
    * (docs/plan/rural-goods-farmgate-payment.md §3.3).
    */

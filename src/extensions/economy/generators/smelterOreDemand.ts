@@ -9,11 +9,11 @@ export interface SmelterOreBid {
 
 /**
  * The Ore stock each market's smelters need to work at full capacity next month, by market and Ore
- * (docs/plan/iron-supply.md §11.5 案F). A furnace draws only `MARKET_SMELTING_STOCK_SHARE` of the
+ * (docs/plan/iron-supply.md §11.5 option F). A furnace draws only `MARKET_SMELTING_STOCK_SHARE` of the
  * market's Ore a month, so the stock it needs is its month's capacity over that share, bounded by the
  * charcoal it can coal. Without it the Ore its furnace drew was demand nowhere: the price fell to its
  * floor wherever a mine put out more than 15 t, the mines laid off, and no market bought Ore from a
- * treeless mining district. Each furnace also states what it can pay (§12.4 案H): an ironmaster bought
+ * treeless mining district. Each furnace also states what it can pay (§12.4 option H): an ironmaster bought
  * ore at what the bar iron fetched, less the charcoal, and no dearer.
  * SmelterOperations replaces it after each month's smelting; the pricing and the inter-market trade
  * read it. Not saved: after a load it is empty until the next month's smelting.
@@ -45,7 +45,7 @@ class SmelterOreDemandModule {
    * The Ore the market's furnaces ask for at the price it would fetch: the dearest bidders first,
    * each adding its stock while the raw-good price (`getRawGoodTargetPrice()`, base value × (demand
    * + 5) ÷ (stock + 5)) stays within its bid; the first furnace it would outbid takes only what
-   * brings the price to its bid (§12.4 案H).
+   * brings the price to its bid (§12.4 option H).
    */
   getAffordableDemand(marketId: number, goodId: number, stock: number, baseValue: number): number {
     if (!(baseValue > 0)) return 0;

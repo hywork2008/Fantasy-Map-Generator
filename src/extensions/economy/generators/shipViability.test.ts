@@ -166,7 +166,7 @@ describe("ship viability (shipbuilding-viability.md §3, §9.2)", () => {
     expect(getYardMaterialWaitDays(4)).toEqual({ Sails: 1 });
   });
 
-  it("refuses a keel whose materials the yards waited a month for and the market lacks, and keeps waiting keels to their reach (shipyard-nails-supply.md §3 案D)", () => {
+  it("refuses a keel whose materials the yards waited a month for and the market lacks, and keeps waiting keels to their reach (shipyard-nails-supply.md §3 option D)", () => {
     setShipyardViabilityCheckEnabled(false);
     setShipyardMaterialReachCheckEnabled(true);
     const refusals: string[] = [];

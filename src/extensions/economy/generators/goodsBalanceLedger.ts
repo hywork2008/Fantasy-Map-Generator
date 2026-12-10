@@ -18,7 +18,7 @@ import { rn } from "@/extensions/hostUtils";
 import { recordGlassDraw } from "./forestGlasshouses";
 import { recordTarDraw } from "./forestTarKilns";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
-import { isGoodEnabled } from "./goods-generator";
+import { isGoodEnabled, isMineOrFurnaceGood } from "./goods-generator";
 import { granaryStock, recordAnnualGoodFlow } from "./goodsAnnualBalance";
 import { recordAshUse } from "./hearthAsh";
 import { recordLivestockLotFlow } from "./livestockLots";
@@ -284,6 +284,20 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
       market.rawProcessingUse ??= {};
       const use = market.rawProcessingUse;
       use[good.i] = (use[good.i] ?? 0) + flow.units;
+    }
+  }
+  // Ore and ingots shipped out price their market in the next pass (docs/plan/iron-supply.md §16.5 option J).
+  if (
+    flow.direction === "sink" &&
+    flow.category === "exportDeparture" &&
+    flow.marketId !== undefined &&
+    good &&
+    isMineOrFurnaceGood(good)
+  ) {
+    const market = findById(getMarkets(), flow.marketId);
+    if (market) {
+      market.mineralExports ??= {};
+      market.mineralExports[good.i] = (market.mineralExports[good.i] ?? 0) + flow.units;
     }
   }
   // The market keeps as much town hearth ash as its recipes and towns draw.

@@ -81,7 +81,7 @@ const allowMaterialsForUnitTests: RequestShipbuildingMaterialsFn = () => ({ stat
 /**
  * Asked before each merchant keel (docs/plan/shipbuilding-viability.md §9.2, §9.7) and again, for its
  * materials only, while a keel that passed waits for its first materials (shipyard-nails-supply.md
- * §3 案D). Economy may fill `request.result`; it is followed while `fmg-shipyard-viability-check` or
+ * §3 option D). Economy may fill `request.result`; it is followed while `fmg-shipyard-viability-check` or
  * `fmg-shipyard-material-reach-check` is on.
  */
 export type NotifyKeelLaidFn = (request: ShipbuildingKeelViabilityRequest) => void;
@@ -1161,7 +1161,7 @@ function advanceQueueWithMaterials(
     // Before a new hull draws its first materials, it is weighed and its class chosen (§9.7). Every
     // class needs more than one draw of work, so the draw is the same in the chosen class. A keel
     // that passed keeps its class while it waits for materials, without being weighed again (§10.4);
-    // only whether its materials still reach the yard is asked (shipyard-nails-supply.md §3 案D).
+    // only whether its materials still reach the yard is asked (shipyard-nails-supply.md §3 option D).
     if (checkKeel && entry.progress <= EPSILON) {
       const approved = entry.approvedKeelClassId ? getShipClass(entry.approvedKeelClassId) : undefined;
       const chosen = !approved
@@ -1293,7 +1293,7 @@ function advanceSurplusQueue(
       entry.blockedReason === "insufficientMaterials" &&
       !checkKeel(burg.i, shipClass, true)
     ) {
-      // A surplus ship that waited for materials the market does not get is given up (§3 案D).
+      // A surplus ship that waited for materials the market does not get is given up (§3 option D).
       giveUpKeel(entry);
       return;
     }

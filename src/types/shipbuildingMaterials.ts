@@ -375,7 +375,7 @@ export interface ShipbuildingSurplusShipRequest {
 /**
  * A merchant keel about to be laid, for Economy to weigh its cost against what one more hull would
  * earn at its port (docs/plan/shipbuilding-viability.md §9.2, §9.7), and whether its materials reach
- * the yard's market (docs/plan/shipyard-nails-supply.md §3 案D). Asked before the first materials are
+ * the yard's market (docs/plan/shipyard-nails-supply.md §3 option D). Asked before the first materials are
  * drawn. Shipbuilding follows `result` while either check (`fmg-shipyard-viability-check`,
  * `fmg-shipyard-material-reach-check`) is on.
  */

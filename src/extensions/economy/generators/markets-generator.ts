@@ -98,6 +98,7 @@ import {
   getCellFreshFoodHouseholdDemand,
   getFreshFoodProfile,
   isGoodEnabled,
+  isMineOrFurnaceGood,
   isPreservedFoodGood
 } from "./goods-generator";
 import {
@@ -462,11 +463,6 @@ const MERCHANT_ORDER_GOODS: ReadonlySet<string> = new Set([
 ]);
 
 export type { Deal, Market } from "./marketTypes";
-
-/** Goods whose supply is a mine or a furnace rather than a cell distribution or a recipe. */
-function isMineOrFurnaceGood(good: Pick<Good, "tags">): boolean {
-  return good.tags.some(tag => tag === "ore" || tag === "ingot" || tag === "mineral");
-}
 
 /** The age split of the part of a dispatch that went to market; the household ate the rest. */
 function shareCohorts(cohorts: FaunaCohorts | null | undefined, share: number): FaunaCohorts | undefined {
@@ -2228,6 +2224,11 @@ export class MarketsModule {
       const processingUse =
         getMarketSettings().rawGoodDemand === "withProcessingUse" ? (market.rawProcessingUse ?? {}) : undefined;
       market.rawProcessingUse = {};
+      // Ore and ingots the trade took from here since the last pass: a mining or smelting market is
+      // priced right after the month's output is put in, and without its exports it looked glutted
+      // and fell to 0.3 of the value while its stock went out (docs/plan/iron-supply.md §16.5 option J).
+      const mineralExports = market.mineralExports ?? {};
+      market.mineralExports = {};
       market.rawGoodDemand = {};
       market.ruralPriceTerms = {};
 
@@ -2313,7 +2314,10 @@ export class MarketsModule {
             marketGood.price,
             market.i,
             textileOrders
-          ) + (mineOrFurnaceGood ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) : 0);
+          ) +
+          (mineOrFurnaceGood
+            ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) + (mineralExports[good.i] ?? 0)
+            : 0);
         // Wood is priced from the draw the woodcutters cut to, against the months of it they keep in
         // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six
         // months' stock held Wood at its floor (docs/plan/firewood-pricing.md).
@@ -3335,9 +3339,9 @@ export class MarketsModule {
    */
   /**
    * The Ore stock each market's furnaces need for a full month (SmelterOreDemand,
-   * docs/plan/iron-supply.md §11.5 案F): without it the Ore a furnace drew was demand nowhere, its
+   * docs/plan/iron-supply.md §11.5 option F): without it the Ore a furnace drew was demand nowhere, its
    * price sat at the floor, the mines laid off and no market bought Ore from a treeless district.
-   * Capped at what the furnaces can pay (§12.4 案H): uncapped, the Ore rose to twice its value and
+   * Capped at what the furnaces can pay (§12.4 option H): uncapped, the Ore rose to twice its value and
    * above what its Ingot fetched.
    */
   private addSmelterOreDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
@@ -3349,7 +3353,7 @@ export class MarketsModule {
       for (const goodId of SmelterOreDemand.getGoodIds(marketId)) {
         const good = goodsById.get(goodId);
         if (!good) continue;
-        // Only as much as the furnaces would buy at the price it brings (§12.4 案H).
+        // Only as much as the furnaces would buy at the price it brings (§12.4 option H).
         const units = SmelterOreDemand.getAffordableDemand(
           marketId,
           goodId,
