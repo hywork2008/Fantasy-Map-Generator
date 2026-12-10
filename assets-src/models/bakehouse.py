@@ -12,7 +12,7 @@ on x = 0 and the service way on the east side.
 
 import random
 
-from kit import box, cylinder, dome, finish, log, mv, prism_z, slab
+from kit import box, cut, cylinder, dome, finish, log, mv, prism_z, slab
 
 MODEL_ID = "trade-workshop.dedicated-bakehouse"
 SEED = 52
@@ -83,6 +83,12 @@ def build(level="high"):
     # The oven flue rises inside the east gable to a stone stack over the ridge, capped by a drip course.
     add(box("chimney", (HX1 - 0.8, 2.8, RIDGE_Z - 0.45), (HX1 + 0.1, 5.95, RIDGE_Z + 0.45), STONE))
     add(box("chimney-cap", (HX1 - 0.88, 5.95, RIDGE_Z - 0.53), (HX1 + 0.18, 6.07, RIDGE_Z + 0.53), STONE))
+    # The flue: an open shaft from the top of the stack down through the gable wall to the floor. It is long and
+    # narrow, so no view angle sees into the room through it; its walls darken with depth in the occlusion bake.
+    flue_lo, flue_hi = (HX1 - 0.5, GROUND - 0.02, RIDGE_Z - 0.2), (HX1 - 0.14, 6.2, RIDGE_Z + 0.2)
+    for obj in objects:
+        if obj.name in ("gable-east", "roof-front", "roof-back", "ridge", "chimney", "chimney-cap"):
+            cut(obj, flue_lo, flue_hi)
 
     # The oven: a domed chamber of clay on a rubble plinth against the east gable, under its own pent roof.
     ox, oz = HX1 + 1.35, -0.4

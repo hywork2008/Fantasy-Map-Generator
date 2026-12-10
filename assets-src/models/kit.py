@@ -135,6 +135,19 @@ def dome(name, centre, radius_x, radius_z, height, paint, segments=14, rings=6):
     return _link(name, bm, paint, smooth=True)
 
 
+def cut(obj, lo, hi):
+    """Cut an axis-aligned box (MV frame, corners `lo` and `hi`) out of `obj`: flues, openings."""
+    cutter = box(f"{obj.name}-cutter", lo, hi, {})
+    modifier = obj.modifiers.new("cut", "BOOLEAN")
+    modifier.operation = "DIFFERENCE"
+    modifier.solver = "EXACT"
+    modifier.object = cutter
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    bpy.data.objects.remove(cutter)
+    return obj
+
+
 def subdivide(obj, max_edge):
     """Cut the object by a regular grid of axis planes so the vertex colours have room to vary. Planar cuts keep
     every face convex, so the triangulation has no long slivers (the colours stay where they are painted)."""
