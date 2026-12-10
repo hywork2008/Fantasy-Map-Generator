@@ -577,12 +577,11 @@ front_u.member(0, UH + 0.1, W, UH + 0.1, 0.2)                          # wall pl
 front_u.post(0.11, U1, UH, w=0.24, jowl=0.06)
 front_u.post(W - 0.11, U1, UH, w=0.24, jowl=0.06)
 WIN0, WIN1, WINZ0, WINZ1 = 1.25, 3.05, 4.0, 4.85
-WIN_B0, WIN_B1 = 0.42, 0.88
 mullion_window(front_u, WIN0, WIN1, WINZ0, WINZ1, 4)
-mullion_window(front_u, WIN_B0, WIN_B1, WINZ0 + 0.1, WINZ1, 2)
+# No second window in the left bay: the corner brace runs through it.
 studs = [0.42 + 0.0, 0.88, 1.25, 1.7, 2.15, 2.6, 3.05, 3.5, 3.85]
 close_studded(front_u, U1, UH, studs, [WINZ0 - 0.07],
-              openings=[(WIN0, WIN1, WINZ0, WINZ1), (WIN_B0, WIN_B1, WINZ0 + 0.1, WINZ1)],
+              openings=[(WIN0, WIN1, WINZ0, WINZ1)],
               braces=[(0.23, UH, 0.95, WINZ0, 0.23, W, WINZ0, UH), (W - 0.23, UH, W - 0.75, WINZ0, 0.0, W - 0.23, WINZ0, UH)])
 left_u = Wall("left.u", (0, D, 0), (0, -1, 0), (-1, 0, 0), D + J)
 left_u.member(0, U0 + U_SILL / 2, D + J - T, U0 + U_SILL / 2, U_SILL)
