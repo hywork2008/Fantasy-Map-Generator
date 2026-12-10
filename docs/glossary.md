@@ -78,6 +78,16 @@
 | `initializeEconomy`（コマンド `regenerate` の `economy`） | 経済の初期化 | 経済の再生成、Tools の Economy | 経済を、新しい地図と同じ手順で開始時の状態から作り直す。消したお金と作ったお金を `external` に出す（同 §14） |
 | `external`（`AccountKind`） | 外部 | 経済の外 | 世界の外とのお金の出入りを表す、台帳の口座の種類 |
 
+## 武具と鍛冶の注文
+
+設計は [arms-stockpile.md](plan/arms-stockpile.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `MetallurgAssetLedger`（`ownerKind: "state"`） | 武具庫 | 国の武具、兵の装備の帳簿 | 国が持つ武具・馬具・銃・大砲の目標（`targetUnits`）と使える数（`serviceableUnits`） |
+| `MetallurgWorkOrder` | 鍛冶の注文 | Metallurg の作業、作業の注文 | 武具庫と町の道具のために鍛冶へ出す注文。新しく作る注文（`newBuild`）と手入れの注文（`maintenance`）、消耗品の注文（`consumable`）がある |
+| `fixtureLotsPerMonth`、`getCalibratedMonthlyLots()` | 町の下限 | 町の目標、生産の下限、floor | 町の人の数から出す、鍛冶などが毎月作る量の下限。延べ棒の値段の需要（`addCalibratedMetalInputDemand()`）の元にもなる |
+
 ## デバッグ命令
 
 設計は [simulation-debug-commands.md](plan/simulation-debug-commands.md)。

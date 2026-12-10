@@ -1,0 +1,92 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "recordedMonths": 12,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 71.6,
+  "sink|recipeInput": 52.2,
+  "sink|exportDeparture": 38.3,
+  "source|importArrival": 35.8
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 26.3,
+  "Horseshoes": 8.1,
+  "Cauldrons": 5.3,
+  "Nails": 4.7,
+  "Arms": 3.7,
+  "Harnesses": 1.8,
+  "Arrows": 1.7,
+  "Horse Bard": 0.3,
+  "Squire's Armor": 0.2,
+  "Milanese Armor": 0.1,
+  "Mail Hauberk": 0.1
+ },
+ "productFlowsPerMonth": {
+  "Harnesses": {
+   "source|burgCraft": 10,
+   "sink|lordHousehold": 8.4,
+   "source|importArrival": 1.2,
+   "sink|exportDeparture": 1.2,
+   "sink|marketInvestment": 0.1,
+   "sink|military": 0
+  },
+  "Cauldrons": {
+   "source|burgCraft": 59.1,
+   "sink|householdFood": 55.3,
+   "sink|exportDeparture": 1.7,
+   "source|importArrival": 1.5
+  },
+  "Nails": {
+   "source|burgCraft": 49.8,
+   "sink|marketInvestment": 34,
+   "sink|exportDeparture": 4.9,
+   "source|importArrival": 4.2
+  },
+  "Tools": {
+   "source|burgCraft": 52.8,
+   "sink|marketInvestment": 50.3,
+   "sink|recipeInput": 2.5,
+   "sink|exportDeparture": 1,
+   "source|importArrival": 1,
+   "sink|burgDemand": 0
+  },
+  "Horseshoes": {
+   "source|burgCraft": 89.8,
+   "sink|marketInvestment": 87.6,
+   "sink|exportDeparture": 2.7,
+   "source|importArrival": 2.3
+  },
+  "Arrows": {
+   "source|burgCraft": 52.4,
+   "sink|burgDemand": 50.7,
+   "sink|exportDeparture": 1.1,
+   "source|importArrival": 0.9,
+   "sink|military": 0.1
+  },
+  "Arms": {
+   "source|burgCraft": 7.5,
+   "sink|exportDeparture": 0.8,
+   "sink|military": 0.7,
+   "source|importArrival": 0.4
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 253,
+  "Tools": 0,
+  "Horseshoes": 34,
+  "Nails": 212,
+  "Arms": 66,
+  "Harnesses": 69,
+  "Arrows": 25,
+  "Cauldrons": 34
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 0.89,
+  "Tools": 1.26,
+  "Horseshoes": 0.96,
+  "Nails": 1.01,
+  "Arms": 1.02,
+  "Harnesses": 1.22,
+  "Arrows": 1.7,
+  "Cauldrons": 1.06
+ }
+}

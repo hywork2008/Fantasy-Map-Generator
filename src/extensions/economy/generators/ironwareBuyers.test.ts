@@ -14,7 +14,12 @@ import {
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { AgTechInvestment } from "./agTechInvestment";
-import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
+import {
+  getAnnualLotsPerTownPerson,
+  getGoodDemandCalibration,
+  getTownToolsSetsPerPerson
+} from "./craftDemandCalibration";
+import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
 import { getStateHorseshoeYearCost, settleIronwareBuyers } from "./ironwareBuyers";
@@ -105,5 +110,23 @@ describe("ironwareBuyers horseshoes", () => {
     AgTechInvestment.settleAnnual();
     expect(getStateAgriculturalProductivity()[1] ?? 0).toBe(0);
     expect(getMarkets()[0].goods[TOOLS_ID].stock).toBe(100);
+  });
+});
+
+describe("ironwareBuyers town tools", () => {
+  beforeEach(() => setup(0));
+  afterEach(() => clearEconomyContext());
+
+  it("buys the town's month of tools from its treasury (docs/plan/iron-supply.md §18.3 option K)", () => {
+    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
+    town.population = 2;
+    town.treasury = 1000;
+    const requested = (laborPeople(2, 1000) * getTownToolsSetsPerPerson()) / 12;
+    expect(requested).toBeGreaterThan(0);
+    settleIronwareBuyers();
+    const market = getMarkets()[0];
+    expect(market.goods[TOOLS_ID].stock).toBeCloseTo(100 - requested, 2);
+    expect(1000 - town.treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
+    expect(market.marketTreasury!.balance).toBeGreaterThan(0);
   });
 });

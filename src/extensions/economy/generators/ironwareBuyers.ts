@@ -1,6 +1,9 @@
 /**
  * The town and the state buy the iron goods their works wear out, each from its own budget (docs/plan/iron-uses-1300.md §7.5):
  *  - Nails: the market's town buys its building nails from the town treasury, paced by its people.
+ *  - Tools: the market's town buys its craftsmen's tools and building ironwork (setting `townToolsKgPerPerson`) the
+ *    same way (docs/plan/iron-supply.md §18.3 option K). The farms' tools are bought apart, once a year
+ *    (farmToolsDemand.ts); the town floor was set net of them (docs/plan/tools-iron-1300.md §3).
  *  - Horseshoes: the state buys shoes for the grown horses from its farm budget, split across its markets by their
  *    horses. The farm budget is the one the state's agricultural investment spends (`STATE_BUDGET_SHARE_OF_TREASURY`
  *    of its treasury a year): the shoes take a twelfth of it each month, and the yearly investment keeps the year's
@@ -19,6 +22,9 @@ import { isGoodEnabled } from "./goods-generator";
 import { getGrownHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";
+
+/** Iron goods each market's town buys every month from its treasury, in this order (the nails first). */
+const TOWN_IRONWARE = ["Nails", "Tools"] as const;
 
 type MarketList = NonNullable<ReturnType<typeof getMarkets>[number]>[];
 
@@ -79,24 +85,26 @@ export function getStateHorseshoeYearCost(): Map<number, number> {
 export function settleIronwareBuyers(): void {
   const world = getWorldContext();
   const rate = Math.max(1, world.populationRate ?? 1000);
-  const nails = getGoods().find(good => good.name === "Nails");
-  const nailRow = getGoodDemandCalibration("Nails");
   const markets = getMarkets().filter(Boolean) as MarketList;
 
-  // Nails: each market's town buys its nails from the town treasury, paced by the town's people.
-  if (nails && nailRow && isGoodEnabled(nails)) {
-    const townPopulation = getTownPopulationByMarket();
+  // Nails and Tools: each market's town buys them from the town treasury, paced by the town's people.
+  let townPopulation: Map<number, number> | undefined;
+  for (const name of TOWN_IRONWARE) {
+    const good = getGoods().find(candidate => candidate.name === name);
+    const row = getGoodDemandCalibration(name);
+    if (!good || !row || !isGoodEnabled(good)) continue;
+    townPopulation ??= getTownPopulationByMarket();
     for (const market of markets) {
       const town = centreTown(market);
       if (!town) continue;
       const population = townPopulation.get(market.i) ?? 0;
-      const annual = getAnnualLotsPerTownPerson(nailRow, market) ?? 0;
+      const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
       const requested = (laborPeople(population, rate) * annual) / 12;
-      const price = Markets.customerBuyPrice(market.goods[nails.i]?.price ?? 0, market.centerBurgId, nails.i);
+      const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
       if (!(requested > 0) || !(price > 0)) continue;
       const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
       if (!(budget > 0)) continue;
-      const { cost } = Markets.consumeForMarketInvestment(market.i, nails.i, requested, budget);
+      const { cost } = Markets.consumeForMarketInvestment(market.i, good.i, requested, budget);
       if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
     }
   }
