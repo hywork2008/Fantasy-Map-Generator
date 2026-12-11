@@ -410,9 +410,6 @@ function hearthStack(l: OpusStreetLayout, front1: number) {
   return { x, z: l.ridge === "x" ? (l.z0 + front1) / 2 - 0.9 : l.z0 + 1.2 };
 }
 
-/** Members and fittings on a seen side stand this far proud of the wall at most: an eaves front keeps 5 cm of plot. */
-const _SIDE_PROUD = 0.04;
-
 /**
  * The side walls a street house shows where no neighbour hides them (docs/plan/ce-workhome-exposed-sides.md §4):
  * from its first seen storey up, the finish's timbers, quoins or battens, a small window on the first upper storey

@@ -1,6 +1,6 @@
 import type { CityDocument, EdgeFeatureGroup } from "@/city-editor/types/document";
 import type { EditorDocument } from "@/city-editor/types/editorDocument";
-import type { Point } from "@/city-editor/types/primitives";
+import type { Point, WardKind } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath, VectorSegment } from "@/city-editor/types/vector/document";
 import type { VectorFabricLines } from "@/city-editor/types/vector/fabric";
 import { evaluateCoverage } from "./coverage";
@@ -873,13 +873,9 @@ export function importMeshCityDocument(doc: CityDocument): CeImportResult {
   const rawGates: Point2D[] = [];
 
   for (const gate of doc.gates ?? []) {
-    const edge = doc.mesh.edges[gate.edgeId];
-    if (!edge) continue;
-    const va = doc.mesh.vertices[edge.a];
-    const vb = doc.mesh.vertices[edge.b];
-    if (!va || !vb) continue;
-    const gx = (va.point[0] + vb.point[0]) * 0.5;
-    const gy = (va.point[1] + vb.point[1]) * 0.5;
+    const vertex = doc.mesh.vertices[gate.vertexId];
+    if (!vertex) continue;
+    const [gx, gy] = vertex.point;
     rawGates.push({ x: gx, y: gy });
     gb.addNode(gx, gy, { isGate: true }, 10);
   }
@@ -911,10 +907,10 @@ export function importMeshCityDocument(doc: CityDocument): CeImportResult {
   // Houses from residential faces
   const rawHouses: Array<{ x: number; y: number; population: number }> = [];
   const targetPop =
-    doc.populationPlan?.targetPopulation ?? doc.fabric?.generation?.settings.population?.targetPopulation;
-  const residentialWards = new Set(["residential", "craftsman", "slum", "merchant", "noble", "mixed"]);
+    doc.populationPlan?.settings.targetPopulation ?? doc.fabric?.generation?.settings.population?.targetPopulation;
+  const residentialWards = new Set<WardKind>(["merchant", "craftsmen", "patriciate"]);
   for (const face of Object.values(doc.mesh.faces)) {
-    if (face.properties.water !== "none" || !face.properties.buildable) continue;
+    if (face.properties.water !== "land" || !face.properties.buildable) continue;
     if (face.properties.ward && !residentialWards.has(face.properties.ward)) continue;
     let px: number;
     let py: number;
@@ -952,11 +948,18 @@ export function importMeshCityDocument(doc: CityDocument): CeImportResult {
   for (const lm of doc.landmarks ?? []) {
     originalFacilities += 1;
     const mapped = mapCeFacilityToShopType({ id: lm.id, label: lm.assetId, modelId: lm.assetId });
-    if (mapped) rawShops.push({ type: mapped, x: lm.center[0], y: lm.center[1] });
+    if (mapped) rawShops.push({ type: mapped, x: lm.position[0], y: lm.position[1] });
   }
   for (const m of doc.markets ?? []) {
     originalFacilities += 1;
-    rawShops.push({ type: "market", x: m.center[0], y: m.center[1] });
+    if (m.boundary.length === 0) continue;
+    let sx = 0;
+    let sy = 0;
+    for (const [x, y] of m.boundary) {
+      sx += x;
+      sy += y;
+    }
+    rawShops.push({ type: "market", x: sx / m.boundary.length, y: sy / m.boundary.length });
   }
 
   const title = doc.fabric?.generation?.settings.descriptor?.burg.name ?? `CE City (${doc.generationSeed ?? "mesh"})`;

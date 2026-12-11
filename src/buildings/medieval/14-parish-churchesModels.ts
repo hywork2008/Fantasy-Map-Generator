@@ -1,3 +1,4 @@
+import type { Author } from "@/buildings/authors";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
 import chapelHigh from "@/buildings/blender/models/village-chapel.high.json";
 import chapelLow from "@/buildings/blender/models/village-chapel.low.json";
@@ -73,7 +74,7 @@ registerHighVariants(models, {
 {
   const chapel = models.find(model => model.id === "village-chapel")!;
   const family = "medieval.village-chapel";
-  const author = "Claude Opus 5.5";
+  const author: Author = "Claude Opus 5.5";
   const meshes = (quality: "low" | "high") => () =>
     blenderModelMeshes((quality === "low" ? chapelLow : chapelHigh) as unknown as BlenderModelData);
   chapel.variants = [

@@ -220,7 +220,7 @@ function makeMinimalMeshDoc(): CityDocument {
             { edgeId: "e2", forward: true },
             { edgeId: "e3", forward: true }
           ],
-          properties: { elevation: 10, water: "none", ward: "residential", buildable: true, locked: false }
+          properties: { elevation: 10, water: "land", ward: "craftsmen", buildable: true, locked: false }
         }
       }
     },
@@ -247,10 +247,19 @@ function makeMinimalMeshDoc(): CityDocument {
         locked: false
       }
     ],
-    gates: [{ id: "g0", edgeId: "e0", name: "North Gate" }],
-    landmarks: [{ id: "population-facility:bakery-1", assetId: "bakery-workhome", center: [55, 20], rotation: 0 }],
+    gates: [{ id: "g0", vertexId: "v0", locked: false }],
+    landmarks: [{ id: "population-facility:bakery-1", assetId: "bakery-workhome", position: [55, 20], rotation: 0 }],
     markets: [
-      { id: "m0", center: [45, 50], radius: 20, stalls: [] } as unknown as NonNullable<CityDocument["markets"]>[number]
+      {
+        id: "m0",
+        boundary: [
+          [35, 40],
+          [55, 40],
+          [55, 60],
+          [35, 60]
+        ],
+        stallElementIds: []
+      } as unknown as NonNullable<CityDocument["markets"]>[number]
     ],
     elements: []
   };

@@ -1384,7 +1384,7 @@ export function createGeminiVillageLonghouse(
   const byreEndInner = -homeSign * (hx - 1.05);
   const slitCount = L >= 16 ? 3 : 2;
   for (let i = 0; i < slitCount; i++) {
-    const t = slitCount === 1 ? 0.5 : i / (slitCount - 1);
+    const t = i / (slitCount - 1);
     const sx = byreMidStart + (byreEndInner - byreMidStart) * t;
     const slitY = wallH - 0.52;
     addSlitVent(b, "+z", sx, wallFaceZ, slitY, p, stoneLintel);

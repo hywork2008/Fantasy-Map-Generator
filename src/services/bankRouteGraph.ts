@@ -1294,10 +1294,10 @@ export class BankRouteGraph {
     let found = start === goal;
     for (let head = 0; head < queue.length && !found && head < MAX_GRID_SEARCH; head++) {
       const index = queue[head];
-      const col = index % grid.cols,
+      const col: number = index % grid.cols,
         row = Math.floor(index / grid.cols);
       for (const [dc, dr] of LATTICE_NEIGHBOURS) {
-        const c2 = col + dc,
+        const c2: number = col + dc,
           r2 = row + dr;
         if (c2 < 0 || r2 < 0 || c2 >= grid.cols || r2 >= grid.rows) continue;
         const other = r2 * grid.cols + c2;

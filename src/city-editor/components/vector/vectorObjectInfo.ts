@@ -55,7 +55,7 @@ export function vectorObjectInfo(
     const p = doc.placements[id];
     const footprints = p.building?.footprint ?? p.display?.footprint ?? [p.site];
     const areaMeters2 = polygonsArea(footprints);
-    const label = p.building?.label ?? p.display?.label ?? placeableObject(p.modelId)?.name;
+    const label = p.building?.label ?? placeableObject(p.modelId)?.name;
     const kind = p.building?.kind ?? p.display?.kind ?? "manual";
     return {
       id: p.id,
