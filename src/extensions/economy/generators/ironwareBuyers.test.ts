@@ -45,6 +45,7 @@ import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
 import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
+import { getIronwareTradeDemandByMarket } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 
@@ -223,6 +224,18 @@ describe("ironwareBuyers town nails", () => {
     // The town buys its own people's nails, the farms three times as many (three farm people a town person).
     expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(100 - 4 * town, 3);
     expect(farms.paid).toBeCloseTo(3 * town * 3, 1);
+  });
+
+  it("asks the trade for the month the town and farms buy, whatever the stock (iron-supply.md §25.4 option N5)", () => {
+    Object.assign(farms, { buyerFactor: 4 });
+    getMarkets()[0].goods[NAILS_ID].stock = 0;
+    const town = (laborPeople(400, 1000) * getGoodDemandCalibration("Nails")!.annualLotsPerPerson!) / 12;
+    const demand = getIronwareTradeDemandByMarket().get(1);
+    Object.assign(farms, { buyerFactor: 1 });
+
+    expect(demand?.get(NAILS_ID)).toBeCloseTo(4 * town, 6);
+    // An empty state treasury buys no shoes, so the market asks for none.
+    expect(demand?.get(HORSESHOES_ID)).toBeUndefined();
   });
 });
 

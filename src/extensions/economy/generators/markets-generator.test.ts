@@ -447,8 +447,9 @@ describe("MarketsModule", () => {
     });
 
     it("imports more military goods into a warIntensity=2 market than an otherwise identical peacetime market", () => {
+      // Not "Arms": the households' arms add a trade demand of their own (ironwareTradeDemand.ts) that needs the cells.
       Object.assign(getGoods()[0], {
-        name: "Arms",
+        name: "Spears",
         tags: ["military"],
         warEconomyType: "military",
         demandCoverage: { military: 1 }

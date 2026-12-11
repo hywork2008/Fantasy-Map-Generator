@@ -818,7 +818,7 @@ I15 の木で、Nails の足りない市場の多くに交易の組が1つも無
 - Nails の取引の需要は、造船所の材料（`addMerchantYardMaterialDemand()`、3か月分）だけである。町（`ironware.townPurchase`）と農家（§23）が毎月買う分は入っていない。造船所の無い市場は、Nails が空でも取引の需要が0で、買い手にならない。
 - Cauldrons（家）と Horseshoes（国が馬のために買う、`horseIronwareBudget.ts`）も同じで、取引の需要はどの市場も0だった。
 - Tools は農家の年の分（`addFarmToolsDemand()`）が入っている。足りないのは売り手の方で、どの市場にも在庫が無い。
-- 家と国が買う鉄の品（`ironwareBuyers.ts`、`ironwareHouseholds.ts`）を、取引の需要（`strategicDemandByMarket`）に足す形が考えられる（案N5）。まだ決めていない。
+- 家と国が買う鉄の品（`ironwareBuyers.ts`、`ironwareHouseholds.ts`）を、取引の需要（`strategicDemandByMarket`）に足す形が考えられる（案N5、§25.4 で実装）。
 
 ### 25.2 金属の品を金属の荷にする（ユーザーの決定、実装）
 
@@ -837,3 +837,26 @@ I15 の木で、Nails の足りない市場の多くに交易の組が1つも無
 - 鉄のある市場の Nails は11〜44% 減り、鉄の無い市場の Nails の値段は下がった。鉄の無い市場の Nails の空の市場は、ほとんど減らない（§25.1 の取引の需要が残る）。
 - 延べ棒も、鉄の無い市場の在庫が5〜43% 増えた。製錬の量と人口は変わらない。
 - 次は案N5（家と国が買う鉄の品を取引の需要に足す）を決める。
+
+### 25.4 案N5 の実装（2026-12-11）
+
+ユーザーの決定: 案N5 を進める。
+
+- 市場ごとに、町・農家・国が月に買う鉄の品を取引の需要（`strategicDemandByMarket`）に足した（`addIronwareBuyerDemand()`、markets-generator.ts）。量は `getIronwareTradeDemandByMarket()`（ironwareTradeDemand.ts）:
+    - 町が買う Nails と Tools、農家が買う Nails（`getTownIronwareMonthlyLots()`）
+    - 家が買う Cauldrons と Arms（`getHouseholdIronwareMonthlyLots()`、ironwareHouseholds.ts）
+    - 国が馬のために買う Horseshoes と Harnesses（`getHorseMarketsByState()` の、国の予算で買える量）
+- 買う側（`settleIronwareBuyers()`・`settleIronwareHouseholds()`）も同じ関数で量を出すようにした。足す行を外して 2103 を2か月回すと、I16 の出力とバイト単位で同じだった。
+- 取引の備えは、この量 × (1 ＋ `tradeReserveFactor`) になる。造船所の材料（3か月分）と農家の Tools（`addFarmToolsDemand()`）は前のまま足す。
+- テスト: ironwareBuyers.test.ts に1件（Nails の取引の需要が町と農家の買う量の和）。markets-generator.test.ts の戦時の輸入のテストは、品の名を Arms から Spears に変えた（Arms は家の買う分が取引の需要に入り、テストの地図にセルが要るため）。
+
+### 25.5 I17 の結果（2026-12-11）
+
+記録: [ironware-demand-i17-20261211.md](../analytics/ironware-demand-i17-20261211.md)（4枚・36か月、I16 と比べる。市場ごとの空の日は3枚・15か月）。
+
+- Nails の足りない市場はどれも買い手になり、組ができるようになった。Nails の取引の量は月3〜6 → 14〜17 になった。
+- それでも足りない市場の数はほとんど変わらない（2103 で10 → 10、2104 で8 → 8、2113 で6 → 5）。鉄の無い市場の Nails の空の市場（月の終わり）は0.4〜0.6 減っただけである。
+- 組の多くは荷の決まりで止まる（止まる組の日数は中央で78〜84日）。50日より近い組は、売り手の流れの予算か、儲からないことで止まる。
+- 売り手の市場も自分の町と農家の1.2か月分を備えに残すので、鉄のある市場の Nails は増えた（2104 で 98 → 136）。
+- 造船所の待ちは 2103 の市場4 にまた出た（0 → 60日）。2104 は 88 → 90日。
+- 残る止まりは、Nails の荷の決まり（値の割に重い荷の日数の上限）と、近い売り手の余りの小ささである。

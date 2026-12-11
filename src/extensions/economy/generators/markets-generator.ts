@@ -121,6 +121,7 @@ import {
 } from "./householdWealth";
 import { getHouseTimberShare, getHousingRecipe } from "./housingRecipes";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
+import { getIronwareTradeDemandByMarket } from "./ironwareTradeDemand";
 import { getFodderSeasonDemandLots } from "./livestockFeed";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
 import { isLuxuryValueDemandEnabled, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
@@ -3137,6 +3138,7 @@ export class MarketsModule {
     this.addCalibratedMetalInputDemand(goods, strategicDemandByMarket);
     this.addSmelterOreDemand(goods, strategicDemandByMarket);
     this.addFarmToolsDemand(goods, strategicDemandByMarket);
+    this.addIronwareBuyerDemand(goods, strategicDemandByMarket);
     this.addTownSoapDemand(goods, strategicDemandByMarket);
     this.addMercurialTherapyDemand(goods, strategicDemandByMarket);
     this.addMerchantYardMaterialDemand(goods, strategicDemandByMarket);
@@ -3331,6 +3333,23 @@ export class MarketsModule {
       const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
       demandByGood.set(tools.i, (demandByGood.get(tools.i) || 0) + units);
       demandByMarket.set(marketId, demandByGood);
+    }
+  }
+
+  /**
+   * The iron goods the towns, farm families and states buy each month (ironwareTradeDemand.ts, docs/plan/iron-supply.md
+   * §25.4 option N5). Bought from the market stock but asked of no market: Nails, Cauldrons and Horseshoes had no trade
+   * demand where no yard stood, and a market whose smiths made none stayed empty beside a market piled with them.
+   */
+  private addIronwareBuyerDemand(goods: readonly Good[], demandByMarket: Map<number, Map<number, number>>): void {
+    const traded = new Set(goods.map(good => good.i));
+    for (const [marketId, byGood] of getIronwareTradeDemandByMarket()) {
+      for (const [goodId, units] of byGood) {
+        if (!traded.has(goodId) || !(units > 0)) continue;
+        const demandByGood = demandByMarket.get(marketId) ?? new Map<number, number>();
+        demandByGood.set(goodId, (demandByGood.get(goodId) || 0) + units);
+        demandByMarket.set(marketId, demandByGood);
+      }
     }
   }
 
