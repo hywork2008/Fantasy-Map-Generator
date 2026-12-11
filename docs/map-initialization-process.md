@@ -1,7 +1,7 @@
 # 地図初期化プロセス
 
 > `src/app.ts` の `initApp()` を起点とする、現在の地図生成・表示・保存地図ロードの流れ。
-> 最終確認: 2026-11-16（`src/app.ts`, `src/main.ts`, `src/initViewLayers.ts`, `src/runtime/worldRuntime.ts`, `src/runtime/mapReadyTaskCoordinator.ts`, `src/runtime/dualPortPlacementTask.ts`, `src/simulation/host.ts`, `src/simulation/masterReference.ts`, `src/simulation/loadedWorld.ts`, `src/extensions/index.ts`、組込み拡張の simulation 入口、道路・河川サービス、CE 連携）
+> 最終確認: 2026-12-11（`src/app.ts`, `src/main.ts`, `src/generators/generationPrepare.ts`, `src/generators/generationSteps.ts`, `src/initViewLayers.ts`, `src/renderers/layers.ts`, `src/runtime/worldRuntime.ts`, `src/runtime/renderCoordinator.ts`, `src/runtime/mapReadyTaskCoordinator.ts`, `src/runtime/dualPortPlacementTask.ts`, `src/simulation/host.ts`, `src/simulation/generatedWorld.ts`, `src/simulation/masterReference.ts`, `src/simulation/loadedWorld.ts`, `src/extensions/index.ts`、組込み拡張の simulation 入口、道路・河川サービス、CE 連携）
 
 この文書の「順序」は、特記がない限り同一の同期処理内での呼び出し順である。`initMain()`、スタイル読込、生成、動的拡張の読込には `await` があるため、起動全体は完全な直列処理ではない。
 
@@ -15,7 +15,8 @@
 initApp({ container?, drawMap = true, drawUI = true })
   │
   ├─ connectSimulationEventsToDocument()
-  ├─ installBrowserMasterReference() / installBrowserSimulationViewPort()
+  ├─ installBrowserSimulationViewPort()
+  │    └─ installBrowserMasterReference() / installHeightmapImageReader() / installSimulationViewPort()
   ├─ コンテナを取得または #fmg-container として作成
   ├─ drawMap に応じて #map をコンテナへ移動、または DOM から外す
   ├─ viewContext.renderMap = drawMap
@@ -28,7 +29,7 @@ initApp({ container?, drawMap = true, drawUI = true })
   │  [!drawUI] #loading を削除
   │
   ├─ initUtils()
-  ├─ initModules()
+  ├─ initFonts()
   ├─ [drawMap] initRenderers()
   ├─ initControllers(worldContext, viewContext, appServices)
   │           └─ initLayers() は標準レイヤー・プリセット・レイヤーイベントを登録
@@ -41,7 +42,7 @@ initApp({ container?, drawMap = true, drawUI = true })
   │   │  [それ以外] hideLoading() → await checkLoadParameters(drawMap) → §2
   │   ├─ 既定イベント、自動保存、共有マップサーバの監視、ツアー導線
   │   └─ 再生成、zoom、reGraph、レイヤー再初期化、simulation、render mode、
-  │      map-ready 完了、resize 等のホストイベントを登録
+  │      map-ready 完了後の再描画、resize 等のホストイベントを登録
   │
   ├─ initRenderCoordinator()
   │   └─ WorldRuntime の commit を描画・投影・WebGL 更新に接続
@@ -50,7 +51,7 @@ initApp({ container?, drawMap = true, drawUI = true })
   │   └─ dual-port-placement（Checking river and sea ports）を Map Ready task として登録
   │
   ├─ window.fmg を Object.freeze() して公開
-  │   └─ world / view / simulation / actions / extensionAPI / lab
+  │   └─ world / view / simulation / actions / extensionAPI / debug / lab
   │
   └─ await initExtensions()
       ├─ Economy → Characters → Nobility → Shipbuilding
@@ -114,6 +115,7 @@ generate(opts?)
   │    │              └─ RenderCoordinator が次フレームで全体描画を予約 → §5
   │    ├─ [debug snapshot 有効時] 初期スナップショットを保存
   │    ├─ drawScaleBar() / drawCalendar() / showStatistics() / fitScopedMapToView()
+  │    ├─ generationProgressStore.finish() / showGenerationReports()
   │    └─ 成功・失敗を返す（失敗時はエラーダイアログ等を処理）
   │         工程確認中の地図ロードは MapLoadRequestedError で pipeline を止め、
   │         生成前の snapshot に戻してからロード側が共有バッファを使う
@@ -125,18 +127,23 @@ generate(opts?)
 ### `runGeneratePipeline()` の順序
 
 ```
+writeStoredWorldRequests()（リクエスト開始時に 1 回。World Configurator 等の保存済み設定とスケールを反映）
+
 prepareGenerationStage()
-  ├─ setSeed() / applyGraphSize() / randomizeOptions()
-  ├─ applyMapScope()（事前 grid が無いとき。州・小島スコープはキャンバスを縮める）
-  ├─ options 同期（時代、火薬、入植、辺境、港、バイオーム、気候変動、
-  │    農村生態、家畜、economyStartMode、貨幣スケール、鉄鉱床など）
-  ├─ grid を再生成、または既存 grid.cells.h を破棄
-  ├─ pack を空にする（Heightmap 生成より前）
-  ├─ landUse を消し beginInitialLandUse()、frontier / wilderness、
-  │    拡張・simulation の burg / state / military を reset
+  ├─ invokeActiveZooming()
+  ├─ prepareGeneration()（src/generators/generationPrepare.ts）
+  │    ├─ applyGenerationSeed() / applyCanvasSize() / randomizeGenerationRequest()
+  │    ├─ applyGenerationMapScope()（事前 grid が無いとき。州・小島スコープはキャンバスを縮める）
+  │    ├─ writeRequestedWorldOptions()（時代、火薬、入植、辺境、港、バイオーム、気候変動、
+  │    │    海流気候・力学、農村生態、家畜、economyStartMode、貨幣スケール、鉄鉱床など）
+  │    ├─ grid を再生成、または既存 grid.cells.h を破棄
+  │    ├─ pack を空にし notes = []（Heightmap 生成より前）
+  │    ├─ landUse を消し beginInitialLandUse()、frontier / wilderness、
+  │    │    拡張・simulation の burg / state / military を reset
+  │    └─ 前の生成の知らせ（report）を捨てる（takeGenerationReports()）
+  ├─ #optionsSeed 更新 / resizeGraphRects()
   ├─ [renderMap] undraw()
-  ├─ resetRulers()
-  └─ 前の生成の知らせ（report）を捨てる
+  └─ resetRulers()
 
 createGenerationRunContext()（同じ SettlementGeometrySession を 2 回の shift で共有）
 runGenerationStage() を段ごとに呼ぶ（段の中身は src/generators/generationSteps.ts の GENERATION_STEPS）
@@ -148,14 +155,15 @@ runGenerationStage() を段ごとに呼ぶ（段の中身は src/generators/gene
 
   2. Climate and waterways
      defineMapSize() → calculateMapCoordinates()
+     → OceanCurrents.solveFlow() → await preloadOceanCurrentClimate()
      → calculateTemperatures() → generatePrecipitation()
-     → OceanCurrents.generate() → Features.applyOceanCurrentEnclosure()
+     → OceanCurrents.advectWaterTemp() → Features.applyOceanCurrentEnclosure()
      → Rivers.generate() → LavaFlows.generate() → Biomes.define()
      → Features.defineGroups() → Ice.generate()
      （段の後に main.ts が [renderMap] redrawPrecipitationWindDirections() で風向きを描く）
 
   3. Cultures and settlements
-     入植オプションを live の Options から取り直す
+     syncSettlementOptions（入植オプションと文化設定を generationRequestStore から取り直す）
      → Threats.generate() → rankCells() → generateSubsistenceCapacity()
      → [Fantasy] generateCaveSystems()（それ以外は空の地下領域）
      → Deep Worms を追加して danger を再計算
@@ -186,16 +194,15 @@ runGenerationStage() を段ごとに呼ぶ（段の中身は src/generators/gene
      → advanceSeasonalClimate()
      → simulation burg/state/military と extension state slices を bind
      → applyHistoricalWarScars() → Threats.appendCasualtyNotes()
-     → Names.getMapName(false) → mapId が未設定なら Date.now() を設定
-
-[生成成功] showGenerationReports()（生成中に集めた知らせを1つの窓で見せる）
+     → mapName 決定（固定値 ?? Names.getMapName() ?? リクエスト値）
+     → mapId が未設定なら Date.now() を設定
 ```
 
 生成器は描画しない（2026-12-05、[upstream-architecture-adoption.md](plan/upstream-architecture-adoption.md) §4 U2）。海面の層（`OceanLayers()`）は段の確認のプレビューと、`world.generate` のコミットを受けた `renderCoordinator` が描く。
 
 各工程・generator・描画の所要時間は [FMG 生成計測 CLI](tools/fmg-performance.md)（`npm run fmg:perf`）で計測する。
 
-通常起動は `src/main.ts` の上記非同期 pipeline を使う。`src/generators/index.ts` の同期ヘルパー `generateWorld()` は別経路であり、その呼び出し順を通常の地図生成順として扱わない。
+ブラウザの通常起動は `src/main.ts` の上記非同期 pipeline を使い、DOM なしのヘッドレス生成では `src/generators/generationPrepare.ts` の `runWorldGeneration()`（および `SimulationHost.generate()`）が同じ `prepareGeneration()` と `GENERATION_STEPS` を工程確認・描画なしで実行する。`src/generators/index.ts` の同期ヘルパー `generateWorld()` は別経路であり、その呼び出し順を通常の地図生成順として扱わない。
 
 ### 3.1 生成工程の確認ダイアログ
 
@@ -240,26 +247,25 @@ core world fullReplace / 初回描画
        ├─ [既定] master reference worker が同じ task 列を評価し、文書を置き換える → §3.3
        └─ [下記の条件] メインスレッドで経済手順を直接実行
   → Preparing nobility          … on-demand の buildWorldRoster()
-  → Preparing organizations     … characters.roster の build
+  → Preparing organizations     … characters.roster の build（Economy 無効時はここで master reference worker を呼ぶ）
   → Preparing personal assets
   → Preparing shipyards         … reference に含まれていれば何もしない
   → fmg:map-ready-tasks-completed
-       ├─ [未確定] initializeSettlementLandUse()
-       ├─ [Economy 無効] refreshEstimatedSubsistenceCapacity()
-       └─ [renderMap] drawLayers()
+       ├─ [simEvents: generatedWorld.ts] 未確定なら initializeSettlementLandUse()、Economy 無効なら refreshEstimatedSubsistenceCapacity()
+       └─ [document: main.ts] [renderMap] drawLayers()
 ```
 
-以下は、有効な拡張だけが行う初期化である。無効な拡張のデータは生成されない。既定の新規地図では、この経済手順はメインスレッドではなく §3.3 の worker 内で一度実行され、その結果の文書がメインの世界を置き換える。メインスレッドが同じ手順を直接実行するのは、Characters が無効、すでに市場・人物・個人現金がある、または `generation` ではない修復実行のときである。Characters が有効な新規生成で能力プリセットが `ck3e` と `dnd5e` のどちらでもないときは、worker へ進まず Economy task が失敗する。
+以下は、有効な拡張だけが行う初期化である。無効な拡張のデータは生成されない。既定の新規地図では、この経済手順はメインスレッドではなく §3.3 の worker 内で一度実行され、その結果の文書がメインの世界を置き換える。メインスレッドが同じ手順を直接実行するのは、Characters が無効、すでに市場・人物・個人現金がある、または `generation` ではない修復実行のときである。Characters が有効な新規生成で能力プリセットが `ck3e` と `dnd5e` のどちらでもないときは、worker へ進まず task が失敗する。
 
 #### Economy: 市場・物資・初期資本
 
-Economy task は前マップの航海収入、戦略調達、配分スナップショット、公共事業、財政報告、交易アニメの経路キャッシュを消す。その後の順は、鉱床、ダム候補とダム台帳のクリア、堤防候補と堤防台帳のクリア、Goods、開発可能性、Markets、塩物流、陸上セルの動物資源、出生時の牧群、商船船体スナップショットの要求、鉱山・製錬・採石・火山灰・建設、開始時の備蓄、造幣、軍需、交易警備、海外関係、税率、Food Ledger、最初の `Production.produceIncrementally()`、年次の基礎雇用、暖房、森林ガラス室、税の徴収、冶金と月次精算、ギルド知識と新ギルドの運転資金、要塞熟練、プレイヤー商業、ギルド支部、宿屋、都市水道、広域水道、脅威討伐と護衛の仕事板である。Goods は開発可能性より前である。開発可能性が牛・羊・葡萄の需要を Goods から読むためである。
+Economy task は前マップの航海収入、戦略調達費用、配分スナップショット、公共事業、財政報告、戦略調達、交易アニメの経路キャッシュを消す。その後の順は、鉱床、ダム候補とダム台帳のクリア、堤防候補と堤防台帳のクリア、Goods（直後に `markLoadedWorldMigrationsCurrent()`）、開発可能性、Markets、塩物流、陸上セルの動物資源、出生時の牧群、商船船体スナップショットの要求、鉱山・製錬・採石・火山灰・建設、開始時の備蓄、造幣、軍需、交易警備、海外関係、税率、Food Ledger、最初の `Production.produceIncrementally()`、年次の基礎雇用、暖房、森林ガラス室、森林タール窯（`settleForestTarKilns()`）、税の徴収、冶金と月次精算、ギルド知識と新ギルドの運転資金、要塞熟練、プレイヤー商業、ギルド支部、宿屋（宿泊履歴クリア含む）、都市水道、広域水道、脅威討伐と護衛の仕事板、最後に開始時保有貨幣のスケール適用（`settleStartMoney()`）である。Goods は開発可能性より前である。開発可能性が牛・羊・葡萄の需要を Goods から読むためである。
 
 `settleStartProvisioning()` は、まだ時間を進めていない世界に一度だけ、住宅、塩、衣料と寝具（各 3 か月分）を置く。既存の在庫は減らさない。
 
 `Goods.generate()` が最初に配布するのは **セル上の産地情報**（good cell column）であり、キャラクターのインベントリではない。`Markets.generate()` は市場圏と空の市場レコードを作る。Good が市場に初めて入るときは、在庫 0・当該 Good の基準価値を価格として開始し、最初の Production pass が農村産出・Burg の生産を市場在庫へ反映する。したがって通常 Goods の「初期在庫」は主にこの pass の結果である。個々の商人・商会へ Good を直接配る処理はない。
 
-金額は `economyStartMode` のプロファイルに従う。新規地図の既定は `balanced` で、人口あたりの金額は地図の貨幣スケールを掛ける。`provisioned` は旧来の速い開始、`subsistence` は備蓄だけで運転資金がほとんど無い開始である。未設定の保存地図は `provisioned` として読む。Food Ledger をまだ持たない各 Market には、一度だけ次を seed する。表の倍率は `balanced` である。
+金額は `economyStartMode` のプロファイルに従う。新規地図の既定は `balanced` で、人口あたりの金額は地図の貨幣スケールを掛ける。さらに `stateReserveFloor === "incomeOnly"` のときは国家の初期国庫を `min(stateTreasuryPerPopulation, 1.4 × stateReserveYears)` に抑え、差額を世帯現金へ移す。また、経済初期化の末尾で `settleStartMoney()` が各保有現金へ `startMoneyScale` を掛ける。`provisioned` は旧来の速い開始、`subsistence` は備蓄だけで運転資金がほとんど無い開始である。未設定の保存地図は `provisioned` として読む。Food Ledger をまだ持たない各 Market には、一度だけ次を seed する。表の倍率は `balanced` である。
 
 | 所有主体 | 初期値（balanced） | 資金・物資の由来と注意点 |
 | :-- | :-- | :-- |
@@ -301,16 +307,16 @@ worker 内、または reference が無い直接実行では、候補港と港�
 実測（2026-08-13）では、疎らな入植パターン・小規模マップでは `generateEconomy` 合計は 400〜550ms 程度だが、Standard 入植パターン・現実的な burg 数（375 burgs 規模）では **6 秒超**に達し、うち `Markets.runGlobalTrade()` + `Caravans.spawnFromDeals()`（Trade レイヤー/アニメーションが描画するデータ）だけで全体の 3 割前後、`planRetailReplenishment()`（小売補充計画、交易固有ではない）が単独で最大の割合を占めることが確認された。これを受けて、`produceIncrementally()` の burg バッチ yield を他の重いループにも広げた。2026-11-16 時点でもこの yield と交易スキップは残っている。既定の新規地図では、それらを呼ぶ経済手順そのものが §3.3 の worker 内で動く。
 
 - **yield 化**: `Markets.runGlobalTradeIncrementally()`（good 単位でバッチ yield）、`Caravans.spawnFromDealsIncrementally()`（route bundle 単位）、`planRetailReplenishmentIncrementally()`（market 単位）を追加。共通の `runBatchedYielding()`（`src/extensions/economy/generators/incrementalBatching.ts`）を使い、`requestAnimationFrame` へ定期的に制御を返す。同期版（`runGlobalTrade()` / `spawnFromDeals()` / `planRetailReplenishment()` / `Production.produce()`）は Advance Time・「regenerate」コマンド・エディタ操作向けにそのまま残る — 呼び出し契約は変更していない。`Production.produceIncrementally()` は内部で `finishProductionCycleIncrementally()`（新設の private メソッド）を呼び、この 3 つの Incrementally 版を使う。
-- **Trade route 生成スキップ**: Options > Generation タブに「Skip trade route generation」チェックボックス（`useUiPreferencesState.economySkipTradeOnGenerate`、`fmg-app` の `stores.uiPreferences` に永続化。K6 の前は `fmg-ui-preferences`）を追加。ON の場合、初回の Preparing economy task が `Markets.runGlobalTradeIncrementally()` / `Caravans.spawnFromDealsIncrementally()` を丸ごとスキップする（`Production.produceIncrementally({ skipGlobalTrade: true })`）。Burg↔Market のローカルな売買（`produceForBurg()` 内の `Markets.buy()`/`sell()`）や Deal は影響を受けず、スキップされるのは Market↔Market の広域交易マッチングと、それに伴う Caravan 生成（Trade レイヤー/アニメーションのデータ源）だけである。後から `Tools > Economy > Regenerate > Production`（`economy-regenerate-production`、内部的には同期版 `Production.produce()` を呼ぶ）で通常どおり再生成できる。
+- **Trade route 生成スキップ**: Options > Generation タブに「Skip trade route generation」チェックボックス（`uiPreferencesStore.getState().economySkipTradeOnGenerate`、`fmg-app` の `stores.uiPreferences` に永続化。K6 の前は `fmg-ui-preferences`）を追加。ON の場合、初回の Preparing economy task が `Markets.runGlobalTradeIncrementally()` / `Caravans.spawnFromDealsIncrementally()` を丸ごとスキップする（`Production.produceIncrementally({ skipGlobalTrade: true })`）。Burg↔Market のローカルな売買（`produceForBurg()` 内の `Markets.buy()`/`sell()`）や Deal は影響を受けず、スキップされるのは Market↔Market の広域交易マッチングと、それに伴う Caravan 生成（Trade レイヤー/アニメーションのデータ源）だけである。後から `Tools > Economy > Regenerate > Production`（`economy-regenerate-production`、内部的には同期版 `Production.produce()` を呼ぶ）で通常どおり再生成できる。
 
 yield は `Production.produceIncrementally()` の中に残る。既定の新規地図ではこの関数は §3.3 の worker の中で動く。メインスレッドが同じ手順を直接実行するときだけ、`requestAnimationFrame` へ制御を返すことで UI を空ける。同期版（`runGlobalTrade()` / `spawnFromDeals()` / `planRetailReplenishment()` / `Production.produce()`）は Advance Time・「regenerate」コマンド・エディタ操作向けに残る。
 
 ### 3.3 既定の新規生成: master reference worker
 
-既定（Characters が有効、能力プリセットが `ck3e` または `dnd5e`、市場も人物も個人現金もまだ無い、`generation: true`）では、メインスレッドの Preparing economy は経済手順を自分で実行しない。`prepareMasterReference()` がコア世界の `WorldDocument` を worker へ渡し、戻った文書で live の世界を置き換える。置き換えのあと `Goods.sync()` と `Markets.sync()` を行い、Economy task は終わる。既定の能力プリセットは `ck3e` である。それ以外の組込みプリセットは `dnd5e` だけで、どちらでもない新規生成はここで失敗する。
+既定（Characters が有効、能力プリセットが `ck3e` または `dnd5e`、市場も人物も個人現金もまだ無い、`generation: true`）では、メインスレッドの Preparing economy は経済手順を自分で実行しない。`prepareMasterReference()` がコア世界の `WorldDocument` を worker へ渡し、戻った文書で live の世界を置き換える。置き換えのあと `Goods.sync()` と `Markets.sync()` を行い、Economy task は終わる（Economy が無効で Characters が有効な新規生成では、`characters.roster` が代わりに `prepareMasterReference()` を呼ぶ）。既定の能力プリセットは `ck3e` である。それ以外の組込みプリセットは `dnd5e` だけで、どちらでもない新規生成はここで失敗する。
 
 ```
-main（Preparing economy）
+main（Preparing economy / Economy 無効時は characters.roster）
   ├─ 港の再配置が済んだ現在の WorldDocument を送る
   ├─ progress message を Map Ready の進捗にする
   ├─ 取消されていれば結果を採用しない
@@ -322,6 +328,7 @@ worker（masterReferenceWorker.ts）
   ├─ 登録済み Map Ready task を依存順に実行する
   │    Economy の手順、ck3e の人物生成、初期艦隊、港の再確認を含む
   │    characters.roster は reference-evaluation 中は何もしない
+  ├─ simEvents へ fmg:map-ready-tasks-completed を発火する
   ├─ 作った人物を referenceGeneration に保存し、人物配列を空にする
   └─ 完成した WorldDocument を返す
 ```
@@ -353,9 +360,10 @@ Routes.generate():
   → buildLinks() → resolveRiverRouteCrossings(world, NO_RIVER_ROAD_CONVERGENCE)
   → 河川貨物船・外洋船の navigation graph 構築
   → 横断不能・通航不能 route を除去 → buildLinks()
+  → [!landConnectionGeneration && !harbourModelEnabled] repairPrunedRouteGaps()（新規地図は harbourModel 有効のため省略）
   → [landConnectionGeneration] 登録陸路を生成・置換 → buildLinks()
 
-CE への受け渡し（getBurgSiteDescriptor）で初めて:
+CE への受け渡し（getHandoffSiteDescriptor → getBurgSiteDescriptor）で初めて:
   prepared = ensureConvergingWorldRiverRoads()（世界全体、pack ごとにキャッシュ）
   → [新しく準備し changedRoutes がある] 現在の呼び出しの後（microtask）で
       resolveRiverRouteCrossings(world, prepared) → map.networks commit（道路を再描画）
@@ -381,7 +389,7 @@ CE への受け渡し（getBurgSiteDescriptor）で初めて:
 
 ## 4. ホスト SVG レイヤーと DOM 順
 
-`createViewLayers()` は起動時に一度だけホスト所有の `<g>` を作り、`Object.assign(viewContext, ...)` で参照を保存する。さらに `#map` の直前に `#webglMapCanvas` を作成または再取得する。拡張所有レイヤーはここでは作らない。
+`createViewLayers()` は起動時に一度だけ `src/renderers/layers.ts` の `MAP_LAYERS` に従ってホスト所有の `<g>` を作り、`Object.assign(viewContext, ...)` で参照を保存する。さらに `#map` の直前に `#webglMapCanvas` を作成または再取得する。拡張所有レイヤーはここでは作らない。
 
 SVG は後に追加された兄弟要素ほど前面になる。以下は `#viewbox` 内の標準 DOM 順であり、`▼` が背景、`▲` が前景である。
 
@@ -449,14 +457,15 @@ SVG は後に追加された兄弟要素ほど前面になる。以下は `#view
   │    ├─ #ruler                    display:none
   │    └─ #debug
   │    ▲
-  ├─ #scaleBar                      viewbox 外
+  ├─ #scaleBar                      viewbox 外（index.html 由来）
+  ├─ #vignette                      viewbox 外（index.html 由来）
   ├─ #legend                        viewbox 外
   └─ #calendar                      viewbox 外
 ```
 
 `populateSizeRects()` は `graphWidth` / `graphHeight` が設定された後に、`#landmass`、`#oceanPattern`、`#oceanLayers` の背景 `<rect>` を追加する。
 
-`#scaleBar`、`#legend`、`#calendar` は `#viewbox` の外にあり、地図の pan/zoom とは独立した画面固定の SVG 要素である。
+`#scaleBar`、`#vignette`、`#legend`、`#calendar` は `#viewbox` の外にあり、地図の pan/zoom とは独立した画面固定の SVG 要素である。
 
 ---
 
@@ -481,7 +490,7 @@ drawLayers()
        └─ paintSvgMapLayers()
 ```
 
-SVG 経路の `paintSvgMapLayers()` は以下の順に renderer を呼ぶ。個々の項目は対応する layer toggle が ON の場合だけ描画する（Features / LavaFlows / lakes 同期を除く）。視覚的な前後関係は呼び出し順ではなく §4 の DOM 順で決まる。
+SVG 経路の `paintSvgMapLayers()` は `FeaturesRenderer`・`LavaFlowsRenderer`・`#lakes` 表示同期の後、`MAP_LAYER_DRAW_STEPS`（`MAP_LAYERS` の `drawOrder` 順）に従って以下の順に renderer を呼ぶ。個々の項目は対応する layer toggle が ON の場合だけ描画する。末尾で `syncPresetBurgIconEmphasis()`（military プリセット時の fort 強調）と `syncWebglManagedSvgLayerVisibility()` を実行する。視覚的な前後関係は呼び出し順ではなく §4 の DOM 順で決まる。
 
 ```
 Features → LavaFlows → Texture → Heightmap → Biomes → CoastalHabitats → Cells → Grid → Coordinates → Compass
@@ -499,7 +508,7 @@ Features → LavaFlows → Texture → Heightmap → Biomes → CoastalHabitats 
 
 1. 保存された presentation（スタイル、レイヤー状態・順序）を SVG と store に反映する。
 2. land topology の投影処理を予約する。
-3. `viewContext.renderMap` が true なら `drawLayers()` を呼ぶ。
+3. `viewContext.renderMap` が true なら `OceanLayers()` と `drawLayers()` を呼ぶ。
 4. エディタを更新する。
 
 そのため初回生成では、`generateMapOnLoad()` がプリセットを適用して即時に `drawLayers()` を呼ぶ経路に加え、生成 commit を受けたコーディネータの全体描画も予約される。
@@ -533,11 +542,15 @@ Features → LavaFlows → Texture → Heightmap → Biomes → CoastalHabitats 
 `uploadMap()` はヘッダーで形式を判別する。chunked `.fmg` の `loadChunkedWorldArchive()` は以下を行う。旧形式の SVG 復元経路とは区別する。
 
 ```
-decodeAndValidateWorldArchive()
+decodeLoadedWorldArchive()（バージョン検証・設定取り込み・形状検証）
+→ await preloadOceanCurrentClimate()
 → applyLoadTimeline()（続きから読むか、設定に従って新しい時間線にする）
 → 進行中の生成が終わるまで待つ
     レビュー中なら loadMap() で pipeline を止め、rollback のあと共有バッファを使う
+→ [!keepDialogs] 開いているダイアログ・編集モードを閉じる
 → world.replace（検証済み world / simulation / presentation を適用）
+→ eraseMapLayers() / DeckGlRenderer.discardWorldData()
+→ [renderMap] redrawPrecipitationWindDirections()
 → OceanLayers()
 → normalizeLoadedWorld()
     ├─ refreshAllRiverHydrology() → updateAllBurgWaterAccess()
@@ -545,9 +558,10 @@ decodeAndValidateWorldArchive()
     ├─ [seaRouteGenerationMode があり、登録陸路アーカイブではなく、
     │    routes の load repair が未適用]
     │     regenerateLoadedRoutes() → Routes.generate()（locked route は保持）
-    ├─ UI options 同期、グラフ矩形の resize、画面へ fit
+    ├─ グラフ矩形の resize、画面へ fit、スコープ表示範囲へ fit（betweenViewWork）
     ├─ [landConnectionGeneration] 登録陸路のリンク再構築
     └─ race が Unknown の人物を、文化の race または Human にする
+→ #coas クリア / syncLoadedStylePreset()
 → （収束準備は行わない。保存済み route の点列をそのまま使い、CE 連携で必要になれば準備する）
 → [「skip map-ready tasks」でなければ] markMapReadyTasksAvailable()
 → [dualPortPlacement の load repair が未適用] request dual-port-placement
@@ -555,7 +569,7 @@ decodeAndValidateWorldArchive()
 → [skip のとき] イベントのあとで markMapReadyTasksAvailable()
 ```
 
-`fmg:world-loaded` では、Characters が有効で task を受け付ける状態なら `characters.roster` を要求する。Economy はカタログ移行と、市場が既にあるときの台帳同期を行い、空の市場でなければ `economy.initialization` を再実行しない。個人現金は Economy と Characters が両方有効なら、このイベントで `initializeRosterCash()` を直接呼ぶ。skip がオンのあいだは `coreMapReady` が偽なので、イベント中の task 要求は捨てられる。
+`fmg:world-loaded` では、Characters が有効で task を受け付ける状態なら `characters.roster` を要求する。Economy はカタログ・穀物・冶金等のロード時移行と、市場が既にあるときの台帳同期を行い、空の市場でなければ `economy.initialization` を再実行しない。個人現金は Economy と Characters が両方有効なら、このイベントで `initializeRosterCash()` を直接呼ぶ。Shipbuilding は有効なら `recomputeShipyards()` で候補港・港湾能力を再計算し再描画を通知する。skip がオンのあいだは `coreMapReady` が偽なので、イベント中の task 要求は捨てられる。
 
 ロード時に ensure は **0 回**。道路再生成の条件を満たす経路の `Routes.generate()` も収束を行わない。新規生成と違い、全 Map Ready task は走らない。要求された task とその依存だけが走る。
 
@@ -574,7 +588,7 @@ applyLegacyMapView()
   │         └─ bindViewLayersFromSvg(#map)
   │              ├─ #webglMapCanvas を再取得または作成
   │              ├─ host SVG レイヤーを再選択して viewContext を in-place 更新
-  │              ├─ 古い保存にない calendar / enclosure / combatDeaths / frontierForts を補う
+  │              ├─ 古い保存にないレイヤー・子グループを MAP_LAYERS の位置へ補い、pin 指定レイヤーの順を整える
   │              ├─ 旧 #markets を #marketsLayer に移行
   │              └─ dispatchEvent("fmg:map-layers-reinitialized")
   ├─ style / activeLayers / presentation を保存 SVG から復元
@@ -595,23 +609,24 @@ applyLegacyMapView()
 
 ### 8.1 FMG 側の処理工程
 
-2026-11-16 に `getBurgSiteDescriptor()` を再確認した。収束準備は地図生成には無く、descriptor 1 回につき ensure は 1 回、という構造は変わっていない。descriptor には都市形態（`urbanMorphology`）が加わり、必要なら要求範囲と上限を渡して frame を広げる。以下の時刻は 2026-10 の計測のままである。
+2026-12-11 に `getHandoffSiteDescriptor()` / `getBurgSiteDescriptor()` を再確認した。収束準備は地図生成には無く、descriptor 1 回につき ensure は 1 回、という構造は変わっていない。CE への受け渡しでは `getHandoffSiteDescriptor()` が meshless 向けの範囲倍率（`rangeRadii`）を指定して `getBurgSiteDescriptor()` を呼ぶ（mesh 側は `frame.townExtentMeters` を使う）。descriptor には都市形態（`urbanMorphology`）も含まれ、必要なら要求範囲と上限を渡して frame を広げる。以下の時刻は 2026-10 の計測のままである。
 
 右クリックからの `openCityEditorForBurg()` は次を同期実行してから CE を開く。
 
 ```
 stashCitySite(burgId)
-  → getBurgSiteDescriptor(burgId)
-      → prepared = ensureConvergingWorldRiverRoads()   全体確認は 1 回
-      → 人口・局所座標・water access・river frontage・frame 算出
-      → convergedBurgCrossings(..., prepared)          準備済み施設から抽出
-      → [横断データがない] canonicalSiteWater()        共有 session で局所水面を抽出
-      → 河川・海岸・地形・地域コンテキスト等の切り出し
-      → collectRoadEntries(..., prepared)
-          → convergedBurgFacilities(..., prepared)     同じ準備結果から抽出
-          → 都市セルを含む route を選別
-          → 対象 route のみ getRenderPoints()・frame との交差抽出
-      → BurgSiteDescriptor を組み立てる
+  → getHandoffSiteDescriptor(burgId)
+      → getBurgSiteDescriptor(burgId, undefined, profiler, { rangeRadii })
+          → prepared = ensureConvergingWorldRiverRoads()   全体確認は 1 回
+          → 人口・局所座標・water access・river frontage・frame 算出
+          → convergedBurgCrossings(..., prepared)          準備済み施設から抽出
+          → [横断データがない] canonicalSiteWater()        共有 session で局所水面を抽出
+          → 河川・海岸・地形・地域コンテキスト等の切り出し
+          → collectRoadEntries(..., prepared)
+              → convergedBurgFacilities(..., prepared)     同じ準備結果から抽出
+              → 都市セルを含む route を選別
+              → 対象 route のみ getRenderPoints()・frame との交差抽出
+          → BurgSiteDescriptor を組み立てる
   → JSON.stringify() → sessionStorage["fmg.citySite"]
 → openURL("city-editor/")（同一 origin の新タブへ sessionStorage をコピー）
 ```
@@ -632,7 +647,7 @@ stashCitySite(burgId)
 
 ### 8.2 CE 側の処理工程（初回・2 回目とも）
 
-新規 CE タブは `incomingCity.ts` で受け取った descriptor を検証し、`shareFromDescriptor()` で seed・grid・size・生成設定を決める。`CityEditorPage.ts` が frame に合う grid document を作り、Complete City 生成を開始する。Worker が利用できる場合は `generationWorkerClient` 経由、利用できない場合はメインスレッドで同じ `generateCityOnDocument()` を使う。
+新規 CE タブは `services/io/incomingCity.ts` で受け取った descriptor を検証し、`shareFromDescriptor()` で seed・grid・size・生成設定を決める。`components/CityEditorPage.ts` が frame に合う grid document を作り、Complete City 生成を開始する（既定は mesh モードで、画面上部から meshless の `VectorEditorPage.ts` へ切り替え可能）。Worker が利用できる場合は `generationWorkerClient` 経由、利用できない場合はメインスレッドで同じ `generateCityOnDocument()`（`generators/generation/generateCity.ts`）を使う。
 
 ```
 受信 payload 検証・設定復元 → grid document 作成
@@ -652,7 +667,7 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 
 ### 8.3 計測 CLI とブラウザの違い
 
-[CE パフォーマンス CLI](tools/ce-performance.md) の `.fmg` 準備は `housingReport.ts` の `loadArchiveWorld()` で decode/validate した world を取得し、simulation の burg 状態を bind する。**`uploadMap()` の hydrology 更新・道路再生成・最後の収束準備を経由しない。** そのため最初の descriptor の計測に全体準備が含まれ得る。ブラウザの保存地図読み込み完了後の CE 初回と同一の条件ではない。
+[CE パフォーマンス CLI](tools/ce-performance.md) の `.fmg` 準備は `services/analysis/housingReport.ts` の `loadArchiveWorld()` で decode/validate した world を取得し、simulation の burg 状態を bind したうえで、繰り返し湖セルの修復や `dualPortPlacementTask` 相当の河岸再配置・道路修復を行う。**`uploadMap()` の hydrology 更新・道路再生成を経由しない。** そのため最初の descriptor の計測に全体準備が含まれ得る。ブラウザの保存地図読み込み完了後の CE 初回と同一の条件ではない。
 
 1 回の CLI 実行では選択都市の descriptor を同じ準備プロセスで順次作る。`--repeat` は CE の生成入力を別プロセスで繰り返し生成する指定であり、同じ都市の FMG descriptor を再取得して「連携2回目」を測る指定ではない。別の CLI 実行は新しいキャッシュから始まる。
 
@@ -708,16 +723,20 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 | ファイル | 役割 |
 | :-- | :-- |
 | [src/app.ts](../src/app.ts) | `initApp()`、公開 API、Extension API、拡張初期化の起点 |
-| [src/main.ts](../src/main.ts) | 初回ロード判定、生成 pipeline の準備と段の確認、zoom・ホストイベント |
+| [src/main.ts](../src/main.ts) | 初回ロード判定、生成 pipeline の進行と段の確認、zoom・ホストイベント |
+| [src/generators/generationPrepare.ts](../src/generators/generationPrepare.ts) | DOM なしの生成準備（seed・キャンバス・ランダム化・reset）とヘッドレス生成入口 |
 | [src/generators/generationSteps.ts](../src/generators/generationSteps.ts) | 生成の段の一覧（`GENERATION_STEPS`）と段の実行器 |
 | [src/initViewLayers.ts](../src/initViewLayers.ts) | ホスト SVG レイヤーの作成・再取得・保存互換補完 |
+| [src/renderers/layers.ts](../src/renderers/layers.ts) | ホストレイヤー定義（`MAP_LAYERS`）・描画順（`MAP_LAYER_DRAW_STEPS`）・一括消去 |
 | [src/runtime/worldRuntime.ts](../src/runtime/worldRuntime.ts) | staged generation、検証、fullReplace commit |
 | [src/runtime/renderCoordinator.ts](../src/runtime/renderCoordinator.ts) | commit を描画・presentation 投影へ接続 |
 | [src/runtime/mapReadyTaskCoordinator.ts](../src/runtime/mapReadyTaskCoordinator.ts) | コア描画後の拡張 task の順序・進捗・取消を管理 |
 | [src/runtime/dualPortPlacementTask.ts](../src/runtime/dualPortPlacementTask.ts) | 新規生成とロード後の港再配置・水際検査 |
 | [src/simulation/host.ts](../src/simulation/host.ts) | SimulationHost。組込み拡張の登録と港 task の登録 |
+| [src/simulation/generatedWorld.ts](../src/simulation/generatedWorld.ts) | Map Ready 完了時の土地利用初期化・自給能力更新と履歴記録 |
 | [src/simulation/masterReference.ts](../src/simulation/masterReference.ts) | 既定の新規生成で経済以降を worker に渡す入口 |
 | [src/simulation/masterReferenceEngine.ts](../src/simulation/masterReferenceEngine.ts) | worker 内の reference-evaluation と人物の畳み込み |
+| [src/simulation/loadedSettings.ts](../src/simulation/loadedSettings.ts) | 保存アーカイブの decode・設定取り込み・検証 |
 | [src/simulation/loadedWorld.ts](../src/simulation/loadedWorld.ts) | 保存地図の水文・道路・race の正規化 |
 | [src/controllers/layers.ts](../src/controllers/layers.ts) | SVG / WebGL-hybrid の描画分岐、レイヤー・プリセット管理 |
 | [src/renderers/webgl/hybridLayerPolicy.ts](../src/renderers/webgl/hybridLayerPolicy.ts) | ハイブリッド時に SVG へ適用する表示ポリシー |
@@ -739,9 +758,9 @@ CE は渡された局所 descriptor を使い、FMG の全世界の道路・河�
 | [src/services/burgSiteDescriptor.ts](../src/services/burgSiteDescriptor.ts) | CE/RE 用の都市局所データ抽出 |
 | [src/controllers/city-editor-handshake.ts](../src/controllers/city-editor-handshake.ts) | descriptor 保存と CE タブ起動 |
 | [src/io/load.ts](../src/io/load.ts) | ブラウザ保存地図ロードと道路・河川の再準備 |
-| [src/city-editor/io/incomingCity.ts](../src/city-editor/io/incomingCity.ts) | CE の受信・検証・生成設定変換 |
-| [src/city-editor/ui/CityEditorPage.ts](../src/city-editor/ui/CityEditorPage.ts) | CE の grid・Worker・描画の制御 |
-| [src/city-editor/core/generate.ts](../src/city-editor/core/generate.ts) | CE の都市生成と再試行 |
-| [src/city-editor/core/housingReport.ts](../src/city-editor/core/housingReport.ts) | CLI のアーカイブ読み込み |
-| [src/city-editor/core/cityGenerationPerformance.ts](../src/city-editor/core/cityGenerationPerformance.ts) | CLI の FMG 連携準備と CE 計測 |
+| [src/city-editor/services/io/incomingCity.ts](../src/city-editor/services/io/incomingCity.ts) | CE の受信・検証・生成設定変換 |
+| [src/city-editor/components/CityEditorPage.ts](../src/city-editor/components/CityEditorPage.ts) | CE の grid・Worker・描画の制御 |
+| [src/city-editor/generators/generation/generateCity.ts](../src/city-editor/generators/generation/generateCity.ts) | CE の都市生成と再試行 |
+| [src/city-editor/services/analysis/housingReport.ts](../src/city-editor/services/analysis/housingReport.ts) | CLI のアーカイブ読み込み |
+| [src/city-editor/services/analysis/cityGenerationPerformance.ts](../src/city-editor/services/analysis/cityGenerationPerformance.ts) | CLI の FMG 連携準備と CE 計測 |
 | [src/generators/generationProfiler.ts](../src/generators/generationProfiler.ts) | 地図生成の階層計測（`fmg:perf` 用、debug フラグで有効） |
