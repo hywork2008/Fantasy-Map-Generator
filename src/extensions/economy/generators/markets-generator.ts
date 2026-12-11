@@ -2211,10 +2211,11 @@ export class MarketsModule {
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
     const woolExportDemand = getWoolBarterExportDemand();
-    // The month of iron goods the towns, farm families and states buy (docs/plan/iron-supply.md §25.10 option P1):
-    // no per-head factor asks for them, so an empty market's Nails stayed at their value and a market with a month
-    // of them fell to a third of it.
-    const ironwareDemand = getIronwareTradeDemandByMarket();
+    // The month of iron goods the towns and farm families buy (docs/plan/iron-supply.md §25.10 option P1): no per-head
+    // factor asks for them, so an empty market's Nails stayed at their value and a market with a month of them fell to
+    // a third of it. Not the states' horseshoes and harness: bought with a set budget, a price they raised bought half
+    // as many shoes (§25.12, §25.13).
+    const ironwareDemand = getIronwareTradeDemandByMarket({ stateHorses: false });
 
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;

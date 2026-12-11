@@ -53,7 +53,15 @@ export function getTownIronwareMonthlyLots(
  * nails and tools, the farm families' nails, the households' cauldrons and arms, and what the state's farm budget buys
  * of horseshoes and harness. Units the trade keeps as the importer's reserve (markets-generator.ts).
  */
-export function getIronwareTradeDemandByMarket(): Map<number, Map<number, number>> {
+export function getIronwareTradeDemandByMarket({
+  stateHorses = true
+}: {
+  /**
+   * With the states' horseshoes and harness. Off for the price demand: the state buys them with a set budget, so a
+   * price their demand raised would buy fewer and lower the smiths' floor with them (iron-supply.md §25.13).
+   */
+  stateHorses?: boolean;
+} = {}): Map<number, Map<number, number>> {
   const demand = new Map<number, Map<number, number>>();
   const add = (marketId: number, goodId: number, units: number) => {
     if (!(units > 0)) return;
@@ -87,6 +95,7 @@ export function getIronwareTradeDemandByMarket(): Map<number, Map<number, number
       if (good) add(market.i, good.i, getHouseholdIronwareMonthlyLots(name, market, people));
     }
   }
+  if (!stateHorses) return demand;
   for (const entries of getHorseMarketsByState().values()) {
     for (const entry of entries) {
       for (const order of entry.orders) add(entry.marketId, order.goodId, order.affordable);

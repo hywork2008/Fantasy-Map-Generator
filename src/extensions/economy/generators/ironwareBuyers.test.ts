@@ -110,6 +110,11 @@ describe("ironwareBuyers horseshoes", () => {
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
   });
 
+  it("asks the trade for the state's shoes but leaves them out of the price demand (iron-supply.md §25.13)", () => {
+    expect(getIronwareTradeDemandByMarket().get(1)?.get(HORSESHOES_ID)).toBeCloseTo(MONTHLY_LOTS, 4);
+    expect(getIronwareTradeDemandByMarket({ stateHorses: false }).get(1)?.get(HORSESHOES_ID)).toBeUndefined();
+  });
+
   it("spends no more than a twelfth of the state's yearly farm budget in a month", () => {
     // A twelfth of 12 × 0.1 is 0.1: less than the 0.3 the month's shoes cost.
     setup(12);
