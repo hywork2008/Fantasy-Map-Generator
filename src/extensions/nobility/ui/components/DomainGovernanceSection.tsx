@@ -5,20 +5,27 @@ import { usePlayerCharacterState } from "@/extensions/characters/store/playerCha
 import { tip } from "@/extensions/hostServices";
 import { formatPrice } from "@/extensions/hostUtils";
 import {
-  executeLordForeignWarAction,
+  DOMAIN_GOVERNANCE_EXECUTE_COMMAND,
+  DOMAIN_GOVERNANCE_UPRISING_COMMAND,
+  DOMAIN_WAR_FEUD_COMMAND,
+  DOMAIN_WAR_FOREIGN_COMMAND
+} from "@/extensions/nobility/holdings/domainCommands";
+import {
   findAdjacentWarTargets,
+  type LordForeignWarResult,
   previewLordWarAction,
-  startDomainFeud
+  type StartDomainFeudResult
 } from "@/extensions/nobility/holdings/domainFeuds";
 import {
-  executeGovernanceAction,
   type GovernanceActionOptions,
+  type GovernanceActionResult,
   type GovernanceLaborMode,
   MILL_MULTURE_PRESETS,
   previewGovernanceAction
 } from "@/extensions/nobility/holdings/governanceActions";
-import { concedeHoldingUprising, suppressHoldingUprising } from "@/extensions/nobility/holdings/governanceRebellion";
+import type { UprisingResolutionResult } from "@/extensions/nobility/holdings/governanceRebellion";
 import {
+  createDefaultHoldingGovernanceState,
   FOREST_ACCESS_POLICIES,
   type ForestAccessPolicy,
   GOVERNANCE_ACTION_IDS,
@@ -26,8 +33,10 @@ import {
   JUSTICE_POLICIES,
   type JusticePolicy
 } from "@/extensions/nobility/holdings/governanceTypes";
-import { ensureHoldingGovernance, getDomainFeuds, getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
+import { getApi, getDomainFeuds, getHoldingGovernance, getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import type { DomainFeudMode, LordWarMode } from "@/extensions/nobility/types";
+
+const NOBILITY_EXTENSION_ID = "nobility";
 
 interface DomainGovernanceSectionProps {
   playerCharacterId: number;
@@ -101,7 +110,8 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken forces live governance state re-read
   const gov = useMemo(() => {
     if (!activeHolding) return null;
-    return ensureHoldingGovernance(activeHolding.id);
+    // Read only: rendering must not create the holding's governance record.
+    return getHoldingGovernance(activeHolding.id) ?? createDefaultHoldingGovernanceState(activeHolding.id);
   }, [activeHolding, refreshToken]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken forces live preview re-read
@@ -138,8 +148,36 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
 
   if (!activeHolding || !gov) return null;
 
+  /**
+   * Runs a domain command through the extension command seam, like the panel's other actions, so
+   * the change is committed, saved and redrawn. Returns null when the command was refused.
+   */
+  const dispatchDomain = <T,>(name: string, payload: Record<string, unknown>): T | null => {
+    try {
+      const commit = getApi().dispatchExtensionCommand({
+        extensionId: NOBILITY_EXTENSION_ID,
+        name,
+        payload: { characterId: playerCharacterId, holdingId: activeHolding.id, ...payload }
+      });
+      return (commit?.result as T | undefined) ?? null;
+    } catch (error) {
+      tip(
+        t("extensions.domainGovernance.blocked", { reason: error instanceof Error ? error.message : String(error) }),
+        false,
+        "error"
+      );
+      return null;
+    } finally {
+      usePlayerCharacterState.getState().bumpRefreshToken();
+    }
+  };
+
   const handleExecute = () => {
-    const result = executeGovernanceAction(activeHolding.id, actionId, actionOptions);
+    const result = dispatchDomain<GovernanceActionResult>(DOMAIN_GOVERNANCE_EXECUTE_COMMAND, {
+      actionId,
+      options: actionOptions
+    });
+    if (!result) return;
     if (result.ok) {
       tip(
         t("extensions.domainGovernance.executed", {
@@ -158,21 +196,25 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
         "error"
       );
     }
-    usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const handleSuppressUprising = () => {
-    const result = suppressHoldingUprising(activeHolding.id);
+    const result = dispatchDomain<UprisingResolutionResult>(DOMAIN_GOVERNANCE_UPRISING_COMMAND, {
+      route: "suppress"
+    });
+    if (!result) return;
     if (result.ok) {
       tip(t("extensions.domainGovernance.uprisingSuppressed"), false, "success");
     } else {
       tip(result.message, false, "error");
     }
-    usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const handleConcedeUprising = () => {
-    const result = concedeHoldingUprising(activeHolding.id);
+    const result = dispatchDomain<UprisingResolutionResult>(DOMAIN_GOVERNANCE_UPRISING_COMMAND, {
+      route: "concede"
+    });
+    if (!result) return;
     if (result.ok) {
       tip(
         t("extensions.domainGovernance.uprisingConceded", {
@@ -184,11 +226,15 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
     } else {
       tip(result.message, false, "error");
     }
-    usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const handleForeignWar = (targetStateId: number, mode: LordWarMode, targetHoldingId?: number) => {
-    const result = executeLordForeignWarAction(activeHolding.id, targetStateId, mode, { targetHoldingId });
+    const result = dispatchDomain<LordForeignWarResult>(DOMAIN_WAR_FOREIGN_COMMAND, {
+      targetStateId,
+      mode,
+      targetHoldingId
+    });
+    if (!result) return;
     if (result.ok) {
       tip(
         t("extensions.domainGovernance.war.foreignStarted", {
@@ -201,11 +247,11 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
     } else {
       tip(t("extensions.domainGovernance.blocked", { reason: result.reason ?? "" }), false, "error");
     }
-    usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const handleDomesticFeud = (targetHoldingId: number, mode: DomainFeudMode) => {
-    const result = startDomainFeud(activeHolding.id, targetHoldingId, mode);
+    const result = dispatchDomain<StartDomainFeudResult>(DOMAIN_WAR_FEUD_COMMAND, { targetHoldingId, mode });
+    if (!result) return;
     if (result.ok) {
       tip(
         t("extensions.domainGovernance.war.feudStarted", {
@@ -218,7 +264,6 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
     } else {
       tip(t("extensions.domainGovernance.blocked", { reason: result.reason ?? "" }), false, "error");
     }
-    usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
   const formatDelta = (value: number) => (value > 0 ? `+${value}` : `${value}`);

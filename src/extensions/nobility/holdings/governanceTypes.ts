@@ -64,7 +64,12 @@ export interface NobleHoldingGovernanceState {
   millMultureOverride: number | null;
   forestAccessPolicy: ForestAccessPolicy;
   justicePolicy: JusticePolicy;
+  /** Staple wains held in the lord's granary: the sum of `granaryReserveByGood`. */
   granaryReserveWains: number;
+  /** Grain held in the lord's granary by staple crop good id ("0" = an aggregate-only ledger's grain). */
+  granaryReserveByGood?: Record<string, number>;
+  /** Weighted average price paid per wain held, returned with the grain when it is released. */
+  granaryReserveUnitCost?: number;
   rebellionStage: RebellionStage;
   calmMonthsInStage: number;
   activeProjects: HoldingProject[];

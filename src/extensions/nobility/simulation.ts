@@ -13,6 +13,7 @@ import { seedMissingCharacterWealth } from "@/extensions/economy/generators/char
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
+import { registerDomainGovernanceCommands } from "./holdings/domainCommands";
 import { runAiLordWarAnnual, tickDomainFeuds } from "./holdings/domainFeuds";
 import { tickHoldingGovernance } from "./holdings/governance";
 import { tickHoldingGovernanceActions } from "./holdings/governanceActions";
@@ -32,6 +33,7 @@ import {
   raiseUndeadOnCellEntered
 } from "@/extensions/hostCore";
 import { measureGenerationStep } from "@/extensions/hostUtils";
+import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "@/runtime/calendarDuration";
 import { simEvents } from "@/simulation/events";
 import { simulationView } from "@/simulation/viewPort";
 import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
@@ -155,6 +157,7 @@ function register(api: SimulationExtensionAPI): () => void {
   /** Unregister handles for the NOBILITY_TICK_SYSTEM_IDS chain, dropped in reverse on unregister. */
   const _unregisterTickSystems: (() => void)[] = [];
 
+  const unregisterDomainCommands = registerDomainGovernanceCommands(api, NOBILITY_EXTENSION_ID);
   const unregisterRegenerateCommand = api.registerExtensionCommand({
     extensionId: NOBILITY_EXTENSION_ID,
     name: "regenerate",
@@ -371,23 +374,41 @@ function register(api: SimulationExtensionAPI): () => void {
   registerNobilityTickSystem("nobility.frontierGovernance", (context, writer) => {
     if (!usesCourtSystems()) return;
     const playerId = playerCharacterStore.getState().playerCharacterId;
-    if (tickDomainFeuds(context.delta.days, { playerCharacterId: playerId })) {
-      writer.markChanged("extension.nobility");
+    // Notices and feuds run on calendar days: an Advance Month tick reports months, not days.
+    const tickDays =
+      context.delta.years * MEAN_DAYS_PER_YEAR + context.delta.months * MEAN_DAYS_PER_MONTH + context.delta.days;
+    if (tickDomainFeuds(tickDays, { playerCharacterId: playerId })) {
+      // Notices, feud scores, reparations between lord purses and outlawry.
+      writer.markChanged("extension.nobility", "extension.economy", "extension.characters");
     }
     if (api.simulationContext.currentDay === 1) {
       const annual = api.simulationContext.currentMonth === 1;
-      const govChanged = tickHoldingGovernance({ isAnnualBoundary: annual });
-      const actionsChanged = tickHoldingGovernanceActions({
-        isAnnualBoundary: annual,
-        playerCharacterId: playerId
-      });
-      const rebellionChanged = tickHoldingGovernanceRebellion({
-        isAnnualBoundary: annual,
-        playerCharacterId: playerId
-      });
-      const aiWarChanged = annual && runAiLordWarAnnual(playerId) > 0;
-      if (govChanged || actionsChanged || rebellionChanged || aiWarChanged) {
-        writer.markChanged("extension.nobility");
+      if (tickHoldingGovernance({ isAnnualBoundary: annual })) writer.markChanged("extension.nobility");
+      // Projects, annual policies and AI lords' actions: accounts, cell infrastructure, market
+      // grain, town security/sanitation/population and rural cell population.
+      if (tickHoldingGovernanceActions({ isAnnualBoundary: annual, playerCharacterId: playerId })) {
+        writer.markChanged(
+          "extension.nobility",
+          "extension.economy",
+          "extension.characters",
+          "simulation.cells",
+          "simulation.burgs",
+          "map.settlements"
+        );
+      }
+      // Stage consequences: tenant flight, fines, town security and discontent, prestige, solidarity.
+      if (tickHoldingGovernanceRebellion({ isAnnualBoundary: annual, playerCharacterId: playerId })) {
+        writer.markChanged(
+          "extension.nobility",
+          "extension.economy",
+          "extension.characters",
+          "simulation.cells",
+          "simulation.burgs"
+        );
+      }
+      // Lord wars change diplomacy, plunder purses and cost the liege's solidarity.
+      if (annual && runAiLordWarAnnual(playerId) > 0) {
+        writer.markChanged("extension.nobility", "extension.economy", "extension.characters", "simulation.states");
       }
     }
     // Frontier governance is a separate choice from war planning: rulers
@@ -466,6 +487,7 @@ function register(api: SimulationExtensionAPI): () => void {
     // Reverse order: the registry refuses to remove a system another one still declares `after`.
     while (_unregisterTickSystems.length) _unregisterTickSystems.pop()?.();
     unregisterRosterProvider();
+    unregisterDomainCommands();
     unregisterReferenceRosterSync();
     unregisterNobilityBridge();
     unregisterSettlementRebuild();

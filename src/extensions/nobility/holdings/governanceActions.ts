@@ -24,10 +24,13 @@ import {
   setSoilFertility
 } from "@/extensions/economy/economyContext";
 import { postBurgCash, postMarketCash, postStateCash } from "@/extensions/economy/generators/accounts";
+import { drawFoodForExport, returnFoodExportToLedger } from "@/extensions/economy/generators/foodCoLoad";
+import { trackGranary } from "@/extensions/economy/generators/granaryMoves";
 import { creditRuralHouseholdWealth, debitRuralHouseholdWealth } from "@/extensions/economy/generators/householdWealth";
-import type { Market } from "@/extensions/economy/generators/marketTypes";
+import type { FoodLedger, Market } from "@/extensions/economy/generators/marketTypes";
 import { nominal } from "@/extensions/economy/generators/moneyScale";
 import { getRightOwnerAccount } from "@/extensions/economy/generators/rightsOwnership";
+import { getTradeableStapleCropUnits } from "@/extensions/economy/generators/stapleCropInventory";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import {
@@ -41,6 +44,7 @@ import {
   setHoldingGovernance
 } from "@/extensions/nobility/nobilityContext";
 import { harvestForestStock } from "@/generators/forestStock";
+import { findLivingCharacter } from "./characterLookup";
 import { getHolderGovernanceModifiers } from "./governance";
 import type {
   DisasterStageLike,
@@ -51,6 +55,7 @@ import type {
   JusticePolicy,
   NobleHoldingGovernanceState
 } from "./governanceTypes";
+import { createDefaultHoldingGovernanceState } from "./governanceTypes";
 import type { NobleHolding } from "./types";
 
 export type GovernanceActionCategory =
@@ -157,6 +162,36 @@ const ACTION_SUPPORTS_LABOR_MODE = new Set<GovernanceActionId>([
   "urban_sanitation_roads"
 ]);
 
+let ledgerSnapshot: { holdings: NobleHolding[]; byId: Map<number, NobleHolding> } | null = null;
+
+/** The live ledger, or the snapshot taken for the pass in progress. */
+function readLedger(): NobleHolding[] {
+  return ledgerSnapshot?.holdings ?? getHoldingsLedger();
+}
+
+function findActiveHolding(holdingId: number): NobleHolding | undefined {
+  const holding = ledgerSnapshot
+    ? ledgerSnapshot.byId.get(holdingId)
+    : getHoldingsLedger().find(h => h.id === holdingId);
+  return holding && holding.retiredYear === undefined ? holding : undefined;
+}
+
+/**
+ * Runs `pass` against one ledger read. `getHoldingsLedger()` re-derives every holder from the
+ * roster, and an annual pass previews and executes several actions per holding; reading it once
+ * keeps the pass linear in the number of holdings. Actions never add or retire holdings.
+ */
+export function withLedgerSnapshot<T>(pass: () => T): T {
+  if (ledgerSnapshot) return pass();
+  const holdings = getHoldingsLedger();
+  ledgerSnapshot = { holdings, byId: new Map(holdings.map(h => [h.id, h])) };
+  try {
+    return pass();
+  } finally {
+    ledgerSnapshot = null;
+  }
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -195,7 +230,7 @@ function getHoldingShareOnCell(holding: NobleHolding, cellId: number): number {
 
 /** Other active non-crown holdings that share ownership of `cellId`. */
 export function getCellCoHolders(holdingId: number, cellId: number): CoHolderShare[] {
-  const ledger = getHoldingsLedger();
+  const ledger = readLedger();
   const coHolders: CoHolderShare[] = [];
   for (const other of ledger) {
     if (other.id === holdingId || other.retiredYear !== undefined || other.holderKind === "crown") continue;
@@ -241,9 +276,7 @@ export function getHoldingMillMultureShare(holdingId: number, baseShare: number)
 }
 
 function getHolderCharacter(holding: NobleHolding): Character | undefined {
-  if (holding.holderCharacterId === undefined) return undefined;
-  const { pack } = getWorldContext();
-  return pack.characters?.find(c => c.i === holding.holderCharacterId && !c.dead);
+  return findLivingCharacter(holding.holderCharacterId);
 }
 
 function getDisasterStageForHolding(holding: NobleHolding): DisasterStageLike {
@@ -477,10 +510,11 @@ export function previewGovernanceAction(
   options: GovernanceActionOptions = {}
 ): GovernanceActionPreview | null {
   if (!hasNobilityContext()) return null;
-  const holding = getHoldingsLedger().find(h => h.id === holdingId && h.retiredYear === undefined);
+  const holding = findActiveHolding(holdingId);
   if (!holding || holding.holderKind === "crown") return null;
 
-  const gov = ensureHoldingGovernance(holding.id);
+  // A preview must not write: read the stored state, or the defaults a first action would create.
+  const gov = getHoldingGovernance(holding.id) ?? createDefaultHoldingGovernanceState(holding.id);
   const currentYear = getCurrentYear();
   const currentMonth = getCurrentMonth();
   const nowOrdinal = ordinalMonth(currentYear, currentMonth);
@@ -583,9 +617,17 @@ export function previewGovernanceAction(
     }
   }
 
+  if (canExecute && actionId === "granary_relief" && isEconomyContextReady()) {
+    const market = findPrimaryMarketForHolding(holding);
+    if (!market?.foodLedger || !market.marketTreasury) {
+      canExecute = false;
+      reason = "no_market";
+    }
+  }
+
   if (canExecute && actionId === "granary_relief" && options.granaryMode === "release") {
     const stage = getDisasterStageForHolding(holding);
-    if (gov.granaryReserveWains <= 0) {
+    if (getGranaryReserveUnits(gov) <= 0) {
       canExecute = false;
       reason = "empty_granary";
     } else if (stage === "calm") {
@@ -685,6 +727,134 @@ function transferLordExpense(
   return 0;
 }
 
+/** Fallback price per staple wain bought into a lord's granary when the market's stock has no cost yet. */
+const GRANARY_FALLBACK_UNIT_PRICE = 0.6;
+/** Key of an aggregate-only Food Ledger's grain, which has no crop identity. */
+const AGGREGATE_GRAIN_KEY = "0";
+
+/** Staple wains physically held in the lord's granary. A legacy count without lots holds no grain. */
+export function getGranaryReserveUnits(gov: Pick<NobleHoldingGovernanceState, "granaryReserveByGood">): number {
+  let total = 0;
+  for (const units of Object.values(gov.granaryReserveByGood ?? {})) total += Math.max(0, units);
+  return rn(total, 2);
+}
+
+function hasCropLots(ledger: FoodLedger): boolean {
+  return !!ledger.stapleCropInventories && Object.keys(ledger.stapleCropInventories).length > 0;
+}
+
+/**
+ * Buys up to `budget` of staple grain out of the holding's market granary into the lord's reserve.
+ * The grain is drawn from the market's tradeable stock (crop by crop, keeping each crop's identity)
+ * and the lord pays the market treasury for exactly what was drawn.
+ */
+function purchaseGranaryGrain(
+  holding: NobleHolding,
+  budget: number
+): { units: number; paid: number; unitCost: number; byGood: Record<string, number> } {
+  const none = { units: 0, paid: 0, unitCost: 0, byGood: {} };
+  if (!(budget > 0) || !isEconomyContextReady()) return none;
+  const market = findPrimaryMarketForHolding(holding);
+  const ledger = market?.foodLedger;
+  const treasury = market?.marketTreasury;
+  const account = getRightOwnerAccount({ kind: "holding", id: holding.id }, holding.stateId);
+  if (!ledger || !treasury || !account) return none;
+  const affordable = rn(Math.min(budget, Math.max(0, account.balance)), 2);
+  if (!(affordable > 0)) return none;
+  const price = Math.max(nominal(GRANARY_FALLBACK_UNIT_PRICE), ledger.foodStockAge0UnitCost || 0, 0.01);
+  const wanted = rn(affordable / price, 2);
+
+  const byGood: Record<string, number> = {};
+  let units = 0;
+  trackGranary(ledger, "governance.granary.stockpile", () => {
+    const goodIds = hasCropLots(ledger)
+      ? Object.keys(ledger.stapleCropInventories ?? {})
+          .map(Number)
+          .sort(
+            (a, b) =>
+              (getTradeableStapleCropUnits(ledger, b) ?? 0) - (getTradeableStapleCropUnits(ledger, a) ?? 0) || a - b
+          )
+      : [Number(AGGREGATE_GRAIN_KEY)];
+    for (const goodId of goodIds) {
+      const remaining = rn(wanted - units, 2);
+      if (!(remaining > 0)) break;
+      const drawn = drawFoodForExport(ledger, goodId, remaining);
+      if (!(drawn.units > 0)) continue;
+      byGood[String(goodId)] = rn((byGood[String(goodId)] ?? 0) + drawn.units, 2);
+      units = rn(units + drawn.units, 2);
+    }
+  });
+  if (!(units > 0)) return none;
+  const paid = rn(Math.min(affordable, units * price), 2);
+  account.change(-paid, "governance.granary_relief");
+  postMarketCash(treasury, paid, "governance.granary_relief");
+  return { units, paid, unitCost: rn(price, 2), byGood };
+}
+
+function addGranaryReserve(
+  gov: NobleHoldingGovernanceState,
+  byGood: Readonly<Record<string, number>>,
+  unitCost: number
+): NobleHoldingGovernanceState {
+  const before = getGranaryReserveUnits(gov);
+  const reserve: Record<string, number> = { ...(gov.granaryReserveByGood ?? {}) };
+  let added = 0;
+  for (const [key, units] of Object.entries(byGood)) {
+    if (!(units > 0)) continue;
+    reserve[key] = rn((reserve[key] ?? 0) + units, 2);
+    added += units;
+  }
+  const total = rn(before + added, 2);
+  const previousCost = gov.granaryReserveUnitCost ?? unitCost;
+  return {
+    ...gov,
+    granaryReserveByGood: reserve,
+    granaryReserveWains: total,
+    granaryReserveUnitCost: total > 0 ? rn((before * previousCost + added * unitCost) / total, 2) : 0
+  };
+}
+
+/**
+ * Returns `share` of the lord's reserve to the holding's market granary as relief. Grain goes back
+ * as the crop it was bought as; aggregate grain lands in the largest crop lot once the market keeps lots.
+ */
+function releaseGranaryReserve(
+  holding: NobleHolding,
+  gov: NobleHoldingGovernanceState,
+  share: number
+): NobleHoldingGovernanceState {
+  const market = findPrimaryMarketForHolding(holding);
+  const ledger = market?.foodLedger;
+  const reserve: Record<string, number> = { ...(gov.granaryReserveByGood ?? {}) };
+  if (!ledger) return gov;
+  const unitCost = gov.granaryReserveUnitCost ?? 0;
+  trackGranary(ledger, "governance.granary.release", () => {
+    const largestCrop = hasCropLots(ledger)
+      ? Object.entries(ledger.stapleCropInventories ?? {})
+          .map(([id, inventory]) => ({
+            id: Number(id),
+            stored: inventory.age0 + inventory.age1 + inventory.age2 + (inventory.age3 ?? 0)
+          }))
+          .sort((a, b) => b.stored - a.stored || a.id - b.id)[0]?.id
+      : undefined;
+    for (const [key, held] of Object.entries(reserve)) {
+      const units = rn(Math.min(held, held * share), 2);
+      if (!(units > 0)) continue;
+      let goodId = Number(key);
+      if (hasCropLots(ledger) && (key === AGGREGATE_GRAIN_KEY || !ledger.stapleCropInventories?.[goodId])) {
+        if (largestCrop === undefined) continue;
+        goodId = largestCrop;
+      }
+      returnFoodExportToLedger(ledger, goodId, units, unitCost);
+      const left = rn(held - units, 2);
+      if (left > 0) reserve[key] = left;
+      else delete reserve[key];
+    }
+  });
+  const total = getGranaryReserveUnits({ granaryReserveByGood: reserve });
+  return { ...gov, granaryReserveByGood: reserve, granaryReserveWains: total };
+}
+
 function applySentimentDelta(
   gov: NobleHoldingGovernanceState,
   opinionDelta: number,
@@ -771,7 +941,7 @@ export function executeGovernanceAction(
     };
   }
 
-  const holding = getHoldingsLedger().find(h => h.id === holdingId && h.retiredYear === undefined);
+  const holding = findActiveHolding(holdingId);
   if (!holding) {
     return { ok: false, actionId, holdingId, message: "Holding not found.", spent: 0, coHolderContributed: 0 };
   }
@@ -820,7 +990,22 @@ export function executeGovernanceAction(
   }
 
   const initiatorCost = rn(Math.max(0, totalCost - coHolderContributed), 2);
-  if (initiatorCost > 0) {
+  if (actionId === "granary_relief" && options.granaryMode !== "release") {
+    // The reserve is bought out of the market's granary: grain leaves the market, the price reaches it.
+    const purchase = purchaseGranaryGrain(holding, initiatorCost);
+    if (!(purchase.units > 0)) {
+      return {
+        ok: false,
+        actionId,
+        holdingId,
+        message: "Action unavailable (no grain to buy).",
+        spent: 0,
+        coHolderContributed: 0
+      };
+    }
+    spent = purchase.paid;
+    gov = addGranaryReserve(gov, purchase.byGood, purchase.unitCost);
+  } else if (initiatorCost > 0) {
     const dest =
       actionId === "granary_relief" || actionId === "agtech_patronage"
         ? "market"
@@ -868,7 +1053,7 @@ export function executeGovernanceAction(
       gov = applySentimentDelta(gov, preview.opinionDelta, preview.trustDelta, preview.unrestDelta);
     }
   } else {
-    gov = applyImmediateAction(holding, gov, actionId, options, preview, currentYear, spent);
+    gov = applyImmediateAction(holding, gov, actionId, options, preview, currentYear);
   }
 
   if (preview.cooldownMonths > 0) {
@@ -899,32 +1084,16 @@ function applyImmediateAction(
   actionId: GovernanceActionId,
   options: GovernanceActionOptions,
   preview: GovernanceActionPreview,
-  currentYear: number,
-  spent: number
+  currentYear: number
 ): NobleHoldingGovernanceState {
   let next = gov;
   switch (actionId) {
     case "granary_relief": {
       if (options.granaryMode === "release") {
-        const released = Math.min(next.granaryReserveWains, Math.max(1, rn(next.granaryReserveWains * 0.5, 2)));
-        next = {
-          ...next,
-          granaryReserveWains: rn(Math.max(0, next.granaryReserveWains - released), 2),
-          lastDisasterReliefYear: currentYear
-        };
-        const market = findPrimaryMarketForHolding(holding);
-        if (market?.foodLedger && released > 0) {
-          market.foodLedger.exportable = rn((market.foodLedger.exportable ?? 0) + released * 5, 2);
-        }
-        next = applySentimentDelta(next, preview.opinionDelta, preview.trustDelta, preview.unrestDelta);
-      } else {
-        const addedWains = rn(Math.max(1, spent > 0 ? spent / Math.max(1, nominal(3)) : 4), 2);
-        next = {
-          ...next,
-          granaryReserveWains: rn(next.granaryReserveWains + addedWains, 2)
-        };
-        next = applySentimentDelta(next, preview.opinionDelta, preview.trustDelta, preview.unrestDelta);
+        next = { ...releaseGranaryReserve(holding, next, 0.5), lastDisasterReliefYear: currentYear };
       }
+      // The stockpile purchase itself ran in executeGovernanceAction, before the price was posted.
+      next = applySentimentDelta(next, preview.opinionDelta, preview.trustDelta, preview.unrestDelta);
       break;
     }
     case "set_banality_mill": {
@@ -1353,7 +1522,11 @@ export function applyHoldingSanitationFloors(): boolean {
  */
 export function runAiHoldingGovernanceAnnual(playerCharacterId: number | null = null): number {
   if (!hasNobilityContext()) return 0;
-  const holdings = getHoldingsLedger().filter(
+  return withLedgerSnapshot(() => runAiHoldingGovernanceAnnualPass(playerCharacterId));
+}
+
+function runAiHoldingGovernanceAnnualPass(playerCharacterId: number | null): number {
+  const holdings = readLedger().filter(
     h =>
       h.retiredYear === undefined &&
       h.holderKind !== "crown" &&
@@ -1374,7 +1547,7 @@ export function runAiHoldingGovernanceAnnual(playerCharacterId: number | null = 
 
     // 1. Crisis relief for compassionate / honorable lords
     if (inCrisis && (compassion >= 50 || honor >= 60)) {
-      if (gov.granaryReserveWains > 0) {
+      if (getGranaryReserveUnits(gov) > 0) {
         const res = executeGovernanceAction(holding.id, "granary_relief", { granaryMode: "release" });
         if (res.ok) {
           acted += 1;
@@ -1458,7 +1631,14 @@ export function tickHoldingGovernanceActions(options: {
   playerCharacterId?: number | null;
 }): boolean {
   if (!hasNobilityContext()) return false;
-  const holdings = getHoldingsLedger().filter(h => h.retiredYear === undefined && h.holderKind !== "crown");
+  return withLedgerSnapshot(() => tickHoldingGovernanceActionsPass(options));
+}
+
+function tickHoldingGovernanceActionsPass(options: {
+  isAnnualBoundary: boolean;
+  playerCharacterId?: number | null;
+}): boolean {
+  const holdings = readLedger().filter(h => h.retiredYear === undefined && h.holderKind !== "crown");
   if (!holdings.length) return false;
 
   let changed = false;

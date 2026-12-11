@@ -39,6 +39,8 @@ import type {
   LordWarMode
 } from "@/extensions/nobility/types";
 import type { CasusBelliCategory } from "@/generators/warCasusBelli";
+import { MEAN_DAYS_PER_MONTH } from "@/runtime/calendarDuration";
+import { findLivingCharacter } from "./characterLookup";
 import { applyHoldingRaidPenalty } from "./governance";
 import { getHoldingCellIds } from "./governanceActions";
 import type { NobleHolding } from "./types";
@@ -93,8 +95,7 @@ export interface StartDomainFeudResult {
 }
 
 function getCharacterById(characterId: number | undefined): Character | undefined {
-  if (characterId === undefined) return undefined;
-  return getWorldContext().pack.characters?.find(c => c.i === characterId && !c.dead);
+  return findLivingCharacter(characterId);
 }
 
 function getCultureBaseForState(state: State): number | undefined {
@@ -599,6 +600,10 @@ export function selectCedeableBorderCells(winner: NobleHolding, loser: NobleHold
   return ceded;
 }
 
+function round4(value: number): number {
+  return Math.round(value * 10_000) / 10_000;
+}
+
 function holdingCombatPower(holding: NobleHolding): number {
   const holder = getCharacterById(holding.holderCharacterId);
   const martial = holder?.skills?.martial ?? 50;
@@ -636,17 +641,25 @@ export function tickDomainFeuds(deltaDays: number, options: { playerCharacterId?
       continue;
     }
 
+    // Days of this tick left for fighting once the notice period has run out.
+    let fightingDays = Math.max(0, deltaDays);
     if (feud.noticeRemainingDays > 0) {
-      feud.noticeRemainingDays = Math.max(0, Math.floor(feud.noticeRemainingDays - Math.max(1, deltaDays)));
+      const consumed = Math.min(feud.noticeRemainingDays, fightingDays);
+      // Saved as whole days; the epsilon keeps a month stride's fractional mean days from leaving one day.
+      feud.noticeRemainingDays = Math.max(0, Math.ceil(feud.noticeRemainingDays - consumed - 1e-6));
+      fightingDays -= consumed;
       changed = true;
-      continue;
+      if (feud.noticeRemainingDays > 0 || !(fightingDays > 0)) continue;
     }
+    if (!(fightingDays > 0)) continue;
 
-    // Resolve skirmish step proportional to combat power ratio.
+    // Skirmish pressure proportional to the combat power ratio, per month of fighting: scaled by the
+    // tick's days so a day-by-day run and a month stride reach the same score over the same span.
     const atkPower = holdingCombatPower(attacker);
     const defPower = holdingCombatPower(defender);
-    const step = rn(((atkPower - defPower) / (atkPower + defPower)) * 20 + (atkPower >= defPower ? 4 : -4), 2);
-    feud.warScore = Math.max(-100, Math.min(100, rn(feud.warScore + step, 2)));
+    const monthlyStep = ((atkPower - defPower) / (atkPower + defPower)) * 20 + (atkPower >= defPower ? 4 : -4);
+    const step = (monthlyStep * fightingDays) / MEAN_DAYS_PER_MONTH;
+    feud.warScore = Math.max(-100, Math.min(100, round4(feud.warScore + step)));
     changed = true;
 
     if (Math.abs(feud.warScore) >= 50) {

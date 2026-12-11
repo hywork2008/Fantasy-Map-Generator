@@ -27,6 +27,7 @@ import {
   hasNobilityContext,
   setHoldingGovernance
 } from "@/extensions/nobility/nobilityContext";
+import { findLivingCharacter } from "./characterLookup";
 import { getHoldingCellIds } from "./governanceActions";
 import type { NobleHoldingGovernanceState, RebellionStage } from "./governanceTypes";
 import type { NobleHolding } from "./types";
@@ -221,8 +222,7 @@ function getLiveBurgsForHolding(holding: NobleHolding): Burg[] {
 }
 
 function getCharacterById(characterId: number | undefined): Character | undefined {
-  if (characterId === undefined) return undefined;
-  return getWorldContext().pack.characters?.find(c => c.i === characterId && !c.dead);
+  return findLivingCharacter(characterId);
 }
 
 /** Moves 2%-6% of rural cell population to neighboring lower-unrest land cells during `evasion`. */
@@ -324,8 +324,11 @@ export function findForeignDefectionCandidates(holding: NobleHolding): ForeignDe
     // Culture & religion affinity bonus on the holding's cells.
     const sampleCell = majorityCells[0]!;
     if (cells.culture?.[sampleCell] !== undefined && cells.culture[sampleCell] === neighborState.culture) score += 20;
-    if (cells.religion?.[sampleCell] !== undefined && cells.religion[sampleCell] === neighborState.religion)
-      score += 10;
+    // States carry no religion of their own: the neighbor's is the faith held at its capital.
+    const neighborCapitalCell = neighborState.capital ? pack.burgs?.[neighborState.capital]?.cell : undefined;
+    const neighborReligion = neighborCapitalCell !== undefined ? cells.religion?.[neighborCapitalCell] : undefined;
+    const holdingReligion = cells.religion?.[sampleCell];
+    if (holdingReligion !== undefined && holdingReligion > 0 && holdingReligion === neighborReligion) score += 10;
 
     candidates.push({
       neighborStateId,

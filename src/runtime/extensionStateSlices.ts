@@ -788,6 +788,24 @@ function validateHoldingGovernance(slice: Record<string, unknown>): void {
     ) {
       throw new Error(`Archive ${label}.lastDisasterReliefYear must be a finite number`);
     }
+    if (entry.granaryReserveByGood !== undefined) {
+      const gLabel = `${label}.granaryReserveByGood`;
+      assertRecord(entry.granaryReserveByGood, gLabel);
+      for (const [goodKey, units] of Object.entries(entry.granaryReserveByGood)) {
+        if (!/^\d+$/.test(goodKey)) throw new Error(`Archive ${gLabel} has invalid good key ${goodKey}`);
+        if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
+          throw new Error(`Archive ${gLabel}.${goodKey} must be a non-negative finite number`);
+        }
+      }
+    }
+    if (
+      entry.granaryReserveUnitCost !== undefined &&
+      (typeof entry.granaryReserveUnitCost !== "number" ||
+        !Number.isFinite(entry.granaryReserveUnitCost) ||
+        entry.granaryReserveUnitCost < 0)
+    ) {
+      throw new Error(`Archive ${label}.granaryReserveUnitCost must be a non-negative finite number`);
+    }
     if (
       entry.rentRemissionUntilYear !== undefined &&
       (typeof entry.rentRemissionUntilYear !== "number" || !Number.isFinite(entry.rentRemissionUntilYear))

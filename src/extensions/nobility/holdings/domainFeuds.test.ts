@@ -250,14 +250,28 @@ describe("domainFeuds & lord war actions (Phase 5)", () => {
     expect(cedeable).toEqual([4]);
 
     // Run feud to resolution under playerDirected (AI-vs-AI: no cell cession!).
+    // Day-scaled scoring: ten month-sized ticks.
     for (let i = 0; i < 10; i++) {
-      tickDomainFeuds(3, { playerCharacterId: null });
+      tickDomainFeuds(30, { playerCharacterId: null });
     }
     const feud = getDomainFeuds()[0]!;
     expect(feud.resolvedYear).toBe(1250);
     expect(feud.plunderTotal).toBeGreaterThan(0);
     expect(holdings[1]!.cellIds).toContain(4); // No cell cession for AI-vs-AI in playerDirected!
     expect(Math.abs(ledgerSum)).toBeLessThan(0.05);
+  });
+
+  it("scales feud war score by elapsed days so daily and multi-day ticks agree", () => {
+    expect(startDomainFeud(1, 2, "formal_feud").ok).toBe(true);
+    const feud = getDomainFeuds()[0]!;
+    const notice = feud.noticeRemainingDays;
+    // Notice days plus 5 fighting days, one day at a time.
+    for (let d = 0; d < notice + 5; d++) tickDomainFeuds(1, { playerCharacterId: null });
+    const daily = feud.warScore;
+    expect(daily).not.toBe(0);
+    // Another 5 fighting days in one tick adds the same amount.
+    tickDomainFeuds(5, { playerCharacterId: null });
+    expect(feud.warScore).toBeCloseTo(daily * 2, 3);
   });
 
   it("triggers liege outlawry on severe violation and enforces 3-way conflictAutonomy for AI lords", () => {

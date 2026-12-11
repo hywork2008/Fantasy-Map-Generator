@@ -71,8 +71,29 @@ export const NOBILITY_TICK_TOPIC_CONTRACTS: Readonly<Record<NobilityTickSystemId
     writes: ["extension.characters"]
   },
   "nobility.frontierGovernance": {
-    reads: ["map.politics", "map.settlements", "simulation.states", "extension.characters", "extension.nobility"],
-    writes: ["simulation.states", "extension.nobility"]
+    reads: [
+      "map.politics",
+      "map.settlements",
+      "simulation.cells",
+      "simulation.burgs",
+      "simulation.states",
+      "extension.characters",
+      "extension.economy",
+      "extension.nobility"
+    ],
+    // Domain governance (docs/plan/nobility-roster-ui-and-domain-governance.md §3-§6) moves money
+    // through economy accounts, sets the economy's cell infrastructure columns and market grain,
+    // writes town security/sanitation/population/discontent and rural cell population, adjusts
+    // lords' prestige and solidarity, and changes diplomacy when a lord goes to war.
+    writes: [
+      "map.settlements",
+      "simulation.cells",
+      "simulation.burgs",
+      "simulation.states",
+      "extension.characters",
+      "extension.economy",
+      "extension.nobility"
+    ]
   },
   "nobility.strategy": {
     reads: [

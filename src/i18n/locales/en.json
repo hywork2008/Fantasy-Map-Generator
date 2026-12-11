@@ -5662,6 +5662,7 @@
         "no_river": "No river or flood-risk cell in holding",
         "insufficient_forest": "Insufficient standing forest",
         "empty_granary": "Granary reserve is empty",
+        "no_market": "No market granary to buy from or release into",
         "no_crisis": "No active famine or drought crisis",
         "project_in_progress": "A similar project is already underway",
         "insufficient_funds": "Insufficient lord funds",

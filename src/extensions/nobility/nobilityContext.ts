@@ -240,17 +240,24 @@ export function getHoldingsLedger(): NobleHolding[] {
   if (Array.isArray(slice.holdings)) {
     const holdings = slice.holdings as NobleHolding[];
     const roster = readRoster();
-    if (roster)
+    if (roster && holdings.length) {
+      // Index once per call: a per-holding linear scan of appointments and slots made every
+      // ledger read O(holdings × appointments), which the annual AI lord pass calls many times.
+      const openSlotIdByRole = new Map<string, string>();
+      for (const appointment of roster.appointments) {
+        if (appointment.endYear !== undefined || openSlotIdByRole.has(appointment.roleId)) continue;
+        openSlotIdByRole.set(appointment.roleId, appointment.slotId);
+      }
+      const slotsById = new Map(roster.slots.map(slot => [slot.id, slot]));
       for (const h of holdings) {
-        const appointment = roster.appointments.find(
-          a => a.roleId === `holding:${h.id}:holder` && a.endYear === undefined
-        );
-        const slot = roster.slots.find(s => s.id === appointment?.slotId);
+        const slotId = openSlotIdByRole.get(`holding:${h.id}:holder`);
+        const slot = slotId === undefined ? undefined : slotsById.get(slotId);
         if (slot) {
           h.holderSlotId = slot.id;
           h.holderCharacterId = slot.mode === "simulation" ? slot.characterId : undefined;
         }
       }
+    }
     return holdings;
   }
   const holdings: NobleHolding[] = [];

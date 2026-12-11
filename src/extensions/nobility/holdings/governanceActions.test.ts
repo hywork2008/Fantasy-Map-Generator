@@ -61,7 +61,11 @@ describe("governanceActions (Phase 3)", () => {
       foodLedger: {
         ruralHouseholdWealth: 500,
         exportable: 20,
-        storageOverflow: 0
+        storageOverflow: 0,
+        foodStockAge0: 20,
+        foodStockAge1: 0,
+        foodStockAge2: 0,
+        foodStockAge0UnitCost: 0.5
       }
     } as unknown as Market;
 
@@ -227,9 +231,24 @@ describe("governanceActions (Phase 3)", () => {
     expect(getHoldingGovernance(3)).toBeUndefined();
 
     // 2. Granary stockpile & tallage
+    const treasuryBefore = market.marketTreasury!.balance;
     const stockpile = executeGovernanceAction(1, "granary_relief", { granaryMode: "stockpile" });
     expect(stockpile.ok).toBe(true);
-    expect(getHoldingGovernance(1)?.granaryReserveWains).toBeGreaterThan(0);
+    const reserve = getHoldingGovernance(1)?.granaryReserveWains ?? 0;
+    expect(reserve).toBeGreaterThan(0);
+    // Grain is bought from the market granary, not created: stock falls and the market is paid.
+    expect(market.foodLedger!.foodStockAge0).toBeCloseTo(20 - reserve, 2);
+    expect(market.marketTreasury!.balance).toBeGreaterThan(treasuryBefore);
+
+    // Releasing during a drought returns half the reserve to the market granary.
+    (api.worldContext.pack.states[1] as { droughtStage?: string }).droughtStage = "active";
+    const release = executeGovernanceAction(1, "granary_relief", { granaryMode: "release" });
+    expect(release.ok).toBe(true);
+    const left = getHoldingGovernance(1)?.granaryReserveWains ?? 0;
+    expect(left).toBeLessThan(reserve);
+    const stockAfter =
+      market.foodLedger!.foodStockAge0 + market.foodLedger!.foodStockAge1 + market.foodLedger!.foodStockAge2;
+    expect(stockAfter + left).toBeCloseTo(20, 1);
 
     const tallage = executeGovernanceAction(1, "levy_extra_tallage");
     expect(tallage.ok).toBe(true);

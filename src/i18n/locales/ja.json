@@ -5662,6 +5662,7 @@
         "no_river": "河川または洪水危険セルがありません",
         "insufficient_forest": "十分な立木（森林在庫）がありません",
         "empty_granary": "穀物倉の備蓄が空です",
+        "no_market": "売買できる市場の穀物倉がありません",
         "no_crisis": "凶作・旱魃の危機状態ではありません",
         "project_in_progress": "同種の事業が進行中です",
         "insufficient_funds": "領主の資金が不足しています",
