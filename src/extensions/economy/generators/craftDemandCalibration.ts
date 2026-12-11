@@ -880,8 +880,12 @@ function getForgeCharcoalAnnualSacksPerTownPerson(
   return sacks;
 }
 
-/** Household goods every household of the market buys, the countryside's included (ironwareHouseholds.ts). */
-export const TOWN_AND_COUNTRY_HOUSEHOLD_GOODS: ReadonlySet<string> = new Set(["Cauldrons"]);
+/**
+ * Goods every household of the market wears out, the countryside's included: the cauldrons (ironwareHouseholds.ts)
+ * and the building nails, set a person a year over the whole people (docs/plan/iron-uses-1300.md §7.1); the town
+ * buys its nails and the farm families theirs (ironwareBuyers.ts, docs/plan/iron-supply.md §23).
+ */
+export const TOWN_AND_COUNTRY_HOUSEHOLD_GOODS: ReadonlySet<string> = new Set(["Cauldrons", "Nails"]);
 
 export function getAnnualLotsPerTownPerson(
   row: Pick<GoodDemandCalibrationRow, "goodName" | "annualLotsPerPerson">,

@@ -1,4 +1,23 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The farm families of the market (getMarketBuyerFactor: the market's people over its towns') and their purse.
+const farms = vi.hoisted(() => ({ buyerFactor: 1, purse: 0, paid: 0 }));
+vi.mock("./footwearDemand", async importOriginal => ({
+  ...(await importOriginal<typeof import("./footwearDemand")>()),
+  getMarketBuyerFactor: () => farms.buyerFactor
+}));
+vi.mock("./householdWealth", async importOriginal => ({
+  ...(await importOriginal<typeof import("./householdWealth")>()),
+  openRuralTownBudget: () => farms.purse,
+  recordRuralTownGoodsPaid: () => undefined,
+  debitRuralHouseholdWealth: (_market: unknown, amount: number) => {
+    const paid = Math.min(farms.purse, amount);
+    farms.purse -= paid;
+    farms.paid += paid;
+    return paid;
+  }
+}));
+
 import { getOrCreateFaunaStockTable } from "@/extensions/economy/context/cellTables";
 import {
   clearEconomyContext,
@@ -191,6 +210,19 @@ describe("ironwareBuyers town nails", () => {
     setShipyardNailsFirstEnabled(false);
     settleIronwareBuyers();
     expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(Math.max(0, 3 - townMonth()), 4);
+  });
+
+  it("has the farm families buy their own nails, over the whole people (iron-supply.md §23)", () => {
+    setShipyardNailsFirstEnabled(false);
+    getMarkets()[0].goods[NAILS_ID].stock = 100;
+    Object.assign(farms, { buyerFactor: 4, purse: 1000, paid: 0 });
+    const town = (laborPeople(400, 1000) * getGoodDemandCalibration("Nails")!.annualLotsPerPerson!) / 12;
+    settleIronwareBuyers();
+    Object.assign(farms, { buyerFactor: 1, purse: 0 });
+
+    // The town buys its own people's nails, the farms three times as many (three farm people a town person).
+    expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(100 - 4 * town, 3);
+    expect(farms.paid).toBeCloseTo(3 * town * 3, 1);
   });
 });
 

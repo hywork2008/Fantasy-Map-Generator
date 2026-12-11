@@ -1,7 +1,8 @@
 /**
  * The town and the state buy the iron goods their works wear out, each from its own budget (docs/plan/iron-uses-1300.md §7.5):
- *  - Nails: the market's town buys its building nails from the town treasury, paced by its people. With
- *    `fmg-shipyard-nails-first` on it buys only what is left once the market's yards' next draws are kept, so the yards
+ *  - Nails: the market's town buys its building nails from the town treasury, paced by its people, and the farm
+ *    families theirs from their month's town budget, paced by theirs (docs/plan/iron-supply.md §23). With
+ *    `fmg-shipyard-nails-first` on both buy only what is left once the market's yards' next draws are kept, so the yards
  *    are served first (docs/plan/shipyard-nails-supply.md §12).
  *  - Tools: the market's town buys its craftsmen's tools and building ironwork (setting `townToolsKgPerPerson`) the
  *    same way (docs/plan/iron-supply.md §18.3 option K). The farms' tools are bought apart, once a year
@@ -19,13 +20,21 @@ import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/econ
 import { rn } from "@/extensions/hostUtils";
 import { isShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
 import { postBurgCash, postStateCash } from "./accounts";
-import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
+import {
+  getAnnualLotsPerTownPerson,
+  getGoodDemandCalibration,
+  TOWN_AND_COUNTRY_HOUSEHOLD_GOODS
+} from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
+import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingLedger";
+import { getMarketBuyerFactor } from "./footwearDemand";
 import { isGoodEnabled } from "./goods-generator";
+import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+import { setStock } from "./stockMoves";
 
 /** Iron goods each market's town buys every month from its treasury, in this order (the nails first). */
 const TOWN_IRONWARE = ["Nails", "Tools"] as const;
@@ -54,12 +63,34 @@ export function getStateHorseIronwareYearCost(): Map<number, number> {
   return cost;
 }
 
+/**
+ * The market's farm families buy `requested` units of a household good from what the market can spare, at the market's
+ * price, out of their month's town budget, as they buy their cauldrons (ironwareHouseholds.ts).
+ */
+function buyFarmShare(
+  market: MarketList[number],
+  goodId: number,
+  farmPeople: number,
+  requested: number,
+  spare: number
+): void {
+  const marketGood = market.goods[goodId];
+  const units = Math.min(requested, spare);
+  if (!marketGood || !(units > 0) || !(marketGood.price > 0)) return;
+  const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: farmPeople });
+  const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
+  if (!(bought > 0)) return;
+  setStock(marketGood, goodId, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
+  recordGoodFlow({ direction: "sink", category: "householdFood", goodId, units: bought, marketId: market.i });
+}
+
 export function settleIronwareBuyers(): void {
   const world = getWorldContext();
   const rate = Math.max(1, world.populationRate ?? 1000);
   const markets = getMarkets().filter(Boolean) as MarketList;
 
-  // Nails and Tools: each market's town buys them from the town treasury, paced by the town's people.
+  // Nails and Tools: each market's town buys them from the town treasury, paced by the town's people; the farm
+  // families buy their nails after it (docs/plan/iron-supply.md §23).
   let townPopulation: Map<number, number> | undefined;
   const nailsFirst = isShipyardNailsFirstEnabled();
   for (const name of TOWN_IRONWARE) {
@@ -67,23 +98,32 @@ export function settleIronwareBuyers(): void {
     const row = getGoodDemandCalibration(name);
     if (!good || !row || !isGoodEnabled(good)) continue;
     townPopulation ??= getTownPopulationByMarket();
+    // A good every household wears out counts the countryside in its floor; the town buys only its own people's share.
+    const country = TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(name);
     for (const market of markets) {
       const town = centreTown(market);
       if (!town) continue;
       const population = townPopulation.get(market.i) ?? 0;
-      const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
-      let requested = (laborPeople(population, rate) * annual) / 12;
+      const annual = country
+        ? Math.max(0, row.annualLotsPerPerson ?? 0)
+        : (getAnnualLotsPerTownPerson(row, market) ?? 0);
       // The yards' next draws stay in the market for them (shipyard-nails-supply.md §12).
-      if (name === "Nails" && nailsFirst) {
-        const kept = ShipyardPriceDemand.getNextDrawByGood(market.i).get(good.i) ?? 0;
-        requested = Math.min(requested, Math.max(0, (market.goods[good.i]?.stock ?? 0) - kept));
-      }
+      const kept =
+        name === "Nails" && nailsFirst ? (ShipyardPriceDemand.getNextDrawByGood(market.i).get(good.i) ?? 0) : 0;
+      const spare = () => Math.max(0, (market.goods[good.i]?.stock ?? 0) - kept);
+      let requested = (laborPeople(population, rate) * annual) / 12;
+      if (kept > 0) requested = Math.min(requested, spare());
       const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
-      if (!(requested > 0) || !(price > 0)) continue;
-      const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
-      if (!(budget > 0)) continue;
-      const { cost } = Markets.consumeForMarketInvestment(market.i, good.i, requested, budget);
-      if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
+      if (requested > 0 && price > 0) {
+        const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
+        if (budget > 0) {
+          const { cost } = Markets.consumeForMarketInvestment(market.i, good.i, requested, budget);
+          if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
+        }
+      }
+      // The farm families' share: the floor's head count over the town's (getMarketBuyerFactor), as the smiths make it.
+      const farmPeople = laborPeople(population, rate) * Math.max(0, getMarketBuyerFactor(market) - 1);
+      if (country) buyFarmShare(market, good.i, farmPeople, (farmPeople * annual) / 12, spare());
     }
   }
 
