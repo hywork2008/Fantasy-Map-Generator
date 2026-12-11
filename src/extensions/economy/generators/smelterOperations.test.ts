@@ -121,6 +121,16 @@ describe("SmelterOperationsModule", () => {
     expect(getMarkets()[0].goods[4].stock).toBe(2.5);
   });
 
+  it("smelts its full capacity away from a forest when the market has the charcoal (iron-supply.md §26)", () => {
+    SmelterOperations.generate();
+    getSmelterOperations()[0].fuelAccess = 0.4;
+
+    SmelterOperations.produceMonth();
+
+    expect(getMarkets()[0].goods[1].stock).toBe(10);
+    expect(getMarkets()[0].goods[2].stock).toBe(8);
+  });
+
   it("smelts precious-metal ore counted in kg with charcoal and slag per tonne", () => {
     setGoods([
       { i: 1, name: "Silver Ore", tags: ["ore"], value: 3.2, unit: "kg", icon: "silver", color: "#ccc" },

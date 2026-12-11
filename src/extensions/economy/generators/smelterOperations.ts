@@ -784,10 +784,10 @@ export class SmelterOperationsModule {
     // The Burg's Metallurgy guild technique (GuildKnowledge.settleAnnual()) applies as a third,
     // independent multiplier — docs/plan/knowledge-guild-system.md §6, §9 Phase 1.
     const guildBonus = getGuildBonus(smelter.burgId, "metallurgy");
-    return Math.min(
-      1,
-      smelter.waterPower * smelter.fuelAccess * smelter.technology * investmentBonus * guildBonus * workerFactor
-    );
+    // No fuel-access factor: the furnace's fuel is the Charcoal it draws and pays for (charcoalBound, valueAdded),
+    // coaled from the market's Wood when it has no forest; cutting its capacity for the distance to a forest too
+    // counted the fuel twice (docs/plan/iron-supply.md §26).
+    return Math.min(1, smelter.waterPower * smelter.technology * investmentBonus * guildBonus * workerFactor);
   }
 
   private getCommodityForIngot(ingotName: string): OreCommodity | undefined {

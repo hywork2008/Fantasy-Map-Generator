@@ -5,6 +5,10 @@ export interface SmelterOperation {
   burgId: number;
   marketId: number;
   waterPower: number;
+  /**
+   * Forest at or next to the site (1, 0.75, 0.4): where the furnace may fell its own cordwood and how `selectSite()`
+   * ranks a site. Not a capacity factor: the fuel is the Charcoal it draws (docs/plan/iron-supply.md §26).
+   */
   fuelAccess: number;
   technology: number;
   /**
