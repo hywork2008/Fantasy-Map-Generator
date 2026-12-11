@@ -75,9 +75,43 @@ export function shouldSuppressConflictAdvance(isBulkAdvance: boolean): boolean {
   return isBulkAdvance && !mayAdvanceAutonomousConflict();
 }
 
+const ACTIVE_CONFLICT_ORIGINS = new Set(["player", "marshal_usurpation", "lord_declared", "lord_unauthorized"]);
+
+function isAuthorizationActive(authorization: ConflictAuthorization | undefined): boolean {
+  if (!authorization || !ACTIVE_CONFLICT_ORIGINS.has(authorization.origin)) return false;
+  return (authorization.noticeRemainingDays ?? 0) <= 0;
+}
+
 export function isPlayerConflictAuthorized(attackerStateId: number, defenderStateId: number): boolean {
   const attacker = getWorldContext().pack.states[attackerStateId];
-  return attacker ? getConflictAuthorizations(attacker)[defenderStateId]?.origin === "player" : false;
+  return attacker ? isAuthorizationActive(getConflictAuthorizations(attacker)[defenderStateId]) : false;
+}
+
+/** Decrements noticeRemainingDays on all pending formal declarations; returns true if any changed. */
+export function advanceConflictNoticeDays(deltaDays: number): boolean {
+  if (!hasNobilityContext() || !(deltaDays > 0)) return false;
+  let changed = false;
+  for (const state of getWorldContext().pack.states) {
+    if (!state?.i || state.removed) continue;
+    const current = getConflictAuthorizations(state);
+    let stateChanged = false;
+    const next: Record<number, ConflictAuthorization> = {};
+    for (const [targetKey, auth] of Object.entries(current)) {
+      const targetId = Number(targetKey);
+      if (auth.noticeRemainingDays !== undefined && auth.noticeRemainingDays > 0) {
+        const remaining = Math.max(0, Math.floor(auth.noticeRemainingDays - deltaDays));
+        next[targetId] = { ...auth, noticeRemainingDays: remaining };
+        stateChanged = true;
+      } else {
+        next[targetId] = auth;
+      }
+    }
+    if (stateChanged) {
+      setConflictAuthorizations(state, next);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 /**

@@ -5672,7 +5672,26 @@
       "suppressUprising": "Suppress uprising by force",
       "concedeUprising": "Grant Charter of Liberties",
       "uprisingSuppressed": "Uprising suppressed by force (population and trust suffered).",
-      "uprisingConceded": "Charter of Liberties granted (reparations {{reparations}})."
+      "uprisingConceded": "Charter of Liberties granted (reparations {{reparations}}).",
+      "war": {
+        "tabTitle": "War & Feuds",
+        "foreignNeighbors": "Adjacent foreign realms",
+        "domesticNeighbors": "Adjacent domestic holdings",
+        "activeFeuds": "Active domestic feuds",
+        "noTargets": "No adjacent foreign or domestic targets.",
+        "outlawedBadge": "Outlawed",
+        "violationWarning": "Institutional violation: risks liege fines, outlawry, or crown suppression",
+        "foreignStarted": "{{mode}} launched (notice {{notice}}d).",
+        "feudStarted": "{{mode}} started (notice {{notice}}d).",
+        "feudStatus": "Score {{score}} / Notice {{notice}}d",
+        "modes": {
+          "formal": "Formal War",
+          "border_raid": "Border Raid",
+          "undeclared_invasion": "Undeclared Invasion",
+          "formal_feud": "Formal Feud",
+          "undeclared_raid": "Domestic Raid"
+        }
+      }
     },
     "playerCharacterPanel": {
       "publicTreasury": "Public treasury",

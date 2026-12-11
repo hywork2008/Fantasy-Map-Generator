@@ -13,6 +13,7 @@ import { seedMissingCharacterWealth } from "@/extensions/economy/generators/char
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
+import { runAiLordWarAnnual, tickDomainFeuds } from "./holdings/domainFeuds";
 import { tickHoldingGovernance } from "./holdings/governance";
 import { tickHoldingGovernanceActions } from "./holdings/governanceActions";
 import { tickHoldingGovernanceRebellion } from "./holdings/governanceRebellion";
@@ -369,9 +370,12 @@ function register(api: SimulationExtensionAPI): () => void {
 
   registerNobilityTickSystem("nobility.frontierGovernance", (context, writer) => {
     if (!usesCourtSystems()) return;
+    const playerId = playerCharacterStore.getState().playerCharacterId;
+    if (tickDomainFeuds(context.delta.days, { playerCharacterId: playerId })) {
+      writer.markChanged("extension.nobility");
+    }
     if (api.simulationContext.currentDay === 1) {
       const annual = api.simulationContext.currentMonth === 1;
-      const playerId = playerCharacterStore.getState().playerCharacterId;
       const govChanged = tickHoldingGovernance({ isAnnualBoundary: annual });
       const actionsChanged = tickHoldingGovernanceActions({
         isAnnualBoundary: annual,
@@ -381,7 +385,8 @@ function register(api: SimulationExtensionAPI): () => void {
         isAnnualBoundary: annual,
         playerCharacterId: playerId
       });
-      if (govChanged || actionsChanged || rebellionChanged) {
+      const aiWarChanged = annual && runAiLordWarAnnual(playerId) > 0;
+      if (govChanged || actionsChanged || rebellionChanged || aiWarChanged) {
         writer.markChanged("extension.nobility");
       }
     }

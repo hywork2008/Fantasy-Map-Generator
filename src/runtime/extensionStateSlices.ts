@@ -847,6 +847,39 @@ function validateHoldingGovernance(slice: Record<string, unknown>): void {
       throw new Error(`Archive ${label}.uprisingDamageApplied must be a boolean`);
     }
   }
+  validateDomainFeuds(slice);
+}
+
+const DOMAIN_FEUD_MODES = ["formal_feud", "undeclared_raid"] as const;
+const DOMAIN_FEUD_LEGAL_STATUSES = ["legal", "violation"] as const;
+const CROWN_INTERVENTION_STAGES = ["none", "warned", "fined", "outlawed", "suppressed"] as const;
+
+function validateDomainFeuds(slice: Record<string, unknown>): void {
+  if (slice.domainFeuds === undefined) return;
+  const name = "simulation.extensions.nobility.domainFeuds";
+  assertArray(slice.domainFeuds, name);
+  for (const [index, feud] of (slice.domainFeuds as unknown[]).entries()) {
+    const label = `${name}[${index}]`;
+    assertRecord(feud, label);
+    if (typeof feud.id !== "string" || !feud.id) throw new Error(`Archive ${label}.id must be a non-empty string`);
+    assertPositiveInteger(feud.stateId, `${label}.stateId`);
+    assertPositiveInteger(feud.attackerHoldingId, `${label}.attackerHoldingId`);
+    assertPositiveInteger(feud.defenderHoldingId, `${label}.defenderHoldingId`);
+    assertHoldingMember(feud.mode, DOMAIN_FEUD_MODES, `${label}.mode`);
+    assertHoldingMember(feud.legalStatus, DOMAIN_FEUD_LEGAL_STATUSES, `${label}.legalStatus`);
+    assertNonNegativeInteger(feud.noticeRemainingDays, `${label}.noticeRemainingDays`);
+    assertFiniteInRange(feud.warScore, -100, 100, `${label}.warScore`);
+    if (typeof feud.plunderTotal !== "number" || !Number.isFinite(feud.plunderTotal) || feud.plunderTotal < 0) {
+      throw new Error(`Archive ${label}.plunderTotal must be a non-negative finite number`);
+    }
+    assertHoldingMember(feud.crownInterventionStage, CROWN_INTERVENTION_STAGES, `${label}.crownInterventionStage`);
+    if (
+      feud.resolvedYear !== undefined &&
+      (typeof feud.resolvedYear !== "number" || !Number.isFinite(feud.resolvedYear))
+    ) {
+      throw new Error(`Archive ${label}.resolvedYear must be a finite number`);
+    }
+  }
 }
 
 const GAELIC_PERIODS = new Set(["earlyMedieval", "highMedieval", "lateMedieval"]);

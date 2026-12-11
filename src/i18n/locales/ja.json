@@ -5672,7 +5672,26 @@
       "suppressUprising": "武力鎮圧",
       "concedeUprising": "自由憲章で和解",
       "uprisingSuppressed": "武装蜂起を武力鎮圧しました（人口と慣習信頼が低下）。",
-      "uprisingConceded": "自由憲章を付与して和解しました（賠償 {{reparations}}）。"
+      "uprisingConceded": "自由憲章を付与して和解しました（賠償 {{reparations}}）。",
+      "war": {
+        "tabTitle": "軍事・開戦",
+        "foreignNeighbors": "隣接する他国領地",
+        "domesticNeighbors": "自国内の隣接領地",
+        "activeFeuds": "進行中の国内私戦",
+        "noTargets": "隣接する他国領地・国内領地がありません。",
+        "outlawedBadge": "法外追放",
+        "violationWarning": "制度違反リスク: 主君からの罰金・法外追放・討伐を受ける可能性があります",
+        "foreignStarted": "{{mode}} を実行しました（猶予 {{notice}} 日）。",
+        "feudStarted": "{{mode}} を開始しました（猶予 {{notice}} 日）。",
+        "feudStatus": "戦況 {{score}} / 猶予 {{notice}} 日",
+        "modes": {
+          "formal": "正規宣戦",
+          "border_raid": "越境襲撃",
+          "undeclared_invasion": "無布告侵略",
+          "formal_feud": "正規私戦",
+          "undeclared_raid": "無布告襲撃"
+        }
+      }
     },
     "playerCharacterPanel": {
       "publicTreasury": "国庫",
