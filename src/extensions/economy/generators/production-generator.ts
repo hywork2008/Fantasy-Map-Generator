@@ -212,7 +212,8 @@ import {
   getMarketTextileDemandProfile,
   settleTextileHouseholdDemand,
   withTextileDemandCycleCache,
-  withTextileOrdersCache
+  withTextileOrdersCache,
+  withTextileOrdersCacheAsync
 } from "./textileDemand";
 import { HOUSEHOLD_GARMENT_NAMES, hasPhysicalTextileRecipe } from "./textileRecipeContracts";
 import { buyTownLuxuries } from "./townLuxuryPurchases";
@@ -3154,6 +3155,47 @@ const built = (context: ProductionCycleContext): ProductionCycle => context.cycl
 
 type CycleEntry = SettlementEntry<ProductionCycleContext>;
 
+/** The burg loop for the Preparing economy pass: yields to the host between batches of burgs. */
+async function runBurgLoopIncrementally(c: ProductionCycleContext): Promise<boolean> {
+  const cycle = built(c);
+  const total = cycle.sortedBurgs.length;
+  let completed = 0;
+  c.onProgress(0, total);
+  const startedAt = performance.now();
+  let lastLogAt = startedAt;
+  const log = () =>
+    console.log(
+      `[Preparing economy] produceForBurg ${completed}/${total}: ${Math.round(performance.now() - startedAt)} ms`
+    );
+  while (completed < total) {
+    if (c.isCancelled()) {
+      log();
+      return false;
+    }
+    const frameStart = performance.now();
+    // produce() holds the textile demand aggregates for the whole cycle; here they and the climate caches'
+    // validation are held for one synchronous batch only, since the map may change while the batch yields. The
+    // textile orders stay held for the whole loop (runAsync's scope), as in the synchronous path, so both paths
+    // plan the same production; a regeneration during a yield cancels the loop instead.
+    withFrozenClimateInputs(() =>
+      withTextileDemandCycleCache(() => {
+        do {
+          c.production.produceForBurg(cycle.sortedBurgs[completed], cycle);
+          completed++;
+        } while (completed < total && performance.now() - frameStart < c.frameBudgetMs);
+      })
+    );
+    c.onProgress(completed, total);
+    if (completed < total && performance.now() - lastLogAt >= 1000) {
+      log();
+      lastLogAt = performance.now();
+    }
+    if (completed < total) await yieldToHost();
+  }
+  log();
+  return !c.isCancelled();
+}
+
 /**
  * One production cycle, in order: start (rural output, mines, salt, ledgers, prices, the production index and the
  * budgets the burg loop reads), the burg loop, then finish (slaughter, global trade, household demand, ledgers).
@@ -3459,47 +3501,14 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
     id: "burgLoop",
     moves: ["burg", "market", "state", "guild", "character", "urbanHousehold", "goods", "granary"],
     tick: "production:burgLoop",
+    // Each market's textile orders are planned once for the whole loop (withTextileOrdersCache), in both paths.
     run: c => {
       const cycle = built(c);
-      for (const burg of cycle.sortedBurgs) c.production.produceForBurg(burg, cycle);
+      withTextileOrdersCache(() => {
+        for (const burg of cycle.sortedBurgs) c.production.produceForBurg(burg, cycle);
+      });
     },
-    runAsync: async c => {
-      const cycle = built(c);
-      const total = cycle.sortedBurgs.length;
-      let completed = 0;
-      c.onProgress(0, total);
-      const startedAt = performance.now();
-      let lastLogAt = startedAt;
-      const log = () =>
-        console.log(
-          `[Preparing economy] produceForBurg ${completed}/${total}: ${Math.round(performance.now() - startedAt)} ms`
-        );
-      while (completed < total) {
-        if (c.isCancelled()) {
-          log();
-          return false;
-        }
-        const frameStart = performance.now();
-        // produce() holds the textile demand aggregates for the whole cycle; here they and the climate caches'
-        // validation are held for one synchronous batch only, since the map may change while the batch yields.
-        withFrozenClimateInputs(() =>
-          withTextileDemandCycleCache(() => {
-            do {
-              c.production.produceForBurg(cycle.sortedBurgs[completed], cycle);
-              completed++;
-            } while (completed < total && performance.now() - frameStart < c.frameBudgetMs);
-          })
-        );
-        c.onProgress(completed, total);
-        if (completed < total && performance.now() - lastLogAt >= 1000) {
-          log();
-          lastLogAt = performance.now();
-        }
-        if (completed < total) await yieldToHost();
-      }
-      log();
-      return !c.isCancelled();
-    }
+    runAsync: c => withTextileOrdersCacheAsync(() => runBurgLoopIncrementally(c))
   },
   {
     id: "finishCycle",

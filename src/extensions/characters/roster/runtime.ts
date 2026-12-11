@@ -25,7 +25,14 @@ import {
   selectedRoles,
   stopKey
 } from "./model";
-import type { PersonSlot, RosterOrganization, RosterRole, RosterSelection, WorldRoster } from "./types";
+import type {
+  PersonSlot,
+  RosterAppointment,
+  RosterOrganization,
+  RosterRole,
+  RosterSelection,
+  WorldRoster
+} from "./types";
 
 export function clockYear(): number {
   const s = getApi().simulationContext;
@@ -241,20 +248,83 @@ export function materializeSlots(selection: RosterSelection): number[] {
   }
   return ids;
 }
+/**
+ * Appointments by slot, roles and organizations by id, for synchronizeTitle(), which the daily roster pass calls
+ * for every slot (a linear search per slot was most of that pass, advance-time-speed-20261212.md §3.2). The
+ * three lists only grow by push, so the index follows the new entries; an appointment's end is read live.
+ */
+interface TitleIndex {
+  appointmentRecords: RosterAppointment[];
+  roleRecords: RosterRole[];
+  organizationRecords: RosterOrganization[];
+  appointmentsSeen: number;
+  rolesSeen: number;
+  organizationsSeen: number;
+  appointmentsBySlot: Map<string, RosterAppointment[]>;
+  rolePositionsById: Map<string, number[]>;
+  organizationById: Map<string, RosterOrganization>;
+}
+const titleIndexes = new WeakMap<WorldRoster, TitleIndex>();
+function titleIndex(roster: WorldRoster): TitleIndex {
+  let index = titleIndexes.get(roster);
+  if (
+    !index ||
+    index.appointmentRecords !== roster.appointments ||
+    index.roleRecords !== roster.roles ||
+    index.organizationRecords !== roster.organizations ||
+    index.appointmentsSeen > roster.appointments.length ||
+    index.rolesSeen > roster.roles.length ||
+    index.organizationsSeen > roster.organizations.length
+  ) {
+    index = {
+      appointmentRecords: roster.appointments,
+      roleRecords: roster.roles,
+      organizationRecords: roster.organizations,
+      appointmentsSeen: 0,
+      rolesSeen: 0,
+      organizationsSeen: 0,
+      appointmentsBySlot: new Map(),
+      rolePositionsById: new Map(),
+      organizationById: new Map()
+    };
+    titleIndexes.set(roster, index);
+  }
+  for (; index.appointmentsSeen < roster.appointments.length; index.appointmentsSeen++) {
+    const a = roster.appointments[index.appointmentsSeen];
+    const list = index.appointmentsBySlot.get(a.slotId);
+    if (list) list.push(a);
+    else index.appointmentsBySlot.set(a.slotId, [a]);
+  }
+  for (; index.rolesSeen < roster.roles.length; index.rolesSeen++) {
+    const id = roster.roles[index.rolesSeen].id;
+    const positions = index.rolePositionsById.get(id);
+    if (positions) positions.push(index.rolesSeen);
+    else index.rolePositionsById.set(id, [index.rolesSeen]);
+  }
+  for (; index.organizationsSeen < roster.organizations.length; index.organizationsSeen++) {
+    const org = roster.organizations[index.organizationsSeen];
+    if (!index.organizationById.has(org.id)) index.organizationById.set(org.id, org);
+  }
+  return index;
+}
+
 export function synchronizeTitle(roster: WorldRoster, slot: PersonSlot, character: Character): void {
-  const roleIds = new Set(
-    roster.appointments.filter(a => a.slotId === slot.id && a.endYear === undefined).map(a => a.roleId)
-  );
+  const index = titleIndex(roster);
+  const roleIds = new Set<string>();
+  for (const a of index.appointmentsBySlot.get(slot.id) ?? []) if (a.endYear === undefined) roleIds.add(a.roleId);
   if (slot.roleId) roleIds.add(slot.roleId);
-  for (const role of roster.roles.filter(r => roleIds.has(r.id))) synchronizeRoleTitle(roster, slot, character, role);
+  // Roles in roster order, as a filter over roster.roles would give them.
+  const positions = [...roleIds].flatMap(id => index.rolePositionsById.get(id) ?? []).sort((a, b) => a - b);
+  for (const position of positions) synchronizeRoleTitle(roster, slot, character, roster.roles[position]);
 }
 function synchronizeRoleTitle(roster: WorldRoster, slot: PersonSlot, character: Character, role: RosterRole): void {
   if (role.referenceOnly) return;
-  const org = roster.organizations.find(o => o.id === role.organizationId)!;
+  const index = titleIndex(roster);
+  const org = index.organizationById.get(role.organizationId)!;
   const appointed =
     !character.dead &&
     !slot.removedFromWorld &&
-    roster.appointments.some(a => a.slotId === slot.id && a.roleId === role.id && a.endYear === undefined);
+    (index.appointmentsBySlot.get(slot.id) ?? []).some(a => a.roleId === role.id && a.endYear === undefined);
   // Memo sheets retain their office; only simulation mode publishes operational references.
   const live = appointed && (slot.mode === "simulation" || slot.referenceId !== undefined);
   if (role.id === `state:${org.stateId}:court:ruler`) {

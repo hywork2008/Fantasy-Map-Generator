@@ -1,0 +1,726 @@
+{
+ "maps": {
+  "2101": {
+   "base": {
+    "months": 36,
+    "population": 6724.6,
+    "urbanPopulation": 971.3,
+    "dealsValue": 6566.0,
+    "dealsCount": 205.1,
+    "departureSlots": {
+     "land": 18714.0,
+     "river": 16.4,
+     "sea": 61684.2
+    },
+    "priceSpreadMeanSd": 0.3873,
+    "stapleCropPriceOverValue": 1.0127,
+    "prices": {
+     "Flax": 0.255,
+     "Linen": 13.17,
+     "Cloth": 156.146,
+     "Hemp": 0.702,
+     "Wood": 0.802,
+     "Nails": 2.393
+    },
+    "purses": {
+     "households": 398849.5,
+     "towns": 226508,
+     "states": 99767,
+     "markets": 5888
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 7122.5
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4015.3,
+      "urbanHousehold": -3107.2
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -279.8
+     },
+     "ruralTextile.sale": {
+      "market": 279.8
+     }
+    }
+   },
+   "after": {
+    "months": 36,
+    "population": 6725,
+    "urbanPopulation": 971.7,
+    "dealsValue": 6526.4,
+    "dealsCount": 196.3,
+    "departureSlots": {
+     "land": 18600.9,
+     "river": 14.7,
+     "sea": 62840.1
+    },
+    "priceSpreadMeanSd": 0.3882,
+    "stapleCropPriceOverValue": 1.0139,
+    "prices": {
+     "Flax": 0.254,
+     "Linen": 12.913,
+     "Cloth": 154.837,
+     "Hemp": 0.706,
+     "Wood": 0.806,
+     "Nails": 2.397
+    },
+    "purses": {
+     "households": 396494.7,
+     "towns": 226841.6,
+     "states": 97888,
+     "markets": 12418.3
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 7027.8
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -3887.3,
+      "urbanHousehold": -3140.5
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -318.9
+     },
+     "ruralTextile.sale": {
+      "market": 318.9
+     }
+    }
+   }
+  },
+  "2103": {
+   "base": {
+    "months": 36,
+    "population": 10532.1,
+    "urbanPopulation": 1318.2,
+    "dealsValue": 5791.4,
+    "dealsCount": 244.2,
+    "departureSlots": {
+     "land": 35100.1,
+     "river": 833.9,
+     "sea": 39251.1
+    },
+    "priceSpreadMeanSd": 0.4029,
+    "stapleCropPriceOverValue": 0.9801,
+    "prices": {
+     "Flax": 0.218,
+     "Linen": 9.478,
+     "Cloth": 153.08,
+     "Hemp": 0.724,
+     "Wood": 0.923,
+     "Nails": 4.001
+    },
+    "purses": {
+     "households": 520396.5,
+     "towns": 278593.4,
+     "states": 169569.4,
+     "markets": 38064
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 8158.7
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4871.4,
+      "urbanHousehold": -3287.3
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -587.6
+     },
+     "ruralTextile.sale": {
+      "market": 587.6
+     }
+    }
+   },
+   "after": {
+    "months": 36,
+    "population": 10531.7,
+    "urbanPopulation": 1318.2,
+    "dealsValue": 5606.7,
+    "dealsCount": 237.8,
+    "departureSlots": {
+     "land": 34865.0,
+     "river": 801.6,
+     "sea": 38937.8
+    },
+    "priceSpreadMeanSd": 0.402,
+    "stapleCropPriceOverValue": 0.9791,
+    "prices": {
+     "Flax": 0.212,
+     "Linen": 8.939,
+     "Cloth": 148.089,
+     "Hemp": 0.727,
+     "Wood": 0.923,
+     "Nails": 3.934
+    },
+    "purses": {
+     "households": 514004.2,
+     "towns": 275448.8,
+     "states": 159567.6,
+     "markets": 36610.4
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 7354.6
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4214.6,
+      "urbanHousehold": -3140.0
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -630.4
+     },
+     "ruralTextile.sale": {
+      "market": 630.4
+     }
+    }
+   }
+  },
+  "2104": {
+   "base": {
+    "months": 36,
+    "population": 9528.1,
+    "urbanPopulation": 1359.7,
+    "dealsValue": 10896.4,
+    "dealsCount": 331.9,
+    "departureSlots": {
+     "land": 36450.3,
+     "river": 5425.3,
+     "sea": 53667.2
+    },
+    "priceSpreadMeanSd": 0.3936,
+    "stapleCropPriceOverValue": 1.0107,
+    "prices": {
+     "Flax": 0.241,
+     "Linen": 10.881,
+     "Cloth": 161.619,
+     "Hemp": 0.769,
+     "Wood": 0.773,
+     "Nails": 2.056
+    },
+    "purses": {
+     "households": 540212.7,
+     "towns": 296709.7,
+     "states": 154745,
+     "markets": 19564.2
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 8676.7
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4793.4,
+      "urbanHousehold": -3883.3
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -629.2
+     },
+     "ruralTextile.sale": {
+      "market": 629.2
+     }
+    }
+   },
+   "after": {
+    "months": 36,
+    "population": 9528.5,
+    "urbanPopulation": 1360.1,
+    "dealsValue": 11056.9,
+    "dealsCount": 340.1,
+    "departureSlots": {
+     "land": 36499.0,
+     "river": 5391.1,
+     "sea": 52973.0
+    },
+    "priceSpreadMeanSd": 0.3934,
+    "stapleCropPriceOverValue": 1.0112,
+    "prices": {
+     "Flax": 0.239,
+     "Linen": 10.644,
+     "Cloth": 161.0,
+     "Hemp": 0.768,
+     "Wood": 0.771,
+     "Nails": 2.115
+    },
+    "purses": {
+     "households": 536446.2,
+     "towns": 290976.8,
+     "states": 155449.5,
+     "markets": 26642.9
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 8202.8
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4391.0,
+      "urbanHousehold": -3811.8
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -756.9
+     },
+     "ruralTextile.sale": {
+      "market": 756.9
+     }
+    }
+   }
+  },
+  "2113": {
+   "base": {
+    "months": 36,
+    "population": 10327.1,
+    "urbanPopulation": 1187.9,
+    "dealsValue": 4099.9,
+    "dealsCount": 176.5,
+    "departureSlots": {
+     "land": 25986.3,
+     "river": 3377.8,
+     "sea": 36292.6
+    },
+    "priceSpreadMeanSd": 0.4124,
+    "stapleCropPriceOverValue": 0.9758,
+    "prices": {
+     "Flax": 0.237,
+     "Linen": 11.066,
+     "Cloth": 169.072,
+     "Hemp": 0.697,
+     "Wood": 0.786,
+     "Nails": 2.031
+    },
+    "purses": {
+     "households": 516479.9,
+     "towns": 277240.4,
+     "states": 167393.5,
+     "markets": 70694.5
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 8219.2
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4841.8,
+      "urbanHousehold": -3377.4
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -610.6
+     },
+     "ruralTextile.sale": {
+      "market": 610.6
+     }
+    }
+   },
+   "after": {
+    "months": 36,
+    "population": 10326.4,
+    "urbanPopulation": 1187.2,
+    "dealsValue": 4134.9,
+    "dealsCount": 183.3,
+    "departureSlots": {
+     "land": 25993.2,
+     "river": 3251.8,
+     "sea": 35483.5
+    },
+    "priceSpreadMeanSd": 0.4131,
+    "stapleCropPriceOverValue": 0.9751,
+    "prices": {
+     "Flax": 0.239,
+     "Linen": 10.786,
+     "Cloth": 166.44,
+     "Hemp": 0.703,
+     "Wood": 0.786,
+     "Nails": 2.048
+    },
+    "purses": {
+     "households": 520179,
+     "towns": 275885.2,
+     "states": 169209.3,
+     "markets": 84107.8
+    },
+    "textileMoney": {
+     "household.textiles": {
+      "market": 7330.6
+     },
+     "textile.householdBuy": {
+      "ruralHousehold": -4126.7,
+      "urbanHousehold": -3203.9
+     },
+     "textile.ruralInputs": {
+      "ruralHousehold": -699.9
+     },
+     "ruralTextile.sale": {
+      "market": 699.9
+     }
+    }
+   }
+  }
+ },
+ "biggestChannelChanges": {
+  "2101": [
+   [
+    "tradeCapital|trade.purchase",
+    5612.7,
+    5928.8,
+    5.6
+   ],
+   [
+    "tradeEscrow|trade.purchase",
+    3707.1,
+    4072.6,
+    9.9
+   ],
+   [
+    "tradeEscrow|trade.escrow",
+    3487.4,
+    3957.5,
+    13.5
+   ],
+   [
+    "market|trade.escrow",
+    3487.4,
+    3957.4,
+    13.5
+   ],
+   [
+    "market|trade.payables",
+    1922.8,
+    1610.9,
+    -16.2
+   ],
+   [
+    "tradeCapital|trade.payables",
+    1922.8,
+    1610.9,
+    -16.2
+   ],
+   [
+    "ruralHousehold|salt.ruralReceivable",
+    1066.8,
+    900.8,
+    -15.6
+   ],
+   [
+    "market|salt.ruralReceivable",
+    1066.8,
+    900.8,
+    -15.6
+   ],
+   [
+    "tradeCapital|trade.portWarehouse",
+    871.1,
+    1023.6,
+    17.5
+   ],
+   [
+    "urbanHousehold|trade.portWarehouse",
+    871.1,
+    1023.6,
+    17.5
+   ],
+   [
+    "lordPurse|parish.alms",
+    750.7,
+    706.5,
+    -5.9
+   ],
+   [
+    "market|extraction.mineHead",
+    580.0,
+    614.5,
+    5.9
+   ],
+   [
+    "market|tradeCapital.cashToWorking",
+    454.1,
+    511.5,
+    12.6
+   ],
+   [
+    "tradeCapital|tradeCapital.cashToWorking",
+    454.1,
+    511.5,
+    12.6
+   ],
+   [
+    "market|minting.coin",
+    465.7,
+    414.9,
+    -10.9
+   ]
+  ],
+  "2103": [
+   [
+    "urbanHousehold|salt.wholesaleFreight",
+    11863.9,
+    11174.6,
+    -5.8
+   ],
+   [
+    "market|household.textiles",
+    8158.7,
+    7354.6,
+    -9.9
+   ],
+   [
+    "ruralHousehold|salt.householdBuy",
+    5183.5,
+    5461.9,
+    5.4
+   ],
+   [
+    "ruralHousehold|textile.householdBuy",
+    4871.4,
+    4214.6,
+    -13.5
+   ],
+   [
+    "urbanHousehold|freight.coLoad",
+    3225.5,
+    3483.9,
+    8.0
+   ],
+   [
+    "market|freight.coLoad",
+    3225.5,
+    3483.9,
+    8.0
+   ],
+   [
+    "ruralHousehold|salt.ruralReceivable",
+    2313.9,
+    2765.8,
+    19.5
+   ],
+   [
+    "market|salt.ruralReceivable",
+    2313.9,
+    2765.8,
+    19.5
+   ],
+   [
+    "market|trade.purchase",
+    1793.4,
+    1668.3,
+    -7.0
+   ],
+   [
+    "market|extraction.mineHead",
+    752.9,
+    795.0,
+    5.6
+   ],
+   [
+    "burg|town.works",
+    652.8,
+    687.7,
+    5.3
+   ],
+   [
+    "urbanHousehold|townWorks.wages",
+    652.8,
+    687.7,
+    5.3
+   ],
+   [
+    "urbanHousehold|salt.householdBuy",
+    640.9,
+    675.3,
+    5.4
+   ],
+   [
+    "ruralHousehold|textile.ruralInputs",
+    587.6,
+    630.4,
+    7.3
+   ],
+   [
+    "market|ruralTextile.sale",
+    587.6,
+    630.4,
+    7.3
+   ]
+  ],
+  "2104": [
+   [
+    "tradeCapital|tradeCapital.lock",
+    9611.1,
+    10132.1,
+    5.4
+   ],
+   [
+    "market|household.textiles",
+    8676.7,
+    8202.8,
+    -5.5
+   ],
+   [
+    "tradeCapital|trade.purchase",
+    7907.8,
+    8539.3,
+    8.0
+   ],
+   [
+    "tradeEscrow|trade.escrow",
+    5170.2,
+    5878.0,
+    13.7
+   ],
+   [
+    "market|trade.escrow",
+    5169.3,
+    5867.3,
+    13.5
+   ],
+   [
+    "tradeEscrow|trade.purchase",
+    5043.4,
+    5666.7,
+    12.4
+   ],
+   [
+    "ruralHousehold|textile.householdBuy",
+    4793.4,
+    4391.0,
+    -8.4
+   ],
+   [
+    "market|trade.payables",
+    2325.5,
+    2556.8,
+    9.9
+   ],
+   [
+    "tradeCapital|trade.payables",
+    2325.5,
+    2556.8,
+    9.9
+   ],
+   [
+    "ruralHousehold|salt.ruralReceivable",
+    2178.5,
+    2045.8,
+    -6.1
+   ],
+   [
+    "market|salt.ruralReceivable",
+    2178.5,
+    2045.8,
+    -6.1
+   ],
+   [
+    "state|tax.dealTax",
+    1381.8,
+    1468.3,
+    6.3
+   ],
+   [
+    "market|minting.coin",
+    1142.6,
+    1403.1,
+    22.8
+   ],
+   [
+    "tradeCapital|tradeCapital.principalBack",
+    1106.8,
+    1173.8,
+    6.1
+   ],
+   [
+    "market|tradeCapital.principalBack",
+    1078.0,
+    1136.8,
+    5.5
+   ]
+  ],
+  "2113": [
+   [
+    "market|household.textiles",
+    8219.2,
+    7330.6,
+    -10.8
+   ],
+   [
+    "market|market.maintenance",
+    5795.4,
+    6257.4,
+    8.0
+   ],
+   [
+    "ruralHousehold|textile.householdBuy",
+    4841.8,
+    4126.7,
+    -14.8
+   ],
+   [
+    "urbanHousehold|textile.householdBuy",
+    3377.4,
+    3203.9,
+    -5.1
+   ],
+   [
+    "market|trade.goodsReturn",
+    2571.4,
+    2749.1,
+    6.9
+   ],
+   [
+    "market|market.surplusPayout",
+    1224.9,
+    1381.1,
+    12.8
+   ],
+   [
+    "market|trade.purchase",
+    1216.1,
+    1304.1,
+    7.2
+   ],
+   [
+    "ruralHousehold|household.marketWages",
+    1100.9,
+    1235.5,
+    12.2
+   ],
+   [
+    "ruralHousehold|processing.recipeInput",
+    1062.9,
+    975.5,
+    -8.2
+   ],
+   [
+    "market|processing.recipeInput",
+    1062.9,
+    975.5,
+    -8.2
+   ],
+   [
+    "market|tradeCapital.principalBack",
+    862.6,
+    817.8,
+    -5.2
+   ],
+   [
+    "lordPurse|parish.alms",
+    701.1,
+    776.6,
+    10.8
+   ],
+   [
+    "ruralHousehold|textile.ruralInputs",
+    610.6,
+    699.9,
+    14.6
+   ],
+   [
+    "market|ruralTextile.sale",
+    610.6,
+    699.9,
+    14.6
+   ],
+   [
+    "market|mill.multure",
+    568.6,
+    598.9,
+    5.3
+   ]
+  ]
+ }
+}
