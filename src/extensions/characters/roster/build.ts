@@ -6,9 +6,14 @@ import { ensureRoster, migrateCharacters, putOrganization, putRole, synchronizeT
 import type { RosterRole, WorldRoster } from "./types";
 
 const providers = new Set<(roster: WorldRoster) => void>();
+const referenceSyncProviders = new Set<(roster: WorldRoster) => void>();
 export function registerRosterProvider(provider: (roster: WorldRoster) => void): () => void {
   providers.add(provider);
   return () => providers.delete(provider);
+}
+export function registerReferenceRosterSync(provider: (roster: WorldRoster) => void): () => void {
+  referenceSyncProviders.add(provider);
+  return () => referenceSyncProviders.delete(provider);
 }
 export function buildWorldRoster(): WorldRoster {
   const roster = ensureRoster();
@@ -205,7 +210,10 @@ export function buildWorldRoster(): WorldRoster {
     }
   const reference = readReference(getApi().simulationContext);
   if (!reference) for (const provider of providers) provider(roster);
-  if (reference) attachReferenceRoster(roster, getApi());
+  if (reference) {
+    attachReferenceRoster(roster, getApi());
+    for (const sync of referenceSyncProviders) sync(roster);
+  }
   migrateCharacters(roster);
   // Repair previously generated memo sheets that were missing their appointed offices.
   const people = new Map(getCharacters().map(character => [character.i, character]));

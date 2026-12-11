@@ -1,13 +1,19 @@
 import { isReferenceEvaluation } from "@/extensions/characters/reference/evaluation";
 import { registerReferenceTitleNames } from "@/extensions/characters/reference/roster";
-import { buildWorldRoster, registerRosterProvider } from "@/extensions/characters/roster/build";
+import {
+  buildWorldRoster,
+  registerReferenceRosterSync,
+  registerRosterProvider
+} from "@/extensions/characters/roster/build";
+import { registerNobilityRosterBridge } from "@/extensions/characters/roster/nobilityBridge";
 import { readRoster } from "@/extensions/characters/roster/runtime";
 import { registerSettlementRebuildHandler } from "@/extensions/characters/roster/settlementRebuild";
 import { seedMissingCharacterWealth } from "@/extensions/economy/generators/characterStipends";
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
-import { buildNobilityRoster } from "./holdings/rosterProvider";
+import { createNobilityRosterBridge } from "./holdings/nobilityTiers";
+import { buildNobilityRoster, syncNobilityHoldingsToRoster } from "./holdings/rosterProvider";
 import { gaelicTitles } from "./holdings/titles";
 import "./types"; // activate module augmentation for PackedGraph/State
 
@@ -111,6 +117,8 @@ function regenerateNobilityData(_mode: NobilityRegenerationMode, _randomSeed?: s
 function register(api: SimulationExtensionAPI): () => void {
   initNobilityContext(api);
   const unregisterRosterProvider = registerRosterProvider(buildNobilityRoster);
+  const unregisterReferenceRosterSync = registerReferenceRosterSync(syncNobilityHoldingsToRoster);
+  const unregisterNobilityBridge = registerNobilityRosterBridge(createNobilityRosterBridge());
   // Tools' rebuild of the towns or States (docs/plan/economy/regeneration-balance.md §16.4).
   const unregisterSettlementRebuild = registerSettlementRebuildHandler((mode, ids) => {
     if (!api.isExtensionEnabled(NOBILITY_EXTENSION_ID)) return undefined;
@@ -433,6 +441,8 @@ function register(api: SimulationExtensionAPI): () => void {
     // Reverse order: the registry refuses to remove a system another one still declares `after`.
     while (_unregisterTickSystems.length) _unregisterTickSystems.pop()?.();
     unregisterRosterProvider();
+    unregisterReferenceRosterSync();
+    unregisterNobilityBridge();
     unregisterSettlementRebuild();
     unregisterTitleNames();
     clearNobilityContext();

@@ -596,13 +596,15 @@ export function setScope(
   successors: boolean
 ): void {
   const scope = organizationScope(roster, selection.organizationId, selection.descendants);
-  if (!selection.slotIds && !selection.roleId)
+  const hasRoleFilter = selection.roleId !== undefined || selection.roleIds !== undefined;
+  const roleIdSet = selection.roleIds ? new Set(selection.roleIds) : undefined;
+  if (!selection.slotIds && !hasRoleFilter)
     for (const o of roster.organizations)
       if (scope.has(o.id)) {
         o.simulate = simulate;
         o.generateSuccessors = successors;
       }
-  if (selection.roleId)
+  if (hasRoleFilter)
     for (const role of selectedRoles(roster, selection)) {
       role.simulate = simulate;
       role.generateSuccessors = successors;
@@ -611,7 +613,9 @@ export function setScope(
     if (
       selection.slotIds
         ? !selection.slotIds.includes(slot.id)
-        : !scope.has(slot.organizationId) || (selection.roleId !== undefined && slot.roleId !== selection.roleId)
+        : !scope.has(slot.organizationId) ||
+          (selection.roleId !== undefined && slot.roleId !== selection.roleId) ||
+          (roleIdSet !== undefined && (!slot.roleId || !roleIdSet.has(slot.roleId)))
     )
       continue;
     slot.mode = simulate ? "simulation" : "memo";

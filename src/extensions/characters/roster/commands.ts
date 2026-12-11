@@ -12,6 +12,7 @@ import {
   latestRoleSlot,
   validateWorldRoster
 } from "./model";
+import { getNobilityRosterBridge } from "./nobilityBridge";
 import { createPresetPlan, executePresetBatch } from "./presetRuntime";
 import { previewPreset } from "./presets";
 import { type PresetQuery, ROLE_PURPOSES, validatePresetQuery } from "./presetTypes";
@@ -37,6 +38,7 @@ function selectionFrom(value: unknown): RosterSelection {
   if (
     (s.organizationId !== undefined && typeof s.organizationId !== "string") ||
     (s.roleId !== undefined && typeof s.roleId !== "string") ||
+    (s.roleIds !== undefined && (!Array.isArray(s.roleIds) || !s.roleIds.every(id => typeof id === "string"))) ||
     (s.slotIds !== undefined && (!Array.isArray(s.slotIds) || !s.slotIds.every(id => typeof id === "string"))) ||
     (s.limit !== undefined && (!Number.isInteger(s.limit) || s.limit <= 0)) ||
     (s.descendants !== undefined && typeof s.descendants !== "boolean") ||
@@ -65,6 +67,12 @@ export function registerRosterCommands(api: SimulationExtensionAPI): () => void 
       switch (v.action) {
         case "build":
           break;
+        case "syncHoldings": {
+          const stateId =
+            typeof v.stateId === "number" && Number.isInteger(v.stateId) && v.stateId > 0 ? v.stateId : undefined;
+          getNobilityRosterBridge()?.syncHoldingsToRoster(roster, stateId);
+          break;
+        }
         case "presetPlan":
           validatePresetQuery(v.query);
           if (

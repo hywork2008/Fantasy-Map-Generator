@@ -5,9 +5,9 @@ import { analyzeFrontiers, getProvinceThreats } from "@/extensions/hostCore";
 import { CENTRAL_OFFICES, resolveProvinceLordTitle, resolveRulerTitle } from "@/extensions/nobility/data/titleTable";
 import { getCurrentYear, getHoldingsLedger, getWorldContext } from "@/extensions/nobility/nobilityContext";
 import { regimeForState } from "./assignGaelicHoldings";
-import { refreshStateHoldings } from "./ledgerRefresh";
+import { ensureHoldingsLedger, refreshStateHoldings } from "./ledgerRefresh";
 import { gaelicTitles } from "./titles";
-import type { NobleHolding } from "./types";
+import type { FeudalRegime, NobleHolding } from "./types";
 
 export function buildNobilityRoster(roster: WorldRoster): void {
   const world = getWorldContext(),
@@ -70,58 +70,7 @@ export function buildNobilityRoster(roster: WorldRoster): void {
     if (regime) {
       refreshStateHoldings(state, frontiers.get(state.i));
       for (const holding of getHoldingsLedger().filter(h => h.stateId === state.i && h.retiredYear === undefined)) {
-        const names =
-          regime === "gaelicProvincial" ? (gaelicTitles(holding) ?? holdingTitles(holding)) : holdingTitles(holding);
-        if (!names) continue;
-        const id = `holding:${holding.id}`;
-        putOrganization(roster, {
-          id,
-          name: holding.seatName || `Holding ${holding.id}`,
-          kind: "territory",
-          stateId: state.i,
-          parentId: `state:${state.i}`,
-          burgId: holding.seatBurgId
-        });
-        const r = role(
-          `${id}:holder`,
-          regime === "englishHonour" && holding.dignity === "count" ? "Earl" : names.male,
-          1,
-          holding.office === "sheriff" ? "stewardship" : "martial",
-          id,
-          "holding",
-          holding.id,
-          holding.cellIds.length > 0 || !!holding.shares?.length,
-          names.female,
-          holding.hereditary,
-          holding.office === "bishopTemporal"
-            ? ["bishop"]
-            : holding.office === "abbotTemporal"
-              ? ["abbot"]
-              : holding.office === "orderMaster"
-                ? ["orderMaster"]
-                : [
-                      "sheriff",
-                      "bailli",
-                      "seneschal",
-                      "sysselman",
-                      "ispan",
-                      "podesta",
-                      "consuls",
-                      "mayor",
-                      "castellan",
-                      "burgrave"
-                    ].includes(holding.office)
-                  ? ["territorialAdministrator"]
-                  : ["secularLord"],
-          !!holding.dignity && !["banneret", "knight"].includes(holding.dignity)
-        );
-        if (holding.holderCharacterId !== undefined) {
-          const old = roster.slots.find(s => s.characterId === holding.holderCharacterId);
-          if (old) {
-            old.roleId = r.id;
-            old.organizationId = id;
-          }
-        }
+        upsertHoldingRosterEntry(roster, state.i, regime, holding);
       }
     } else {
       const threats = getProvinceThreats(pack, frontiers.get(state.i) ?? []);
@@ -253,6 +202,110 @@ export function buildNobilityRoster(roster: WorldRoster): void {
   }
 }
 
+function upsertHoldingRosterEntry(
+  roster: WorldRoster,
+  stateId: number,
+  regime: FeudalRegime | null,
+  holding: NobleHolding,
+  options?: { skipIfRoleExists?: boolean }
+): void {
+  const names =
+    regime === "gaelicProvincial" ? (gaelicTitles(holding) ?? holdingTitles(holding)) : holdingTitles(holding);
+  if (!names) return;
+  const id = `holding:${holding.id}`;
+  const existingRole = roster.roles.find(r => r.entityType === "holding" && r.entityId === holding.id);
+  if (options?.skipIfRoleExists && existingRole) {
+    const org = roster.organizations.find(o => o.id === existingRole.organizationId);
+    if (org) org.archived = false;
+    return;
+  }
+  putOrganization(roster, {
+    id,
+    name: holding.seatName || `Holding ${holding.id}`,
+    kind: "territory",
+    stateId,
+    parentId: `state:${stateId}`,
+    burgId: holding.seatBurgId
+  });
+  const r = putRole(roster, {
+    id: `${id}:holder`,
+    organizationId: id,
+    name: regime === "englishHonour" && holding.dignity === "count" ? "Earl" : names.male,
+    femaleName: names.female,
+    count: 1,
+    primarySkill: holding.office === "sheriff" ? "stewardship" : "martial",
+    entityType: "holding",
+    entityId: holding.id,
+    landed: holding.cellIds.length > 0 || !!holding.shares?.length,
+    hereditary: holding.hereditary,
+    reason: "Government, population and territorial institutions",
+    purposes:
+      holding.office === "bishopTemporal"
+        ? ["bishop"]
+        : holding.office === "abbotTemporal"
+          ? ["abbot"]
+          : holding.office === "orderMaster"
+            ? ["orderMaster"]
+            : [
+                  "sheriff",
+                  "bailli",
+                  "seneschal",
+                  "sysselman",
+                  "ispan",
+                  "podesta",
+                  "consuls",
+                  "mayor",
+                  "castellan",
+                  "burgrave"
+                ].includes(holding.office)
+              ? ["territorialAdministrator"]
+              : ["secularLord"],
+    majorLord: !!holding.dignity && !["banneret", "knight"].includes(holding.dignity),
+    roleClass: "province_lord"
+  });
+  if (holding.holderCharacterId !== undefined) {
+    const old = roster.slots.find(s => s.characterId === holding.holderCharacterId);
+    if (old) {
+      old.roleId = r.id;
+      old.organizationId = id;
+    }
+  }
+}
+
+/**
+ * Synchronizes active holdings from the nobility ledger into `WorldRoster` without
+ * disturbing existing reference seats or character funding in `master-20261022-v1`.
+ */
+export function syncNobilityHoldingsToRoster(roster: WorldRoster, stateId?: number): void {
+  ensureHoldingsLedger();
+  const pack = getWorldContext().pack;
+  if (!Array.isArray(pack.states)) return;
+  const ledger = getHoldingsLedger();
+  const orgIds = new Set(roster.organizations.map(o => o.id));
+  const targetStates = stateId !== undefined ? [pack.states[stateId]].filter(Boolean) : pack.states;
+  const targetStateIds = new Set(targetStates.filter(s => s?.i && !s.removed).map(s => s.i));
+
+  for (const holding of ledger) {
+    if (holding.retiredYear === undefined || !targetStateIds.has(holding.stateId)) continue;
+    const org = roster.organizations.find(o => o.id === `holding:${holding.id}`);
+    if (!org) continue;
+    const hasLivingReferenceSlot = roster.slots.some(
+      s => s.organizationId === org.id && s.referenceId !== undefined && s.deathYear === undefined
+    );
+    if (!hasLivingReferenceSlot) org.archived = true;
+  }
+
+  for (const state of targetStates) {
+    if (!state?.i || state.removed) continue;
+    if (!orgIds.has(`state:${state.i}`)) continue;
+    const regime = regimeForState(state);
+    for (const holding of ledger) {
+      if (holding.stateId !== state.i || holding.retiredYear !== undefined) continue;
+      upsertHoldingRosterEntry(roster, state.i, regime, holding, { skipIfRoleExists: true });
+    }
+  }
+}
+
 function holdingTitles(h: NobleHolding): { male: string; female: string } | null {
   const office: Record<string, string> = {
     sheriff: "Sheriff",
@@ -265,7 +318,15 @@ function holdingTitles(h: NobleHolding): { male: string; female: string } | null
     orderMaster: "Order Master",
     bishopTemporal: "Bishop",
     abbotTemporal: "Abbot",
-    borderCommand: "Margrave"
+    borderCommand: "Margrave",
+    ban: "Ban",
+    adelantado: "Adelantado",
+    bailli: "Bailli",
+    seneschal: "Seneschal",
+    mayor: "Mayor",
+    capitanoPopolo: "Capitano del Popolo",
+    mormaer: "Mormaer",
+    thane: "Thane"
   };
   if (h.holderKind === "crown" || h.holderKind === "odal" || h.holderKind === "kindred") return null;
   if (h.office !== "none" && office[h.office])
@@ -274,9 +335,12 @@ function holdingTitles(h: NobleHolding): { male: string; female: string } | null
     duke: ["Duke", "Duchess"],
     count: ["Count", "Countess"],
     earl: ["Earl", "Countess"],
+    viscount: ["Viscount", "Viscountess"],
     baron: ["Baron", "Baroness"],
     banneret: ["Knight Banneret", "Knight Banneret"],
     landgrave: ["Landgrave", "Landgravine"],
+    jarl: ["Jarl", "Jarl"],
+    knight: ["Knight", "Dame"],
     magnate: ["Magnate", "Magnate"]
   };
   const names = h.dignity && dignity[h.dignity];

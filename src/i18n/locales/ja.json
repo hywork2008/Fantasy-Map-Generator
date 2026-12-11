@@ -6434,7 +6434,52 @@
       "retainedIdOccupied": "残す人物のIDは既に使われています。",
       "invalidRequest": "要求を処理できませんでした（{{detail}}）"
     },
-    "churchProfileNote": "利用者が確かめた教会の設定。信徒の数は見積もりで、戸口の調べではない。"
+    "churchProfileNote": "利用者が確かめた教会の設定。信徒の数は見積もりで、戸口の調べではない。",
+    "countryColumn": "国家",
+    "formColumn": "政体",
+    "cultureColumn": "文化",
+    "regimeColumn": "貴族制",
+    "seatsColumn": "席数",
+    "formWithDetail": "{{form}}（{{formName}}）",
+    "regimes": {
+      "germanImmediate": "ドイツ型（帝国直属）",
+      "englishHonour": "イングランド型（Honour）",
+      "frenchTerritorial": "フランス型",
+      "italianCommunal": "イタリア都市コムーネ型",
+      "italianFeudal": "南イタリア封建型",
+      "urbanCommunal": "自由都市・自治都市型",
+      "iberianConcejo": "イベリア都市民兵型",
+      "nordicOfficer": "北欧官吏型",
+      "hungarianCounty": "ハンガリー城県型",
+      "gaelicProvincial": "ケルト型",
+      "episcopal": "司教領・聖界諸侯型",
+      "none": "非封建／台帳対象外",
+      "nonMedieval": "非封建／台帳対象外（中世外の時代）"
+    },
+    "nobilityTiers": {
+      "title": "貴族階級別",
+      "tierColumn": "階級",
+      "countColumn": "家数・内訳",
+      "actionColumn": "一括作製",
+      "buckets": {
+        "duke": "公爵家",
+        "margrave": "辺境伯・方伯・辺境総督家",
+        "count": "伯爵家",
+        "viscount": "子爵・城伯家",
+        "minorOffice": "セイン・城代・旗手・聖界/官職領主",
+        "baron": "男爵家",
+        "knight": "騎士家（騎士封・郷紳推計）"
+      },
+      "tierSummary": "総数 {{total}} 家（生成済 {{materialized}} / 未詳細化 {{unmaterialized}}）",
+      "knightSummary": "個別 {{individual}} 家 · 騎士封 {{knightFees}} 封 · 郷紳推計 ~{{gentry}} 家",
+      "bulkCreateAll": "この階級を一括作製",
+      "bulkCreateStep": "先頭 {{step}} 席を一括作製（残り {{remaining}} 席）",
+      "allDetailed": "すべて生成済",
+      "bulkCreateDisabled": "一括作製無効",
+      "bulkDisabledTip": "件数が多すぎるため一括作製は無効です。下の領地一覧から個別に生成してください。",
+      "bulkDisabledNote": "件数が多すぎるため下の領地一覧から個別に生成してください",
+      "previewRemaining": "今回後の残り {{remaining}} 席"
+    }
   },
   "formNames": {
     "stateGroups": {

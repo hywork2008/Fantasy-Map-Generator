@@ -142,6 +142,7 @@ export interface RosterSelection {
   profile?: "master-20261022-v1" | "household-funded-v1";
   organizationId?: string;
   roleId?: string;
+  roleIds?: string[];
   slotIds?: string[];
   descendants?: boolean;
   limit?: number;

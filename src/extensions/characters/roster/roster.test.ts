@@ -9,7 +9,7 @@ import { createWorldRuntime } from "@/runtime/worldRuntime";
 import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { buildWorldRoster } from "./build";
 import { advanceRoster, registerRosterWatches } from "./lifecycle";
-import { summarizeRoster, validateWorldRoster } from "./model";
+import { selectedRoles, summarizeRoster, validateWorldRoster } from "./model";
 import {
   continueRoster,
   ensureChildren,
@@ -381,4 +381,56 @@ it("retains organization roles on memo sheets without publishing operational mem
   expect(markets[0].managerCharacterId).toBeUndefined();
   expect(person.roles).toHaveLength(1);
   expect(person.roles![0].endYear).toBeUndefined();
+});
+
+it("filters, orders, summarizes, scopes and batch-materializes by roleIds", () => {
+  const r = ensureRoster();
+  for (let i = 0; i < 6; i++) {
+    putOrganization(r, { id: `holding:${i + 1}`, name: `Holding ${i + 1}`, stateId: 1, parentId: "a" });
+    putRole(r, {
+      ...role(`holding:${i + 1}:holder`, `holding:${i + 1}`),
+      name: "Count",
+      count: 1,
+      entityType: "holding",
+      entityId: i + 1,
+      landed: true,
+      hereditary: true
+    });
+  }
+  const orderedRoleIds = ["holding:5:holder", "holding:2:holder", "holding:4:holder", "holding:1:holder"];
+  expect(selectedRoles(r, { organizationId: "a", descendants: true, roleIds: orderedRoleIds }).map(x => x.id)).toEqual(
+    orderedRoleIds
+  );
+  expect(summarizeRoster(r, { organizationId: "a", descendants: true, roleIds: orderedRoleIds })).toMatchObject({
+    required: 4,
+    unmaterialized: 4,
+    detailedRoles: 0
+  });
+
+  const batch1 = materializeSlots({ organizationId: "a", descendants: true, roleIds: orderedRoleIds, limit: 2 });
+  expect(batch1).toHaveLength(2);
+  expect(r.slots.filter(s => s.characterId !== undefined).map(s => s.roleId)).toEqual([
+    "holding:5:holder",
+    "holding:2:holder"
+  ]);
+  const batch2 = materializeSlots({ organizationId: "a", descendants: true, roleIds: orderedRoleIds, limit: 2 });
+  expect(batch2).toHaveLength(2);
+  expect(new Set([...batch1, ...batch2]).size).toBe(4);
+  expect(r.slots.filter(s => s.characterId !== undefined).map(s => s.roleId)).toEqual(orderedRoleIds);
+  expect(summarizeRoster(r, { organizationId: "a", descendants: true, roleIds: orderedRoleIds })).toMatchObject({
+    required: 4,
+    unmaterialized: 0,
+    detailedRoles: 4
+  });
+
+  setScope(
+    r,
+    { organizationId: "a", descendants: true, roleIds: ["holding:5:holder", "holding:4:holder"] },
+    true,
+    false
+  );
+  expect(r.roles.find(x => x.id === "holding:5:holder")?.simulate).toBe(true);
+  expect(r.roles.find(x => x.id === "holding:2:holder")?.simulate).toBeUndefined();
+  expect(r.slots.find(s => s.roleId === "holding:5:holder")?.mode).toBe("simulation");
+  expect(r.slots.find(s => s.roleId === "holding:2:holder")?.mode).toBe("memo");
 });

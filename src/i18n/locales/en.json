@@ -6434,7 +6434,52 @@
       "retainedIdOccupied": "Retained character id is already occupied",
       "invalidRequest": "The request could not be processed ({{detail}})"
     },
-    "churchProfileNote": "User-confirmed church profile. Adherent population is an estimate; this is not a census."
+    "churchProfileNote": "User-confirmed church profile. Adherent population is an estimate; this is not a census.",
+    "countryColumn": "Country",
+    "formColumn": "Form",
+    "cultureColumn": "Culture",
+    "regimeColumn": "Nobility regime",
+    "seatsColumn": "Roster",
+    "formWithDetail": "{{form}} ({{formName}})",
+    "regimes": {
+      "germanImmediate": "German (Immediate)",
+      "englishHonour": "English (Honour)",
+      "frenchTerritorial": "French (Territorial)",
+      "italianCommunal": "Italian (Communal)",
+      "italianFeudal": "Italian (Feudal)",
+      "urbanCommunal": "Urban (Communal)",
+      "iberianConcejo": "Iberian (Concejo)",
+      "nordicOfficer": "Nordic (Officer)",
+      "hungarianCounty": "Hungarian (County)",
+      "gaelicProvincial": "Gaelic (Provincial)",
+      "episcopal": "Episcopal",
+      "none": "Non-feudal / outside ledger",
+      "nonMedieval": "Outside medieval period"
+    },
+    "nobilityTiers": {
+      "title": "Nobility tiers",
+      "tierColumn": "Tier",
+      "countColumn": "Houses / seats",
+      "actionColumn": "Bulk creation",
+      "buckets": {
+        "duke": "Dukes",
+        "margrave": "Margraves / Landgraves / Bans",
+        "count": "Counts / Earls / Jarls / Magnates",
+        "viscount": "Viscounts / Burgraves",
+        "minorOffice": "Thanes / Castellans / Clerical & Order Lords",
+        "baron": "Barons",
+        "knight": "Knights / Knight fees / Gentry"
+      },
+      "tierSummary": "{{total}} houses (detailed {{materialized}} / undetailed {{unmaterialized}})",
+      "knightSummary": "Individual {{individual}} houses · Knight fees {{knightFees}} fees · Estimated gentry ~{{gentry}} houses",
+      "bulkCreateAll": "Bulk create this tier",
+      "bulkCreateStep": "Bulk create first {{step}} seats ({{remaining}} remaining)",
+      "allDetailed": "All seats detailed",
+      "bulkCreateDisabled": "Bulk creation disabled",
+      "bulkDisabledTip": "Too many seats for bulk creation. Generate individuals from the territory list below.",
+      "bulkDisabledNote": "Generate individuals from the territory list below",
+      "previewRemaining": "After this batch: {{remaining}} seats remaining"
+    }
   },
   "formNames": {
     "stateGroups": {
