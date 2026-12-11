@@ -6,7 +6,13 @@ import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 type ConflictAuthorization = { origin?: unknown; noticeRemainingDays?: unknown };
 type ConflictAuthorizationsByState = Record<string, Record<string, ConflictAuthorization>>;
 
-const ACTIVE_CONFLICT_ORIGINS = new Set(["player", "marshal_usurpation", "lord_declared", "lord_unauthorized"]);
+const ACTIVE_CONFLICT_ORIGINS = new Set([
+  "player",
+  "marshal_usurpation",
+  "lord_declared",
+  "lord_unauthorized",
+  "lord_defense"
+]);
 
 function isAuthorizationActive(authorization: ConflictAuthorization | undefined): boolean {
   if (

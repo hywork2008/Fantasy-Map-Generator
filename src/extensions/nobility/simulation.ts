@@ -396,14 +396,17 @@ function register(api: SimulationExtensionAPI): () => void {
           "map.settlements"
         );
       }
-      // Stage consequences: tenant flight, fines, town security and discontent, prestige, solidarity.
+      // Stage consequences: tenant flight, fines, town security and discontent, prestige, solidarity,
+      // and escheat of a confiscated holding's purse to the treasury. Foreign defection (stage 2) stays
+      // off here: opening it also moves state borders, so `map.politics` must join this system's writes.
       if (tickHoldingGovernanceRebellion({ isAnnualBoundary: annual, playerCharacterId: playerId })) {
         writer.markChanged(
           "extension.nobility",
           "extension.economy",
           "extension.characters",
           "simulation.cells",
-          "simulation.burgs"
+          "simulation.burgs",
+          "simulation.states"
         );
       }
       // Lord wars change diplomacy, plunder purses and cost the liege's solidarity.

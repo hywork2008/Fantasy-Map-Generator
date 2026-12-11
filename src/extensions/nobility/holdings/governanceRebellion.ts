@@ -15,9 +15,11 @@ import { creditRuralHouseholdWealth } from "@/extensions/economy/generators/hous
 import type { Market } from "@/extensions/economy/generators/marketTypes";
 import { nominal } from "@/extensions/economy/generators/moneyScale";
 import { getRightOwnerAccount } from "@/extensions/economy/generators/rightsOwnership";
+import { transferCellsToState } from "@/extensions/hostCore";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import {
+  deleteHoldingGovernance,
   ensureHoldingGovernance,
   getCurrentYear,
   getHoldingGovernance,
@@ -28,8 +30,9 @@ import {
   setHoldingGovernance
 } from "@/extensions/nobility/nobilityContext";
 import { findLivingCharacter } from "./characterLookup";
-import { getHoldingCellIds } from "./governanceActions";
+import { getGranaryReserveUnits, getHoldingCellIds, releaseGranaryReserve } from "./governanceActions";
 import type { NobleHoldingGovernanceState, RebellionStage } from "./governanceTypes";
+import { vacateHoldingHolder } from "./holderVacancy";
 import type { NobleHolding } from "./types";
 
 const STAGE_ORDER: readonly RebellionStage[] = ["compliant", "grumbling", "evasion", "taxRefusal", "uprising"];
@@ -455,6 +458,9 @@ export function concedeHoldingUprising(holdingId: number): UprisingResolutionRes
  * Stage 1 (default): domestic commune conversion (if seatBurgId > 0) or crown confiscation.
  * Stage 2 (when `allowForeignDefection: true`): majority-held, non-capital, land-bordering cells
  * may defect to a neighboring state subject to neighbor ruler acceptance.
+ *
+ * Every route ends the lord's appointment in the roster (the ledger re-derives holders from it).
+ * A confiscated holding joins the state's existing crown demesne rather than becoming a second one.
  */
 export function resolveUprisingDefection(
   holdingId: number,
@@ -463,44 +469,35 @@ export function resolveUprisingDefection(
   if (!hasNobilityContext()) {
     return { ok: false, holdingId, outcome: "none", message: "Nobility context unavailable." };
   }
-  const holding = getHoldingsLedger().find(h => h.id === holdingId && h.retiredYear === undefined);
+  const ledger = getHoldingsLedger();
+  const holding = ledger.find(h => h.id === holdingId && h.retiredYear === undefined);
   if (!holding || holding.holderKind === "crown") {
     return { ok: false, holdingId, outcome: "none", message: "Holding not found." };
   }
   const gov = ensureHoldingGovernance(holding.id);
-  const { pack } = getWorldContext();
+  const world = getWorldContext();
+  const { pack } = world;
+  const year = getCurrentYear();
 
   if (options.allowForeignDefection) {
     const candidates = findForeignDefectionCandidates(holding);
     const best = candidates[0];
-    if (best) {
-      const neighborState = pack.states?.[best.neighborStateId];
-      if (
-        neighborState?.i &&
-        !neighborState.removed &&
-        decideForeignDefectionAcceptance(neighborState, best.relation)
-      ) {
-        for (const cellId of best.eligibleCellIds) {
-          pack.cells.state[cellId] = best.neighborStateId;
-        }
-        for (const burg of getLiveBurgsForHolding(holding)) {
-          if (best.eligibleCellIds.includes(burg.cell)) {
-            burg.state = best.neighborStateId;
-          }
-        }
-        holding.stateId = best.neighborStateId;
-        holding.holderCharacterId = undefined;
-        holding.holderSlotId = undefined;
-        setHoldingGovernance(holding.id, {
-          ...gov,
-          opinion: 15,
-          unrest: 15,
-          rebellionStage: "compliant",
-          calmMonthsInStage: 0,
-          taxRefusalMonths: 0,
-          uprisingMonths: 0,
-          uprisingDamageApplied: false
-        });
+    const neighborState = best ? pack.states?.[best.neighborStateId] : undefined;
+    if (
+      best &&
+      neighborState?.i &&
+      !neighborState.removed &&
+      decideForeignDefectionAcceptance(neighborState, best.relation)
+    ) {
+      // One ownership transaction: cells, provinces, burgs and the political aggregates borders use.
+      const transfer = transferCellsToState(world, best.eligibleCellIds, holding.stateId, best.neighborStateId);
+      if (transfer.cellIds.length) {
+        const originState = pack.states?.[holding.stateId];
+        vacateHoldingHolder(holding, year);
+        if (originState)
+          escheatHoldingPurse(holding, getRightOwnerAccount({ kind: "state", id: originState.i }, originState.i));
+        // Both states re-allocate their changed territory on the next ledger refresh.
+        retireHolding(holding, gov, year);
         return {
           ok: true,
           holdingId: holding.id,
@@ -513,19 +510,10 @@ export function resolveUprisingDefection(
   }
 
   // Stage 1 domestic fallback: autonomous commune if it has a live seat burg, otherwise crown confiscation.
+  vacateHoldingHolder(holding, year);
   const seatBurg = holding.seatBurgId ? (pack.burgs?.[holding.seatBurgId] as Burg | undefined) : undefined;
   const canBecomeCommune = Boolean(seatBurg?.i && !seatBurg.removed);
-  if (canBecomeCommune) {
-    holding.holderKind = "commune";
-    holding.tenure = "urbanJurisdiction";
-  } else {
-    holding.holderKind = "crown";
-    holding.tenure = "demesne";
-  }
-  holding.holderCharacterId = undefined;
-  holding.holderSlotId = undefined;
-
-  setHoldingGovernance(holding.id, {
+  const calmed: NobleHoldingGovernanceState = {
     ...gov,
     opinion: 0,
     unrest: 15,
@@ -534,7 +522,28 @@ export function resolveUprisingDefection(
     taxRefusalMonths: 0,
     uprisingMonths: 0,
     uprisingDamageApplied: false
-  });
+  };
+
+  if (canBecomeCommune) {
+    holding.holderKind = "commune";
+    holding.tenure = "urbanJurisdiction";
+    escheatHoldingPurse(holding, getRightOwnerAccount({ kind: "burg", id: seatBurg!.i! }, holding.stateId));
+    setHoldingGovernance(holding.id, calmed);
+  } else {
+    const crown = ledger.find(
+      h =>
+        h.id !== holding.id && h.stateId === holding.stateId && h.retiredYear === undefined && h.holderKind === "crown"
+    );
+    escheatHoldingPurse(holding, getRightOwnerAccount({ kind: "state", id: holding.stateId }, holding.stateId));
+    if (crown) {
+      mergeHoldingInto(crown, holding);
+      retireHolding(holding, calmed, year);
+    } else {
+      holding.holderKind = "crown";
+      holding.tenure = "demesne";
+      setHoldingGovernance(holding.id, calmed);
+    }
+  }
 
   return {
     ok: true,
@@ -542,6 +551,45 @@ export function resolveUprisingDefection(
     outcome: canBecomeCommune ? "commune" : "crown_confiscated",
     message: canBecomeCommune ? "Holding established an autonomous commune." : "Holding confiscated by the crown."
   };
+}
+
+/**
+ * Moves a lordless holding's own purse (`holding:<id>`, used while no living lord holds it) to the
+ * account that takes the holding over, so no money is left in a purse nobody can reach.
+ * Call after `vacateHoldingHolder` and before the holding changes kind or retires.
+ */
+function escheatHoldingPurse(holding: NobleHolding, recipient: ReturnType<typeof getRightOwnerAccount>): void {
+  if (!recipient || !isEconomyContextReady()) return;
+  const purse = getRightOwnerAccount({ kind: "holding", id: holding.id }, holding.stateId);
+  const balance = purse ? rn(Math.max(0, purse.balance), 2) : 0;
+  if (!purse || !(balance > 0)) return;
+  purse.change(-balance, "governance.escheat");
+  recipient.change(balance, "governance.escheat");
+}
+
+/** Adds a confiscated holding's land, shares, towns and fees to the crown demesne. */
+function mergeHoldingInto(crown: NobleHolding, holding: NobleHolding): void {
+  for (const cellId of holding.cellIds) if (!crown.cellIds.includes(cellId)) crown.cellIds.push(cellId);
+  if (holding.shares?.length) {
+    const shares = new Map((crown.shares ?? []).map(s => [s.cellId, s.basisPoints]));
+    for (const share of holding.shares) {
+      if (crown.cellIds.includes(share.cellId)) continue;
+      shares.set(share.cellId, Math.min(10_000, (shares.get(share.cellId) ?? 0) + share.basisPoints));
+    }
+    crown.shares = [...shares].map(([cellId, basisPoints]) => ({ cellId, basisPoints }));
+  }
+  for (const burgId of holding.burgIds) if (!crown.burgIds.includes(burgId)) crown.burgIds.push(burgId);
+  for (const provinceId of holding.provinceIds) {
+    if (!crown.provinceIds.includes(provinceId)) crown.provinceIds.push(provinceId);
+  }
+  crown.knightFees += holding.knightFees;
+}
+
+/** Retires a holding that left the ledger, returning its granary reserve to the market first. */
+function retireHolding(holding: NobleHolding, gov: NobleHoldingGovernanceState, year: number): void {
+  if (getGranaryReserveUnits(gov) > 0) releaseGranaryReserve(holding, gov, 1);
+  holding.retiredYear = year;
+  deleteHoldingGovernance([holding.id]);
 }
 
 /**

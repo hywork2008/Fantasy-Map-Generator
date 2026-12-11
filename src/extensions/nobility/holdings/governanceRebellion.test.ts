@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getSolidarity, setSolidarity } from "@/extensions/characters/backstoryProfile";
+import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import type { WorldRoster } from "@/extensions/characters/roster/types";
 import {
   clearEconomyContext,
   initEconomyContext,
@@ -12,6 +14,7 @@ import {
   clearNobilityContext,
   ensureHoldingGovernance,
   getHoldingGovernance,
+  getHoldingsLedger,
   initNobilityContext,
   setHoldingGovernance,
   setHoldingsLedger,
@@ -99,8 +102,11 @@ describe("governanceRebellion (Phase 4)", () => {
             burg: [0, 1, 4, 0, 2, 3],
             culture: [0, 1, 1, 1, 1, 2],
             religion: [0, 1, 1, 1, 1, 2],
-            c: [[], [2, 3], [1, 4], [1, 5], [2], [3]]
+            c: [[], [2, 3], [1, 4], [1, 5], [2], [3]],
+            area: [0, 1, 1, 1, 1, 1],
+            province: [0, 1, 1, 1, 2, 3]
           },
+          provinces: [{ i: 0 }, { i: 1, state: 1, burg: 1 }, { i: 2, state: 2, burg: 2 }, { i: 3, state: 3, burg: 3 }],
           characters: [
             {
               i: 1,
@@ -199,6 +205,7 @@ describe("governanceRebellion (Phase 4)", () => {
   });
 
   afterEach(() => {
+    clearCharactersContext();
     setMoneyLedger(null);
     clearEconomyContext();
     clearNobilityContext();
@@ -322,6 +329,49 @@ describe("governanceRebellion (Phase 4)", () => {
     expect(revoke?.reason).toBe("charter_locked");
   });
 
+  it("folds a confiscated holding into the existing crown demesne instead of adding a second crown", () => {
+    const ledger = api.simulationContext.extensions.nobility.holdings as NobleHolding[];
+    ledger.push({
+      id: 9,
+      stateId: 1,
+      dignity: null,
+      office: "none",
+      tenure: "demesne",
+      cellIds: [1],
+      shares: [],
+      provinceIds: [1],
+      burgIds: [1],
+      knightFees: 2,
+      holderKind: "crown",
+      hereditary: true,
+      frontier: false,
+      seatName: "Crown",
+      seatBurgId: 1
+    });
+    // The deposed lord's roster appointment must close, or the ledger would restore him.
+    const roster = {
+      organizations: [{ id: "holding:2", name: "AllyBorder", kind: "territory", stateId: 1 }],
+      roles: [{ id: "holding:2:holder", organizationId: "holding:2", name: "Baron", count: 1 }],
+      slots: [{ id: "holding:2:holder:0:g0", roleId: "holding:2:holder", ordinal: 0, characterId: 10 }],
+      appointments: [{ roleId: "holding:2:holder", ordinal: 0, slotId: "holding:2:holder:0:g0", startYear: 1190 }]
+    } as unknown as WorldRoster;
+    api.simulationContext.extensions.characters = { roster };
+    initCharactersContext(api);
+    setHoldingGovernance(2, { ...createDefaultHoldingGovernanceState(2), rebellionStage: "uprising", unrest: 90 });
+    const result = resolveUprisingDefection(2);
+    expect(roster.appointments[0]!.endYear).toBe(1200);
+    expect(roster.roles[0]!.count).toBe(0);
+    expect(result.outcome).toBe("crown_confiscated");
+    const crown = getHoldingsLedger().find(h => h.id === 9)!;
+    const confiscated = getHoldingsLedger().find(h => h.id === 2)!;
+    expect(crown.cellIds).toEqual([1, 3]);
+    expect(crown.knightFees).toBe(5);
+    expect(confiscated.retiredYear).toBe(1200);
+    expect(confiscated.holderCharacterId).toBeUndefined();
+    expect(ledger.filter(h => h.holderKind === "crown" && h.retiredYear === undefined)).toHaveLength(1);
+    expect(Math.abs(ledgerSum)).toBeLessThan(0.05);
+  });
+
   it("handles 2-stage uprising defection: domestic commune/crown and gated foreign defection", () => {
     // Stage 1 (default): holding 1 with seatBurgId=4 becomes commune; holding 2 without seatBurgId becomes crown.
     setHoldingGovernance(1, { ...createDefaultHoldingGovernanceState(1), rebellionStage: "uprising", unrest: 90 });
@@ -349,5 +399,11 @@ describe("governanceRebellion (Phase 4)", () => {
     expect(defected.targetStateId).toBe(2);
     expect(api.worldContext.pack.cells.state[2]).toBe(2);
     expect(api.worldContext.pack.burgs[4]!.state).toBe(2);
+    // The province and the political aggregates follow the moved cell.
+    expect(api.worldContext.pack.cells.province[2]).toBe(2);
+    expect(api.worldContext.pack.states[1]!.neighbors).toContain(2);
+    // The defected holding leaves the ledger; each state re-allocates its changed land.
+    expect(h1[0]!.retiredYear).toBe(1200);
+    expect(h1[0]!.holderCharacterId).toBeUndefined();
   });
 });

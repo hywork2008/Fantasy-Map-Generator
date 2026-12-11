@@ -10,6 +10,7 @@ import type { Market } from "@/extensions/economy/generators/marketTypes";
 import { isPlayerConflictAuthorized } from "@/extensions/nobility/conflictDirector";
 import {
   clearNobilityContext,
+  getConflictAuthorizations,
   getDomainFeuds,
   getOutlawedUntilYear,
   initNobilityContext,
@@ -232,6 +233,8 @@ describe("domainFeuds & lord war actions (Phase 5)", () => {
     expect(formal.ok).toBe(true);
     expect(formal.noticeDays).toBe(3);
     expect(formal.escalatedToFullWar).toBe(true);
+    // The defender's record says it answers a lord's war, not a player's.
+    expect(getConflictAuthorizations(api.worldContext.pack.states[2]!)[1]?.origin).toBe("lord_defense");
     // Inactive while noticeRemainingDays > 0.
     expect(isPlayerConflictAuthorized(1, 2)).toBe(false);
     tickDomainFeuds(3);
@@ -290,9 +293,30 @@ describe("domainFeuds & lord war actions (Phase 5)", () => {
     api.worldContext.options.conflictAutonomy = "peace";
     expect(runAiLordWarAnnual(null)).toBe(0);
 
-    // 2. playerDirected: AI never attacks player (character 11 holds holding 2).
+    // 2. playerDirected: AI never attacks player first (character 11 holds holding 2)...
     api.worldContext.options.conflictAutonomy = "playerDirected";
     expect(runAiLordWarAnnual(11)).toBe(0);
+    // ...but may answer the player's own recent feud against it.
+    api.simulationContext.extensions.nobility.domainFeuds = [
+      {
+        id: "player-feud",
+        stateId: 1,
+        attackerHoldingId: 2,
+        defenderHoldingId: 1,
+        mode: "formal_feud",
+        legalStatus: "legal",
+        casusBelli: "border_dispute",
+        noticeRemainingDays: 0,
+        startedAt: { year: 1249, month: 1, day: 1 },
+        warScore: -60,
+        plunderTotal: 0,
+        crownInterventionStage: "none",
+        resolvedYear: 1249
+      }
+    ];
+    expect(runAiLordWarAnnual(11)).toBe(1);
+    expect(getDomainFeuds().some(f => f.attackerHoldingId === 1 && f.defenderHoldingId === 2)).toBe(true);
+    api.simulationContext.extensions.nobility.domainFeuds = [];
 
     // 3. autonomous: AI launches feud/foreign action.
     api.worldContext.options.conflictAutonomy = "autonomous";

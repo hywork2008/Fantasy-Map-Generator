@@ -866,6 +866,19 @@ function validateHoldingGovernance(slice: Record<string, unknown>): void {
     }
   }
   validateDomainFeuds(slice);
+  validateOutlawedHoldings(slice);
+}
+
+function validateOutlawedHoldings(slice: Record<string, unknown>): void {
+  if (slice.outlawedUntilYearByHolding === undefined) return;
+  const name = "simulation.extensions.nobility.outlawedUntilYearByHolding";
+  assertRecord(slice.outlawedUntilYearByHolding, name);
+  for (const [key, year] of Object.entries(slice.outlawedUntilYearByHolding)) {
+    if (!/^[1-9]\d*$/.test(key)) throw new Error(`Archive ${name} key ${key} must be a holding id`);
+    if (typeof year !== "number" || !Number.isFinite(year)) {
+      throw new Error(`Archive ${name}.${key} must be a finite number`);
+    }
+  }
 }
 
 const DOMAIN_FEUD_MODES = ["formal_feud", "undeclared_raid"] as const;

@@ -5612,6 +5612,7 @@
       "execute": "実行",
       "executed": "{{action}} を実行しました（支出 {{spent}}）。",
       "blocked": "実行できません: {{reason}}",
+      "fiscalTab": "所領の財政",
       "stages": {
         "compliant": "従順・安定",
         "grumbling": "不満・怠業",
@@ -5668,7 +5669,9 @@
         "insufficient_funds": "領主の資金が不足しています",
         "uprising_active": "武装蜂起中のため通常アクションは実行できません",
         "rebellion_blocked": "逃散・納税拒否中は賦役・開墾事業を実行できません",
-        "charter_locked": "自由憲章の有効期間中は特権を撤回できません"
+        "charter_locked": "自由憲章の有効期間中は特権を撤回できません",
+        "fully_developed": "対象にできるセルはすべて整備済みです",
+        "remission_recent": "直近2年以内に地代を減免しています"
       },
       "suppressUprising": "武力鎮圧",
       "concedeUprising": "自由憲章で和解",

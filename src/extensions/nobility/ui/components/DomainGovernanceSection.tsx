@@ -41,17 +41,20 @@ const NOBILITY_EXTENSION_ID = "nobility";
 interface DomainGovernanceSectionProps {
   playerCharacterId: number;
   refreshToken: number;
+  /** Seat-domain fiscal controls (`domainFiscalPolicy` / `domainLevyRate`), owned by the panel. */
+  fiscalControls?: React.ReactNode;
 }
 
 const RENT_DELTA_STEPS = [-0.08, -0.04, 0, 0.04, 0.08, 0.12] as const;
 
 export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = ({
   playerCharacterId,
-  refreshToken
+  refreshToken,
+  fiscalControls
 }) => {
   const { t } = useTranslation();
   const [selectedHoldingId, setSelectedHoldingId] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<"governance" | "war">("governance");
+  const [activeTab, setActiveTab] = useState<"governance" | "war" | "fiscal">("governance");
   const [actionId, setActionId] = useState<GovernanceActionId>("build_levee");
   const [laborMode, setLaborMode] = useState<GovernanceLaborMode>("paid");
   const [requestCoHolder, setRequestCoHolder] = useState<boolean>(true);
@@ -146,7 +149,20 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
     };
   }, [activeHolding, refreshToken]);
 
-  if (!activeHolding || !gov) return null;
+  if (!activeHolding || !gov) {
+    // A province lord without a feudal holding still manages the seat's finances here.
+    if (!fiscalControls) return null;
+    return (
+      <section className="pcp-domain-governance" aria-label={t("extensions.domainGovernance.title")}>
+        <div className="pcp-dg-header">
+          <strong>{t("extensions.domainGovernance.fiscalTab")}</strong>
+        </div>
+        <div className="pcp-actions pcp-actions-fiscal" role="toolbar">
+          {fiscalControls}
+        </div>
+      </section>
+    );
+  }
 
   /**
    * Runs a domain command through the extension command seam, like the panel's other actions, so
@@ -305,9 +321,22 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
         >
           {t("extensions.domainGovernance.war.tabTitle")}
         </button>
+        {fiscalControls ? (
+          <button
+            type="button"
+            className={`pcp-action${activeTab === "fiscal" ? " pcp-action-active" : ""}`}
+            onClick={() => setActiveTab("fiscal")}
+          >
+            {t("extensions.domainGovernance.fiscalTab")}
+          </button>
+        ) : null}
       </div>
 
-      {activeTab === "war" ? (
+      {activeTab === "fiscal" && fiscalControls ? (
+        <div className="pcp-actions pcp-actions-fiscal" role="toolbar">
+          {fiscalControls}
+        </div>
+      ) : activeTab === "war" ? (
         <div className="pcp-dg-projects">
           {warTargets.foreign.length > 0 ? (
             <>

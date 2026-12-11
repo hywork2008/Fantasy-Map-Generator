@@ -404,7 +404,9 @@ export function executeLordForeignWarAction(
   const targetRuler = getCharacterById(getRulerId(defenderState));
   const targetBoldness = targetRuler?.personality?.boldness ?? 50;
   const breaksTruceOrAlliance = relation === "Ally" || relation === "Friendly";
-  const escalatedToFullWar = mode !== "border_raid" || breaksTruceOrAlliance || targetBoldness >= 45;
+  // Crown suppression (tier 4) halts the lord's invasion before it starts: no war is recorded.
+  const escalatedToFullWar =
+    counterplay !== "suppressed" && (mode !== "border_raid" || breaksTruceOrAlliance || targetBoldness >= 45);
 
   const startedAt = {
     year: getCurrentYear(),
@@ -422,9 +424,11 @@ export function executeLordForeignWarAction(
       noticeRemainingDays: legality.noticeDays,
       institutionalViolation: legality.institutionalViolation && counterplay !== "tacit_approval"
     };
+    // The defender answers a lord's war: neither the player nor a lord of its own declared it.
     const defenderAuth: ConflictAuthorization = {
-      origin: "player",
+      origin: "lord_defense",
       startedAt,
+      actorHoldingId: targetHolding?.id,
       noticeRemainingDays: legality.noticeDays
     };
     setConflictAuthorizations(attackerState, {
@@ -617,11 +621,17 @@ export function tickDomainFeuds(deltaDays: number, options: { playerCharacterId?
   if (!hasNobilityContext() || isConflictPeace()) return false;
   let changed = advanceConflictNoticeDays(deltaDays);
 
-  const feuds = getDomainFeuds();
+  const currentYear = getCurrentYear();
+  // Resolved feuds are kept only while their defender may still retaliate.
+  const live = getDomainFeuds();
+  const feuds = live.filter(f => f.resolvedYear === undefined || currentYear - f.resolvedYear <= RETALIATION_YEARS);
+  if (feuds.length !== live.length) {
+    setDomainFeuds(feuds);
+    changed = true;
+  }
   if (!feuds.length) return changed;
 
   const holdings = getHoldingsLedger();
-  const currentYear = getCurrentYear();
   const autonomy = getConflictAutonomy();
   const allowAiCellCession = autonomy === "autonomous" || historyModeForcesAutonomousConflict();
 
@@ -715,6 +725,20 @@ export function tickDomainFeuds(deltaDays: number, options: { playerCharacterId?
   return changed;
 }
 
+/** Years after a feud during which its defender may answer with a feud of its own. */
+const RETALIATION_YEARS = 3;
+
+/** True when `attackerHoldingId` was the target of a feud by `byHoldingId` that is open or recently ended. */
+function wasRecentlyAttackedBy(attackerHoldingId: number, byHoldingId: number): boolean {
+  const year = getCurrentYear();
+  return getDomainFeuds().some(
+    f =>
+      f.attackerHoldingId === byHoldingId &&
+      f.defenderHoldingId === attackerHoldingId &&
+      (f.resolvedYear === undefined || year - f.resolvedYear <= RETALIATION_YEARS)
+  );
+}
+
 /**
  * Annual AI lord war/feud decision pass respecting the 3-way conflictAutonomy contract (§7.4):
  * - peace: all AI foreign wars & domestic feuds disabled
@@ -726,7 +750,8 @@ export function runAiLordWarAnnual(playerCharacterId: number | null = null): num
   const autonomy = getConflictAutonomy();
   const isAutonomous = autonomy === "autonomous" || historyModeForcesAutonomousConflict();
 
-  const holdings = getHoldingsLedger().filter(
+  const ledger = getHoldingsLedger();
+  const holdings = ledger.filter(
     h =>
       h.retiredYear === undefined &&
       h.holderKind !== "crown" &&
@@ -760,12 +785,18 @@ export function runAiLordWarAnnual(playerCharacterId: number | null = null): num
       }
     }
 
-    // 2. Domestic feud (allowed in playerDirected for AI-vs-AI only; never preemptive against player).
+    // 2. Domestic feud. The player's holdings are targets too: freely when autonomous, and under
+    // playerDirected only in retaliation for the player's own recent feud against this lord.
     if (targets.domestic.length > 0) {
       const candidate = targets.domestic.find(t => {
-        const targetHolding = holdings.find(h => h.id === t.holdingId);
+        const targetHolding = ledger.find(h => h.id === t.holdingId && h.retiredYear === undefined);
         if (!targetHolding) return false;
-        if (!isAutonomous && playerCharacterId !== null && targetHolding.holderCharacterId === playerCharacterId) {
+        if (
+          !isAutonomous &&
+          playerCharacterId !== null &&
+          targetHolding.holderCharacterId === playerCharacterId &&
+          !wasRecentlyAttackedBy(holding.id, targetHolding.id)
+        ) {
           return false;
         }
         return t.isOutlawed || rule.formalDomesticPermission === "legal_with_notice";

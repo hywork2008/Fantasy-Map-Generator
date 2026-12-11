@@ -378,5 +378,28 @@ describe("governanceActions (Phase 3)", () => {
     expect(getHoldingGovernance(1)).toBeUndefined();
     expect(getHoldingGovernance(2)?.rentRemissionUntilYear).toBe(1150);
     expect(getHoldingGovernance(3)?.justicePolicy).toBe("extortive");
+    // Remission cannot be granted again within two years.
+    expect(previewGovernanceAction(2, "set_rent_and_remission", { remission: true })?.reason).toBe("remission_recent");
+  });
+
+  it("treats an unmaterialized lord as neutral: no rent remission on a drought watch", () => {
+    const holdings = api.simulationContext.extensions.nobility.holdings as NobleHolding[];
+    holdings[1]!.holderCharacterId = undefined;
+    (api.worldContext.pack.states[1] as unknown as { droughtStage: string }).droughtStage = "watch";
+    runAiHoldingGovernanceAnnual(10);
+    expect(getHoldingGovernance(2)?.rentRemissionUntilYear).toBeUndefined();
+  });
+
+  it("keeps a world rent share outside the customary band unless the lord revises it", () => {
+    ensureHoldingGovernance(1);
+    expect(getHoldingEffectiveRentRate(1, 0.45, 1150)).toBeCloseTo(0.45, 4);
+    expect(getHoldingEffectiveRentRate(1, 0.03, 1150)).toBeCloseTo(0.03, 4);
+    executeGovernanceAction(1, "set_rent_and_remission", { customaryRentDelta: 0.04 });
+    // Raising stops at the higher of the band top and the world share.
+    expect(getHoldingEffectiveRentRate(1, 0.45, 1150)).toBeCloseTo(0.45, 4);
+    expect(getHoldingEffectiveRentRate(1, 0.16, 1150)).toBeCloseTo(0.2, 4);
+    executeGovernanceAction(1, "set_rent_and_remission", { customaryRentDelta: -0.08 });
+    expect(getHoldingEffectiveRentRate(1, 0.45, 1150)).toBeCloseTo(0.37, 4);
+    expect(getHoldingEffectiveRentRate(1, 0.03, 1150)).toBeCloseTo(0.03, 4);
   });
 });

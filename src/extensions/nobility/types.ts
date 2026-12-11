@@ -1,6 +1,7 @@
 import type { CasusBelliCategory } from "@/generators/warCasusBelli";
 
-export type ConflictOrigin = "player" | "marshal_usurpation" | "lord_declared" | "lord_unauthorized";
+/** `lord_defense`: the defending side of a war a lord of another state started. */
+export type ConflictOrigin = "player" | "marshal_usurpation" | "lord_declared" | "lord_unauthorized" | "lord_defense";
 
 export type LordWarMode = "formal" | "undeclared_invasion" | "border_raid";
 

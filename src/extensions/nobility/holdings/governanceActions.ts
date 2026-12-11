@@ -129,6 +129,20 @@ export const MILL_MULTURE_PRESETS = {
   heavy: 0.083
 } as const;
 
+/** Customary bounds of a lord's rent revision (§4 #12). */
+const RENT_BAND_MIN = 0.04;
+const RENT_BAND_MAX = 0.35;
+/** Infrastructure caps reached by completed projects (see completeProject). */
+const FLOOD_PROTECTION_CAP = 0.85;
+const DEVELOPMENT_CAP = 1;
+/** Remission may be granted again only after this many years have passed since the last one. */
+const REMISSION_INTERVAL_YEARS = 2;
+/** Personality thresholds: unmaterialized lords sit at 50 and must read as neutral. */
+const COMPASSIONATE = 60;
+const HONORABLE = 65;
+/** A neutral lord invests in peacetime about one year in this many. */
+const NEUTRAL_INVESTMENT_PERIOD_YEARS = 3;
+
 const INFRASTRUCTURE_ACTIONS = new Set<GovernanceActionId>([
   "build_levee",
   "build_irrigation",
@@ -246,7 +260,13 @@ export function getHoldingEffectiveRentRate(holdingId: number, baseShare: number
   const gov = getHoldingGovernance(holdingId);
   if (!gov) return baseShare;
   if (gov.rebellionStage === "uprising") return 0;
-  let rate = clamp(baseShare + gov.customaryRentDelta, 0.04, 0.35);
+  // The customary band (0.04..0.35, §4 #12) only bounds the lord's own revision: a world rent share
+  // set outside it (`lordsRentIncomeShare`, 0..0.5) is kept as the unrevised rate.
+  const rate0 = baseShare + gov.customaryRentDelta;
+  let rate =
+    gov.customaryRentDelta === 0
+      ? baseShare
+      : clamp(rate0, Math.min(baseShare, RENT_BAND_MIN), Math.max(baseShare, RENT_BAND_MAX));
   if (gov.rentRemissionUntilYear !== undefined && currentYear <= gov.rentRemissionUntilYear) {
     rate *= 0.5;
   }
@@ -263,7 +283,7 @@ export function getHoldingEffectiveRentRate(holdingId: number, baseShare: number
           ? 0.95
           : 1;
   rate *= collectionFactor;
-  return rn(clamp(rate, 0, 0.4), 4);
+  return rn(clamp(rate, 0, Math.max(RENT_BAND_MAX, baseShare) * 1.2), 4);
 }
 
 /** Effective mill multure share for a holding, falling back to the world default (0 during taxRefusal/uprising). */
@@ -328,9 +348,20 @@ function pickTargetCell(
   if (preferredCellId !== undefined && cellIds.includes(preferredCellId)) return preferredCellId;
   const { pack } = getWorldContext();
   const cells = pack.cells;
-  if (actionId === "build_levee") {
-    const riverCell = cellIds.find(c => (cells.fl?.[c] ?? 0) > 0 || (cells.r?.[c] ?? 0) > 0);
-    return riverCell ?? cellIds[0];
+  const headroom = getCellHeadroom(holding, actionId);
+  if (headroom) {
+    // Most room left first, then the most populous cell: repeat investments spread over the holding
+    // instead of piling onto its first cell.
+    const ranked = cellIds
+      .filter(c => actionId !== "build_levee" || (cells.fl?.[c] ?? 0) > 0 || (cells.r?.[c] ?? 0) > 0)
+      .map(c => ({ c, room: headroom(c) }))
+      .filter(e => e.room > 1e-6)
+      .sort((a, b) => b.room - a.room || (cells.pop?.[b.c] ?? 0) - (cells.pop?.[a.c] ?? 0) || a.c - b.c);
+    if (ranked[0]) return ranked[0].c;
+    if (actionId === "build_levee") {
+      return cellIds.find(c => (cells.fl?.[c] ?? 0) > 0 || (cells.r?.[c] ?? 0) > 0) ?? cellIds[0];
+    }
+    return cellIds[0];
   }
   if (actionId === "chartered_assart" || actionId === "forced_reclamation") {
     const minForest = actionId === "chartered_assart" ? 0.25 : 0.2;
@@ -348,6 +379,32 @@ function pickTargetCell(
     return burg?.cell ?? cellIds[0];
   }
   return cellIds[0];
+}
+
+/**
+ * Room left on a cell for a cell-improving action, or null when the action does not improve cells.
+ * Reads the holding's recorded floors and the live economy column, like completeProject.
+ */
+function getCellHeadroom(holding: NobleHolding, actionId: GovernanceActionId): ((cellId: number) => number) | null {
+  const floors = getHoldingGovernance(holding.id)?.cellInfrastructureFloors;
+  const ready = isEconomyContextReady();
+  const floor = (cellId: number) => floors?.[String(cellId)];
+  switch (actionId) {
+    case "build_levee": {
+      const live = ready ? getFloodProtection() : undefined;
+      return c => FLOOD_PROTECTION_CAP - Math.max(floor(c)?.floodProtection ?? 0, live?.[c] ?? 0);
+    }
+    case "build_irrigation": {
+      const live = ready ? getIrrigationDevelopment() : undefined;
+      return c => DEVELOPMENT_CAP - Math.max(floor(c)?.irrigationDevelopment ?? 0, live?.[c] ?? 0);
+    }
+    case "dig_drainage": {
+      const live = ready ? getFieldDrainage() : undefined;
+      return c => DEVELOPMENT_CAP - Math.max(floor(c)?.fieldDrainage ?? 0, live?.[c] ?? 0);
+    }
+    default:
+      return null;
+  }
 }
 
 function pickTargetBurg(holding: NobleHolding, preferredBurgId?: number): Burg | undefined {
@@ -617,6 +674,27 @@ export function previewGovernanceAction(
     }
   }
 
+  if (canExecute && targetCellId !== undefined) {
+    const headroom = getCellHeadroom(holding, actionId);
+    if (headroom && headroom(targetCellId) <= 1e-6) {
+      canExecute = false;
+      reason = "fully_developed";
+    }
+  }
+
+  if (canExecute && actionId === "set_rent_and_remission" && options.remission) {
+    if (
+      gov.rentRemissionUntilYear !== undefined &&
+      currentYear - gov.rentRemissionUntilYear < REMISSION_INTERVAL_YEARS
+    ) {
+      canExecute = false;
+      reason = "remission_recent";
+    } else if (getDisasterStageForHolding(holding) === "calm") {
+      canExecute = false;
+      reason = "no_crisis";
+    }
+  }
+
   if (canExecute && actionId === "granary_relief" && isEconomyContextReady()) {
     const market = findPrimaryMarketForHolding(holding);
     if (!market?.foodLedger || !market.marketTreasury) {
@@ -818,7 +896,7 @@ function addGranaryReserve(
  * Returns `share` of the lord's reserve to the holding's market granary as relief. Grain goes back
  * as the crop it was bought as; aggregate grain lands in the largest crop lot once the market keeps lots.
  */
-function releaseGranaryReserve(
+export function releaseGranaryReserve(
   holding: NobleHolding,
   gov: NobleHoldingGovernanceState,
   share: number
@@ -1544,9 +1622,12 @@ function runAiHoldingGovernanceAnnualPass(playerCharacterId: number | null): num
     const honor = holder?.personality?.honor ?? 50;
     const disaster = getDisasterStageForHolding(holding);
     const inCrisis = disaster === "watch" || disaster === "active" || disaster === "severe";
+    // Rent remission halves a year's rent: kept for an actual famine, not a watch.
+    const inFamine = disaster === "active" || disaster === "severe";
+    const merciful = compassion >= COMPASSIONATE || honor >= HONORABLE;
 
-    // 1. Crisis relief for compassionate / honorable lords
-    if (inCrisis && (compassion >= 50 || honor >= 60)) {
+    // 1. Crisis relief for compassionate / honorable lords (a neutral, unmaterialized lord is neither).
+    if (inCrisis && merciful) {
       if (getGranaryReserveUnits(gov) > 0) {
         const res = executeGovernanceAction(holding.id, "granary_relief", { granaryMode: "release" });
         if (res.ok) {
@@ -1554,10 +1635,12 @@ function runAiHoldingGovernanceAnnualPass(playerCharacterId: number | null): num
           continue;
         }
       }
-      const res = executeGovernanceAction(holding.id, "set_rent_and_remission", { remission: true });
-      if (res.ok) {
-        acted += 1;
-        continue;
+      if (inFamine) {
+        const res = executeGovernanceAction(holding.id, "set_rent_and_remission", { remission: true });
+        if (res.ok) {
+          acted += 1;
+          continue;
+        }
       }
     }
 
@@ -1593,10 +1676,14 @@ function runAiHoldingGovernanceAnnualPass(playerCharacterId: number | null): num
       }
     }
 
-    // 4. Compassionate / balanced peacetime investments
+    // 4. Peacetime investments: a compassionate or greedy lord acts on his bent every year; a neutral
+    // one only every few years (staggered by holding), so lords' purses do not drain to the
+    // peasantry realm-wide each year.
+    const decided = compassion >= COMPASSIONATE || greed >= 65;
+    if (!decided && (holding.id + getCurrentYear()) % NEUTRAL_INVESTMENT_PERIOD_YEARS !== 0) continue;
     const laborMode: GovernanceLaborMode = greed >= 65 && gov.burdenCorvee > 0 ? "corvee" : "paid";
     const candidates: [GovernanceActionId, GovernanceActionOptions][] =
-      compassion >= 55
+      compassion >= COMPASSIONATE
         ? [
             ["build_levee", { laborMode, requestCoHolderContribution: true }],
             ["chartered_assart", {}],

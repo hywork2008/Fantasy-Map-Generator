@@ -387,7 +387,7 @@ trustFactor = 1.3 - 0.6 * (customaryTrust / 100)   // 信頼 100 → 0.7倍、�
 
 | # | ID / アクション名 | 選択肢 | 変化させる FMG 既存要素と変化量 | 住民感情・信頼・不満の変化（年あたり / 切替時） |
 | :---: | --- | --- | --- | --- |
-| 12 | `set_rent_and_remission`<br>**地代水準の改定・凶作時地代減免** | `customaryRentDelta` (`-0.08..+0.12`) または 1 年限りの「凶作時地代半減 (*Remission*)」 | 実効地代率 `clamp(lordsRentIncomeShare + customaryRentDelta, 0.04, 0.35)` に比例して `lordsDues.ts` の月次地代収入が増減 | 減免（`-0.04` 毎）: 年 `opinion +4`, `trust +2`<br>増徴（`+0.04` 毎）: 年 `opinion -6`, `trust -4`<br>凶作時地代半減: 当該年 **`opinion +18`**, **`trust +10`**, **`unrest -14`** |
+| 12 | `set_rent_and_remission`<br>**地代水準の改定・凶作時地代減免** | `customaryRentDelta` (`-0.08..+0.12`) または 1 年限りの「凶作時地代半減 (*Remission*)」 | 実効地代率 `clamp(lordsRentIncomeShare + customaryRentDelta, min(lordsRentIncomeShare, 0.04), max(lordsRentIncomeShare, 0.35))`（改定していない時は `lordsRentIncomeShare` のまま。世界設定を 0.04〜0.35 の外にした時は、その値を範囲の端として扱う）に比例して `lordsDues.ts` の月次地代収入が増減 | 減免（`-0.04` 毎）: 年 `opinion +4`, `trust +2`<br>増徴（`+0.04` 毎）: 年 `opinion -6`, `trust -4`<br>凶作時地代半減: 当該年 **`opinion +18`**, **`trust +10`**, **`unrest -14`** |
 | 13 | `set_corvee_commutation`<br>**賦役水準の決定・金納化 (*Commutation*)** | `burdenCorvee` (`0` 金納免除〜`4` 過酷) | `0`（金納化）は直営地・公共事業の労働動員を不可にする代わり農家の自作労働を最大化。`3〜4` は直営地収益 `+10%〜+20%`、農村余暇・生産効率低下 | `0`: 年 `opinion +4`, `trust +2`<br>`3`: 年 `opinion -5`, `trust -3`, `unrest +4`<br>`4`: 年 **`opinion -12`**, **`trust -8`**, **`unrest +10`** |
 | 14 | `set_forest_policy`<br>**森林法・入会地規制** | `"open"`（開放）/ `"customary"`（慣習）/ `"enclosed"`（狩猟囲い込み） | `"open"`: 農村の薪炭・豚放牧余裕増、森の伐採圧微増<br>`"enclosed"`: 領主の狩猟威信 `prestige +1/年`・林産収入増、農村の薪炭・家畜餌悪化 | `"open"`: 年 `opinion +3`<br>`"enclosed"`: 年 **`opinion -6`**, **`trust -4`**, **`unrest +5`** |
 
@@ -648,7 +648,7 @@ export interface DomainFeud {
    - プレイヤーキャラクターが領地を持つ貴族であるとき、[PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) に既存の領地財政操作（`domainFiscalPolicy` / `domainLevyRate`）と統合した「領地経営（Domain Governance）」セクション／サブダイアログを設け、保有 `NobleHolding` ごとの `opinion`・`customaryTrust`・`unrest`・`rebellionStage`・進行中事業、および各アクション実行時の「費用・必要期間・FMG 指標変化・領民感情予測」を事前表示します。
    - さらに同ダイアログ内の「**軍事・開戦（War & Feuds）**」タブから、自領に隣接する敵国・隣国領地および自国内隣接領地を一覧表示し、§6.3 の `getWarProcedureRule()` に基づく「正規宣戦（猶予日数・承認要否）／無布告襲撃／無布告侵略／国内私戦」と「制度上の可否・違法強行警告・想定される主君ペナルティ」をプレビュー確認したうえで実行できるようにします。
 4. **AI 領主の自律選択と `conflictAutonomy` 3 値契約（P3 対応）**:
-   - **領地経営**: プレイヤー以外の保有貴族（未詳細化席含む）は年 1 回、性格値（`compassion` / `greed` / `honor` / `boldness`、未詳細化はすべて `50`）と領地状況（`DisasterStage`、洪水危険度、森林率、`unrest`）に基づいて §4 の 16 アクションから最大 1 つを選びます（共有セルの協調出資要請への応諾も性格で判定）。慈悲深い領主は救荒や特権開墾・減免を優先し、強欲・冷酷な領主は臨時課税・重賦役・罰金濫用を選びやすくして自然に逃散・反乱リスクが高まるようにします。
+   - **領地経営**: プレイヤー以外の保有貴族（未詳細化席含む）は年 1 回、性格値（`compassion` / `greed` / `honor` / `boldness`、未詳細化はすべて `50`）と領地状況（`DisasterStage`、洪水危険度、森林率、`unrest`）に基づいて §4 の 16 アクションから最大 1 つを選びます（共有セルの協調出資要請への応諾も性格で判定）。慈悲深い領主（`compassion >= 60` または `honor >= 65`。未詳細化の `50` は中立として扱う）は救荒や特権開墾・減免を優先し（地代減免は干ばつが `active` / `severe` の時だけで、前回の減免から 2 年空ける）、中立の領主は平時の投資を 3 年に 1 度程度にとどめ、強欲・冷酷な領主は臨時課税・重賦役・罰金濫用を選びやすくして自然に逃散・反乱リスクが高まるようにします。
    - **軍事・私戦（`conflictAutonomy` 3 値表）**: 現行の戦争自律度（[conflictAutonomy.ts](../../src/utils/conflictAutonomy.ts#L3-L7)）は `peace` / `playerDirected`（新しい地図での既定値） / `autonomous` の 3 値であり、さらに年代記モード中は `historyModeForcesAutonomousConflict()` により `autonomous` と同等に動作します。既存の `isPeaceMode()`・`mayAdvanceAutonomousConflict()` 契約を壊さず、新しい設定キーは作らずに以下の表で統一制御します。
 
 | `conflictAutonomy` | AI 領主の対外開戦・越境襲撃 | AI 同士の国内私戦（`DomainFeud`） | AI 領主からプレイヤー領主への先制私戦 |

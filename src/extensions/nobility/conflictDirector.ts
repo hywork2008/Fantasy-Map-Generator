@@ -75,7 +75,13 @@ export function shouldSuppressConflictAdvance(isBulkAdvance: boolean): boolean {
   return isBulkAdvance && !mayAdvanceAutonomousConflict();
 }
 
-const ACTIVE_CONFLICT_ORIGINS = new Set(["player", "marshal_usurpation", "lord_declared", "lord_unauthorized"]);
+const ACTIVE_CONFLICT_ORIGINS = new Set([
+  "player",
+  "marshal_usurpation",
+  "lord_declared",
+  "lord_unauthorized",
+  "lord_defense"
+]);
 
 function isAuthorizationActive(authorization: ConflictAuthorization | undefined): boolean {
   if (!authorization || !ACTIVE_CONFLICT_ORIGINS.has(authorization.origin)) return false;

@@ -1022,6 +1022,123 @@ export const PlayerCharacterPanel: React.FC = () => {
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
+  // Seat-domain finances (`domainFiscalPolicy` / `domainLevyRate` / domain works) live in the
+  // Domain Governance section so every lord-of-a-seat control sits in one place.
+  const domainFiscalControls =
+    summary && fiscal && getApi().isExtensionEnabled(ECONOMY_EXTENSION_ID) ? (
+      <>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canSpendDomain
+              ? t("extensions.playerCharacterPanel.spendUpSpDomain", { cap: DOMAIN_SPEND_ACTION_CAP })
+              : t("extensions.playerCharacterPanel.noProvincialDomainSeat")
+          }
+          disabled={!fiscal.canSpendDomain}
+          onClick={handleSpendDomain}
+        >
+          {t("extensions.playerCharacterPanel.spendDomain")}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canRemitDomainToState
+              ? t("extensions.playerCharacterPanel.remitUpSpDomain", { cap: DOMAIN_REMIT_ACTION_CAP })
+              : t("extensions.playerCharacterPanel.noProvincialDomainSeat")
+          }
+          disabled={!fiscal.canRemitDomainToState}
+          onClick={handleRemitDomain}
+        >
+          {t("extensions.playerCharacterPanel.remitDomain")}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canSetDomainPolicy
+              ? t("extensions.playerCharacterPanel.cycleDomainPolicyNow", {
+                  value: t(`extensions.playerCharacterPanel.domainPolicies.${fiscal.domainFiscalPolicy ?? "balanced"}`)
+                })
+              : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
+          }
+          disabled={!fiscal.canSetDomainPolicy}
+          onClick={handleCycleDomainPolicy}
+        >
+          {t("extensions.playerCharacterPanel.domain")}{" "}
+          {fiscal.domainFiscalPolicy
+            ? t(`extensions.playerCharacterPanel.domainPolicies.${fiscal.domainFiscalPolicy}`)
+            : "—"}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canSetDomainPolicy
+              ? t("extensions.playerCharacterPanel.raiseDomainLevyNow", { value: fiscal.domainLevyRate ?? 1 })
+              : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
+          }
+          disabled={!fiscal.canSetDomainPolicy}
+          onClick={() => handleDomainLevy(1)}
+        >
+          {t("extensions.playerCharacterPanel.levy")}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canSetDomainPolicy
+              ? t("extensions.playerCharacterPanel.lowerDomainLevyNow", { value: fiscal.domainLevyRate ?? 1 })
+              : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
+          }
+          disabled={!fiscal.canSetDomainPolicy}
+          onClick={() => handleDomainLevy(-1)}
+        >
+          {t("extensions.playerCharacterPanel.levy2")}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={t("extensions.playerCharacterPanel.openDomainPollDetail")}
+          onClick={handleOpenDomainPoll}
+        >
+          {t("extensions.playerCharacterPanel.domainPoll")}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canSetDomainPolicy
+              ? t("extensions.playerCharacterPanel.cycleConstructionTargetNow", {
+                  value: t(`extensions.playerCharacterPanel.worksTargets.${fiscal.domainWorksTarget ?? "walls"}`)
+                })
+              : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
+          }
+          disabled={!fiscal.canSetDomainPolicy}
+          onClick={handleCycleWorksTarget}
+        >
+          {t("extensions.playerCharacterPanel.works")}{" "}
+          {fiscal.domainWorksTarget
+            ? t(`extensions.playerCharacterPanel.worksTargets.${fiscal.domainWorksTarget}`)
+            : "—"}
+        </button>
+        <button
+          type="button"
+          className="pcp-action"
+          data-tip={
+            fiscal.canFundDomainWorks
+              ? t("extensions.playerCharacterPanel.fundDomainWorksL3b", { value: fiscal.domainWorksProgress ?? 0 })
+              : t("extensions.playerCharacterPanel.noDomainCashFund")
+          }
+          disabled={!fiscal.canFundDomainWorks}
+          onClick={handleFundWorks}
+        >
+          {t("extensions.playerCharacterPanel.fundWorks")}
+        </button>
+      </>
+    ) : null;
+
   return (
     <Dialog
       isOpen
@@ -1232,32 +1349,6 @@ export const PlayerCharacterPanel: React.FC = () => {
           </button>
           <button
             type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canSpendDomain
-                ? t("extensions.playerCharacterPanel.spendUpSpDomain", { cap: DOMAIN_SPEND_ACTION_CAP })
-                : t("extensions.playerCharacterPanel.noProvincialDomainSeat")
-            }
-            disabled={!fiscal.canSpendDomain}
-            onClick={handleSpendDomain}
-          >
-            {t("extensions.playerCharacterPanel.spendDomain")}
-          </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canRemitDomainToState
-                ? t("extensions.playerCharacterPanel.remitUpSpDomain", { cap: DOMAIN_REMIT_ACTION_CAP })
-                : t("extensions.playerCharacterPanel.noProvincialDomainSeat")
-            }
-            disabled={!fiscal.canRemitDomainToState}
-            onClick={handleRemitDomain}
-          >
-            {t("extensions.playerCharacterPanel.remitDomain")}
-          </button>
-          <button
-            type="button"
             className={`pcp-action${fiscal.warFooting ? " pcp-action-active" : ""}`}
             data-tip={
               fiscal.canToggleWarFooting
@@ -1273,52 +1364,6 @@ export const PlayerCharacterPanel: React.FC = () => {
             {fiscal.warFooting
               ? t("extensions.playerCharacterPanel.warFooting")
               : t("extensions.playerCharacterPanel.warFooting2")}
-          </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canSetDomainPolicy
-                ? t("extensions.playerCharacterPanel.cycleDomainPolicyNow", {
-                    value: t(
-                      `extensions.playerCharacterPanel.domainPolicies.${fiscal.domainFiscalPolicy ?? "balanced"}`
-                    )
-                  })
-                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
-            }
-            disabled={!fiscal.canSetDomainPolicy}
-            onClick={handleCycleDomainPolicy}
-          >
-            {t("extensions.playerCharacterPanel.domain")}{" "}
-            {fiscal.domainFiscalPolicy
-              ? t(`extensions.playerCharacterPanel.domainPolicies.${fiscal.domainFiscalPolicy}`)
-              : "—"}
-          </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canSetDomainPolicy
-                ? t("extensions.playerCharacterPanel.raiseDomainLevyNow", { value: fiscal.domainLevyRate ?? 1 })
-                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
-            }
-            disabled={!fiscal.canSetDomainPolicy}
-            onClick={() => handleDomainLevy(1)}
-          >
-            {t("extensions.playerCharacterPanel.levy")}
-          </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canSetDomainPolicy
-                ? t("extensions.playerCharacterPanel.lowerDomainLevyNow", { value: fiscal.domainLevyRate ?? 1 })
-                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
-            }
-            disabled={!fiscal.canSetDomainPolicy}
-            onClick={() => handleDomainLevy(-1)}
-          >
-            {t("extensions.playerCharacterPanel.levy2")}
           </button>
           <button
             type="button"
@@ -1418,50 +1463,15 @@ export const PlayerCharacterPanel: React.FC = () => {
           >
             {t("extensions.playerCharacterPanel.councilLog")}
           </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={t("extensions.playerCharacterPanel.openDomainPollDetail")}
-            onClick={handleOpenDomainPoll}
-          >
-            {t("extensions.playerCharacterPanel.domainPoll")}
-          </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canSetDomainPolicy
-                ? t("extensions.playerCharacterPanel.cycleConstructionTargetNow", {
-                    value: t(`extensions.playerCharacterPanel.worksTargets.${fiscal.domainWorksTarget ?? "walls"}`)
-                  })
-                : t("extensions.playerCharacterPanel.noProvincialDomainSeat2")
-            }
-            disabled={!fiscal.canSetDomainPolicy}
-            onClick={handleCycleWorksTarget}
-          >
-            {t("extensions.playerCharacterPanel.works")}{" "}
-            {fiscal.domainWorksTarget
-              ? t(`extensions.playerCharacterPanel.worksTargets.${fiscal.domainWorksTarget}`)
-              : "—"}
-          </button>
-          <button
-            type="button"
-            className="pcp-action"
-            data-tip={
-              fiscal.canFundDomainWorks
-                ? t("extensions.playerCharacterPanel.fundDomainWorksL3b", { value: fiscal.domainWorksProgress ?? 0 })
-                : t("extensions.playerCharacterPanel.noDomainCashFund")
-            }
-            disabled={!fiscal.canFundDomainWorks}
-            onClick={handleFundWorks}
-          >
-            {t("extensions.playerCharacterPanel.fundWorks")}
-          </button>
         </div>
       ) : null}
 
       {summary && playerCharacterId !== null ? (
-        <DomainGovernanceSection playerCharacterId={playerCharacterId} refreshToken={refreshToken} />
+        <DomainGovernanceSection
+          playerCharacterId={playerCharacterId}
+          refreshToken={refreshToken}
+          fiscalControls={domainFiscalControls}
+        />
       ) : null}
 
       {/* World actions (travel, future diplomacy / military). SVG map mode only for Move. */}

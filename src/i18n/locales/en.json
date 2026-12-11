@@ -5612,6 +5612,7 @@
       "execute": "Execute",
       "executed": "{{action}} applied (spent {{spent}}).",
       "blocked": "Cannot execute: {{reason}}",
+      "fiscalTab": "Seat finances",
       "stages": {
         "compliant": "Compliant",
         "grumbling": "Grumbling",
@@ -5668,7 +5669,9 @@
         "insufficient_funds": "Insufficient lord funds",
         "uprising_active": "Holding is in armed uprising; resolve it first",
         "rebellion_blocked": "Corvee and reclamation are halted during tenant flight or tax refusal",
-        "charter_locked": "Charter of Liberties prevents revoking concessions"
+        "charter_locked": "Charter of Liberties prevents revoking concessions",
+        "fully_developed": "Every eligible cell is already fully developed",
+        "remission_recent": "Rent remission was granted within the last two years"
       },
       "suppressUprising": "Suppress uprising by force",
       "concedeUprising": "Grant Charter of Liberties",
