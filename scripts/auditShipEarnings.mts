@@ -90,12 +90,16 @@ const reachCheck = process.env.FMG_SHIPYARD_MATERIAL_REACH_CHECK;
 // FMG_SHIPYARD_NAILS_FIRST=off lets the towns buy their nails before the yards (shipyard-nails-supply.md §12);
 // unset keeps the map's setting (default on).
 const nailsFirst = process.env.FMG_SHIPYARD_NAILS_FIRST;
+// FMG_MINE_HAULAGE_FREIGHT=off cuts a mine's output by its accessibility instead of charging its carting
+// (iron-supply.md §21); unset keeps the map's setting (default on).
+const mineHaulage = process.env.FMG_MINE_HAULAGE_FREIGHT;
 (host.simulation as any).worldSettings = {
   ...(host.simulation as any).worldSettings,
   "fmg-caravan-raids": raids,
   "fmg-shipyard-viability-check": viabilityCheck,
   ...(reachCheck === "on" || reachCheck === "off" ? { "fmg-shipyard-material-reach-check": reachCheck } : {}),
-  ...(nailsFirst === "on" || nailsFirst === "off" ? { "fmg-shipyard-nails-first": nailsFirst } : {})
+  ...(nailsFirst === "on" || nailsFirst === "off" ? { "fmg-shipyard-nails-first": nailsFirst } : {}),
+  ...(mineHaulage === "on" || mineHaulage === "off" ? { "fmg-mine-haulage-freight": mineHaulage } : {})
 };
 applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
@@ -442,6 +446,7 @@ setExtractionObserver({
       factors: observation.factors
         ? Object.fromEntries(Object.entries(observation.factors).map(([key, value]) => [key, round(value)]))
         : null,
+      haulageKm: observation.haulageKm === undefined ? null : round(observation.haulageKm, 1),
       gate: iron?.gate ?? null,
       priceRatio: iron?.priceRatio === undefined ? null : round(iron.priceRatio),
       supplied: round(iron?.suppliedUnits ?? 0)

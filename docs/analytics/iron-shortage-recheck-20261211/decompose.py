@@ -14,8 +14,6 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-root = Path(sys.argv[1])
-prefix = sys.argv[2]
 MAPS = ["2101", "2103", "2104", "2113"]
 SKIP = 3
 SMELTING_STOCK_SHARE = 0.5
@@ -104,4 +102,7 @@ def summarize(path):
     return out
 
 
-print(json.dumps({s: summarize(root / f"{prefix}-{s}.jsonl") for s in MAPS}, indent=1, ensure_ascii=False))
+if __name__ == "__main__":
+    root = Path(sys.argv[1])
+    prefix = sys.argv[2]
+    print(json.dumps({s: summarize(root / f"{prefix}-{s}.jsonl") for s in MAPS}, indent=1, ensure_ascii=False))

@@ -15,6 +15,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { type MineMonthObservation, setExtractionObserver } from "./extractionObserver";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
@@ -24,11 +25,14 @@ import {
   getMineDrainageRequirement,
   getMineEmploymentPeople,
   getMineExtractionFactor,
+  getMineHaulageKm,
+  getMineHeadPriceRatio,
   getMineHiringShare,
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
   MineOperations
 } from "./mineOperations";
+import { getTransportCost } from "./tradeOpportunityEstimator";
 
 describe("MineOperationsModule", () => {
   beforeEach(() => {
@@ -54,7 +58,10 @@ describe("MineOperationsModule", () => {
     Markets.sync();
   });
 
-  afterEach(() => clearEconomyContext());
+  afterEach(() => {
+    clearEconomyContext();
+    setMineHaulageFreightEnabled(true);
+  });
 
   it("sizes a mine's crew by what its output pays for", () => {
     const yields = [
@@ -492,8 +499,33 @@ describe("MineOperationsModule", () => {
     const deposit = { richness: 1, depth: "surface" as const, accessibility: 0.6 };
     const crew = { workers: 100, technology: 1, toolsInvestmentStock: 0, drainage: 1 };
 
+    setMineHaulageFreightEnabled(false);
     expect(getMineExtractionFactor({ ...crew, fuelAccess: 0.65 } as typeof crew, deposit)).toBeCloseTo(0.6, 5);
     expect(getMineExtractionFactor({ ...crew, fuelAccess: 1 } as typeof crew, deposit)).toBeCloseTo(0.6, 5);
+  });
+
+  it("digs whatever the site's accessibility and judges its ore net of the carting to town (iron-supply.md §21)", () => {
+    worldContext.distanceScale = 1;
+    worldContext.pack.burgs = [{ i: 0 }, { i: 1, cell: 0, x: 100, y: 0, market: 1 }] as never;
+    const ore = getGoods()[0];
+    const mine = { marketId: 1, burgId: 1, workers: 100, technology: 1, toolsInvestmentStock: 0, drainage: 1 };
+    const deposit = {
+      cell: 0,
+      richness: 1,
+      depth: "surface" as const,
+      accessibility: 0.35,
+      yields: [{ commodity: "lead", annualCapacityTons: 10, reserveTons: 100 }]
+    } as never;
+
+    expect(getMineExtractionFactor(mine, deposit)).toBe(1);
+    expect(getMineHaulageKm(mine, deposit)).toBeCloseTo(100, 5);
+    expect(getMineHeadPriceRatio(1, ore, 100)).toBeCloseTo(1 - getTransportCost(100, ore) / ore.value, 5);
+    expect(getMineHiringShare(mine, deposit)).toBeLessThan(1);
+
+    setMineHaulageFreightEnabled(false);
+    expect(getMineExtractionFactor(mine, deposit)).toBeCloseTo(0.35, 5);
+    expect(getMineHaulageKm(mine, deposit)).toBe(0);
+    expect(getMineHiringShare(mine, deposit)).toBe(1);
   });
 
   it("reduces deep-mine output drainage in wet river cells while preserving legacy deposits", () => {

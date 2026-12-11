@@ -202,6 +202,7 @@ import {
   WOOL_EXPORT_MODES,
   type WoolExportMode
 } from "@/simulation/marketSettings";
+import { isMineHaulageFreightEnabled, setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import {
   getRaisinStorageLoss,
   RAISIN_STORAGE_LOSS_LIMITS,
@@ -310,6 +311,7 @@ export const SimulationSettingsTab: React.FC = () => {
     isShipyardMaterialReachCheckEnabled
   );
   const [shipyardNailsFirst, setShipyardNailsFirstState] = useState(isShipyardNailsFirstEnabled);
+  const [mineHaulageFreight, setMineHaulageFreightState] = useState(isMineHaulageFreightEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -1476,6 +1478,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.riverFreightFactor.step}
                 value={marketSettings.riverFreightFactor}
                 onChange={v => updateMarketSetting("riverFreightFactor", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineHaulageFreightTip")}>
+            <td />
+            <td>
+              <label htmlFor="mineHaulageFreight">{t("simulation.mineHaulageFreight")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="mineHaulageFreight"
+                type="checkbox"
+                checked={mineHaulageFreight}
+                onChange={e => setMineHaulageFreightState(setMineHaulageFreightEnabled(e.target.checked))}
               />
             </td>
           </tr>

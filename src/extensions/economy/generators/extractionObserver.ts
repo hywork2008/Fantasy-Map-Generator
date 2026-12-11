@@ -32,7 +32,8 @@ export interface MineMonthObservation {
   requiredWorkers?: number;
   /**
    * The factors `getMineExtractionFactor()` multiplies, steam drainage included. `fuelAccess` is the
-   * site's value, no longer a factor (docs/plan/iron-supply.md §16.5 option I1).
+   * site's value, no longer a factor (docs/plan/iron-supply.md §16.5 option I1). `accessibility` is the
+   * factor applied: 1 when the mine pays its carting instead (`fmg-mine-haulage-freight`, §21).
    */
   factors?: {
     workers: number;
@@ -43,6 +44,9 @@ export interface MineMonthObservation {
     accessibility: number;
   };
   extractionFactor?: number;
+  /** Kilometres the mine carts its output to its town; 0 with `fmg-mine-haulage-freight` off. */
+  haulageKm?: number;
+  /** `priceRatio` is the pithead ratio, net of that carting (`getMineHeadPriceRatio`). */
   yields: {
     commodity: string;
     goodId?: number;

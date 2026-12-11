@@ -10,6 +10,7 @@ import {
 import { rn } from "@/extensions/hostUtils";
 import { Routes } from "@/generators/routes-generator";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { isMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { getMarketPriceLevel } from "./currencySufficiency";
 import { getExtractionObserver, type MineMonthObservation } from "./extractionObserver";
@@ -23,6 +24,7 @@ import type { MineralSurveyEvidence } from "./mineralResourcesTypes";
 import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
+import { getTransportCost } from "./tradeOpportunityEstimator";
 
 const INITIAL_OPERATION_ACCESSIBILITY = 0.5;
 const PROSPECTING_ACCESSIBILITY = 0.35;
@@ -181,24 +183,60 @@ export function getMarketPriceRatio(marketId: number, good: Pick<Good, "i" | "va
 }
 
 /**
+ * Kilometres a mine carts its output to its town: the straight line from the deposit to the town,
+ * or 0 when the setting `fmg-mine-haulage-freight` is off (docs/plan/iron-supply.md §21). The way
+ * from a pit to the nearest road or river is not known, so the whole haul counts as land.
+ */
+export function getMineHaulageKm(
+  operation: Pick<MineOperation, "burgId">,
+  deposit: Pick<MineralDeposit, "cell">
+): number {
+  if (!isMineHaulageFreightEnabled()) return 0;
+  const world = getWorldContext();
+  const point = world.pack.cells?.p?.[deposit.cell];
+  const burg = world.pack.burgs?.[operation.burgId];
+  if (!point || !burg?.i || burg.removed) return 0;
+  return Math.hypot(burg.x - point[0], burg.y - point[1]) * Math.max(0, world.distanceScale || 1);
+}
+
+/** Carting of one unit of a mine's output over `haulageKm` by land, at the trade's freight (`getTransportCost`). */
+export function getMineHaulagePerUnit(good: Good, haulageKm: number): number {
+  return haulageKm > 0 ? getTransportCost(haulageKm, good) : 0;
+}
+
+/**
+ * Price ÷ (base value × priceLevel) a mine gets for its output at the pithead: the market's ratio
+ * less the carting to its town over the same base (docs/plan/iron-supply.md §21).
+ */
+export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: number): number {
+  const ratio = getMarketPriceRatio(marketId, good);
+  if (!(haulageKm > 0)) return ratio;
+  const market = Markets.get(marketId);
+  const base = good.value * (market ? getMarketPriceLevel(market) : 1);
+  return base > 0 ? ratio - getMineHaulagePerUnit(good, haulageKm) / base : ratio;
+}
+
+/**
  * Share of its crew a mine keeps hired at its market's prices: price ÷ base value, weighted by
  * output value, between `MINE_MIN_HIRING_SHARE` and 1. Mines worked to the market — when ore would
  * not sell at its worth, the shareholders stopped paying their calls (Zubuße) and the workings
  * stood idle (docs/plan/farm-labour-calibration.md §14). An output that does not sell at all
  * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a mine none of whose output sells stands
- * idle: coal piled at the pithead was not dug further (§19).
+ * idle: coal piled at the pithead was not dug further (§19). Prices are taken at the pithead, net of
+ * the carting to the town (`getMineHeadPriceRatio`).
  */
 export function getMineHiringShare(
-  operation: Pick<MineOperation, "marketId">,
-  deposit: Pick<MineralDeposit, "yields">
+  operation: Pick<MineOperation, "marketId" | "burgId">,
+  deposit: Pick<MineralDeposit, "yields" | "cell">
 ): number {
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  const haulageKm = getMineHaulageKm(operation, deposit);
   let base = 0;
   let atPrice = 0;
   for (const yieldInfo of deposit.yields) {
     const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
     if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
-    const ratio = getMarketPriceRatio(operation.marketId, good);
+    const ratio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
     const value = yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good);
     base += value;
     atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
@@ -229,7 +267,8 @@ export function getMineDrainageFactor(
  * Share of geological capacity a staffed mine actually extracts this month. The site's
  * `fuelAccess` is not a factor: digging iron ore from outcrops and shallow pits burnt next to no
  * fuel, and the furnace's fuel is counted at the smelter, in its processing factor and the charcoal
- * it burns (docs/plan/iron-supply.md §16.5 option I1).
+ * it burns (docs/plan/iron-supply.md §16.5 option I1). With `fmg-mine-haulage-freight` on, the site's
+ * accessibility is not a factor either: the mine pays the carting instead (§21, option I2).
  */
 export function getMineExtractionFactor(
   operation: Pick<MineOperation, "workers" | "technology" | "toolsInvestmentStock" | "drainage">,
@@ -245,7 +284,7 @@ export function getMineExtractionFactor(
         operation.technology *
         investmentBonus *
         getMineDrainageFactor(operation, deposit) *
-        deposit.accessibility
+        (isMineHaulageFreightEnabled() ? 1 : deposit.accessibility)
     )
   );
 }
@@ -620,6 +659,8 @@ export class MineOperationsModule {
       const annualOutput: Partial<Record<MineralCommodity, number>> = {};
       let outputValue = 0;
       const yields: MineMonthObservation["yields"] | undefined = observe ? [] : undefined;
+      const haulageKm = getMineHaulageKm(operation, deposit);
+      let haulage = 0;
 
       for (const yieldInfo of deposit.yields) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
@@ -631,7 +672,7 @@ export class MineOperationsModule {
           });
           continue;
         }
-        const priceRatio = getMarketPriceRatio(operation.marketId, good);
+        const priceRatio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
         if (!operation.debugPin?.ignoreMarketPrice && priceRatio <= EXTRACTION_UNSOLD_PRICE_RATIO) {
           yields?.push({ commodity: yieldInfo.commodity, goodId: good.i, gate: "unsoldPrice", priceRatio });
           continue;
@@ -662,6 +703,7 @@ export class MineOperationsModule {
         });
         if (supplied <= 0) continue;
         outputValue += getMarketValue(operation.marketId, good.i, supplied, good.value);
+        haulage += supplied * getMineHaulagePerUnit(good, haulageKm);
         const suppliedTons = supplied / unitsPerTon;
         yieldInfo.reserveTons = rn(Math.max(0, yieldInfo.reserveTons - suppliedTons), 4);
         annualOutput[yieldInfo.commodity] = rn(Math.min(yieldInfo.reserveTons + suppliedTons, potentialAnnual), 4);
@@ -683,9 +725,10 @@ export class MineOperationsModule {
             investment: 1 + MINE_TECH_BONUS_MAX * (operation.toolsInvestmentStock ?? 0),
             drainage: getMineDrainageFactor({ drainage: steamDrainage }, deposit),
             fuelAccess: operation.fuelAccess,
-            accessibility: deposit.accessibility
+            accessibility: isMineHaulageFreightEnabled() ? 1 : deposit.accessibility
           },
           extractionFactor,
+          haulageKm,
           yields
         });
       }
@@ -696,6 +739,7 @@ export class MineOperationsModule {
           getMineEmploymentPeople(deposit, operation) *
           Math.min(1, operation.workers / getMineRequiredWorkers(deposit)),
         outputValue,
+        haulage,
         royaltyAccount: mineRoyaltyAccount(operation)
       });
       deposit.exhausted = deposit.yields.every(
