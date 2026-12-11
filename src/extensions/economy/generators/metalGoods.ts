@@ -1,4 +1,4 @@
-import { getGoods } from "@/extensions/economy/economyContext";
+import { getGoods, isEconomyContextReady } from "@/extensions/economy/economyContext";
 import { isMineOrFurnaceGood } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 
@@ -40,10 +40,17 @@ function collectMetalGoodIds(goods: readonly Good[]): ReadonlySet<number> {
  * is `cargo.metal` (merchantOrganizations.ts, docs/plan/iron-supply.md §25). A ware with leather, wood or cloth in it
  * (Arms, Harnesses, armour) is not.
  */
-export function isMetalGood(good: Pick<Good, "i" | "tags">): boolean {
+export function isMetalGood(good: Pick<Good, "i" | "tags" | "recipes">): boolean {
   if (isMineOrFurnaceGood(good) || good.tags.includes("metal")) return true;
+  // A ware is made by a recipe: a good with none is not one, and needs no look at the catalogue.
+  if (!good.recipes?.length || !isEconomyContextReady()) return false;
   const goods = getGoods();
   if (cache?.goods !== goods || cache.size !== goods.length)
     cache = { goods, size: goods.length, metal: collectMetalGoodIds(goods) };
   return cache.metal.has(good.i);
+}
+
+/** A metal good made by a smith or founder from metal goods (Nails, Tools, Cauldrons…): not ore, ingot nor metal. */
+export function isMetalWare(good: Pick<Good, "i" | "tags" | "recipes">): boolean {
+  return !isMineOrFurnaceGood(good) && !good.tags.includes("metal") && isMetalGood(good);
 }

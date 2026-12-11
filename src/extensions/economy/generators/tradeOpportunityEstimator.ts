@@ -1,8 +1,11 @@
+import { getGoods } from "@/extensions/economy/economyContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { measuredCargoSlotsPerUnit, WAIN_FREIGHT_SLOTS } from "./goodCargoMeasure";
+import { GOOD_MEASURES } from "./goodMeasureCatalog";
 import { type Good, type GoodTradeProfile, getDefaultGoodTradeProfile, isFreshFoodGood } from "./goods-generator";
 import { getMarketTradeMinimumUnits } from "./goodsTradeLots";
 import type { TradeRoutePoint, TradeRouteSegment } from "./marketTypes";
+import { isMetalWare } from "./metalGoods";
 import { getRouteCargoSlotsPerUnit } from "./tradeCargo";
 import { calculateRouteDurationDays, getSegmentDistanceMapUnits } from "./tradeRouteDuration";
 
@@ -218,9 +221,42 @@ export function getLocalTradePriceMultiplier({ good, marketId, stock, population
   return clamp(1 + scarcityPressure + localSupplyPressure, 0.75, 1.45);
 }
 
-export function getGoodValueDensity(good: Good): number {
+let ironIngotCache: { goods: readonly Good[]; ingot: Good | undefined } | undefined;
+
+/** The catalogue's Iron Ingot, looked up once per catalogue. */
+function getIronIngot(): Good | undefined {
+  const goods = getGoods();
+  if (ironIngotCache?.goods !== goods)
+    ironIngotCache = { goods, ingot: goods.find(candidate => candidate.name === "Iron Ingot") };
+  return ironIngotCache.ingot;
+}
+
+function getScoredValueDensity(good: Good): number {
   const trade = good.trade ?? getDefaultGoodTradeProfile(good);
   return good.value / Math.max(1, trade.weight + trade.bulk);
+}
+
+/**
+ * Value over the weight and bulk scores, the "worth the wagon" measure of how far a load may go. The scores do not see
+ * the size of a unit, so a metal ware (a keg of nails, 100 kg) scored below the Iron Ingot (1 t) though it is worth
+ * 3.5–5 times as much a kilo: the ware is the Iron Ingot's density times the ratio of their values per kilo, from the
+ * goods' measures, where that is more (docs/plan/iron-supply.md §25.6 option S1). Ore, ingots, metal and every other
+ * good keep the scores.
+ */
+export function getGoodValueDensity(good: Good): number {
+  if (isMetalWare(good)) {
+    const ingot = getIronIngot();
+    const wareKg = GOOD_MEASURES[good.name]?.kg ?? 0;
+    const ingotKg = ingot ? (GOOD_MEASURES[ingot.name]?.kg ?? 0) : 0;
+    // Never below the scores: the measure is to lift the wares the scores held back, not to shorten any ware's reach
+    // (the heavy industrial wares, a steam engine, the scores already place).
+    if (ingot && wareKg > 0 && ingotKg > 0 && ingot.value > 0)
+      return Math.max(
+        getScoredValueDensity(good),
+        getScoredValueDensity(ingot) * (good.value / wareKg / (ingot.value / ingotKg))
+      );
+  }
+  return getScoredValueDensity(good);
 }
 
 /**

@@ -2,20 +2,22 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clearEconomyContext, initEconomyContext, setGoods } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { getDefaultGoodTradeProfile } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 import { getTradeCargo } from "./merchantOrganizations";
 import { isMetalGood } from "./metalGoods";
+import { getGoodValueDensity } from "./tradeOpportunityEstimator";
 
-const good = (i: number, name: string, tags: string[], recipes?: Record<number, number>[]): Good =>
-  ({ i, name, tags, recipes, value: 1, unit: "lot", icon: "", color: "" }) as unknown as Good;
+const good = (i: number, name: string, tags: string[], recipes?: Record<number, number>[], value = 1): Good =>
+  ({ i, name, tags, recipes, value, unit: "lot", icon: "", color: "" }) as unknown as Good;
 
 describe("metal goods as cargo (iron-supply.md §25)", () => {
   const goods = [
-    good(1, "Iron Ingot", ["ingot", "metal"]),
+    good(1, "Iron Ingot", ["ingot", "metal"], undefined, 8),
     good(2, "Charcoal", ["fuel"]),
     good(3, "Copper Ingot", ["ingot", "metal"]),
     good(4, "Tin Ingot", ["ingot", "metal"]),
-    good(5, "Nails", ["construction"], [{ 1: 0.1, 2: 0.2 }]),
+    good(5, "Nails", ["construction"], [{ 1: 0.1, 2: 0.2 }], 3),
     good(6, "Bronze", [], [{ 3: 0.9, 4: 0.1 }]),
     good(7, "Cauldrons", ["utilities"], [{ 1: 1, 2: 1 }, { 6: 1 }]),
     good(8, "Leather", []),
@@ -41,5 +43,13 @@ describe("metal goods as cargo (iron-supply.md §25)", () => {
   it("gives Nails the metal cargo flag and leaves Arms without it", () => {
     expect(getTradeCargo(goods[4]).metal).toBe(true);
     expect(getTradeCargo(goods[8]).metal).toBe(false);
+  });
+
+  it("prices a metal ware's reach by its value a kilo against the Iron Ingot's (§25.6 option S1)", () => {
+    // A keg of nails is 100 kg at 3, a wagon of ingots 1 t at 8: 3.75 times the value a kilo.
+    expect(getGoodValueDensity(goods[4])).toBeCloseTo(getGoodValueDensity(goods[0]) * 3.75, 6);
+    const arms = goods[8];
+    const trade = getDefaultGoodTradeProfile(arms);
+    expect(getGoodValueDensity(arms)).toBeCloseTo(arms.value / Math.max(1, trade.weight + trade.bulk), 6);
   });
 });

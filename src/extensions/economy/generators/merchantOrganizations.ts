@@ -41,7 +41,9 @@ export function getWoolTradeCargo(goodName: string): Pick<TradeCargo, "wool" | "
   return { wool: VILLAGE_LIMIT_FREE_WOOL_GOODS.has(goodName), cloth: goodName === "Wool Cloth" };
 }
 /** What a good is as cargo, as far as it changes a house's reach: the same for every caller of isMarketTradePermitted. */
-export function getTradeCargo(good: Pick<Good, "i" | "name" | "tags" | "demandCoverage" | "value">): TradeCargo {
+export function getTradeCargo(
+  good: Pick<Good, "i" | "name" | "tags" | "recipes" | "demandCoverage" | "value">
+): TradeCargo {
   return { metal: isMetalGood(good), ...getWoolTradeCargo(good.name), highValue: isHighValueTradeGood(good) };
 }
 /** Temporary hard-coded switch until the generation options expose this setting. */
