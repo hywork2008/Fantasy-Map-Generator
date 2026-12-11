@@ -1,0 +1,5306 @@
+{
+ "2101": {
+  "months": "4-15",
+  "Iron Ingot": [
+   {
+    "market": 1,
+    "burg": "Sackengen",
+    "iron": false,
+    "emptyShare": 0.32,
+    "offers": [
+     {
+      "from": 11,
+      "fromIron": false,
+      "straightKm": 555,
+      "routeKm": 584,
+      "days": 36,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 7,
+      "fromIron": false,
+      "straightKm": 616,
+      "routeKm": 666,
+      "days": 25,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": false,
+      "straightKm": 885,
+      "routeKm": 958,
+      "days": 20,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 943,
+      "routeKm": 1019,
+      "days": 45,
+      "tries": 9,
+      "stoppedMostly": "unprofitable",
+      "deals": 3,
+      "dealUnitsPerMonth": 1.91
+     },
+     {
+      "from": 15,
+      "fromIron": false,
+      "straightKm": 1022,
+      "routeKm": 1045,
+      "days": 24,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 1109,
+      "routeKm": 1200,
+      "days": 70,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 3,
+      "dealUnitsPerMonth": 1.03
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 1637,
+      "routeKm": 1750,
+      "days": 53,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 1692,
+      "routeKm": 1728,
+      "days": 64,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1957,
+      "routeKm": 2113,
+      "days": 48,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 2284,
+      "routeKm": 2354,
+      "days": 46,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.7
+     }
+    ]
+   }
+  ],
+  "Nails": [
+   {
+    "market": 3,
+    "burg": "Meyavets",
+    "iron": true,
+    "emptyShare": 0.84,
+    "offers": []
+   }
+  ]
+ },
+ "2103": {
+  "months": "4-27",
+  "Iron Ingot": [
+   {
+    "market": 24,
+    "burg": "Todtten",
+    "iron": false,
+    "emptyShare": 0.93,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 833,
+      "days": 57,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 389,
+      "routeKm": 421,
+      "days": 23,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 436,
+      "routeKm": 472,
+      "days": 29,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.08
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 613,
+      "routeKm": 649,
+      "days": 37,
+      "tries": 14,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 706,
+      "routeKm": 708,
+      "days": 44,
+      "tries": 5,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.01
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 736,
+      "routeKm": 794,
+      "days": 36,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 932,
+      "routeKm": 934,
+      "days": 52,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 1048,
+      "routeKm": 1096,
+      "days": 51,
+      "tries": 19,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 1179,
+      "routeKm": 1272,
+      "days": 72,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1182,
+      "routeKm": 1268,
+      "days": 44,
+      "tries": 24,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1290,
+      "routeKm": 1336,
+      "days": 71,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1545,
+      "routeKm": 1571,
+      "days": 82,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1579,
+      "routeKm": 1649,
+      "days": 76,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1648,
+      "routeKm": 1784,
+      "days": 70,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 1816,
+      "routeKm": 1965,
+      "days": 110,
+      "tries": 8,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1884,
+      "routeKm": 1992,
+      "days": 80,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2035,
+      "routeKm": 2121,
+      "days": 96,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 15,
+    "burg": "Acqua",
+    "iron": false,
+    "emptyShare": 0.46,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 624,
+      "days": 30,
+      "tries": 1,
+      "stoppedMostly": null,
+      "deals": 1,
+      "dealUnitsPerMonth": 0.07
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 643,
+      "routeKm": 677,
+      "days": 42,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.03
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 645,
+      "routeKm": 675,
+      "days": 34,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 880,
+      "routeKm": 946,
+      "days": 44,
+      "tries": 14,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 6,
+      "dealUnitsPerMonth": 0.5
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 1022,
+      "routeKm": 1050,
+      "days": 54,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 1159,
+      "routeKm": 1226,
+      "days": 58,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1237,
+      "routeKm": 1288,
+      "days": 73,
+      "tries": 5,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 1331,
+      "routeKm": 1406,
+      "days": 73,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 1340,
+      "routeKm": 1372,
+      "days": 73,
+      "tries": 8,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1430,
+      "routeKm": 1517,
+      "days": 83,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 1430,
+      "routeKm": 1455,
+      "days": 74,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 1518,
+      "routeKm": 1643,
+      "days": 87,
+      "tries": 19,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 1733,
+      "routeKm": 1865,
+      "days": 92,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1822,
+      "routeKm": 1928,
+      "days": 67,
+      "tries": 24,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.28
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1837,
+      "routeKm": 1938,
+      "days": 105,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 2138,
+      "routeKm": 2310,
+      "days": 82,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 2324,
+      "routeKm": 2445,
+      "days": 105,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 26,
+    "burg": "Thaphinon",
+    "iron": false,
+    "emptyShare": 0.45,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 716,
+      "days": 46,
+      "tries": 1,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 393,
+      "routeKm": 416,
+      "days": 19,
+      "tries": 8,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.03
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 394,
+      "routeKm": 411,
+      "days": 23,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 686,
+      "routeKm": 742,
+      "days": 34,
+      "tries": 24,
+      "stoppedMostly": "unprofitable",
+      "deals": 7,
+      "dealUnitsPerMonth": 0.88
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 786,
+      "routeKm": 850,
+      "days": 43,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 952,
+      "routeKm": 1010,
+      "days": 60,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 988,
+      "routeKm": 992,
+      "days": 59,
+      "tries": 14,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1060,
+      "routeKm": 1135,
+      "days": 55,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1342,
+      "routeKm": 1408,
+      "days": 88,
+      "tries": 5,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 1488,
+      "routeKm": 1564,
+      "days": 90,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 1519,
+      "routeKm": 1564,
+      "days": 89,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 1972,
+      "routeKm": 2002,
+      "days": 71,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 2165,
+      "routeKm": 2343,
+      "days": 106,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 2389,
+      "routeKm": 2531,
+      "days": 120,
+      "tries": 19,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 2605,
+      "routeKm": 2816,
+      "days": 100,
+      "tries": 24,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 2979,
+      "routeKm": 3198,
+      "days": 121,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 3079,
+      "routeKm": 3333,
+      "days": 138,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 14,
+    "burg": "Mithamburgh",
+    "iron": false,
+    "emptyShare": 0.4,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 906,
+      "days": 43,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 360,
+      "routeKm": 385,
+      "days": 16,
+      "tries": 4,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 538,
+      "routeKm": 571,
+      "days": 25,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 825,
+      "routeKm": 893,
+      "days": 47,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 871,
+      "routeKm": 926,
+      "days": 30,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 972,
+      "routeKm": 993,
+      "days": 57,
+      "tries": 22,
+      "stoppedMostly": "unprofitable",
+      "deals": 8,
+      "dealUnitsPerMonth": 2.09
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1303,
+      "routeKm": 1344,
+      "days": 27,
+      "tries": 22,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 4,
+      "dealUnitsPerMonth": 1.55
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 1312,
+      "routeKm": 1419,
+      "days": 47,
+      "tries": 18,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 1342,
+      "routeKm": 1403,
+      "days": 76,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1431,
+      "routeKm": 1531,
+      "days": 69,
+      "tries": 22,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.13
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1489,
+      "routeKm": 1576,
+      "days": 70,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1691,
+      "routeKm": 1769,
+      "days": 62,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1703,
+      "routeKm": 1734,
+      "days": 48,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1733,
+      "routeKm": 1807,
+      "days": 49,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 1870,
+      "routeKm": 1980,
+      "days": 92,
+      "tries": 8,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 1977,
+      "routeKm": 2136,
+      "days": 65,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 20,
+    "burg": "Moheny",
+    "iron": false,
+    "emptyShare": 0.4,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 1302,
+      "days": 89,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 521,
+      "routeKm": 541,
+      "days": 24,
+      "tries": 7,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 568,
+      "routeKm": 601,
+      "days": 38,
+      "tries": 22,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 9,
+      "dealUnitsPerMonth": 0.43
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 597,
+      "routeKm": 637,
+      "days": 39,
+      "tries": 3,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 1077,
+      "routeKm": 1140,
+      "days": 62,
+      "tries": 22,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1174,
+      "routeKm": 1262,
+      "days": 59,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 1461,
+      "routeKm": 1561,
+      "days": 57,
+      "tries": 13,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1687,
+      "routeKm": 1819,
+      "days": 48,
+      "tries": 5,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 1977,
+      "routeKm": 2133,
+      "days": 57,
+      "tries": 2,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2185,
+      "routeKm": 2228,
+      "days": 131,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 2713,
+      "routeKm": 2852,
+      "days": 103,
+      "tries": 11,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 2760,
+      "routeKm": 2915,
+      "days": 98,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 3061,
+      "routeKm": 3100,
+      "days": 96,
+      "tries": 18,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 3210,
+      "routeKm": 3385,
+      "days": 75,
+      "tries": 22,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 3614,
+      "routeKm": 3770,
+      "days": 96,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 3649,
+      "routeKm": 3905,
+      "days": 131,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 9,
+    "burg": "Cellegi",
+    "iron": false,
+    "emptyShare": 0.36,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 925,
+      "days": 67,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 584,
+      "routeKm": 625,
+      "days": 33,
+      "tries": 10,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.03
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 793,
+      "routeKm": 807,
+      "days": 45,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 825,
+      "routeKm": 893,
+      "days": 51,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 895,
+      "routeKm": 958,
+      "days": 59,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 903,
+      "routeKm": 966,
+      "days": 55,
+      "tries": 17,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.02
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1079,
+      "routeKm": 1124,
+      "days": 66,
+      "tries": 5,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1179,
+      "routeKm": 1252,
+      "days": 53,
+      "tries": 22,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.42
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1249,
+      "routeKm": 1351,
+      "days": 71,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 1469,
+      "routeKm": 1580,
+      "days": 94,
+      "tries": 22,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1509,
+      "routeKm": 1633,
+      "days": 80,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1681,
+      "routeKm": 1768,
+      "days": 79,
+      "tries": 2,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1757,
+      "routeKm": 1879,
+      "days": 105,
+      "tries": 22,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 1881,
+      "routeKm": 1980,
+      "days": 110,
+      "tries": 6,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2130,
+      "routeKm": 2300,
+      "days": 102,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2185,
+      "routeKm": 2228,
+      "days": 128,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 7,
+    "burg": "Coul",
+    "iron": false,
+    "emptyShare": 0.34,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 1730,
+      "days": 67,
+      "tries": 1,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 392,
+      "routeKm": 400,
+      "days": 15,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.13
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 867,
+      "routeKm": 909,
+      "days": 41,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 980,
+      "routeKm": 1061,
+      "days": 45,
+      "tries": 19,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 1280,
+      "routeKm": 1288,
+      "days": 155,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1425,
+      "routeKm": 1540,
+      "days": 57,
+      "tries": 24,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1531,
+      "routeKm": 1615,
+      "days": 36,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 1679,
+      "routeKm": 1802,
+      "days": 86,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1692,
+      "routeKm": 1771,
+      "days": 37,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 1730,
+      "routeKm": 1763,
+      "days": 88,
+      "tries": 14,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1882,
+      "routeKm": 2032,
+      "days": 88,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1945,
+      "routeKm": 2034,
+      "days": 180,
+      "tries": 5,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 2286,
+      "routeKm": 2386,
+      "days": 117,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 2408,
+      "routeKm": 2540,
+      "days": 106,
+      "tries": 8,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 2487,
+      "routeKm": 2685,
+      "days": 124,
+      "tries": 24,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2817,
+      "routeKm": 3033,
+      "days": 93,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2886,
+      "routeKm": 3106,
+      "days": 173,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 2,
+    "burg": "Mivan",
+    "iron": false,
+    "emptyShare": 0.31,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 2148,
+      "days": 98,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 403,
+      "routeKm": 435,
+      "days": 29,
+      "tries": 19,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 539,
+      "routeKm": 581,
+      "days": 13,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 664,
+      "routeKm": 719,
+      "days": 64,
+      "tries": 24,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 815,
+      "routeKm": 882,
+      "days": 41,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 889,
+      "routeKm": 928,
+      "days": 51,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 956,
+      "routeKm": 998,
+      "days": 41,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 1240,
+      "routeKm": 1256,
+      "days": 73,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 1715,
+      "routeKm": 1854,
+      "days": 98,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 2049,
+      "routeKm": 2180,
+      "days": 118,
+      "tries": 14,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 2069,
+      "routeKm": 2240,
+      "days": 130,
+      "tries": 5,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 2450,
+      "routeKm": 2607,
+      "days": 65,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 2613,
+      "routeKm": 2803,
+      "days": 144,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 2969,
+      "routeKm": 3102,
+      "days": 163,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 3115,
+      "routeKm": 3236,
+      "days": 144,
+      "tries": 8,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 3320,
+      "routeKm": 3523,
+      "days": 161,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 3422,
+      "routeKm": 3450,
+      "days": 124,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 13,
+    "burg": "Cittaio",
+    "iron": true,
+    "emptyShare": 0.31,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 1261,
+      "days": 88,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 381,
+      "routeKm": 412,
+      "days": 29,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 463,
+      "routeKm": 501,
+      "days": 23,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 492,
+      "routeKm": 531,
+      "days": 30,
+      "tries": 12,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 535,
+      "routeKm": 554,
+      "days": 25,
+      "tries": 19,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 803,
+      "routeKm": 840,
+      "days": 37,
+      "tries": 24,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 891,
+      "routeKm": 908,
+      "days": 59,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1129,
+      "routeKm": 1221,
+      "days": 50,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 1150,
+      "routeKm": 1234,
+      "days": 67,
+      "tries": 14,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1221,
+      "routeKm": 1294,
+      "days": 74,
+      "tries": 5,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1308,
+      "routeKm": 1356,
+      "days": 61,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1629,
+      "routeKm": 1763,
+      "days": 73,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 1720,
+      "routeKm": 1857,
+      "days": 102,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 2066,
+      "routeKm": 2156,
+      "days": 112,
+      "tries": 24,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 2249,
+      "routeKm": 2392,
+      "days": 135,
+      "tries": 8,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2419,
+      "routeKm": 2577,
+      "days": 108,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2527,
+      "routeKm": 2549,
+      "days": 109,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 12,
+    "burg": "Tetnesbury",
+    "iron": false,
+    "emptyShare": 0.3,
+    "offers": [
+     {
+      "from": 28,
+      "fromIron": null,
+      "straightKm": null,
+      "routeKm": 848,
+      "days": 30,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 360,
+      "routeKm": 385,
+      "days": 10,
+      "tries": 1,
+      "stoppedMostly": null,
+      "deals": 1,
+      "dealUnitsPerMonth": 0.04
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 396,
+      "routeKm": 424,
+      "days": 7,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.09
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 637,
+      "routeKm": 679,
+      "days": 45,
+      "tries": 19,
+      "stoppedMostly": "unprofitable",
+      "deals": 7,
+      "dealUnitsPerMonth": 1.69
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 1079,
+      "routeKm": 1124,
+      "days": 59,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1125,
+      "routeKm": 1218,
+      "days": 55,
+      "tries": 19,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.04
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 1231,
+      "routeKm": 1311,
+      "days": 39,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1403,
+      "routeKm": 1518,
+      "days": 75,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 1638,
+      "routeKm": 1642,
+      "days": 85,
+      "tries": 9,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 1653,
+      "routeKm": 1666,
+      "days": 81,
+      "tries": 7,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1659,
+      "routeKm": 1729,
+      "days": 29,
+      "tries": 19,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.67
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 1667,
+      "routeKm": 1804,
+      "days": 49,
+      "tries": 14,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 1687,
+      "routeKm": 1822,
+      "days": 55,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 2091,
+      "routeKm": 2193,
+      "days": 42,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   }
+  ],
+  "Nails": [
+   {
+    "market": 9,
+    "burg": "Cellegi",
+    "iron": false,
+    "emptyShare": 0.96,
+    "offers": []
+   },
+   {
+    "market": 24,
+    "burg": "Todtten",
+    "iron": false,
+    "emptyShare": 0.96,
+    "offers": []
+   },
+   {
+    "market": 2,
+    "burg": "Mivan",
+    "iron": false,
+    "emptyShare": 0.86,
+    "offers": [
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 956,
+      "routeKm": 998,
+      "days": 43,
+      "tries": 0,
+      "stoppedMostly": "routeNotViable",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.43
+     }
+    ]
+   },
+   {
+    "market": 7,
+    "burg": "Coul",
+    "iron": false,
+    "emptyShare": 0.71,
+    "offers": [
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 392,
+      "routeKm": 400,
+      "days": 15,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 483,
+      "routeKm": 501,
+      "days": 9,
+      "tries": 1,
+      "stoppedMostly": "quoteUnprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 659,
+      "routeKm": 683,
+      "days": 29,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 867,
+      "routeKm": 909,
+      "days": 41,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 876,
+      "routeKm": 930,
+      "days": 45,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 980,
+      "routeKm": 1061,
+      "days": 45,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": false,
+      "straightKm": 1030,
+      "routeKm": 1034,
+      "days": 24,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": false,
+      "straightKm": 1084,
+      "routeKm": 1168,
+      "days": 46,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 1219,
+      "routeKm": 1283,
+      "days": 20,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 1250,
+      "routeKm": 1331,
+      "days": 63,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 1425,
+      "routeKm": 1540,
+      "days": 55,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1531,
+      "routeKm": 1615,
+      "days": 35,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 1692,
+      "routeKm": 1771,
+      "days": 70,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 1730,
+      "routeKm": 1763,
+      "days": 88,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 1945,
+      "routeKm": 2034,
+      "days": 170,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": false,
+      "straightKm": 2043,
+      "routeKm": 2183,
+      "days": 92,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 2286,
+      "routeKm": 2386,
+      "days": 117,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 2408,
+      "routeKm": 2540,
+      "days": 105,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 2487,
+      "routeKm": 2685,
+      "days": 124,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2817,
+      "routeKm": 3033,
+      "days": 129,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 15,
+    "burg": "Acqua",
+    "iron": false,
+    "emptyShare": 0.67,
+    "offers": []
+   },
+   {
+    "market": 13,
+    "burg": "Cittaio",
+    "iron": true,
+    "emptyShare": 0.46,
+    "offers": []
+   },
+   {
+    "market": 23,
+    "burg": "Sagos",
+    "iron": true,
+    "emptyShare": 0.36,
+    "offers": [
+     {
+      "from": 3,
+      "fromIron": true,
+      "straightKm": 434,
+      "routeKm": 464,
+      "days": 29,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": false,
+      "straightKm": 539,
+      "routeKm": 581,
+      "days": 8,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.29
+     },
+     {
+      "from": 16,
+      "fromIron": true,
+      "straightKm": 626,
+      "routeKm": 667,
+      "days": 31,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": false,
+      "straightKm": 869,
+      "routeKm": 881,
+      "days": 37,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1129,
+      "routeKm": 1221,
+      "days": 53,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 19,
+      "fromIron": true,
+      "straightKm": 1246,
+      "routeKm": 1260,
+      "days": 59,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 1509,
+      "routeKm": 1633,
+      "days": 75,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 7,
+      "fromIron": false,
+      "straightKm": 1531,
+      "routeKm": 1615,
+      "days": 34,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 1579,
+      "routeKm": 1649,
+      "days": 65,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 1884,
+      "routeKm": 1904,
+      "days": 44,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 2091,
+      "routeKm": 2193,
+      "days": 105,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": true,
+      "straightKm": 2171,
+      "routeKm": 2205,
+      "days": 74,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": true,
+      "straightKm": 2696,
+      "routeKm": 2756,
+      "days": 94,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 2758,
+      "routeKm": 2985,
+      "days": 72,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": false,
+      "straightKm": 2979,
+      "routeKm": 3198,
+      "days": 101,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 3113,
+      "routeKm": 3165,
+      "days": 120,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 3371,
+      "routeKm": 3614,
+      "days": 111,
+      "tries": 2,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 3614,
+      "routeKm": 3770,
+      "days": 113,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   }
+  ]
+ },
+ "2104": {
+  "months": "4-15",
+  "Iron Ingot": [
+   {
+    "market": 21,
+    "burg": "Kovodets",
+    "iron": false,
+    "emptyShare": 0.92,
+    "offers": [
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 537,
+      "routeKm": 581,
+      "days": 30,
+      "tries": 10,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1065,
+      "routeKm": 1153,
+      "days": 58,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 1303,
+      "routeKm": 1410,
+      "days": 55,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1597,
+      "routeKm": 1657,
+      "days": 72,
+      "tries": 12,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 1799,
+      "routeKm": 1942,
+      "days": 80,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 2072,
+      "routeKm": 2211,
+      "days": 86,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 2488,
+      "routeKm": 2521,
+      "days": 102,
+      "tries": 11,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2496,
+      "routeKm": 2700,
+      "days": 81,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 2764,
+      "routeKm": 2924,
+      "days": 90,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 2813,
+      "routeKm": 2979,
+      "days": 94,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 2852,
+      "routeKm": 2889,
+      "days": 103,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 3304,
+      "routeKm": 3329,
+      "days": 148,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 3563,
+      "routeKm": 3793,
+      "days": 118,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 20,
+    "burg": "Gokotynsk",
+    "iron": false,
+    "emptyShare": 0.83,
+    "offers": [
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 981,
+      "routeKm": 997,
+      "days": 60,
+      "tries": 10,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1213,
+      "routeKm": 1243,
+      "days": 65,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 1720,
+      "routeKm": 1826,
+      "days": 74,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1918,
+      "routeKm": 2073,
+      "days": 77,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 2230,
+      "routeKm": 2358,
+      "days": 104,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 2240,
+      "routeKm": 2243,
+      "days": 78,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2591,
+      "routeKm": 2725,
+      "days": 72,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 2764,
+      "routeKm": 2937,
+      "days": 119,
+      "tries": 11,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 2987,
+      "routeKm": 3004,
+      "days": 85,
+      "tries": 12,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 3094,
+      "routeKm": 3227,
+      "days": 94,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 3094,
+      "routeKm": 3340,
+      "days": 95,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 3548,
+      "routeKm": 3694,
+      "days": 149,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 3715,
+      "routeKm": 3818,
+      "days": 109,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 16,
+    "burg": "Vernit",
+    "iron": false,
+    "emptyShare": 0.78,
+    "offers": [
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 432,
+      "routeKm": 468,
+      "days": 22,
+      "tries": 10,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 4,
+      "dealUnitsPerMonth": 0.2
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 553,
+      "routeKm": 587,
+      "days": 33,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 966,
+      "routeKm": 1030,
+      "days": 57,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1013,
+      "routeKm": 1096,
+      "days": 50,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1036,
+      "routeKm": 1118,
+      "days": 54,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 1715,
+      "routeKm": 1789,
+      "days": 79,
+      "tries": 12,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 1889,
+      "routeKm": 2030,
+      "days": 80,
+      "tries": 11,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 2054,
+      "routeKm": 2091,
+      "days": 67,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2221,
+      "routeKm": 2277,
+      "days": 75,
+      "tries": 2,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 2288,
+      "routeKm": 2467,
+      "days": 96,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 2372,
+      "routeKm": 2556,
+      "days": 87,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 2716,
+      "routeKm": 2907,
+      "days": 116,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 3118,
+      "routeKm": 3370,
+      "days": 111,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 12,
+    "burg": "Sanhalca",
+    "iron": false,
+    "emptyShare": 0.36,
+    "offers": [
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 468,
+      "routeKm": 484,
+      "days": 8,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 695,
+      "routeKm": 752,
+      "days": 26,
+      "tries": 1,
+      "stoppedMostly": null,
+      "deals": 1,
+      "dealUnitsPerMonth": 0.28
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 766,
+      "routeKm": 793,
+      "days": 43,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.28
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 791,
+      "routeKm": 846,
+      "days": 39,
+      "tries": 11,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.11
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 908,
+      "routeKm": 979,
+      "days": 29,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 1152,
+      "routeKm": 1173,
+      "days": 52,
+      "tries": 12,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 1224,
+      "routeKm": 1245,
+      "days": 63,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 1448,
+      "routeKm": 1559,
+      "days": 63,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.47
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1477,
+      "routeKm": 1568,
+      "days": 57,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.38
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1582,
+      "routeKm": 1601,
+      "days": 69,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1651,
+      "routeKm": 1739,
+      "days": 80,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 1672,
+      "routeKm": 1808,
+      "days": 76,
+      "tries": 10,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 2061,
+      "routeKm": 2087,
+      "days": 54,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 19,
+    "burg": "Whitford",
+    "iron": false,
+    "emptyShare": 0.36,
+    "offers": [
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 524,
+      "routeKm": 560,
+      "days": 23,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 615,
+      "routeKm": 665,
+      "days": 23,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.71
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 846,
+      "routeKm": 895,
+      "days": 56,
+      "tries": 12,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 925,
+      "routeKm": 987,
+      "days": 19,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 1172,
+      "routeKm": 1244,
+      "days": 66,
+      "tries": 2,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 1269,
+      "routeKm": 1290,
+      "days": 65,
+      "tries": 10,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 1289,
+      "routeKm": 1359,
+      "days": 65,
+      "tries": 11,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 1337,
+      "routeKm": 1390,
+      "days": 31,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.79
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 1478,
+      "routeKm": 1539,
+      "days": 75,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 1524,
+      "routeKm": 1649,
+      "days": 40,
+      "tries": 12,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.41
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1729,
+      "routeKm": 1762,
+      "days": 71,
+      "tries": 1,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1961,
+      "routeKm": 2116,
+      "days": 78,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 2048,
+      "routeKm": 2080,
+      "days": 55,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 23,
+    "burg": "Bakvar",
+    "iron": false,
+    "emptyShare": 0.36,
+    "offers": [
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 443,
+      "routeKm": 477,
+      "days": 36,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 4,
+      "dealUnitsPerMonth": 0.64
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 563,
+      "routeKm": 578,
+      "days": 24,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 588,
+      "routeKm": 631,
+      "days": 47,
+      "tries": 11,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 750,
+      "routeKm": 790,
+      "days": 44,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 776,
+      "routeKm": 813,
+      "days": 46,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 842,
+      "routeKm": 858,
+      "days": 55,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 991,
+      "routeKm": 1067,
+      "days": 60,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 1190,
+      "routeKm": 1218,
+      "days": 79,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1253,
+      "routeKm": 1307,
+      "days": 69,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1300,
+      "routeKm": 1398,
+      "days": 71,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1396,
+      "routeKm": 1507,
+      "days": 75,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 1488,
+      "routeKm": 1553,
+      "days": 89,
+      "tries": 10,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 1879,
+      "routeKm": 1971,
+      "days": 108,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 9,
+    "burg": "Nenets",
+    "iron": false,
+    "emptyShare": 0.34,
+    "offers": [
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 534,
+      "routeKm": 577,
+      "days": 35,
+      "tries": 10,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.19
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 1187,
+      "routeKm": 1209,
+      "days": 35,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1268,
+      "routeKm": 1307,
+      "days": 76,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1586,
+      "routeKm": 1672,
+      "days": 46,
+      "tries": 12,
+      "stoppedMostly": "noTransport",
+      "deals": 4,
+      "dealUnitsPerMonth": 0.98
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 1630,
+      "routeKm": 1741,
+      "days": 61,
+      "tries": 1,
+      "stoppedMostly": null,
+      "deals": 1,
+      "dealUnitsPerMonth": 0.44
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 2186,
+      "routeKm": 2365,
+      "days": 102,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 2487,
+      "routeKm": 2606,
+      "days": 76,
+      "tries": 11,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2655,
+      "routeKm": 2854,
+      "days": 61,
+      "tries": 2,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.28
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 2696,
+      "routeKm": 2723,
+      "days": 63,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 2875,
+      "routeKm": 3043,
+      "days": 119,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 2900,
+      "routeKm": 3133,
+      "days": 65,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.89
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 3316,
+      "routeKm": 3483,
+      "days": 116,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 3654,
+      "routeKm": 3947,
+      "days": 134,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 11,
+    "burg": "Komany",
+    "iron": false,
+    "emptyShare": 0.33,
+    "offers": [
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 387,
+      "routeKm": 418,
+      "days": 23,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.23
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 527,
+      "routeKm": 545,
+      "days": 21,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 848,
+      "routeKm": 899,
+      "days": 40,
+      "tries": 12,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 879,
+      "routeKm": 889,
+      "days": 63,
+      "tries": 10,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1247,
+      "routeKm": 1283,
+      "days": 62,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 1599,
+      "routeKm": 1742,
+      "days": 62,
+      "tries": 11,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 1613,
+      "routeKm": 1709,
+      "days": 80,
+      "tries": 12,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1672,
+      "routeKm": 1781,
+      "days": 49,
+      "tries": 1,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 2003,
+      "routeKm": 2179,
+      "days": 75,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 2131,
+      "routeKm": 2249,
+      "days": 83,
+      "tries": 2,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 2166,
+      "routeKm": 2269,
+      "days": 93,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 2400,
+      "routeKm": 2597,
+      "days": 91,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 2882,
+      "routeKm": 3083,
+      "days": 75,
+      "tries": 3,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 6,
+    "burg": "Hajduzerese",
+    "iron": false,
+    "emptyShare": 0.31,
+    "offers": [
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 512,
+      "routeKm": 532,
+      "days": 20,
+      "tries": 1,
+      "stoppedMostly": "noTransport",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 636,
+      "routeKm": 645,
+      "days": 37,
+      "tries": 11,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.18
+     },
+     {
+      "from": 18,
+      "fromIron": true,
+      "straightKm": 1135,
+      "routeKm": 1175,
+      "days": 49,
+      "tries": 10,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.28
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1151,
+      "routeKm": 1236,
+      "days": 36,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 26,
+      "fromIron": true,
+      "straightKm": 1265,
+      "routeKm": 1361,
+      "days": 62,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": true,
+      "straightKm": 1332,
+      "routeKm": 1437,
+      "days": 57,
+      "tries": 11,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.72
+     },
+     {
+      "from": 13,
+      "fromIron": true,
+      "straightKm": 1347,
+      "routeKm": 1453,
+      "days": 62,
+      "tries": 1,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": true,
+      "straightKm": 1531,
+      "routeKm": 1612,
+      "days": 62,
+      "tries": 11,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": true,
+      "straightKm": 1753,
+      "routeKm": 1797,
+      "days": 71,
+      "tries": 11,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 1.3
+     },
+     {
+      "from": 5,
+      "fromIron": false,
+      "straightKm": 1827,
+      "routeKm": 1977,
+      "days": 88,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1902,
+      "routeKm": 2052,
+      "days": 73,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.15
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 2432,
+      "routeKm": 2516,
+      "days": 63,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   }
+  ],
+  "Nails": [
+   {
+    "market": 25,
+    "burg": "Baroszentnok",
+    "iron": true,
+    "emptyShare": 1.0,
+    "offers": []
+   },
+   {
+    "market": 21,
+    "burg": "Kovodets",
+    "iron": false,
+    "emptyShare": 0.92,
+    "offers": []
+   },
+   {
+    "market": 15,
+    "burg": "Hosmukkapa",
+    "iron": true,
+    "emptyShare": 0.84,
+    "offers": []
+   },
+   {
+    "market": 20,
+    "burg": "Gokotynsk",
+    "iron": false,
+    "emptyShare": 0.75,
+    "offers": []
+   },
+   {
+    "market": 11,
+    "burg": "Komany",
+    "iron": false,
+    "emptyShare": 0.67,
+    "offers": []
+   },
+   {
+    "market": 6,
+    "burg": "Hajduzerese",
+    "iron": false,
+    "emptyShare": 0.53,
+    "offers": [
+     {
+      "from": 12,
+      "fromIron": false,
+      "straightKm": 468,
+      "routeKm": 484,
+      "days": 12,
+      "tries": 0,
+      "stoppedMostly": null,
+      "deals": 1,
+      "dealUnitsPerMonth": 0.13
+     }
+    ]
+   },
+   {
+    "market": 13,
+    "burg": "Voresk",
+    "iron": true,
+    "emptyShare": 0.42,
+    "offers": []
+   },
+   {
+    "market": 26,
+    "burg": "Vorodniki",
+    "iron": true,
+    "emptyShare": 0.33,
+    "offers": []
+   }
+  ]
+ },
+ "2113": {
+  "months": "4-15",
+  "Iron Ingot": [
+   {
+    "market": 15,
+    "burg": "Castaventia",
+    "iron": false,
+    "emptyShare": 0.66,
+    "offers": [
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 425,
+      "routeKm": 456,
+      "days": 34,
+      "tries": 4,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 769,
+      "routeKm": 795,
+      "days": 36,
+      "tries": 3,
+      "stoppedMostly": "noTransport",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1020,
+      "routeKm": 1081,
+      "days": 28,
+      "tries": 3,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.05
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 1242,
+      "routeKm": 1330,
+      "days": 69,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 1352,
+      "routeKm": 1424,
+      "days": 49,
+      "tries": 8,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1857,
+      "routeKm": 1934,
+      "days": 48,
+      "tries": 12,
+      "stoppedMostly": "noHouse",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.09
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 1913,
+      "routeKm": 2016,
+      "days": 61,
+      "tries": 9,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 2290,
+      "routeKm": 2358,
+      "days": 77,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 2374,
+      "routeKm": 2561,
+      "days": 161,
+      "tries": 9,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2376,
+      "routeKm": 2475,
+      "days": 126,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 2667,
+      "routeKm": 2840,
+      "days": 111,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2911,
+      "routeKm": 2920,
+      "days": 80,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 3211,
+      "routeKm": 3369,
+      "days": 65,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 19,
+    "burg": "Benma",
+    "iron": false,
+    "emptyShare": 0.5,
+    "offers": [
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 499,
+      "routeKm": 541,
+      "days": 66,
+      "tries": 9,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 641,
+      "routeKm": 671,
+      "days": 35,
+      "tries": 4,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 1118,
+      "routeKm": 1193,
+      "days": 59,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 1402,
+      "routeKm": 1480,
+      "days": 35,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.15
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 1594,
+      "routeKm": 1614,
+      "days": 76,
+      "tries": 8,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.35
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1599,
+      "routeKm": 1729,
+      "days": 55,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1997,
+      "routeKm": 2124,
+      "days": 76,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 2092,
+      "routeKm": 2149,
+      "days": 85,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2267,
+      "routeKm": 2434,
+      "days": 119,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 2360,
+      "routeKm": 2548,
+      "days": 105,
+      "tries": 4,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 2828,
+      "routeKm": 3030,
+      "days": 143,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2869,
+      "routeKm": 3093,
+      "days": 107,
+      "tries": 3,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 3289,
+      "routeKm": 3559,
+      "days": 94,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 22,
+    "burg": "Oibelleaugy",
+    "iron": false,
+    "emptyShare": 0.48,
+    "offers": [
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 429,
+      "routeKm": 454,
+      "days": 27,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.24
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 717,
+      "routeKm": 736,
+      "days": 45,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.06
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 963,
+      "routeKm": 1035,
+      "days": 32,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 969,
+      "routeKm": 1043,
+      "days": 48,
+      "tries": 4,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 1060,
+      "routeKm": 1117,
+      "days": 72,
+      "tries": 8,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1225,
+      "routeKm": 1272,
+      "days": 51,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1421,
+      "routeKm": 1487,
+      "days": 72,
+      "tries": 12,
+      "stoppedMostly": "noHouse",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1548,
+      "routeKm": 1580,
+      "days": 67,
+      "tries": 9,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 1686,
+      "routeKm": 1797,
+      "days": 91,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1773,
+      "routeKm": 1911,
+      "days": 101,
+      "tries": 4,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 2245,
+      "routeKm": 2393,
+      "days": 128,
+      "tries": 4,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2284,
+      "routeKm": 2456,
+      "days": 114,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 2701,
+      "routeKm": 2922,
+      "days": 90,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 13,
+    "burg": "Diapulia",
+    "iron": false,
+    "emptyShare": 0.46,
+    "offers": [
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 509,
+      "routeKm": 536,
+      "days": 29,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 587,
+      "routeKm": 629,
+      "days": 29,
+      "tries": 5,
+      "stoppedMostly": "unprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.31
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 1073,
+      "routeKm": 1161,
+      "days": 52,
+      "tries": 4,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1089,
+      "routeKm": 1139,
+      "days": 44,
+      "tries": 9,
+      "stoppedMostly": "noTransport",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.98
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 1144,
+      "routeKm": 1191,
+      "days": 73,
+      "tries": 7,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 1424,
+      "routeKm": 1512,
+      "days": 77,
+      "tries": 6,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1521,
+      "routeKm": 1563,
+      "days": 73,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 1632,
+      "routeKm": 1739,
+      "days": 110,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1694,
+      "routeKm": 1825,
+      "days": 112,
+      "tries": 6,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 1906,
+      "routeKm": 2045,
+      "days": 94,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2148,
+      "routeKm": 2183,
+      "days": 76,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 2443,
+      "routeKm": 2574,
+      "days": 62,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 14,
+    "burg": "Confluenna",
+    "iron": false,
+    "emptyShare": 0.45,
+    "offers": [
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 535,
+      "routeKm": 563,
+      "days": 19,
+      "tries": 4,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.2
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 575,
+      "routeKm": 598,
+      "days": 45,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 843,
+      "routeKm": 913,
+      "days": 52,
+      "tries": 9,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 1010,
+      "routeKm": 1079,
+      "days": 36,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 1136,
+      "routeKm": 1227,
+      "days": 51,
+      "tries": 8,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.56
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 1491,
+      "routeKm": 1583,
+      "days": 58,
+      "tries": 9,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1610,
+      "routeKm": 1738,
+      "days": 51,
+      "tries": 12,
+      "stoppedMostly": "noTransport",
+      "deals": 3,
+      "dealUnitsPerMonth": 1.45
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 1995,
+      "routeKm": 2128,
+      "days": 153,
+      "tries": 9,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 2023,
+      "routeKm": 2162,
+      "days": 80,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2045,
+      "routeKm": 2048,
+      "days": 135,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 2444,
+      "routeKm": 2644,
+      "days": 120,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2610,
+      "routeKm": 2707,
+      "days": 82,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 2959,
+      "routeKm": 3172,
+      "days": 74,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 18,
+    "burg": "Levacento",
+    "iron": false,
+    "emptyShare": 0.44,
+    "offers": [
+     {
+      "from": 3,
+      "fromIron": false,
+      "straightKm": 469,
+      "routeKm": 503,
+      "days": 32,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 537,
+      "routeKm": 540,
+      "days": 35,
+      "tries": 3,
+      "stoppedMostly": "noTransport",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 974,
+      "routeKm": 1044,
+      "days": 53,
+      "tries": 8,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 2,
+      "dealUnitsPerMonth": 0.22
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 1020,
+      "routeKm": 1072,
+      "days": 38,
+      "tries": 4,
+      "stoppedMostly": "belowFlowBudget",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1474,
+      "routeKm": 1554,
+      "days": 53,
+      "tries": 12,
+      "stoppedMostly": "noTransport",
+      "deals": 3,
+      "dealUnitsPerMonth": 0.72
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 1541,
+      "routeKm": 1623,
+      "days": 70,
+      "tries": 9,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 1912,
+      "routeKm": 2006,
+      "days": 82,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 1954,
+      "routeKm": 2051,
+      "days": 74,
+      "tries": 9,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 20,
+      "fromIron": false,
+      "straightKm": 2102,
+      "routeKm": 2273,
+      "days": 125,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 2212,
+      "routeKm": 2359,
+      "days": 111,
+      "tries": 9,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 2219,
+      "routeKm": 2261,
+      "days": 110,
+      "tries": 4,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 2565,
+      "routeKm": 2717,
+      "days": 84,
+      "tries": 3,
+      "stoppedMostly": "unprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 2787,
+      "routeKm": 2790,
+      "days": 71,
+      "tries": 12,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   }
+  ],
+  "Nails": [
+   {
+    "market": 15,
+    "burg": "Castaventia",
+    "iron": false,
+    "emptyShare": 0.92,
+    "offers": []
+   },
+   {
+    "market": 14,
+    "burg": "Confluenna",
+    "iron": false,
+    "emptyShare": 0.67,
+    "offers": [
+     {
+      "from": 15,
+      "fromIron": false,
+      "straightKm": 426,
+      "routeKm": 434,
+      "days": 12,
+      "tries": 0,
+      "stoppedMostly": "quoteUnprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 13,
+    "burg": "Diapulia",
+    "iron": false,
+    "emptyShare": 0.67,
+    "offers": []
+   },
+   {
+    "market": 1,
+    "burg": "Newces",
+    "iron": false,
+    "emptyShare": 0.66,
+    "offers": [
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 439,
+      "routeKm": 454,
+      "days": 22,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 4,
+      "fromIron": false,
+      "straightKm": 611,
+      "routeKm": 656,
+      "days": 12,
+      "tries": 0,
+      "stoppedMostly": "quoteUnprofitable",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 909,
+      "routeKm": 918,
+      "days": 49,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1030,
+      "routeKm": 1114,
+      "days": 76,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": true,
+      "straightKm": 1164,
+      "routeKm": 1246,
+      "days": 51,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 1321,
+      "routeKm": 1325,
+      "days": 103,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 1399,
+      "routeKm": 1464,
+      "days": 26,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 7,
+      "fromIron": false,
+      "straightKm": 1466,
+      "routeKm": 1586,
+      "days": 102,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 1502,
+      "routeKm": 1570,
+      "days": 33,
+      "tries": 1,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 1548,
+      "routeKm": 1580,
+      "days": 62,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 1660,
+      "routeKm": 1765,
+      "days": 72,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 1694,
+      "routeKm": 1825,
+      "days": 105,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 1995,
+      "routeKm": 2128,
+      "days": 127,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 2212,
+      "routeKm": 2359,
+      "days": 109,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": false,
+      "straightKm": 2374,
+      "routeKm": 2561,
+      "days": 120,
+      "tries": 1,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 2501,
+      "routeKm": 2624,
+      "days": 111,
+      "tries": 1,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 4,
+    "burg": "Topopoli",
+    "iron": false,
+    "emptyShare": 0.49,
+    "offers": [
+     {
+      "from": 9,
+      "fromIron": false,
+      "straightKm": 422,
+      "routeKm": 454,
+      "days": 21,
+      "tries": 4,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 1,
+      "fromIron": false,
+      "straightKm": 611,
+      "routeKm": 656,
+      "days": 32,
+      "tries": 4,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 2,
+      "fromIron": true,
+      "straightKm": 790,
+      "routeKm": 816,
+      "days": 33,
+      "tries": 5,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 6,
+      "fromIron": false,
+      "straightKm": 797,
+      "routeKm": 808,
+      "days": 16,
+      "tries": 5,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 5,
+      "fromIron": true,
+      "straightKm": 967,
+      "routeKm": 1047,
+      "days": 24,
+      "tries": 2,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 16,
+      "fromIron": false,
+      "straightKm": 973,
+      "routeKm": 981,
+      "days": 60,
+      "tries": 3,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 23,
+      "fromIron": true,
+      "straightKm": 1002,
+      "routeKm": 1076,
+      "days": 56,
+      "tries": 5,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 17,
+      "fromIron": false,
+      "straightKm": 1004,
+      "routeKm": 1063,
+      "days": 49,
+      "tries": 3,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 25,
+      "fromIron": true,
+      "straightKm": 1141,
+      "routeKm": 1210,
+      "days": 60,
+      "tries": 5,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 8,
+      "fromIron": true,
+      "straightKm": 1247,
+      "routeKm": 1321,
+      "days": 85,
+      "tries": 3,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 10,
+      "fromIron": true,
+      "straightKm": 1415,
+      "routeKm": 1521,
+      "days": 85,
+      "tries": 3,
+      "stoppedMostly": "orgReach:smallVillage",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 7,
+      "fromIron": false,
+      "straightKm": 1529,
+      "routeKm": 1552,
+      "days": 95,
+      "tries": 5,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 11,
+      "fromIron": true,
+      "straightKm": 1590,
+      "routeKm": 1720,
+      "days": 87,
+      "tries": 5,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 12,
+      "fromIron": true,
+      "straightKm": 1760,
+      "routeKm": 1902,
+      "days": 84,
+      "tries": 5,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 13,
+      "fromIron": false,
+      "straightKm": 2084,
+      "routeKm": 2230,
+      "days": 116,
+      "tries": 4,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 22,
+      "fromIron": false,
+      "straightKm": 2088,
+      "routeKm": 2168,
+      "days": 96,
+      "tries": 5,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 24,
+      "fromIron": false,
+      "straightKm": 2249,
+      "routeKm": 2421,
+      "days": 105,
+      "tries": 5,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 14,
+      "fromIron": false,
+      "straightKm": 2479,
+      "routeKm": 2532,
+      "days": 192,
+      "tries": 5,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 18,
+      "fromIron": false,
+      "straightKm": 2556,
+      "routeKm": 2764,
+      "days": 130,
+      "tries": 5,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 15,
+      "fromIron": false,
+      "straightKm": 2823,
+      "routeKm": 2966,
+      "days": 106,
+      "tries": 2,
+      "stoppedMostly": "orgReach:tooFar",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     },
+     {
+      "from": 21,
+      "fromIron": false,
+      "straightKm": 3005,
+      "routeKm": 3028,
+      "days": 130,
+      "tries": 4,
+      "stoppedMostly": "shipmentRule",
+      "deals": 0,
+      "dealUnitsPerMonth": 0.0
+     }
+    ]
+   },
+   {
+    "market": 2,
+    "burg": "Lelea",
+    "iron": true,
+    "emptyShare": 0.43,
+    "offers": [
+     {
+      "from": 7,
+      "fromIron": false,
+      "straightKm": 752,
+      "routeKm": 794,
+      "days": 35,
+      "tries": 0,
+      "stoppedMostly": "quoteUnprofitable",
+      "deals": 1,
+      "dealUnitsPerMonth": 0.31
+     }
+    ]
+   }
+  ]
+ }
+}

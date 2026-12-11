@@ -124,7 +124,7 @@ import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalB
 import { getFodderSeasonDemandLots } from "./livestockFeed";
 import { HOME_EATEN_YARD_MARKET_HEADS_PER_TOWNSPERSON_YEAR } from "./livestockHerdTargetPolicy";
 import { isLuxuryValueDemandEnabled, luxuryBudgetByMarketTier, luxuryStockTarget } from "./luxuryDemand";
-import { isHighValueTradeGood, isLuxuryDemandGood, type LuxuryTier } from "./luxuryTiers";
+import { isLuxuryDemandGood, type LuxuryTier } from "./luxuryTiers";
 import {
   absorbMarketHoldings,
   handOverLocalDeliveries,
@@ -174,7 +174,7 @@ import {
 import {
   explainMarketTradeRefusal,
   getOrganizationMaxTradeDays,
-  getWoolTradeCargo,
+  getTradeCargo,
   HIGH_VALUE_MAX_TRADE_DAYS,
   isMarketTradePermitted
 } from "./merchantOrganizations";
@@ -3526,11 +3526,7 @@ export class MarketsModule {
     } = ctx;
     const minUnit = getMarketTradeMinimumUnits(good);
     const observe = getTradeStageObserver();
-    const cargo = {
-      metal: isMineOrFurnaceGood(good),
-      ...getWoolTradeCargo(good.name),
-      highValue: isHighValueTradeGood(good)
-    };
+    const cargo = getTradeCargo(good);
     // Houses hear of lasting price gaps in high-value goods where none of them is present at both
     // ends, and send an agent (long-distance-merchant-reach-capital.md §4.3).
     const hearsRumours = ctx.longDistanceTrade && cargo.highValue;
@@ -4167,10 +4163,7 @@ export class MarketsModule {
             route.maxTemperatureC,
             refrigeratedTransport
           ) ||
-          !isMarketTradePermitted(exporter, importer, route.durationDays, {
-            highValue: isHighValueTradeGood(good),
-            ...getWoolTradeCargo(good.name)
-          })
+          !isMarketTradePermitted(exporter, importer, route.durationDays, getTradeCargo(good))
         ) {
           continue;
         }

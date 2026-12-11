@@ -1,0 +1,49 @@
+import { getGoods } from "@/extensions/economy/economyContext";
+import { isMineOrFurnaceGood } from "./goods-generator";
+import type { Good } from "./goodsGeneratorTypes";
+
+/** The smith's fuels: burnt in the forge, not part of the ware. */
+const FORGE_FUELS: ReadonlySet<string> = new Set(["Charcoal", "Coal", "Coke"]);
+
+let cache: { goods: readonly Good[]; size: number; metal: ReadonlySet<number> } | undefined;
+
+/** Ids of the metal goods in `goods`: see isMetalGood. */
+function collectMetalGoodIds(goods: readonly Good[]): ReadonlySet<number> {
+  const byId = new Map(goods.map(good => [good.i, good]));
+  const metal = new Set(
+    goods.filter(good => isMineOrFurnaceGood(good) || good.tags.includes("metal")).map(good => good.i)
+  );
+  // A ware made of metal goods is one too (bronze of copper and tin, a cauldron of bronze): repeat until none is added.
+  let added = true;
+  while (added) {
+    added = false;
+    for (const good of goods) {
+      if (metal.has(good.i) || !good.recipes?.length) continue;
+      const allMetal = good.recipes.every(recipe => {
+        const inputs = Object.keys(recipe)
+          .map(id => byId.get(Number(id)))
+          .filter((input): input is Good => !!input && !FORGE_FUELS.has(input.name));
+        return inputs.length > 0 && inputs.every(input => metal.has(input.i));
+      });
+      if (allMetal) {
+        metal.add(good.i);
+        added = true;
+      }
+    }
+  }
+  return metal;
+}
+
+/**
+ * Ore, ingots and metal, and the wares every recipe makes of metal goods alone besides the forge's fuel (Nails,
+ * Tools, Horseshoes, Cauldrons, Bronze…). Metal rusts but does not rot: merchants carried it as far as ingots, so it
+ * is `cargo.metal` (merchantOrganizations.ts, docs/plan/iron-supply.md §25). A ware with leather, wood or cloth in it
+ * (Arms, Harnesses, armour) is not.
+ */
+export function isMetalGood(good: Pick<Good, "i" | "tags">): boolean {
+  if (isMineOrFurnaceGood(good) || good.tags.includes("metal")) return true;
+  const goods = getGoods();
+  if (cache?.goods !== goods || cache.size !== goods.length)
+    cache = { goods, size: goods.length, metal: collectMetalGoodIds(goods) };
+  return cache.metal.has(good.i);
+}
