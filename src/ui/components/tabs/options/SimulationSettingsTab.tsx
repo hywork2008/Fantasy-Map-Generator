@@ -3491,6 +3491,20 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.metalMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.metalMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="metalMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.metalMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.metalMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.metalMaxTradeDays.step}
+                value={marketSettings.metalMaxTradeDays}
+                onChange={v => updateMarketSetting("metalMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.merchantProductionOrdersTip")}>
             <td />
             <td>

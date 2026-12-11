@@ -49,7 +49,11 @@ export const HIGH_VALUE_MAX_TRADE_DAYS = 90;
 
 /** What is carried, as far as it changes a house's reach. */
 export interface TradeCargo {
-  /** Ore and ingots: not held to the village limit (farm-labour-calibration.md §17). */
+  /**
+   * Ore and ingots: not held to the village limit (farm-labour-calibration.md §17), and a great house carries them up
+   * to `metalMaxTradeDays`: Swedish and Basque iron went 1,000–2,500 km by sea to England and Flanders in the 14th
+   * century (docs/plan/iron-supply.md §24).
+   */
   metal?: boolean;
   /** Raw wool, wool cloth and blankets: not held to the village limit (wardrobe-fibre-mix.md §10, wool-cloth-village-trade.md). */
   wool?: boolean;
@@ -198,6 +202,7 @@ export function getOrganizationMaxTradeDaysFor(
   if (longDistanceTrade && scale === "major" && cargo.highValue) return HIGH_VALUE_MAX_TRADE_DAYS;
   const days = getOrganizationMaxTradeDays(scale);
   if (scale === "major" && cargo.cloth) return Math.max(days, getMarketSettings().woolClothMaxTradeDays);
+  if (scale === "major" && cargo.metal) return Math.max(days, getMarketSettings().metalMaxTradeDays);
   return days;
 }
 

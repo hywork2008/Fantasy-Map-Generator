@@ -637,6 +637,12 @@ export type MarketSettings = {
    */
   woolClothMaxTradeDays: number;
   /**
+   * Longest journey in days a great house carries ore and smelted metal between markets (the day cap of other goods
+   * is 50; docs/plan/iron-supply.md §24 option R1). The shipment rule still keeps heavy iron off long land roads, so
+   * the longer reach is by sea and river. 50 is the earlier rule.
+   */
+  metalMaxTradeDays: number;
+  /**
    * Longest journey in days a merchant house of each scale trades between markets (wool cloth and
    * high-value cargo of great houses aside). 12, 25 and 50 are the earlier rule (grain-price-integration.md §10).
    */
@@ -956,6 +962,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   harvestTithe: "on",
   harvestTithePayment: "kind",
   woolClothMaxTradeDays: 90,
+  metalMaxTradeDays: 90,
   localHouseMaxTradeDays: 12,
   regionalHouseMaxTradeDays: 25,
   majorHouseMaxTradeDays: 50,
@@ -1130,6 +1137,7 @@ export const MARKET_SETTING_LIMITS = {
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
+  metalMaxTradeDays: { min: 25, max: 150, step: 5 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
   grainUnpaidDemandMonths: { min: 1, max: 12, step: 1 },
   grainMerchantUnpaidLimit: { min: 0.01, max: 1, step: 0.01 },
@@ -1664,6 +1672,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
+    metalMaxTradeDays: clamp("metalMaxTradeDays", parsed.metalMaxTradeDays),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", parsed.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
@@ -1885,6 +1894,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     harvestTithe: harvestTitheMode(next.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
+    metalMaxTradeDays: clamp("metalMaxTradeDays", next.metalMaxTradeDays),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", next.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),

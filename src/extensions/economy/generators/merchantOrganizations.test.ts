@@ -138,4 +138,12 @@ describe("great house reach with fmg-long-distance-trade (long-distance-merchant
     expect(isMarketTradePermitted(market(1), market(2), 60, { cloth: true })).toBe(false);
     setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
   });
+
+  it("carries ore and ingots up to metalMaxTradeDays (iron-supply.md §24)", () => {
+    expect(isMarketTradePermitted(market(1), market(2), 90, { metal: true })).toBe(true);
+    expect(explainMarketTradeRefusal(market(1), market(2), 91, { metal: true })).toBe("tooFar");
+    setMarketSettings({ metalMaxTradeDays: 50 });
+    expect(isMarketTradePermitted(market(1), market(2), 60, { metal: true })).toBe(false);
+    setMarketSettings({ ...DEFAULT_MARKET_SETTINGS });
+  });
 });
