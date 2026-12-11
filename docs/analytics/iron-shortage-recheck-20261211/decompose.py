@@ -79,7 +79,12 @@ def summarize(path):
                 "charcoal": row.get("charcoalBound", cap),
                 "oreStock": row.get("oreStock", 0) * SMELTING_STOCK_SHARE,
             }
-            bound = min(limits, key=limits.get)
+            # The furnace coals cordwood up to the charcoal its ore needs (ensureCharcoalReserve), so the charcoal
+            # often equals the ore's limit exactly. Charcoal binds only when it falls short of the other two, i.e.
+            # when the market had too little wood; a tie (within 1%, the stocks are read at different moments) goes to
+            # capacity, then to the ore.
+            least = min(limits.values())
+            bound = next(k for k in ("capacity", "oreStock", "charcoal") if limits[k] <= least * 1.01 + 1e-9)
             smelter[f"boundMonths:{bound}"] += 1 / n
             smelter[f"lostBound:{bound}"] += max(0, cap - ore)
 
