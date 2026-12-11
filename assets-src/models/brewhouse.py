@@ -17,6 +17,7 @@ the front at +Z.
 
 import random
 
+import props
 from kit import box, cut, cylinder, finish, log, mv, prism_z, slab
 
 MODEL_ID = "ale-brewhouse"
@@ -52,23 +53,11 @@ def gable_points():
 
 
 def cask(name, x, y, z, objects, high, lying=False):
-    """A hooped cask, standing or lying along z."""
+    """A cask from the shared props: a hogshead stood on end, or a barrel lying along z."""
     if lying:
-        body = log(name, (x, y + 0.34, z - 0.42), (x, y + 0.34, z + 0.42), 0.34, CASK, 12 if high else 8)
+        objects.extend(props.cask(name, (x, y, z), "barrel", high, lying="z"))
     else:
-        body = cylinder(name, (x, y, z), 0.33, 0.86, CASK, segments=12 if high else 8)
-    body["max_edge"] = 99
-    objects.append(body)
-    if high:
-        for t in (0.12, 0.74):
-            if lying:
-                hoop = log(f"{name}-hoop{t}", (x, y + 0.34, z - 0.42 + t * 0.84 - 0.02),
-                           (x, y + 0.34, z - 0.42 + t * 0.84 + 0.02), 0.345, HOOP, 12)
-            else:
-                hoop = cylinder(f"{name}-hoop{t}", (x, y + t * 0.86, z), 0.338, 0.04, HOOP, segments=12)
-            hoop["max_edge"] = 99
-            hoop["bevel"] = False
-            objects.append(hoop)
+        objects.extend(props.cask(name, (x, y, z), "hogshead", high))
 
 
 def build(level="high"):
@@ -155,16 +144,9 @@ def build(level="high"):
     add(slab("shed-roof", [(HX1, 2.85, sz1 + 0.15), (sx1 + 0.1, 2.3, sz1 + 0.15), (sx1 + 0.1, 2.3, sz0 - 0.1),
                            (HX1, 2.85, sz0 - 0.1)], 0.08, SHINGLE, up=True))
     if high:
-        rng = random.Random(SEED)
-        # Firewood: split billets stacked ends-out along the back of the shed.
-        for layer in range(4):
-            for i in range(7):
-                x = HX1 + 0.35 + i * 0.32 + (0.16 if layer % 2 else 0.0) + rng.uniform(-0.02, 0.02)
-                y = GROUND + 0.1 + layer * 0.19
-                billet = log(f"billet-{layer}-{i}", (x, y, sz0 + 0.15), (x, y, sz0 + 1.15), 0.09 + rng.uniform(-0.01, 0.01), LOGS, 5)
-                billet["max_edge"] = 99
-                billet["bevel"] = False
-                add(billet)
+        # Firewood: split billets piled ends-out along the back of the shed (shared props).
+        objects.extend(props.woodpile("firewood", HX1 + 0.2, HX1 + 2.35, sz0 + 0.2, sz0 + 0.9, 0.9, high, base=GROUND,
+                                      seed=SEED))
         # Empty casks lying on a gantry, and two standing by the cask door.
         for i, z in enumerate((-1.75, -0.95, -0.15)):
             cask(f"cask-lying-{i}", HX1 + 1.0 + (i % 2) * 0.9, GROUND, z + 0.4, objects, high, lying=True)
@@ -174,7 +156,8 @@ def build(level="high"):
         cask("cask-door", d1 + 0.55, GROUND, HZ1 + 0.5, objects, high)
         add(box("bench", (w0 - 0.1, GROUND, HZ1 + 0.05), (w1 + 0.6, 0.46, HZ1 + 0.42), OAK))
     else:
-        add(box("firewood", (HX1 + 0.2, GROUND, sz0 + 0.15), (HX1 + 2.6, 0.85, sz0 + 1.15), LOGS))
+        objects.extend(props.woodpile("firewood", HX1 + 0.2, HX1 + 2.35, sz0 + 0.2, sz0 + 0.9, 0.9, high, base=GROUND,
+                                      seed=SEED))
         for i, (x, z) in enumerate(((HX1 + 0.6, 0.4), (HX1 + 1.4, 0.4))):
             cask(f"cask-{i}", x, GROUND, z, objects, high)
 

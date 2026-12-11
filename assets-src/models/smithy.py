@@ -19,6 +19,7 @@ anvil (x -0.6..0.6, y 0.1..1.9, z -0.4..4).
 import math
 import random
 
+import props
 from frame import framed_wall
 from kit import box, cylinder, dome, finish, log, mv, prism, prism_z, slab
 
@@ -279,16 +280,8 @@ def fuel_store(objects, high):
     add(slab("store-roof", [(X1, 2.05, STORE_Z0 - 0.1), (X1, 2.05, STORE_Z1 + 0.1), (STORE_X1 + 0.1, 1.6, STORE_Z1 + 0.1),
                             (STORE_X1 + 0.1, 1.6, STORE_Z0 - 0.1)], 0.06, BOARD, up=True))
     add(dome("charcoal-heap", (4.05, 0.07, -2.3), 0.65, 0.85, 0.6, CHARCOAL, segments=12 if high else 8, rings=4 if high else 2))
-    if high:
-        rng = random.Random(SEED)
-        for layer in range(4):
-            for i in range(4):
-                z = -1.2 + i * 0.28 + (0.14 if layer % 2 else 0.0)
-                y = 0.15 + layer * 0.18
-                b = log(f"billet{layer}{i}", (3.55, y, z), (4.65, y, z), 0.085 + rng.uniform(-0.01, 0.01), LOGS, 5)
-                add(sharp(b))
-    else:
-        add(box("woodstack", (3.5, 0.07, -1.3), (4.7, 0.8, -0.1), LOGS))
+    # Firewood piled free in the store, ends to the yard (shared props): it slumps to a ridge.
+    objects.extend(props.woodpile("firewood", 3.85, 4.45, -1.4, -0.05, 0.75, high, base=0.07, along="x", seed=SEED))
 
 
 def hurdle(name, x, z0, z1, objects, high):
@@ -313,12 +306,7 @@ def yard(objects, high):
     hurdle("hurdle-west", -HW + 0.1, Z1 + 0.2, HD - 0.1, objects, high)
     hurdle("hurdle-east", HW - 0.1, STORE_Z1 + 0.3, HD - 0.1, objects, high)
     add(dome("slag-heap", (-3.7, GROUND, 3.0), 0.75, 0.6, 0.35, SLAG, segments=12 if high else 8, rings=3 if high else 2))
-    butt = cylinder("water-butt", (3.1, GROUND, 2.2), 0.32, 0.85, CASK, segments=12 if high else 8)
-    add(sharp(butt))
-    add(sharp(cylinder("butt-water", (3.1, 0.84, 2.2), 0.29, 0.02, WATER, segments=12 if high else 8)))
-    if high:
-        for t in (0.12, 0.72):
-            add(sharp(cylinder(f"butt-hoop{t}", (3.1, GROUND + t * 0.85, 2.2), 0.328, 0.04, IRON, segments=12)))
+    objects.extend(props.vessel("water-butt", (3.1, GROUND, 2.2), 0.3, 0.32, 0.85, high))
     gx, gz = -1.9, 2.9
     for dx in (-0.25, 0.25):
         add(box(f"grind-frame{dx:+.2f}", (gx + dx - 0.04, GROUND, gz - 0.45), (gx + dx + 0.04, 0.62, gz + 0.45), OAK))

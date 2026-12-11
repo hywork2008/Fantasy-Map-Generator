@@ -24,6 +24,7 @@ import random
 import bmesh
 from mathutils import Vector
 
+import props
 from frame import framed_wall
 from kit import _link, box, cylinder, dome, finish, log, mv, prism, prism_z, slab
 
@@ -261,13 +262,17 @@ def finished(objects, high):
     """Finished casks by the cask gate: a row lying on skids and casks stood on end, in their rectangle."""
     add = objects.append
     y = FLOOR
-    for z in (3.35, 4.85):
-        add(sharp(box(f"skid{z:+.1f}", (3.7, y, z - 0.06), (6.9, y + 0.08, z + 0.06), OAK)))
-    for i, x in enumerate((4.1, 4.95, 5.8)):
-        hooped_cask(f"cask-lying{i}", (x, y + 0.43, 3.25), (0, 0, 1), 1.7, 0.33, 0.4, objects, high)
-    hooped_cask("cask-top", (4.52, y + 1.08, 3.3), (0, 0, 1), 1.6, 0.31, 0.37, objects, high)
-    hooped_cask("cask-standing", (6.55, y, 4.6), (0, 1, 0), 1.1, 0.27, 0.32, objects, high)
-    hooped_cask("kilderkin", (6.5, y, 3.75), (0, 1, 0), 0.8, 0.22, 0.26, objects, high)
+    # Hogsheads lying on two skids, one bedded on the pair below it, and casks stood on end (shared props).
+    zc = 4.15
+    for z in (zc - 0.3, zc + 0.3):
+        add(sharp(box(f"skid{z:+.1f}", (3.7, y, z - 0.06), (5.95, y + 0.08, z + 0.06), OAK)))
+    r = props.CASK_SIZES["hogshead"][2]
+    for i, x in enumerate((4.1, 4.85, 5.6)):
+        objects.extend(props.cask(f"cask-lying{i}", (x, y + 0.08, zc), "hogshead", high, lying="z"))
+    rise = math.sqrt((2 * r) ** 2 - 0.375 ** 2)
+    objects.extend(props.cask("cask-top", (4.475, y + 0.08 + rise, zc), "hogshead", high, lying="z"))
+    objects.extend(props.cask("cask-standing", (6.5, y, 4.6), "barrel", high))
+    objects.extend(props.cask("kilderkin", (6.5, y, 3.7), "kilderkin", high))
 
 
 def firing(objects, high):
@@ -292,9 +297,8 @@ def firing(objects, high):
                       (cx + math.cos(a) * 0.3, y + 0.95, cz + math.sin(a) * 0.3), 0.045 if high else 0.08, STAVE, 4)))
     objects.append(cask("fired-truss", (cx, y + 0.8, cz), (0, 1, 0), 0.07, 0.35, 0.35, OAK, 14 if high else 8, 1))
     # A trussed cask cooling, its hoops driven down.
-    hooped_cask("trussed", (6.15, y + 0.03, -2.3), (0, 1, 0), 0.95, 0.3, 0.37, objects, high, bands=(0.1, 0.2, 0.8, 0.9))
-    add(cylinder("water-tub", (6.2, y + 0.03, -3.75), 0.35, 0.45, CASK, segments=12 if high else 8))
-    add(sharp(cylinder("tub-water", (6.2, y + 0.45, -3.75), 0.32, 0.02, WATER, segments=12 if high else 8)))
+    objects.extend(props.cask("trussed", (6.15, y + 0.03, -2.3), "barrel", high))
+    objects.extend(props.vessel("water-tub", (6.2, y + 0.03, -3.75), 0.32, 0.36, 0.45, high))
     add(dome("ash", (4.6, y + 0.03, -2.0), 0.3, 0.25, 0.08, ASH, segments=8, rings=2))
 
 

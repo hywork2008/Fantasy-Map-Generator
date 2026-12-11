@@ -18,6 +18,7 @@ the shop door at x = -0.85 on the street edge (+Z, z = 6), height under 10.2 m.
 
 import random
 
+import props
 from frame import framed_wall, piece
 from kit import box, cut, cylinder, dome, finish, log, mv, prism, prism_z, slab
 
@@ -320,10 +321,7 @@ def yard(objects, high, rng):
                     xa = x0 - 0.08 if x0 > 0 else x1
                     add(box(f"fence-post{x0:+.0f}{z:+.1f}", (xa, 0, z - 0.06), (xa + 0.08, fence_h + 0.1, z + 0.06), OAK))
     # Yard: a water tub for quenching, charcoal under a lean-to against the east fence, a fuel heap.
-    tub = cylinder("water-tub", (3.4, GROUND, -1.6), 0.4, 0.55, BOARD, segments=12 if high else 8)
-    tub["max_edge"] = 99
-    add(tub)
-    disc("tub-water", (3.4, GROUND + 0.5, -1.6), 0.36, 0.03, WATER, objects, segments=12 if high else 8)
+    objects.extend(props.vessel("water-tub", (3.4, GROUND, -1.6), 0.36, 0.4, 0.55, high))
     lz0, lz1 = -1.8, 1.4
     for z in (lz0 + 0.1, lz1 - 0.1):
         post = cylinder(f"lean-post{z:+.1f}", (5.6, GROUND, z), 0.08, 1.95, OAK, segments=8)
@@ -335,20 +333,11 @@ def yard(objects, high, rng):
     add(dome("charcoal", (6.3, GROUND, -0.2), 0.6, 1.2, 0.7, CHARCOAL, segments=12 if high else 8, rings=4 if high else 2))
     if high:
         for i, z in enumerate((-1.3, 0.9)):
-            sack = cylinder(f"charcoal-sack{i}", (5.9, GROUND, z), 0.22, 0.6, {"rgb": (0.55, 0.48, 0.36), "vary": 0.1,
-                                                                                "grime": 0.2}, segments=8)
-            add(sack)
-        # A handcart for tin pigs and fuel, parked by the gateway.
-        add(box("cart-bed", (3.2, 0.55, 3.0), (4.1, 0.65, 4.6), BOARD))
-        for z in (3.0, 4.6):
-            add(box(f"cart-side{z:+.1f}", (3.2, 0.65, z - 0.04), (4.1, 0.85, z + 0.04), BOARD))
-        for x in (3.15, 4.15):
-            wheel = log(f"cart-wheel{x:+.1f}", (x - 0.03, 0.42, 3.6), (x + 0.03, 0.42, 3.6), 0.42, DARK_OAK, 12)
-            wheel["max_edge"] = 99
-            add(wheel)
-        add(log("cart-handle", (3.65, 0.6, 4.6), (3.65, 0.75, 5.4), 0.04, OAK, 6))
+            objects.extend(props.sack(f"charcoal-sack{i}", (5.9, GROUND, z), high, yaw=0.4 * i, height=0.6, girth=0.22))
+        # A handcart for tin pigs and fuel, parked by the gateway, its wheels to the yard and its handles on the prop.
+        objects.extend(props.handcart("cart", (4.0, GROUND, 3.6), high, yaw=3.14159265))
         for i in range(3):
-            add(box(f"tin-pig{i}", (3.35 + i * 0.25, 0.65, 3.3), (3.55 + i * 0.25, 0.8, 4.0), PEWTER))
+            add(box(f"tin-pig{i}", (3.7 + i * 0.25, 0.64, 4.0), (3.9 + i * 0.25, 0.78, 4.7), PEWTER))
 
 
 def build(level="high"):

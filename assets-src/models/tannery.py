@@ -16,6 +16,7 @@ effluent channel at x = 7.5, the stations in their reserved rectangles and the c
 
 import random
 
+import props
 from kit import box, cylinder, dome, finish, log, slab
 
 MODEL_ID = "trade-workshop.dedicated-wet-tannery"
@@ -179,9 +180,7 @@ def build(level="high"):
         add(box("gate-leaf", (0.95, 0, Z1 - 0.2), (2.35, 1.7, Z1 - 0.14), DARK_OAK))  # swung open against the fence
         # Tubs for carrying liquor, out of the working strips.
         for i, x in enumerate((-7.6, -6.7)):
-            tub = cylinder(f"tub-{i}", (x, GROUND, 1.5), 0.35, 0.5, PLANK, segments=10)
-            tub["max_edge"] = 99
-            add(tub)
+            objects.extend(props.vessel(f"tub-{i}", (x, GROUND, 1.5), 0.3, 0.35, 0.5, high, water=False))
 
     finish(objects, max_edge=0.9 if high else 3.0, bevel_width=0.025 if high else 0.0)
     meta = {"id": MODEL_ID, "family": f"medieval.{MODEL_ID}", "seed": SEED, "level": level,

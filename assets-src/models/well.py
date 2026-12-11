@@ -19,6 +19,7 @@ import math
 import bmesh
 
 from common import bake_ambient_occlusion, paint_of
+import props
 from kit import _link, box, cylinder, finish, log, mv, slab
 
 MODEL_ID = "well.medieval"
@@ -82,21 +83,8 @@ def disc(name, r, y, paint, segments=16):
 
 
 def bucket(name, x, y, z, objects):
-    """A staved bucket with two iron hoops and a bail."""
-    body = cylinder(f"{name}-staves", (x, y, z), 0.17, 0.32, STAVE, segments=12)
-    body["max_edge"] = 99
-    objects.append(body)
-    for h in (0.06, 0.25):
-        hoop = cylinder(f"{name}-hoop{h}", (x, y + h, z), 0.178, 0.035, IRON, segments=12)
-        hoop["max_edge"] = 99
-        hoop["bevel"] = False
-        objects.append(hoop)
-    for a, b in (((x - 0.17, y + 0.3, z), (x - 0.08, y + 0.5, z)), ((x - 0.08, y + 0.5, z), (x + 0.08, y + 0.5, z)),
-                 ((x + 0.08, y + 0.5, z), (x + 0.17, y + 0.3, z))):
-        bail = log(f"{name}-bail", a, b, 0.012, IRON, segments=5)
-        bail["max_edge"] = 99
-        bail["bevel"] = False
-        objects.append(bail)
+    """A staved bucket with iron hoops, ears and a bail (shared props)."""
+    objects.extend(props.vessel(name, (x, y, z), 0.17, 0.15, 0.32, True, ears=True, water=False))
 
 
 def build():
