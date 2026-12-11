@@ -137,4 +137,107 @@ describe("population-based European holding ledgers", () => {
       expect(new Set(result.holdings.map(h => h.id)).size).toBe(result.holdings.length);
     }
   );
+
+  it("maintains balanced count/duke vs baron cadence on large continental states", () => {
+    const gridW = 12;
+    const gridH = 12;
+    const largeCells = Array.from({ length: gridW * gridH }, (_, idx) => {
+      const x = idx % gridW;
+      const y = Math.floor(idx / gridW);
+      const neighborIds: number[] = [];
+      if (x > 0) neighborIds.push(idx - 1);
+      if (x < gridW - 1) neighborIds.push(idx + 1);
+      if (y > 0) neighborIds.push(idx - gridW);
+      if (y < gridH - 1) neighborIds.push(idx + gridW);
+      return {
+        id: idx,
+        provinceId: y < 6 ? 1 : 2,
+        areaKm2: 4000,
+        ruralPeople: 30_000,
+        urbanPeople: idx === 0 ? 40_000 : 0,
+        burgId: idx === 0 ? 1 : 0,
+        burgName: idx === 0 ? "Capital" : "",
+        height: 30,
+        neighborIds
+      };
+    });
+    const largeInput: AllocateGaelicInput = {
+      stateId: 1,
+      period: "highMedieval",
+      capitalCellId: 0,
+      capitalBurgId: 1,
+      provinces: [
+        { id: 1, name: "North", seatBurgId: 1, seatCellId: 0 },
+        { id: 2, name: "South", seatBurgId: 0, seatCellId: 72 }
+      ],
+      cells: largeCells
+    };
+    const french = allocateEuropeanHoldings(largeInput, "frenchTerritorial");
+    const counts = french.filter(h => h.dignity === "count").length;
+    const barons = french.filter(h => h.dignity === "baron").length;
+    expect(counts).toBeGreaterThan(2);
+    expect(barons).toBeGreaterThan(0);
+    expect(counts).toBeGreaterThanOrEqual(barons);
+
+    const earlyGerman = allocateEuropeanHoldings({ ...largeInput, period: "earlyMedieval" }, "germanImmediate");
+    const dukes = earlyGerman.filter(h => h.dignity === "duke").length;
+    expect(dukes).toBeGreaterThan(2);
+  });
+
+  it("bounds border absorption on large territorial conquest and avoids bogus barons or duplicate abbeys", () => {
+    const makeGrid = (cols: number, rows: number) =>
+      Array.from({ length: cols * rows }, (_, idx) => {
+        const x = idx % cols;
+        const y = Math.floor(idx / cols);
+        const neighborIds: number[] = [];
+        if (x > 0) neighborIds.push(idx - 1);
+        if (x < cols - 1) neighborIds.push(idx + 1);
+        if (y > 0) neighborIds.push(idx - cols);
+        if (y < rows - 1) neighborIds.push(idx + cols);
+        return {
+          id: idx,
+          provinceId: x < 4 ? 1 : 2,
+          areaKm2: 2000,
+          ruralPeople: 25_000,
+          urbanPeople: idx === 0 ? 20_000 : 0,
+          burgId: idx === 0 ? 1 : 0,
+          burgName: idx === 0 ? "Seat" : "",
+          height: 30,
+          neighborIds
+        };
+      });
+
+    const initialCells = makeGrid(4, 4);
+    const expandedCells = makeGrid(14, 14);
+    const baseInput: AllocateGaelicInput = {
+      stateId: 1,
+      period: "highMedieval",
+      capitalCellId: 0,
+      capitalBurgId: 1,
+      provinces: [
+        { id: 1, name: "Old", seatBurgId: 1, seatCellId: 0 },
+        { id: 2, name: "Conquered", seatBurgId: 0, seatCellId: 10 }
+      ],
+      cells: initialCells
+    };
+    const expandedInput: AllocateGaelicInput = { ...baseInput, cells: expandedCells };
+
+    const frenchBefore = allocateEuropeanHoldings(baseInput, "frenchTerritorial");
+    const frenchAfter = reconcileEuropeanHoldings(expandedInput, "frenchTerritorial", frenchBefore, 1000);
+    expect(frenchAfter.holdings.length).toBeGreaterThan(frenchBefore.length + 5);
+    expect(frenchAfter.holdings.filter(h => h.holderKind === "abbey")).toHaveLength(1);
+    const maxCellsOnBorderHolding = Math.max(...frenchAfter.holdings.map(h => h.cellIds.length));
+    expect(maxCellsOnBorderHolding).toBeLessThan(60);
+
+    const nordicBefore = allocateEuropeanHoldings(baseInput, "nordicOfficer");
+    const nordicAfter = reconcileEuropeanHoldings(expandedInput, "nordicOfficer", nordicBefore, 1000);
+    expect(nordicAfter.holdings.filter(h => h.dignity === "baron")).toHaveLength(0);
+    expect(nordicAfter.holdings.filter(h => h.holderKind === "abbey")).toHaveLength(1);
+
+    const englishBefore = allocateEuropeanHoldings(baseInput, "englishHonour");
+    const englishAfter = reconcileEuropeanHoldings(expandedInput, "englishHonour", englishBefore, 1000);
+    const englishEarlsBefore = englishBefore.filter(h => h.dignity === "count").length;
+    const englishEarlsAfter = englishAfter.holdings.filter(h => h.dignity === "count").length;
+    expect(englishEarlsAfter).toBeGreaterThan(englishEarlsBefore);
+  });
 });

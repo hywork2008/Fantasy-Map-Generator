@@ -139,8 +139,32 @@ function refreshContiguousDerivedFields(
   }
 }
 
+export interface AllocateEuropeanOptions {
+  skipCrown?: boolean;
+  skipAbbey?: boolean;
+  skipLandlessOffices?: boolean;
+  initialSecularCount?: number;
+}
+
+function crownRatioFor(regime: FeudalRegime, period: AllocateGaelicInput["period"]): number {
+  const officer = regime === "nordicOfficer" || regime === "hungarianCounty";
+  return regime === "germanImmediate"
+    ? 0.05
+    : regime === "frenchTerritorial"
+      ? period === "lateMedieval"
+        ? 0.5
+        : 0.15
+      : officer
+        ? 0.1
+        : 0.2;
+}
+
 /** Population determines institutions; area and adjacency determine their territorial footprint. */
-export function allocateEuropeanHoldings(input: AllocateGaelicInput, regime: FeudalRegime): NobleHolding[] {
+export function allocateEuropeanHoldings(
+  input: AllocateGaelicInput,
+  regime: FeudalRegime,
+  options?: AllocateEuropeanOptions
+): NobleHolding[] {
   const cells = input.cells.filter(c => c.height >= 20).sort((a, b) => a.id - b.id);
   if (!cells.length) return [];
   const people = cells.reduce((sum, c) => sum + c.ruralPeople + c.urbanPeople, 0);
@@ -204,16 +228,7 @@ export function allocateEuropeanHoldings(input: AllocateGaelicInput, regime: Feu
 
   const capital =
     input.capitalCellId !== undefined && available.has(input.capitalCellId) ? input.capitalCellId : cells[0].id;
-  const crownRatio =
-    regime === "germanImmediate"
-      ? 0.05
-      : regime === "frenchTerritorial"
-        ? input.period === "lateMedieval"
-          ? 0.5
-          : 0.15
-        : officer
-          ? 0.1
-          : 0.2;
+  const crownRatio = crownRatioFor(regime, input.period);
 
   if (regime === "englishHonour") {
     // Honours share rights across shires. Exact integer accounting leaves no unowned or overbooked cell.
@@ -269,15 +284,17 @@ export function allocateEuropeanHoldings(input: AllocateGaelicInput, regime: Feu
       refreshShareDerivedFields(h, byId, input.threatenedProvinceIds);
     }
   } else {
-    create(grow(capital, people * crownRatio), {
-      holderKind: "crown",
-      tenure: "demesne",
-      seatBurgId: input.capitalBurgId
-    });
+    if (!options?.skipCrown) {
+      create(grow(capital, people * crownRatio), {
+        holderKind: "crown",
+        tenure: "demesne",
+        seatBurgId: input.capitalBurgId
+      });
+    }
     const churchSeed = cells
       .filter(c => available.has(c.id))
       .sort((a, b) => b.urbanPeople - a.urbanPeople || a.id - b.id)[0];
-    if (churchSeed && regime !== "episcopal") {
+    if (!options?.skipAbbey && churchSeed && regime !== "episcopal") {
       create(grow(churchSeed.id, people * 0.15), {
         holderKind: "abbey",
         tenure: "ecclesiastical",
@@ -286,14 +303,13 @@ export function allocateEuropeanHoldings(input: AllocateGaelicInput, regime: Feu
     }
     const target = targetPeopleFor(regime, input.period);
     const maxArea = maxAreaFor(regime, input.period);
-    let secularMajorCount = 0;
+    let secularCount = options?.initialSecularCount ?? 0;
 
     while (available.size) {
       const seed = cells
         .filter(c => available.has(c.id))
         .sort((a, b) => b.urbanPeople - a.urbanPeople || a.id - b.id)[0];
-      const spawnBaronSlot =
-        BARON_CONTINENTAL_REGIMES.has(regime) && secularMajorCount >= 1 && secularMajorCount % 3 === 2;
+      const spawnBaronSlot = BARON_CONTINENTAL_REGIMES.has(regime) && secularCount >= 1 && secularCount % 3 === 2;
       const list = grow(seed.id, spawnBaronSlot ? target * 0.3 : target, spawnBaronSlot ? maxArea * 0.3 : maxArea);
       const town = communal || (regime === "iberianConcejo" && seed.burgId > 0);
       const frontier = list.some(c => input.threatenedProvinceIds?.includes(c.provinceId));
@@ -317,14 +333,14 @@ export function allocateEuropeanHoldings(input: AllocateGaelicInput, regime: Feu
         } else if (
           BARON_CONTINENTAL_REGIMES.has(regime) &&
           !frontier &&
-          secularMajorCount >= 1 &&
+          secularCount >= 1 &&
           (spawnBaronSlot || (listPeople < target * 0.4 && list.length <= 2))
         ) {
           dignity = "baron";
         } else {
           dignity = "count";
         }
-        if (dignity === "count" || dignity === "duke") secularMajorCount += 1;
+        if (!episcopal) secularCount += 1;
       }
 
       create(list, {
@@ -354,7 +370,7 @@ export function allocateEuropeanHoldings(input: AllocateGaelicInput, regime: Feu
       });
     }
   }
-  if (officer || regime === "englishHonour") {
+  if (!options?.skipLandlessOffices && (officer || regime === "englishHonour")) {
     for (const province of input.provinces) {
       create([], {
         office: regime === "nordicOfficer" ? "sysselman" : regime === "hungarianCounty" ? "ispan" : "sheriff",
@@ -379,12 +395,15 @@ function isLandlessOffice(holding: NobleHolding): boolean {
 
 function pickContiguousNeighbourOwner(
   cell: GaelicCellInput,
-  owner: ReadonlyMap<number, NobleHolding>
+  owner: ReadonlyMap<number, NobleHolding>,
+  canAbsorb?: (holding: NobleHolding, cell: GaelicCellInput) => boolean
 ): NobleHolding | undefined {
   const votes = new Map<NobleHolding, number>();
   for (const next of cell.neighborIds) {
     const holding = owner.get(next);
-    if (holding) votes.set(holding, (votes.get(holding) ?? 0) + 1);
+    if (holding && (!canAbsorb || canAbsorb(holding, cell))) {
+      votes.set(holding, (votes.get(holding) ?? 0) + 1);
+    }
   }
   let best: NobleHolding | undefined;
   let bestKey: [number, number, number] | undefined;
@@ -569,42 +588,78 @@ function reconcileEnglishHonourHoldings(
     }
   }
 
-  for (const cell of cells) {
-    if (cellSum(cell.id) > 0) continue;
+  const newCells = cells.filter(c => cellSum(c.id) === 0);
+  const freshOwners = new Map<number, NobleHolding[]>();
+  if (newCells.length > 0) {
+    const totalPeople = cells.reduce((sum, c) => sum + c.ruralPeople + c.urbanPeople, 0);
+    const expectedEarls = Math.floor(totalPeople / 300_000);
+    const expectedBarons = Math.floor(totalPeople / 17_500);
+    const currentEarls = secular.filter(h => h.dignity === "count" || h.dignity === "duke").length;
+    const currentBarons = secular.filter(h => h.dignity === "baron").length;
+    const deficitEarls = Math.max(0, expectedEarls - currentEarls);
+    let deficitBarons = Math.max(0, expectedBarons - currentBarons);
+    if (secular.length === 0 && deficitEarls === 0 && deficitBarons === 0) {
+      deficitBarons = 1;
+    }
+    const totalNewHolders = deficitEarls + deficitBarons;
+    if (totalNewHolders > 0) {
+      const burgCells = newCells.filter(c => c.burgId > 0);
+      const freshHolders: NobleHolding[] = [];
+      for (let i = 0; i < totalNewHolders; i++) {
+        const isEarl = i < deficitEarls;
+        const seatCell = burgCells[i % Math.max(1, burgCells.length)] ?? newCells[i % newCells.length];
+        const created: NobleHolding = {
+          id: nextIdRef.value++,
+          stateId: input.stateId,
+          dignity: isEarl ? "count" : "baron",
+          office: "none",
+          tenure: "fief",
+          cellIds: [],
+          shares: [],
+          provinceIds: [],
+          burgIds: [],
+          knightFees: 0,
+          holderKind: "character",
+          hereditary: true,
+          frontier: false,
+          seatName:
+            seatCell?.burgName ||
+            input.provinces.find(p => p.id === seatCell?.provinceId)?.name ||
+            `Honour ${nextIdRef.value}`,
+          seatBurgId: seatCell?.burgId ?? 0
+        };
+        holdings.push(created);
+        secular.push(created);
+        freshHolders.push(created);
+      }
+      const earlSlots = Math.min(newCells.length, Math.max(4, Math.min(12, Math.ceil(newCells.length * 0.25))));
+      const baronSlots = Math.min(newCells.length, 3);
+      for (let i = 0; i < freshHolders.length; i++) {
+        const holder = freshHolders[i];
+        const slots = holder.dignity === "count" ? earlSlots : baronSlots;
+        const stride = Math.max(1, Math.floor(newCells.length / Math.max(1, slots)));
+        for (let offset = 0; offset < slots; offset++) {
+          const cellId = newCells[(i * 37 + offset * stride) % newCells.length].id;
+          const list = freshOwners.get(cellId) ?? [];
+          if (!list.includes(holder)) list.push(holder);
+          freshOwners.set(cellId, list);
+        }
+      }
+    }
+  }
+
+  for (const cell of newCells) {
     addShare(crown, cell.id, 2000);
     addShare(abbey, cell.id, 1500);
-    const neighborOwners = new Set<NobleHolding>();
+    const candidateOwners = new Set<NobleHolding>(freshOwners.get(cell.id) ?? []);
     for (const neighborId of cell.neighborIds) {
-      for (const holder of cellHolders.get(neighborId) ?? []) neighborOwners.add(holder);
+      for (const holder of cellHolders.get(neighborId) ?? []) candidateOwners.add(holder);
     }
-    let targets = [...neighborOwners];
+    let targets = [...candidateOwners];
     if (!targets.length) {
       targets = [...secular]
         .sort((a, b) => (a.shares?.length ?? 0) - (b.shares?.length ?? 0) || a.id - b.id)
         .slice(0, 3);
-    }
-    if (!targets.length) {
-      const created: NobleHolding = {
-        id: nextIdRef.value++,
-        stateId: input.stateId,
-        dignity: "baron",
-        office: "none",
-        tenure: "fief",
-        cellIds: [],
-        shares: [],
-        provinceIds: [],
-        burgIds: [],
-        knightFees: 0,
-        holderKind: "character",
-        hereditary: true,
-        frontier: false,
-        seatName:
-          cell.burgName || input.provinces.find(p => p.id === cell.provinceId)?.name || `Honour ${nextIdRef.value}`,
-        seatBurgId: cell.burgId
-      };
-      holdings.push(created);
-      secular.push(created);
-      targets = [created];
     }
     targets.sort((a, b) => honourWeight(b) - honourWeight(a) || a.id - b.id);
     const sharesBp = distributeBasisPoints(
@@ -675,6 +730,8 @@ export function reconcileEuropeanHoldings(
 
   const holdings: NobleHolding[] = [];
   const owner = new Map<number, NobleHolding>();
+  const holdingArea = new Map<NobleHolding, number>();
+  const holdingPeople = new Map<NobleHolding, number>();
   for (const old of existing) {
     if (isLandlessOffice(old)) continue;
     const keep = old.cellIds.filter(id => byId.has(id));
@@ -684,43 +741,76 @@ export function reconcileEuropeanHoldings(
     }
     const holding: NobleHolding = { ...old, cellIds: keep, shares: undefined };
     holdings.push(holding);
-    for (const id of keep) owner.set(id, holding);
+    let area = 0;
+    let people = 0;
+    for (const id of keep) {
+      owner.set(id, holding);
+      const cell = byId.get(id);
+      if (cell) {
+        area += Math.max(0, cell.areaKm2);
+        people += cell.ruralPeople + cell.urbanPeople;
+      }
+    }
+    holdingArea.set(holding, area);
+    holdingPeople.set(holding, people);
   }
 
+  const totalStatePeople = cells.reduce((sum, c) => sum + c.ruralPeople + c.urbanPeople, 0);
+  const target = targetPeopleFor(regime, input.period);
+  const maxArea = maxAreaFor(regime, input.period);
+  const crownRatio = crownRatioFor(regime, input.period);
+  const canAbsorb = (holding: NobleHolding, cell: GaelicCellInput): boolean => {
+    const capArea = holding.dignity === "baron" ? maxArea * 0.3 : maxArea;
+    const capPeople =
+      holding.dignity === "baron"
+        ? target * 0.3 * 1.25
+        : holding.holderKind === "crown"
+          ? Math.max(target, totalStatePeople * crownRatio)
+          : holding.holderKind === "abbey"
+            ? Math.max(target, totalStatePeople * 0.15)
+            : target * 1.25;
+    const nextArea = (holdingArea.get(holding) ?? 0) + Math.max(0, cell.areaKm2);
+    const nextPeople = (holdingPeople.get(holding) ?? 0) + cell.ruralPeople + cell.urbanPeople;
+    return nextArea <= capArea && nextPeople <= capPeople;
+  };
+
   let pending = cells.filter(c => !owner.has(c.id));
-  const touched = new Set<NobleHolding>();
   while (pending.length) {
     const rest: GaelicCellInput[] = [];
     for (const cell of pending) {
-      const target = pickContiguousNeighbourOwner(cell, owner);
-      if (!target) {
+      const targetHolding = pickContiguousNeighbourOwner(cell, owner, canAbsorb);
+      if (!targetHolding) {
         rest.push(cell);
         continue;
       }
-      target.cellIds.push(cell.id);
-      owner.set(cell.id, target);
-      touched.add(target);
+      targetHolding.cellIds.push(cell.id);
+      owner.set(cell.id, targetHolding);
+      holdingArea.set(targetHolding, (holdingArea.get(targetHolding) ?? 0) + Math.max(0, cell.areaKm2));
+      holdingPeople.set(targetHolding, (holdingPeople.get(targetHolding) ?? 0) + cell.ruralPeople + cell.urbanPeople);
     }
     if (rest.length === pending.length) break;
     pending = rest;
   }
 
-  // Allocate any disconnected newly acquired cells using the regime's standard allocation rules.
+  // Allocate any unabsorbed or disconnected newly acquired cells using the regime's standard rules.
   if (pending.length) {
     const hasCrown = holdings.some(h => h.holderKind === "crown");
+    const hasAbbey = holdings.some(h => h.holderKind === "abbey");
+    const existingSecularCount = holdings.filter(
+      h => h.holderKind === "character" && (h.dignity === "duke" || h.dignity === "count" || h.dignity === "baron")
+    ).length;
     const subInput: AllocateGaelicInput = {
       ...input,
       cells: pending.map(c => ({ ...c, neighborIds: c.neighborIds.filter(n => !owner.has(n)) })),
       capitalCellId: hasCrown ? undefined : input.capitalCellId
     };
-    const allocated = allocateEuropeanHoldings(subInput, regime).filter(h => h.cellIds.length > 0);
+    const allocated = allocateEuropeanHoldings(subInput, regime, {
+      skipCrown: hasCrown,
+      skipAbbey: hasAbbey,
+      skipLandlessOffices: true,
+      initialSecularCount: existingSecularCount
+    }).filter(h => h.cellIds.length > 0);
     for (const fresh of allocated) {
-      if (hasCrown && fresh.holderKind === "crown") {
-        fresh.holderKind = "character";
-        fresh.tenure = "fief";
-        fresh.dignity = "baron";
-        fresh.office = "none";
-      }
       fresh.id = nextIdRef.value++;
       holdings.push(fresh);
       for (const id of fresh.cellIds) owner.set(id, fresh);

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { clearNobilityContext, getHoldingsLedger, initNobilityContext } from "@/extensions/nobility/nobilityContext";
+import {
+  clearNobilityContext,
+  ensureHoldingGovernance,
+  getHoldingGovernance,
+  getHoldingsLedger,
+  initNobilityContext
+} from "@/extensions/nobility/nobilityContext";
 import type { SimulationExtensionAPI } from "@/types/extension-api";
 import { refreshStateHoldings } from "./ledgerRefresh";
 
@@ -86,11 +92,12 @@ describe("refreshStateHoldings (P1 ID preservation)", () => {
 
     expect(afterFrench.some(h => h.id === frenchCrownId)).toBe(true);
     expect(afterFrench.every(h => frenchOtherIds.has(h.id))).toBe(true);
-    expect(afterEnglish.every(h => englishIds.has(h.id))).toBe(true);
+    const afterEnglishIds = new Set(afterEnglish.map(h => h.id));
+    for (const id of englishIds) expect(afterEnglishIds.has(id)).toBe(true);
     expect(afterEnglish.some(h => (h.shares ?? []).some(s => s.cellId === 10))).toBe(true);
   });
 
-  it("redistributes holdings when historicalPeriod changes", () => {
+  it("redistributes holdings when historicalPeriod changes and prunes retired governance entries", () => {
     const frenchState = api.worldContext.pack.states[1];
     refreshStateHoldings(frenchState, []);
     const initialIds = new Set(
@@ -98,6 +105,7 @@ describe("refreshStateHoldings (P1 ID preservation)", () => {
         .filter(h => h.stateId === 1)
         .map(h => h.id)
     );
+    for (const id of initialIds) ensureHoldingGovernance(id);
 
     api.worldContext.options.historicalPeriod = "lateMedieval";
     api.simulationContext.currentYear = 1002;
@@ -107,5 +115,8 @@ describe("refreshStateHoldings (P1 ID preservation)", () => {
     const active = getHoldingsLedger().filter(h => h.stateId === 1 && h.retiredYear === undefined);
     expect(retired).toHaveLength(initialIds.size);
     expect(active.every(h => !initialIds.has(h.id))).toBe(true);
+    for (const id of initialIds) {
+      expect(getHoldingGovernance(id)).toBeUndefined();
+    }
   });
 });

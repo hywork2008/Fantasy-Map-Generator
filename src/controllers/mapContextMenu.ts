@@ -164,31 +164,16 @@ function collectHoldingCells(holding: HoldingRecord): number[] {
   return [...cells];
 }
 
-function resolveCellTerritory(
-  pack: typeof worldContext.pack,
-  holdings: readonly HoldingRecord[],
-  cellId: number,
-  stateId: number
-): {
-  organizationId: string;
-  name: string;
-  territoryCells: number[];
-  coHolderHoldingIds: string[];
-} {
-  const state = pack.states?.[stateId];
-  const stateHoldings = holdings.filter(h => h.stateId === stateId);
-
+function resolveCellPrimaryHolding(
+  stateHoldings: readonly HoldingRecord[],
+  cellId: number
+): { primary: HoldingRecord; coHolderHoldingIds: string[] } | null {
   // 1. Contiguous cell holdings: prefer non-crown over crown.
   const direct = stateHoldings.filter(h => h.cellIds?.includes(cellId));
   if (direct.length > 0) {
     const nonCrown = direct.filter(h => h.holderKind !== "crown");
     const chosen = (nonCrown.length ? nonCrown : direct).sort((a, b) => a.id - b.id)[0];
-    return {
-      organizationId: `holding:${chosen.id}`,
-      name: chosen.seatName || `Holding ${chosen.id}`,
-      territoryCells: collectHoldingCells(chosen),
-      coHolderHoldingIds: []
-    };
+    return { primary: chosen, coHolderHoldingIds: [] };
   }
 
   // 2. Shared-cell holdings (`shares`): prefer character holders, highest basisPoints, highest dignity.
@@ -218,11 +203,45 @@ function resolveCellTerritory(
           a.holding.id - b.holding.id
       )
       .map(entry => `holding:${entry.holding.id}`);
+    return { primary, coHolderHoldingIds };
+  }
+
+  return null;
+}
+
+function resolveCellOrganizationId(
+  pack: typeof worldContext.pack,
+  holdingsByState: ReadonlyMap<number, HoldingRecord[]>,
+  cellId: number,
+  stateId: number
+): string {
+  const holdingHit = resolveCellPrimaryHolding(holdingsByState.get(stateId) ?? [], cellId);
+  if (holdingHit) return `holding:${holdingHit.primary.id}`;
+  const provinceId = pack.cells?.province?.[cellId] ?? 0;
+  const province = provinceId > 0 ? pack.provinces?.[provinceId] : undefined;
+  if (province && !province.removed) return `province:${provinceId}`;
+  return `state:${stateId}`;
+}
+
+function resolveCellTerritory(
+  pack: typeof worldContext.pack,
+  holdingsByState: ReadonlyMap<number, HoldingRecord[]>,
+  cellId: number,
+  stateId: number
+): {
+  organizationId: string;
+  name: string;
+  territoryCells: number[];
+  coHolderHoldingIds: string[];
+} {
+  const state = pack.states?.[stateId];
+  const holdingHit = resolveCellPrimaryHolding(holdingsByState.get(stateId) ?? [], cellId);
+  if (holdingHit) {
     return {
-      organizationId: `holding:${primary.id}`,
-      name: primary.seatName || `Holding ${primary.id}`,
-      territoryCells: collectHoldingCells(primary),
-      coHolderHoldingIds
+      organizationId: `holding:${holdingHit.primary.id}`,
+      name: holdingHit.primary.seatName || `Holding ${holdingHit.primary.id}`,
+      territoryCells: collectHoldingCells(holdingHit.primary),
+      coHolderHoldingIds: holdingHit.coHolderHoldingIds
     };
   }
 
@@ -293,7 +312,13 @@ export function resolveTerritoryAtCell(cellId: number, fallbackBurgId?: number |
   if (!state || state.removed) return empty;
 
   const holdings = readActiveHoldings();
-  const resolved = resolveCellTerritory(pack, holdings, resolvedCellId, stateId);
+  const holdingsByState = new Map<number, HoldingRecord[]>();
+  for (const holding of holdings) {
+    const list = holdingsByState.get(holding.stateId);
+    if (list) list.push(holding);
+    else holdingsByState.set(holding.stateId, [holding]);
+  }
+  const resolved = resolveCellTerritory(pack, holdingsByState, resolvedCellId, stateId);
 
   const neighborMap = new Map<number, Set<string>>();
   for (const c of resolved.territoryCells) {
@@ -305,9 +330,9 @@ export function resolveTerritoryAtCell(cellId: number, fallbackBurgId?: number |
       if (nStateId <= 0 || nStateId === stateId) continue;
       const neighborState = pack.states?.[nStateId];
       if (!neighborState || neighborState.removed) continue;
-      const counterpart = resolveCellTerritory(pack, holdings, n, nStateId);
+      const counterpartOrgId = resolveCellOrganizationId(pack, holdingsByState, n, nStateId);
       const orgSet = neighborMap.get(nStateId) ?? new Set<string>();
-      orgSet.add(counterpart.organizationId);
+      orgSet.add(counterpartOrgId);
       neighborMap.set(nStateId, orgSet);
     }
   }

@@ -213,7 +213,7 @@ function upsertHoldingRosterEntry(
               ? ["territorialAdministrator"]
               : ["secularLord"],
     majorLord: !!holding.dignity && !["banneret", "knight"].includes(holding.dignity),
-    roleClass: "province_lord"
+    roleClass: holding.cellIds.length > 0 || holding.shares?.length ? "province_lord" : "central_officer"
   });
   if (holding.holderCharacterId !== undefined) {
     const old = roster.slots.find(s => s.characterId === holding.holderCharacterId);

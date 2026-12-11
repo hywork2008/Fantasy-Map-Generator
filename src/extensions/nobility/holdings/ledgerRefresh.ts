@@ -10,6 +10,7 @@
 import { analyzeFrontiers } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import {
+  deleteHoldingGovernance,
   getApi,
   getCurrentDay,
   getCurrentMonth,
@@ -55,9 +56,11 @@ export function refreshStateHoldings(state: State, segments: readonly FrontierSe
     for (const h of mine) {
       if (retiredSet.has(h.id)) retired.push({ ...h, retiredYear: year });
     }
+    if (result.retiredIds.length) deleteHoldingGovernance(result.retiredIds);
     setHoldingsLedger([...others, ...retired, ...result.holdings]);
   } else {
     for (const h of mine) h.retiredYear = year;
+    if (mine.length) deleteHoldingGovernance(mine.map(h => h.id));
     const fresh = allocateEuropeanHoldings(input, regime).map((h, i) => ({ ...h, id: nextId + i }));
     setHoldingsLedger([...others, ...mine, ...fresh]);
   }

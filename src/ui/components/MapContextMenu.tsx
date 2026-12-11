@@ -127,7 +127,22 @@ export function MapContextMenu() {
   const showRegionRosterBulkCreate =
     isCharactersEnabled && Boolean(targetTerritoryOrgId) && targetStateId !== null && targetStateId > 0;
   const territoryLabel = targetTerritoryName || targetStateName || "";
-  const neighborSummary = borderNeighborStates.map(neighbor => `${neighbor.name} (${neighbor.relation})`).join(", ");
+  const knownRelations = new Set([
+    "Ally",
+    "Friendly",
+    "Neutral",
+    "Suspicion",
+    "Rival",
+    "Enemy",
+    "Suzerain",
+    "Vassal",
+    "Unknown"
+  ]);
+  const translateRelation = (relation: string): string =>
+    knownRelations.has(relation) ? t(`roster.regionContext.relations.${relation}`) : relation;
+  const neighborSummary = borderNeighborStates
+    .map(neighbor => `${neighbor.name} (${translateRelation(neighbor.relation)})`)
+    .join(", ");
   const neighborNames = borderNeighborStates.map(neighbor => neighbor.name).join(", ");
   const regionBulkLabel =
     borderNeighborStates.length > 0

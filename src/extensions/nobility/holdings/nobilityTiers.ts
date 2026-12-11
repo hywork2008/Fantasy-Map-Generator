@@ -1,4 +1,3 @@
-import { currentAppointment, rosterSlotById } from "@/extensions/characters/roster/model";
 import {
   type CountryGovernanceSummary,
   NOBILITY_TIER_ORDER,
@@ -10,7 +9,6 @@ import {
 import type { RosterRole, WorldRoster } from "@/extensions/characters/roster/types";
 import { getHoldingsLedger, getWorldContext, hasNobilityContext } from "@/extensions/nobility/nobilityContext";
 import { regimeForState } from "./assignGaelicHoldings";
-import { ensureHoldingsLedger } from "./ledgerRefresh";
 import { syncNobilityHoldingsToRoster, syncStateRegimentsToRoster } from "./rosterProvider";
 import type { FeudalRegime, NobleHolding } from "./types";
 
@@ -116,13 +114,21 @@ interface UnmaterializedCandidate {
   sortId: number;
 }
 
-function isRoleMaterialized(roster: WorldRoster, role: RosterRole): boolean {
-  for (let ordinal = 0; ordinal < role.count; ordinal++) {
-    const appointment = currentAppointment(roster, role.id, ordinal);
-    const slot = appointment && rosterSlotById(roster, appointment.slotId);
-    if (slot && slot.characterId !== undefined && slot.deathYear === undefined) return true;
+function collectMaterializedRoleIds(roster: WorldRoster): Set<string> {
+  const rolesById = new Map(roster.roles.map(r => [r.id, r]));
+  const slotsById = new Map(roster.slots.map(s => [s.id, s]));
+  const materialized = new Set<string>();
+  for (const appointment of roster.appointments) {
+    if (appointment.endYear !== undefined) continue;
+    const role = rolesById.get(appointment.roleId);
+    const ordinal = appointment.ordinal ?? 0;
+    if (!role || ordinal < 0 || ordinal >= role.count) continue;
+    const slot = slotsById.get(appointment.slotId);
+    if (slot && slot.characterId !== undefined && slot.deathYear === undefined) {
+      materialized.add(role.id);
+    }
   }
-  return false;
+  return materialized;
 }
 
 export function summarizeStateNobilityTiers(roster: WorldRoster, stateId: number): StateNobilityTiersSummary | null {
@@ -132,7 +138,6 @@ export function summarizeStateNobilityTiers(roster: WorldRoster, stateId: number
   const state = pack.states?.[stateId];
   if (!state || state.removed || !state.i) return null;
 
-  ensureHoldingsLedger();
   const regime = regimeForState(state);
   const activeHoldings = getHoldingsLedger().filter(h => h.stateId === state.i && h.retiredYear === undefined);
 
@@ -240,6 +245,7 @@ export function summarizeStateNobilityTiers(roster: WorldRoster, stateId: number
   };
 
   const livingCharacters = new Set((pack.characters ?? []).filter(c => c && !c.dead).map(c => c.i));
+  const materializedRoleIds = collectMaterializedRoleIds(roster);
 
   const buckets = new Map<
     NobilityTierBucket,
@@ -259,7 +265,7 @@ export function summarizeStateNobilityTiers(roster: WorldRoster, stateId: number
 
     const role = holdingRoles.get(holding.id);
     const materialized = role
-      ? isRoleMaterialized(roster, role)
+      ? materializedRoleIds.has(role.id)
       : holding.holderCharacterId !== undefined && livingCharacters.has(holding.holderCharacterId);
     if (materialized) {
       entry.materialized += 1;
@@ -274,7 +280,7 @@ export function summarizeStateNobilityTiers(roster: WorldRoster, stateId: number
     const countEntry = buckets.get("count")!;
     for (const role of provinceRoles) {
       countEntry.total += 1;
-      if (isRoleMaterialized(roster, role)) {
+      if (materializedRoleIds.has(role.id)) {
         countEntry.materialized += 1;
       } else {
         const stats = provinceStats.get(role.entityId);

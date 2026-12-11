@@ -69,6 +69,7 @@ describe("MapContextMenu", () => {
       expect(button).toBeDefined();
       expect(button!.textContent).toContain("Count Border");
       expect(button!.textContent).toContain("Duchy B");
+      expect(button!.title).toContain("roster.regionContext.relations.Enemy");
       act(() => {
         button!.click();
       });

@@ -323,3 +323,14 @@ export function ensureHoldingGovernance(holdingId: number): NobleHoldingGovernan
   if (map) map[key] = created;
   return created;
 }
+
+export function deleteHoldingGovernance(holdingIds: Iterable<number>): void {
+  const slice = getNobilitySlice();
+  if (!slice) return;
+  const existing = slice.holdingGovernance;
+  if (typeof existing !== "object" || existing === null || Array.isArray(existing)) return;
+  const map = existing as Record<string, NobleHoldingGovernanceState>;
+  for (const holdingId of holdingIds) {
+    delete map[String(holdingId)];
+  }
+}

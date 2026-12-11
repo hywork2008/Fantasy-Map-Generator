@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCharacters, getViewApi, getWorldContext } from "@/extensions/characters/charactersContext";
 import { describeCharacterFinance, previewZeroCashCorrection } from "@/extensions/characters/financialLifecycle";
@@ -106,6 +106,16 @@ export function OrganizationRosterPanel() {
   }, [roster, rosterFocus]);
   const organization = roster?.organizations.find(o => o.id === organizationId);
   const slot = roster?.slots.find(s => s.id === slotId);
+  const isStateOrganization = !slot && !!organization && /^state:\d+$/.test(organization.id);
+  const bridge = getNobilityRosterBridge();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: revision refreshes records mutated in place by simulation commands.
+  const nobilityTiers = useMemo(
+    () =>
+      roster && isStateOrganization && organization
+        ? (bridge?.summarizeStateNobilityTiers(roster, organization.stateId) ?? null)
+        : null,
+    [roster, isStateOrganization, organization, bridge, revision]
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision refreshes records mutated in place by simulation commands.
   useEffect(() => {
     setRemoval(undefined);
@@ -167,9 +177,6 @@ export function OrganizationRosterPanel() {
       generationCancelled.current = false;
     }
   };
-  const isStateOrganization = !slot && !!organization && /^state:\d+$/.test(organization.id);
-  const bridge = getNobilityRosterBridge();
-  const nobilityTiers = isStateOrganization ? bridge?.summarizeStateNobilityTiers(roster, organization.stateId) : null;
   const worldLocale = i18n.resolvedLanguage ?? i18n.language;
   const resolveCountryMeta = (stateId: number): CountryGovernanceSummary => {
     const bridged = bridge?.getCountryGovernanceSummary(stateId);
