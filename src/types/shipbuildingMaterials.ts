@@ -3,6 +3,13 @@ export const SHIPBUILDING_MATERIAL_IDS = ["Wood", "Nails", "Sails", "Ropes", "Ta
 
 export type ShipbuildingMaterialId = (typeof SHIPBUILDING_MATERIAL_IDS)[number];
 
+/**
+ * A yard draws its materials in chunks of this many build points (docs/plan/shipyard-build-speed.md §5.3), all of a
+ * chunk's materials at once; Economy keeps that much of a yard's Nails from the town's buying
+ * (docs/plan/shipyard-nails-supply.md §12).
+ */
+export const SHIPYARD_MATERIAL_DRAW_WORK_POINTS = 2.5;
+
 export type ShipbuildingMaterials = Readonly<Record<ShipbuildingMaterialId, number>>;
 
 export type ShipbuildingMaterialShortage = Partial<Record<ShipbuildingMaterialId, number>>;

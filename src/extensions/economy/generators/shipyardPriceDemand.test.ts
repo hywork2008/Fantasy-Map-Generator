@@ -66,6 +66,17 @@ describe("ShipyardPriceDemand (shipyard-material-pricing.md)", () => {
     expect(ShipyardPriceDemand.getMonthlyDrawByGood(2).get(3)).toBeCloseTo(0.1);
   });
 
+  it("keeps at least a yard's next whole draw for the town's buying, however slow the yard (shipyard-nails-supply.md §12)", () => {
+    // 12 points a year: a month is 1 point, but the yard draws 2.5 at once, a third of its 7.5-point window.
+    ShipyardPriceDemand.update(
+      [],
+      [{ burgId: 5, stateId: 0, marketId: 2, workPoints: 7.5, workPointsPerYear: 12, materials: materials(3) }]
+    );
+
+    expect(ShipyardPriceDemand.getMonthlyDrawByGood(2).get(3)).toBeCloseTo(0.4);
+    expect(ShipyardPriceDemand.getNextDrawByGood(2).get(3)).toBeCloseTo(1);
+  });
+
   it("replaces last month's draw", () => {
     ShipyardPriceDemand.update(
       [],

@@ -1,6 +1,8 @@
 /**
  * The town and the state buy the iron goods their works wear out, each from its own budget (docs/plan/iron-uses-1300.md §7.5):
- *  - Nails: the market's town buys its building nails from the town treasury, paced by its people.
+ *  - Nails: the market's town buys its building nails from the town treasury, paced by its people. With
+ *    `fmg-shipyard-nails-first` on it buys only what is left once the market's yards' next draws are kept, so the yards
+ *    are served first (docs/plan/shipyard-nails-supply.md §12).
  *  - Tools: the market's town buys its craftsmen's tools and building ironwork (setting `townToolsKgPerPerson`) the
  *    same way (docs/plan/iron-supply.md §18.3 option K). The farms' tools are bought apart, once a year
  *    (farmToolsDemand.ts); the town floor was set net of them (docs/plan/tools-iron-1300.md §3).
@@ -15,6 +17,7 @@
 
 import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { isShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
 import { postBurgCash, postStateCash } from "./accounts";
 import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
@@ -22,6 +25,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
 import { Markets } from "./markets-generator";
+import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 
 /** Iron goods each market's town buys every month from its treasury, in this order (the nails first). */
 const TOWN_IRONWARE = ["Nails", "Tools"] as const;
@@ -57,6 +61,7 @@ export function settleIronwareBuyers(): void {
 
   // Nails and Tools: each market's town buys them from the town treasury, paced by the town's people.
   let townPopulation: Map<number, number> | undefined;
+  const nailsFirst = isShipyardNailsFirstEnabled();
   for (const name of TOWN_IRONWARE) {
     const good = getGoods().find(candidate => candidate.name === name);
     const row = getGoodDemandCalibration(name);
@@ -67,7 +72,12 @@ export function settleIronwareBuyers(): void {
       if (!town) continue;
       const population = townPopulation.get(market.i) ?? 0;
       const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
-      const requested = (laborPeople(population, rate) * annual) / 12;
+      let requested = (laborPeople(population, rate) * annual) / 12;
+      // The yards' next draws stay in the market for them (shipyard-nails-supply.md §12).
+      if (name === "Nails" && nailsFirst) {
+        const kept = ShipyardPriceDemand.getNextDrawByGood(market.i).get(good.i) ?? 0;
+        requested = Math.min(requested, Math.max(0, (market.goods[good.i]?.stock ?? 0) - kept));
+      }
       const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
       if (!(requested > 0) || !(price > 0)) continue;
       const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);

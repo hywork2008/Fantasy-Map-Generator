@@ -218,6 +218,7 @@ import {
   getShipyardBuildPointsPerYear,
   getShipyardPaybackYears,
   isShipyardMaterialReachCheckEnabled,
+  isShipyardNailsFirstEnabled,
   isShipyardViabilityCheckEnabled,
   SHIPWRIGHT_WAGE_MULTIPLE_LIMITS,
   SHIPYARD_BUILD_POINTS_LIMITS,
@@ -225,6 +226,7 @@ import {
   setShipwrightWageMultiple,
   setShipyardBuildPointsPerYear,
   setShipyardMaterialReachCheckEnabled,
+  setShipyardNailsFirstEnabled,
   setShipyardPaybackYears,
   setShipyardViabilityCheckEnabled
 } from "@/simulation/shipyardBuildSettings";
@@ -307,6 +309,7 @@ export const SimulationSettingsTab: React.FC = () => {
   const [shipyardMaterialReachCheck, setShipyardMaterialReachCheckState] = useState(
     isShipyardMaterialReachCheckEnabled
   );
+  const [shipyardNailsFirst, setShipyardNailsFirstState] = useState(isShipyardNailsFirstEnabled);
   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
   const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
@@ -2807,6 +2810,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 onChange={e =>
                   setShipyardMaterialReachCheckState(setShipyardMaterialReachCheckEnabled(e.target.checked))
                 }
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardNailsFirstTip")}>
+            <td />
+            <td>
+              <label htmlFor="shipyardNailsFirst">{t("simulation.shipyardNailsFirst")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="shipyardNailsFirst"
+                type="checkbox"
+                checked={shipyardNailsFirst}
+                onChange={e => setShipyardNailsFirstState(setShipyardNailsFirstEnabled(e.target.checked))}
               />
             </td>
           </tr>

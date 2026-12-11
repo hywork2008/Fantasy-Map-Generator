@@ -2,6 +2,7 @@ import { isStateInActiveConflict } from "@/extensions/hostCore";
 import {
   type Burg,
   SHIPBUILDING_MATERIAL_IDS,
+  SHIPYARD_MATERIAL_DRAW_WORK_POINTS,
   type ShipbuildingHullOutlook,
   type ShipbuildingKeelViabilityRequest,
   type ShipbuildingMaterialId,
@@ -67,7 +68,7 @@ const TECH_POINTS_PER_YEAR_PER_SHIPYARD = 1;
  * Ropes 0.425, Sails 0.25, Tar 0.25; docs/plan/ship-value.md §6.2).
  * Fixed in points: the build-speed setting changes how often a yard draws, not how much.
  */
-const MATERIAL_REQUEST_WORK_POINTS = 2.5;
+const MATERIAL_REQUEST_WORK_POINTS = SHIPYARD_MATERIAL_DRAW_WORK_POINTS;
 const EPSILON = 0.000001;
 
 export type RequestShipbuildingMaterialsFn = (

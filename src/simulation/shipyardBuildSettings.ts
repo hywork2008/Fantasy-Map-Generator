@@ -88,6 +88,30 @@ export function setShipyardMaterialReachCheckEnabled(enabled: boolean): boolean 
 }
 
 /**
+ * "on": a market's town buys its building nails only from what is left once the yards' next draws are kept, so the
+ * yards are served first (docs/plan/shipyard-nails-supply.md §12). "off": the town buys first, as before.
+ */
+export const SHIPYARD_NAILS_FIRST_KEY = "fmg-shipyard-nails-first";
+
+export const DEFAULT_SHIPYARD_NAILS_FIRST = true;
+
+export function isShipyardNailsFirstEnabled(): boolean {
+  try {
+    const stored = worldSettings.getItem(SHIPYARD_NAILS_FIRST_KEY);
+    if (stored === "on") return true;
+    if (stored === "off") return false;
+  } catch {
+    // Blocked storage: the code default applies.
+  }
+  return DEFAULT_SHIPYARD_NAILS_FIRST;
+}
+
+export function setShipyardNailsFirstEnabled(enabled: boolean): boolean {
+  worldSettings.setItem(SHIPYARD_NAILS_FIRST_KEY, enabled ? "on" : "off");
+  return enabled;
+}
+
+/**
  * Years a new merchant hull has to earn its materials and shipwrights' wages back in, counted from
  * launch (docs/plan/shipbuilding-viability.md §7.3, ship-value.md §6.4). Hulls are not lost for good and do not age, so this is
  * not their life.

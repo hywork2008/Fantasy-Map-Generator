@@ -1,0 +1,934 @@
+diff --git a/scripts/auditShipEarnings.mts b/scripts/auditShipEarnings.mts
+index 5496ba788..f3eb65b0f 100644
+--- a/scripts/auditShipEarnings.mts
++++ b/scripts/auditShipEarnings.mts
+@@ -87,11 +87,21 @@ const viabilityCheck = process.env.FMG_SHIPYARD_VIABILITY_CHECK === "on" ? "on"
+ // FMG_SHIPYARD_MATERIAL_REACH_CHECK=off lays keels whatever their materials (shipyard-nails-supply.md §3 option D);
+ // unset keeps the map's setting (default on).
+ const reachCheck = process.env.FMG_SHIPYARD_MATERIAL_REACH_CHECK;
++// FMG_SHIPYARD_PARTIAL_MATERIAL_DRAWS=off draws a stage's materials all at once or none (shipyard-nails-supply.md §11);
++// unset keeps the map's setting (default on).
++const partialDraws = process.env.FMG_SHIPYARD_PARTIAL_MATERIAL_DRAWS;
++// FMG_SHIPYARD_NAILS_FIRST=off lets the towns buy their nails before the yards (shipyard-nails-supply.md §12);
++// unset keeps the map's setting (default on).
++const nailsFirst = process.env.FMG_SHIPYARD_NAILS_FIRST;
+ (host.simulation as any).worldSettings = {
+   ...(host.simulation as any).worldSettings,
+   "fmg-caravan-raids": raids,
+   "fmg-shipyard-viability-check": viabilityCheck,
+-  ...(reachCheck === "on" || reachCheck === "off" ? { "fmg-shipyard-material-reach-check": reachCheck } : {})
++  ...(reachCheck === "on" || reachCheck === "off" ? { "fmg-shipyard-material-reach-check": reachCheck } : {}),
++  ...(partialDraws === "on" || partialDraws === "off"
++    ? { "fmg-shipyard-partial-material-draws": partialDraws }
++    : {}),
++  ...(nailsFirst === "on" || nailsFirst === "off" ? { "fmg-shipyard-nails-first": nailsFirst } : {})
+ };
+ applyConflictAutonomyFromEnv();
+ setMarketSettings({ harvestVariability: Number(process.env.FMG_HARVEST_VARIABILITY ?? 0) });
+diff --git a/src/extensions/economy/generators/ironwareBuyers.test.ts b/src/extensions/economy/generators/ironwareBuyers.test.ts
+index e432703a7..0d63554c0 100644
+--- a/src/extensions/economy/generators/ironwareBuyers.test.ts
++++ b/src/extensions/economy/generators/ironwareBuyers.test.ts
+@@ -14,6 +14,7 @@ import {
+ } from "@/extensions/economy/economyContext";
+ import { worldContext } from "@/extensions/hostCore";
+ import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
++import { setShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
+ import { AgTechInvestment } from "./agTechInvestment";
+ import {
+   getAnnualLotsPerTownPerson,
+@@ -26,6 +27,7 @@ import { Goods } from "./goods-generator";
+ import { clearHorseIronwareBudget } from "./horseIronwareBudget";
+ import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
+ import { Markets } from "./markets-generator";
++import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+ 
+ const HORSESHOES_ID = 1;
+ const TOOLS_ID = 2;
+@@ -145,6 +147,53 @@ describe("ironwareBuyers town tools", () => {
+   });
+ });
+ 
++describe("ironwareBuyers town nails", () => {
++  const NAILS_ID = 3;
++  beforeEach(() => {
++    setup(0);
++    setGoods([...getGoods(), { i: NAILS_ID, name: "Nails", tags: [], value: 3, unit: "keg", icon: "", color: "" }]);
++    Goods.sync();
++    getMarkets()[0].goods[NAILS_ID] = { stock: 3, price: 3 };
++    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
++    town.population = 400;
++    town.treasury = 1000;
++    // A sloop's next draw takes 2.75 nails: the window of 2.5 points is all one draw.
++    ShipyardPriceDemand.update(
++      [],
++      [
++        {
++          burgId: 1,
++          stateId: 1,
++          marketId: 1,
++          workPoints: 2.5,
++          workPointsPerYear: 30,
++          materials: { Wood: 3, Nails: 2.75, Sails: 0.25, Ropes: 0.425, Tar: 0.25 }
++        }
++      ]
++    );
++  });
++  afterEach(() => {
++    ShipyardPriceDemand.clear();
++    setShipyardNailsFirstEnabled(true);
++    clearEconomyContext();
++  });
++
++  const townMonth = () =>
++    (laborPeople(400, 1000) * getAnnualLotsPerTownPerson(getGoodDemandCalibration("Nails")!, getMarkets()[0])!) / 12;
++
++  it("leaves the yards' next draw in the market before the town buys (shipyard-nails-supply.md §12)", () => {
++    expect(townMonth()).toBeGreaterThan(0.25);
++    settleIronwareBuyers();
++    expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(2.75, 4);
++  });
++
++  it("lets the town buy first with fmg-shipyard-nails-first off", () => {
++    setShipyardNailsFirstEnabled(false);
++    settleIronwareBuyers();
++    expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(Math.max(0, 3 - townMonth()), 4);
++  });
++});
++
+ describe("ironwareBuyers harness", () => {
+   const HARNESSES_ID = 3;
+   /** 150 grown horses wear a set each over 10 years: 15 sets, 0.15 lots a year (docs/plan/arms-stockpile.md §4.3). */
+diff --git a/src/extensions/economy/generators/ironwareBuyers.ts b/src/extensions/economy/generators/ironwareBuyers.ts
+index 96ea2687a..157986a12 100644
+--- a/src/extensions/economy/generators/ironwareBuyers.ts
++++ b/src/extensions/economy/generators/ironwareBuyers.ts
+@@ -1,6 +1,8 @@
+ /**
+  * The town and the state buy the iron goods their works wear out, each from its own budget (docs/plan/iron-uses-1300.md §7.5):
+- *  - Nails: the market's town buys its building nails from the town treasury, paced by its people.
++ *  - Nails: the market's town buys its building nails from the town treasury, paced by its people. With
++ *    `fmg-shipyard-nails-first` on it buys only what is left once the market's yards' next draws are kept, so the yards
++ *    are served first (docs/plan/shipyard-nails-supply.md §12).
+  *  - Tools: the market's town buys its craftsmen's tools and building ironwork (setting `townToolsKgPerPerson`) the
+  *    same way (docs/plan/iron-supply.md §18.3 option K). The farms' tools are bought apart, once a year
+  *    (farmToolsDemand.ts); the town floor was set net of them (docs/plan/tools-iron-1300.md §3).
+@@ -15,6 +17,7 @@
+ 
+ import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+ import { rn } from "@/extensions/hostUtils";
++import { isShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
+ import { postBurgCash, postStateCash } from "./accounts";
+ import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
+ import { laborPeople } from "./craftScale";
+@@ -22,6 +25,7 @@ import { isGoodEnabled } from "./goods-generator";
+ import { getHorseMarketsByState } from "./horseIronwareBudget";
+ import { getTownPopulationByMarket } from "./ironwareHouseholds";
+ import { Markets } from "./markets-generator";
++import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+ 
+ /** Iron goods each market's town buys every month from its treasury, in this order (the nails first). */
+ const TOWN_IRONWARE = ["Nails", "Tools"] as const;
+@@ -57,6 +61,7 @@ export function settleIronwareBuyers(): void {
+ 
+   // Nails and Tools: each market's town buys them from the town treasury, paced by the town's people.
+   let townPopulation: Map<number, number> | undefined;
++  const nailsFirst = isShipyardNailsFirstEnabled();
+   for (const name of TOWN_IRONWARE) {
+     const good = getGoods().find(candidate => candidate.name === name);
+     const row = getGoodDemandCalibration(name);
+@@ -67,7 +72,12 @@ export function settleIronwareBuyers(): void {
+       if (!town) continue;
+       const population = townPopulation.get(market.i) ?? 0;
+       const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
+-      const requested = (laborPeople(population, rate) * annual) / 12;
++      let requested = (laborPeople(population, rate) * annual) / 12;
++      // The yards' next draws stay in the market for them (shipyard-nails-supply.md §12).
++      if (name === "Nails" && nailsFirst) {
++        const kept = ShipyardPriceDemand.getNextDrawByGood(market.i).get(good.i) ?? 0;
++        requested = Math.min(requested, Math.max(0, (market.goods[good.i]?.stock ?? 0) - kept));
++      }
+       const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
+       if (!(requested > 0) || !(price > 0)) continue;
+       const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
+diff --git a/src/extensions/economy/generators/markets-generator.test.ts b/src/extensions/economy/generators/markets-generator.test.ts
+index b36568b83..d7929f2ce 100644
+--- a/src/extensions/economy/generators/markets-generator.test.ts
++++ b/src/extensions/economy/generators/markets-generator.test.ts
+@@ -2119,6 +2119,42 @@ describe("MarketsModule shipbuilding material consumption", () => {
+     expect(state.treasury).toBeCloseTo(1000 - wages - (market.marketTreasury.balance - bill), 2);
+   });
+ 
++  it("with a partial draw, buys what the market holds of a short draw and pays no wages yet (shipyard-nails-supply.md §11)", () => {
++    market.marketTreasury = { balance: 0 };
++    market.goods[2].stock = 0.25;
++    setBurgMarketLedgers([
++      { burgId: 1, marketId: 1, merchants: [], householdWealth: 0 },
++      { burgId: 2, marketId: 1, merchants: [], householdWealth: 1000 }
++    ]);
++    const shipwright = { yardBurgId: 1, owner: "market" as const, personMonths: 10 };
++    const bill =
++      2 * marketsModule.customerBuyPrice(4, 2, 0) +
++      2 * marketsModule.customerBuyPrice(8, 2, 1) +
++      0.25 * marketsModule.customerBuyPrice(6, 2, 2) +
++      marketsModule.customerBuyPrice(3, 2, 3);
++
++    const result = marketsModule.tryConsumeShipbuildingMaterials(
++      1,
++      { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 },
++      undefined,
++      2,
++      undefined,
++      shipwright,
++      true
++    );
++
++    expect(result).toEqual({
++      status: "insufficientMaterials",
++      missing: { Ropes: 1.75 },
++      drawn: { Wood: 2, Sails: 2, Ropes: 0.25, Tar: 1 }
++    });
++    expect(market.goods[2].stock).toBe(0);
++    expect(market.goods[0].stock).toBe(8);
++    expect(getBurgMarketLedgers()[1].householdWealth).toBeCloseTo(1000 - bill, 2);
++    expect(getBurgMarketLedgers()[0].householdWealth).toBe(0);
++    expect(market.marketTreasury.balance).toBeCloseTo(bill, 2);
++  });
++
+   it("does not consume any material when one required stock is insufficient", () => {
+     market.goods[2].stock = 0.25;
+     const before = structuredClone(market.goods);
+diff --git a/src/extensions/economy/generators/markets-generator.ts b/src/extensions/economy/generators/markets-generator.ts
+index dbc844534..8edeead1f 100644
+--- a/src/extensions/economy/generators/markets-generator.ts
++++ b/src/extensions/economy/generators/markets-generator.ts
+@@ -30,6 +30,7 @@ import { mapSetting } from "@/extensions/hostCore";
+ import type { Burg, ShipGoodName, ShipGoodStock } from "@/extensions/hostTypes";
+ import {
+   SHIPBUILDING_MATERIAL_IDS,
++  type ShipbuildingMaterialId,
+   type ShipbuildingMaterialRequestResult,
+   type ShipbuildingMaterialShortage,
+   type ShipbuildingMaterials,
+@@ -337,6 +338,9 @@ interface MarketTradeRoute {
+ type MarketTradeRoutes = Record<number, Record<number, MarketTradeRoute>>;
+ 
+ type MarketGoodTotals = Map<number, number>;
++
++/** One material a yard draws from its market, and the market's row of it. */
++type ShipbuildingMaterialDraw = { good: Good; amount: number; stock: { stock: number; price: number } };
+ /** Market → collection Burg (0 when none exists) → Good → units. */
+ type RuralTotalsByMarket = Map<number, Map<number, MarketGoodTotals>>;
+ /** State → collection Burg (0 when none exists) → Good → monthly units. */
+@@ -2983,6 +2987,9 @@ export class MarketsModule {
+    * (docs/plan/carrier-freight-payment.md §8.3, unpaid-payments.md §3.4). The same payer pays the
+    * shipwrights of `shipwright.personMonths` into the households of the yard's town `shipwright.yardBurgId`
+    * (docs/plan/ship-value.md §6.4): when it cannot pay both, it pays neither.
++   * With `partial`, a request the market cannot fill draws what it holds of each material, paid for as
++   * drawn, and reports it as `drawn`; the wages wait for the draw that completes it
++   * (docs/plan/shipyard-nails-supply.md §11).
+    */
+   tryConsumeShipbuildingMaterials(
+     marketId: number,
+@@ -2990,14 +2997,17 @@ export class MarketsModule {
+     timberCellId?: number,
+     payerBurgId?: number,
+     payerStateId?: number,
+-    shipwright?: { yardBurgId: number; owner: ShipbuildingOwner; personMonths: number }
++    shipwright?: { yardBurgId: number; owner: ShipbuildingOwner; personMonths: number },
++    partial = false
+   ): ShipbuildingMaterialRequestResult {
+     // `marketById` is populated during generation; saved maps can reach this path
+     // before an explicit `Markets.sync()`, so retain a canonical pack fallback.
+     const market = this.get(marketId) ?? getMarkets().find(candidate => candidate.i === marketId);
+     if (!market) return { status: "noMarket" };
+ 
+-    const required: Array<{ good: Good; amount: number; stock: { stock: number; price: number } }> = [];
++    const required: ShipbuildingMaterialDraw[] = [];
++    // What the market holds of the materials it is short of, drawn only in a partial draw.
++    const held: ShipbuildingMaterialDraw[] = [];
+     const missing: ShipbuildingMaterialShortage = {};
+ 
+     const fellable = timberCellId !== undefined ? getFellableWood(timberCellId) : 0;
+@@ -3019,13 +3029,26 @@ export class MarketsModule {
+       const stock = market.goods[good.i];
+       if (!stock || stock.stock + 0.000001 < amount) {
+         missing[material] = rn(Math.max(0, amount - (stock?.stock ?? 0)), 2);
++        const onHand = stock ? Math.floor(stock.stock * 100 + 0.000001) / 100 : 0;
++        if (partial && onHand > 0) held.push({ good, amount: onHand, stock: stock! });
+         continue;
+       }
+       required.push({ good, amount, stock });
+     }
+ 
+     // Validate every material before touching a single stock row.
+-    if (Object.keys(missing).length) return { status: "insufficientMaterials", missing };
++    if (Object.keys(missing).length) {
++      if (!partial) return { status: "insufficientMaterials", missing };
++      return this.drawShipbuildingMaterialsInPart(
++        market,
++        [...required, ...held],
++        missing,
++        felled,
++        timberCellId,
++        payerBurgId,
++        payerStateId
++      );
++    }
+     const bill = rn(
+       required.reduce(
+         (sum, { good, amount, stock }) => sum + amount * this.customerBuyPrice(stock.price, payerBurgId, good.i),
+@@ -3079,6 +3102,66 @@ export class MarketsModule {
+     }
+ 
+     if (felled > 0 && timberCellId !== undefined) harvestWood(timberCellId, felled);
++    this.takeShipbuildingMaterials(market, required, payer);
++    return { status: "fulfilled" };
++  }
++
++  /**
++   * A partial draw (docs/plan/shipyard-nails-supply.md §11): the payer buys what the market holds of the
++   * request's materials and the yard fells its Wood; no wages are paid. A payer that cannot pay the bill
++   * draws nothing.
++   */
++  private drawShipbuildingMaterialsInPart(
++    market: Market,
++    draws: readonly ShipbuildingMaterialDraw[],
++    missing: ShipbuildingMaterialShortage,
++    felled: number,
++    timberCellId: number | undefined,
++    payerBurgId: number | undefined,
++    payerStateId: number | undefined
++  ): ShipbuildingMaterialRequestResult {
++    if (!draws.length && !(felled > 0)) return { status: "insufficientMaterials", missing };
++    const bill = rn(
++      draws.reduce(
++        (sum, { good, amount, stock }) => sum + amount * this.customerBuyPrice(stock.price, payerBurgId, good.i),
++        0
++      ),
++      2
++    );
++    const payerState = payerStateId ? getWorldContext().pack.states[payerStateId] : undefined;
++    let payer: StockDrawPayer | undefined;
++    if (payerBurgId !== undefined && bill > 0) {
++      if (getHouseholdWealth(payerBurgId) + 0.000001 < bill) return { status: "insufficientMaterials", missing };
++      payer = { kind: "burg", burgId: payerBurgId };
++      const paid = debitHouseholdWealth(payerBurgId, bill, "shipbuilding.materials");
++      this.creditShipbuildingMaterials(market, draws, paid, payerBurgId);
++    } else if (payerState && !payerState.removed && bill > 0) {
++      if ((payerState.treasury ?? 0) + 0.000001 < bill) return { status: "insufficientMaterials", missing };
++      payer = { kind: "state", state: payerState };
++      postStateCash(payerState, -bill, "shipbuilding.materials");
++      this.creditShipbuildingMaterials(market, draws, bill, payerBurgId);
++    }
++
++    const drawn: ShipbuildingMaterialShortage = {};
++    if (felled > 0 && timberCellId !== undefined) {
++      harvestWood(timberCellId, felled);
++      drawn.Wood = rn(felled, 4);
++    }
++    this.takeShipbuildingMaterials(market, draws, payer);
++    for (const { good, amount } of draws) {
++      const material = good.name as ShipbuildingMaterialId;
++      drawn[material] = rn((drawn[material] ?? 0) + amount, 4);
++    }
++    return { status: "insufficientMaterials", missing, drawn };
++  }
++
++  /** Takes the drawn materials out of the market's stock, with the Tallow the Tar's hull greasing uses. */
++  private takeShipbuildingMaterials(
++    market: Market,
++    required: readonly ShipbuildingMaterialDraw[],
++    payer: StockDrawPayer | undefined
++  ): void {
++    const marketId = market.i;
+     let tarUsed = 0;
+     for (const { good, amount, stock } of required) {
+       setStock(stock, good.i, rn(Math.max(0, stock.stock - amount), 2), "shipbuilding.materials");
+@@ -3112,8 +3195,6 @@ export class MarketsModule {
+         });
+       }
+     }
+-
+-    return { status: "fulfilled" };
+   }
+ 
+   private buildGlobalTradeContext(): GlobalTradeContext {
+diff --git a/src/extensions/economy/generators/shipyardPriceDemand.test.ts b/src/extensions/economy/generators/shipyardPriceDemand.test.ts
+index a4fb0951f..f6a81961c 100644
+--- a/src/extensions/economy/generators/shipyardPriceDemand.test.ts
++++ b/src/extensions/economy/generators/shipyardPriceDemand.test.ts
+@@ -66,6 +66,17 @@ describe("ShipyardPriceDemand (shipyard-material-pricing.md)", () => {
+     expect(ShipyardPriceDemand.getMonthlyDrawByGood(2).get(3)).toBeCloseTo(0.1);
+   });
+ 
++  it("keeps at least a yard's next whole draw for the town's buying, however slow the yard (shipyard-nails-supply.md §12)", () => {
++    // 12 points a year: a month is 1 point, but the yard draws 2.5 at once, a third of its 7.5-point window.
++    ShipyardPriceDemand.update(
++      [],
++      [{ burgId: 5, stateId: 0, marketId: 2, workPoints: 7.5, workPointsPerYear: 12, materials: materials(3) }]
++    );
++
++    expect(ShipyardPriceDemand.getMonthlyDrawByGood(2).get(3)).toBeCloseTo(0.4);
++    expect(ShipyardPriceDemand.getNextDrawByGood(2).get(3)).toBeCloseTo(1);
++  });
++
+   it("replaces last month's draw", () => {
+     ShipyardPriceDemand.update(
+       [],
+diff --git a/src/extensions/economy/generators/shipyardPriceDemand.ts b/src/extensions/economy/generators/shipyardPriceDemand.ts
+index 1d229e9df..695f99411 100644
+--- a/src/extensions/economy/generators/shipyardPriceDemand.ts
++++ b/src/extensions/economy/generators/shipyardPriceDemand.ts
+@@ -1,6 +1,7 @@
+ import { getGoods } from "@/extensions/economy/economyContext";
+ import {
+   SHIPBUILDING_MATERIAL_IDS,
++  SHIPYARD_MATERIAL_DRAW_WORK_POINTS,
+   type ShipbuildingHullOutlook,
+   type ShipbuildingMaterialId,
+   type ShipbuildingMaterials,
+@@ -28,33 +29,56 @@ const PRICED_MATERIALS: readonly ShipbuildingMaterialId[] = SHIPBUILDING_MATERIA
+  */
+ class ShipyardPriceDemandModule {
+   private drawByMarket = new Map<number, Map<number, number>>();
++  /** The yards' next draws, by market and Good: a month of work, and at least one whole draw (shipyard-nails-supply.md §12). */
++  private nextDrawByMarket = new Map<number, Map<number, number>>();
+ 
+   /** Replaces the draw with this month's outlook. */
+   update(hulls: readonly ShipbuildingHullOutlook[], yards: readonly ShipbuildingYardMaterialOutlook[]): void {
+     this.drawByMarket.clear();
++    this.nextDrawByMarket.clear();
+     const goodIds = new Map(getGoods().map(good => [good.name, good.i]));
+-    const add = (marketId: number, materials: ShipbuildingMaterials, share: number): void => {
++    const addTo = (
++      byMarket: Map<number, Map<number, number>>,
++      marketId: number,
++      materials: ShipbuildingMaterials,
++      share: number
++    ): void => {
+       if (!(share > EPSILON)) return;
+-      const draw = this.drawByMarket.get(marketId) ?? new Map<number, number>();
++      const draw = byMarket.get(marketId) ?? new Map<number, number>();
+       for (const material of PRICED_MATERIALS) {
+         const goodId = goodIds.get(material);
+         const units = materials[material] * share;
+         if (goodId === undefined || !(units > EPSILON)) continue;
+         draw.set(goodId, (draw.get(goodId) ?? 0) + units);
+       }
+-      if (draw.size) this.drawByMarket.set(marketId, draw);
++      if (draw.size) byMarket.set(marketId, draw);
++    };
++    // A yard's work of `points` out of the `windowPoints` its materials are for: the month's for the price, and at
++    // least one whole draw for the stock kept from the town (a yard draws a chunk's materials all at once).
++    const add = (marketId: number, materials: ShipbuildingMaterials, points: number, windowPoints: number): void => {
++      if (!(windowPoints > EPSILON)) return;
++      addTo(this.drawByMarket, marketId, materials, Math.min(1, points / windowPoints));
++      addTo(
++        this.nextDrawByMarket,
++        marketId,
++        materials,
++        Math.min(1, Math.max(points, SHIPYARD_MATERIAL_DRAW_WORK_POINTS) / windowPoints)
++      );
+     };
+     // A State's hull: a month of its yard's work, or what the hull still needs if less.
+     for (const hull of hulls) {
+       if (!(hull.remainingWorkPoints > EPSILON)) continue;
+-      const month = hull.workPointsPerYear / MONTHS_PER_YEAR;
+-      add(hull.destinationMarketId, hull.remainingMaterials, Math.min(1, month / hull.remainingWorkPoints));
++      add(
++        hull.destinationMarketId,
++        hull.remainingMaterials,
++        hull.workPointsPerYear / MONTHS_PER_YEAR,
++        hull.remainingWorkPoints
++      );
+     }
+     // Another owner's yard: a month of its three-month window (merchant-yard-material-supply.md §4.1).
+     for (const yard of yards) {
+       if (!(yard.workPoints > EPSILON)) continue;
+-      const month = (yard.workPointsPerYear ?? 0) / MONTHS_PER_YEAR;
+-      add(yard.marketId, yard.materials, month > EPSILON ? Math.min(1, month / yard.workPoints) : 0);
++      add(yard.marketId, yard.materials, (yard.workPointsPerYear ?? 0) / MONTHS_PER_YEAR, yard.workPoints);
+     }
+   }
+ 
+@@ -63,8 +87,17 @@ class ShipyardPriceDemandModule {
+     return this.drawByMarket.get(marketId) ?? new Map();
+   }
+ 
++  /**
++   * The market's yards' next draws, by Good id: the coming month's, and at least each yard's next whole draw. The
++   * town keeps this much of the market's Nails for the yards (ironwareBuyers.ts, shipyard-nails-supply.md §12).
++   */
++  getNextDrawByGood(marketId: number): ReadonlyMap<number, number> {
++    return this.nextDrawByMarket.get(marketId) ?? new Map();
++  }
++
+   clear(): void {
+     this.drawByMarket.clear();
++    this.nextDrawByMarket.clear();
+   }
+ }
+ 
+diff --git a/src/extensions/economy/simulation.ts b/src/extensions/economy/simulation.ts
+index 140c67dc1..220c26866 100644
+--- a/src/extensions/economy/simulation.ts
++++ b/src/extensions/economy/simulation.ts
+@@ -2067,7 +2067,8 @@ function register(api: SimulationExtensionAPI): () => void {
+       detail.timberCellId,
+       detail.payerBurgId,
+       detail.payerStateId,
+-      { yardBurgId: detail.burgId, owner: detail.owner, personMonths: detail.shipwrightPersonMonths ?? 0 }
++      { yardBurgId: detail.burgId, owner: detail.owner, personMonths: detail.shipwrightPersonMonths ?? 0 },
++      detail.partial === true
+     );
+     // The days the yards wait for a material tell whether it reaches the market (shipyard-nails-supply.md §3 option D).
+     if (detail.result.status === "insufficientMaterials")
+diff --git a/src/extensions/hostTypes.ts b/src/extensions/hostTypes.ts
+index 3f422c959..535e54f16 100644
+--- a/src/extensions/hostTypes.ts
++++ b/src/extensions/hostTypes.ts
+@@ -43,6 +43,7 @@ export {
+   isShipbuildingSurplusShipRequest,
+   SHIP_GOOD_NAMES,
+   SHIPBUILDING_MATERIAL_IDS,
++  SHIPYARD_MATERIAL_DRAW_WORK_POINTS,
+   type ShipbuildingHullMaterialOutlook,
+   type ShipbuildingHullOutlook,
+   type ShipbuildingInitialStockRequest,
+diff --git a/src/extensions/shipbuilding/generators/shipyardQueue.test.ts b/src/extensions/shipbuilding/generators/shipyardQueue.test.ts
+index 9b8ad9d9e..8999cdda9 100644
+--- a/src/extensions/shipbuilding/generators/shipyardQueue.test.ts
++++ b/src/extensions/shipbuilding/generators/shipyardQueue.test.ts
+@@ -1,5 +1,10 @@
+ import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
+-import type { Burg, ShipbuildingKeelViabilityRequest, State } from "@/extensions/hostTypes";
++import type {
++  Burg,
++  ShipbuildingKeelViabilityRequest,
++  ShipbuildingMaterialRequestResult,
++  State
++} from "@/extensions/hostTypes";
+ import { getShipbuildingRuntimeState } from "@/extensions/shipbuilding/shipbuildingContext";
+ import { setTechnologyProgressForTests } from "@/generators/technologyProgress";
+ import {
+@@ -356,6 +361,37 @@ describe("shipyardQueue", () => {
+     expect(getQueueEntry(1)?.blockedReason).toBeUndefined();
+   });
+ 
++  it("lets a hull under way hold what a partial draw took and ask only for the rest (shipyard-nails-supply.md §11)", () => {
++    const burgs = makeBurgs([{ i: 1, state: 0, market: 1 }]);
++    const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
++    const requests: { nails: number; partial?: boolean }[] = [];
++    const answers: ShipbuildingMaterialRequestResult[] = [
++      { status: "fulfilled" },
++      { status: "insufficientMaterials", missing: { Nails: 0.75 }, drawn: { Wood: 3, Nails: 2 } },
++      { status: "fulfilled" }
++    ];
++    const request = (detail: { materials: { Nails: number }; partial?: boolean }) => {
++      requests.push({ nails: detail.materials.Nails, partial: detail.partial });
++      return answers.shift()!;
++    };
++
++    runShipyardTick(candidates, burgs, [], yearsFor(2.5), noSkill, request);
++    runShipyardTick(candidates, burgs, [], yearsFor(2.5), noSkill, request);
++    expect(getQueueEntry(1)).toMatchObject({
++      progress: 2.5,
++      blockedReason: "insufficientMaterials",
++      heldMaterials: { Wood: 3, Nails: 2 }
++    });
++
++    runShipyardTick(candidates, burgs, [], yearsFor(0.0001), noSkill, request);
++    // A keel's first draw is whole; the hull under way draws in part and then asks for what it lacks.
++    expect(requests[0]).toEqual({ nails: 2.75, partial: undefined });
++    expect(requests[1]).toEqual({ nails: 2.75, partial: true });
++    expect(requests[2].nails).toBeCloseTo(0.75, 6);
++    expect(getQueueEntry(1)?.progress).toBeCloseTo(5, 6);
++    expect(getQueueEntry(1)?.heldMaterials).toBeUndefined();
++  });
++
+   it("does not force a state-owned shipyard to reaccumulate a full MATERIAL_REQUEST_WORK_POINTS threshold from zero after one bad day", () => {
+     // Mirrors real daily Advance Time: the yearly build points accrued over ~1/365.2425 of a year
+     // per tick. Reaching the 2.5-point request threshold from zero takes about a month at the
+diff --git a/src/extensions/shipbuilding/generators/shipyardQueue.ts b/src/extensions/shipbuilding/generators/shipyardQueue.ts
+index 0dbe6c0bd..d4f392982 100644
+--- a/src/extensions/shipbuilding/generators/shipyardQueue.ts
++++ b/src/extensions/shipbuilding/generators/shipyardQueue.ts
+@@ -2,11 +2,13 @@ import { isStateInActiveConflict } from "@/extensions/hostCore";
+ import {
+   type Burg,
+   SHIPBUILDING_MATERIAL_IDS,
++  SHIPYARD_MATERIAL_DRAW_WORK_POINTS,
+   type ShipbuildingHullOutlook,
+   type ShipbuildingKeelViabilityRequest,
+   type ShipbuildingMaterialId,
+   type ShipbuildingMaterialRequest,
+   type ShipbuildingMaterialRequestResult,
++  type ShipbuildingMaterialShortage,
+   type ShipbuildingMaterials,
+   type ShipbuildingStrategicProcurementDemand,
+   type ShipbuildingYardMaterialOutlook,
+@@ -18,6 +20,7 @@ import { getMaxShipClassTierForState } from "@/generators/technologyProgress";
+ import { simEvents } from "@/simulation/events";
+ import {
+   isShipyardMaterialReachCheckEnabled,
++  isShipyardPartialMaterialDrawsEnabled,
+   isShipyardViabilityCheckEnabled
+ } from "@/simulation/shipyardBuildSettings";
+ import type { PortCapacity } from "./portCapacity";
+@@ -67,7 +70,7 @@ const TECH_POINTS_PER_YEAR_PER_SHIPYARD = 1;
+  * Ropes 0.425, Sails 0.25, Tar 0.25; docs/plan/ship-value.md §6.2).
+  * Fixed in points: the build-speed setting changes how often a yard draws, not how much.
+  */
+-const MATERIAL_REQUEST_WORK_POINTS = 2.5;
++const MATERIAL_REQUEST_WORK_POINTS = SHIPYARD_MATERIAL_DRAW_WORK_POINTS;
+ const EPSILON = 0.000001;
+ 
+ export type RequestShipbuildingMaterialsFn = (
+@@ -93,6 +96,44 @@ export type NotifyKeelLaidFn = (request: ShipbuildingKeelViabilityRequest) => vo
+ type KeelCheck = (portBurgId: number, shipClass: ShipClass, reachOnly?: boolean) => ShipClass | null;
+ const keepClass: KeelCheck = (_portBurgId, shipClass) => shipClass;
+ 
++/** A draw's materials less what the hull already holds of them on the slip (shipyard-nails-supply.md §11). */
++function lessHeld(
++  materials: ShipbuildingMaterials,
++  held: ShipbuildingMaterialShortage | undefined
++): ShipbuildingMaterials {
++  if (!held) return materials;
++  const left = { ...materials };
++  for (const material of SHIPBUILDING_MATERIAL_IDS)
++    left[material] = Math.max(0, Math.round((materials[material] - (held[material] ?? 0)) * 1e4) / 1e4);
++  return left;
++}
++
++/**
++ * A hull under way draws what its market holds of its next materials when the market lacks some, with
++ * `fmg-shipyard-partial-material-draws` on. A keel's first draw is whole, so a keel given up holds nothing.
++ */
++function drawsInPart(entry: ShipyardQueueEntry | SurplusShipyardQueueEntry): boolean {
++  return entry.progress > EPSILON && isShipyardPartialMaterialDrawsEnabled();
++}
++
++/** The hull keeps what a partial draw took; a draw that completes uses up what it held. */
++function settleHeldMaterials(
++  entry: ShipyardQueueEntry | SurplusShipyardQueueEntry,
++  result: ShipbuildingMaterialRequestResult
++): void {
++  if (result.status === "fulfilled") {
++    entry.heldMaterials = undefined;
++    return;
++  }
++  if (result.status !== "insufficientMaterials" || !result.drawn) return;
++  const held = { ...entry.heldMaterials };
++  for (const material of SHIPBUILDING_MATERIAL_IDS) {
++    const amount = result.drawn[material] ?? 0;
++    if (amount > 0) held[material] = Math.round(((held[material] ?? 0) + amount) * 1e4) / 1e4;
++  }
++  entry.heldMaterials = held;
++}
++
+ /**
+  * A keel refused before its first materials: no approval is kept and it no longer counts as waiting
+  * for materials. Its banked points stay with the caller.
+@@ -837,7 +878,7 @@ export function getStateHullMaterialOutlook(
+       shipClassId: shipClass.id,
+       remainingWorkPoints,
+       hullWorkPoints: shipClass.buildPointsRequired,
+-      remainingMaterials: getMaterialsForWork(shipClass, remainingWorkPoints),
++      remainingMaterials: lessHeld(getMaterialsForWork(shipClass, remainingWorkPoints), entry.heldMaterials),
+       hullMaterials: getMaterialsForWork(shipClass, shipClass.buildPointsRequired),
+       workPointsPerYear: getShipyardBuildPointsPerYear()
+     });
+@@ -892,7 +933,7 @@ export function getYardMaterialOutlook(
+       const shipClass = getShipClass(entry.shipClassId);
+       if (!shipClass) continue;
+       const points = Math.min(left, Math.max(0, shipClass.buildPointsRequired - entry.progress));
+-      const drawn = getMaterialsForWork(shipClass, points);
++      const drawn = lessHeld(getMaterialsForWork(shipClass, points), entry.heldMaterials);
+       for (const material of SHIPBUILDING_MATERIAL_IDS) materials[material] += drawn[material];
+       left -= points;
+     }
+@@ -1184,9 +1225,11 @@ function advanceQueueWithMaterials(
+       shipClassId: shipClass.id,
+       owner: entry.owner,
+       workPoints: requestedWorkPoints,
+-      materials: getMaterialsForWork(shipClass, requestedWorkPoints),
+-      shipwrightPersonMonths: getShipwrightPersonMonthsForWork(shipClass, requestedWorkPoints)
++      materials: lessHeld(getMaterialsForWork(shipClass, requestedWorkPoints), entry.heldMaterials),
++      shipwrightPersonMonths: getShipwrightPersonMonthsForWork(shipClass, requestedWorkPoints),
++      ...(drawsInPart(entry) ? { partial: true } : {})
+     });
++    settleHeldMaterials(entry, result);
+ 
+     if (result.status !== "fulfilled") {
+       entry.blockedReason = result.status;
+@@ -1306,10 +1349,12 @@ function advanceSurplusQueue(
+       shipClassId: shipClass.id,
+       owner: "shipyard",
+       workPoints: requested,
+-      materials: getMaterialsForWork(shipClass, requested),
++      materials: lessHeld(getMaterialsForWork(shipClass, requested), entry.heldMaterials),
+       shipwrightPersonMonths: getShipwrightPersonMonthsForWork(shipClass, requested),
+-      payerBurgId: burg.i
++      payerBurgId: burg.i,
++      ...(drawsInPart(entry) ? { partial: true } : {})
+     });
++    settleHeldMaterials(entry, result);
+     if (result.status !== "fulfilled") {
+       entry.blockedReason = result.status;
+       entry.missingMaterials = result.status === "insufficientMaterials" ? result.missing : undefined;
+diff --git a/src/extensions/shipbuilding/generators/shipyardQueueTypes.ts b/src/extensions/shipbuilding/generators/shipyardQueueTypes.ts
+index fb930273c..a04c8edeb 100644
+--- a/src/extensions/shipbuilding/generators/shipyardQueueTypes.ts
++++ b/src/extensions/shipbuilding/generators/shipyardQueueTypes.ts
+@@ -16,6 +16,11 @@ export interface ShipyardQueueEntry {
+    * drawn so a keel waiting for materials is not weighed again (shipbuilding-viability.md §10.4).
+    */
+   approvedKeelClassId?: string;
++  /**
++   * Materials a hull under way drew and paid for though its market did not hold the whole of its next
++   * draw, kept on the slip until the rest comes (docs/plan/shipyard-nails-supply.md §11). Absent: none.
++   */
++  heldMaterials?: ShipbuildingMaterialShortage;
+ }
+ 
+ export interface SurplusShipyardQueueEntry extends Omit<ShipyardQueueEntry, "owner"> {
+diff --git a/src/i18n/locales/en.json b/src/i18n/locales/en.json
+index 3485082ce..35a04854a 100644
+--- a/src/i18n/locales/en.json
++++ b/src/i18n/locales/en.json
+@@ -2469,6 +2469,10 @@
+     "shipyardViabilityCheckTip": "When on, a merchant ship (a market's order, a yard's own hull or a surplus ship) is laid down only when one more ship at its home port would earn back its materials and shipwrights' wages within the payback years: the freight of the sea cargo that waited there for a ship over the last 12 months, on average, less what ships already building or sailing there will take. Cargo between a town and its market counts as well, and when it waits for a ship it orders one. The yard builds the class that pays back soonest. When off, yards build whenever a berth is free, as before.",
+     "shipyardMaterialReachCheck": "Shipyards wait only where materials reach",
+     "shipyardMaterialReachCheckTip": "When on, a merchant ship (a market's order, a yard's own hull or a surplus ship) is not laid down in a market where the yards waited 30 of the last 90 days for a material that the market still does not hold enough of for the next stage of work, such as nails in a market with no iron. A ship waiting there for its first materials is given up, and the market may order it from another yard. State yards buy their materials from other markets and are not affected. When off, yards lay down ships and wait for their materials however long it takes, as before.",
++    "shipyardPartialMaterialDraws": "Ships under way take materials as they come",
++    "shipyardPartialMaterialDrawsTip": "When on, a ship already under construction takes whatever of its next materials the market holds, such as a few nails, pays for them and keeps them at the yard until the rest arrive, instead of waiting until the market holds them all at once. A ship waiting for its first materials still takes them all at once. When off, a yard takes each stage's materials all at once or not at all, as before.",
++    "shipyardNailsFirst": "Shipyards get nails before the towns",
++    "shipyardNailsFirstTip": "When on, a town buys its building nails only from what the market holds beyond what its shipyards will draw next (the coming month's work, and at least the next stage of each ship), so the yards are not left waiting while the town takes every nail the smiths make. When off, the town buys first and the yards take what is left, as before.",
+     "shipyardPaybackYears": "Ship payback years",
+     "shipyardPaybackYearsTip": "Years a new merchant ship has to earn back its materials and shipwrights' wages in freight, counted from launch, when shipyards weigh freight before a keel. Ships are not lost for good and do not wear out, so this is not their life. Medieval shipowners earned a full ship's value in a few voyages before paying the crew.",
+     "shipwrightWageMultiple": "Shipwrights' wage multiple",
+diff --git a/src/i18n/locales/ja.json b/src/i18n/locales/ja.json
+index ae4b7a7f3..9077b3da0 100644
+--- a/src/i18n/locales/ja.json
++++ b/src/i18n/locales/ja.json
+@@ -2469,6 +2469,10 @@
+     "shipyardViabilityCheckTip": "オンにすると、商船（市場の注文、造船所の自分の船、余りの船）は、母港にもう1隻あれば回収の年数のうちに材料の代金と船大工の賃金を運び賃で取り戻せる時だけ起工します。見込む運び賃は、直近12か月にその港で船を待った海の荷の運び賃の平均から、造っている船や向かっている船が運ぶ分を引いたものです。町と市場の間の荷も数え、船を待つと船を注文します。造る型は、回収の最も早い型です。オフにすると、今までどおり泊まりが空いていれば造ります。",
+     "shipyardMaterialReachCheck": "材料の届く市場でだけ造船する",
+     "shipyardMaterialReachCheckTip": "オンにすると、商船（市場の注文、造船所の自分の船、余りの船）は、造船所が直近90日のうち30日以上ある材料を待ち、市場にその材料が次の作業の分も無い市場では起工しません（鉄の無い市場の釘など）。そこで最初の材料を待っている船はやめ、市場はほかの造船所に注文できます。国の造船所は他の市場から材料を買うので、この判定を受けません。オフにすると、今までどおり起工して、材料が届くまで待ちます。",
++    "shipyardPartialMaterialDraws": "建造中の船は届いた材料から引く",
++    "shipyardPartialMaterialDrawsTip": "オンにすると、建造の始まった船は、次の作業の材料のうち市場にある分（数本の釘など）を引いて払い、残りが届くまで造船所に持ちます。市場に全部がそろうまで待ちません。最初の材料を待っている船は、今までどおり全部そろってから引きます。オフにすると、今までどおり作業ごとの材料を全部まとめて引くか、何も引きません。",
++    "shipyardNailsFirst": "造船所に町より先に釘を回す",
++    "shipyardNailsFirstTip": "オンにすると、町は建物の釘を、市場の在庫のうち造船所が次に引く分（来月の作業分、少なくとも各船の次の作業分）を残した残りからしか買いません。鍛冶の作った釘を町が買い切って造船所が待つことを防ぎます。オフにすると、今までどおり町が先に買い、造船所は残りを使います。",
+     "shipyardPaybackYears": "船の回収の年数",
+     "shipyardPaybackYearsTip": "造船の前に運び賃で採算を見る時に、新しい商船が材料の代金と船大工の賃金を運び賃で取り戻すまでの年数です。進水から数えます。船は永久には失われず古くもならないので、船の寿命ではありません。中世の船主は、乗組員に払う前で、数回の航海で船の値を稼ぎました。",
+     "shipwrightWageMultiple": "船大工の賃金の倍率",
+diff --git a/src/simulation/shipyardBuildSettings.ts b/src/simulation/shipyardBuildSettings.ts
+index b3980957c..90df37fc1 100644
+--- a/src/simulation/shipyardBuildSettings.ts
++++ b/src/simulation/shipyardBuildSettings.ts
+@@ -87,6 +87,56 @@ export function setShipyardMaterialReachCheckEnabled(enabled: boolean): boolean
+   return enabled;
+ }
+ 
++/**
++ * "on": a hull already under way draws whatever of its next materials the yard's market holds, paid for
++ * as drawn, and keeps it on the slip until the rest comes (docs/plan/shipyard-nails-supply.md §3 option C,
++ * §11). "off": a yard draws a stage's materials all at once or none, as before. A keel waiting for its
++ * first materials draws them all at once either way.
++ */
++export const SHIPYARD_PARTIAL_MATERIAL_DRAWS_KEY = "fmg-shipyard-partial-material-draws";
++
++export const DEFAULT_SHIPYARD_PARTIAL_MATERIAL_DRAWS = true;
++
++export function isShipyardPartialMaterialDrawsEnabled(): boolean {
++  try {
++    const stored = worldSettings.getItem(SHIPYARD_PARTIAL_MATERIAL_DRAWS_KEY);
++    if (stored === "on") return true;
++    if (stored === "off") return false;
++  } catch {
++    // Blocked storage: the code default applies.
++  }
++  return DEFAULT_SHIPYARD_PARTIAL_MATERIAL_DRAWS;
++}
++
++export function setShipyardPartialMaterialDrawsEnabled(enabled: boolean): boolean {
++  worldSettings.setItem(SHIPYARD_PARTIAL_MATERIAL_DRAWS_KEY, enabled ? "on" : "off");
++  return enabled;
++}
++
++/**
++ * "on": a market's town buys its building nails only from what is left once the yards' next draws are kept, so the
++ * yards are served first (docs/plan/shipyard-nails-supply.md §12). "off": the town buys first, as before.
++ */
++export const SHIPYARD_NAILS_FIRST_KEY = "fmg-shipyard-nails-first";
++
++export const DEFAULT_SHIPYARD_NAILS_FIRST = true;
++
++export function isShipyardNailsFirstEnabled(): boolean {
++  try {
++    const stored = worldSettings.getItem(SHIPYARD_NAILS_FIRST_KEY);
++    if (stored === "on") return true;
++    if (stored === "off") return false;
++  } catch {
++    // Blocked storage: the code default applies.
++  }
++  return DEFAULT_SHIPYARD_NAILS_FIRST;
++}
++
++export function setShipyardNailsFirstEnabled(enabled: boolean): boolean {
++  worldSettings.setItem(SHIPYARD_NAILS_FIRST_KEY, enabled ? "on" : "off");
++  return enabled;
++}
++
+ /**
+  * Years a new merchant hull has to earn its materials and shipwrights' wages back in, counted from
+  * launch (docs/plan/shipbuilding-viability.md §7.3, ship-value.md §6.4). Hulls are not lost for good and do not age, so this is
+diff --git a/src/simulation/worldSettings.ts b/src/simulation/worldSettings.ts
+index 056b57586..2251e25dd 100644
+--- a/src/simulation/worldSettings.ts
++++ b/src/simulation/worldSettings.ts
+@@ -51,6 +51,10 @@ export const WORLD_SETTING_KEYS = [
+   "fmg-shipyard-viability-check",
+   /** "on": merchant keels are not laid where a material they need has not reached the yards (docs/plan/shipyard-nails-supply.md). */
+   "fmg-shipyard-material-reach-check",
++  /** "on": a hull under way draws the materials its market holds and keeps them until the rest comes (shipyard-nails-supply.md §11). */
++  "fmg-shipyard-partial-material-draws",
++  /** "on": a town buys its building nails only from what is left once its yards' next draws are kept (shipyard-nails-supply.md §12). */
++  "fmg-shipyard-nails-first",
+   /** Years a new merchant hull has to earn its materials and wages back in (shipbuilding-viability.md §7.3). */
+   "fmg-shipyard-payback-years",
+   /** Shipwrights' wage as a multiple of the town wage (docs/plan/ship-value.md §6.4). */
+diff --git a/src/types/shipbuildingMaterials.ts b/src/types/shipbuildingMaterials.ts
+index cc8580648..07a757207 100644
+--- a/src/types/shipbuildingMaterials.ts
++++ b/src/types/shipbuildingMaterials.ts
+@@ -3,6 +3,13 @@ export const SHIPBUILDING_MATERIAL_IDS = ["Wood", "Nails", "Sails", "Ropes", "Ta
+ 
+ export type ShipbuildingMaterialId = (typeof SHIPBUILDING_MATERIAL_IDS)[number];
+ 
++/**
++ * A yard draws its materials in chunks of this many build points (docs/plan/shipyard-build-speed.md §5.3), all of a
++ * chunk's materials at once; Economy keeps that much of a yard's Nails from the town's buying
++ * (docs/plan/shipyard-nails-supply.md §12).
++ */
++export const SHIPYARD_MATERIAL_DRAW_WORK_POINTS = 2.5;
++
+ export type ShipbuildingMaterials = Readonly<Record<ShipbuildingMaterialId, number>>;
+ 
+ export type ShipbuildingMaterialShortage = Partial<Record<ShipbuildingMaterialId, number>>;
+@@ -111,11 +118,21 @@ export type ShipGoodStock = Readonly<Record<ShipGoodName, number>>;
+ export type ShipbuildingMaterialRequestResult =
+   | { status: "fulfilled" }
+   | { status: Exclude<ShipbuildingMaterialBlockedReason, "insufficientMaterials"> }
+-  | { status: "insufficientMaterials"; missing: ShipbuildingMaterialShortage };
++  | {
++      status: "insufficientMaterials";
++      /** What the draw still lacks after `drawn`. */
++      missing: ShipbuildingMaterialShortage;
++      /**
++       * With `partial`, what the yard drew and its payer paid for though the draw is not complete: the
++       * yard holds it on the slip until the rest comes (docs/plan/shipyard-nails-supply.md §11).
++       */
++      drawn?: ShipbuildingMaterialShortage;
++    };
+ 
+ /**
+  * Mutable synchronous CustomEvent detail shared by Shipbuilding (requester) and Economy
+- * (responder). The responder must either fulfill every material or mutate nothing.
++ * (responder). The responder must either fulfill every material or mutate nothing, unless `partial`
++ * lets it draw what the market holds.
+  */
+ export interface ShipbuildingMaterialRequest {
+   burgId: number;
+@@ -139,6 +156,12 @@ export interface ShipbuildingMaterialRequest {
+   payerBurgId?: number;
+   /** State whose treasury pays for a State hull's materials (unpaid-payments.md §3.4). */
+   payerStateId?: number;
++  /**
++   * Draw whatever of `materials` the market holds when it does not hold them all, the payer paying for
++   * it as drawn, instead of nothing (docs/plan/shipyard-nails-supply.md §3 option C, §11). The wages are
++   * paid only once every material is in.
++   */
++  partial?: boolean;
+   result?: ShipbuildingMaterialRequestResult;
+ }
+ 
+@@ -251,6 +274,7 @@ export function isShipbuildingMaterialRequest(value: unknown): value is Shipbuil
+     typeof request.materials !== "object" ||
+     (request.payerBurgId !== undefined && !Number.isInteger(request.payerBurgId)) ||
+     (request.payerStateId !== undefined && !Number.isInteger(request.payerStateId)) ||
++    (request.partial !== undefined && typeof request.partial !== "boolean") ||
+     (request.shipwrightPersonMonths !== undefined &&
+       !(Number.isFinite(request.shipwrightPersonMonths) && request.shipwrightPersonMonths >= 0))
+   ) {
+diff --git a/src/ui/components/tabs/options/SimulationSettingsTab.tsx b/src/ui/components/tabs/options/SimulationSettingsTab.tsx
+index 66d156ea6..b42cf9f57 100644
+--- a/src/ui/components/tabs/options/SimulationSettingsTab.tsx
++++ b/src/ui/components/tabs/options/SimulationSettingsTab.tsx
+@@ -218,6 +218,8 @@ import {
+   getShipyardBuildPointsPerYear,
+   getShipyardPaybackYears,
+   isShipyardMaterialReachCheckEnabled,
++  isShipyardNailsFirstEnabled,
++  isShipyardPartialMaterialDrawsEnabled,
+   isShipyardViabilityCheckEnabled,
+   SHIPWRIGHT_WAGE_MULTIPLE_LIMITS,
+   SHIPYARD_BUILD_POINTS_LIMITS,
+@@ -225,6 +227,8 @@ import {
+   setShipwrightWageMultiple,
+   setShipyardBuildPointsPerYear,
+   setShipyardMaterialReachCheckEnabled,
++  setShipyardNailsFirstEnabled,
++  setShipyardPartialMaterialDrawsEnabled,
+   setShipyardPaybackYears,
+   setShipyardViabilityCheckEnabled
+ } from "@/simulation/shipyardBuildSettings";
+@@ -307,6 +311,10 @@ export const SimulationSettingsTab: React.FC = () => {
+   const [shipyardMaterialReachCheck, setShipyardMaterialReachCheckState] = useState(
+     isShipyardMaterialReachCheckEnabled
+   );
++  const [shipyardPartialMaterialDraws, setShipyardPartialMaterialDrawsState] = useState(
++    isShipyardPartialMaterialDrawsEnabled
++  );
++  const [shipyardNailsFirst, setShipyardNailsFirstState] = useState(isShipyardNailsFirstEnabled);
+   const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
+   const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
+   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
+@@ -2810,6 +2818,36 @@ export const SimulationSettingsTab: React.FC = () => {
+               />
+             </td>
+           </tr>
++          <tr data-tip={t("simulation.shipyardPartialMaterialDrawsTip")}>
++            <td />
++            <td>
++              <label htmlFor="shipyardPartialMaterialDraws">{t("simulation.shipyardPartialMaterialDraws")}</label>
++            </td>
++            <td colSpan={2}>
++              <input
++                id="shipyardPartialMaterialDraws"
++                type="checkbox"
++                checked={shipyardPartialMaterialDraws}
++                onChange={e =>
++                  setShipyardPartialMaterialDrawsState(setShipyardPartialMaterialDrawsEnabled(e.target.checked))
++                }
++              />
++            </td>
++          </tr>
++          <tr data-tip={t("simulation.shipyardNailsFirstTip")}>
++            <td />
++            <td>
++              <label htmlFor="shipyardNailsFirst">{t("simulation.shipyardNailsFirst")}</label>
++            </td>
++            <td colSpan={2}>
++              <input
++                id="shipyardNailsFirst"
++                type="checkbox"
++                checked={shipyardNailsFirst}
++                onChange={e => setShipyardNailsFirstState(setShipyardNailsFirstEnabled(e.target.checked))}
++              />
++            </td>
++          </tr>
+           <tr data-tip={t("simulation.shipyardPaybackYearsTip")}>
+             <td />
+             <td>{t("simulation.shipyardPaybackYears")}</td>

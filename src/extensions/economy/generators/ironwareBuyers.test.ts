@@ -14,6 +14,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
 import { AgTechInvestment } from "./agTechInvestment";
 import {
   getAnnualLotsPerTownPerson,
@@ -26,6 +27,7 @@ import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
 import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
+import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 
 const HORSESHOES_ID = 1;
 const TOOLS_ID = 2;
@@ -142,6 +144,53 @@ describe("ironwareBuyers town tools", () => {
     expect(market.goods[TOOLS_ID].stock).toBeCloseTo(100 - requested, 2);
     expect(1000 - town.treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+});
+
+describe("ironwareBuyers town nails", () => {
+  const NAILS_ID = 3;
+  beforeEach(() => {
+    setup(0);
+    setGoods([...getGoods(), { i: NAILS_ID, name: "Nails", tags: [], value: 3, unit: "keg", icon: "", color: "" }]);
+    Goods.sync();
+    getMarkets()[0].goods[NAILS_ID] = { stock: 3, price: 3 };
+    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
+    town.population = 400;
+    town.treasury = 1000;
+    // A sloop's next draw takes 2.75 nails: the window of 2.5 points is all one draw.
+    ShipyardPriceDemand.update(
+      [],
+      [
+        {
+          burgId: 1,
+          stateId: 1,
+          marketId: 1,
+          workPoints: 2.5,
+          workPointsPerYear: 30,
+          materials: { Wood: 3, Nails: 2.75, Sails: 0.25, Ropes: 0.425, Tar: 0.25 }
+        }
+      ]
+    );
+  });
+  afterEach(() => {
+    ShipyardPriceDemand.clear();
+    setShipyardNailsFirstEnabled(true);
+    clearEconomyContext();
+  });
+
+  const townMonth = () =>
+    (laborPeople(400, 1000) * getAnnualLotsPerTownPerson(getGoodDemandCalibration("Nails")!, getMarkets()[0])!) / 12;
+
+  it("leaves the yards' next draw in the market before the town buys (shipyard-nails-supply.md §12)", () => {
+    expect(townMonth()).toBeGreaterThan(0.25);
+    settleIronwareBuyers();
+    expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(2.75, 4);
+  });
+
+  it("lets the town buy first with fmg-shipyard-nails-first off", () => {
+    setShipyardNailsFirstEnabled(false);
+    settleIronwareBuyers();
+    expect(getMarkets()[0].goods[NAILS_ID].stock).toBeCloseTo(Math.max(0, 3 - townMonth()), 4);
   });
 });
 

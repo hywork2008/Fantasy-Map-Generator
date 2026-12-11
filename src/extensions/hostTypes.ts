@@ -43,6 +43,7 @@ export {
   isShipbuildingSurplusShipRequest,
   SHIP_GOOD_NAMES,
   SHIPBUILDING_MATERIAL_IDS,
+  SHIPYARD_MATERIAL_DRAW_WORK_POINTS,
   type ShipbuildingHullMaterialOutlook,
   type ShipbuildingHullOutlook,
   type ShipbuildingInitialStockRequest,

@@ -51,6 +51,8 @@ export const WORLD_SETTING_KEYS = [
   "fmg-shipyard-viability-check",
   /** "on": merchant keels are not laid where a material they need has not reached the yards (docs/plan/shipyard-nails-supply.md). */
   "fmg-shipyard-material-reach-check",
+  /** "on": a town buys its building nails only from what is left once its yards' next draws are kept (shipyard-nails-supply.md §12). */
+  "fmg-shipyard-nails-first",
   /** Years a new merchant hull has to earn its materials and wages back in (shipbuilding-viability.md §7.3). */
   "fmg-shipyard-payback-years",
   /** Shipwrights' wage as a multiple of the town wage (docs/plan/ship-value.md §6.4). */
