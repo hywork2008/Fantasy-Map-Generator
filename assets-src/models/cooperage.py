@@ -129,10 +129,10 @@ def fences(objects, high):
 
 def shed(objects, high):
     add = objects.append
-    framed_wall("shed-back", "x", SX0, SX1, SZ0 + 0.16, -1, FLOOR, S_EAVE, [(-4.6, -3.6, 1.2, 2.0), (-1.2, -0.2, 1.2, 2.0)],
+    framed_wall("shed-back", "x", SX0, SX1, SZ0 + 0.16, -1, FLOOR, S_EAVE, [(-4.6, -3.6, 1.2, 2.0, True), (-1.2, -0.2, 1.2, 2.0, True)],
                 objects, high)
     framed_wall("shed-west", "z", SZ0, SZ1, SX0 + 0.16, -1, FLOOR, S_EAVE, [], objects, high)
-    framed_wall("shed-east", "z", SZ0, SZ1, SX1, 1, FLOOR, S_EAVE, [(-3.8, -2.6, 1.2, 2.0)], objects, high)
+    framed_wall("shed-east", "z", SZ0, SZ1, SX1, 1, FLOOR, S_EAVE, [(-3.8, -2.6, 1.2, 2.0, True)], objects, high)
     for x in S_POSTS:
         add(box(f"shed-post{x:+.1f}", (x - 0.1, FLOOR, SZ1 - 0.2), (x + 0.1, S_EAVE - 0.18, SZ1), OAK))
     add(box("shed-plate", (SX0, S_EAVE - 0.18, SZ1 - 0.22), (SX1, S_EAVE, SZ1), OAK))

@@ -50,6 +50,8 @@ def framed_wall(name, axis, u0, u1, face, out, y0, y1, openings, objects, high, 
                 piece(f"{name}-infill{a:+.2f}", axis, a, o[0], y0, y1, pw0, pw1, infill, objects, True)
             if o[1] > o[0]:
                 piece(f"{name}-infill-over{o[0]:+.2f}", axis, o[0], o[1], o[3], y1, pw0, pw1, infill, objects, True)
+                if o[2] > y0 + 0.01:  # an open window: the wall under its sill
+                    piece(f"{name}-infill-under{o[0]:+.2f}", axis, o[0], o[1], y0, o[2], pw0, pw1, infill, objects, True)
             a = o[1]
         for o in openings:
             if len(o) < 5:
