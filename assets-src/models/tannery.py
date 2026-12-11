@@ -78,12 +78,17 @@ def gable_shed(name, x0, x1, z0, z1, eave_y, ridge_y, objects, high):
     over, verge = 0.4, 0.3
     slope = (ridge_y - eave_y) / (zm - z0)
     for side, zb in ((-1, z0), (1, z1)):
-        objects.append(slab(f"{name}-roof{side}", [(x0 - verge, ridge_y, zm), (x1 + verge, ridge_y, zm),
-                                                   (x1 + verge, eave_y - slope * over, zb + side * over),
-                                                   (x0 - verge, eave_y - slope * over, zb + side * over)],
-                            0.28 if high else 0.22, THATCH, up=True))
-    objects.append(box(f"{name}-ridge", (x0 - verge, ridge_y - 0.05, zm - 0.18), (x1 + verge, ridge_y + 0.14, zm + 0.18),
-                       THATCH))
+        # One thickness and no bevel at both levels: Low and High keep one height (CE draws a generated facility's
+        # High model only where it matches the height saved from its Low one).
+        roof = slab(f"{name}-roof{side}", [(x0 - verge, ridge_y, zm), (x1 + verge, ridge_y, zm),
+                                           (x1 + verge, eave_y - slope * over, zb + side * over),
+                                           (x0 - verge, eave_y - slope * over, zb + side * over)],
+                    0.22, THATCH, up=True)
+        roof["bevel"] = False
+        objects.append(roof)
+    ridge = box(f"{name}-ridge", (x0 - verge, ridge_y - 0.05, zm - 0.18), (x1 + verge, ridge_y + 0.14, zm + 0.18), THATCH)
+    ridge["bevel"] = False
+    objects.append(ridge)
 
 
 def build(level="high"):

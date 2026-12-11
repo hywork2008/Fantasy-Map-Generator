@@ -255,6 +255,27 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  "medieval.village-chapel": Object.fromEntries(
+    (["low", "high", "default"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.village-chapel@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built two-cell rubble chapel with ashlar dressings, lancets, west and south doors and a double bellcote on the west gable (docs/plan/mv-blender-models.md §22)"
+      }
+    ])
+  ),
+  // Overrides the Opus town-trade entry above: the Blender tallow chandler's plot (docs/plan/mv-blender-models.md §20).
+  "medieval.trade-workshop.dedicated-chandlery": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-chandlery@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built tallow chandler's plot: jettied shop-house with candle bunches and soap on the stall-board, stone melting house with the tallow copper and strainer, open dipping shed with a warm trough and broach frames; same plot"
+      }
+    ])
+  ),
   // Overrides the Opus town-trade entry above: the Blender lime and tile works (docs/plan/mv-blender-models.md §18).
   "medieval.trade-workshop.dedicated-lime-tile-yard": Object.fromEntries(
     (["low", "high"] as const).map(level => [

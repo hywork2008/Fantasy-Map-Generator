@@ -42,6 +42,7 @@ WICKER = {"rgb": (0.62, 0.5, 0.32), "vary": 0.15, "grime": 0.0, "freq": 16.0}
 WEAVE = {"rgb": (0.5, 0.39, 0.24), "vary": 0.1, "grime": 0.0}
 
 CASK_SIZES = {  # height, head radius, belly radius (m)
+    "firkin": (0.46, 0.15, 0.18),
     "kilderkin": (0.6, 0.19, 0.23),
     "barrel": (0.76, 0.24, 0.29),
     "hogshead": (0.9, 0.28, 0.34),

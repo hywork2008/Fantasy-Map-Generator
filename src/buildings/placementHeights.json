@@ -197,8 +197,8 @@
  "trade-workshop.dedicated-bakehouse:low": 6.070000171661377,
  "trade-workshop.dedicated-butchery:high": 10.135842412881777,
  "trade-workshop.dedicated-butchery:low": 10.135842412881777,
- "trade-workshop.dedicated-chandlery:high": 10.693036619889238,
- "trade-workshop.dedicated-chandlery:low": 10.693036631810166,
+ "trade-workshop.dedicated-chandlery:high": 10.023799896240234,
+ "trade-workshop.dedicated-chandlery:low": 10.023799896240234,
  "trade-workshop.dedicated-cooperage:high": 4.599999904632568,
  "trade-workshop.dedicated-cooperage:low": 4.599999904632568,
  "trade-workshop.dedicated-cutlery:high": 9.96226049055782,
@@ -225,7 +225,7 @@
  "trade-workshop.dedicated-ropewalk:low": 5.1887054443359375,
  "trade-workshop.dedicated-smithy:high": 5.504499912261963,
  "trade-workshop.dedicated-smithy:low": 5.508999824523926,
- "trade-workshop.dedicated-wet-tannery:high": 4.5920000076293945,
+ "trade-workshop.dedicated-wet-tannery:high": 4.564000129699707,
  "trade-workshop.dedicated-wet-tannery:low": 4.564000129699707,
  "trade-workshop.rear-works.baking:high": 4.842109203338623,
  "trade-workshop.rear-works.baking:low": 4.842109203338623,
@@ -241,6 +241,6 @@
  "trade-workshop.rear-works.glazing:low": 4.842109203338623,
  "trade-workshop.rear-works.metalwares:high": 4.842109203338623,
  "trade-workshop.rear-works.metalwares:low": 4.842109203338623,
- "village-chapel:high": 7.730000019073486,
- "village-chapel:low": 7.700000000000001
+ "village-chapel:high": 7.649400234222412,
+ "village-chapel:low": 7.649400234222412
 }

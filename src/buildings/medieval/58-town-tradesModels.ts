@@ -1,5 +1,7 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import chandleryHigh from "@/buildings/blender/models/trade-workshop.dedicated-chandlery.high.json";
+import chandleryLow from "@/buildings/blender/models/trade-workshop.dedicated-chandlery.low.json";
 import fishmongeryHigh from "@/buildings/blender/models/trade-workshop.dedicated-fishmongery.high.json";
 import fishmongeryLow from "@/buildings/blender/models/trade-workshop.dedicated-fishmongery.low.json";
 import limeTileHigh from "@/buildings/blender/models/trade-workshop.dedicated-lime-tile-yard.high.json";
@@ -260,6 +262,29 @@ export const models: MedievalModel[] = definitions.map((d, index) => {
       label: quality === "low" ? "Blender Low" : "Blender High",
       credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
       create: () => blenderModelMeshes((quality === "low" ? limeTileLow : limeTileHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
+// The Blender-built tallow chandler's plot (assets-src/models/chandlery.py, docs/plan/mv-blender-models.md §20): a
+// gable-fronted jettied shop-house selling candle bunches and soap from its stall-board, a stone melting house with
+// the tallow copper, strainer and cooling tubs, and an open dipping shed with the warm trough and two setting frames
+// of broaches, on the same 12 x 10 m plot and street door.
+{
+  const chandlery = models.find(model => model.id === "trade-workshop.dedicated-chandlery")!;
+  const family = "medieval.trade-workshop.dedicated-chandlery";
+  chandlery.variants = [
+    ...(chandlery.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () =>
+        blenderModelMeshes((quality === "low" ? chandleryLow : chandleryHigh) as unknown as BlenderModelData)
     }))
   ];
 }

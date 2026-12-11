@@ -774,7 +774,7 @@
   "halfZ": 5,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -1.1920928966180355e-8
+  "groundY": 0
  },
  "trade-workshop.dedicated-cooperage:high": {
   "halfX": 8,
@@ -903,16 +903,16 @@
   "groundY": 0
  },
  "village-chapel:high": {
-  "halfX": 5.7149999141693115,
-  "halfZ": 3.0759999752044678,
-  "centerX": 1.3500001430511475,
+  "halfX": 5.684999942779541,
+  "halfZ": 2.8499999046325684,
+  "centerX": 1.3350000381469727,
   "centerZ": 0,
   "groundY": 0
  },
  "village-chapel:low": {
-  "halfX": 5.650000095367432,
-  "halfZ": 2.975,
-  "centerX": 1.3499999046325684,
+  "halfX": 5.684999942779541,
+  "halfZ": 2.8499999046325684,
+  "centerX": 1.3350000381469727,
   "centerZ": 0,
   "groundY": 0
  }

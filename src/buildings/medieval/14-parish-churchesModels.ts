@@ -1,3 +1,7 @@
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import chapelHigh from "@/buildings/blender/models/village-chapel.high.json";
+import chapelLow from "@/buildings/blender/models/village-chapel.low.json";
+import { variantId } from "@/buildings/modelVariants";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { createHighParishChurch } from "./parishChurchDetails";
 import { registerHighVariants } from "./qualityVariants";
@@ -62,3 +66,27 @@ registerHighVariants(models, {
   "parish-church": () => createHighParishChurch("parish-church"),
   "village-chapel": () => createHighParishChurch("village-chapel")
 });
+
+// The Blender-built village chapel (assets-src/models/chapel.py, docs/plan/mv-blender-models.md §22): a two-cell
+// rubble chapel, nave and a lower narrower chancel, ashlar dressings and lancets, the west and south doors, and a
+// double bellcote on the west gable. CE's default draws its High form.
+{
+  const chapel = models.find(model => model.id === "village-chapel")!;
+  const family = "medieval.village-chapel";
+  const author = "Claude Opus 5.5";
+  const meshes = (quality: "low" | "high") => () =>
+    blenderModelMeshes((quality === "low" ? chapelLow : chapelHigh) as unknown as BlenderModelData);
+  chapel.variants = [
+    ...(chapel.variants ?? []),
+    ...(["low", "high", "default"] as const).map(level => ({
+      id: variantId(family, level, author, "blender"),
+      family,
+      author,
+      edition: "blender",
+      level,
+      label: level === "low" ? "Blender Low" : level === "high" ? "Blender High" : "Blender",
+      credits: [{ author, date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: meshes(level === "low" ? "low" : "high")
+    }))
+  ];
+}
