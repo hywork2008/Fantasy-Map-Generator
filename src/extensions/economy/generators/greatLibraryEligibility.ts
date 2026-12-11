@@ -131,7 +131,7 @@ export interface GreatLibraryEligibilityInput {
   ruler?: GreatLibraryRulerTraits;
   isTheocracy: boolean;
   treasury: number;
-  /** True when the state has a declared "Enemy" diplomacy relation with any other state (KD-4 W3). */
+  /** True when the state is at war (KD-4 W3; docs/plan/war-status-review.md §5.1). */
   hasEnemyDiplomacy: boolean;
   /** True when the state already has an active (planning/building/paused/completed) project (§一国家一館). */
   alreadyHasLibrary: boolean;

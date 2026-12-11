@@ -12,8 +12,10 @@ import {
   type StrategicGoal,
   simulationContext
 } from "@/extensions/hostCore";
+import type { Burg, State } from "@/extensions/hostTypes";
 import { mayAdvanceAutonomousConflict, mayAdvanceConflict } from "@/extensions/nobility/conflictDirector";
 import { getRulerId, getWorldContext } from "@/extensions/nobility/nobilityContext";
+import { getWarGoalPatience } from "@/simulation/warStatusSettings";
 import { BattleResolutionGenerator } from "./battle-resolution";
 import {
   calculateEffectiveSiegePower,
@@ -23,6 +25,20 @@ import {
   isBurgFortified,
   regimentReinforcementRadius
 } from "./localDefense";
+
+/** Clears the march orders of the regiments counted toward a goal that was given up. */
+function releaseGoalRegiments(state: State, targetBurg: number): void {
+  for (const regiment of state.military || []) {
+    if (regiment.goalTargetBurg !== targetBurg) continue;
+    regiment.goalTargetBurg = undefined;
+    if (regiment.destinationCell !== undefined) {
+      regiment.destinationCell = undefined;
+      regiment.path = undefined;
+      regiment.pathIndex = undefined;
+      regiment.actionStatus = "waiting";
+    }
+  }
+}
 
 /**
  * Attack-force multiplier required over the perceived defense. A fortified target
@@ -65,10 +81,12 @@ export class StrategicPlannerGenerator {
       const attackerIntel = simulationContext.intelligence[attacker.i] || {};
 
       const segments = frontiers.get(attacker.i);
-      if (!segments) continue;
 
       // Calculate global power just for deterrence, but we'll calculate local power for the attack
       const globalAttackerPower = attacker.military?.reduce((sum, reg) => sum + (reg.a || 0), 0) || 0;
+
+      this.planRebelReclaims(attacker, burgs, segments ?? [], globalAttackerPower, seaRouteGraph);
+      if (!segments) continue;
 
       for (const segment of segments) {
         const targetStateId = segment.neighborState;
@@ -242,6 +260,75 @@ export class StrategicPlannerGenerator {
     }
   }
 
+  /**
+   * A State takes back by force the towns that broke away into self-rule
+   * (docs/plan/burg-defection.md D2): a town of no State that left a State (`burg.defection`),
+   * was once the attacker's (`stateHistory`: it may have left another State since), and whose
+   * land touches the attacker's. Towns of no State are on no
+   * frontier segment, so they get their own pass; the force and deterrence tests are those of
+   * `generate()`. A defector to another State needs no pass of its own: its `stateHistory` makes it
+   * the first target on that frontier (`historicallyOwn`).
+   */
+  private planRebelReclaims(
+    attacker: State,
+    burgs: Burg[],
+    segments: { neighborState: number; threatWeight: number }[],
+    globalAttackerPower: number,
+    seaRouteGraph: ReturnType<typeof buildSeaRouteGraph>
+  ): void {
+    const { pack, options, populationRate, urbanization } = getWorldContext();
+    const { cells } = pack;
+    const characters = pack.characters || [];
+    const goals = simulationContext.strategicGoals[attacker.i];
+    if (!mayAdvanceConflict(attacker.i, 0)) return;
+    const ruler = characters.find(c => c.i === getRulerId(attacker));
+    const boldness = ruler?.personality.boldness ?? 50;
+    for (const burg of burgs) {
+      if (burg.state || !burg.defection || !burg.stateHistory?.includes(attacker.i) || burg.i === undefined) continue;
+      const status = burg.independentGovernance?.autonomyStatus;
+      if (status === "protectorate" || status === "tributary") continue;
+      if (goals.some(goal => goal.targetBurg === burg.i)) continue;
+      const held = [burg.cell, ...burg.defection.cells.filter(cellId => !cells.state[cellId])];
+      if (!held.some(cellId => (cells.c[cellId] ?? []).some(next => cells.state[next] === attacker.i))) continue;
+
+      const isFortified = isBurgFortified(burg);
+      let localAttackerPower = 0;
+      for (const regiment of attacker.military || []) {
+        if (regiment.a <= 0 || regiment.n) continue;
+        localAttackerPower +=
+          calculateEffectiveSiegePower(regiment, isFortified, options.military || []) *
+          commanderPowerMultiplier(characters, regiment);
+      }
+      const warDrive = getWarDriveModifiers(ruler, { isCornered: false, historicallyOwn: true });
+      const requiredAttackForce =
+        estimateLocalDefendingForce(pack, burg, characters, seaRouteGraph, populationRate, urbanization) *
+        fortificationAttackRatio(burg, FIELD_ATTACK_RATIO) *
+        warDrive.forceRequirementMultiplier;
+      const willing =
+        localAttackerPower >= requiredAttackForce || (boldness > 80 && localAttackerPower >= requiredAttackForce * 0.6);
+      if (!willing) continue;
+
+      const attackerIntel = simulationContext.intelligence[attacker.i] || {};
+      let surroundingThreat = 0;
+      for (const segment of segments) {
+        if (segment.threatWeight >= 0.2)
+          surroundingThreat += attackerIntel[segment.neighborState]?.estimatedMilitaryPower ?? 0;
+      }
+      const requiredDeterrence = 100 - boldness > 70 ? surroundingThreat / 2 : surroundingThreat / 3;
+      if (globalAttackerPower - requiredAttackForce < requiredDeterrence) continue;
+
+      goals.push({
+        targetBurg: burg.i,
+        targetState: 0,
+        type: "siege",
+        tension: 10 + appServices.rng.rand() * 20 + warDrive.initialTensionBonus,
+        expectedCasualties: localAttackerPower >= requiredAttackForce * 1.5 ? "low" : "moderate",
+        justification: warDrive.justification,
+        requiredAttackForce
+      });
+    }
+  }
+
   public advanceTension(): boolean {
     const { strategicGoals } = simulationContext;
     const { pack } = getWorldContext();
@@ -324,14 +411,27 @@ export class StrategicPlannerGenerator {
         );
         const groundClashBonus = groundClash ? 15 : 0;
 
+        // A goal given up for want of a siege or battle rests for the patience months, then the
+        // ruler may take it up again from a fresh tension (docs/plan/war-status-review.md §5.2).
+        if (goal.restingUntilMonth !== undefined) {
+          const month = simulationContext.currentYear * 12 + simulationContext.currentMonth;
+          if (month < goal.restingUntilMonth) {
+            validGoals.push(goal);
+            continue;
+          }
+          goal.restingUntilMonth = undefined;
+          goal.tension = 10 + appServices.rng.rand() * 20;
+        }
+
         goal.tension += (baseIncrement + noise) * frequencyMultiplier + groundClashBonus;
 
         if (goal.tension >= 100) {
-          if (state.diplomacy) {
+          // A town of no State (targetState 0) has no diplomacy; States[0].diplomacy is the chronicle.
+          if (state.diplomacy && goal.targetState) {
             state.diplomacy[goal.targetState] = "Enemy";
           }
           const target = pack.states[goal.targetState];
-          if (target?.diplomacy) {
+          if (target?.diplomacy && goal.targetState) {
             target.diplomacy[stateId] = "Enemy";
           }
 
@@ -373,8 +473,27 @@ export class StrategicPlannerGenerator {
             // Once war is triggered, this specific goal is "consumed"
             warOccurred = true;
           } else {
-            // Troops are still marching or haven't gathered enough force yet.
-            // Keep tension at 100 and wait for them to arrive.
+            // Troops are still marching or haven't gathered enough force yet. Wait for them, but
+            // only so long: a goal with neither a siege nor a battle for the patience months is
+            // given up, so an unreachable target does not keep both States at war for years
+            // (docs/plan/war-status-review.md §5.2). A clash on the ground restarts the count.
+            const month = simulationContext.currentYear * 12 + simulationContext.currentMonth;
+            if (goal.committedMonth === undefined || groundClash) goal.committedMonth = month;
+            const patience = getWarGoalPatience();
+            if (month - goal.committedMonth >= patience) {
+              console.log(
+                `[StrategicPlanner] State ${stateId} gives up on ${targetBurgObj?.name ?? goal.targetBurg}: no siege or battle in ${month - goal.committedMonth} months`
+              );
+              releaseGoalRegiments(state, goal.targetBurg);
+              // Kept, resting at tension 0, so the same target is not planned again at once.
+              goal.tension = 0;
+              goal.committedMonth = undefined;
+              // Rest 0.5-1.5 times the patience, so goals given up together do not all return together
+              // (docs/plan/war-status-review.md §13).
+              goal.restingUntilMonth = month + Math.max(1, Math.round(patience * (0.5 + appServices.rng.rand())));
+              validGoals.push(goal);
+              continue;
+            }
             goal.tension = 100;
             validGoals.push(goal);
           }

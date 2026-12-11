@@ -42,6 +42,17 @@ import {
   setErroneousKnowledgeEnabled
 } from "@/simulation/erroneousKnowledgeSettings";
 import {
+  FAMINE_RELIEF_BASE_COVER_LIMITS,
+  getFamineReliefBaseCover,
+  isBurgDefectionEnabled,
+  isBurgUprisingsEnabled,
+  isCrossBorderMigrationEnabled,
+  setBurgDefectionEnabled,
+  setBurgUprisingsEnabled,
+  setCrossBorderMigrationEnabled,
+  setFamineReliefBaseCover
+} from "@/simulation/famineReliefSettings";
+import {
   getHouseholdHoneyKilograms,
   HOUSEHOLD_HONEY_KG_LIMITS,
   setHouseholdHoneyKilograms
@@ -191,6 +202,7 @@ import {
   WOOL_EXPORT_MODES,
   type WoolExportMode
 } from "@/simulation/marketSettings";
+import { isMineHaulageFreightEnabled, setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import {
   getRaisinStorageLoss,
   RAISIN_STORAGE_LOSS_LIMITS,
@@ -203,12 +215,37 @@ import {
   type SettlementRebuildShipsMode
 } from "@/simulation/settlementRebuild";
 import {
+  getShipwrightWageMultiple,
+  getShipyardBuildPointsPerYear,
+  getShipyardPaybackYears,
+  isShipyardMaterialReachCheckEnabled,
+  isShipyardNailsFirstEnabled,
+  isShipyardViabilityCheckEnabled,
+  SHIPWRIGHT_WAGE_MULTIPLE_LIMITS,
+  SHIPYARD_BUILD_POINTS_LIMITS,
+  SHIPYARD_PAYBACK_YEARS_LIMITS,
+  setShipwrightWageMultiple,
+  setShipyardBuildPointsPerYear,
+  setShipyardMaterialReachCheckEnabled,
+  setShipyardNailsFirstEnabled,
+  setShipyardPaybackYears,
+  setShipyardViabilityCheckEnabled
+} from "@/simulation/shipyardBuildSettings";
+import {
   getTreelessTownAleWoodland,
   setTreelessTownAleWoodland,
   TREELESS_TOWN_ALE_WOODLAND_LIMITS
 } from "@/simulation/townAleSettings";
 import { getTownMeadLiters, setTownMeadLiters, TOWN_MEAD_LITERS_LIMITS } from "@/simulation/townMeadSettings";
 import { getTownSoapKilograms, setTownSoapKilograms, TOWN_SOAP_KG_LIMITS } from "@/simulation/townSoapSettings";
+import {
+  getWarGoalPatience,
+  getWarRearBurden,
+  setWarGoalPatience,
+  setWarRearBurden,
+  WAR_GOAL_PATIENCE_LIMITS,
+  WAR_REAR_BURDEN_LIMITS
+} from "@/simulation/warStatusSettings";
 import { useAppPreferences } from "@/store/appPreferencesState";
 import { useGenerationRequest } from "@/store/generationRequestState";
 import { useMapSetting, useMapValue } from "@/store/mapOptionsState";
@@ -262,6 +299,21 @@ export const SimulationSettingsTab: React.FC = () => {
   const [townMeadLiters, setTownMeadLitersState] = useState(getTownMeadLiters);
   const [townSoapKilograms, setTownSoapKilogramsState] = useState(getTownSoapKilograms);
   const [craftCreditMonths, setCraftCreditMonthsState] = useState(getCraftCreditMonths);
+  const [shipyardBuildPoints, setShipyardBuildPointsState] = useState(getShipyardBuildPointsPerYear);
+  const [famineReliefBaseCover, setFamineReliefBaseCoverState] = useState(getFamineReliefBaseCover);
+  const [crossBorderMigration, setCrossBorderMigrationState] = useState(isCrossBorderMigrationEnabled);
+  const [burgUprisings, setBurgUprisingsState] = useState(isBurgUprisingsEnabled);
+  const [burgDefection, setBurgDefectionState] = useState(isBurgDefectionEnabled);
+  const [warGoalPatience, setWarGoalPatienceState] = useState(getWarGoalPatience);
+  const [warRearBurden, setWarRearBurdenState] = useState(getWarRearBurden);
+  const [shipyardViabilityCheck, setShipyardViabilityCheckState] = useState(isShipyardViabilityCheckEnabled);
+  const [shipyardMaterialReachCheck, setShipyardMaterialReachCheckState] = useState(
+    isShipyardMaterialReachCheckEnabled
+  );
+  const [shipyardNailsFirst, setShipyardNailsFirstState] = useState(isShipyardNailsFirstEnabled);
+  const [mineHaulageFreight, setMineHaulageFreightState] = useState(isMineHaulageFreightEnabled);
+  const [shipyardPaybackYears, setShipyardPaybackYearsState] = useState(getShipyardPaybackYears);
+  const [shipwrightWageMultiple, setShipwrightWageMultipleState] = useState(getShipwrightWageMultiple);
   const [raisinStorageLoss, setRaisinStorageLossState] = useState(getRaisinStorageLoss);
   const [containerReuseCost, setContainerReuseCostState] = useState(getContainerReuseCost);
   const [erroneousKnowledge, setErroneousKnowledgeState] = useState(isErroneousKnowledgeEnabled);
@@ -1387,6 +1439,62 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.landFreightPercentPerKmTip")}>
+            <td />
+            <td>{t("simulation.landFreightPercentPerKm")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="landFreightPercentPerKm"
+                min={MARKET_SETTING_LIMITS.landFreightPercentPerKm.min}
+                max={MARKET_SETTING_LIMITS.landFreightPercentPerKm.max}
+                step={MARKET_SETTING_LIMITS.landFreightPercentPerKm.step}
+                value={marketSettings.landFreightPercentPerKm}
+                onChange={v => updateMarketSetting("landFreightPercentPerKm", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.seaFreightFactorTip")}>
+            <td />
+            <td>{t("simulation.seaFreightFactor")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="seaFreightFactor"
+                min={MARKET_SETTING_LIMITS.seaFreightFactor.min}
+                max={MARKET_SETTING_LIMITS.seaFreightFactor.max}
+                step={MARKET_SETTING_LIMITS.seaFreightFactor.step}
+                value={marketSettings.seaFreightFactor}
+                onChange={v => updateMarketSetting("seaFreightFactor", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.riverFreightFactorTip")}>
+            <td />
+            <td>{t("simulation.riverFreightFactor")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="riverFreightFactor"
+                min={MARKET_SETTING_LIMITS.riverFreightFactor.min}
+                max={MARKET_SETTING_LIMITS.riverFreightFactor.max}
+                step={MARKET_SETTING_LIMITS.riverFreightFactor.step}
+                value={marketSettings.riverFreightFactor}
+                onChange={v => updateMarketSetting("riverFreightFactor", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.mineHaulageFreightTip")}>
+            <td />
+            <td>
+              <label htmlFor="mineHaulageFreight">{t("simulation.mineHaulageFreight")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="mineHaulageFreight"
+                type="checkbox"
+                checked={mineHaulageFreight}
+                onChange={e => setMineHaulageFreightState(setMineHaulageFreightEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.householdGoodsPaymentTip")}>
             <td />
             <td>
@@ -1546,6 +1654,76 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.townToolsKgPerPerson.step}
                 value={marketSettings.townToolsKgPerPerson}
                 onChange={v => updateMarketSetting("townToolsKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.armsKgPerSoldierTip")}>
+            <td />
+            <td>{t("simulation.armsKgPerSoldier")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="armsKgPerSoldier"
+                min={MARKET_SETTING_LIMITS.armsKgPerSoldier.min}
+                max={MARKET_SETTING_LIMITS.armsKgPerSoldier.max}
+                step={MARKET_SETTING_LIMITS.armsKgPerSoldier.step}
+                value={marketSettings.armsKgPerSoldier}
+                onChange={v => updateMarketSetting("armsKgPerSoldier", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.militiaArmsKgPerPersonTip")}>
+            <td />
+            <td>{t("simulation.militiaArmsKgPerPerson")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="militiaArmsKgPerPerson"
+                min={MARKET_SETTING_LIMITS.militiaArmsKgPerPerson.min}
+                max={MARKET_SETTING_LIMITS.militiaArmsKgPerPerson.max}
+                step={MARKET_SETTING_LIMITS.militiaArmsKgPerPerson.step}
+                value={marketSettings.militiaArmsKgPerPerson}
+                onChange={v => updateMarketSetting("militiaArmsKgPerPerson", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.armsLifetimeYearsTip")}>
+            <td />
+            <td>{t("simulation.armsLifetimeYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="armsLifetimeYears"
+                min={MARKET_SETTING_LIMITS.armsLifetimeYears.min}
+                max={MARKET_SETTING_LIMITS.armsLifetimeYears.max}
+                step={MARKET_SETTING_LIMITS.armsLifetimeYears.step}
+                value={marketSettings.armsLifetimeYears}
+                onChange={v => updateMarketSetting("armsLifetimeYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.armsBuildUpYearsTip")}>
+            <td />
+            <td>{t("simulation.armsBuildUpYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="armsBuildUpYears"
+                min={MARKET_SETTING_LIMITS.armsBuildUpYears.min}
+                max={MARKET_SETTING_LIMITS.armsBuildUpYears.max}
+                step={MARKET_SETTING_LIMITS.armsBuildUpYears.step}
+                value={marketSettings.armsBuildUpYears}
+                onChange={v => updateMarketSetting("armsBuildUpYears", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.harnessLifetimeYearsTip")}>
+            <td />
+            <td>{t("simulation.harnessLifetimeYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="harnessLifetimeYears"
+                min={MARKET_SETTING_LIMITS.harnessLifetimeYears.min}
+                max={MARKET_SETTING_LIMITS.harnessLifetimeYears.max}
+                step={MARKET_SETTING_LIMITS.harnessLifetimeYears.step}
+                value={marketSettings.harnessLifetimeYears}
+                onChange={v => updateMarketSetting("harnessLifetimeYears", v)}
               />
             </td>
           </tr>
@@ -2510,6 +2688,195 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.famineReliefBaseCoverTip")}>
+            <td />
+            <td>{t("simulation.famineReliefBaseCover")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="famineReliefBaseCover"
+                min={FAMINE_RELIEF_BASE_COVER_LIMITS.min}
+                max={FAMINE_RELIEF_BASE_COVER_LIMITS.max}
+                step={FAMINE_RELIEF_BASE_COVER_LIMITS.step}
+                value={famineReliefBaseCover}
+                onChange={v => {
+                  const cover = Number(v);
+                  if (Number.isFinite(cover)) setFamineReliefBaseCoverState(setFamineReliefBaseCover(cover));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.crossBorderMigrationTip")}>
+            <td />
+            <td>
+              <label htmlFor="crossBorderMigration">{t("simulation.crossBorderMigration")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="crossBorderMigration"
+                type="checkbox"
+                checked={crossBorderMigration}
+                onChange={e => setCrossBorderMigrationState(setCrossBorderMigrationEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.burgUprisingsTip")}>
+            <td />
+            <td>
+              <label htmlFor="burgUprisings">{t("simulation.burgUprisings")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="burgUprisings"
+                type="checkbox"
+                checked={burgUprisings}
+                onChange={e => setBurgUprisingsState(setBurgUprisingsEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.burgDefectionTip")}>
+            <td />
+            <td>
+              <label htmlFor="burgDefection">{t("simulation.burgDefection")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="burgDefection"
+                type="checkbox"
+                checked={burgDefection}
+                disabled={!burgUprisings}
+                onChange={e => setBurgDefectionState(setBurgDefectionEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warGoalPatienceTip")}>
+            <td />
+            <td>{t("simulation.warGoalPatience")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warGoalPatience"
+                min={WAR_GOAL_PATIENCE_LIMITS.min}
+                max={WAR_GOAL_PATIENCE_LIMITS.max}
+                step={WAR_GOAL_PATIENCE_LIMITS.step}
+                value={warGoalPatience}
+                onChange={v => {
+                  const months = Number(v);
+                  if (Number.isFinite(months)) setWarGoalPatienceState(setWarGoalPatience(months));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.warRearBurdenTip")}>
+            <td />
+            <td>{t("simulation.warRearBurden")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="warRearBurden"
+                min={WAR_REAR_BURDEN_LIMITS.min}
+                max={WAR_REAR_BURDEN_LIMITS.max}
+                step={WAR_REAR_BURDEN_LIMITS.step}
+                value={warRearBurden}
+                onChange={v => {
+                  const burden = Number(v);
+                  if (Number.isFinite(burden)) setWarRearBurdenState(setWarRearBurden(burden));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardBuildPointsPerYearTip")}>
+            <td />
+            <td>{t("simulation.shipyardBuildPointsPerYear")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipyardBuildPointsPerYear"
+                min={SHIPYARD_BUILD_POINTS_LIMITS.min}
+                max={SHIPYARD_BUILD_POINTS_LIMITS.max}
+                step={SHIPYARD_BUILD_POINTS_LIMITS.step}
+                value={shipyardBuildPoints}
+                onChange={v => {
+                  const points = Number(v);
+                  if (Number.isFinite(points)) setShipyardBuildPointsState(setShipyardBuildPointsPerYear(points));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardViabilityCheckTip")}>
+            <td />
+            <td>
+              <label htmlFor="shipyardViabilityCheck">{t("simulation.shipyardViabilityCheck")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="shipyardViabilityCheck"
+                type="checkbox"
+                checked={shipyardViabilityCheck}
+                onChange={e => setShipyardViabilityCheckState(setShipyardViabilityCheckEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardMaterialReachCheckTip")}>
+            <td />
+            <td>
+              <label htmlFor="shipyardMaterialReachCheck">{t("simulation.shipyardMaterialReachCheck")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="shipyardMaterialReachCheck"
+                type="checkbox"
+                checked={shipyardMaterialReachCheck}
+                onChange={e =>
+                  setShipyardMaterialReachCheckState(setShipyardMaterialReachCheckEnabled(e.target.checked))
+                }
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardNailsFirstTip")}>
+            <td />
+            <td>
+              <label htmlFor="shipyardNailsFirst">{t("simulation.shipyardNailsFirst")}</label>
+            </td>
+            <td colSpan={2}>
+              <input
+                id="shipyardNailsFirst"
+                type="checkbox"
+                checked={shipyardNailsFirst}
+                onChange={e => setShipyardNailsFirstState(setShipyardNailsFirstEnabled(e.target.checked))}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipyardPaybackYearsTip")}>
+            <td />
+            <td>{t("simulation.shipyardPaybackYears")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipyardPaybackYears"
+                min={SHIPYARD_PAYBACK_YEARS_LIMITS.min}
+                max={SHIPYARD_PAYBACK_YEARS_LIMITS.max}
+                step={SHIPYARD_PAYBACK_YEARS_LIMITS.step}
+                value={shipyardPaybackYears}
+                onChange={v => {
+                  const years = Number(v);
+                  if (Number.isFinite(years)) setShipyardPaybackYearsState(setShipyardPaybackYears(years));
+                }}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.shipwrightWageMultipleTip")}>
+            <td />
+            <td>{t("simulation.shipwrightWageMultiple")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="shipwrightWageMultiple"
+                min={SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.min}
+                max={SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.max}
+                step={SHIPWRIGHT_WAGE_MULTIPLE_LIMITS.step}
+                value={shipwrightWageMultiple}
+                onChange={v => {
+                  const multiple = Number(v);
+                  if (Number.isFinite(multiple)) setShipwrightWageMultipleState(setShipwrightWageMultiple(multiple));
+                }}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.shipbuildingTallowPerTarTip")}>
             <td />
             <td>{t("simulation.shipbuildingTallowPerTar")}</td>
@@ -3121,6 +3488,20 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.woolClothMaxTradeDays.step}
                 value={marketSettings.woolClothMaxTradeDays}
                 onChange={v => updateMarketSetting("woolClothMaxTradeDays", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.metalMaxTradeDaysTip")}>
+            <td />
+            <td>{t("simulation.metalMaxTradeDays")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="metalMaxTradeDays"
+                min={MARKET_SETTING_LIMITS.metalMaxTradeDays.min}
+                max={MARKET_SETTING_LIMITS.metalMaxTradeDays.max}
+                step={MARKET_SETTING_LIMITS.metalMaxTradeDays.step}
+                value={marketSettings.metalMaxTradeDays}
+                onChange={v => updateMarketSetting("metalMaxTradeDays", v)}
               />
             </td>
           </tr>

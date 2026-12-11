@@ -1,0 +1,507 @@
+[
+ {
+  "exporterId": 15,
+  "importerId": 2,
+  "days": 28,
+  "km": 644.3,
+  "freightKm": 772,
+  "legs": {
+   "land": 772
+  },
+  "freightModeFactor": 1,
+  "ingotMaxDays": 54.9,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 4,
+  "days": 41,
+  "km": 914,
+  "freightKm": 1199.7,
+  "legs": {
+   "river": 315.7,
+   "land": 884
+  },
+  "freightModeFactor": 0.789,
+  "ingotMaxDays": 69.5,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 5,
+  "days": 27,
+  "km": 989.2,
+  "freightKm": 1161.5,
+  "legs": {
+   "river": 486.3,
+   "land": 178.3,
+   "sea": 496.9
+  },
+  "freightModeFactor": 0.259,
+  "ingotMaxDays": 212.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 6,
+  "days": 76,
+  "km": 1612.1,
+  "freightKm": 2494.7,
+  "legs": {
+   "land": 1227.6,
+   "sea": 1267
+  },
+  "freightModeFactor": 0.517,
+  "ingotMaxDays": 106,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 9,
+  "days": 142,
+  "km": 3042.9,
+  "freightKm": 4776.7,
+  "legs": {
+   "river": 486.3,
+   "land": 2109.1,
+   "sea": 2181.3
+  },
+  "freightModeFactor": 0.485,
+  "ingotMaxDays": 113.2,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 11,
+  "days": 95,
+  "km": 2157,
+  "freightKm": 3167.6,
+  "legs": {
+   "land": 1356.6,
+   "sea": 1810.9
+  },
+  "freightModeFactor": 0.457,
+  "ingotMaxDays": 120.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 12,
+  "days": 57,
+  "km": 1173.2,
+  "freightKm": 1687.5,
+  "legs": {
+   "land": 1227.6,
+   "sea": 459.9
+  },
+  "freightModeFactor": 0.741,
+  "ingotMaxDays": 74,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 16,
+  "days": 119,
+  "km": 2466.6,
+  "freightKm": 4251.8,
+  "legs": {
+   "river": 777.1,
+   "land": 1293.4,
+   "sea": 2181.3
+  },
+  "freightModeFactor": 0.366,
+  "ingotMaxDays": 149.7,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 20,
+  "days": 128,
+  "km": 3227.3,
+  "freightKm": 5016,
+  "legs": {
+   "river": 486.3,
+   "land": 1221,
+   "sea": 3308.8
+  },
+  "freightModeFactor": 0.296,
+  "ingotMaxDays": 185.5,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 21,
+  "days": 126,
+  "km": 2889,
+  "freightKm": 4367.8,
+  "legs": {
+   "river": 486.3,
+   "land": 1700.3,
+   "sea": 2181.3
+  },
+  "freightModeFactor": 0.437,
+  "ingotMaxDays": 125.7,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 22,
+  "days": 98,
+  "km": 1880,
+  "freightKm": 3155.6,
+  "legs": {
+   "land": 1683.3,
+   "sea": 1472.3
+  },
+  "freightModeFactor": 0.557,
+  "ingotMaxDays": 98.5,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 15,
+  "importerId": 23,
+  "days": 60,
+  "km": 1067.3,
+  "freightKm": 1635.1,
+  "legs": {
+   "land": 1635.1
+  },
+  "freightModeFactor": 1,
+  "ingotMaxDays": 54.9,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 2,
+  "days": 47,
+  "km": 1030.2,
+  "freightKm": 1439.8,
+  "legs": {
+   "land": 1040.4,
+   "river": 399.4
+  },
+  "freightModeFactor": 0.778,
+  "ingotMaxDays": 70.5,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 4,
+  "days": 33,
+  "km": 813.9,
+  "freightKm": 1256.3,
+  "legs": {
+   "sea": 679.7,
+   "land": 576.6
+  },
+  "freightModeFactor": 0.486,
+  "ingotMaxDays": 112.9,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 5,
+  "days": 14,
+  "km": 574.5,
+  "freightKm": 678.1,
+  "legs": {
+   "sea": 678.1
+  },
+  "freightModeFactor": 0.05,
+  "ingotMaxDays": 1097.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 6,
+  "days": 152,
+  "km": 1796.6,
+  "freightKm": 5925.7,
+  "legs": {
+   "sea": 5925.7
+  },
+  "freightModeFactor": 0.05,
+  "ingotMaxDays": 1097.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 9,
+  "days": 131,
+  "km": 3132.8,
+  "freightKm": 5597.1,
+  "legs": {
+   "sea": 5597.1
+  },
+  "freightModeFactor": 0.05,
+  "ingotMaxDays": 1097.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 11,
+  "days": 113,
+  "km": 2246.8,
+  "freightKm": 3629.4,
+  "legs": {
+   "land": 1818.4,
+   "sea": 1810.9
+  },
+  "freightModeFactor": 0.526,
+  "ingotMaxDays": 104.3,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 12,
+  "days": 136,
+  "km": 1559.1,
+  "freightKm": 5118.5,
+  "legs": {
+   "sea": 5118.5
+  },
+  "freightModeFactor": 0.05,
+  "ingotMaxDays": 1097.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 16,
+  "days": 111,
+  "km": 2556.4,
+  "freightKm": 3765.5,
+  "legs": {
+   "land": 1293.4,
+   "sea": 2181.3,
+   "river": 290.8
+  },
+  "freightModeFactor": 0.388,
+  "ingotMaxDays": 141.4,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 20,
+  "days": 119,
+  "km": 3004.1,
+  "freightKm": 4529.7,
+  "legs": {
+   "land": 1221,
+   "sea": 3308.8
+  },
+  "freightModeFactor": 0.306,
+  "ingotMaxDays": 179.2,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 21,
+  "days": 118,
+  "km": 2978.8,
+  "freightKm": 3881.6,
+  "legs": {
+   "land": 1700.3,
+   "sea": 2181.3
+  },
+  "freightModeFactor": 0.466,
+  "ingotMaxDays": 117.7,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 22,
+  "days": 177,
+  "km": 1969.8,
+  "freightKm": 7289.3,
+  "legs": {
+   "sea": 7289.3
+  },
+  "freightModeFactor": 0.05,
+  "ingotMaxDays": 1097.1,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 1,
+  "importerId": 23,
+  "days": 79,
+  "km": 1218.2,
+  "freightKm": 2096.9,
+  "legs": {
+   "land": 2096.9
+  },
+  "freightModeFactor": 1,
+  "ingotMaxDays": 54.9,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 2,
+  "days": 83,
+  "km": 1249.3,
+  "freightKm": 2866.8,
+  "legs": {
+   "land": 1406,
+   "sea": 1061.4,
+   "river": 399.4
+  },
+  "freightModeFactor": 0.537,
+  "ingotMaxDays": 102.2,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 4,
+  "days": 67,
+  "km": 1581.6,
+  "freightKm": 2753.6,
+  "legs": {
+   "land": 846.8,
+   "sea": 1906.8
+  },
+  "freightModeFactor": 0.342,
+  "ingotMaxDays": 160.3,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 5,
+  "days": 20,
+  "km": 540.1,
+  "freightKm": 803.8,
+  "legs": {
+   "land": 270.2,
+   "sea": 533.7
+  },
+  "freightModeFactor": 0.369,
+  "ingotMaxDays": 148.6,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 6,
+  "days": 60,
+  "km": 1436.6,
+  "freightKm": 1761.4,
+  "legs": {
+   "land": 1123.7,
+   "river": 365.3,
+   "sea": 272.4
+  },
+  "freightModeFactor": 0.687,
+  "ingotMaxDays": 79.8,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 9,
+  "days": 111,
+  "km": 2365.1,
+  "freightKm": 3159,
+  "legs": {
+   "land": 2224.9,
+   "sea": 934.2
+  },
+  "freightModeFactor": 0.719,
+  "ingotMaxDays": 76.3,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 11,
+  "days": 80,
+  "km": 1701.3,
+  "freightKm": 2180.6,
+  "legs": {
+   "land": 1912,
+   "river": 268.5
+  },
+  "freightModeFactor": 0.901,
+  "ingotMaxDays": 60.9,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 12,
+  "days": 59,
+  "km": 1245.4,
+  "freightKm": 1869,
+  "legs": {
+   "land": 1123.7,
+   "river": 365.3,
+   "sea": 379.9
+  },
+  "freightModeFactor": 0.651,
+  "ingotMaxDays": 84.3,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 16,
+  "days": 88,
+  "km": 1788.7,
+  "freightKm": 2634.1,
+  "legs": {
+   "land": 1409.2,
+   "sea": 934.2,
+   "river": 290.8
+  },
+  "freightModeFactor": 0.575,
+  "ingotMaxDays": 95.4,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 20,
+  "days": 96,
+  "km": 2243.1,
+  "freightKm": 3398.4,
+  "legs": {
+   "land": 1336.8,
+   "sea": 2061.6
+  },
+  "freightModeFactor": 0.424,
+  "ingotMaxDays": 129.5,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 21,
+  "days": 95,
+  "km": 2211.2,
+  "freightKm": 2750.2,
+  "legs": {
+   "land": 1816.1,
+   "sea": 934.2
+  },
+  "freightModeFactor": 0.677,
+  "ingotMaxDays": 81,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 22,
+  "days": 65,
+  "km": 1283.1,
+  "freightKm": 1716.4,
+  "legs": {
+   "land": 1447.8,
+   "river": 268.5
+  },
+  "freightModeFactor": 0.875,
+  "ingotMaxDays": 62.7,
+  "houseRefusal": null
+ },
+ {
+  "exporterId": 24,
+  "importerId": 23,
+  "days": 55,
+  "km": 858.2,
+  "freightKm": 1398.9,
+  "legs": {
+   "land": 1398.9
+  },
+  "freightModeFactor": 1,
+  "ingotMaxDays": 54.9,
+  "houseRefusal": null
+ }
+]

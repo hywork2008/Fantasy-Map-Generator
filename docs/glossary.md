@@ -17,6 +17,10 @@
 | `fmg-caravan-raids` | 隊商の襲撃 | キャラバンの襲撃 | 値なし（襲われる） | 襲われる（`off` で止まる） | [goods-physical-units.md](plan/goods-physical-units.md) §12.7 |
 | `fmg-technology-erroneous-knowledge` | 誤った知識 | 誤った医療、迷信の医療 | `on` | オフ | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §8.4 |
 | `fmg-technology-erroneous-abandonment-rate` | 誤った知識の廃れの速さ | 廃れの率 | 値なし（0.05/年） | 0.05/年 | [technology-tree-and-erroneous-knowledge.md](plan/technology-tree-and-erroneous-knowledge.md) §5.3 |
+| `fmg-burg-uprisings` | 強訴と一揆 | 町の蜂起、民の蜂起 | 値なし（オフ） | オフ | [famine-relief-and-discontent.md](plan/famine-relief-and-discontent.md) §4.8 |
+| `fmg-burg-defection` | 町の離反 | 町の独立、寝返り | 値なし（オフ） | オフ | [burg-defection.md](plan/burg-defection.md) §5 |
+| `fmg-war-goal-patience` | 戦の目標を待つ月数 | 戦の目標の期限 | 値なし（12か月） | 12か月 | [war-status-review.md](plan/war-status-review.md) §5.2 |
+| `fmg-war-rear-burden` | 後ろの町の戦の負担 | 後方の戦の負担、銃後の負担 | 値なし（0.3） | 0.3 | [war-status-review.md](plan/war-status-review.md) §5.3 |
 
 ## 誤った知識（技術グラフ）
 
@@ -35,6 +39,22 @@
 | `greatPox` | 梅毒 | 大痘瘡 | 性で移る慢性の病気。成人だけがかかり、大きな町・港・人の交わりの多い時代ほどかかりやすい |
 | `contactMobility` | 人の交わり | 人の行き来 | 国の中で見知らぬ人と交わる度合い（0〜1、`State.contactMobility`）。時代と戦争で決まる |
 | `venerealDiseasePressure` | 梅毒の圧力 | 性病の圧力 | 町の大きさ × 人の交わりで決まる、梅毒のかかりやすさ（0〜1） |
+
+## 町の不満と一揆
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `burg.discontent` | 町の不満 | 都市の不満、民の不満 | 町（近郊の農村の人を含む）の不満（0〜100）。税の期ごとに決まる |
+| `burg.reliefGrievance` | 救済の不足 | 救済への不満 | 凶作の救済が、民の期待より少なかった分（0〜1）。12か月、不満を増やす |
+| `petition`（`burg.unrestStage`） | 強訴 | 訴願、直訴 | 不満の高い町が為政者に訴える段。為政者は施しを足すか拒む。合法の訴願も含めてこう呼ぶ |
+| `uprising`（`burg.unrestStage`） | 一揆 | 蜂起、反乱 | 町と近郊が国へ人頭税・領主の取り立て・売上税を払わない段。塩の租税反乱（`saltPolicy.revolt`、国ごと）とは別 |
+| `getBurgBonds()` | 町の紐帯 | 町の連帯、町のつながり | 同じ国の町の組ごとの結び付き（0〜1）。近郊が接するか同じ市場で、同じ文化・信仰ほど強い |
+| `contagionShift` | あてられる | 一揆の伝染、巻き込まれ | 一揆の町と紐帯のある町の、一揆に入る線と収まる線が下がること |
+| `burg.unrestInvitedBy` | 誘い | 一揆への誘い、加勢 | 一揆の町に誘われ、不満が溜まりきらなくても一揆に加わること。誘った町を残す |
+| `burg.defection` | 離反 | 独立、離脱 | 長引いた一揆の町が近郊と共に国を離れること。`kind` は自治（`autonomy`）か寝返り（`defection`） |
+| `autonomy`（`burg.defection.kind`） | 自治 | 独立、自治都市、コミューン | 国を持たない町になること。`independentGovernance.form` は `free_commune` |
+| `defection`（`burg.defection.kind`） | 寝返り | 内応、離反（狭い意味） | 食べ物に余裕のある敵対する隣の国に移ること。元の国とは直ちに `Enemy` になる |
+| `independentGovernance.leagueId` | 町の同盟 | 都市同盟、一揆の同盟 | 共に自治になった町の組。攻められた町に民兵を送り、編入は同盟ごと |
 
 ## 市場の交易のお金（`MarketTreasury`）
 
@@ -57,6 +77,18 @@
 | `repartitionMarkets`（コマンド `regenerate` の `markets`） | 組み替え | 市場の再生成 | 動いている世界で、市場の範囲と所属だけを変える。お金・商品・債権の総量は変わらない（[regeneration-balance.md](plan/economy/regeneration-balance.md) §4.2） |
 | `initializeEconomy`（コマンド `regenerate` の `economy`） | 経済の初期化 | 経済の再生成、Tools の Economy | 経済を、新しい地図と同じ手順で開始時の状態から作り直す。消したお金と作ったお金を `external` に出す（同 §14） |
 | `external`（`AccountKind`） | 外部 | 経済の外 | 世界の外とのお金の出入りを表す、台帳の口座の種類 |
+
+## 武具と鍛冶の注文
+
+設計は [arms-stockpile.md](plan/arms-stockpile.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `MetallurgAssetLedger`（`ownerKind: "state"`） | 武具庫 | 国の武具、兵の装備の帳簿 | 国が持つ武具・馬具・銃・大砲の目標（`targetUnits`）と使える数（`serviceableUnits`） |
+| `MetallurgWorkOrder` | 鍛冶の注文 | Metallurg の作業、作業の注文 | 武具庫と町の道具のために鍛冶へ出す注文。新しく作る注文（`newBuild`）と手入れの注文（`maintenance`）、消耗品の注文（`consumable`）がある |
+| `militiaArmsKgPerPerson`、`HOUSEHOLD_IRONWARE_GOODS` の Arms | 民兵の武具 | 家の武具 | 家が置く民兵の武具。住民1人あたりの鉄で数え、家が耐用年数で買い替える |
+| `armsBuildUpYears` | 揃える年数 | 武具庫を揃える年数 | 武具庫の足りない分を、毎月 目標 ÷（年数 × 12）ずつ注文して揃える年数 |
+| `fixtureLotsPerMonth`、`getCalibratedMonthlyLots()` | 町の下限 | 町の目標、生産の下限、floor | 町の人の数から出す、鍛冶などが毎月作る量の下限。延べ棒の値段の需要（`addCalibratedMetalInputDemand()`）の元にもなる |
 
 ## デバッグ命令
 

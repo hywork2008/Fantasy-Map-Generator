@@ -250,6 +250,8 @@ describe("foodCoLoad caravan integration", () => {
     const caravan = makeLoadingCaravan();
     tryCoLoadFoodOntoCaravan(caravan);
     const loadedUnits = caravan.payload.find(item => item.isFoodCoLoad)!.units;
+    const unitCost = caravan.payload.find(item => item.isFoodCoLoad)!.unitCost!;
+    for (const market of getMarkets()) market.marketTreasury = { balance: market.i === 2 ? 1000 : 0 };
     caravan.state = "transit";
     caravan.loading = undefined;
     caravan.travelLegs = [{ endKm: 90, speedKmPerDay: 1 }]; // 90 days → half-life
@@ -264,6 +266,10 @@ describe("foodCoLoad caravan integration", () => {
     const importer = getMarkets().find(market => market.i === 2)!;
     expect(importer.foodLedger!.foodStockAge0).toBeCloseTo(stockBefore + delivered);
     expect(importer.foodLedger!.satisfiedImport).toBeCloseTo(delivered);
+    // The importer pays the exporter for what arrived, at the granary's cost (unpaid-payments.md §3.1).
+    const paid = getMarkets().find(market => market.i === 1)!.marketTreasury!.balance;
+    expect(paid).toBeCloseTo(delivered * unitCost, 2);
+    expect(importer.marketTreasury!.balance).toBeCloseTo(1000 - paid, 2);
   });
 
   it("returns food to exporter on cancel restore", () => {

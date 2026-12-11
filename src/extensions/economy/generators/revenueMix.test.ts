@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
@@ -6,6 +6,7 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
 import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
+import { startTestWar } from "@/test-support/war";
 import {
   ANARCHY_PLUNDER_SHARE,
   applyFormRevenueMix,
@@ -51,16 +52,19 @@ describe("revenueMix (PR-6)", () => {
   });
 
   describe("war subsidy", () => {
-    it("is levied by a Monarchy with an Enemy only, and not when its council refuses it", () => {
-      expect(isWarSubsidyLevied({ form: "Monarchy", diplomacy: ["Enemy"] })).toBe(true);
-      expect(isWarSubsidyLevied({ form: "Monarchy", diplomacy: ["Ally"] })).toBe(false);
-      expect(isWarSubsidyLevied({ form: "Republic", diplomacy: ["Enemy"] })).toBe(false);
+    // State 1 is at war (war-status-review.md §5.1); state 2 only holds Enemy relations, which is not war.
+    let endWar: (() => void) | undefined;
+    beforeEach(() => {
+      endWar = startTestWar(1);
+    });
+    afterEach(() => endWar?.());
+
+    it("is levied by a Monarchy at war only, and not when its council refuses it", () => {
+      expect(isWarSubsidyLevied({ i: 1, form: "Monarchy" })).toBe(true);
+      expect(isWarSubsidyLevied({ i: 2, form: "Monarchy" })).toBe(false);
+      expect(isWarSubsidyLevied({ i: 1, form: "Republic" })).toBe(false);
       expect(
-        isWarSubsidyLevied({
-          form: "Monarchy",
-          diplomacy: ["Enemy"],
-          councilApprovals: { extraordinaryTax: false }
-        } as unknown as State)
+        isWarSubsidyLevied({ i: 1, form: "Monarchy", councilApprovals: { extraordinaryTax: false } } as State)
       ).toBe(false);
     });
 
@@ -68,13 +72,13 @@ describe("revenueMix (PR-6)", () => {
       const before = getMarketSettings();
       try {
         setMarketSettings({ ...before, warSubsidyUrbanShare: 0.12, warSubsidyRuralShare: 0.06 });
-        expect(getWarSubsidyDemand({ form: "Monarchy", diplomacy: ["Enemy"] }, 1000, 2000)).toEqual({
+        expect(getWarSubsidyDemand({ i: 1, form: "Monarchy" }, 1000, 2000)).toEqual({
           urban: 10,
           rural: 10
         });
-        expect(getWarSubsidyDemand({ form: "Monarchy", diplomacy: [] }, 1000, 2000)).toEqual({ urban: 0, rural: 0 });
+        expect(getWarSubsidyDemand({ i: 2, form: "Monarchy" }, 1000, 2000)).toEqual({ urban: 0, rural: 0 });
         setMarketSettings({ ...before, warSubsidyUrbanShare: 0, warSubsidyRuralShare: 0 });
-        expect(getWarSubsidyDemand({ form: "Monarchy", diplomacy: ["Enemy"] }, 1000, 2000)).toEqual({
+        expect(getWarSubsidyDemand({ i: 1, form: "Monarchy" }, 1000, 2000)).toEqual({
           urban: 0,
           rural: 0
         });
@@ -86,6 +90,7 @@ describe("revenueMix (PR-6)", () => {
 
   describe("applyFormRevenueMix()", () => {
     it("credits what the wartime Monarchy levy raised onto L2 and raises adjusted income", () => {
+      onTestFinished(startTestWar(1));
       const state = {
         i: 1,
         form: "Monarchy",

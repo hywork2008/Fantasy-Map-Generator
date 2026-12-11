@@ -42,7 +42,7 @@ describe("market trade opportunities", () => {
       markets: [
         { i: 1, centerBurgId: 1, color: "#f00", goods: { 1: { stock: 20, price: 5 } } },
         { i: 2, centerBurgId: 2, color: "#0f0", goods: { 1: { stock: 5, price: 30 } } },
-        { i: 3, centerBurgId: 3, color: "#00f", goods: { 1: { stock: 0, price: 8 } } }
+        { i: 3, centerBurgId: 3, color: "#00f", goods: { 1: { stock: 0, price: 7 } } }
       ],
       routes: []
     } as unknown as PackedGraph;
@@ -113,12 +113,11 @@ describe("market trade opportunities", () => {
     expect(rows[0].landDistance).toBe(250);
     expect(rows[0].seaDistance).toBe(150);
     expect(rows[0].transferCount).toBe(2);
-    // Transport cost is now (distance/mapDiagonal) * DISTANCE_COST_FACTOR * (weight+bulk), not
-    // * good.value (docs/plan/economy-coupling-audit.md L6). Silk's catalog trade profile is
-    // weight 1 / bulk 2 (goods-generator.ts's GOOD_TRADE_PROFILES): (400/1414.2136) * 0.5 * 3 ≈ 0.424,
-    // and the 150 sea of 400 pays a tenth of the road (goods-physical-units.md §16):
-    // 0.424 * (250 + 150 * 0.1) / 400 ≈ 0.28.
-    expect(rows[0].transportCost).toBeCloseTo(0.28, 2);
+    // Transport cost follows the good's weight+bulk, not its value (docs/plan/economy-coupling-audit.md
+    // L6), per kilometre (docs/plan/freight-per-km.md §3). Silk's catalog trade profile is weight 1 /
+    // bulk 2 (goods-generator.ts's GOOD_TRADE_PROFILES): by road 400 km * (0.0025 / 8) * 3 = 0.375,
+    // and the 150 sea of 400 pays a twentieth of the road: 0.375 * (250 + 150 * 0.05) / 400 ≈ 0.24.
+    expect(rows[0].transportCost).toBeCloseTo(0.24, 2);
   });
 
   it("skips low-value trade opportunities that exceed their value-density day limit", () => {

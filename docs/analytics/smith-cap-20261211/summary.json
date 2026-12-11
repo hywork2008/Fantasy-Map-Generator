@@ -1,0 +1,132 @@
+{
+ "2101": {
+  "Tools": {
+   "madePerMonth": 80.4,
+   "laborCappedShare": 0.0,
+   "cappedCallShare": 0.0,
+   "failedPerMonth": 45.5,
+   "lacking": {
+    "Bronze+Iron Ingot": 273
+   }
+  },
+  "Horseshoes": {
+   "madePerMonth": 85.2,
+   "laborCappedShare": 0.02,
+   "cappedCallShare": 0.12,
+   "failedPerMonth": 43.3,
+   "lacking": {
+    "Iron Ingot": 260
+   }
+  },
+  "Nails": {
+   "madePerMonth": 220.0,
+   "laborCappedShare": 0.88,
+   "cappedCallShare": 0.64,
+   "failedPerMonth": 58.7,
+   "lacking": {
+    "Iron Ingot": 352
+   }
+  },
+  "Cauldrons": {
+   "madePerMonth": 88.3,
+   "laborCappedShare": 0.14,
+   "cappedCallShare": 0.4,
+   "failedPerMonth": 44.5,
+   "lacking": {
+    "Bronze+Iron Ingot": 267
+   }
+  },
+  "Arrows": {
+   "madePerMonth": 51.9,
+   "laborCappedShare": 0.05,
+   "cappedCallShare": 0.09,
+   "failedPerMonth": 46.5,
+   "lacking": {
+    "Iron Ingot": 279
+   }
+  },
+  "Arms": {
+   "madePerMonth": 8.7,
+   "laborCappedShare": 0.83,
+   "cappedCallShare": 0.54,
+   "failedPerMonth": 49.3,
+   "lacking": {
+    "Bronze+Iron Ingot": 295,
+    "Bronze": 1
+   }
+  }
+ },
+ "2104": {
+  "Tools": {
+   "madePerMonth": 94.5,
+   "laborCappedShare": 0.0,
+   "cappedCallShare": 0.0,
+   "failedPerMonth": 131.0,
+   "lacking": {
+    "Bronze+Iron Ingot": 739,
+    "Bronze+Charcoal": 30,
+    "Bronze": 11,
+    "Charcoal": 5,
+    "Iron Ingot": 1
+   }
+  },
+  "Horseshoes": {
+   "madePerMonth": 114.6,
+   "laborCappedShare": 0.21,
+   "cappedCallShare": 0.32,
+   "failedPerMonth": 122.2,
+   "lacking": {
+    "Iron Ingot": 704,
+    "Charcoal": 27,
+    "none": 2
+   }
+  },
+  "Nails": {
+   "madePerMonth": 198.5,
+   "laborCappedShare": 0.9,
+   "cappedCallShare": 0.7,
+   "failedPerMonth": 160.0,
+   "lacking": {
+    "Iron Ingot": 917,
+    "Charcoal": 28,
+    "none": 15
+   }
+  },
+  "Cauldrons": {
+   "madePerMonth": 83.8,
+   "laborCappedShare": 0.11,
+   "cappedCallShare": 0.18,
+   "failedPerMonth": 128.5,
+   "lacking": {
+    "Bronze+Iron Ingot": 743,
+    "Bronze+Charcoal": 22,
+    "Charcoal": 6
+   }
+  },
+  "Arrows": {
+   "madePerMonth": 59.4,
+   "laborCappedShare": 0.03,
+   "cappedCallShare": 0.06,
+   "failedPerMonth": 142.2,
+   "lacking": {
+    "Iron Ingot": 785,
+    "Wood": 68
+   }
+  },
+  "Arms": {
+   "madePerMonth": 8.2,
+   "laborCappedShare": 0.83,
+   "cappedCallShare": 0.56,
+   "failedPerMonth": 133.0,
+   "lacking": {
+    "Bronze+Iron Ingot": 750,
+    "Bronze+Charcoal": 22,
+    "Bronze": 9,
+    "Bronze+Iron Ingot+Leather": 8,
+    "Charcoal": 7,
+    "Bronze+Leather": 1,
+    "Iron Ingot": 1
+   }
+  }
+ }
+}

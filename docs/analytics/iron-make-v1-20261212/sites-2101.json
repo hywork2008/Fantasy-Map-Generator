@@ -1,0 +1,413 @@
+{
+ "2101": {
+  "smelters": [
+   {
+    "smelter": 5,
+    "market": 5,
+    "ironOreTonsYear": 225,
+    "allOreTonsYear": 305,
+    "waterPower": 1,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 6,
+    "market": 16,
+    "ironOreTonsYear": 180,
+    "allOreTonsYear": 180,
+    "waterPower": 0.75,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 7,
+    "market": 13,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 8,
+    "market": 3,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 9,
+    "market": 3,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 10,
+    "market": 16,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 11,
+    "market": 2,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 12,
+    "market": 3,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 13,
+    "market": 13,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 14,
+    "market": 13,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 15,
+    "market": 5,
+    "ironOreTonsYear": 18,
+    "allOreTonsYear": 18,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 16,
+    "market": 13,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 17,
+    "market": 13,
+    "ironOreTonsYear": 18,
+    "allOreTonsYear": 18,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 18,
+    "market": 3,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 19,
+    "market": 5,
+    "ironOreTonsYear": 18,
+    "allOreTonsYear": 18,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 20,
+    "market": 3,
+    "ironOreTonsYear": 18,
+    "allOreTonsYear": 18,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 21,
+    "market": 3,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 22,
+    "market": 3,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 23,
+    "market": 3,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 24,
+    "market": 3,
+    "ironOreTonsYear": 180,
+    "allOreTonsYear": 180,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 25,
+    "market": 3,
+    "ironOreTonsYear": 180,
+    "allOreTonsYear": 180,
+    "waterPower": 1,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 26,
+    "market": 5,
+    "ironOreTonsYear": 360,
+    "allOreTonsYear": 360,
+    "waterPower": 1,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 27,
+    "market": 13,
+    "ironOreTonsYear": 18,
+    "allOreTonsYear": 18,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 28,
+    "market": 5,
+    "ironOreTonsYear": 18,
+    "allOreTonsYear": 18,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 29,
+    "market": 13,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 30,
+    "market": 3,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 31,
+    "market": 3,
+    "ironOreTonsYear": 36,
+    "allOreTonsYear": 36,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   }
+  ],
+  "mines": [
+   {
+    "mine": 8,
+    "market": 5,
+    "ironOreTonsYear": 225
+   },
+   {
+    "mine": 9,
+    "market": 16,
+    "ironOreTonsYear": 180
+   },
+   {
+    "mine": 10,
+    "market": 13,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 11,
+    "market": 3,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 12,
+    "market": 3,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 13,
+    "market": 16,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 14,
+    "market": 2,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 15,
+    "market": 3,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 16,
+    "market": 13,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 17,
+    "market": 13,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 18,
+    "market": 5,
+    "ironOreTonsYear": 18
+   },
+   {
+    "mine": 19,
+    "market": 13,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 20,
+    "market": 13,
+    "ironOreTonsYear": 18
+   },
+   {
+    "mine": 21,
+    "market": 3,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 22,
+    "market": 5,
+    "ironOreTonsYear": 18
+   },
+   {
+    "mine": 23,
+    "market": 3,
+    "ironOreTonsYear": 18
+   },
+   {
+    "mine": 24,
+    "market": 3,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 25,
+    "market": 3,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 26,
+    "market": 3,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 27,
+    "market": 3,
+    "ironOreTonsYear": 180
+   },
+   {
+    "mine": 28,
+    "market": 3,
+    "ironOreTonsYear": 180
+   },
+   {
+    "mine": 29,
+    "market": 5,
+    "ironOreTonsYear": 360
+   },
+   {
+    "mine": 30,
+    "market": 13,
+    "ironOreTonsYear": 18
+   },
+   {
+    "mine": 31,
+    "market": 5,
+    "ironOreTonsYear": 18
+   },
+   {
+    "mine": 32,
+    "market": 13,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 33,
+    "market": 3,
+    "ironOreTonsYear": 36
+   },
+   {
+    "mine": 34,
+    "market": 3,
+    "ironOreTonsYear": 36
+   }
+  ]
+ }
+}

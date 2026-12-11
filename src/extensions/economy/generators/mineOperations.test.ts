@@ -15,6 +15,8 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
+import { type MineMonthObservation, setExtractionObserver } from "./extractionObserver";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
 import {
@@ -22,11 +24,15 @@ import {
   getMineDrainageFactor,
   getMineDrainageRequirement,
   getMineEmploymentPeople,
+  getMineExtractionFactor,
+  getMineHaulageKm,
+  getMineHeadPriceRatio,
   getMineHiringShare,
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
   MineOperations
 } from "./mineOperations";
+import { getTransportCost } from "./tradeOpportunityEstimator";
 
 describe("MineOperationsModule", () => {
   beforeEach(() => {
@@ -52,7 +58,10 @@ describe("MineOperationsModule", () => {
     Markets.sync();
   });
 
-  afterEach(() => clearEconomyContext());
+  afterEach(() => {
+    clearEconomyContext();
+    setMineHaulageFreightEnabled(true);
+  });
 
   it("sizes a mine's crew by what its output pays for", () => {
     const yields = [
@@ -128,6 +137,48 @@ describe("MineOperationsModule", () => {
     const silverTons = 20 - getMineralDeposits()[0].yields[1].reserveTons;
     expect(silverTons).toBeGreaterThan(0);
     expect(getMarkets()[0].goods[2].stock).toBeCloseTo(silverTons * 1000, 1);
+  });
+
+  it("reports each output's gate to the extraction observer without changing the month (shipyard-nails-supply.md §5)", () => {
+    getGoods()[1].unit = "kg";
+    setMineralDeposits([
+      {
+        i: 1,
+        districtId: 1,
+        cell: 0,
+        type: "polymetallicVein",
+        primaryCommodity: "lead",
+        commodities: ["lead", "silver"],
+        yields: [
+          { commodity: "lead", reserveTons: 100, annualCapacityTons: 120 },
+          { commodity: "silver", reserveTons: 20, annualCapacityTons: 12 }
+        ],
+        richness: 2,
+        depth: "surface",
+        accessibility: 1,
+        discovered: false,
+        exhausted: false
+      }
+    ]);
+    MineOperations.generate();
+    // Lead in a glut: its price a tenth of its worth.
+    const goods = getMarkets()[0].goods;
+    goods[1] ??= { stock: 0, price: 0 };
+    goods[1].price = getGoods()[0].value * 0.1;
+    const observed: MineMonthObservation[] = [];
+    setExtractionObserver({ mine: observation => observed.push(observation) });
+    try {
+      MineOperations.produceMonth();
+    } finally {
+      setExtractionObserver(null);
+    }
+    expect(observed).toHaveLength(1);
+    expect(observed[0].yields.map(entry => [entry.commodity, entry.gate])).toEqual([
+      ["lead", "unsoldPrice"],
+      ["silver", "ok"]
+    ]);
+    expect(observed[0].extractionFactor).toBeGreaterThan(0);
+    expect(observed[0].factors?.accessibility).toBe(1);
   });
 
   it("keeps unclaimed deposits undiscovered when frontier market coverage reaches them", () => {
@@ -444,6 +495,39 @@ describe("MineOperationsModule", () => {
     expect(getMineOperations()[0]).toMatchObject({ technology: 1.1, drainage: 0.7, fuelAccess: 0.7 });
   });
 
+  it("digs as much whatever the site's fuel: the furnace burns the fuel (docs/plan/iron-supply.md §16.5)", () => {
+    const deposit = { richness: 1, depth: "surface" as const, accessibility: 0.6 };
+    const crew = { workers: 100, technology: 1, toolsInvestmentStock: 0, drainage: 1 };
+
+    setMineHaulageFreightEnabled(false);
+    expect(getMineExtractionFactor({ ...crew, fuelAccess: 0.65 } as typeof crew, deposit)).toBeCloseTo(0.6, 5);
+    expect(getMineExtractionFactor({ ...crew, fuelAccess: 1 } as typeof crew, deposit)).toBeCloseTo(0.6, 5);
+  });
+
+  it("digs whatever the site's accessibility and judges its ore net of the carting to town (iron-supply.md §21)", () => {
+    worldContext.distanceScale = 1;
+    worldContext.pack.burgs = [{ i: 0 }, { i: 1, cell: 0, x: 100, y: 0, market: 1 }] as never;
+    const ore = getGoods()[0];
+    const mine = { marketId: 1, burgId: 1, workers: 100, technology: 1, toolsInvestmentStock: 0, drainage: 1 };
+    const deposit = {
+      cell: 0,
+      richness: 1,
+      depth: "surface" as const,
+      accessibility: 0.35,
+      yields: [{ commodity: "lead", annualCapacityTons: 10, reserveTons: 100 }]
+    } as never;
+
+    expect(getMineExtractionFactor(mine, deposit)).toBe(1);
+    expect(getMineHaulageKm(mine, deposit)).toBeCloseTo(100, 5);
+    expect(getMineHeadPriceRatio(1, ore, 100)).toBeCloseTo(1 - getTransportCost(100, ore) / ore.value, 5);
+    expect(getMineHiringShare(mine, deposit)).toBeLessThan(1);
+
+    setMineHaulageFreightEnabled(false);
+    expect(getMineExtractionFactor(mine, deposit)).toBeCloseTo(0.35, 5);
+    expect(getMineHaulageKm(mine, deposit)).toBe(0);
+    expect(getMineHiringShare(mine, deposit)).toBe(1);
+  });
+
   it("reduces deep-mine output drainage in wet river cells while preserving legacy deposits", () => {
     const dryLegacyDeposit = { depth: "deep" as const };
     const wetRiverDeposit = { depth: "deep" as const, groundwaterPressure: 0.9 };
@@ -601,6 +685,93 @@ describe("MineOperationsModule", () => {
     // base 0.35 + the newly commissioned route's 0.25 — no river/haven in this fixture.
     expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
     expect(getMineOperations()).toHaveLength(1);
+  });
+
+  describe("iron in a State's own land (docs/plan/iron-supply.md §4)", () => {
+    const setTwoCellState = (state: number[]) => {
+      worldContext.pack = {
+        burgs: [{ i: 0 }, { i: 1, cell: 1, x: 10, y: 0, state: 1, market: 1, feature: 1 }],
+        cells: {
+          i: [0, 1],
+          c: [[1], [0]],
+          h: Uint8Array.from([60, 25]),
+          r: Uint16Array.from([0, 0]),
+          biomeCode: [1, 1],
+          p: [
+            [0, 0],
+            [10, 0]
+          ],
+          burg: [0, 1],
+          f: [1, 1],
+          state,
+          routes: {}
+        },
+        routes: []
+      } as unknown as PackedGraph;
+      worldContext.biomesData = { habitability: [0, 100] } as unknown as typeof worldContext.biomesData;
+      setGoods([{ i: 1, name: "Iron Ore", tags: ["ore"], value: 3, unit: "wagon", icon: "iron", color: "#777" }]);
+      setMarkets([{ i: 1, centerBurgId: 1, color: "#111", goods: {} }]);
+      setGoodCellColumn(new Uint16Array([0, 0]));
+      setMarketCellColumn(new Uint16Array([1, 1]));
+    };
+    const ironDeposit = (depth: "surface" | "deep", surveyEvidence: ("ironOxideOutcrop" | "magneticAnomaly")[]) => ({
+      i: 1,
+      districtId: 1,
+      cell: 0,
+      type: "bandedIron" as const,
+      primaryCommodity: "iron" as const,
+      commodities: ["iron" as const],
+      yields: [{ commodity: "iron" as const, reserveTons: 1000, annualCapacityTons: 180 }],
+      richness: 1,
+      depth,
+      surveyEvidence,
+      accessibility: 0.35,
+      discovered: false,
+      exhausted: false
+    });
+
+    it("opens an outcrop inside a State at generation, with a trail to the network", () => {
+      setTwoCellState([1, 1]);
+      setMineralDeposits([ironDeposit("surface", ["ironOxideOutcrop"])]);
+
+      MineOperations.generate();
+
+      expect(getMineOperations()).toHaveLength(1);
+      expect(getMineralDeposits()[0].discovered).toBe(true);
+      expect(worldContext.pack.cells.routes[0]).toBeDefined();
+      expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
+    });
+
+    it("leaves an outcrop in unclaimed land and a deep deposit with no surface sign to the surveys", () => {
+      setTwoCellState([0, 1]);
+      setMineralDeposits([ironDeposit("surface", ["ironOxideOutcrop"])]);
+      MineOperations.generate();
+      expect(getMineOperations()).toHaveLength(0);
+
+      setTwoCellState([1, 1]);
+      setMineralDeposits([ironDeposit("deep", ["magneticAnomaly"])]);
+      MineOperations.generate();
+      expect(getMineOperations()).toHaveLength(0);
+      expect(getMineralDeposits()[0].discovered).toBe(false);
+    });
+
+    it("surveys the State's own land and opens the find with a trail", () => {
+      setTwoCellState([1, 1]);
+      setMineralDeposits([ironDeposit("deep", [])]);
+
+      const result = MineOperations.prospectForState({
+        stateId: 1,
+        geography: 100,
+        engineering: 100,
+        surveyAdvantage: 0,
+        random: () => 0
+      });
+      expect(result).toMatchObject({ discovered: true, cellId: 0, commodity: "iron", method: "geologicalSurvey" });
+
+      expect(MineOperations.openDiscoveredAccessibleOperations()).toBe(1);
+      expect(worldContext.pack.cells.routes[0]).toBeDefined();
+      expect(getMineralDeposits()[0].accessibility).toBeCloseTo(0.6, 5);
+    });
   });
 
   it("caps zero-demand modern minerals at a 1-unit discovery sample", () => {

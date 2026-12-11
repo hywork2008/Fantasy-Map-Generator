@@ -2,7 +2,7 @@
 
 | 項目 | 内容 |
 | :--- | :--- |
-| Status | Investigated — 対応方針は未合意（着手前）。2026-07-20 に調査完了、ユーザーへの着手可否確認待ち |
+| Status | Investigated — 2026-07-20 に調査完了。2026-12-07、造船の速さの見直しで表に出たため、直し方の設計を [merchant-yard-material-supply.md](merchant-yard-material-supply.md) に移した |
 | Parent | [shipbuilding-material-consumption.md](shipbuilding-material-consumption.md)（Phase 8 資材消費ゲート） / [shipbuilding.md](shipbuilding.md) |
 | Scope | Shipbuilding + Economy 拡張の資材調達ロジック（`owner === "market"` の造船所） |
 | Trigger | ユーザー報告: 「Nobility以外の拡張機能がONの状態で4年ほど進めましたがShipyards OverviewのProgressがどこも0のままです。リセットさせて永遠に船が出来ない等の状態に陥っているのでは？」 |

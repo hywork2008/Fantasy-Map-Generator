@@ -29,6 +29,13 @@ export interface ShipbuildingRuntimeState {
    * goes to `homeBurgId`. Absent in older saves.
    */
   merchantHullOrders?: Record<number, MerchantHullOrder>;
+  /**
+   * Number of State hulls each State's yards build up to (docs/plan/shipyard-build-speed.md §5.1):
+   * the starting fleet's State share by the generation rule, kept from then on. Absent in older
+   * saves, which take the State hulls they hold when first run; a State founded later gets one by
+   * the generation rule when its yard is first seen.
+   */
+  stateFleetTargets?: Record<number, number>;
 }
 
 const fallbackRuntimeState: ShipbuildingRuntimeState = createRuntimeState();

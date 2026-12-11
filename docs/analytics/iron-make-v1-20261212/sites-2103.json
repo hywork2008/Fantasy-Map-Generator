@@ -1,0 +1,353 @@
+{
+ "2103": {
+  "smelters": [
+   {
+    "smelter": 5,
+    "market": 16,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 6,
+    "market": 19,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 7,
+    "market": 22,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 8,
+    "market": 3,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 9,
+    "market": 8,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 10,
+    "market": 13,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 11,
+    "market": 16,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 12,
+    "market": 22,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 13,
+    "market": 16,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 14,
+    "market": 8,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 15,
+    "market": 19,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 16,
+    "market": 22,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 17,
+    "market": 13,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 18,
+    "market": 19,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 19,
+    "market": 17,
+    "ironOreTonsYear": 58,
+    "allOreTonsYear": 58,
+    "waterPower": 1,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 20,
+    "market": 23,
+    "ironOreTonsYear": 29,
+    "allOreTonsYear": 29,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 21,
+    "market": 25,
+    "ironOreTonsYear": 90,
+    "allOreTonsYear": 130,
+    "waterPower": 0.4,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 22,
+    "market": 13,
+    "ironOreTonsYear": 180,
+    "allOreTonsYear": 244,
+    "waterPower": 0.4,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 23,
+    "market": 22,
+    "ironOreTonsYear": 720,
+    "allOreTonsYear": 755,
+    "waterPower": 0.4,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 24,
+    "market": 3,
+    "ironOreTonsYear": 180,
+    "allOreTonsYear": 180,
+    "waterPower": 1,
+    "fuelAccess": 1,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 25,
+    "market": 17,
+    "ironOreTonsYear": 90,
+    "allOreTonsYear": 130,
+    "waterPower": 0.4,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 26,
+    "market": 13,
+    "ironOreTonsYear": 180,
+    "allOreTonsYear": 244,
+    "waterPower": 0.4,
+    "fuelAccess": 0.75,
+    "technology": 1,
+    "crew": 1
+   },
+   {
+    "smelter": 27,
+    "market": 25,
+    "ironOreTonsYear": 360,
+    "allOreTonsYear": 377.5,
+    "waterPower": 0.4,
+    "fuelAccess": 0.4,
+    "technology": 1,
+    "crew": 1
+   }
+  ],
+  "mines": [
+   {
+    "mine": 8,
+    "market": 16,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 9,
+    "market": 19,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 10,
+    "market": 22,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 11,
+    "market": 3,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 12,
+    "market": 8,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 13,
+    "market": 13,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 14,
+    "market": 16,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 15,
+    "market": 22,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 16,
+    "market": 16,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 17,
+    "market": 8,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 18,
+    "market": 19,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 19,
+    "market": 22,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 20,
+    "market": 13,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 21,
+    "market": 19,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 22,
+    "market": 17,
+    "ironOreTonsYear": 58
+   },
+   {
+    "mine": 23,
+    "market": 23,
+    "ironOreTonsYear": 29
+   },
+   {
+    "mine": 24,
+    "market": 25,
+    "ironOreTonsYear": 90
+   },
+   {
+    "mine": 25,
+    "market": 13,
+    "ironOreTonsYear": 180
+   },
+   {
+    "mine": 26,
+    "market": 22,
+    "ironOreTonsYear": 720
+   },
+   {
+    "mine": 27,
+    "market": 3,
+    "ironOreTonsYear": 180
+   },
+   {
+    "mine": 28,
+    "market": 17,
+    "ironOreTonsYear": 90
+   },
+   {
+    "mine": 29,
+    "market": 13,
+    "ironOreTonsYear": 180
+   },
+   {
+    "mine": 30,
+    "market": 25,
+    "ironOreTonsYear": 360
+   }
+  ]
+ }
+}

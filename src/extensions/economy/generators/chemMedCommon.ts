@@ -7,8 +7,10 @@ import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/econ
 import { isFastAdvanceRunActive } from "@/extensions/hostCore";
 import { rn } from "@/extensions/hostUtils";
 import { postStateCash } from "./accounts";
+import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ChemistryFailureReason } from "./chemistryTypes";
 import { isGoodEnabled } from "./goods-generator";
+import { consumeForSmelting } from "./marketStockConsumption";
 import { Markets } from "./markets-generator";
 import { setStock } from "./stockMoves";
 
@@ -149,11 +151,19 @@ export function marketIdForBurg(burgId: number): number {
   return burg?.market ?? 0;
 }
 
-export function consumeNamed(marketId: number, name: string, amount: number): number {
+/**
+ * Draws up to `amount` of a named Good from a market's stock. A State facility passes its State: the
+ * treasury pays the market's buying price and draws only what it paid for (docs/plan/state-facility-payments.md).
+ * Without a State the draw is free, as before.
+ */
+export function consumeNamed(marketId: number, name: string, amount: number, payerStateId?: number): number {
   const good = findGood(name);
   if (!good || amount <= 0) return 0;
   if (!isGoodEnabled(good) && name !== "Sulfuric Acid") return 0;
-  return Markets.consumeForSmelting(marketId, good.i, amount, 0.85);
+  if (payerStateId === undefined) return Markets.consumeForSmelting(marketId, good.i, amount, 0.85);
+  const state = getWorldContext().pack.states?.[payerStateId];
+  if (!state?.i || state.removed) return 0;
+  return consumeForSmelting(marketId, good.i, amount, 0.85, "smelting", { kind: "state", state }, "chemMed.materials");
 }
 
 export function addNamedStock(marketId: number, name: string, amount: number): number {
@@ -166,7 +176,11 @@ export function addNamedStock(marketId: number, name: string, amount: number): n
   return amount;
 }
 
-export function debitTreasury(stateId: number, amount: number): boolean {
+/**
+ * Pays a State facility's founding budget or yearly renewal out of the treasury, all or nothing, as wages
+ * to the households of the facility's town, who build and run it (docs/plan/state-facility-payments.md).
+ */
+export function debitTreasury(stateId: number, amount: number, burgId: number): boolean {
   const state = getWorldContext().pack.states?.[stateId];
   if (!state?.i || state.removed || amount <= 0) return false;
   // Fast-Forward (docs/plan/advance-time-fast-forward.md §9.4 / Phase 3): every founding/renewal
@@ -177,6 +191,7 @@ export function debitTreasury(stateId: number, amount: number): boolean {
   if (isFastAdvanceRunActive()) return true;
   if ((state.treasury ?? 0) < amount) return false;
   postStateCash(state, -amount, "chemMed.spend");
+  creditHouseholdWealth(burgId, amount, "chemMed.spend");
   return true;
 }
 

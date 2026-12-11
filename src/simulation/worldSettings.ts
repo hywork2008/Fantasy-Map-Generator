@@ -45,6 +45,29 @@ export const WORLD_SETTING_KEYS = [
   "fmg-town-soap-kg",
   /** Months of craft spending a town's workshops may owe its market's dealers (docs/plan/craft-book-credit.md). */
   "fmg-craft-credit-months",
+  /** Build points one shipyard works in a year (docs/plan/shipyard-build-speed.md §7). */
+  "fmg-shipyard-build-points-per-year",
+  /** "on": merchant keels are laid only when their port's freight pays them back (docs/plan/shipbuilding-viability.md §9.7). */
+  "fmg-shipyard-viability-check",
+  /** "on": merchant keels are not laid where a material they need has not reached the yards (docs/plan/shipyard-nails-supply.md). */
+  "fmg-shipyard-material-reach-check",
+  /** "on": a town buys its building nails only from what is left once its yards' next draws are kept (shipyard-nails-supply.md §12). */
+  "fmg-shipyard-nails-first",
+  /** "on": a mine pays the carting of its output to its town instead of its accessibility cutting its output (docs/plan/iron-supply.md §21). */
+  "fmg-mine-haulage-freight",
+  /** Years a new merchant hull has to earn its materials and wages back in (shipbuilding-viability.md §7.3). */
+  "fmg-shipyard-payback-years",
+  /** Shipwrights' wage as a multiple of the town wage (docs/plan/ship-value.md §6.4). */
+  "fmg-shipwright-wage-multiple",
+  /** Share of a famine's food shortfall a reference ruler means to relieve (docs/plan/famine-relief-and-discontent.md §5). */
+  "fmg-famine-relief-base-cover",
+  "fmg-cross-border-migration",
+  "fmg-burg-uprisings",
+  "fmg-burg-defection",
+  /** Months a committed war goal waits with no siege or battle before it is given up (docs/plan/war-status-review.md §7). */
+  "fmg-war-goal-patience",
+  /** A rear town's war-intensity cap as a share of the front line's (war-status-review.md §7). */
+  "fmg-war-rear-burden",
   /** Monthly share of raisins lost in a temperate store (docs/plan/raisin-trade.md §3.2). */
   "fmg-raisin-storage-loss",
   /** Cost of washing and mending an empty for refilling, a share of its value (docs/plan/returnable-drink-containers.md §3). */

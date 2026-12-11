@@ -108,6 +108,8 @@
 - 拡張の値を変える命令は、その拡張が自分の `extensionId` で登録する。拡張が無効なら命令も無い。
     - Economy: `debug.mineral.*`・`debug.mines.*`・`debug.markets.*`・`debug.trade.*`・`debug.procurement.*`・`debug.economy.*`
     - Characters: `debug.characters.*`
+    - Nobility: `debug.war.*`・`debug.ruler.*`
+    - Shipbuilding: `debug.hulls.*`
 - host の値（技術の段階、国・町）を変える命令は、新しく `extensionId: "debug"` で登録する。host には今、命令の置き場所が無いためである。拡張の有効・無効とは関わらず、いつでもある。
 - お金を動かす命令は、host には置かない。国庫を書く `setStateCash()` は Economy の `accounts.ts` にあり、`.treasury` への直の書き込みは `npm run lint:money-writes` が拒む。host が Economy の中を import すると、拡張の分離にも反する。国庫の命令は Economy の `debug.economy.setStateTreasury` とする（§5.5）。
 - 普段の画面からは呼ばない。ブラウザでは `window.fmg.extensionAPI.dispatchExtensionCommand()` と、§6 の流し込みから使う。
@@ -140,6 +142,7 @@
 | --- | --- | --- |
 | `debug.state.setContactMobility` | `stateId`、`value`、`pin?` | 人の交わりを決める |
 | `debug.state.setMedicalDoctrine` | `stateId`、`shares`（`bloodletting` など）、`pin?` | 医療の教えの割合を決める |
+| `debug.state.setForm` | `stateId`、`form`（`Monarchy` / `Republic` / `Union` / `Theocracy` / `Anarchy`）、`formName?` | 統治形態を決める（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) P5。形態ごとの比較に要る国が無い地図のため）。国の編集の画面と同じく `form`・`formName`・`fullName` を書く。`formName` を省くと、形態が同じなら今の名を残し、変わるなら形態の普段の名（`Kingdom`・`Republic`・`Union`・`Theocracy`・`Council`）にする。正式名は `States.getFullName()` で作る。乱数は引かない。形態を読む所はすぐに新しい形態で動く。前の形態から作られた物（称号、領地）は作り直さず、普段の処理に任せる。前の形態と名を返す |
 | `debug.burg.setPopulation` | `burgId`、`population` | 町の人口を決める。Burg Editor と同じ経路（`burgEditorActions.changePopulation`）で、`burg.population` を書いて人口構成（`demographics`）を町の種類の割合で作り直す。`pack.burgs[].population` は `SimulationContext.burgs[id].population` の写し（getter/setter、`simulationBurgState.ts`）なので、両方が揃う。`population` は `pack.burgs[].population` の単位（`debug.read` で見える値）で、人数ではない。結果に人数（`people`）も返す |
 
 国庫の命令は Economy に置く（§4、§5.5）。
@@ -174,7 +177,7 @@
 | --- | --- | --- |
 | `debug.markets.setStock` | `marketId`、`good`、`units`、`mode?`（`set` / `add`） | 在庫を決める、または足す。出どころ `debug` で台帳に出す |
 | `debug.markets.setPrice` | `marketId`、`good`、`price`、`pin?` | 値段を決める |
-| `debug.economy.setStateTreasury` | `stateId`、`amount`、`mode?`（`set` / `add`） | 国庫の額を決める、または足す。`setStateCash()` を出どころ `debug` で通す |
+| `debug.economy.setStateTreasury` | `stateId`、`amount`、`mode?`（`set` / `add`）、`pin?` | 国庫の額を決める、または足す。`setStateCash()` を出どころ `debug` で通す。`pin: true` は、その額を毎日の終わりと月の締めの後に書き戻す（`debugTreasuryPins`、[payment-verification-scenarios.md](payment-verification-scenarios.md) §11）。`debug.unpin` の `id` は国の ID |
 
 主食（`stapleFood` / `stapleCrop`）の在庫の正本は市場の穀倉（`market.foodLedger`）で、`market.goods[id].stock` はその写しである。`debug.markets.setStock` は、主食なら `granaryMoves.ts` を通して穀倉を書き、写しも揃える。ほかの品は `stockMoves.ts` を通す。`market.goods[id].stock` だけを書くと、次の月の同期で戻り、在庫の検査に食い違い（`accountingGap`）が出るためである。
 
@@ -182,16 +185,33 @@
 - **値段の固定は書き戻しで行う。** 値段を書く所は20か所以上あり、行ごと置き換える所もあるので、全てに印を見させない。固定した値段は Economy の slice の `debugPricePins`（`marketId`・`goodId`・`price`）に持ち、月の決済の直後と、毎日の終わり（`registerDayFinalizer`）に書き戻す（`applyMarketPricePins()`）。その日の取引は、その日のうちに動いた値段を見る。外すのは `debug.unpin` の `{ command: "debug.markets.setPrice", id: { marketId, good } }`。
 - **国庫の増減は外部との出入り。** `debug.economy.setStateTreasury` は `setStateCash()` で書き、同じ額を `postExternal()` で外部（`external`）に出す。国庫は0未満にできない。
 
+### 5.5.1 凶作（Economy）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.climate.setDisaster` | `stateId`、`stage`（`calm` / `watch` / `active` / `severe` / `recovering`）、`shortfall`（0以上1未満）、`kind?`（`drought`（既定） / `coldHarvest` / `wetHarvest`）、`pin?` | 国の凶作の段と収穫の不足を決める（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) §7、P0）。国の陸のセルの収穫の係数を `1 − shortfall` にし、段を `stage` にする。救済は普段の決まりで払う |
+
+- **年の処理との関係。** 凶作の段と収穫の係数は、年に1回の `ClimateDisasters.settleAnnual()` が決める。印は Economy の slice の `debugDisasterPins` に持つ。
+  - その年の処理がまだ走っていない時は、印を置き、次の年の処理がそれを使う。
+  - その年の処理が済んでいる時は、その場で書き、年の残りの月の収穫に効く。救済は、その年に払った額を引いた残りだけ払う。
+  - `pin: false`（既定）の印は、使った年の処理が外す。`pin: true` の印は、`debug.unpin`（`id` は国の ID）で外すまで、毎年の処理が使う。
+- **天候の抽選は止めない。** 年の処理は、印のある国でも天候の抽選をそのまま行い、その国のセルの係数だけを置き換える。乱数の並びは変わらない。
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.economy.setBurgDiscontent` | `discontent`（0〜100）、`burgId` か `stateId` のどちらか | 町の不満（`burg.discontent`）を書く（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) P5）。`stateId` ならその国の町すべて。一度書くだけで固定しない。次の税の期からは普段の決まりで動く。強訴と一揆の段は書かない。段は普段の決まり（閾値を超えた月の数）で進み、強訴に入れば為政者が普段どおり応える。凶作を2年待たずに、強訴・一揆・離反の流れを見るために使う。書いた町の ID を返す |
+
+- 場面のファイル: [famine-severe.json](../analytics/inputs/scenarios/famine-severe.json)（人口の多い国を `severe`・不足0.4に固定）、[famine-neighbors.json](../analytics/inputs/scenarios/famine-neighbors.json)（さらに隣の国を `active`・不足0.25に固定）。
+
 ### 5.6 運ぶ（Economy）
 
 | 命令 | 引数 | すること |
 | --- | --- | --- |
-| `debug.procurement.order` | `stateId`、`destinationMarketId`、`good`、`units`、`sourceMarketId?`、`ignoreTreasury?`、`ignorePolicy?` | 戦略物資の調達（`StrategicProcurement`）に、新しい用途 `debug` で発注する。届く流れと、売り手の町への支払い（`postBurgCash`）は造船・冶金職の発注と同じ |
+| `debug.procurement.order` | `stateId`、`destinationMarketId`、`good`、`units`、`sourceMarketId?`、`ignoreTreasury?`、`ignorePolicy?` | 戦略物資の調達（`StrategicProcurement`）に、新しい用途 `debug` で発注する。届く流れと、品の代金を売る市場の財布に払うこと（`payForProcurement()`、[unpaid-payments.md](unpaid-payments.md) §3.2）は造船・冶金職の発注と同じ |
 | `debug.procurement.setPolicy` | `stateId`、`foreignProcurement` | 外国から買う方針（`domesticOnly` / `alliesAndNeutral` / `unrestricted`）を決める |
 | `debug.trade.dispatch` | `fromMarketId`、`toMarketId`、`good`、`units`、`mode?`（`caravan` / `instant`） | 荷を運ぶ。`caravan` は隊商を出して、経路の日数をかけて届ける。`instant` はすぐに在庫を移す |
 
 - **用途の値。** 発注の用途（`ProcurementOrderPurpose`、`strategicProcurementTypes.ts`）に `"debug"` を、取引の用途（`Deal.purpose`、`marketTypes.ts`）に `"debugProcurement"` を足す。
-- **`ignoreTreasury`。** 国庫が足りない分を、出どころ `debug` で国庫に足してから、普段どおり払う。国庫をマイナスにはしない。売り手の町は普段どおり受け取るので、お金の流れは台帳で辿れる。
+- **`ignoreTreasury`。** 国庫が足りない分を、出どころ `debug` で国庫に足してから、普段どおり払う。国庫をマイナスにはしない。売る市場の財布は普段どおり受け取るので、お金の流れは台帳で辿れる。
 - **失敗の理由を返す。** 隊商は、経路が無い時だけでなく、次の時にも出ない（`Caravans.spawnStrategicProcurement()` が `null` を返す）。命令はどれで止まったかを返す。
 
 | 理由 | 止まる所 |
@@ -237,6 +257,29 @@
 
 ---
 
+### 5.9 船（Shipbuilding）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.hulls.remove` | `hullId` か `stateId` | 国の船を1隻、艦隊から外す（失った時と同じく消す）。`stateId` はその国の最も新しい船。国の造船所が艦隊の目標（`stateFleetTargets`）まで造り直す場面を作る（[shipyard-build-speed.md](shipyard-build-speed.md) §5.1） |
+| `debug.fleet.setTarget` | `stateId`、`target` か `shortfall` | 国の艦隊の目標（`stateFleetTargets`）を `target` に、または今の国の船の数（`countStateFleet()`）＋`shortfall` にする。前の目標・新しい目標・今の船の数を返す。国の造船所の無い国は失敗にする（[payment-verification-scenarios.md](payment-verification-scenarios.md) §3.2） |
+
+- 外せるのは国の船だけ。商会の船は Economy が隊商の荷で数えているので外さない。
+- 外国への護衛の船（`duty: "overseas"`）は、Economy の遠征が数えているので拒む。
+- 完成した船の数（`completedHulls`）と軍の艦隊の補正は戻さない。
+
+### 5.10 戦と為政者（Nobility）
+
+| 命令 | 引数 | すること |
+| --- | --- | --- |
+| `debug.war.start` | `attackerStateId`、`defenderStateId`、`targetBurgId?` | 2国を戦の最中（`isStateInActiveConflict()`）にする。外交を両方から `Enemy` にし、攻める国に、守る国の町を囲む戦の目標を緊張度100で置く（`committedMonth` は今の月）。町を省くと、攻める国の首都に最も近い守る国の町。`playerDirected` では、プレイヤーの承認（`startPlayerConflict()`）も置く。承認が無いと、計画が目標を捨てるためである。`autonomous` では、攻める国の兵が目標の町に向かった時から戦の最中になる（[war-status-review.md](war-status-review.md) §13）。平和モード（`conflictAutonomy` = `peace`）では失敗にする。前の外交の関係を返す（[war-status-review.md](war-status-review.md) §12） |
+| `debug.war.end` | `attackerStateId`、`defenderStateId`、`relation?` | 2国の戦を終える。承認と、互いへの戦の目標（向かう兵の命令も）を `endPlayerConflict()` で取り除き、外交を両方から `relation`（既定 `Neutral`。`Enemy` は選べない）にする。どのモードでも使える。取り除いた目標の数を返す |
+
+| `debug.ruler.setPersonality` | `stateId`、`personality`（`compassion`・`greed` など `CharacterPersonality` の欄の一部、0〜100） | 国の今の為政者（`getRulerId()` の生きている人物）の性格を書く（[famine-relief-and-discontent.md](famine-relief-and-discontent.md) P5。強訴への応えは為政者の慈悲で決まるため、同じ国で応える為政者と拒む為政者を比べる）。能力の写し（`abilityProfile.values`）にも同じ値を書く。固定しない。跡継ぎが立つと跡継ぎの性格になる（計測の道具 auditFamineRelief.mts は国ごとに毎月 `rulerCompassion` を出す）。為政者のいない国は失敗にする。前の値と人物の ID を返す |
+
+- `debug.war.*`・`debug.ruler.*` の持ち主は Nobility（場面のファイルの持ち主の表 `DEBUG_COMMAND_OWNERS` に、2026-12-09 に足した。それまで `debug.war.*` は場面のファイルから `extensionId` を書かないと呼べなかった）。
+- 目標は普段の戦の目標と同じく進む。兵が向かい、囲みか戦があれば続き、どちらも無ければ `fmg-war-goal-patience`（既定12か月）で諦める（[war-status-review.md](war-status-review.md) §5.2）。決まった期間だけ戦わせたい時は、`--then` などで `debug.war.end` を流す。
+
 ## 6. 場面を流し込む
 
 命令を並べた JSON（以下、場面のファイル）を、順に流せるようにする。
@@ -279,15 +322,15 @@
 
 | `kind` | 条件（`where`） | 順（`order`） | 持ち主 |
 | --- | --- | --- | --- |
-| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn` | `id`、`population`（多い順）、`area`（広い順） | host（D0） |
-| `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn` | `id`、`population`（多い順） | host（D0） |
+| `state` | `minBurgs`、`hasPort`、`neighborOf`、`notIn`、`form`（統治形態の名。`Monarchy` など）。Shipbuilding が `hasStateShipyard` を足す | `id`、`population`（多い順）、`area`（広い順） | host（D0）・Shipbuilding |
+| `burg` | `state`、`port`、`capital`、`minPopulation`、`hasMarket`、`notIn`。Shipbuilding が `shipyard`（`"state"` / `"market"`）を足す | `id`、`population`（多い順） | host（D0）・Shipbuilding |
 | `cell` | `state`、`land`（既定 `true`）、`hasBurg`、`notIn`。Economy が `hasDeposit` を足す | `id` | host（D0）・Economy（D2） |
 | `deposit` | `commodity`、`primary`、`state`、`discovered`、`exhausted`、`hasMine`、`minAccessibility`、`notIn` | `id`、`richness`（豊かな順） | Economy（D2） |
 | `mine` | `commodity`、`state`、`active`、`market`、`burg`、`notIn` | `id` | Economy（D2） |
-| `market` | `state`、`burg`、`notIn` | `id` | host（D0） |
+| `market` | `state`、`burg`、`notIn`。Shipbuilding が `hasStateShipyard` を足す | `id` | host（D0）・Shipbuilding |
 | `character` | 住む町・国、生きている成人、病気が無い、専門 | — | Characters（D4） |
 
-- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。ほかの持ち主の種類に条件を足す時は `registerDebugFindCondition()` を使う（Economy の `cell` の `hasDeposit`）。
+- 拡張の記録を探す時は、その拡張が `registerDebugFinder()` で探す関数を登録する。人物は Characters の slice にあるので、D4 で Characters が登録する。ほかの持ち主の種類に条件を足す時は `registerDebugFindCondition()` を使う（Economy の `cell` の `hasDeposit`、Shipbuilding の造船所の条件）。
 - 知らない条件の名前は失敗にする（書き違いで全てに合うことを防ぐ）。
 - 選び方は決まった順（`order`、既定は ID の昇順）の最初の一つで、乱数は引かない。
 - 合う物が無い時は失敗する。人物なら、続けて `debug.characters.create` で作れる（`"optional": true` を付けた段は、失敗しても次へ進む）。

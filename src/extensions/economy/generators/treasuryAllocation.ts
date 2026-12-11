@@ -3,7 +3,7 @@ import {
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
-import { stateHasEnemy } from "@/extensions/hostCore";
+import { stateHasActiveConflict } from "@/extensions/hostCore";
 import type { MilitaryRegiment, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { CENTRAL_OFFICES } from "@/extensions/nobility/data/titleTable";
@@ -280,7 +280,7 @@ export function getMilitaryStructuralMultiplier(state: Pick<State, "form" | "dip
  * lever can consult it without another schema round-trip.
  */
 export function getMilitaryFundingCeiling(state: State): number {
-  const toleranceFloor = stateHasEnemy(state) ? WARTIME_TOLERANCE_FLOOR : PEACETIME_TOLERANCE_FLOOR;
+  const toleranceFloor = stateHasActiveConflict(state) ? WARTIME_TOLERANCE_FLOOR : PEACETIME_TOLERANCE_FLOOR;
   return rn(getMilitaryStructuralMultiplier(state) * toleranceFloor, 3);
 }
 

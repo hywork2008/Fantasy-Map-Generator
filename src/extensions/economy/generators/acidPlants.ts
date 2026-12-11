@@ -72,7 +72,7 @@ export class AcidPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(ACID_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(ACID_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -87,7 +87,7 @@ export class AcidPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(ACID_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (!debitTreasury(state.i, rn(nominal(ACID_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
         plant.active = false;
         const trial = trials.find(
           entry => entry.kind === "acidPlant" && entry.stateId === state.i && entry.status === "running"
@@ -103,14 +103,15 @@ export class AcidPlantsModule {
       plant.active = true;
 
       const marketId = marketIdForBurg(plant.burgId);
-      const sulfur = consumeNamed(marketId, "Sulfur", 0.5);
-      let fuel = consumeNamed(marketId, "Coal", 0.3);
-      if (fuel <= 0) fuel = consumeNamed(marketId, "Charcoal", 0.3);
-      const lead = consumeNamed(marketId, "Lead Ingot", 0.1);
-      const glass = consumeNamed(marketId, "Lab Glassware", 0.05) || consumeNamed(marketId, "Glass", 0.08);
+      const sulfur = consumeNamed(marketId, "Sulfur", 0.5, state.i);
+      let fuel = consumeNamed(marketId, "Coal", 0.3, state.i);
+      if (fuel <= 0) fuel = consumeNamed(marketId, "Charcoal", 0.3, state.i);
+      const lead = consumeNamed(marketId, "Lead Ingot", 0.1, state.i);
+      const glass =
+        consumeNamed(marketId, "Lab Glassware", 0.05, state.i) || consumeNamed(marketId, "Glass", 0.08, state.i);
       // Firebrick lines the burner/roaster stage feeding the lead chamber; the chamber itself
       // runs cooler than a smelter or converter, so this draws a light rate, same order as Lead.
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.1);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.1, state.i);
       const coverage = Math.min(1, sulfur / 0.5, fuel / 0.3, lead / 0.1, glass / 0.05, firebrick / 0.1);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

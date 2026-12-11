@@ -1,0 +1,187 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "harnessLifetimeYears": 10,
+ "recordedMonths": 4,
+ "monthly": [
+  {
+   "month": 3,
+   "grownHorses": 943304,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 81,
+    "Harnesses": 7,
+    "Tools": 0,
+    "Horseshoes": 0,
+    "Arms": 8
+   },
+   "marketsWithoutIngot": 13
+  },
+  {
+   "month": 4,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 74,
+    "Harnesses": 9,
+    "Tools": 0,
+    "Horseshoes": 1,
+    "Arms": 6
+   },
+   "marketsWithoutIngot": 14
+  },
+  {
+   "month": 5,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 134,
+    "Harnesses": 16,
+    "Tools": 4,
+    "Horseshoes": 0,
+    "Arms": 6
+   },
+   "marketsWithoutIngot": 6
+  },
+  {
+   "month": 6,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 139,
+    "Harnesses": 19,
+    "Tools": 6,
+    "Horseshoes": 1,
+    "Arms": 7
+   },
+   "marketsWithoutIngot": 11
+  }
+ ],
+ "flowsPerMonth": {
+  "Harnesses": {
+   "source|importArrival": 0.15,
+   "sink|lordHousehold": 1,
+   "source|burgCraft": 7.26,
+   "sink|military": 2.5,
+   "sink|marketInvestment": 0.4
+  },
+  "Tools": {
+   "source|importArrival": 1.59,
+   "source|burgCraft": 62.14,
+   "sink|recipeInput": 2.16,
+   "sink|marketInvestment": 56.94,
+   "sink|exportDeparture": 3,
+   "sink|burgDemand": 0.07
+  },
+  "Horseshoes": {
+   "source|burgCraft": 54.89,
+   "sink|exportDeparture": 2.25,
+   "sink|marketInvestment": 53.84,
+   "source|importArrival": 1.25
+  },
+  "Arms": {
+   "source|burgCraft": 5.81,
+   "sink|householdFood": 1.89,
+   "sink|military": 4.97
+  }
+ },
+ "productionPerMonth": {
+  "Tools": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 720,
+     "materials+recipeUnavailable": 139.25,
+     "ok": 575.5,
+     "materials+recipeUnavailable+labor": 28.25,
+     "ranking": 183,
+     "nonPositiveRecipeYield+noPreparationAction": 11.75
+    }
+   },
+   "execution": {
+    "outputLots": 65.62,
+    "laborPoints": 0.165,
+    "constraints": {
+     "ok": 376.25,
+     "funds": 87.5,
+     "domainCap": 2,
+     "outputTarget": 110.5
+    }
+   }
+  },
+  "Horseshoes": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 451.5,
+     "materials+recipeUnavailable": 201,
+     "ok": 641,
+     "ranking": 417.75,
+     "nonPositiveRecipeYield+noPreparationAction": 73.25
+    }
+   },
+   "execution": {
+    "outputLots": 54.89,
+    "laborPoints": 0.69,
+    "constraints": {
+     "ok": 436,
+     "funds": 90.75,
+     "outputTarget": 112.75
+    }
+   }
+  },
+  "Arms": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 639,
+     "materials+recipeUnavailable": 142,
+     "ok": 178.75,
+     "materials+recipeUnavailable+labor": 28.25,
+     "ranking": 97.75,
+     "nonPositiveRecipeYield+noPreparationAction": 2.75
+    }
+   },
+   "execution": {
+    "outputLots": 5.81,
+    "laborPoints": 0.39,
+    "constraints": {
+     "ok": 31.25,
+     "domainCap": 9.25,
+     "funds": 45.75,
+     "outputTarget": 91
+    }
+   }
+  },
+  "Harnesses": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 125,
+     "materials+recipeUnavailable": 172.5,
+     "ranking": 143.75,
+     "ok": 54.75,
+     "materials+recipeUnavailable+labor": 10.5,
+     "nonPositiveRecipeYield+noPreparationAction": 3.25
+    }
+   },
+   "execution": {
+    "outputLots": 7.26,
+    "laborPoints": 0.374,
+    "constraints": {
+     "domainCap": 33.5,
+     "ok": 8.75,
+     "funds": 9.75,
+     "outputTarget": 2.75
+    }
+   }
+  }
+ }
+}

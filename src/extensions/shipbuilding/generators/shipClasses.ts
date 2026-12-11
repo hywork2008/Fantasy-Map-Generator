@@ -4,6 +4,7 @@ import {
   type ShipbuildingMaterials,
   type ShipClassDefinition
 } from "@/extensions/hostTypes";
+import { getShipyardBuildPointsPerYear as readShipyardBuildPointsPerYear } from "@/simulation/shipyardBuildSettings";
 
 /**
  * Age-of-Sail ship class tech tree. Deliberately cannon-free: this world's baseline
@@ -17,41 +18,37 @@ export interface ShipClass extends ShipClassDefinition {}
 export const SHIP_CLASSES: readonly ShipClass[] = SHIP_CLASS_DEFINITIONS;
 
 /**
- * The Economy Ships recipe for one Sloop-sized hull, normalized to ten construction
- * points. Larger ship classes consume proportionally to their build-point requirement.
- * Wood is in 10 m³ units: a sloop takes 150 m³ of timber, a caravel 375 m³, a galleon 900 m³
- * (docs/plan/farm-labour-calibration.md §22). The shipyard fells it in its own woodland first.
+ * Construction throughput of one shipyard, build points a year (the world setting
+ * `fmg-shipyard-build-points-per-year`, docs/plan/shipyard-build-speed.md). Read here, beside the
+ * material recipe, so strategic-procurement forecasts cannot drift from queue progress.
  */
-export const MATERIALS_PER_TEN_BUILD_POINTS: ShipbuildingMaterials = {
-  Wood: 15,
-  Sails: 2,
-  Ropes: 2,
-  Tar: 1
-};
+export function getShipyardBuildPointsPerYear(): number {
+  return readShipyardBuildPointsPerYear();
+}
 
 /**
- * Baseline construction throughput of one shipyard. Keep this beside the material
- * recipe so strategic-procurement forecasts cannot drift from queue progress.
+ * The materials of `workPoints` of work on a hull of `shipClass`: her whole bill of materials
+ * (docs/plan/ship-value.md §6.2) in proportion to the points of her build. Timber is in 10 m³ piles,
+ * cut in the yard's own woodland first (docs/plan/farm-labour-calibration.md §22).
  */
-export const SHIPYARD_BUILD_POINTS_PER_YEAR = 2;
-
-export function getMaterialsForWork(_shipClass: ShipClass, workPoints: number): ShipbuildingMaterials {
-  const ratio = Math.max(0, workPoints) / SHIP_CLASSES[0].buildPointsRequired;
+export function getMaterialsForWork(shipClass: ShipClass, workPoints: number): ShipbuildingMaterials {
+  const ratio = shipClass.buildPointsRequired > 0 ? Math.max(0, workPoints) / shipClass.buildPointsRequired : 0;
   const materials = {} as Record<(typeof SHIPBUILDING_MATERIAL_IDS)[number], number>;
   for (const material of SHIPBUILDING_MATERIAL_IDS) {
-    materials[material] = MATERIALS_PER_TEN_BUILD_POINTS[material] * ratio;
+    materials[material] = shipClass.materials[material] * ratio;
   }
   return materials;
 }
 
-/**
- * Material demand forecast for one continuously supplied shipyard over one year.
- * The current recipe scales solely with construction work, but retaining the ship
- * class parameter makes this the single call site to update if later tiers acquire
- * distinct material recipes.
- */
+/** The shipwrights' person-months of `workPoints` of work on a hull of `shipClass` (docs/plan/ship-value.md §6.4). */
+export function getShipwrightPersonMonthsForWork(shipClass: ShipClass, workPoints: number): number {
+  if (!(shipClass.buildPointsRequired > 0)) return 0;
+  return (shipClass.shipwrightPersonMonths * Math.max(0, workPoints)) / shipClass.buildPointsRequired;
+}
+
+/** Material demand forecast for one continuously supplied shipyard working on `shipClass` for a year. */
 export function getAnnualShipbuildingMaterialDemand(shipClass: ShipClass): ShipbuildingMaterials {
-  return getMaterialsForWork(shipClass, SHIPYARD_BUILD_POINTS_PER_YEAR);
+  return getMaterialsForWork(shipClass, getShipyardBuildPointsPerYear());
 }
 
 /**

@@ -1,0 +1,94 @@
+[
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Monarchy"
+   },
+   "order": "population"
+  },
+  "as": "Monarchy",
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Monarchy",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Theocracy"
+   },
+   "order": "population"
+  },
+  "as": "Theocracy",
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Theocracy",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Republic"
+   },
+   "order": "population"
+  },
+  "as": "Republic",
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Republic",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Union"
+   },
+   "order": "population"
+  },
+  "as": "Union",
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Union",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ }
+]

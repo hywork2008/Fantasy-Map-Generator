@@ -1,0 +1,188 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "harnessLifetimeYears": 10,
+ "recordedMonths": 4,
+ "monthly": [
+  {
+   "month": 3,
+   "grownHorses": 943304,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 77,
+    "Harnesses": 48,
+    "Tools": 0,
+    "Horseshoes": 11,
+    "Arms": 11
+   },
+   "marketsWithoutIngot": 14
+  },
+  {
+   "month": 4,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 84,
+    "Harnesses": 64,
+    "Tools": 0,
+    "Horseshoes": 15,
+    "Arms": 9
+   },
+   "marketsWithoutIngot": 16
+  },
+  {
+   "month": 5,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 139,
+    "Harnesses": 80,
+    "Tools": 0,
+    "Horseshoes": 23,
+    "Arms": 9
+   },
+   "marketsWithoutIngot": 9
+  },
+  {
+   "month": 6,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 78.6,
+   "stock": {
+    "Iron Ingot": 119,
+    "Harnesses": 100,
+    "Tools": 6,
+    "Horseshoes": 53,
+    "Arms": 11
+   },
+   "marketsWithoutIngot": 9
+  }
+ ],
+ "flowsPerMonth": {
+  "Harnesses": {
+   "source|importArrival": 2.58,
+   "sink|marketInvestment": 19.84,
+   "sink|lordHousehold": 6.69,
+   "source|burgCraft": 41.74,
+   "sink|military": 3.82,
+   "sink|exportDeparture": 1.25
+  },
+  "Horseshoes": {
+   "source|importArrival": 2.25,
+   "source|burgCraft": 50.65,
+   "sink|exportDeparture": 2.75,
+   "sink|marketInvestment": 39.84
+  },
+  "Tools": {
+   "source|importArrival": 1.63,
+   "source|burgCraft": 55.99,
+   "sink|recipeInput": 3.19,
+   "sink|marketInvestment": 51.42,
+   "sink|exportDeparture": 1.5,
+   "sink|burgDemand": 0.04
+  },
+  "Arms": {
+   "source|burgCraft": 9.45,
+   "sink|householdFood": 1.74,
+   "sink|military": 7
+  }
+ },
+ "productionPerMonth": {
+  "Harnesses": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 381.5,
+     "materials+recipeUnavailable": 195.75,
+     "ok": 1121.75,
+     "ranking": 160.25,
+     "materials+recipeUnavailable+labor": 18.25,
+     "nonPositiveRecipeYield+noPreparationAction": 13
+    }
+   },
+   "execution": {
+    "outputLots": 41.74,
+    "laborPoints": 2.197,
+    "constraints": {
+     "ok": 835.75,
+     "funds": 121.75,
+     "outputTarget": 164.25,
+     "domainCap": 0.5
+    }
+   }
+  },
+  "Tools": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 784,
+     "materials+recipeUnavailable": 160,
+     "ok": 549,
+     "materials+recipeUnavailable+labor": 30.5,
+     "ranking": 160.25,
+     "nonPositiveRecipeYield+noPreparationAction": 29.75
+    }
+   },
+   "execution": {
+    "outputLots": 58.74,
+    "laborPoints": 0.147,
+    "constraints": {
+     "ok": 370.5,
+     "funds": 86.5,
+     "outputTarget": 90.5,
+     "domainCap": 0.75
+    }
+   }
+  },
+  "Horseshoes": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 536.25,
+     "materials+recipeUnavailable": 255.5,
+     "ok": 443.75,
+     "ranking": 384.5,
+     "nonPositiveRecipeYield+noPreparationAction": 93.25
+    }
+   },
+   "execution": {
+    "outputLots": 50.65,
+    "laborPoints": 0.635,
+    "constraints": {
+     "ok": 339.25,
+     "funds": 89.75,
+     "outputTarget": 13
+    }
+   }
+  },
+  "Arms": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 751,
+     "materials+recipeUnavailable": 163.75,
+     "ok": 88.5,
+     "materials+recipeUnavailable+labor": 30,
+     "ranking": 77.25,
+     "nonPositiveRecipeYield+noPreparationAction": 13.75
+    }
+   },
+   "execution": {
+    "outputLots": 9.45,
+    "laborPoints": 0.635,
+    "constraints": {
+     "ok": 20.5,
+     "funds": 46.75,
+     "outputTarget": 13.5,
+     "domainCap": 8
+    }
+   }
+  }
+ }
+}

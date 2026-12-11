@@ -79,7 +79,7 @@ export class OilRefineryPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(OIL_REFINERY_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(OIL_REFINERY_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -94,7 +94,9 @@ export class OilRefineryPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(OIL_REFINERY_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(state.i, rn(nominal(OIL_REFINERY_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)
+      ) {
         plant.active = false;
         const trial = trials.find(
           entry => entry.kind === "oilRefineryPlant" && entry.stateId === state.i && entry.status === "running"
@@ -112,9 +114,9 @@ export class OilRefineryPlantsModule {
       const marketId = marketIdForBurg(plant.burgId);
       // A bulk fuel-mineral throughput — Crude Oil sits at Coal/Bauxite's scale, so this plant
       // consumes noticeably more per year than the chemistry-domain plants' 0.5/0.3/0.1 pattern.
-      const crudeOil = consumeNamed(marketId, "Crude Oil", 1.0);
-      const fuel = consumeNamed(marketId, "Coal", 0.2);
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.1);
+      const crudeOil = consumeNamed(marketId, "Crude Oil", 1.0, state.i);
+      const fuel = consumeNamed(marketId, "Coal", 0.2, state.i);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.1, state.i);
       const coverage = Math.min(1, crudeOil / 1.0, fuel / 0.2, firebrick / 0.1);
 
       plant.utilization = rn(Math.max(0, coverage), 4);

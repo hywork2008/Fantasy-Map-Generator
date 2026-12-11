@@ -63,7 +63,13 @@ function mockLandRiverRoute(): void {
 }
 
 function setupWorld({ treasury = 100, sourceStateId = 1 }: { treasury?: number; sourceStateId?: number } = {}): void {
-  const destination: Market = { i: 1, centerBurgId: 1, color: "#111", goods: { 1: { stock: 0, price: 10 } } };
+  const destination: Market = {
+    i: 1,
+    centerBurgId: 1,
+    color: "#111",
+    goods: { 1: { stock: 0, price: 10 } },
+    marketTreasury: { balance: 10 }
+  };
   const source: Market = { i: 2, centerBurgId: 2, color: "#222", goods: { 1: { stock: 1, price: 10 } } };
   const stateOne: State = {
     i: 1,
@@ -144,10 +150,12 @@ describe("StrategicProcurementModule", () => {
     // The state pays the landed price: supplier price plus the route's transport cost.
     // Transport cost follows the slots the cargo fills (goods-physical-units.md §15): 10 m³ of Wood
     // fills 60 slots at 8 / 3.13 freight per slot (a wain of grain's weight 4 + bulk 4 over its
-    // 3.13 slots): landed = 10 + (10/141.4214) * 0.5 * 153.4 ≈ 15.42; spend on 0.4 units ≈ 6.17;
-    // treasury 100 − 6.17 ≈ 93.83.
-    expect(worldContext.pack.states[1].treasury).toBeCloseTo(93.83, 2);
-    expect(worldContext.pack.burgs[2].treasury).toBe(4);
+    // 3.13 slots), 0.25% of a wain of grain's value a kilometre over 10 km:
+    // landed = 10 + 10 * (0.0025 / 8) * 153.4 ≈ 10.48; spend on 0.4 units ≈ 4.19; treasury ≈ 95.81.
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(95.81, 2);
+    // The goods are paid to the market whose stock they were (unpaid-payments.md §3.2).
+    expect(getMarkets()[1].marketTreasury?.balance).toBe(4);
+    expect(worldContext.pack.burgs[2].treasury).toBeUndefined();
     expect(getMarkets()[1].goods[1].stock).toBe(0.6);
     expect(getMarkets()[0].goods[1].stock).toBe(0);
     expect(getCaravans()).toHaveLength(1);
@@ -163,6 +171,9 @@ describe("StrategicProcurementModule", () => {
 
     expect(getMarkets()[0].goods[1].stock).toBe(0.4);
     expect(order).toMatchObject({ fulfilledUnits: 0.4, status: "fulfilled" });
+    // The yard's market buys the State's materials on arrival, at its own price (§3.4).
+    expect(getMarkets()[0].marketTreasury?.balance).toBe(6);
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(99.81, 2);
     expect(procurement.getShipbuildingProcurementStatus(1, 1).find(status => status.material === "Wood")).toMatchObject(
       {
         inTransit: 0,
@@ -210,6 +221,26 @@ describe("StrategicProcurementModule", () => {
     expect(procurement.getOrders()).toMatchObject([{ requestedUnits: 3 }]);
   });
 
+  it("stops the hulls that follow at the State's fleet target (shipyard-build-speed.md §5.4)", () => {
+    setupWorld({ treasury: 1000 });
+    getMarkets()[1].goods[1].stock = 100;
+
+    // A year at 30 points is 1 point of the hull on the slip and 29 of the next: none may follow.
+    procurement.handleShipbuildingHullOutlook(
+      outlook(
+        sloop(0, {
+          remainingWorkPoints: 1,
+          remainingMaterials: { Wood: 1.5, Sails: 0, Ropes: 0, Tar: 0 },
+          hullMaterials: { Wood: 15, Sails: 0, Ropes: 0, Tar: 0 },
+          workPointsPerYear: 30,
+          nextHullsAllowed: 0
+        })
+      )
+    );
+
+    expect(procurement.getOrders()).toMatchObject([{ requestedUnits: 1.5 }]);
+  });
+
   it("drops blocked shipbuilding orders once the market holds enough or the yard is gone", () => {
     setupWorld({ sourceStateId: 2 });
     procurement.handleShipbuildingHullOutlook(outlook(sloop(0.4)));
@@ -247,6 +278,20 @@ describe("StrategicProcurementModule", () => {
       ])
     );
     expect(procurement.getOrders()).toHaveLength(2);
+  });
+
+  it("has the destination market buy a forge procurement of the State on arrival (market-stock-draw-payments.md §3.3)", () => {
+    setupWorld();
+    procurement.handleMetallurgMaterialDemand({ stateId: 1, destinationMarketId: 1, goodId: 1, requestedUnits: 0.4 });
+    expect(procurement.getOrders()[0]).toMatchObject({ purpose: "metallurg", status: "inTransit" });
+    const treasuryAfterPurchase = worldContext.pack.states[1].treasury ?? 0;
+
+    const caravanTick = Caravans.tick(1);
+    procurement.reconcileCaravans(caravanTick.arrived, caravanTick.lost);
+
+    expect(getMarkets()[0].goods[1].stock).toBe(0.4);
+    expect(getMarkets()[0].marketTreasury?.balance).toBe(6);
+    expect(worldContext.pack.states[1].treasury).toBeCloseTo(treasuryAfterPurchase + 4, 2);
   });
 
   it("retains one blocked Metallurg order when the same route repeatedly cannot spawn", () => {
@@ -298,6 +343,8 @@ describe("StrategicProcurementModule", () => {
 
   it("raises a river shipment to the barge minimum out of what the hull on the slip still draws", () => {
     setupWorld({ treasury: 100000 });
+    // A longer river leg (freight is per km), so the hull's one Wood can pay the barge.
+    worldContext.distanceScale = 10;
     getMarkets()[1].goods[1].stock = 1000;
     mockLandRiverRoute();
     const shortfall = vi.spyOn(MerchantTransportAssets, "recordStrategicRiverShortfall");

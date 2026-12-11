@@ -5,7 +5,14 @@ import type { SpecializationTarget } from "@/extensions/characters/specializatio
 import { applyConquestDisruption } from "@/extensions/economy/generators/conquestDisruption";
 import { getMartialDisciplineMultiplier } from "@/extensions/economy/generators/martialDisciplineKnowledge";
 import { getCommanderMartialSkillMultiplier } from "@/extensions/economy/generators/martialIndividualMastery";
-import { findSeaRouteDistance, regimentQualityMultiplier, type SeaRouteGraph } from "@/extensions/hostCore";
+import {
+  findSeaRouteDistance,
+  recomputePoliticalAggregates,
+  regimentQualityMultiplier,
+  type SeaRouteGraph,
+  transferCellsToState,
+  worldContext
+} from "@/extensions/hostCore";
 import type { Burg, MilitaryRegiment, MilitaryUnit, PackedGraph } from "@/extensions/hostTypes";
 import { getRegimentCommander } from "./officerAssignment";
 
@@ -50,6 +57,7 @@ export function canOccupyBurg(
  */
 export function captureBurg(pack: PackedGraph, burg: Burg, winnerStateId: number, occupyingDiscipline = 1): void {
   const isNewConquest = !(burg.stateHistory ?? []).includes(winnerStateId);
+  const loserStateId = burg.state ?? 0;
 
   burg.state = winnerStateId;
   burg.stateHistory = [...(burg.stateHistory ?? []), winnerStateId];
@@ -57,6 +65,18 @@ export function captureBurg(pack: PackedGraph, burg: Burg, winnerStateId: number
     if (pack.cells.burg[i] === burg.i) {
       pack.cells.state[i] = winnerStateId;
     }
+  }
+
+  // A town that left its State with its hinterland (docs/plan/burg-defection.md D2) is taken
+  // with the part of that hinterland its last master still holds.
+  const hinterland = (burg.defection?.cells ?? []).filter(
+    cellId => cellId !== burg.cell && pack.cells.state[cellId] === loserStateId
+  );
+  if (!loserStateId) delete burg.independentGovernance;
+  if (burg.defection && winnerStateId === burg.defection.fromStateId) delete burg.defection;
+  if (hinterland.length) {
+    transferCellsToState(pack, hinterland, winnerStateId);
+    recomputePoliticalAggregates(worldContext);
   }
 
   if (isNewConquest && burg.i !== undefined) {
@@ -149,6 +169,27 @@ export function regimentDistanceTo(
 }
 
 /**
+ * A league of towns of no State (`independentGovernance.leagueId`, docs/plan/burg-defection.md
+ * §4.2) stands together: the militia of the other towns of its league within `radius` map units
+ * sends `share` of itself to a besieged member.
+ */
+export const LEAGUE_MILITIA_SUPPORT = { share: 0.5, radius: 150 } as const;
+
+/** The population (burg units) whose militia comes to `burg` from the rest of its league. */
+export function leagueSupportPopulation(pack: PackedGraph, burg: Burg): number {
+  const leagueId = burg.independentGovernance?.leagueId;
+  if (leagueId === undefined || burg.state) return 0;
+  let support = 0;
+  for (const other of pack.burgs as Burg[]) {
+    if (!other?.i || other.removed || other.i === burg.i || other.state) continue;
+    if (other.independentGovernance?.leagueId !== leagueId) continue;
+    if (Math.hypot(other.x - burg.x, other.y - burg.y) > LEAGUE_MILITIA_SUPPORT.radius) continue;
+    support += Math.max(0, other.population || 0) * LEAGUE_MILITIA_SUPPORT.share;
+  }
+  return support;
+}
+
+/**
  * Estimates how many troops could actually defend `targetBurg` — its own militia plus
  * friendly regiments within marching/sailing distance — instead of the defending state's
  * entire national military. A state's total army is almost always many times larger than
@@ -167,7 +208,9 @@ export function estimateLocalDefendingForce(
   populationRate: number,
   urbanization: number
 ): number {
-  const cityGarrison = burgPopulationPeople(targetBurg, populationRate, urbanization) * 0.05;
+  const ownPopulation = targetBurg.population || 0;
+  const league = ownPopulation > 0 ? 1 + leagueSupportPopulation(pack, targetBurg) / ownPopulation : 1;
+  const cityGarrison = burgPopulationPeople(targetBurg, populationRate, urbanization) * 0.05 * league;
   const targetState = pack.states[targetBurg.state ?? -1];
   const defendingRegiments = targetState?.military || [];
 

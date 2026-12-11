@@ -8,7 +8,8 @@
  * Usage: tsx scripts/auditShipyardHullOrders.mts <archive.fmg> <output.json> [days=730] [--at <day>:<scenario.json>]...
  * --at runs a debug scenario (docs/plan/simulation-debug-commands.md §6, commands only) once <day>
  * days have been advanced (0 = right after loading); repeatable.
- * FMG_SETTINGS='{"forestTarKilns":"off"}' sets market settings right after loading.
+ * FMG_SETTINGS='{"forestTarKilns":"off"}' sets market settings right after loading; FMG_CONFLICT_AUTONOMY=peace
+ * overrides the saved conflict policy (scripts/lib/conflictAutonomyFromEnv.mts).
  */
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -24,6 +25,8 @@ import { getShipyardCandidates } from "../src/extensions/shipbuilding/simulation
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../src/simulation/adapters/node";
 import { setMarketSettings } from "../src/simulation/marketSettings";
 import { simEvents } from "../src/simulation/events";
+import { SHIPBUILDING_MATERIAL_IDS } from "../src/types/shipbuildingMaterials";
+import { applyConflictAutonomyFromEnv } from "./lib/conflictAutonomyFromEnv.mts";
 
 const argv = process.argv.slice(2);
 const scenarios = new Map<number, string>();
@@ -45,7 +48,7 @@ const runScenario = async (day: number) => {
   log(`day ${day}: ran ${file}`);
 };
 
-const MATERIALS = ["Wood", "Sails", "Ropes", "Tar"];
+const MATERIALS: readonly string[] = SHIPBUILDING_MATERIAL_IDS;
 const log = (message: string) => console.error(`[shipyard-audit] ${message}`);
 const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits;
 const add = (record: Record<string, number>, key: string, value = 1) => {
@@ -178,6 +181,7 @@ wrap(caravans, "spawnStrategicProcurementWithReason", (original, args) => {
 const host = createNodeSimulationHost();
 const fixture = readFileSync(input);
 await loadWorld(host, new Uint8Array(fixture.buffer, fixture.byteOffset, fixture.byteLength));
+applyConflictAutonomyFromEnv();
 if (process.env.FMG_SETTINGS) setMarketSettings(JSON.parse(process.env.FMG_SETTINGS));
 const sim = host.simulation;
 const monthKey = () => `${sim.currentYear}-${String(sim.currentMonth).padStart(2, "0")}`;
@@ -239,7 +243,50 @@ const materialStock = (marketId: number) => {
     })
   );
 };
-const stockByMonth: { month: string; markets: Record<number, Record<string, number>> }[] = [];
+// Each material's price at the month's end, to watch the yards' draw on it (ship-value.md §9, SV1).
+const materialPrice = (marketId: number) => {
+  const market = getMarkets().find(candidate => candidate.i === marketId);
+  return Object.fromEntries(
+    MATERIALS.map(name => {
+      const good = getGoods().find(candidate => candidate.name === name);
+      return [name, good ? round(market?.goods[good.i]?.price ?? 0, 2) : 0];
+    })
+  );
+};
+const stockByMonth: {
+  month: string;
+  markets: Record<number, Record<string, number>>;
+  prices: Record<number, Record<string, number>>;
+}[] = [];
+// Each month's fleets and slips (docs/plan/shipyard-build-speed.md §9, S2): State hulls against the
+// fleet target, every yard's own, order and surplus hull, and which yard holds each order.
+const fleetSnapshot = (month: string) => {
+  const runtime = getShipbuildingRuntimeState();
+  const stateHulls: Record<number, number> = {};
+  for (const hull of Object.values(runtime.hulls)) if (hull.owner === "state") add(stateHulls, String(hull.ownerId));
+  const slip = (entry: { shipClassId: string; progress: number; pendingWorkPoints: number } | undefined) =>
+    entry && entry.progress + entry.pendingWorkPoints > 1e-6
+      ? `${entry.shipClassId}:${round(entry.progress, 2)}+${round(entry.pendingWorkPoints, 2)}`
+      : null;
+  return {
+    month,
+    stateHulls,
+    targets: { ...(runtime.stateFleetTargets ?? {}) },
+    yards: yards().map(yard => ({
+      burgId: yard.burgId,
+      owner: yard.entry?.owner,
+      own: slip(yard.entry),
+      surplus: slip(runtime.surplusQueues[yard.burgId])
+    })),
+    orders: Object.entries(runtime.merchantHullOrders ?? {}).map(([marketId, order]) => ({
+      marketId: Number(marketId),
+      homeBurgId: order.homeBurgId,
+      yardBurgId: order.build?.yardBurgId ?? null,
+      build: slip(order.build)
+    }))
+  };
+};
+const fleetByMonth: ReturnType<typeof fleetSnapshot>[] = [];
 
 let nextHullId = getShipbuildingRuntimeState().nextHullId;
 const started = performance.now();
@@ -250,8 +297,10 @@ for (let day = 1; day <= days; day++) {
   if (key !== row.month) {
     stockByMonth.push({
       month: row.month,
-      markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)]))
+      markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)])),
+      prices: Object.fromEntries([...stateMarkets].map(id => [id, materialPrice(id)]))
     });
+    fleetByMonth.push(fleetSnapshot(row.month));
     // Work done on the month's first day belongs to the day before it began: count it in the old row.
     row = newMonth(key);
     months.push(row);
@@ -311,8 +360,10 @@ for (let day = 1; day <= days; day++) {
 }
 stockByMonth.push({
   month: row.month,
-  markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)]))
+  markets: Object.fromEntries([...stateMarkets].map(id => [id, materialStock(id)])),
+  prices: Object.fromEntries([...stateMarkets].map(id => [id, materialPrice(id)]))
 });
+fleetByMonth.push(fleetSnapshot(row.month));
 
 const endYards = yards();
 const yardRows = [...yardTotals.values()].map(totals => {
@@ -383,6 +434,7 @@ const result = {
   totals,
   months: months.map(m => ({ ...m, demandHandlerMs: round(m.demandHandlerMs, 1) })),
   stockByMonth,
+  fleetByMonth,
   yards: yardRows,
   orders
 };

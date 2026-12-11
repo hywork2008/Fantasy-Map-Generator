@@ -31,7 +31,7 @@ import {
   venerealDiseasePressure
 } from "@/utils/medicalDoctrinePolicy";
 import { getWorldMoneyScale } from "@/utils/moneyScale";
-import { isPeaceMode } from "./activeConflict";
+import { isStateInActiveConflict } from "./activeConflict";
 import { evaluateStateGremlinStatus } from "./gremlins";
 import { getActiveTechnologyDefinitions, getTechnologyDefinition } from "./technologyDefinitions";
 import { getTechnologyDevelopmentSpeed } from "./technologyDevelopmentSpeed";
@@ -1024,7 +1024,8 @@ export function buildStateSignals(): Map<number, TechnologySignals> {
     const signals = map.get(state.i);
     if (!signals) continue;
     signals.treasury = Math.max(0, Number(state.treasury) || 0) / moneyScale;
-    signals.atWar = !isPeaceMode() && Boolean(state.diplomacy && (state.diplomacy as unknown[]).includes("Enemy"));
+    // At war only while a conflict progresses (docs/plan/war-status-review.md §5.1).
+    signals.atWar = isStateInActiveConflict(state.i);
     // Urban population stays in population-point units (docs/plan/craft-demand-calibration.md
     // PR 4: "urbanPopulation はポイントのまま" — a scale gate, not restated in people).
   }

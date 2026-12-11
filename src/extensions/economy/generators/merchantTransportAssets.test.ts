@@ -346,6 +346,16 @@ describe("merchant transport assets", () => {
     expect(MerchantTransportAssets.getAvailability(1).find(asset => asset.assetId === "hull-20")?.available).toBe(1);
   });
 
+  it("loads two sloops' worth on two sloops when the slots sum a hair over their room (shipbuilding-viability.md §9.7 4)", () => {
+    MerchantTransportAssets.reconcileMerchantHulls([
+      { id: 20, shipClassId: "sloop", homeBurgId: 1, ownerId: 1, status: "voyage" },
+      { id: 21, shipClassId: "sloop", homeBurgId: 1, ownerId: 1, status: "voyage" }
+    ]);
+    const load = { ...SLOOP_ALLOCATION, usedSlots: SLOOP_SLOTS * 2 + 1e-12 };
+    const reservation = MerchantTransportAssets.reserve(1, 10, [load]);
+    expect(reservation?.reservation.allocations.flatMap(allocation => allocation.shipHullIds)).toEqual([20, 21]);
+  });
+
   it("charters another market's hull lying in its port and leaves it at the destination", () => {
     MerchantTransportAssets.reconcileMerchantHulls([
       { id: 30, shipClassId: "sloop", homeBurgId: 2, ownerId: 2, status: "docked", currentBurgId: 1 }
@@ -375,6 +385,16 @@ describe("merchant transport assets", () => {
     expect(MerchantTransportAssets.reserve(3, 10, [SLOOP_ALLOCATION])).toBeNull();
     const reservation = MerchantTransportAssets.reserve(3, 11, [SLOOP_ALLOCATION], { seaPortMarketId: 1 });
     expect(reservation?.reservation.allocations).toMatchObject([{ shipHullIds: [50] }]);
+  });
+
+  it("asks for a hull for town cargo that waited, at the port it waited in (shipbuilding-viability.md §9.7 3)", () => {
+    MerchantTransportAssets.recordSeaHullShortfall(2, 50, 1);
+    MerchantTransportAssets.recordTownSeaHullWait(2, 200, 2);
+    expect(MerchantTransportAssets.peekSeaShortfallPort(2)).toBe(2);
+    // Town cargo is no unbooked trade: the port backlog does not count it again.
+    expect([...MerchantTransportAssets.peekSeaShortfallByPortMarket()]).toEqual([[1, 50]]);
+    expect(MerchantTransportAssets.takeSeaHullShortfall(2)).toBe(250);
+    expect(MerchantTransportAssets.takeSeaHullShortfall(2)).toBe(0);
   });
 
   it("orders a hull for a market without a port at the port its cargo sails from", () => {

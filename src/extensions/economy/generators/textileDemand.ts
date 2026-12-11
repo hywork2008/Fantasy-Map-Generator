@@ -512,16 +512,28 @@ export interface TextileMarketOrders {
   inputs: Readonly<Record<number, number>>;
 }
 
-// Orders by market while one production decision is planned: its candidate garments and blankets each
-// asked for the same market's orders, which were most of the burg loop (normal-weather-20261128.md §10).
+// Orders by market while the scope is open. The burg loop holds one scope for the whole loop, so each market's
+// orders are planned once, at the first burg that asks, and the later burgs' output does not re-plan them; a
+// scope per production decision re-planned them for every decision and was most of the loop
+// (normal-weather-20261128.md §10, advance-time-speed-20261212.md §3.1).
 let ordersScopeDepth = 0;
 let scopedOrders: Map<Market, TextileMarketOrders> | null = null;
 
-/** Runs `fn` with each market's textile orders computed once; no market may change inside. */
+/** Runs `fn` with each market's textile orders computed once, at the first request inside the scope. */
 export function withTextileOrdersCache<T>(fn: () => T): T {
   if (ordersScopeDepth++ === 0) scopedOrders = new Map();
   try {
     return fn();
+  } finally {
+    if (--ordersScopeDepth === 0) scopedOrders = null;
+  }
+}
+
+/** Same as withTextileOrdersCache(), held across the awaits of an incremental loop. */
+export async function withTextileOrdersCacheAsync<T>(fn: () => Promise<T>): Promise<T> {
+  if (ordersScopeDepth++ === 0) scopedOrders = new Map();
+  try {
+    return await fn();
   } finally {
     if (--ordersScopeDepth === 0) scopedOrders = null;
   }

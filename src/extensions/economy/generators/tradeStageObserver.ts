@@ -50,6 +50,11 @@ export interface TradeStageEvent {
    * when the departure port is laid up for the winter or iced in.
    */
   readonly transportLimit?: "land" | "sea" | "ownLand" | "season";
+  /**
+   * `belowFlowBudget`: the exporter's stock over its reserve, the importer's reserve over its stock,
+   * and the exporter's flow budget (natural surplus trades only), to tell which side left too little.
+   */
+  readonly flowBudgetUnits?: { available: number; needed: number; exportBudget?: number };
   /** `unprofitable`: the unit prices and costs the house reckoned with (wardrobe-fibre-mix.md §11). */
   readonly unitCosts?: {
     exporterPrice: number;
@@ -125,6 +130,32 @@ export function getLotDispatchObserver(): LotDispatchObserver | null {
   return lotDispatchObserver;
 }
 
+/**
+ * Sea cargo in trade matching (docs/plan/shipbuilding-viability.md §4.1): `shortfall` is what no
+ * hull could take this cycle (the slots `recordSeaHullShortfall()` adds), `booked` what was booked
+ * for a hull. Freight is per cargo slot, before hired carts; `seaFreightPerSlot` is its sea legs'
+ * share.
+ */
+export interface SeaFreightEvent {
+  readonly kind: "shortfall" | "booked";
+  readonly goodId: number;
+  readonly exporterId: number;
+  readonly importerId: number;
+  readonly portBurgId?: number;
+  readonly cargoSlots: number;
+  readonly freightPerSlot: number;
+  readonly seaFreightPerSlot: number;
+  /** `booked`: the export-warehouse lot the cargo waits in. */
+  readonly lotId?: number;
+}
+let seaFreightObserver: ((event: SeaFreightEvent) => void) | null = null;
+export function setSeaFreightObserver(next: typeof seaFreightObserver): void {
+  seaFreightObserver = next;
+}
+export function getSeaFreightObserver(): typeof seaFreightObserver {
+  return seaFreightObserver;
+}
+
 /** A physical departure, including unreserved droves; transshipment counts once per leg. */
 export interface CargoDepartureEvent {
   readonly payload: readonly {
@@ -134,6 +165,30 @@ export interface CargoDepartureEvent {
     readonly cargoSlotsPerUnit?: number;
   }[];
 }
+/**
+ * Town cargo counted as waiting in port for a hull (shipbuilding-viability.md §9.7 4): what the port
+ * had free at that moment, to tell a want of hulls from other reasons the cargo could not sail.
+ */
+export type TownHullWaitEvent = {
+  caravanId: number;
+  portBurgId: number | undefined;
+  /** Market whose hulls the sea leg may take (`seaDepartureMarketId`). */
+  portMarketId: number | undefined;
+  usedSlots: number;
+  /** No reservation at all: a land or river allocation failed too, or the dispatcher has no ledger. */
+  reservationFailed: boolean;
+  hasLandAllocation: boolean;
+  freeAtBurg: { count: number; slots: number; largest: number };
+  freeAtMarket: { count: number; slots: number; largest: number };
+};
+let townHullWaitObserver: ((event: TownHullWaitEvent) => void) | null = null;
+export function setTownHullWaitObserver(next: typeof townHullWaitObserver): void {
+  townHullWaitObserver = next;
+}
+export function getTownHullWaitObserver(): typeof townHullWaitObserver {
+  return townHullWaitObserver;
+}
+
 let cargoDepartureObserver: ((event: CargoDepartureEvent) => void) | null = null;
 export function setCargoDepartureObserver(next: typeof cargoDepartureObserver): void {
   cargoDepartureObserver = next;

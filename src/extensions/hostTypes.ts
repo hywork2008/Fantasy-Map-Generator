@@ -8,6 +8,7 @@ export type {
   Culture,
   CultureType,
   FrontierFort,
+  IndependentBurgGovernance,
   MilitaryRegiment,
   MilitaryUnit,
   Province,
@@ -27,6 +28,7 @@ export type { PackedGraph } from "@/types/PackedGraph";
 export {
   isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
+  isShipbuildingKeelViabilityRequest,
   isShipbuildingMaterialRequest,
   isShipbuildingMerchantHullReleaseRequest,
   isShipbuildingMerchantHullReservationRequest,
@@ -41,9 +43,11 @@ export {
   isShipbuildingSurplusShipRequest,
   SHIP_GOOD_NAMES,
   SHIPBUILDING_MATERIAL_IDS,
+  SHIPYARD_MATERIAL_DRAW_WORK_POINTS,
   type ShipbuildingHullMaterialOutlook,
   type ShipbuildingHullOutlook,
   type ShipbuildingInitialStockRequest,
+  type ShipbuildingKeelViabilityRequest,
   type ShipbuildingMaterialBlockedReason,
   type ShipbuildingMaterialId,
   type ShipbuildingMaterialRequest,
@@ -64,13 +68,14 @@ export {
   type ShipbuildingStateHullReservationRequest,
   type ShipbuildingStrategicProcurementDemand,
   type ShipbuildingSurplusShipRequest,
+  type ShipbuildingYardMaterialOutlook,
   type ShipGoodName,
   type ShipGoodStock
 } from "@/types/shipbuildingMaterials";
 export {
   MERCHANT_SHIP_CLASS_DEFINITIONS,
   SHIP_CLASS_DEFINITIONS,
-  SHIP_VALUE_PER_BUILD_POINT,
+  SHIPWRIGHT_WAGE_MULTIPLE,
   type ShipClassDefinition
 } from "@/types/shipClasses";
 export type { BiomesData, ConflictAutonomy } from "@/types/WorldState";

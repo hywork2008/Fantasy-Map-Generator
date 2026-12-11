@@ -5,12 +5,14 @@ import { creditHouseholdWealth, debitHouseholdWealth, getHouseholdWealth } from 
 import { getMarketPriceLevel, getMoneyPriceLevelForMarket } from "./currencySufficiency";
 import type { Good } from "./goods-generator";
 import { debitRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
-import type { Market } from "./marketTypes";
+import type { Market, TradeRouteSegment } from "./marketTypes";
 import { claimsBy, readClaim, sumClaims, writeKeyedClaim } from "./payables";
 import type { Saltworks } from "./saltLogisticsTypes";
 import { getSaltOwnerAccount } from "./saltOwnership";
 import { collectSaltTax, saltSmugglingShare } from "./saltPolicy";
 import { getTransportCost } from "./tradeOpportunityEstimator";
+import { calculateRouteDurationDays, getRouteDistanceKm } from "./tradeRouteDuration";
+import { TradeRoutePlanner } from "./tradeRoutePlanner";
 
 /** Settle positive invoices in cents, never below the physical purchase's quoted value. */
 export const saltInvoice = (value: number): number => (value > 0 ? Math.ceil(value * 100 - 1e-8) / 100 : 0);
@@ -79,13 +81,64 @@ export function paySaltInputs(
   operation.monthlyFuelPaid = cents((operation.monthlyFuelPaid ?? 0) + fuel);
 }
 
-export function saltFreightPerBag(from: Market, to: Market, salt: Good): number {
-  if (from.i === to.i) return 0;
+export interface SaltRoute {
+  segments: TradeRouteSegment[];
+  /** Length of the legs, km. */
+  km: number;
+  durationDays: number;
+}
+
+let saltRouteCache: { pack: object; stamp: string; routes: Map<string, SaltRoute | null> } | null = null;
+
+/**
+ * The way Salt travels between two markets' centres: the road, river and sea legs trade takes, or a
+ * straight overland track where the route graph has none (docs/plan/freight-per-km.md F3). Sea legs
+ * follow the month's wind, so the cache lasts a month of one world.
+ */
+export function getSaltRoute(from: Market, to: Market): SaltRoute | null {
+  if (from.i === to.i) return null;
   const world = getWorldContext();
+  const stamp = `${world.options?.year ?? 0}:${world.options?.month ?? 0}:${world.distanceScale}`;
+  if (saltRouteCache?.pack !== world.pack || saltRouteCache.stamp !== stamp)
+    saltRouteCache = { pack: world.pack, stamp, routes: new Map() };
+  const key = `${from.i}:${to.i}`;
+  const cached = saltRouteCache.routes.get(key);
+  if (cached !== undefined) return cached;
   const a = world.pack.burgs[from.centerBurgId];
   const b = world.pack.burgs[to.centerBurgId];
-  const distance = Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.y ?? 0) - (b?.y ?? 0));
-  return getTransportCost(distance, Math.max(1, Math.hypot(world.graphWidth || 1000, world.graphHeight || 1000)), salt);
+  let route: SaltRoute | null = null;
+  if (a && b) {
+    const hasRouteGraph = Object.keys(world.pack.cells?.routes ?? {}).length > 0;
+    const path = hasRouteGraph && a.cell !== b.cell ? TradeRoutePlanner.findRoutePath(a.cell, b.cell) : null;
+    const segments: TradeRouteSegment[] = path?.segments.length
+      ? path.segments.map(segment => ({
+          type: segment.type,
+          points: segment.points.map((p): TradeRouteSegment["points"][number] =>
+            typeof p[2] === "number" ? [p[0], p[1], p[2]] : [p[0], p[1]]
+          ),
+          pavedShare: segment.pavedShare
+        }))
+      : [
+          {
+            type: "land",
+            points: [
+              [a.x, a.y, a.cell],
+              [b.x, b.y, b.cell]
+            ]
+          }
+        ];
+    const km = getRouteDistanceKm(segments, world.distanceScale);
+    const durationDays = calculateRouteDurationDays(segments, world.distanceScale);
+    if (km > 0 && Number.isFinite(durationDays)) route = { segments, km, durationDays };
+  }
+  saltRouteCache.routes.set(key, route);
+  return route;
+}
+
+/** Freight a bag pays over the route's legs, at the rate of each way (docs/plan/freight-per-km.md §3). */
+export function saltFreightPerBag(from: Market, to: Market, salt: Good): number {
+  const route = getSaltRoute(from, to);
+  return route ? getTransportCost(route.km, salt, route.segments) : 0;
 }
 
 /** Cash-funded wholesale only. Legacy market stock belongs to that market, not to the works. */

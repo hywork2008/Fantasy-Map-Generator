@@ -147,6 +147,25 @@ describe("initialFleet pure helpers", () => {
     const stateHomes = assignments.filter(a => a.owner === "state").map(a => a.homeBurgId);
     expect(stateHomes.every(id => id === 11)).toBe(true);
   });
+
+  it("assignHullsToPorts fills each port to 80% of its berths of the hull's size before spilling", () => {
+    const ports = [port({ burgId: 10, stateId: 1, population: 30 }), port({ burgId: 11, stateId: 1, population: 5 })];
+    const capacity = new Map([
+      [10, { small: 5, medium: 0, large: 0 }],
+      [11, { small: 40, medium: 10, large: 0 }]
+    ]);
+    const plan = { ...planStateFleet("highMedieval", "regional_maritime", 2, 1), sloop: 12, caravel: 3, galleon: 0 };
+    plan.total = 15;
+    plan.stateHulls = 0;
+    plan.marketHulls = 15;
+    const assignments = assignHullsToPorts(plan, ports, capacity);
+    const at = (burgId: number, cls: string) =>
+      assignments.filter(a => a.homeBurgId === burgId && a.shipClassId === cls).length;
+    expect(at(10, "sloop")).toBe(4);
+    expect(at(10, "caravel")).toBe(0);
+    expect(at(11, "sloop")).toBe(8);
+    expect(at(11, "caravel")).toBe(3);
+  });
 });
 
 describe("seedInitialFleets integration", () => {

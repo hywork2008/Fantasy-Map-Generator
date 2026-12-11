@@ -1,24 +1,37 @@
 /**
  * The town and the state buy the iron goods their works wear out, each from its own budget (docs/plan/iron-uses-1300.md §7.5):
- *  - Nails: the market's town buys its building nails from the town treasury, paced by its people.
- *  - Horseshoes: the state buys shoes for the grown horses from its farm budget, split across its markets by their
- *    horses. The farm budget is the one the state's agricultural investment spends (`STATE_BUDGET_SHARE_OF_TREASURY`
- *    of its treasury a year): the shoes take a twelfth of it each month, and the yearly investment keeps the year's
- *    shoes back before it spends the rest (agTechInvestment.ts, getStateHorseshoeYearCost).
+ *  - Nails: the market's town buys its building nails from the town treasury, paced by its people, and the farm
+ *    families theirs from their month's town budget, paced by theirs (docs/plan/iron-supply.md §23). With
+ *    `fmg-shipyard-nails-first` on both buy only what is left once the market's yards' next draws are kept, so the yards
+ *    are served first (docs/plan/shipyard-nails-supply.md §12).
+ *  - Tools: the market's town buys its craftsmen's tools and building ironwork (setting `townToolsKgPerPerson`) the
+ *    same way (docs/plan/iron-supply.md §18.3 option K). The farms' tools are bought apart, once a year
+ *    (farmToolsDemand.ts); the town floor was set net of them (docs/plan/tools-iron-1300.md §3).
+ *  - Horseshoes and Harnesses: the state buys shoes and harness for the grown horses with a twelfth of its yearly farm
+ *    budget, split across its markets by their horses, the shoes first (horseIronwareBudget.ts; harness:
+ *    docs/plan/arms-stockpile.md §4.3). The farm budget is the one the state's agricultural investment spends
+ *    (`STATE_BUDGET_SHARE_OF_TREASURY` of its treasury a year), and the yearly investment keeps the year's shoes and
+ *    harness back before it spends the rest (agTechInvestment.ts, getStateHorseIronwareYearCost).
  * The goods leave the market stock as a sink, and each cost is taken from the budget that buys them, so no money is
  * made or lost.
  */
 
 import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
+import { isShipyardNailsFirstEnabled } from "@/simulation/shipyardBuildSettings";
 import { postBurgCash, postStateCash } from "./accounts";
-import { getAnnualLotsPerTownPerson, getGoodDemandCalibration } from "./craftDemandCalibration";
+import { getGoodDemandCalibration, TOWN_AND_COUNTRY_HOUSEHOLD_GOODS } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingLedger";
+import { getMarketBuyerFactor } from "./footwearDemand";
 import { isGoodEnabled } from "./goods-generator";
-import { getGrownHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
+import { recordGoodFlow } from "./goodsBalanceLedger";
+import { getHorseMarketsByState } from "./horseIronwareBudget";
 import { getTownPopulationByMarket } from "./ironwareHouseholds";
+import { getTownIronwareMonthlyLots, TOWN_IRONWARE } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
+import { ShipyardPriceDemand } from "./shipyardPriceDemand";
+import { setStock } from "./stockMoves";
 
 type MarketList = NonNullable<ReturnType<typeof getMarkets>[number]>[];
 
@@ -28,93 +41,102 @@ function centreTown(market: MarketList[number]) {
   return town?.i && !town.removed && town.i === market.centerBurgId ? town : undefined;
 }
 
-/** A market's monthly horseshoe order: the lots its grown horses wear out this month, and the price the state pays. */
-interface HorseshoeOrder {
-  marketId: number;
-  horses: number;
-  requested: number;
-  price: number;
-}
-
-/** Each state's monthly horseshoe orders, by the state of each market's town (docs/plan/iron-uses-1300.md §7.1). */
-function horseshoeOrdersByState(horseshoesId: number, markets: MarketList): Map<number, HorseshoeOrder[]> {
-  const heads = getGrownHorsesByMarket();
-  const orders = new Map<number, HorseshoeOrder[]>();
-  for (const market of markets) {
-    const horses = heads.get(market.i) ?? 0;
-    const state = centreTown(market)?.state;
-    if (!state || !(horses > 0)) continue;
-    const requested = (horses * HORSESHOE_LOTS_PER_HORSE) / 12;
-    // The buyer pays the market's customer price (its margin and tolls), not the mid price.
-    const price = Markets.customerBuyPrice(market.goods[horseshoesId]?.price ?? 0, market.centerBurgId, horseshoesId);
-    if (!(requested > 0) || !(price > 0)) continue;
-    const order = { marketId: market.i, horses, requested, price };
-    const list = orders.get(state);
-    if (list) list.push(order);
-    else orders.set(state, [order]);
+/**
+ * Each state's horseshoes and harness for the coming year at this month's horses and prices. The yearly agricultural
+ * investment keeps this back from the state's farm budget, so the horses' iron is bought before the tools and works.
+ */
+export function getStateHorseIronwareYearCost(): Map<number, number> {
+  const cost = new Map<number, number>();
+  for (const [state, entries] of getHorseMarketsByState()) {
+    const month = entries.reduce(
+      (sum, entry) => sum + entry.orders.reduce((total, order) => total + order.needed * order.price, 0),
+      0
+    );
+    cost.set(state, rn(month * 12, 4));
   }
-  return orders;
-}
-
-function enabledHorseshoes() {
-  const horseshoes = getGoods().find(good => good.name === "Horseshoes");
-  return horseshoes && isGoodEnabled(horseshoes) ? horseshoes : undefined;
+  return cost;
 }
 
 /**
- * Each state's horseshoes for the coming year at this month's horses and prices. The yearly agricultural
- * investment keeps this back from the state's farm budget, so the shoes are bought before the tools and works.
+ * The market's farm families buy `requested` units of a household good from what the market can spare, at the market's
+ * price, out of their month's town budget, as they buy their cauldrons (ironwareHouseholds.ts).
  */
-export function getStateHorseshoeYearCost(): Map<number, number> {
-  const cost = new Map<number, number>();
-  const horseshoes = enabledHorseshoes();
-  if (!horseshoes) return cost;
-  const markets = getMarkets().filter(Boolean) as MarketList;
-  for (const [state, orders] of horseshoeOrdersByState(horseshoes.i, markets)) {
-    cost.set(state, rn(orders.reduce((sum, order) => sum + order.requested * order.price, 0) * 12, 4));
-  }
-  return cost;
+function buyFarmShare(
+  market: MarketList[number],
+  goodId: number,
+  farmPeople: number,
+  requested: number,
+  spare: number
+): void {
+  const marketGood = market.goods[goodId];
+  const units = Math.min(requested, spare);
+  if (!marketGood || !(units > 0) || !(marketGood.price > 0)) return;
+  const purses = getHouseholdGoodsPurses(market, { towns: [], ruralPeople: farmPeople });
+  const bought = payForHouseholdGoods(market, purses, units, marketGood.price, false);
+  if (!(bought > 0)) return;
+  setStock(marketGood, goodId, Math.max(0, marketGood.stock - bought), "ironware.householdPurchase");
+  recordGoodFlow({ direction: "sink", category: "householdFood", goodId, units: bought, marketId: market.i });
 }
 
 export function settleIronwareBuyers(): void {
   const world = getWorldContext();
   const rate = Math.max(1, world.populationRate ?? 1000);
-  const nails = getGoods().find(good => good.name === "Nails");
-  const nailRow = getGoodDemandCalibration("Nails");
   const markets = getMarkets().filter(Boolean) as MarketList;
 
-  // Nails: each market's town buys its nails from the town treasury, paced by the town's people.
-  if (nails && nailRow && isGoodEnabled(nails)) {
-    const townPopulation = getTownPopulationByMarket();
+  // Nails and Tools: each market's town buys them from the town treasury, paced by the town's people; the farm
+  // families buy their nails after it (docs/plan/iron-supply.md §23).
+  let townPopulation: Map<number, number> | undefined;
+  const nailsFirst = isShipyardNailsFirstEnabled();
+  for (const name of TOWN_IRONWARE) {
+    const good = getGoods().find(candidate => candidate.name === name);
+    const row = getGoodDemandCalibration(name);
+    if (!good || !row || !isGoodEnabled(good)) continue;
+    townPopulation ??= getTownPopulationByMarket();
+    // A good every household wears out counts the countryside in its floor; the town buys only its own people's share.
+    const country = TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(name);
     for (const market of markets) {
       const town = centreTown(market);
       if (!town) continue;
-      const population = townPopulation.get(market.i) ?? 0;
-      const annual = getAnnualLotsPerTownPerson(nailRow, market) ?? 0;
-      const requested = (laborPeople(population, rate) * annual) / 12;
-      const price = Markets.customerBuyPrice(market.goods[nails.i]?.price ?? 0, market.centerBurgId, nails.i);
-      if (!(requested > 0) || !(price > 0)) continue;
-      const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
-      if (!(budget > 0)) continue;
-      const { cost } = Markets.consumeForMarketInvestment(market.i, nails.i, requested, budget);
-      if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
+      const lots = getTownIronwareMonthlyLots(name, market, laborPeople(townPopulation.get(market.i) ?? 0, rate));
+      // The yards' next draws stay in the market for them (shipyard-nails-supply.md §12).
+      const kept =
+        name === "Nails" && nailsFirst ? (ShipyardPriceDemand.getNextDrawByGood(market.i).get(good.i) ?? 0) : 0;
+      const spare = () => Math.max(0, (market.goods[good.i]?.stock ?? 0) - kept);
+      let requested = lots.town;
+      if (kept > 0) requested = Math.min(requested, spare());
+      const price = Markets.customerBuyPrice(market.goods[good.i]?.price ?? 0, market.centerBurgId, good.i);
+      if (requested > 0 && price > 0) {
+        const budget = Math.min(Math.max(0, town.treasury ?? 0), requested * price);
+        if (budget > 0) {
+          const { cost } = Markets.consumeForMarketInvestment(market.i, good.i, requested, budget);
+          if (cost > 0) postBurgCash(town, -cost, "ironware.townPurchase");
+        }
+      }
+      // The farm families' share: the floor's head count over the town's (getMarketBuyerFactor), as the smiths make it.
+      if (country) {
+        const farmPeople =
+          laborPeople(townPopulation.get(market.i) ?? 0, rate) * Math.max(0, getMarketBuyerFactor(market) - 1);
+        buyFarmShare(market, good.i, farmPeople, lots.farm, spare());
+      }
     }
   }
 
-  // Horseshoes: a twelfth of each state's yearly farm budget, split across its markets by their grown horses.
-  const horseshoes = enabledHorseshoes();
-  if (!horseshoes) return;
+  // Horseshoes, then harness: what each market's share of the state's monthly farm budget buys (horseIronwareBudget.ts).
   const states = world.pack.states ?? [];
-  for (const [stateId, orders] of horseshoeOrdersByState(horseshoes.i, markets)) {
+  for (const [stateId, entries] of getHorseMarketsByState()) {
     const state = states[stateId];
     if (!state?.i || state.removed) continue;
-    const stateHorses = orders.reduce((sum, order) => sum + order.horses, 0);
-    const monthBudget = (Math.max(0, state.treasury ?? 0) * STATE_BUDGET_SHARE_OF_TREASURY) / 12;
-    for (const order of orders) {
-      const budget = Math.min(monthBudget * (order.horses / stateHorses), order.requested * order.price);
-      if (!(budget > 0)) continue;
-      const { cost } = Markets.consumeForMarketInvestment(order.marketId, horseshoes.i, order.requested, budget);
-      if (cost > 0) postStateCash(state, -cost, "ironware.statePurchase");
+    for (const entry of entries) {
+      for (const order of entry.orders) {
+        if (!(order.affordable > 0)) continue;
+        const { cost } = Markets.consumeForMarketInvestment(
+          entry.marketId,
+          order.goodId,
+          order.affordable,
+          order.affordable * order.price
+        );
+        if (cost > 0) postStateCash(state, -cost, "ironware.statePurchase");
+      }
     }
   }
 }

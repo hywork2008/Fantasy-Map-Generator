@@ -24,6 +24,7 @@ describe("estimateSpeculativeTrade", () => {
       sourcePopulation: 0,
       targetPopulation: 0,
       distance: 1,
+      distanceKm: 1,
       mapDiagonal: 1000,
       durationDays: 1
     });
@@ -64,15 +65,15 @@ describe("getTransportCost", () => {
     const cheap = goodWith({ weight: 3, bulk: 3 }, 1);
     const expensive = goodWith({ weight: 3, bulk: 3 }, 500);
 
-    expect(getTransportCost(100, 1000, cheap)).toBe(getTransportCost(100, 1000, expensive));
+    expect(getTransportCost(100, cheap)).toBe(getTransportCost(100, expensive));
   });
 
   it("charges a bulky good more than a compact good over the same distance", () => {
     const bulky = goodWith({ weight: 8, bulk: 8 }, 10); // e.g. Grain-shaped: heavy, cheap
     const compact = goodWith({ weight: 1, bulk: 1 }, 10); // e.g. Gold-shaped: light, same price
 
-    const bulkyCost = getTransportCost(100, 1000, bulky);
-    const compactCost = getTransportCost(100, 1000, compact);
+    const bulkyCost = getTransportCost(100, bulky);
+    const compactCost = getTransportCost(100, compact);
 
     expect(bulkyCost).toBeGreaterThan(compactCost);
     expect(bulkyCost).toBeCloseTo(compactCost * 8, 5); // linear in weight+bulk
@@ -80,8 +81,8 @@ describe("getTransportCost", () => {
 
   it("scales linearly with distance", () => {
     const good = goodWith({ weight: 4, bulk: 4 }, 10);
-    const near = getTransportCost(100, 1000, good);
-    const far = getTransportCost(300, 1000, good);
+    const near = getTransportCost(100, good);
+    const far = getTransportCost(300, good);
 
     expect(far).toBeCloseTo(near * 3, 10);
   });
@@ -91,10 +92,10 @@ describe("getTransportCost", () => {
     // isLiveCargo heuristics all stay false and it returns the plain DEFAULT_TRADE_PROFILE
     // (weight 3 / bulk 3) instead of one of their overrides.
     const noTradeProfile = { i: 2, name: "Untagged Good", tags: [], value: 5, unit: "unit" } as Good;
-    expect(getTransportCost(100, 1000, noTradeProfile)).toBeCloseTo((100 / 1000) * 0.5 * 6, 10);
+    expect(getTransportCost(100, noTradeProfile)).toBeCloseTo(100 * (0.0025 / 8) * 6, 10);
   });
 
-  it("charges a measured good for the slots it fills: a wain of grain as before, a pile of wood nineteen times that", () => {
+  it("charges a wain of grain 0.25% of its value a kilometre by road, a pile of wood nineteen times that", () => {
     const measured = (name: string, unit: string, weight: number, bulk: number) => ({
       ...goodWith({ weight, bulk }, 1),
       name,
@@ -102,13 +103,11 @@ describe("getTransportCost", () => {
     });
     const grain = measured("Grain", "wain", 4, 4);
     const wood = measured("Wood", "pile", 4, 5);
-    const perLoad = (100 / 1000) * 0.5;
-
-    expect(getTransportCost(100, 1000, grain)).toBeCloseTo(perLoad * 8, 10);
-    expect(getTransportCost(100, 1000, wood) / getTransportCost(100, 1000, grain)).toBeCloseTo(60 / 3.13, 1);
+    expect(getTransportCost(100, grain)).toBeCloseTo(100 * 0.0025, 10);
+    expect(getTransportCost(100, wood) / getTransportCost(100, grain)).toBeCloseTo(60 / 3.13, 1);
   });
 
-  it("charges a sea leg a tenth and a river leg half of the road over the same path", () => {
+  it("charges a sea leg a twentieth and a river leg a fifth of the road over the same path", () => {
     const leg = (type: "land" | "river" | "sea", from: number, to: number) => ({
       type,
       points: [
@@ -117,13 +116,13 @@ describe("getTransportCost", () => {
       ] as [number, number][]
     });
     const good = goodWith({ weight: 3, bulk: 3 }, 5);
-    const road = getTransportCost(100, 1000, good, [leg("land", 0, 100)]);
+    const road = getTransportCost(100, good, [leg("land", 0, 100)]);
 
-    expect(getTransportCost(100, 1000, good, [leg("sea", 0, 100)])).toBeCloseTo(road * 0.1, 10);
+    expect(getTransportCost(100, good, [leg("sea", 0, 100)])).toBeCloseTo(road * 0.05, 10);
     expect(getRouteFreightModeFactor([leg("land", 0, 20), leg("river", 20, 60), leg("sea", 60, 100)])).toBeCloseTo(
-      0.2 + 0.4 * 0.5 + 0.4 * 0.1,
+      0.2 + 0.4 * 0.2 + 0.4 * 0.05,
       10
     );
-    expect(getTransportCost(100, 1000, good)).toBeCloseTo(road, 10);
+    expect(getTransportCost(100, good)).toBeCloseTo(road, 10);
   });
 });

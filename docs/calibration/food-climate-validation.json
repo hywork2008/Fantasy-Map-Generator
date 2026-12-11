@@ -1,150 +1,150 @@
 {
   "comparisons": 56430,
-  "meanAbsoluteErrorKgHa": 8.069119800744165,
-  "p95AbsoluteErrorKgHa": 36.50198230135834,
-  "maximumAbsoluteErrorKgHa": 181.17825195134935,
+  "meanAbsoluteErrorKgHa": 7.015047471475524,
+  "p95AbsoluteErrorKgHa": 39.18633121218039,
+  "maximumAbsoluteErrorKgHa": 290.4591163989258,
   "examples": [
     {
       "soil": "loam",
-      "observedYieldKgHa": 437.0399766401811,
-      "estimatedYieldKgHa": 435.91679500000004
+      "observedYieldKgHa": 516.5999755859375,
+      "estimatedYieldKgHa": 516.59998
     },
     {
       "soil": "alluvial",
-      "observedYieldKgHa": 446.25,
-      "estimatedYieldKgHa": 446.25
+      "observedYieldKgHa": 362.6734619140625,
+      "estimatedYieldKgHa": 362.67346
     },
     {
       "soil": "humus",
-      "observedYieldKgHa": 392.56716398759323,
-      "estimatedYieldKgHa": 381.78476
+      "observedYieldKgHa": 300.2048034667969,
+      "estimatedYieldKgHa": 300.2048
     },
     {
       "soil": "clay",
-      "observedYieldKgHa": 216.47185585715553,
-      "estimatedYieldKgHa": 217.98765
+      "observedYieldKgHa": 309.92510986328125,
+      "estimatedYieldKgHa": 309.92511
     },
     {
       "soil": "sandy",
-      "observedYieldKgHa": 425.9622608531605,
-      "estimatedYieldKgHa": 422.417365
+      "observedYieldKgHa": 568.375244140625,
+      "estimatedYieldKgHa": 568.37524
     },
     {
       "soil": "thin",
-      "observedYieldKgHa": 269.8531688343395,
-      "estimatedYieldKgHa": 265.994635
+      "observedYieldKgHa": 562.9501953125,
+      "estimatedYieldKgHa": 562.9502
     }
   ],
   "worstExamples": [
     {
-      "error": 181.17825195134935,
-      "temp": 29.25,
+      "error": 290.4591163989258,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
+      "rain": 4,
       "extra": 0,
       "share": 0,
-      "soil": "humus",
-      "observed": 557.4999944513494,
-      "estimated": 376.3217425
+      "soil": "sandy",
+      "observed": 389.3572463989258,
+      "estimated": 98.89813
     },
     {
-      "error": 169.4659184632457,
-      "temp": 29.25,
+      "error": 288.20833076460406,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 13,
+      "rain": 4,
       "extra": 0,
       "share": 0,
-      "soil": "humus",
-      "observed": 653.7414134632457,
-      "estimated": 484.27549500000003
+      "soil": "loam",
+      "observed": 389.30686326460403,
+      "estimated": 101.09853249999999
     },
     {
-      "error": 162.84481890518458,
-      "temp": 29.25,
+      "error": 280.97908427401455,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
-      "extra": 0.75,
-      "share": 0.1,
-      "soil": "humus",
-      "observed": 529.2386197176846,
-      "estimated": 366.39380081250005
+      "rain": 4,
+      "extra": 0,
+      "share": 0,
+      "soil": "alluvial",
+      "observed": 381.37703427401453,
+      "estimated": 100.39795
     },
     {
-      "error": 162.8117304302201,
-      "temp": 29.25,
+      "error": 262.0340870258789,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
+      "rain": 4,
       "extra": 6,
       "share": 0.1,
-      "soil": "humus",
-      "observed": 525.0072770552201,
-      "estimated": 362.195546625
+      "soil": "sandy",
+      "observed": 354.9488296508789,
+      "estimated": 92.914742625
     },
     {
-      "error": 162.8008983975497,
-      "temp": 29.25,
+      "error": 261.4311066508789,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
+      "rain": 4,
       "extra": 1.5,
       "share": 0.1,
-      "soil": "humus",
-      "observed": 527.7741671475497,
-      "estimated": 364.97326875000005
+      "soil": "sandy",
+      "observed": 354.9488296508789,
+      "estimated": 93.51772299999999
     },
     {
-      "error": 162.79479016663709,
-      "temp": 29.25,
+      "error": 261.4311066508789,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
+      "rain": 4,
       "extra": 3,
       "share": 0.1,
-      "soil": "humus",
-      "observed": 526.6906696666371,
-      "estimated": 363.8958795
+      "soil": "sandy",
+      "observed": 354.9488296508789,
+      "estimated": 93.51772299999999
     },
     {
-      "error": 162.74747445108306,
-      "temp": 29.25,
+      "error": 261.1202701192294,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
-      "extra": 12,
-      "share": 0.1,
-      "soil": "humus",
-      "observed": 522.4621152010831,
-      "estimated": 359.71464075
-    },
-    {
-      "error": 162.06952710759936,
-      "temp": 15.25,
-      "amplitude": 10,
-      "rain": 5,
-      "extra": 12,
-      "share": 0.5,
-      "soil": "humus",
-      "observed": 796.5239202325994,
-      "estimated": 634.454393125
-    },
-    {
-      "error": 161.21557911310373,
-      "temp": 15.25,
-      "amplitude": 10,
       "rain": 4,
       "extra": 12,
-      "share": 0.5,
-      "soil": "humus",
-      "observed": 648.8503778631037,
-      "estimated": 487.63479875
+      "share": 0.1,
+      "soil": "sandy",
+      "observed": 352.8700381192294,
+      "estimated": 91.74976799999999
     },
     {
-      "error": 158.10862789062503,
-      "temp": 29.25,
+      "error": 260.0438934976918,
+      "temp": 11.25,
       "amplitude": 22,
-      "rain": 17,
-      "extra": 0,
-      "share": 0,
-      "soil": "clay",
-      "observed": 573.301025390625,
-      "estimated": 415.19239749999997
+      "rain": 4,
+      "extra": 6,
+      "share": 0.1,
+      "soil": "loam",
+      "observed": 354.90348399769175,
+      "estimated": 94.8595905
+    },
+    {
+      "error": 259.4425829976917,
+      "temp": 11.25,
+      "amplitude": 22,
+      "rain": 4,
+      "extra": 1.5,
+      "share": 0.1,
+      "soil": "loam",
+      "observed": 354.90348399769175,
+      "estimated": 95.460901
+    },
+    {
+      "error": 259.4425829976917,
+      "temp": 11.25,
+      "amplitude": 22,
+      "rain": 4,
+      "extra": 3,
+      "share": 0.1,
+      "soil": "loam",
+      "observed": 354.90348399769175,
+      "estimated": 95.460901
     }
   ]
 }

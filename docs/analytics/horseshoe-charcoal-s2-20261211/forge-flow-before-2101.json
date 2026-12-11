@@ -1,0 +1,100 @@
+{
+ "file": "/Users/h-yamaguchi/Projects/fmg-2/docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "month": 3,
+ "stock": {
+  "Charcoal": 12.1,
+  "Iron Ingot": 169,
+  "Tools": 0,
+  "Horseshoes": 0,
+  "Nails": 228.4,
+  "Cauldrons": 35.9,
+  "Arms": 5.9,
+  "Bronze": 0.9,
+  "Harnesses": 2.5,
+  "Wood": 92490.2
+ },
+ "flows": {
+  "Wood": {
+   "sink|burgDemand": 44.4,
+   "sink|construction": 2429.9,
+   "sink|funeral": 251,
+   "sink|householdHeating": 14724.3,
+   "sink|marketInvestment": 15.1,
+   "sink|navyExport": 756.3,
+   "sink|recipeInput": 577,
+   "sink|recipeInput|Arrows": 1.2,
+   "sink|recipeInput|Barrels": 95.7,
+   "sink|recipeInput|Charcoal": 2.6,
+   "sink|recipeInput|Smoked Cheese": 8.8,
+   "source|burgCraft": 23.8,
+   "source|importArrival": 6,
+   "source|ruralHarvest": 22678.7,
+   "source|vesselSalvage": 5
+  },
+  "Iron Ingot": {
+   "sink|exportDeparture": 19.2,
+   "sink|recipeInput|Arms": 3.8,
+   "sink|recipeInput|Arrows": 1.8,
+   "sink|recipeInput|Cauldrons": 4.3,
+   "sink|recipeInput|Harnesses": 0.6,
+   "sink|recipeInput|Horseshoes": 3.4,
+   "sink|recipeInput|Mail Hauberk": 0,
+   "sink|recipeInput|Nails": 10.4,
+   "sink|recipeInput|Squire's Armor": 0.8,
+   "sink|recipeInput|Tools": 24.6,
+   "source|importArrival": 60.2,
+   "source|smelterSupply": 70.8,
+   "transfer|military": 1.1
+  },
+  "Charcoal": {
+   "sink|exportDeparture": 0.8,
+   "sink|recipeInput|Arms": 1.8,
+   "sink|recipeInput|Bronze": 0.7,
+   "sink|recipeInput|Cauldrons": 9.3,
+   "sink|recipeInput|Horseshoes": 7.5,
+   "sink|recipeInput|Mail Hauberk": 0.1,
+   "sink|recipeInput|Nails": 6.7,
+   "sink|recipeInput|Squire's Armor": 0.5,
+   "sink|recipeInput|Tools": 45.9,
+   "sink|smelting": 96.9,
+   "source|burgCraft": 43.9,
+   "source|importArrival": 13.8,
+   "source|smelterSupply": 90.6,
+   "transfer|military": 4.4
+  },
+  "Tools": {
+   "sink|marketInvestment": 47.7,
+   "sink|recipeInput|Sculptures": 1.2,
+   "source|burgCraft": 47.5,
+   "source|importArrival": 1.4
+  },
+  "Cauldrons": {
+   "sink|exportDeparture": 3.4,
+   "sink|householdFood": 55.8,
+   "source|burgCraft": 48.6,
+   "source|importArrival": 1.2
+  },
+  "Harnesses": {
+   "sink|lordHousehold": 0,
+   "sink|military": 0,
+   "source|burgCraft": 2.5
+  },
+  "Horseshoes": {
+   "sink|marketInvestment": 40.6,
+   "source|burgCraft": 40.6
+  },
+  "Bronze": {
+   "source|burgCraft": 0.4
+  },
+  "Nails": {
+   "sink|exportDeparture": 6,
+   "sink|marketInvestment": 35.7,
+   "source|burgCraft": 106.5
+  },
+  "Arms": {
+   "sink|householdFood": 1.9,
+   "sink|military": 5.8,
+   "source|burgCraft": 7.8
+  }
+ }
+}

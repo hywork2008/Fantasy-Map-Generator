@@ -1,4 +1,5 @@
 import { getMarketSettings } from "@/simulation/marketSettings";
+import type { ShipwrightWagePayment } from "./shipwrightWages";
 
 /** One step's money moved into (+) or out of (−) the purses, as the money flow recorder reports it. */
 export interface PurseFlowRow {
@@ -6,6 +7,7 @@ export interface PurseFlowRow {
   ruralHouseholds?: number;
   urbanHouseholds?: number;
   characters?: number;
+  burgTreasury?: number;
 }
 
 const inflow = (value: number | undefined) => Math.max(0, Number(value ?? 0));
@@ -28,6 +30,35 @@ export function getServiceIncome(rows: readonly PurseFlowRow[]): number {
     else if (step === "production:townWorks" || step === "production:marketMaintenance")
       total += inflow(row.urbanHouseholds);
   }
+  return total;
+}
+
+/** The tick step of the town building month (`ConstructionOperations.produceMonth`). */
+export const CONSTRUCTION_STEP = "production:construction";
+
+/**
+ * Builders' labour in a month's money flows (docs/plan/construction-wages.md §7): the wages the town
+ * treasury pays its masons and carpenters, the only treasury money the building step moves. Industry
+ * (Broadberry counts building there), apart from the service income above: the landlords' rent the
+ * treasury took is the house's service, the builders' work a separate product, as the town's works
+ * are (docs/plan/rent-and-services-1300.md §3). The materials are in the goods' value added.
+ */
+export function getConstructionLabourIncome(rows: readonly PurseFlowRow[]): number {
+  let total = 0;
+  for (const row of rows) if (row.step === CONSTRUCTION_STEP) total += inflow(-Number(row.burgTreasury ?? 0));
+  return total;
+}
+
+/**
+ * Shipwrights' labour (docs/plan/ship-value.md §6.4): the wages paid for State hulls and for the
+ * merchant hulls a market orders or a yard builds for its town, industry as the builders' are. A
+ * surplus ship's wages (owner "shipyard") are in the ship good's sale to the market, so they are
+ * not counted again. Read from the payments themselves (`setShipwrightWageObserver()`): between two
+ * towns' households the money flows cancel out.
+ */
+export function getShipwrightLabourIncome(payments: readonly ShipwrightWagePayment[]): number {
+  let total = 0;
+  for (const payment of payments) if (payment.owner !== "shipyard") total += Math.max(0, payment.amount);
   return total;
 }
 

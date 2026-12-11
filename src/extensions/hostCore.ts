@@ -28,6 +28,7 @@ export {
   mergeFrontiers
 } from "@/generators/frontierAnalysis";
 export { advanceFrontierGovernance, setFrontierSpendingPayee } from "@/generators/frontierGovernance";
+export { recomputePoliticalAggregates } from "@/generators/frontierIncorporation";
 export {
   FUNERAL_DEMAND_EVENT,
   takePendingFuneralMaterials
@@ -41,7 +42,6 @@ export {
   regimentQualityMultiplier,
   removeCivilianMalePeople,
   stateHasActiveConflict,
-  stateHasEnemy,
   WAR_TARGET_MOBILIZATION
 } from "@/generators/manpower";
 export { Military } from "@/generators/military-generator";
@@ -68,6 +68,7 @@ export {
   getFourCourseRotationEffect,
   getStateLivestockTechTarget
 } from "@/generators/technologyProgress";
+export { nearestStateProvince, transferCellsToState } from "@/generators/territoryTransfer";
 export { raiseUndeadOnCellEntered } from "@/generators/undeadRaising";
 export type { Point } from "@/generators/voronoi";
 // `mapOption` is the name the extension API published first (options-three-sections.md K3, §6 8.).

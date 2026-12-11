@@ -341,6 +341,23 @@ export type MarketSettings = {
    * 10% a year (docs/plan/grain-price-integration.md §10.5).
    */
   grainTransitLossPerYear: number;
+  /**
+   * Freight of a wain of grain carted one kilometre by road, per cent of its value; other goods pay
+   * by their load. Masschaele (1993): ten miles of road raised the price of wheat about 4%
+   * (docs/plan/freight-per-km.md §2).
+   */
+  landFreightPercentPerKm: number;
+  /**
+   * Freight by sea against the road for the same load and distance. Long sea hauls (Gascon wine,
+   * Baltic grain) paid a fifteenth to a fiftieth of the road a kilometre (freight-per-km.md §2).
+   */
+  seaFreightFactor: number;
+  /**
+   * Freight by river against the road for the same load and distance. The 1665 salt granaries of the
+   * grandes gabelles paid a fifth (the Seine, upstream and with its tolls) to a tenth (the Loire) of
+   * the road a kilometre (freight-per-km.md F3); Masschaele's English accounts put it at a half.
+   */
+  riverFreightFactor: number;
   ruralTownSpending: RuralTownSpendingMode;
   /** Months of their monthly need farm families keep in their purse (one quarter-day term). */
   ruralPurseMonths: number;
@@ -360,6 +377,16 @@ export type MarketSettings = {
   townLeadKgPerPerson: number;
   /** Pewter dishes and cups a town person replaces a year, kg (same plan §3.2; model). */
   townPewterKgPerPerson: number;
+  /** Iron of a State soldier's arms in the armoury, kg (docs/plan/arms-stockpile.md §4.1; assumed). */
+  armsKgPerSoldier: number;
+  /** Iron of the militia arms the households keep, kg a person (docs/plan/arms-stockpile.md §4.2; Devon c. 1584). */
+  militiaArmsKgPerPerson: number;
+  /** Years arms last before they are replaced (docs/plan/arms-stockpile.md §4.1; assumed). */
+  armsLifetimeYears: number;
+  /** Years an armoury takes to make up what it lacks (docs/plan/arms-stockpile.md §4.1). */
+  armsBuildUpYears: number;
+  /** Years a horse harness lasts (docs/plan/arms-stockpile.md §4.3; assumed). */
+  harnessLifetimeYears: number;
   saltImports: SaltImportMode;
   /** Months of their need the markets keep in salt: the summer's pans must carry them from October to June. */
   saltReserveMonths: number;
@@ -610,6 +637,12 @@ export type MarketSettings = {
    */
   woolClothMaxTradeDays: number;
   /**
+   * Longest journey in days a great house carries ore and smelted metal between markets (the day cap of other goods
+   * is 50; docs/plan/iron-supply.md §24 option R1). The shipment rule still keeps heavy iron off long land roads, so
+   * the longer reach is by sea and river. 50 is the earlier rule.
+   */
+  metalMaxTradeDays: number;
+  /**
    * Longest journey in days a merchant house of each scale trades between markets (wool cloth and
    * high-value cargo of great houses aside). 12, 25 and 50 are the earlier rule (grain-price-integration.md §10).
    */
@@ -828,6 +861,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   grainReliefPriceMultiple: 1.5,
   grainMerchantCreditMonths: 3,
   grainTransitLossPerYear: 0.1,
+  landFreightPercentPerKm: 0.25,
+  seaFreightFactor: 0.05,
+  riverFreightFactor: 0.2,
   ruralTownSpending: "need",
   ruralPurseMonths: 3,
   ruralSpendElasticityAbove: 1,
@@ -838,6 +874,11 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   townToolsKgPerPerson: 0.8,
   townLeadKgPerPerson: 0.1,
   townPewterKgPerPerson: 0.02,
+  armsKgPerSoldier: 10,
+  militiaArmsKgPerPerson: 0.056,
+  armsLifetimeYears: 25,
+  armsBuildUpYears: 10,
+  harnessLifetimeYears: 10,
   saltImports: "shortfall",
   saltReserveMonths: 9,
   saltCreditMonths: 7,
@@ -921,6 +962,7 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   harvestTithe: "on",
   harvestTithePayment: "kind",
   woolClothMaxTradeDays: 90,
+  metalMaxTradeDays: 90,
   localHouseMaxTradeDays: 12,
   regionalHouseMaxTradeDays: 25,
   majorHouseMaxTradeDays: 50,
@@ -1034,6 +1076,11 @@ export const MARKET_SETTING_LIMITS = {
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
+  armsKgPerSoldier: { min: 0, max: 30, step: 0.5 },
+  militiaArmsKgPerPerson: { min: 0, max: 0.5, step: 0.002 },
+  armsLifetimeYears: { min: 5, max: 60, step: 1 },
+  armsBuildUpYears: { min: 1, max: 30, step: 1 },
+  harnessLifetimeYears: { min: 3, max: 30, step: 1 },
   saltReserveMonths: { min: 1, max: 12, step: 0.5 },
   saltCreditMonths: { min: 0, max: 12, step: 0.5 },
   footwearPairsPerPerson: { min: 0, max: 4, step: 0.25 },
@@ -1090,12 +1137,16 @@ export const MARKET_SETTING_LIMITS = {
   lordPurseMonthlySpend: { min: 0, max: 1, step: 0.05 },
   lordsRentIncomeShare: { min: 0, max: 0.5, step: 0.01 },
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
+  metalMaxTradeDays: { min: 25, max: 150, step: 5 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
   grainUnpaidDemandMonths: { min: 1, max: 12, step: 1 },
   grainMerchantUnpaidLimit: { min: 0.01, max: 1, step: 0.01 },
   grainReliefPriceMultiple: { min: 1, max: 3, step: 0.05 },
   churchAlmsShare: { min: 0, max: 0.33, step: 0.01 },
   grainTransitLossPerYear: { min: 0, max: 0.3, step: 0.01 },
+  landFreightPercentPerKm: { min: 0.02, max: 1, step: 0.01 },
+  seaFreightFactor: { min: 0.01, max: 0.5, step: 0.01 },
+  riverFreightFactor: { min: 0.05, max: 1, step: 0.01 },
   localHouseMaxTradeDays: { min: 4, max: 40, step: 1 },
   regionalHouseMaxTradeDays: { min: 8, max: 80, step: 1 },
   majorHouseMaxTradeDays: { min: 20, max: 150, step: 5 },
@@ -1518,6 +1569,9 @@ function readMarketSettings(stored: string | null): MarketSettings {
     grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", parsed.grainReliefPriceMultiple),
     grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", parsed.grainMerchantCreditMonths),
     grainTransitLossPerYear: clamp("grainTransitLossPerYear", parsed.grainTransitLossPerYear),
+    landFreightPercentPerKm: clamp("landFreightPercentPerKm", parsed.landFreightPercentPerKm),
+    seaFreightFactor: clamp("seaFreightFactor", parsed.seaFreightFactor),
+    riverFreightFactor: clamp("riverFreightFactor", parsed.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(parsed.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", parsed.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", parsed.ruralSpendElasticityAbove),
@@ -1528,6 +1582,11 @@ function readMarketSettings(stored: string | null): MarketSettings {
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
+    armsKgPerSoldier: clamp("armsKgPerSoldier", parsed.armsKgPerSoldier),
+    militiaArmsKgPerPerson: clamp("militiaArmsKgPerPerson", parsed.militiaArmsKgPerPerson),
+    armsLifetimeYears: clamp("armsLifetimeYears", parsed.armsLifetimeYears),
+    armsBuildUpYears: clamp("armsBuildUpYears", parsed.armsBuildUpYears),
+    harnessLifetimeYears: clamp("harnessLifetimeYears", parsed.harnessLifetimeYears),
     saltImports: saltImportMode(parsed.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", parsed.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", parsed.saltCreditMonths),
@@ -1613,6 +1672,7 @@ function readMarketSettings(stored: string | null): MarketSettings {
     harvestTithe: harvestTitheMode(parsed.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(parsed.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
+    metalMaxTradeDays: clamp("metalMaxTradeDays", parsed.metalMaxTradeDays),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", parsed.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
@@ -1735,6 +1795,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     grainReliefPriceMultiple: clamp("grainReliefPriceMultiple", next.grainReliefPriceMultiple),
     grainMerchantCreditMonths: clamp("grainMerchantCreditMonths", next.grainMerchantCreditMonths),
     grainTransitLossPerYear: clamp("grainTransitLossPerYear", next.grainTransitLossPerYear),
+    landFreightPercentPerKm: clamp("landFreightPercentPerKm", next.landFreightPercentPerKm),
+    seaFreightFactor: clamp("seaFreightFactor", next.seaFreightFactor),
+    riverFreightFactor: clamp("riverFreightFactor", next.riverFreightFactor),
     ruralTownSpending: ruralTownSpendingMode(next.ruralTownSpending),
     ruralPurseMonths: clamp("ruralPurseMonths", next.ruralPurseMonths),
     ruralSpendElasticityAbove: clamp("ruralSpendElasticityAbove", next.ruralSpendElasticityAbove),
@@ -1745,6 +1808,11 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),
+    armsKgPerSoldier: clamp("armsKgPerSoldier", next.armsKgPerSoldier),
+    militiaArmsKgPerPerson: clamp("militiaArmsKgPerPerson", next.militiaArmsKgPerPerson),
+    armsLifetimeYears: clamp("armsLifetimeYears", next.armsLifetimeYears),
+    armsBuildUpYears: clamp("armsBuildUpYears", next.armsBuildUpYears),
+    harnessLifetimeYears: clamp("harnessLifetimeYears", next.harnessLifetimeYears),
     saltImports: saltImportMode(next.saltImports),
     saltReserveMonths: clamp("saltReserveMonths", next.saltReserveMonths),
     saltCreditMonths: clamp("saltCreditMonths", next.saltCreditMonths),
@@ -1826,6 +1894,7 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     harvestTithe: harvestTitheMode(next.harvestTithe),
     harvestTithePayment: harvestTithePaymentMode(next.harvestTithePayment),
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
+    metalMaxTradeDays: clamp("metalMaxTradeDays", next.metalMaxTradeDays),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", next.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),

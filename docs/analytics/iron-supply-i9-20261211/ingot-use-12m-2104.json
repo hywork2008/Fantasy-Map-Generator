@@ -1,0 +1,96 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "recordedMonths": 12,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 63,
+  "sink|recipeInput": 62.8,
+  "source|importArrival": 37.9,
+  "sink|exportDeparture": 36.9,
+  "source|stapleImport": 6.7,
+  "transfer|military": 0
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 34.4,
+  "Horseshoes": 9.1,
+  "Cauldrons": 5.1,
+  "Nails": 4.2,
+  "Arms": 4.2,
+  "Harnesses": 2.9,
+  "Arrows": 2.2,
+  "Squire's Armor": 0.3,
+  "Horse Bard": 0.3,
+  "Milanese Armor": 0.1,
+  "Mail Hauberk": 0.1,
+  "Spinning Wheel": 0
+ },
+ "productFlowsPerMonth": {
+  "Cauldrons": {
+   "source|burgCraft": 64.6,
+   "sink|householdFood": 59.9,
+   "source|importArrival": 2.4,
+   "sink|exportDeparture": 2.3
+  },
+  "Harnesses": {
+   "source|burgCraft": 16.4,
+   "sink|lordHousehold": 11.1,
+   "sink|military": 3.6,
+   "source|importArrival": 2.3,
+   "sink|marketInvestment": 1.5,
+   "sink|exportDeparture": 1
+  },
+  "Nails": {
+   "source|burgCraft": 49.2,
+   "sink|marketInvestment": 40.2,
+   "source|importArrival": 1.9,
+   "sink|exportDeparture": 1.7,
+   "sink|shipbuilding": 0.7
+  },
+  "Tools": {
+   "source|burgCraft": 69.1,
+   "sink|marketInvestment": 66.1,
+   "sink|recipeInput": 3.2,
+   "source|importArrival": 2.3,
+   "sink|exportDeparture": 2,
+   "sink|burgDemand": 0.1
+  },
+  "Arrows": {
+   "source|burgCraft": 65.3,
+   "sink|burgDemand": 58.9,
+   "source|importArrival": 1.3,
+   "sink|exportDeparture": 1.3,
+   "sink|military": 0.1
+  },
+  "Horseshoes": {
+   "source|burgCraft": 107.8,
+   "sink|marketInvestment": 101.3,
+   "sink|exportDeparture": 3.5,
+   "source|importArrival": 2.7
+  },
+  "Arms": {
+   "source|burgCraft": 9.2,
+   "sink|exportDeparture": 1.3,
+   "source|importArrival": 0.9,
+   "sink|military": 0.8
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 160,
+  "Tools": 2,
+  "Horseshoes": 80,
+  "Nails": 125,
+  "Arms": 72,
+  "Harnesses": 89,
+  "Arrows": 47,
+  "Cauldrons": 96
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 1.05,
+  "Tools": 1.27,
+  "Horseshoes": 1.08,
+  "Nails": 1.19,
+  "Arms": 1.14,
+  "Harnesses": 1.38,
+  "Arrows": 1.67,
+  "Cauldrons": 1.03
+ }
+}

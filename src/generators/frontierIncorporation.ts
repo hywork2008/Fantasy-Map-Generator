@@ -217,7 +217,11 @@ function getOrCreateAdministrativeProvince(
   return provinceId;
 }
 
-function recomputePoliticalAggregates(world: WorldContext): void {
+/**
+ * Rebuilds the State and province totals (towns, people, area, neighbours) after cells changed
+ * owner. Also used when towns leave or rejoin a State (docs/plan/burg-defection.md §4.4).
+ */
+export function recomputePoliticalAggregates(world: WorldContext): void {
   // WorldContext structurally contains the generator's pure WorldState input.
   const state = world as WorldState;
   States.collectStatistics(state);

@@ -16,6 +16,11 @@
 import type { DataTopic } from "@/runtime/worldRuntime";
 
 export const ECONOMY_TICK_SYSTEM_IDS = [
+  /**
+   * Towns in uprising long enough leave their State (docs/plan/burg-defection.md). Before the
+   * territory sync so the markets follow the new borders in the same tick.
+   */
+  "economy.burgDefection",
   /** Incorporates last tick's political claims before this cycle's rural production. */
   "economy.marketTerritorySync",
   /** Annual farm/industrial investment, climate disasters, then the agriculture recompute. */
@@ -60,6 +65,10 @@ export type EconomyTickTopicContract = Readonly<{
 }>;
 
 export const ECONOMY_TICK_TOPIC_CONTRACTS: Readonly<Record<EconomyTickSystemId, EconomyTickTopicContract>> = {
+  "economy.burgDefection": {
+    reads: ["map.politics", "simulation.cells", "simulation.burgs", "simulation.states", "extension.economy"],
+    writes: ["map.politics", "map.settlements", "simulation.burgs", "simulation.cells", "simulation.states"]
+  },
   "economy.marketTerritorySync": {
     reads: ["map.politics", "simulation.cells", "extension.economy"],
     writes: ["extension.economy", "simulation.burgs"]

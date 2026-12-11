@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import {
   clearEconomyContext,
+  getBurgMarketLedgers,
   getBurgWholesaleInventories,
   getCaravans,
   getDeals,
@@ -25,8 +26,10 @@ import type { Burg, ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
 import { planSettlementLandUse } from "@/generators/settlementClearance";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { MONEY_PRICE_CEILING, MONEY_PRICE_FLOOR } from "./currencySufficiency";
+import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { DEMAND_TARGET_FACTORS, type Good, Goods } from "./goods-generator";
 import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
+import { getRuralHouseholdWealth } from "./householdWealth";
 import {
   getCommercialRecipeByproducts,
   getWoolDealerRoom,
@@ -40,6 +43,12 @@ import type { Caravan, Market, TransportReservation } from "./marketTypes";
 import type { MetallurgWorkOrder } from "./metallurgWorkTypes";
 import { applyPriceElasticity } from "./priceElasticity";
 import { validateRetailInventory } from "./retailInventory";
+import {
+  getShipwrightWagePerPersonMonth,
+  type ShipwrightWagePayment,
+  setShipwrightWageObserver
+} from "./shipwrightWages";
+import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 import { getWardrobesPerPersonYear } from "./textileHouseholdPolicy";
 
 vi.mock("./goods-generator", async importOriginal => {
@@ -438,8 +447,9 @@ describe("MarketsModule", () => {
     });
 
     it("imports more military goods into a warIntensity=2 market than an otherwise identical peacetime market", () => {
+      // Not "Arms": the households' arms add a trade demand of their own (ironwareTradeDemand.ts) that needs the cells.
       Object.assign(getGoods()[0], {
-        name: "Arms",
+        name: "Spears",
         tags: ["military"],
         warEconomyType: "military",
         demandCoverage: { military: 1 }
@@ -782,6 +792,24 @@ describe("MarketsModule", () => {
       expect(market.rawGoodDemand?.[0]).toBe(7);
     });
 
+    it("counts the ingots its trade shipped out since the last pass in their demand (docs/plan/iron-supply.md §16.5)", () => {
+      const ingot = { ...getGoods()[0], name: "Iron Ingot", tags: ["ingot", "metal"], value: 8 };
+      delete ingot.distribution;
+      delete ingot.recipes;
+      setGoods([ingot]);
+      const market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#fff",
+        goods: { 0: { stock: 25, price: 8 } },
+        mineralExports: { 0: 15 }
+      } as Market;
+      setMarkets([market]);
+      marketsModule.initializeMarketPrices();
+      expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(15);
+      expect(market.mineralExports).toEqual({});
+    });
+
     it("records a demand for a farm crop with no cell distribution, so the market buys the crop it presses", () => {
       const olives = { ...getGoods()[0], name: "Olives", tags: ["food"], value: 1 };
       delete olives.distribution;
@@ -882,6 +910,61 @@ describe("MarketsModule", () => {
       expect(costBasis).toBeGreaterThan(0);
       expect(scarcePrice).toBeGreaterThan(glutPrice);
       expect(glutPrice - costBasis!).toBeLessThan(scarcePrice - costBasis!);
+    });
+
+    it("prices a yard material from the yards' coming month on an empty stock (shipyard-material-pricing.md)", () => {
+      const ropes = {
+        i: 1,
+        name: "Ropes",
+        value: 6,
+        tags: [],
+        unit: "coil",
+        icon: "icon",
+        color: "#fff",
+        recipes: [{ 0: 1 }]
+      };
+      worldContext.pack = { ...worldContext.pack, goods: [...getGoods(), ropes] } as unknown as PackedGraph;
+      Goods.sync();
+      const yardMarket: Market = {
+        i: 1,
+        centerBurgId: 1,
+        color: "#ff0000",
+        goods: { 0: { stock: 10, price: 1 }, 1: { stock: 0, price: 6 } }
+      };
+      const otherMarket: Market = {
+        i: 2,
+        centerBurgId: 2,
+        color: "#00ff00",
+        goods: { 0: { stock: 10, price: 1 }, 1: { stock: 0, price: 6 } }
+      };
+      setMarkets([yardMarket, otherMarket]);
+      worldContext.pack.burgs = [
+        { i: 0 } as unknown as Burg,
+        { i: 1, population: 100, market: 1 } as unknown as Burg,
+        { i: 2, population: 100, market: 2 } as unknown as Burg
+      ];
+      // A merchant yard with three months of work holding 7.5 coils: 2.5 coils a month.
+      ShipyardPriceDemand.update(
+        [],
+        [
+          {
+            burgId: 1,
+            stateId: 0,
+            marketId: 1,
+            workPoints: 7.5,
+            workPointsPerYear: 30,
+            materials: { Wood: 0, Sails: 0, Ropes: 7.5, Tar: 0 }
+          }
+        ]
+      );
+
+      try {
+        marketsModule.initializeMarketPrices();
+      } finally {
+        ShipyardPriceDemand.clear();
+      }
+
+      expect(yardMarket.goods[1].price).toBeGreaterThan(otherMarket.goods[1].price);
     });
 
     it("relaxes prices toward the demand/stock target instead of snapping (L1)", () => {
@@ -1947,6 +2030,96 @@ describe("MarketsModule shipbuilding material consumption", () => {
     expect(worldContext.pack.cells.forestStock![0]).toBeCloseTo(1 - 2 / 1500, 6);
   });
 
+  it("has the hull's owners pay the market for the materials, or draws nothing (carrier-freight-payment.md §8.3)", () => {
+    market.marketTreasury = { balance: 0 };
+    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1 }]);
+    const before = structuredClone(market.goods);
+    expect(
+      marketsModule.tryConsumeShipbuildingMaterials(1, { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 }, undefined, 1)
+    ).toEqual({ status: "insufficientFunds" });
+    expect(market.goods).toEqual(before);
+
+    setBurgMarketLedgers([{ burgId: 1, marketId: 1, merchants: [], householdWealth: 1000 }]);
+    const bill =
+      2 * marketsModule.customerBuyPrice(4, 1, 0) +
+      2 * marketsModule.customerBuyPrice(8, 1, 1) +
+      2 * marketsModule.customerBuyPrice(6, 1, 2) +
+      marketsModule.customerBuyPrice(3, 1, 3);
+    expect(
+      marketsModule.tryConsumeShipbuildingMaterials(1, { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 }, undefined, 1)
+    ).toEqual({ status: "fulfilled" });
+    expect(market.marketTreasury.balance).toBeCloseTo(bill, 2);
+    expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(1000 - bill, 2);
+  });
+
+  it("has a State hull's treasury pay the market for the materials, or draws nothing (unpaid-payments.md §3.4)", () => {
+    market.marketTreasury = { balance: 0 };
+    const state = { i: 1, treasury: 1 };
+    worldContext.pack.states = [{ i: 0 }, state] as unknown as typeof worldContext.pack.states;
+    const materials = { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 };
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, undefined, 1)).toEqual({
+      status: "insufficientFunds"
+    });
+    state.treasury = 1000;
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, undefined, 1)).toEqual({
+      status: "fulfilled"
+    });
+    expect(market.marketTreasury.balance).toBeGreaterThan(0);
+    expect(state.treasury).toBeCloseTo(1000 - market.marketTreasury.balance, 2);
+  });
+
+  it("has the payer pay the shipwrights with the materials, or neither (ship-value.md §6.4)", () => {
+    market.marketTreasury = { balance: 0 };
+    const materials = { Wood: 2, Sails: 2, Ropes: 2, Tar: 1 };
+    const shipwright = { yardBurgId: 1, owner: "market" as const, personMonths: 10 };
+    const wages = Math.round(10 * getShipwrightWagePerPersonMonth(market) * 100) / 100;
+    const bill =
+      2 * marketsModule.customerBuyPrice(4, 2, 0) +
+      2 * marketsModule.customerBuyPrice(8, 2, 1) +
+      2 * marketsModule.customerBuyPrice(6, 2, 2) +
+      marketsModule.customerBuyPrice(3, 2, 3);
+    const ledgers = (homeWealth: number) =>
+      setBurgMarketLedgers([
+        { burgId: 1, marketId: 1, merchants: [], householdWealth: 0 },
+        { burgId: 2, marketId: 1, merchants: [], householdWealth: homeWealth }
+      ]);
+    // The home port could buy the materials but not pay the shipwrights too: nothing is drawn.
+    ledgers(bill + wages / 2);
+    const before = structuredClone(market.goods);
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, 2, undefined, shipwright)).toEqual({
+      status: "insufficientFunds"
+    });
+    expect(market.goods).toEqual(before);
+    expect(getBurgMarketLedgers()[1].householdWealth).toBeCloseTo(bill + wages / 2, 2);
+
+    // A market's order: the home port's households pay the yard town's.
+    const payments: ShipwrightWagePayment[] = [];
+    setShipwrightWageObserver(payment => payments.push(payment));
+    ledgers(1000);
+    expect(marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, 2, undefined, shipwright)).toEqual({
+      status: "fulfilled"
+    });
+    setShipwrightWageObserver(null);
+    expect(wages).toBeGreaterThan(0);
+    expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(wages, 2);
+    expect(getBurgMarketLedgers()[1].householdWealth).toBeCloseTo(1000 - bill - wages, 2);
+    expect(market.marketTreasury.balance).toBeCloseTo(bill, 2);
+    expect(payments).toEqual([{ yardBurgId: 1, marketId: 1, owner: "market", payer: "burg", amount: wages }]);
+
+    // A State hull: the treasury pays both.
+    const state = { i: 1, treasury: 1000 };
+    worldContext.pack.states = [{ i: 0 }, state] as unknown as typeof worldContext.pack.states;
+    ledgers(0);
+    expect(
+      marketsModule.tryConsumeShipbuildingMaterials(1, materials, undefined, undefined, 1, {
+        ...shipwright,
+        owner: "state"
+      })
+    ).toEqual({ status: "fulfilled" });
+    expect(getBurgMarketLedgers()[0].householdWealth).toBeCloseTo(wages, 2);
+    expect(state.treasury).toBeCloseTo(1000 - wages - (market.marketTreasury.balance - bill), 2);
+  });
+
   it("does not consume any material when one required stock is insufficient", () => {
     market.goods[2].stock = 0.25;
     const before = structuredClone(market.goods);
@@ -2116,6 +2289,40 @@ describe("uneaten live animals", () => {
     // Even at its value the market keeps to the months of demand, so no stock is filled to send back.
     market.goods[1].price = 40;
     expect(take(50)).toBeCloseTo(2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths - market.goods[1].stock, 8);
+  });
+
+  it("pays the farms for the horses it takes and has the farms buy back the ones above the keep", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    const horses = { i: 1, name: "Horses", tags: ["draft", "liveAnimal"], unit: "head", value: 40 } as unknown as Good;
+    setGoods([horses]);
+    const market = {
+      i: 1,
+      goods: { 1: { stock: 1, price: 10 } },
+      rawGoodDemand: { 1: 2 },
+      marketTreasury: { balance: 1000 },
+      foodLedger: { ruralHouseholdWealth: 100 }
+    } as unknown as Market;
+    const take = (offered: number) =>
+      // biome-ignore lint/complexity/useLiteralKeys: private intake
+      new MarketsModule()["takeUneatenLiveAnimals"](market, horses, market.goods[1], offered) as number;
+    const keep = 2 * DEFAULT_MARKET_SETTINGS.ruralGoodsStockMonths;
+    const taken = take(50);
+    expect(market.marketTreasury?.balance).toBeCloseTo(1000 - taken * 10 * FARMGATE_PRICE_SHARE, 2);
+    expect(getRuralHouseholdWealth(market)).toBeCloseTo(100 + taken * 10 * FARMGATE_PRICE_SHARE, 2);
+    // Five heads above the keep: the farms pay for them at the farmgate price and take them back.
+    market.goods[1].stock = keep + 5;
+    const farms = getRuralHouseholdWealth(market);
+    const cash = market.marketTreasury?.balance ?? 0;
+    expect(take(0)).toBe(0);
+    expect(market.goods[1].stock).toBeCloseTo(keep, 8);
+    expect(getRuralHouseholdWealth(market)).toBeCloseTo(farms - 5 * 10 * FARMGATE_PRICE_SHARE, 2);
+    expect(market.marketTreasury?.balance).toBeCloseTo(cash + 5 * 10 * FARMGATE_PRICE_SHARE, 2);
+    // A farm purse that pays for two heads takes back two.
+    market.goods[1].stock = keep + 5;
+    if (market.foodLedger) market.foodLedger.ruralHouseholdWealth = 2 * 10 * FARMGATE_PRICE_SHARE;
+    take(0);
+    expect(market.goods[1].stock).toBeCloseTo(keep + 3, 8);
+    expect(getRuralHouseholdWealth(market)).toBeCloseTo(0, 2);
   });
 });
 

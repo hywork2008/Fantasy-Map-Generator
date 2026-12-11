@@ -182,6 +182,8 @@ export function evaluateThirdPartyIntervention(input: ThirdPartyCrisisAssessment
  * - burg.state updated to stateId
  * - autonomy status recorded ("protectorate" or "tributary")
  * - historical ownership updated
+ * - a town that left a State with its hinterland (`burg.defection`, docs/plan/burg-defection.md)
+ *   brings back those cells that still belong to no State; it leaves its league
  */
 export function applyBurgIncorporation(
   burg: Burg,
@@ -191,6 +193,9 @@ export function applyBurgIncorporation(
 ): void {
   burg.state = state.i;
   cells.state[burg.cell] = state.i;
+  for (const cellId of burg.defection?.cells ?? []) {
+    if (!cells.state[cellId]) cells.state[cellId] = state.i;
+  }
 
   if (!burg.stateHistory) {
     burg.stateHistory = [0];
@@ -207,6 +212,14 @@ export function applyBurgIncorporation(
   }
   burg.independentGovernance.autonomyStatus = autonomyStatus;
   burg.independentGovernance.protectorStateId = state.i;
+  delete burg.independentGovernance.leagueId;
+}
+
+/** The cells a town of no State holds: its own and, after leaving a State, its hinterland. */
+function heldCells(burg: Burg, cells: { state: { [key: number]: number } }): number[] {
+  const held = [burg.cell];
+  for (const cellId of burg.defection?.cells ?? []) if (!cells.state[cellId] && cellId !== burg.cell) held.push(cellId);
+  return held;
 }
 
 export interface AdvanceIndependentBurgDiplomacyOptions {
@@ -238,17 +251,30 @@ export function advanceIndependentBurgDiplomacy(options: AdvanceIndependentBurgD
 
   let changed = false;
 
+  // A league (`independentGovernance.leagueId`, docs/plan/burg-defection.md §4.2) answers as one:
+  // all its towns join a State together, or none does.
+  const units = new Map<number | string, Burg[]>();
   for (const burg of burgs) {
     if (!burg.i || burg.removed || burg.state) continue;
 
     const gov = burg.independentGovernance;
     if (!gov || gov.autonomyStatus === "protectorate" || gov.autonomyStatus === "tributary") continue;
+    const key = gov.leagueId !== undefined ? `league:${gov.leagueId}` : burg.i;
+    const unit = units.get(key);
+    if (unit) unit.push(burg);
+    else units.set(key, [burg]);
+  }
 
+  for (const unit of units.values()) {
     // Detect neighboring states
     const neighborStateSet = new Set<number>();
-    for (const c of cells.c[burg.cell] ?? []) {
-      const s = cells.state[c];
-      if (s && s > 0 && !states[s]?.removed) neighborStateSet.add(s);
+    for (const burg of unit) {
+      for (const cellId of heldCells(burg, cells)) {
+        for (const c of cells.c[cellId] ?? []) {
+          const s = cells.state[c];
+          if (s && s > 0 && !states[s]?.removed) neighborStateSet.add(s);
+        }
+      }
     }
 
     if (neighborStateSet.size === 0) continue;
@@ -258,37 +284,36 @@ export function advanceIndependentBurgDiplomacy(options: AdvanceIndependentBurgD
       const state = states[stateId];
       if (!state || state.removed) continue;
 
-      let stance = gov.stances[stateId];
-      if (!stance) {
-        // Fallback stance calculation if missing
-        const affinity = burg.culture === state.culture ? 40 : -10;
-        const threat = 30 + ((state.expansionism ?? 1.5) - 1.0) * 15;
-        stance = {
-          targetStateId: stateId,
-          affinity,
-          threat,
-          economicDependence: 20,
-          overallStance: affinity >= 30 ? "friendly" : "cautious"
-        };
-        gov.stances[stateId] = stance;
-      }
-
-      const proposalResult = evaluateDiplomaticIncorporation({
-        burg,
-        state,
-        stance,
-        guaranteeAutonomy: true
+      const results = unit.map(burg => {
+        const gov = burg.independentGovernance as NonNullable<Burg["independentGovernance"]>;
+        let stance = gov.stances[stateId];
+        if (!stance) {
+          // Fallback stance calculation if missing
+          const affinity = burg.culture === state.culture ? 40 : -10;
+          const threat = 30 + ((state.expansionism ?? 1.5) - 1.0) * 15;
+          stance = {
+            targetStateId: stateId,
+            affinity,
+            threat,
+            economicDependence: 20,
+            overallStance: affinity >= 30 ? "friendly" : "cautious"
+          };
+          gov.stances[stateId] = stance;
+        }
+        return evaluateDiplomaticIncorporation({ burg, state, stance, guaranteeAutonomy: true });
       });
 
-      if (proposalResult.accepted) {
-        applyBurgIncorporation(
-          burg,
-          state,
-          cells,
-          proposalResult.autonomyStatus === "tributary" ? "tributary" : "protectorate"
-        );
+      if (results.every(result => result.accepted)) {
+        unit.forEach((burg, index) => {
+          applyBurgIncorporation(
+            burg,
+            state,
+            cells,
+            results[index].autonomyStatus === "tributary" ? "tributary" : "protectorate"
+          );
+        });
         changed = true;
-        break; // Successfully incorporated, stop evaluating other neighbors for this burg
+        break; // Successfully incorporated, stop evaluating other neighbors for this town or league
       }
     }
   }

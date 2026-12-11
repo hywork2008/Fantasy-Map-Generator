@@ -257,6 +257,17 @@ export interface StrategicGoal {
   expectedCasualties: "low" | "moderate" | "high_cornered";
   justification: string;
   requiredAttackForce: number;
+  /**
+   * Month (year × 12 + month) the goal reached tension 100, or of its last battle since. A goal
+   * waiting longer than the war-goal patience with no siege or battle is given up
+   * (docs/plan/war-status-review.md §5.2). Absent on goals saved before.
+   */
+  committedMonth?: number;
+  /**
+   * Month the given-up goal may be taken up again; until then it rests at tension 0, neither
+   * escalating nor counting as war, and the same target is not planned anew (war-status-review.md §5.2).
+   */
+  restingUntilMonth?: number;
 }
 
 /** Per-cause death headcounts for one state inside a population-loss day bucket. */

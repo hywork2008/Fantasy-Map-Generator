@@ -19,6 +19,7 @@ import { getTechnologyStage } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast } from "@/generators/technologyTypes";
 import { landTravelLegSpeeds } from "@/services/routeGrade";
 import { simEvents } from "@/simulation/events";
+import { isShipyardViabilityCheckEnabled } from "@/simulation/shipyardBuildSettings";
 import { normalizeHeightExponent } from "@/utils/height";
 import { getBurgMarketLedger } from "./burgMarketLedgers";
 import {
@@ -27,6 +28,7 @@ import {
   DEFAULT_DRAFT_ANIMAL_ID,
   getDraftAnimalType
 } from "./caravanMovement";
+import { payDepartureFreight } from "./carrierFreight";
 import { ExportStaging, getStaleLotDays, mergeUnitPrice } from "./exportStaging";
 import {
   restoreFoodCoLoadToOrigin,
@@ -59,6 +61,7 @@ import {
   recordStaleSaleAtPort
 } from "./merchantTradeCapital";
 import { MerchantTransportAssets } from "./merchantTransportAssets";
+import { getPortHullWaitMonthKey, recordPortHullWait } from "./portHullWaits";
 import {
   accruePortStorage,
   portWarehouseOwner,
@@ -84,6 +87,8 @@ import { TradeLogisticsSettings } from "./tradeLogisticsSettings";
 import {
   getCaravanMaintenanceCost,
   getRouteMaxTemperatureC,
+  getSeaFreightShare,
+  getTransportCost,
   isGoodTradePermitted,
   isGoodTradePermittedForShipment,
   MIN_TRADE_PROFIT
@@ -104,7 +109,12 @@ import {
   sailDecisionFromReason
 } from "./tradeSailSchedule";
 import { TradeSecurity } from "./tradeSecurity";
-import { getCargoDepartureObserver, getLotDispatchObserver, type LotDispatchOutcome } from "./tradeStageObserver";
+import {
+  getCargoDepartureObserver,
+  getLotDispatchObserver,
+  getTownHullWaitObserver,
+  type LotDispatchOutcome
+} from "./tradeStageObserver";
 import { TransportAssetOrders } from "./transportAssetOrders";
 
 export type CaravanTravelLeg = { endKm: number; speedKmPerDay: number };
@@ -187,6 +197,7 @@ function appendPayloadFromManifest(
     let units = item.units;
     let lockedCapital = 0;
     let goodsUnitCost: number | undefined;
+    let seaFreightUnitCost: number | undefined;
     let saleUnitPrice: number | undefined;
     let paymentTerms: TradePaymentTerms | undefined;
     let escrowAmount = 0;
@@ -202,6 +213,7 @@ function appendPayloadFromManifest(
       units = taken.units;
       lockedCapital = taken.lockedCapital;
       goodsUnitCost = taken.goodsUnitCost;
+      seaFreightUnitCost = taken.seaFreightUnitCost;
       saleUnitPrice = taken.saleUnitPrice;
       paymentTerms = taken.paymentTerms;
       escrowAmount = taken.escrowAmount ?? 0;
@@ -227,6 +239,13 @@ function appendPayloadFromManifest(
       if (livestockCargoIds?.length)
         existing.livestockCargoIds = [...(existing.livestockCargoIds ?? []), ...livestockCargoIds];
       existing.goodsUnitCost = mergeUnitPrice(existing.goodsUnitCost, existing.units, goodsUnitCost, units);
+      if (seaFreightUnitCost !== undefined || existing.seaFreightUnitCost !== undefined)
+        existing.seaFreightUnitCost = mergeUnitPrice(
+          existing.seaFreightUnitCost ?? 0,
+          existing.units,
+          seaFreightUnitCost ?? 0,
+          units
+        );
       existing.saleUnitPrice = mergeUnitPrice(existing.saleUnitPrice, existing.units, saleUnitPrice, units);
       if (escrowAmount > 0) existing.escrowAmount = rn((existing.escrowAmount ?? 0) + escrowAmount, 2);
       existing.units += units;
@@ -247,6 +266,7 @@ function appendPayloadFromManifest(
         stagingLotId: item.deal.stagingLotId,
         lockedCapital: lockedCapital > UNIT_EPSILON ? lockedCapital : undefined,
         goodsUnitCost,
+        seaFreightUnitCost,
         saleUnitPrice,
         paymentTerms,
         escrowAmount: escrowAmount > 0 ? escrowAmount : undefined,
@@ -676,6 +696,51 @@ function waitForTransport(caravan: Caravan): "waiting" | "cancelled" {
   return "cancelled";
 }
 
+/**
+ * Cargo between a town and its market books no trade, so matching never sees it wait for a hull:
+ * it is counted here, once a month, with the freight its sea legs would charge
+ * (shipbuilding-viability.md §8.5, §9.2).
+ */
+function recordTownCargoHullWait(
+  caravan: Caravan,
+  reservationFailed: boolean,
+  allocations: readonly TransportAllocation[]
+): void {
+  if (!caravan.loading || (caravan.sellerType !== "burg" && caravan.buyerType !== "burg")) return;
+  const monthKey = getPortHullWaitMonthKey();
+  if (caravan.loading.hullWaitMonthKey === monthKey) return;
+  const first = caravan.loading.hullWaitMonthKey === undefined;
+  caravan.loading.hullWaitMonthKey = monthKey;
+  const routeKm = getRouteDistanceKm(caravan.routeSegments, getWorldContext().distanceScale);
+  const seaShare = getSeaFreightShare(caravan.routeSegments);
+  let seaFreight = 0;
+  for (const item of caravan.payload) {
+    const good = getGoods().find(candidate => candidate.i === item.goodId);
+    if (good) seaFreight += getTransportCost(routeKm, good, caravan.routeSegments) * item.units * seaShare;
+  }
+  const portBurgId = waitingPortBurgId(caravan);
+  recordPortHullWait("town", portBurgId, payloadUsedSlots(caravan), seaFreight, first);
+  // With the viability check on, a town's waiting cargo asks for a hull too (shipbuilding-viability.md §9.7 3).
+  const dispatcherMarketId =
+    caravan.transportDispatcherMarketId ?? MerchantTransportAssets.getDispatcherMarketId(caravan);
+  if (isShipyardViabilityCheckEnabled() && dispatcherMarketId !== null && portBurgId !== undefined)
+    MerchantTransportAssets.recordTownSeaHullWait(dispatcherMarketId, payloadUsedSlots(caravan), portBurgId);
+  const observe = getTownHullWaitObserver();
+  if (observe) {
+    // The same port market the reservation looked in (`reservationItinerary`).
+    const portMarketId = seaDepartureMarketId(caravan.routeSegments) ?? undefined;
+    observe({
+      caravanId: caravan.i,
+      portBurgId,
+      portMarketId,
+      usedSlots: payloadUsedSlots(caravan),
+      reservationFailed,
+      hasLandAllocation: allocations.some(allocation => allocation.mode === "land" && allocation.unitCount > 0),
+      ...MerchantTransportAssets.describeFreeHulls(portBurgId, portMarketId)
+    });
+  }
+}
+
 function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "cancelled" {
   if (caravan.state !== "loading" || !caravan.loading) return "waiting";
 
@@ -762,6 +827,8 @@ function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "ca
     reservationItinerary(caravan, caravan.routeSegments)
   );
   if (!canDepartWithTransportAssets(allocations, reservation, segments)) {
+    if (routeNeedsSeaHulls(segments) && !reservationHasShipHulls(reservation))
+      recordTownCargoHullWait(caravan, reservation === null, allocations);
     return waitForTransport(caravan);
   }
 
@@ -778,6 +845,7 @@ function tryDepartLoadingCaravan(caravan: Caravan): "departed" | "waiting" | "ca
   if (atOrigin) recordCaravanCorridor(caravan);
   if (routeNeedsSeaHulls(segments)) recordSeaDeparture(caravan, caravan.transportDispatcherMarketId);
   caravan.loading = undefined;
+  payDepartureFreight(caravan);
   getCargoDepartureObserver()?.(caravan);
   if (reservation) MerchantTransportAssets.depart(reservation.reservation.id);
   return "departed";
@@ -794,6 +862,7 @@ function departDrove(caravan: Caravan, segments: readonly TradeRouteSegment[]): 
   );
   caravan.state = "transit";
   caravan.departReason = "depart-local";
+  payDepartureFreight(caravan);
   getCargoDepartureObserver()?.(caravan);
   recordRouteTraffic(segments);
   recordCaravanCorridor(caravan);

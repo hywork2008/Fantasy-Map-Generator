@@ -1,4 +1,4 @@
-import { stateHasEnemy } from "@/extensions/hostCore";
+import { stateHasActiveConflict } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { getCouncilSupport } from "./councilAssembly";
 import { type CouncilBudgetLine, refreshCouncilFactionSnapshot, simulateCouncilVote } from "./councilVotes";
@@ -81,7 +81,7 @@ function lineClearsSupport(line: CouncilBudgetLine, support: number, atWar: bool
  */
 export function getCouncilBudgetApprovals(state: State): CouncilBudgetApprovals {
   const support = state.councilSupport !== undefined ? state.councilSupport : getCouncilSupport(state).support;
-  const atWar = stateHasEnemy(state);
+  const atWar = stateHasActiveConflict(state);
 
   const voteDebt = simulateCouncilVote(state, "debtIssue");
   const voteWar = simulateCouncilVote(state, "warFooting");

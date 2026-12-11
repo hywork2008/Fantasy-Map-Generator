@@ -10,6 +10,7 @@ import {
 import { getStateFiscalReportState, type StateFiscalReport } from "@/extensions/economy/store/stateFiscalReportState";
 import { worldContext } from "@/extensions/hostCore";
 import type { Burg, ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
+import { setBurgUprisingsEnabled } from "@/simulation/famineReliefSettings";
 import { getMarketSettings, setMarketSettings } from "@/simulation/marketSettings";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
@@ -242,6 +243,66 @@ describe("TaxesModule", () => {
       taxesModule.collectTaxes();
 
       expect(state1.treasury).toBe(12);
+    });
+
+    it("leaves a town in uprising its sales tax and the State without its towns' poll tax", () => {
+      setBurgUprisingsEnabled(true);
+      try {
+        const state1: State = { i: 1, salesTax: 0.2, pollTax: 0.5, rural: 0, urban: 30 } as unknown as State;
+        worldContext.pack.states = [{ i: 0 } as unknown as State, state1];
+        worldContext.pack.burgs = [
+          { i: 0 } as unknown as Burg,
+          { i: 1, state: 1, treasury: 1000, population: 20, unrestStage: "uprising" } as unknown as Burg,
+          { i: 2, state: 1, treasury: 1000, population: 10 } as unknown as Burg
+        ];
+        setDeals([
+          { i: 0, seller: 1, sellerType: "burg", buyer: 1, buyerType: "market", good: 0, units: 5, price: 10, tax: 12 },
+          { i: 1, seller: 2, sellerType: "burg", buyer: 1, buyerType: "market", good: 0, units: 5, price: 10, tax: 3 }
+        ]);
+
+        taxesModule.collectTaxes();
+
+        expect(worldContext.pack.burgs[1].treasury).toBe(1012);
+        // Only town 2's 10 people are asked the poll tax; town 1's 20 withhold 0.5 a head.
+        expect(state1.uprisingWithheld).toEqual({
+          pollTax: 10,
+          salesTax: 12,
+          towns: 1,
+          remittedPollTax: 0,
+          remittedTowns: 0
+        });
+      } finally {
+        setBurgUprisingsEnabled(false);
+      }
+    });
+
+    it("asks no poll tax of a town whose petition was answered with a remission, but keeps its sales tax", () => {
+      setBurgUprisingsEnabled(true);
+      try {
+        const state1: State = { i: 1, salesTax: 0.2, pollTax: 0.5, rural: 0, urban: 30 } as unknown as State;
+        worldContext.pack.states = [{ i: 0 } as unknown as State, state1];
+        worldContext.pack.burgs = [
+          { i: 0 } as unknown as Burg,
+          { i: 1, state: 1, treasury: 1000, population: 20, pollTaxRemittedUntil: 1e9 } as unknown as Burg,
+          { i: 2, state: 1, treasury: 1000, population: 10 } as unknown as Burg
+        ];
+        setDeals([
+          { i: 0, seller: 1, sellerType: "burg", buyer: 1, buyerType: "market", good: 0, units: 5, price: 10, tax: 12 }
+        ]);
+
+        taxesModule.collectTaxes();
+
+        expect(worldContext.pack.burgs[1].treasury).toBe(1000);
+        expect(state1.uprisingWithheld).toEqual({
+          pollTax: 0,
+          salesTax: 0,
+          towns: 0,
+          remittedPollTax: 10,
+          remittedTowns: 1
+        });
+      } finally {
+        setBurgUprisingsEnabled(false);
+      }
     });
 
     it("credits deal.tax from market-sell (global trade) deals via the market's center burg's state", () => {

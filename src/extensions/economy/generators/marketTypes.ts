@@ -20,6 +20,11 @@ export interface Market {
    */
   rawProcessingUse?: Record<number, number>;
   /**
+   * Ore and ingots the inter-market trade took from this market since the last price pass, by good
+   * id; the pass counts them in the good's demand and starts it again (docs/plan/iron-supply.md §16.5 option J).
+   */
+  mineralExports?: Record<number, number>;
+  /**
    * Last raw-good pricing's demand by Good, a month's stock; caps what the market buys from the farms
    * (docs/plan/rural-goods-farmgate-payment.md §3.3).
    */
@@ -762,6 +767,12 @@ export type ExportStagingLot = {
   taxPerUnit?: number;
   /** Exporter price paid to the origin market per unit (part of `unitCost`). */
   goodsUnitCost?: number;
+  /**
+   * Sea carriage per unit inside the freight, held in the exporting market's cash from booking and
+   * paid to the hulls' owners when the cargo sails (docs/plan/carrier-freight-payment.md §7 4).
+   * Cleared once paid; absent on cargo whose carriage was not paid at booking.
+   */
+  seaFreightUnitCost?: number;
   /** Price per unit the house expected at the destination; what the importer pays on arrival. */
   saleUnitPrice?: number;
   paymentTerms?: TradePaymentTerms;
@@ -906,6 +917,12 @@ export type MerchantTransportLedger = {
    * market's port (port-freight-queue-and-warehouses.md §10.7). Reset with `seaShortfallSlots`.
    */
   seaShortfallByPort?: Record<number, number>;
+  /**
+   * Cargo between the market's towns and the market that waited in port for a hull since the last
+   * replenishment, by port burg, while the shipyard viability check is on (shipbuilding-viability.md
+   * §9.7 3). It asks for a hull as trade's shortfall does; kept apart, as it is no unbooked trade.
+   */
+  townSeaWaitByPort?: Record<number, number>;
 };
 
 /**
@@ -1018,6 +1035,11 @@ export type CaravanLoadingState = {
    * sails or is sold (port-freight-queue-and-warehouses.md §4.4).
    */
   portSpoiledUnits?: Record<number, number>;
+  /**
+   * Month (year * 12 + month - 1) this cargo between a town and its market was last counted as
+   * waiting in port for a hull, so that it is counted once a month (shipbuilding-viability.md §9.2).
+   */
+  hullWaitMonthKey?: number;
 };
 
 export interface Caravan {
@@ -1041,6 +1063,13 @@ export interface Caravan {
     lockedCapital?: number;
     /** Exporter price per unit paid to the origin market (refunded if the load is cancelled). */
     goodsUnitCost?: number;
+    /**
+     * Sea carriage per unit inside the freight, held in the exporting market's cash from booking and
+     * paid to the hulls' owners when the cargo sails (docs/plan/carrier-freight-payment.md §7 4).
+     * Cleared once paid; absent on cargo whose carriage was not paid at booking.
+     */
+    seaFreightUnitCost?: number;
+
     /** Price per unit the importer pays on arrival. */
     saleUnitPrice?: number;
     paymentTerms?: TradePaymentTerms;

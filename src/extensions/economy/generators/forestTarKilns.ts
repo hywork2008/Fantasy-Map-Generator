@@ -23,6 +23,7 @@ import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { creditRuralHouseholdWealth } from "./householdWealth";
 import type { Market } from "./marketTypes";
+import { MerchantYardMaterials } from "./merchantYardMaterials";
 import { postStock } from "./stockMoves";
 import { getStrategicProductionDemandByGood } from "./strategicProductionDemand";
 import { TransportAssetOrders } from "./transportAssetOrders";
@@ -183,7 +184,12 @@ export function settleForestTarKilns(): void {
       port: false
     });
     // Shipyard orders are net of what has arrived, not of the market's stock, so they join the target.
-    const ordered = getStrategicProductionDemandByGood(procurementOrders, market.i).get(tar.i)?.outstandingUnits ?? 0;
+    // The merchants' yards' Tar is added to them, not compared with them: a State's and a merchant's
+    // yard may share one market (merchant-yard-material-supply.md §4). The kiln takes the stock off
+    // the target, so the yards' demand is read in total.
+    const ordered =
+      (getStrategicProductionDemandByGood(procurementOrders, market.i).get(tar.i)?.outstandingUnits ?? 0) +
+      (MerchantYardMaterials.getDemandByGood(market.i).get(tar.i) ?? 0);
     let lots = getForestTarLots({
       capacityLots: ledger.capacityLots,
       targetStock: Math.max(floor, ledger.monthlyDraw * settings.tarKilnReserveMonths, ordered),

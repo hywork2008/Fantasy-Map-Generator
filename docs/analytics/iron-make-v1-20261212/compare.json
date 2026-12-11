@@ -1,0 +1,566 @@
+{
+ "2101": {
+  "before": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 1.1,
+    "coal": 0.8,
+    "copper": 0.7,
+    "crude oil": 2.2,
+    "gold": 15.9,
+    "iron": 147.0,
+    "lead": 19.1,
+    "natural gas": 1.7,
+    "nickel": 3.2,
+    "phosphate rock": 0.7,
+    "saltpeter": 0.3,
+    "silicon": 3.9,
+    "silver": 257.7
+   },
+   "haulagePaid": 9.82,
+   "mineHeadPaid": 946.79,
+   "priceOverValue": {
+    "Nails": 0.741,
+    "Wood": 0.826
+   },
+   "ironOrePitheadOverValue": 1.175,
+   "ingot:iron": {
+    "stock": 352.6,
+    "priceOverValue": 0.649,
+    "empty": 0.2
+   },
+   "ingot:noIron": {
+    "stock": 35.6,
+    "priceOverValue": 1.025,
+    "empty": 4.4
+   },
+   "ironMineHaulageKmMean": 31.5,
+   "yardMaterialWaitDays": 0,
+   "population": 6631.4,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 175.5,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 18.15,
+     "lostFactor:investment": 0.0,
+     "lostFactor:technology": -1.02,
+     "lostFactor:workers": 10.55,
+     "lostGate:unsoldPrice": 0.81,
+     "lostWorkers:adults": 2.29,
+     "lostWorkers:price": 8.25,
+     "supplied": 147.01,
+     "understaffedMonths": 0.65
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.92,
+     "boundMonths:charcoal": 0.07,
+     "boundMonths:oreStock": 0.32,
+     "capacity": 166.99,
+     "ingots": 115.55,
+     "lostBound:capacity": 0.9,
+     "lostBound:charcoal": 4.28,
+     "lostBound:oreStock": 17.38,
+     "ore": 144.43
+    },
+    "population": 6631392,
+    "ingotsPerPersonYearKg": 0.209,
+    "floorTonsPerMonth": 157.5,
+    "ingotsAtMineCapacity": 140.4,
+    "ingotsAtSmelterCapacity": 133.6
+   }
+  },
+  "after": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 1.1,
+    "coal": 0.8,
+    "copper": 0.7,
+    "crude oil": 2.2,
+    "gold": 15.9,
+    "iron": 146.9,
+    "lead": 19.1,
+    "natural gas": 1.7,
+    "nickel": 3.2,
+    "phosphate rock": 0.7,
+    "saltpeter": 0.3,
+    "silicon": 3.9,
+    "silver": 257.3
+   },
+   "haulagePaid": 9.52,
+   "mineHeadPaid": 931.07,
+   "priceOverValue": {
+    "Nails": 0.75,
+    "Wood": 0.824
+   },
+   "ironOrePitheadOverValue": 1.181,
+   "ingot:iron": {
+    "stock": 359.9,
+    "priceOverValue": 0.641,
+    "empty": 0.3
+   },
+   "ingot:noIron": {
+    "stock": 35.7,
+    "priceOverValue": 1.021,
+    "empty": 4.3
+   },
+   "ironMineHaulageKmMean": 31.5,
+   "yardMaterialWaitDays": 0,
+   "population": 6631.4,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 175.5,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 18.15,
+     "lostFactor:investment": 0.0,
+     "lostFactor:technology": -1.02,
+     "lostFactor:workers": 10.71,
+     "lostGate:unsoldPrice": 0.81,
+     "lostWorkers:adults": 2.32,
+     "lostWorkers:price": 8.39,
+     "supplied": 146.85,
+     "understaffedMonths": 0.65
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.77,
+     "boundMonths:charcoal": 0.07,
+     "boundMonths:oreStock": 0.47,
+     "capacity": 183.81,
+     "ingots": 116.22,
+     "lostBound:capacity": 1.11,
+     "lostBound:charcoal": 5.56,
+     "lostBound:oreStock": 31.87,
+     "ore": 145.27
+    },
+    "population": 6631408,
+    "ingotsPerPersonYearKg": 0.21,
+    "floorTonsPerMonth": 157.5,
+    "ingotsAtMineCapacity": 140.4,
+    "ingotsAtSmelterCapacity": 147.1
+   }
+  }
+ },
+ "2103": {
+  "before": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 4.3,
+    "coal": 8.6,
+    "copper": 0.8,
+    "gold": 15.9,
+    "iron": 70.3,
+    "lead": 16.5,
+    "nickel": 4.1,
+    "phosphate rock": 1.0,
+    "saltpeter": 0.4,
+    "silver": 233.4,
+    "tin": 0.4
+   },
+   "haulagePaid": 9.02,
+   "mineHeadPaid": 472.46,
+   "priceOverValue": {
+    "Nails": 1.293,
+    "Wood": 0.826
+   },
+   "ironOrePitheadOverValue": 0.82,
+   "ingot:iron": {
+    "stock": 84.3,
+    "priceOverValue": 0.668,
+    "empty": 0.4
+   },
+   "ingot:noIron": {
+    "stock": 50.6,
+    "priceOverValue": 1.58,
+    "empty": 8.3
+   },
+   "ironMineHaulageKmMean": 65.2,
+   "yardMaterialWaitDays": 0,
+   "population": 10446.1,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 158.31,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 6.46,
+     "lostFactor:investment": -0.02,
+     "lostFactor:technology": 0.0,
+     "lostFactor:workers": 27.58,
+     "lostGate:nothingSupplied": 3.75,
+     "lostGate:unsoldPrice": 50.28,
+     "lostWorkers:adults": 23.1,
+     "lostWorkers:price": 4.48,
+     "neverRanMines": 0.17,
+     "supplied": 70.26,
+     "understaffedMonths": 1.05
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.47,
+     "boundMonths:charcoal": 0.06,
+     "boundMonths:oreStock": 0.37,
+     "capacity": 86.18,
+     "ingots": 58.09,
+     "lostBound:capacity": 2.97,
+     "lostBound:charcoal": 0.4,
+     "lostBound:oreStock": 9.94,
+     "lostGate:unsold": 0.25,
+     "ore": 72.61
+    },
+    "population": 10446142,
+    "ingotsPerPersonYearKg": 0.067,
+    "floorTonsPerMonth": 248.1,
+    "ingotsAtMineCapacity": 126.7,
+    "ingotsAtSmelterCapacity": 68.9
+   }
+  },
+  "after": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 4.9,
+    "coal": 8.6,
+    "copper": 1.2,
+    "gold": 15.9,
+    "iron": 88.3,
+    "lead": 16.5,
+    "nickel": 4.8,
+    "phosphate rock": 1.0,
+    "saltpeter": 0.4,
+    "silver": 233.4,
+    "tin": 0.4
+   },
+   "haulagePaid": 16.5,
+   "mineHeadPaid": 507.43,
+   "priceOverValue": {
+    "Nails": 1.269,
+    "Wood": 0.832
+   },
+   "ironOrePitheadOverValue": 0.881,
+   "ingot:iron": {
+    "stock": 114.2,
+    "priceOverValue": 0.659,
+    "empty": 0.4
+   },
+   "ingot:noIron": {
+    "stock": 26.2,
+    "priceOverValue": 1.67,
+    "empty": 11.6
+   },
+   "ironMineHaulageKmMean": 65.2,
+   "yardMaterialWaitDays": 0,
+   "population": 10446.1,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 203.36,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 10.86,
+     "lostFactor:investment": 0.0,
+     "lostFactor:technology": 0.0,
+     "lostFactor:workers": 38.85,
+     "lostGate:nothingSupplied": 0.4,
+     "lostGate:unsoldPrice": 64.9,
+     "lostWorkers:adults": 30.14,
+     "lostWorkers:price": 8.71,
+     "supplied": 88.34,
+     "understaffedMonths": 1.16
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.1,
+     "boundMonths:charcoal": 0.19,
+     "boundMonths:oreStock": 0.57,
+     "capacity": 131.53,
+     "ingots": 69.67,
+     "lostBound:capacity": 2.51,
+     "lostBound:charcoal": 3.97,
+     "lostBound:oreStock": 36.15,
+     "lostGate:unsold": 1.81,
+     "ore": 87.09
+    },
+    "population": 10446092,
+    "ingotsPerPersonYearKg": 0.08,
+    "floorTonsPerMonth": 248.1,
+    "ingotsAtMineCapacity": 162.7,
+    "ingotsAtSmelterCapacity": 105.2
+   }
+  }
+ },
+ "2104": {
+  "before": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 2.4,
+    "cinnabar": 0.5,
+    "coal": 12.8,
+    "copper": 2.4,
+    "crude oil": 8.9,
+    "gold": 79.4,
+    "iron": 120.2,
+    "lead": 30.5,
+    "molybdenum": 1.3,
+    "natural gas": 1.6,
+    "nickel": 1.1,
+    "silicon": 5.4,
+    "silver": 376.4
+   },
+   "haulagePaid": 12.95,
+   "mineHeadPaid": 1807.45,
+   "priceOverValue": {
+    "Nails": 1.171,
+    "Wood": 0.894
+   },
+   "ironOrePitheadOverValue": 0.693,
+   "ingot:iron": {
+    "stock": 114.7,
+    "priceOverValue": 0.751,
+    "empty": 1.3
+   },
+   "ingot:noIron": {
+    "stock": 33.8,
+    "priceOverValue": 1.568,
+    "empty": 10.8
+   },
+   "ironMineHaulageKmMean": 42.5,
+   "yardMaterialWaitDays": 91,
+   "population": 9460.5,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 182.85,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 15.05,
+     "lostFactor:investment": -0.03,
+     "lostFactor:technology": 0.0,
+     "lostFactor:workers": 22.95,
+     "lostGate:nothingSupplied": 2.46,
+     "lostGate:unsoldPrice": 22.25,
+     "lostWorkers:adults": 7.19,
+     "lostWorkers:price": 15.77,
+     "neverRanMines": 0.25,
+     "supplied": 120.18,
+     "understaffedMonths": 0.94
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.83,
+     "boundMonths:charcoal": 0.12,
+     "boundMonths:oreStock": 0.26,
+     "capacity": 114.07,
+     "ingots": 80.97,
+     "lostBound:capacity": 1.27,
+     "lostBound:charcoal": 3.84,
+     "lostBound:oreStock": 5.99,
+     "lostGate:noOre": 1.61,
+     "ore": 101.35
+    },
+    "population": 9460500,
+    "ingotsPerPersonYearKg": 0.103,
+    "floorTonsPerMonth": 224.7,
+    "ingotsAtMineCapacity": 146.1,
+    "ingotsAtSmelterCapacity": 91.1
+   }
+  },
+  "after": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 3.2,
+    "cinnabar": 0.5,
+    "coal": 12.8,
+    "copper": 2.6,
+    "crude oil": 8.9,
+    "gold": 79.4,
+    "iron": 156.8,
+    "lead": 32.2,
+    "molybdenum": 1.3,
+    "natural gas": 1.6,
+    "nickel": 1.2,
+    "silicon": 5.4,
+    "silver": 376.2
+   },
+   "haulagePaid": 19.16,
+   "mineHeadPaid": 1915.8,
+   "priceOverValue": {
+    "Nails": 1.077,
+    "Wood": 0.891
+   },
+   "ironOrePitheadOverValue": 1.072,
+   "ingot:iron": {
+    "stock": 297.6,
+    "priceOverValue": 0.671,
+    "empty": 0.5
+   },
+   "ingot:noIron": {
+    "stock": 36.0,
+    "priceOverValue": 1.253,
+    "empty": 7.8
+   },
+   "ironMineHaulageKmMean": 42.5,
+   "yardMaterialWaitDays": 1,
+   "population": 9460.4,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 205.35,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 19.29,
+     "lostFactor:investment": -0.03,
+     "lostFactor:technology": 0.0,
+     "lostFactor:workers": 14.76,
+     "lostGate:nothingSupplied": 3.75,
+     "lostGate:unsoldPrice": 10.74,
+     "lostWorkers:adults": 8.73,
+     "lostWorkers:price": 6.03,
+     "neverRanMines": 0.08,
+     "supplied": 156.84,
+     "understaffedMonths": 1.03
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.36,
+     "boundMonths:charcoal": 0.17,
+     "boundMonths:oreStock": 0.61,
+     "capacity": 192.01,
+     "ingots": 121.39,
+     "lostBound:capacity": 2.74,
+     "lostBound:charcoal": 12.24,
+     "lostBound:oreStock": 13.71,
+     "lostGate:noOre": 8.14,
+     "lostGate:unsold": 3.31,
+     "ore": 151.87
+    },
+    "population": 9460433,
+    "ingotsPerPersonYearKg": 0.154,
+    "floorTonsPerMonth": 224.7,
+    "ingotsAtMineCapacity": 164.1,
+    "ingotsAtSmelterCapacity": 153.5
+   }
+  }
+ },
+ "2113": {
+  "before": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 2.6,
+    "copper": 0.6,
+    "crude oil": 2.5,
+    "iron": 122.6,
+    "natural gas": 1.1,
+    "nickel": 5.8,
+    "saltpeter": 0.2,
+    "tin": 0.3
+   },
+   "haulagePaid": 18.03,
+   "mineHeadPaid": 282.24,
+   "priceOverValue": {
+    "Nails": 0.872,
+    "Wood": 0.837
+   },
+   "ironOrePitheadOverValue": 1.453,
+   "ingot:iron": {
+    "stock": 76.6,
+    "priceOverValue": 0.784,
+    "empty": 1.8
+   },
+   "ingot:noIron": {
+    "stock": 55.2,
+    "priceOverValue": 1.319,
+    "empty": 7.6
+   },
+   "ironMineHaulageKmMean": 34.8,
+   "yardMaterialWaitDays": 0,
+   "population": 10263.8,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 177.87,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 27.21,
+     "lostFactor:investment": 0.0,
+     "lostFactor:technology": -2.84,
+     "lostFactor:workers": 18.86,
+     "lostGate:nothingSupplied": 0.6,
+     "lostGate:unsoldPrice": 11.45,
+     "lostWorkers:adults": 15.34,
+     "lostWorkers:price": 3.52,
+     "neverRanMines": 0.03,
+     "supplied": 122.58,
+     "understaffedMonths": 0.67
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.25,
+     "boundMonths:oreStock": 0.47,
+     "capacity": 117.54,
+     "ingots": 83.08,
+     "lostBound:capacity": 1.09,
+     "lostBound:oreStock": 12.6,
+     "ore": 103.85
+    },
+    "population": 10263808,
+    "ingotsPerPersonYearKg": 0.097,
+    "floorTonsPerMonth": 243.8,
+    "ingotsAtMineCapacity": 142.3,
+    "ingotsAtSmelterCapacity": 94.0
+   }
+  },
+  "after": {
+   "months": 15,
+   "minedPerMonth": {
+    "chromium": 2.3,
+    "copper": 0.6,
+    "crude oil": 2.5,
+    "iron": 135.7,
+    "natural gas": 1.1,
+    "nickel": 5.3,
+    "saltpeter": 0.2,
+    "tin": 0.3
+   },
+   "haulagePaid": 31.4,
+   "mineHeadPaid": 319.39,
+   "priceOverValue": {
+    "Nails": 0.889,
+    "Wood": 0.839
+   },
+   "ironOrePitheadOverValue": 1.58,
+   "ingot:iron": {
+    "stock": 116.0,
+    "priceOverValue": 0.771,
+    "empty": 1.5
+   },
+   "ingot:noIron": {
+    "stock": 57.0,
+    "priceOverValue": 1.275,
+    "empty": 7.4
+   },
+   "ironMineHaulageKmMean": 34.8,
+   "yardMaterialWaitDays": 0,
+   "population": 10263.8,
+   "iron": {
+    "months": 12,
+    "mines": {
+     "capacity": 182.87,
+     "lostFactor:accessibility": 0.0,
+     "lostFactor:drainage": 28.25,
+     "lostFactor:investment": 0.0,
+     "lostFactor:technology": -3.53,
+     "lostFactor:workers": 16.16,
+     "lostGate:unsoldPrice": 6.25,
+     "lostWorkers:adults": 14.46,
+     "lostWorkers:price": 1.7,
+     "supplied": 135.74,
+     "understaffedMonths": 0.61
+    },
+    "smelters": {
+     "boundMonths:capacity": 1.01,
+     "boundMonths:oreStock": 0.72,
+     "capacity": 163.45,
+     "ingots": 98.74,
+     "lostBound:capacity": 1.77,
+     "lostBound:oreStock": 38.26,
+     "ore": 123.42
+    },
+    "population": 10263767,
+    "ingotsPerPersonYearKg": 0.115,
+    "floorTonsPerMonth": 243.8,
+    "ingotsAtMineCapacity": 146.3,
+    "ingotsAtSmelterCapacity": 130.8
+   }
+  }
+ }
+}

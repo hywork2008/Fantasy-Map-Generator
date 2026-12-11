@@ -8,8 +8,10 @@ import type { Burg, State } from "@/extensions/hostTypes";
 import { gauss, measureTickStep, rn, TIME } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { getAcademyBonus } from "./academyKnowledge";
-import { postStateCash, setStateCash } from "./accounts";
+import { postBurgCash, postStateCash, setStateCash } from "./accounts";
 import { settleAllBurgDiscontent } from "./burgDiscontent";
+import { getBurgHinterlands } from "./burgHinterlands";
+import { getAllRemittedTownIds, getAllUprisingTownIds, settleAllBurgUnrest } from "./burgUnrest";
 import { updateDiplomaticReliability } from "./chanceryDiplomacy";
 import { applyCharacterLivingCosts } from "./characterLivingCosts";
 import { payGuildStipends, payMarketStipends, payProvinceLordStipends } from "./characterStipends";
@@ -17,6 +19,7 @@ import { applyCivilAdministrationUpkeep } from "./civilAdministration";
 import { applyAllDomainFiscalPolicies, getStateDomainPollTaxMultiplier } from "./domainFiscalPolicy";
 import { updateReligiousUnrest } from "./ecclesiasticaUnrest";
 import { getEconomyStartProfile } from "./economyStartMode";
+import { takeReliefRemission } from "./famineRelief";
 import { applyFiscalEvents } from "./fiscalEvents";
 import {
   drawStateRuralHouseholdWealth,
@@ -198,6 +201,15 @@ export class TaxesModule {
     const openingTreasuryByState = new Map<number, number>();
     const salesTaxByState = new Map<number, number>();
     const importDutyByState = new Map<number, number>();
+    // Towns in uprising withhold their taxes from the State, and towns whose petition the ruler
+    // answered with a remission pay no poll tax (docs/plan/famine-relief-and-discontent.md §4.8).
+    const uprisingTowns = getAllUprisingTownIds();
+    const remittedTowns = getAllRemittedTownIds();
+    const pollExempt = new Map<number, "uprising" | "remitted">();
+    for (const burgId of remittedTowns) pollExempt.set(burgId, "remitted");
+    for (const burgId of uprisingTowns) pollExempt.set(burgId, "uprising");
+    const exemptOwner = pollExempt.size ? getBurgHinterlands() : undefined;
+    const withheldSalesTaxByState = new Map<number, number>();
     // L2 Phase 2/3: a fresh rural poll-tax bookkeeping baseline for this cycle's state loop below
     // — see householdWealth.ts's doc comment for why a border-straddling Market's catchment needs
     // this reset every cycle.
@@ -225,7 +237,13 @@ export class TaxesModule {
       }
       const sellerStateId = deal.tax ? this.getSellerStateId(deal, burgs) : undefined;
       const sellerState = sellerStateId ? states[sellerStateId] : undefined;
-      if (deal.tax && sellerStateId && sellerState) {
+      const rebel =
+        deal.tax && deal.sellerType === "burg" && uprisingTowns.has(deal.seller) ? burgs[deal.seller] : null;
+      if (rebel && sellerStateId) {
+        // The town's sales came to it net of the tax; in uprising the tax stays in its treasury.
+        postBurgCash(rebel, deal.tax, "uprising.withheldSalesTax");
+        withheldSalesTaxByState.set(sellerStateId, rn((withheldSalesTaxByState.get(sellerStateId) ?? 0) + deal.tax, 2));
+      } else if (deal.tax && sellerStateId && sellerState) {
         // PR-15: foreign-debt sanctions haircut deal-tax receipts.
         const keptTax = applyTradeSanctionToIncome(sellerState, deal.tax);
         postStateCash(sellerState, keptTax, "tax.dealTax");
@@ -283,6 +301,10 @@ export class TaxesModule {
 
       let taxableRuralPopulation = 0;
       let frontierSettlementSubsidyTotal = 0;
+      // A town in uprising or with a remission, and its hinterland (§4.8), pay no poll tax, the
+      // lord's levy riding on it.
+      const exempt = { uprising: { rural: 0, urban: 0, towns: 0 }, remitted: { rural: 0, urban: 0, towns: 0 } };
+      const exemptOf = (cellId: number) => (exemptOwner ? pollExempt.get(exemptOwner[cellId]) : undefined);
 
       if (cells?.state && frontier?.incorporatedYearByCell && currentYear !== undefined) {
         for (let cellId = 0; cellId < cells.i.length; cellId++) {
@@ -290,6 +312,7 @@ export class TaxesModule {
           const pop = cells.pop[cellId] ?? 0;
           if (pop <= 0) continue;
 
+          let taxable = pop;
           const incYear = frontier.incorporatedYearByCell[cellId];
           if (incYear !== undefined) {
             const elapsed = currentYear - incYear;
@@ -299,25 +322,70 @@ export class TaxesModule {
               continue;
             } else if (elapsed <= 15) {
               // 11-15 years: 50% tax relief
-              taxableRuralPopulation += pop * 0.5;
-              continue;
+              taxable = pop * 0.5;
             }
           }
-          taxableRuralPopulation += pop;
+          const kind = exemptOf(cellId);
+          if (kind) exempt[kind].rural += taxable;
+          else taxableRuralPopulation += taxable;
         }
       } else {
-        taxableRuralPopulation = state.rural || 0;
+        if (exemptOwner && cells?.state) {
+          for (let cellId = 0; cellId < exemptOwner.length; cellId++) {
+            const kind = cells.state[cellId] === state.i ? exemptOf(cellId) : undefined;
+            if (kind) exempt[kind].rural += Math.max(0, cells.pop[cellId] ?? 0);
+          }
+        }
+        const ruralShare = Math.min(
+          1,
+          (state.rural || 0) / Math.max(1e-9, exempt.uprising.rural + exempt.remitted.rural)
+        );
+        exempt.uprising.rural *= ruralShare;
+        exempt.remitted.rural *= ruralShare;
+        taxableRuralPopulation = Math.max(0, (state.rural || 0) - exempt.uprising.rural - exempt.remitted.rural);
       }
+      const exemptBurgs = new Set<number>();
+      for (const [burgId, kind] of pollExempt) {
+        const burg = burgs[burgId];
+        if (burg?.state !== state.i) continue;
+        exemptBurgs.add(burgId);
+        exempt[kind].towns++;
+        exempt[kind].urban += Math.max(0, burg.population ?? 0);
+      }
+      const urbanShare = Math.min(
+        1,
+        (state.urban || 0) / Math.max(1e-9, exempt.uprising.urban + exempt.remitted.urban)
+      );
+      exempt.uprising.urban *= urbanShare;
+      exempt.remitted.urban *= urbanShare;
 
-      const urbanPollTaxDemand = pollTaxRatePerHead * (state.urban || 0);
-      const ruralPollTaxDemand = pollTaxRatePerHead * taxableRuralPopulation;
+      // Famine remission forgoes this year's poll tax up to its credit, town and country alike
+      // (docs/plan/famine-relief-and-discontent.md §4.3); nothing moves, the households keep it.
+      const grossUrbanPollTax =
+        pollTaxRatePerHead * Math.max(0, (state.urban || 0) - exempt.uprising.urban - exempt.remitted.urban);
+      const grossRuralPollTax = pollTaxRatePerHead * taxableRuralPopulation;
+      const grossPollTax = grossUrbanPollTax + grossRuralPollTax;
+      const remitted = takeReliefRemission(state, grossPollTax);
+      const pollTaxKept = grossPollTax > 0 ? 1 - remitted / grossPollTax : 1;
+      const urbanPollTaxDemand = grossUrbanPollTax * pollTaxKept;
+      const ruralPollTaxDemand = grossRuralPollTax * pollTaxKept;
       const urbanPollTaxRevenue = stateHasBurgs(state.i)
-        ? drawStateUrbanHouseholdWealth(state.i, urbanPollTaxDemand)
+        ? drawStateUrbanHouseholdWealth(state.i, urbanPollTaxDemand, exemptBurgs)
         : urbanPollTaxDemand;
       const ruralPollTaxRevenue = stateOwnsRuralLand(state.i)
         ? drawStateRuralHouseholdWealth(state.i, ruralPollTaxDemand)
         : ruralPollTaxDemand;
       const pollTaxRevenue = rn(urbanPollTaxRevenue + ruralPollTaxRevenue, 2);
+      const withheldSalesTax = withheldSalesTaxByState.get(state.i) ?? 0;
+      if (exempt.uprising.towns > 0 || exempt.remitted.towns > 0 || withheldSalesTax > 0) {
+        state.uprisingWithheld = {
+          pollTax: rn(pollTaxRatePerHead * (exempt.uprising.urban + exempt.uprising.rural), 2),
+          salesTax: withheldSalesTax,
+          towns: exempt.uprising.towns,
+          remittedPollTax: rn(pollTaxRatePerHead * (exempt.remitted.urban + exempt.remitted.rural), 2),
+          remittedTowns: exempt.remitted.towns
+        };
+      } else delete state.uprisingWithheld;
       // PR-15: voyage income is trade-exposed; poll tax stays domestic.
       const voyageKept = applyTradeSanctionToIncome(state, voyageIncome);
       const rawDomesticIncome = pollTaxRevenue + voyageKept;
@@ -494,6 +562,8 @@ export class TaxesModule {
     // L9: burg discontent from food / tax / war, after levy costs and ecclesiastica service
     // levels for this cycle are already on the records.
     measureTickStep("taxes:burgDiscontent", () => settleAllBurgDiscontent());
+    // §4.8: petitions and uprisings from the discontent just settled; the stages withhold next cycle's taxes.
+    measureTickStep("taxes:burgUnrest", () => settleAllBurgUnrest());
     _voyageIncomeByState.clear();
     _strategicProcurementExpenseByState.clear();
 

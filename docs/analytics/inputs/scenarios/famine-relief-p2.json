@@ -1,0 +1,521 @@
+[
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Monarchy"
+   },
+   "order": "population"
+  },
+  "as": "Monarchy",
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "burg",
+   "where": {
+    "state": "$Monarchy",
+    "capital": true
+   }
+  },
+  "as": "MonarchyCap",
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Monarchy.treasury"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Theocracy"
+   },
+   "order": "population"
+  },
+  "as": "Theocracy",
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "burg",
+   "where": {
+    "state": "$Theocracy",
+    "capital": true
+   }
+  },
+  "as": "TheocracyCap",
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Theocracy.treasury"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Republic"
+   },
+   "order": "population"
+  },
+  "as": "Republic",
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "burg",
+   "where": {
+    "state": "$Republic",
+    "capital": true
+   }
+  },
+  "as": "RepublicCap",
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Republic.treasury"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "state",
+   "where": {
+    "minBurgs": 3,
+    "form": "Union"
+   },
+   "order": "population"
+  },
+  "as": "Union",
+  "optional": true
+ },
+ {
+  "command": "debug.find",
+  "payload": {
+   "kind": "burg",
+   "where": {
+    "state": "$Union",
+    "capital": true
+   }
+  },
+  "as": "UnionCap",
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Union.treasury"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Monarchy",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Theocracy",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Republic",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.climate.setDisaster",
+  "payload": {
+   "stateId": "$Union",
+   "stage": "severe",
+   "shortfall": 0.4,
+   "pin": true
+  },
+  "optional": true
+ },
+ {
+  "advance": {
+   "months": 1
+  }
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Monarchy.reliefCoverage"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Monarchy.lastReliefByMeans"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Theocracy.reliefCoverage"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Theocracy.lastReliefByMeans"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Republic.reliefCoverage"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Republic.lastReliefByMeans"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Union.reliefCoverage"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.states.$Union.lastReliefByMeans"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "advance": {
+   "months": 5
+  }
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "advance": {
+   "months": 7
+  }
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$MonarchyCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$TheocracyCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$RepublicCap.foodSecurity"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.reliefGrievance"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.discontent"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.read",
+  "payload": {
+   "path": "pack.burgs.$UnionCap.foodSecurity"
+  },
+  "optional": true
+ }
+]

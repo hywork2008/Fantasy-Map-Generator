@@ -82,6 +82,7 @@ import {
   type WorldContext
 } from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
+import { withFrozenClimateInputs } from "@/generators/climateInputScope";
 import { getGrainRation } from "@/generators/grainRation";
 import { isInitialLandUsePending, resolveStaticLandUseInputs } from "@/generators/landUse";
 import { type ClearanceCellInput, requiredFieldAreaHectares } from "@/generators/settlementClearance";
@@ -296,6 +297,10 @@ export const PASTURE_ANNUAL_EXPANSION = 0.5;
 
 export class DevelopmentPotentialModule {
   generate(): DevelopmentPotentials {
+    return withFrozenClimateInputs(() => this.generateFrozen());
+  }
+
+  private generateFrozen(): DevelopmentPotentials {
     const world = getWorldContext();
     // Columns built by this version need no rebuild when the world is loaded again.
     markRepairAtVersion(world.options, DEVELOPMENT_POTENTIAL_LOAD_REPAIR, DEVELOPMENT_POTENTIAL_LOAD_REPAIR_VERSION);

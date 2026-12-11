@@ -30,6 +30,7 @@ import {
   fortificationAttackRatio,
   getClusterCommander,
   isBurgFortified,
+  leagueSupportPopulation,
   occupyingDisciplineMultiplier,
   regimentDistanceTo,
   regimentReinforcementRadius,
@@ -81,7 +82,8 @@ export const BattleResolutionGenerator = {
     const arrivedDefendingRegiments: MilitaryRegiment[] = [];
 
     // We assume city garrison is always there
-    const cityGarrison = (targetBurg.population || 0) * 0.05; // 5% of pop as militia
+    // 5% of pop as militia, with the militia a league sends (docs/plan/burg-defection.md §4.2).
+    const cityGarrison = ((targetBurg.population || 0) + leagueSupportPopulation(pack, targetBurg)) * 0.05;
     defendingForceArrived += cityGarrison;
 
     for (const regiment of defendingRegiments) {

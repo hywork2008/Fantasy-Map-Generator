@@ -44,6 +44,22 @@ describe("settleExtractionPayment (docs/plan/farm-labour-calibration.md §13)", 
     expect(market.marketTreasury!.balance + result.paid).toBeCloseTo(1_000_000, 2);
   });
 
+  it("pays the carting to the town's households first, the royalty and wages out of the rest (iron-supply.md §21)", () => {
+    const burg = setUp({ form: "Monarchy", formName: "Kingdom" });
+    const result = settleExtractionPayment({
+      marketId: market.i,
+      burgId: 1,
+      people: 0,
+      outputValue: 1000,
+      haulage: 200
+    });
+
+    expect(result.royalty).toBeCloseTo((result.paid - 200) * MINING_ROYALTY_SHARE, 2);
+    expect(getHouseholdWealth(1)).toBeCloseTo(200 + result.wages, 2);
+    expect(burg.treasury).toBeCloseTo(result.paid - 200 - result.royalty - result.wages, 2);
+    expect(market.marketTreasury!.balance + result.paid).toBeCloseTo(1_000_000, 2);
+  });
+
   it("leaves a republic's royalty with the town", () => {
     const burg = setUp({ form: "Republic", formName: "Republic" });
     const result = settleExtractionPayment({ marketId: market.i, burgId: 1, people: 1000, outputValue: 1000 });

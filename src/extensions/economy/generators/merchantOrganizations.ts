@@ -16,10 +16,13 @@ import { rand, rn } from "@/extensions/hostUtils";
 import { pow } from "@/simulation/deterministicMath";
 import { getMarketSettings } from "@/simulation/marketSettings";
 import { rollBalancedEconomyGender } from "./economyCharacterGender";
+import type { Good } from "./goodsGeneratorTypes";
 import { isLongDistanceTradeEnabled } from "./longDistanceTradeSettings";
+import { isHighValueTradeGood } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
 import { housesPresentIn } from "./merchantIntelligence";
 import type { MerchantOrganization, MerchantOrganizationScale } from "./merchantOrganizationsTypes";
+import { isMetalGood } from "./metalGoods";
 import { resolveBurgCulture } from "./resolveBurgCulture";
 import type { MarketReachRefusal } from "./tradeStageObserver";
 
@@ -37,6 +40,12 @@ export const VILLAGE_LIMIT_FREE_WOOL_GOODS: ReadonlySet<string> = new Set(["Wool
 export function getWoolTradeCargo(goodName: string): Pick<TradeCargo, "wool" | "cloth"> {
   return { wool: VILLAGE_LIMIT_FREE_WOOL_GOODS.has(goodName), cloth: goodName === "Wool Cloth" };
 }
+/** What a good is as cargo, as far as it changes a house's reach: the same for every caller of isMarketTradePermitted. */
+export function getTradeCargo(
+  good: Pick<Good, "i" | "name" | "tags" | "recipes" | "demandCoverage" | "value">
+): TradeCargo {
+  return { metal: isMetalGood(good), ...getWoolTradeCargo(good.name), highValue: isHighValueTradeGood(good) };
+}
 /** Temporary hard-coded switch until the generation options expose this setting. */
 export const MERCHANT_ORGANIZATION_STAFF_ENABLED = false;
 
@@ -49,7 +58,12 @@ export const HIGH_VALUE_MAX_TRADE_DAYS = 90;
 
 /** What is carried, as far as it changes a house's reach. */
 export interface TradeCargo {
-  /** Ore and ingots: not held to the village limit (farm-labour-calibration.md §17). */
+  /**
+   * Ore, ingots and the wares made of metal alone (isMetalGood): not held to the village limit
+   * (farm-labour-calibration.md §17; wares: docs/plan/iron-supply.md §25), and a great house carries them up to
+   * `metalMaxTradeDays`: Swedish and Basque iron went 1,000–2,500 km by sea to England and Flanders in the 14th
+   * century (iron-supply.md §24). Metal rusts but does not rot.
+   */
   metal?: boolean;
   /** Raw wool, wool cloth and blankets: not held to the village limit (wardrobe-fibre-mix.md §10, wool-cloth-village-trade.md). */
   wool?: boolean;
@@ -156,8 +170,8 @@ export function clearMerchantOrganizations(): void {
  * remaining kilometre ranges describe each organization's home-ground reach only.
  */
 /**
- * `cargo.metal`: ore and ingots from a mining district. A great house did not trade with a remote
- * village, except where the village had a mine: the Fugger at Schwaz, the Hanse at Falun's copper.
+ * `cargo.metal`: ore, ingots and metal wares. A great house did not trade with a remote village, except where the
+ * village had a mine: the Fugger at Schwaz, the Hanse at Falun's copper; metal wares follow (iron-supply.md §25).
  * Metal still keeps the house's reach and home ground, but not the village limit
  * (docs/plan/farm-labour-calibration.md §17).
  * `cargo.wool`: raw wool. Italian and Flemish houses bought the clip of monasteries and sheep
@@ -198,6 +212,7 @@ export function getOrganizationMaxTradeDaysFor(
   if (longDistanceTrade && scale === "major" && cargo.highValue) return HIGH_VALUE_MAX_TRADE_DAYS;
   const days = getOrganizationMaxTradeDays(scale);
   if (scale === "major" && cargo.cloth) return Math.max(days, getMarketSettings().woolClothMaxTradeDays);
+  if (scale === "major" && cargo.metal) return Math.max(days, getMarketSettings().metalMaxTradeDays);
   return days;
 }
 

@@ -1,0 +1,93 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "recordedMonths": 12,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 71.8,
+  "sink|recipeInput": 55.3,
+  "sink|exportDeparture": 44.3,
+  "source|importArrival": 37.6,
+  "transfer|military": 0
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 27,
+  "Harnesses": 6.5,
+  "Cauldrons": 6.3,
+  "Horseshoes": 4.8,
+  "Nails": 4.4,
+  "Arms": 3.9,
+  "Arrows": 1.7,
+  "Horse Bard": 0.4,
+  "Squire's Armor": 0.2,
+  "Mail Hauberk": 0.1,
+  "Milanese Armor": 0,
+  "Spinning Wheel": 0
+ },
+ "productFlowsPerMonth": {
+  "Harnesses": {
+   "source|burgCraft": 31.7,
+   "sink|lordHousehold": 14,
+   "sink|marketInvestment": 13.6,
+   "source|importArrival": 2.5,
+   "sink|exportDeparture": 2.1,
+   "sink|military": 0
+  },
+  "Cauldrons": {
+   "source|burgCraft": 69,
+   "sink|householdFood": 66,
+   "sink|exportDeparture": 1.5,
+   "source|importArrival": 1.4
+  },
+  "Nails": {
+   "source|burgCraft": 46,
+   "sink|marketInvestment": 35.6,
+   "source|importArrival": 5.1,
+   "sink|exportDeparture": 5
+  },
+  "Tools": {
+   "source|burgCraft": 53.3,
+   "sink|marketInvestment": 51.7,
+   "sink|recipeInput": 1.5,
+   "sink|exportDeparture": 1,
+   "source|importArrival": 0.9,
+   "sink|burgDemand": 0
+  },
+  "Horseshoes": {
+   "source|burgCraft": 54.6,
+   "sink|marketInvestment": 49.9,
+   "sink|exportDeparture": 1.4,
+   "source|importArrival": 0.8
+  },
+  "Arrows": {
+   "source|burgCraft": 51,
+   "sink|burgDemand": 49.1,
+   "sink|exportDeparture": 1.3,
+   "source|importArrival": 1.3,
+   "sink|military": 0.1
+  },
+  "Arms": {
+   "source|burgCraft": 7.9,
+   "sink|military": 6.2,
+   "sink|householdFood": 1.7
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 227,
+  "Tools": 0,
+  "Horseshoes": 21,
+  "Nails": 275,
+  "Arms": 7,
+  "Harnesses": 111,
+  "Arrows": 24,
+  "Cauldrons": 47
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 1.04,
+  "Tools": 1.29,
+  "Horseshoes": 1.16,
+  "Nails": 0.84,
+  "Arms": 1.32,
+  "Harnesses": 1.1,
+  "Arrows": 1.72,
+  "Cauldrons": 1.01
+ }
+}

@@ -12,6 +12,7 @@ import {
   getDiscontentLaborMultiplier,
   getDiscontentOutflowRate,
   LEVY_DISCONTENT_GAIN_MAX,
+  RELIEF_DISCONTENT_GAIN_MAX,
   settleBurgDiscontent,
   WAR_DISCONTENT_GAIN_MAX
 } from "./burgDiscontent";
@@ -100,5 +101,20 @@ describe("settleBurgDiscontent()", () => {
 
     burg.discontent = 99;
     expect(settleBurgDiscontent(burg, state)).toBe(100);
+  });
+
+  it("adds a running relief grievance for its months only, then clears it", () => {
+    initEconomyContext({ worldContext } as unknown as ExtensionAPI);
+    worldContext.options = {};
+    worldContext.pack = { burgs: [], states: [] } as unknown as PackedGraph;
+    setBurgMarketLedgers([]);
+    const quiet = { i: 1, population: 10, treasury: 0, discontent: 50 } as Burg;
+    const aggrieved = { ...quiet, reliefGrievance: { value: 0.5, months: 2 } } as Burg;
+
+    const gap = settleBurgDiscontent(aggrieved, undefined) - settleBurgDiscontent(quiet, undefined);
+    expect(gap).toBeCloseTo(0.5 * RELIEF_DISCONTENT_GAIN_MAX, 2);
+    expect(aggrieved.reliefGrievance).toEqual({ value: 0.5, months: 1 });
+    settleBurgDiscontent(aggrieved, undefined);
+    expect(aggrieved.reliefGrievance).toBeUndefined();
   });
 });

@@ -12,11 +12,19 @@ import {
   setGoodCellColumn,
   setGoods
 } from "@/extensions/economy/economyContext";
-import { type PackedGraph, SHIP_CLASS_DEFINITIONS, SHIP_VALUE_PER_BUILD_POINT } from "@/extensions/hostTypes";
+import {
+  type PackedGraph,
+  SHIP_CLASS_DEFINITIONS,
+  SHIPBUILDING_MATERIAL_IDS,
+  SHIPWRIGHT_WAGE_MULTIPLE,
+  type ShipbuildingMaterialId
+} from "@/extensions/hostTypes";
 import { rn, TIME } from "@/extensions/hostUtils";
 import { getTechnologyProgressEntries } from "@/generators/technologyProgress";
 import { isTechnologyStageAtLeast, type TechnologyStage } from "@/generators/technologyTypes";
+import { DEFAULT_MARKET_SETTINGS } from "@/simulation/marketSettings";
 import type { BiomeTag } from "@/types/biome";
+import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
   DAIRY_TARGETS,
   GRAPE_TARGETS,
@@ -210,6 +218,11 @@ function worldKnowsTechnology(technologyId: string, minimum: TechnologyStage = "
     _worldKnownTechnologyCache.byMinimum.set(minimum, known);
   }
   return known.has(technologyId);
+}
+
+/** Goods whose supply is a mine or a furnace rather than a cell distribution or a recipe. */
+export function isMineOrFurnaceGood(good: Pick<Good, "tags">): boolean {
+  return good.tags.some(tag => tag === "ore" || tag === "ingot" || tag === "mineral");
 }
 
 /** Returns whether a good is available under the current world's era and technology settings. */
@@ -412,12 +425,6 @@ export const CAUSTIC_SODA_BARRELS_PER_SOFT_SOAP = 0.06;
 const CASTILE_SOAP_VALUE = 4;
 /** Pressed grape pomace in one 200 L cask of pomace wine: 120 kg, a tenth of a lot, with water (§29). */
 const POMACE_LOTS_PER_POMACE_WINE_CASK = 0.12;
-const shipClassById = new Map(SHIP_CLASS_DEFINITIONS.map(shipClass => [shipClass.id, shipClass]));
-const shipGoodValue = (shipClassId: string): number => {
-  const shipClass = shipClassById.get(shipClassId);
-  if (!shipClass) throw new Error(`Unknown ship class: ${shipClassId}`);
-  return shipClass.buildPointsRequired * SHIP_VALUE_PER_BUILD_POINT;
-};
 
 /** Ink in a book or an artwork: the half litre it took of the 1 L bottle, in 120 L barrels. */
 const INK_BARRELS_PER_BOOK = 0.5 / 120;
@@ -443,6 +450,50 @@ export const ROPE_HEMP_PER_COIL = 0.8;
 export const ROPE_TAR_PER_COIL = 0.6;
 /** The coil's value: its hemp and tar (0.8 + 3) and the spinning the untarred coil paid (2). */
 export const TARRED_ROPE_VALUE = 6;
+const WOOD_PILE_VALUE = 1;
+const NAILS_KEG_VALUE = 3;
+const TAR_BARREL_VALUE = 5;
+/** A 200 kg set of sailcloth: a bale of linen and a month of the sailmaker's work at 85% of value (ship-value.md §6.3). */
+const SAILS_SET_VALUE = 10;
+/** The ship goods' values before docs/plan/ship-value.md, eight a build point. */
+const LEGACY_SHIP_GOOD_VALUES: Readonly<Record<string, number>> = { Sloop: 80, Caravel: 200, Galleon: 480 };
+const LEGACY_SAILS_SET_VALUE = 50;
+/** One ton of sails before ship-value.md §6.3, in 200 kg sets. */
+const SAILS_SETS_PER_LEGACY_SET = 5;
+const SAILS_CLOTH_LOTS_PER_SET = 0.08;
+/**
+ * The yards' materials at their catalogue values. The goods below take these same constants, so a
+ * ship's value cannot drift from the values of what she is built of.
+ */
+const SHIPBUILDING_MATERIAL_VALUES: Readonly<Record<ShipbuildingMaterialId, number>> = {
+  Wood: WOOD_PILE_VALUE,
+  Nails: NAILS_KEG_VALUE,
+  Ropes: TARRED_ROPE_VALUE,
+  Sails: SAILS_SET_VALUE,
+  Tar: TAR_BARREL_VALUE
+};
+const shipClassById = new Map(SHIP_CLASS_DEFINITIONS.map(shipClass => [shipClass.id, shipClass]));
+/**
+ * A ship good's value: her materials at their catalogue values and her shipwrights at the town
+ * wage of the 1300 default (multiple 5 of the staple, worth 1) times SHIPWRIGHT_WAGE_MULTIPLE, at
+ * 85% of value (docs/plan/ship-value.md §6.1, wage-multiple-1300.md §4).
+ */
+const shipGoodValue = (shipClassId: string): number => {
+  const shipClass = shipClassById.get(shipClassId);
+  if (!shipClass) throw new Error(`Unknown ship class: ${shipClassId}`);
+  const materials = SHIPBUILDING_MATERIAL_IDS.reduce(
+    (sum, material) => sum + shipClass.materials[material] * SHIPBUILDING_MATERIAL_VALUES[material],
+    0
+  );
+  const townWagePerPersonMonth = (DEFAULT_MARKET_SETTINGS.wageSubsistenceMultiple * GROSS_FOOD_NEED) / 12;
+  const wages = shipClass.shipwrightPersonMonths * townWagePerPersonMonth * SHIPWRIGHT_WAGE_MULTIPLE;
+  return Math.round((materials + wages) / 0.85);
+};
+/**
+ * The Steamship keeps her former value: the yard builds her of the sailing hulls' materials, and a
+ * sailing hull's bill does not price a 1,000 t iron steamer (ship-value.md §6.7).
+ */
+const STEAMSHIP_VALUE = 640;
 const LEGACY_ROPE_VALUE = 3;
 
 export const GOODS_DATA: GoodData[] = [
@@ -452,7 +503,7 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction", "fuel"],
     icon: "good-wood",
     color: "#966F33",
-    value: 1,
+    value: WOOD_PILE_VALUE,
     chance: 4,
     distribution: 'biomeTag("forest", "wetland")',
     unit: "pile",
@@ -1370,7 +1421,7 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["naval"],
     icon: "good-tar",
     color: "#727272",
-    value: 5,
+    value: TAR_BARREL_VALUE,
     chance: 0,
     unit: "barrel",
     demandCoverage: { utilities: 0.4, military: 0.1 },
@@ -1808,12 +1859,12 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["naval"],
     icon: "good-sails",
     color: "#ffffff",
-    // Cloth is a 1,000-person wardrobe-fibre lot (value 98), so the ordinary-cloth leg takes a
-    // fifteenth of a lot to keep the recipe cost it had at Cloth 15 (goods-physical-units.md §21).
-    // Materials plus labour at the 1300 wage (multiple 5) at 85% of value (docs/plan/wage-multiple-1300.md §4); was 18.
-    value: 50,
+    // A 200 kg set of sailcloth (docs/plan/ship-value.md §6.3): a bale of linen, or 320 kg of the
+    // heavier wool cloth, 0.08 of the 4 t Cloth lot so both legs cost about the same. Was a 1 t set
+    // of value 50, mostly sewing labour.
+    value: SAILS_SET_VALUE,
     chance: 0,
-    recipes: [{ Cloth: 0.15 }, { Linen: 1 }],
+    recipes: [{ Cloth: SAILS_CLOTH_LOTS_PER_SET }, { Linen: 1 }],
     unit: "set",
     demandCoverage: { military: 1 }
   },
@@ -1957,7 +2008,7 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["construction"],
     icon: "good-tools",
     color: "#8a8a8a",
-    value: 3,
+    value: NAILS_KEG_VALUE,
     chance: 0,
     recipes: [{ "Iron Ingot": 0.1, Charcoal: 0.2 }],
     unit: "keg",
@@ -2107,11 +2158,10 @@ export const GOODS_DATA: GoodData[] = [
     name: "Artillery",
     // Value bumped from an earlier 70 (2026-08): a cast cannon's cost was overwhelmingly in
     // specialized founding/boring labor and tooling rather than raw material, historically
-    // putting a single quality gun's value well above a Musket. 120 sits above Sloop (80 — see
-    // shipGoodValue()), the smallest/cheapest hull, but comfortably below Caravel (200): a good
-    // cannon rivaled a small craft's value, but a proper ocean-going ship remained a much larger
-    // capital asset than any single gun. Full ordering: Arms 24 < Muskets 35 < Sloop 80 <
-    // Artillery 120 < Caravel 200 < Galleon 480 (previously Artillery 70 sat just under Sloop).
+    // putting a single quality gun's value well above a Musket. A good cannon rivaled a small
+    // craft's value (Sloop 108, shipGoodValue()), but a proper ocean-going ship remained a much
+    // larger capital asset than any single gun: Arms 24 < Muskets 35 < Sloop 108 < Artillery 120 <
+    // Caravel 215 < Galleon 1,079.
     warEconomyType: "military",
     tags: ["military"],
     icon: "good-artillery",
@@ -3241,7 +3291,7 @@ export const GOODS_DATA: GoodData[] = [
     tags: ["naval", "industrial"],
     icon: "good-ships",
     color: "#3a4a55",
-    value: Math.max(shipGoodValue("steamship"), 120),
+    value: STEAMSHIP_VALUE,
     chance: 0,
 
     unit: "ship",
@@ -6224,15 +6274,14 @@ export function migrateWoolBlanketGoods(): boolean {
 }
 
 /**
- * Appends the priced medieval pieces (medievalArmourContracts.ts) to a catalogue that was
- * saved before them. Existing ids, stocks and prices stay. Recipes are resolved against this
- * save's ingredient ids, not the shipped catalogue's positions.
+ * Appends the shipped goods `names` a saved catalogue lacks. Existing ids, stocks and prices stay.
+ * Recipes are resolved against this save's ingredient ids, not the shipped catalogue's positions.
  */
-export function migrateMedievalArmourGoods(): boolean {
+function appendShippedGoods(names: readonly string[]): boolean {
   const goods = getGoods();
   let nextId = goods.reduce((maxId, good) => Math.max(maxId, good.i), 0) + 1;
   const added: Good[] = [];
-  for (const name of MEDIEVAL_ARMOUR_GOOD_NAMES) {
+  for (const name of names) {
     if (goods.some(good => good.name === name)) continue;
     const shipped = Goods.getDefaultGood(name);
     if (!shipped) throw new Error(`${name} must be present in the shipped goods catalogue`);
@@ -6252,6 +6301,47 @@ export function migrateMedievalArmourGoods(): boolean {
       });
       return Object.fromEntries(resolved);
     });
+  }
+  return true;
+}
+
+/** Appends the priced medieval pieces (medievalArmourContracts.ts) to a catalogue that was saved before them. */
+export function migrateMedievalArmourGoods(): boolean {
+  return appendShippedGoods(MEDIEVAL_ARMOUR_GOOD_NAMES);
+}
+
+/**
+ * Brings a saved catalogue to docs/plan/ship-value.md §6.6. The yards now draw Nails, so a
+ * catalogue saved before it gets the good. A ship good still at its value of eight a build point
+ * takes the value of her materials and shipwrights. Sails still at the 1 t set of value 50 become
+ * the 200 kg set: value 10, the shipped recipes on this save's ids, and five times the sets in
+ * every market at a fifth of the price, so a market's sails keep their worth. Cargo under way and
+ * orders keep their figures; they are a few sets.
+ */
+export function migrateShipValue(): boolean {
+  let changed = appendShippedGoods(["Nails"]);
+  const goods = getGoods();
+  for (const [name, legacyValue] of Object.entries(LEGACY_SHIP_GOOD_VALUES)) {
+    const ship = goods.find(good => good.name === name);
+    const shipped = Goods.getDefaultGood(name);
+    if (!ship || !shipped || ship.value !== legacyValue) continue;
+    ship.value = shipped.value;
+    changed = true;
+  }
+  const sails = goods.find(good => good.name === "Sails");
+  if (!sails || sails.value !== LEGACY_SAILS_SET_VALUE) return changed;
+  sails.value = SAILS_SET_VALUE;
+  const cloth = goods.find(good => good.name === "Cloth");
+  const linen = goods.find(good => good.name === "Linen");
+  const recipes: Record<number, number>[] = [];
+  if (cloth) recipes.push({ [cloth.i]: SAILS_CLOTH_LOTS_PER_SET });
+  if (linen) recipes.push({ [linen.i]: 1 });
+  if (recipes.length) sails.recipes = recipes;
+  for (const market of getMarkets()) {
+    const row = market.goods[sails.i];
+    if (!row) continue;
+    setStock(row, sails.i, rn(row.stock * SAILS_SETS_PER_LEGACY_SET, 4), "load.unitMigration");
+    row.price = rn(row.price / SAILS_SETS_PER_LEGACY_SET, 4);
   }
   return true;
 }

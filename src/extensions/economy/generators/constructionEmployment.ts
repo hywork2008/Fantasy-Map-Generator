@@ -10,15 +10,18 @@ import {
 } from "@/extensions/economy/economyContext";
 import { getEconomyCalibrationState } from "@/extensions/economy/state/economyCalibrationStore";
 import { getBurgDemographics, mapSetting } from "@/extensions/hostCore";
-import type { CultureType } from "@/extensions/hostTypes";
+import type { Burg, CultureType } from "@/extensions/hostTypes";
 import { minmax, rn } from "@/extensions/hostUtils";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { postBurgCash } from "./accounts";
+import { creditHouseholdWealth } from "./burgMarketLedgers";
 import type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
-import { pointsToPeople } from "./craftScale";
+import { DEFAULT_PEOPLE_PER_POPULATION_POINT, pointsToPeople } from "./craftScale";
 import { isGoodEnabled } from "./goods-generator";
 import { getHousingRecipe, getMasonMaterialShare, type HousingRecipe } from "./housingRecipes";
 import { Markets } from "./markets-generator";
 import { CONSTRUCTION_TOTAL_PER_THOUSAND } from "./occupationalCalibration";
+import { getSubsistenceWage } from "./subsistenceWage";
 
 export type { ConstructionOperation, LegacyConstructionOperation } from "./constructionEmploymentTypes";
 export {
@@ -429,13 +432,32 @@ function getPopulationRate(): number {
   return Math.max(0, getWorldContext().populationRate ?? 0) || 1;
 }
 
+/**
+ * The landlords pay the month's masons and carpenters: the town treasury, which takes the
+ * households' rent and trade spending (`household.urbanSpend`), pays the builders' subsistence wage
+ * into the town's households, as town works do (docs/plan/construction-wages.md). `people` are the
+ * builders at work, by the head. Returns the share of the wage bill paid; unpaid builders do not work.
+ */
+export function payConstructionWages(burg: Burg, marketId: number, people: number): number {
+  if (!(people > 0)) return 1;
+  const bill = rn((people / DEFAULT_PEOPLE_PER_POPULATION_POINT) * getSubsistenceWage(Markets.get(marketId)), 2);
+  if (!(bill > 0)) return 1;
+  const paid = rn(Math.min(bill, Math.max(0, burg.treasury ?? 0)), 2);
+  if (paid > 0) {
+    postBurgCash(burg, -paid, "construction.wages");
+    creditHouseholdWealth(burg.i, paid, "construction.wages");
+  }
+  return paid / bill;
+}
+
 function consumeMaterialMonthly(
   marketId: number,
   good: { i: number; name: string } | undefined,
-  annualNeed: number
+  annualNeed: number,
+  payerBurgId: number
 ): number {
   if (!good || annualNeed <= 0 || !isGoodEnabled(good)) return 0;
-  return Markets.consumeForConstruction(marketId, good.i, annualNeed / 12, MATERIAL_STOCK_SHARE);
+  return Markets.consumeForConstruction(marketId, good.i, annualNeed / 12, MATERIAL_STOCK_SHARE, payerBurgId);
 }
 
 /**
@@ -535,6 +557,8 @@ export class ConstructionOperationsModule {
       const namedSeats = countNamedConstructionSeats(operation.burgId);
       let masonFactor: number;
       let carpenterFactor: number;
+      // Builders at work this month, by the head: the assigned up to the required.
+      let workingPeople: number;
       if (getEconomyCalibrationState().applyCalibration) {
         // Key Decision 11: the labor-factor gate uses real-people assigned/required, decoupled from
         // the unchanged points-denominated material formula above (masonLoad/woodNeed keep
@@ -555,12 +579,22 @@ export class ConstructionOperationsModule {
         masonFactor = requiredPeople.mason > 0 ? Math.min(1, assignedMasonPeople / requiredPeople.mason) : 1;
         carpenterFactor =
           requiredPeople.carpenter > 0 ? Math.min(1, assignedCarpenterPeople / requiredPeople.carpenter) : 1;
+        workingPeople =
+          Math.min(assignedMasonPeople, requiredPeople.mason) +
+          Math.min(assignedCarpenterPeople, requiredPeople.carpenter);
       } else {
         const masonHeadcount = operation.masonWorkers + namedSeats.mason;
         const carpenterHeadcount = operation.carpenterWorkers + namedSeats.carpenter;
         masonFactor = required.mason > 0 ? Math.min(1, masonHeadcount / required.mason) : 1;
         carpenterFactor = required.carpenter > 0 ? Math.min(1, carpenterHeadcount / required.carpenter) : 1;
+        workingPeople = pointsToPeople(
+          Math.min(masonHeadcount, required.mason) + Math.min(carpenterHeadcount, required.carpenter),
+          populationRate
+        );
       }
+      const paidShare = payConstructionWages(burg, operation.marketId, workingPeople);
+      masonFactor *= paidShare;
+      carpenterFactor *= paidShare;
 
       const masonLoad = required.mason * STONE_PER_MASON_WORKER_ANNUAL;
       const masonMaterial = recipe.stone + recipe.brick;
@@ -578,20 +612,27 @@ export class ConstructionOperationsModule {
             operation.marketId,
             concreteGood.i,
             concreteNeededMonthly,
-            MATERIAL_STOCK_SHARE
+            MATERIAL_STOCK_SHARE,
+            operation.burgId
           );
           stoneCoveredAnnual += concreteConsumedMonthly * ROMAN_CONCRETE_STONE_EFFICIENCY * 12;
         }
         if (stoneCoveredAnnual < stoneNeedAnnual) {
           stoneCoveredAnnual +=
-            consumeMaterialMonthly(operation.marketId, stoneGood, stoneNeedAnnual - stoneCoveredAnnual) * 12;
+            consumeMaterialMonthly(
+              operation.marketId,
+              stoneGood,
+              stoneNeedAnnual - stoneCoveredAnnual,
+              operation.burgId
+            ) * 12;
         }
       }
       const stoneFactor = stoneNeedAnnual > 0 ? Math.min(1, stoneCoveredAnnual / stoneNeedAnnual) : 1;
 
       let brickCoveredAnnual = 0;
       if (brickNeedAnnual > 0) {
-        brickCoveredAnnual = consumeMaterialMonthly(operation.marketId, brickGood, brickNeedAnnual) * 12;
+        brickCoveredAnnual =
+          consumeMaterialMonthly(operation.marketId, brickGood, brickNeedAnnual, operation.burgId) * 12;
       }
       const brickFactor = brickNeedAnnual > 0 ? Math.min(1, brickCoveredAnnual / brickNeedAnnual) : 1;
 
@@ -606,12 +647,15 @@ export class ConstructionOperationsModule {
         const woodNeededAnnual =
           required.carpenter * WOOD_PER_CARPENTER_WORKER_ANNUAL + required.mason * WOOD_PER_MASON_WORKER_ANNUAL;
         // Brick firing wood is paid when Brick is manufactured (recipe), not double-charged here.
+        // The town's households pay for each material in this order, so the dwellings' materials come
+        // before the harbour's wood and the roofs' lead (docs/plan/market-stock-draw-payments.md §3.1).
         // Shipbuilding competes indirectly via shared market stock.
         const consumed = Markets.consumeForConstruction(
           operation.marketId,
           woodGood.i,
           woodNeededAnnual / 12,
-          MATERIAL_STOCK_SHARE
+          MATERIAL_STOCK_SHARE,
+          operation.burgId
         );
         woodFactor = woodNeededAnnual > 0 ? Math.min(1, (consumed * 12) / woodNeededAnnual) : 1;
       }
@@ -621,7 +665,8 @@ export class ConstructionOperationsModule {
         consumeMaterialMonthly(
           operation.marketId,
           woodGood,
-          (residents / 1000) * HARBOUR_WOOD_PER_1000_RESIDENTS_ANNUAL
+          (residents / 1000) * HARBOUR_WOOD_PER_1000_RESIDENTS_ANNUAL,
+          operation.burgId
         );
       }
 
@@ -629,7 +674,7 @@ export class ConstructionOperationsModule {
       // the town grows (docs/plan/dyes-lead-pewter-1300.md §3.1). A Lead Ingot is a tonne.
       if (leadKgPerPerson > 0) {
         const residents = getUrbanPeople(burg.population ?? 0, populationRate);
-        consumeMaterialMonthly(operation.marketId, leadGood, (residents * leadKgPerPerson) / 1000);
+        consumeMaterialMonthly(operation.marketId, leadGood, (residents * leadKgPerPerson) / 1000, operation.burgId);
       }
 
       const laborFactor = masonShare * masonFactor + (1 - masonShare) * carpenterFactor;

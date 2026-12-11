@@ -1,0 +1,34 @@
+[
+ {
+  "command": "debug.unpin",
+  "payload": {
+   "command": "debug.climate.setDisaster",
+   "id": "$Monarchy"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.unpin",
+  "payload": {
+   "command": "debug.climate.setDisaster",
+   "id": "$Theocracy"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.unpin",
+  "payload": {
+   "command": "debug.climate.setDisaster",
+   "id": "$Republic"
+  },
+  "optional": true
+ },
+ {
+  "command": "debug.unpin",
+  "payload": {
+   "command": "debug.climate.setDisaster",
+   "id": "$Union"
+  },
+  "optional": true
+ }
+]

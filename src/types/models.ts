@@ -476,9 +476,56 @@ export interface Burg {
    */
   discontent?: number;
   /**
+   * Famine relief that fell short of what the town's people expect of their rulers: `value` 0..1
+   * (the gap between expected and received relief) works on `discontent` for the `months` left.
+   * Set by Economy when a famine year's relief is settled; missing when none is running.
+   * `foreignStateId` is the foreign State, also in famine, whose better relief the town's people
+   * heard of most (`foreignGap`, its weighted lead over the town's relief, scaled 0..1 like `value`, §4.5); the migration queue sends some of the
+   * town's leavers there (§4.7). docs/plan/famine-relief-and-discontent.md §4.4–§4.7.
+   */
+  reliefGrievance?: { value: number; months: number; foreignStateId?: number; foreignGap?: number };
+  /**
+   * The town's protest against its rulers (docs/plan/famine-relief-and-discontent.md §4.8), set by
+   * Economy each tax cycle while `fmg-burg-uprisings` is on: `petition` (it has petitioned the
+   * ruler) or `uprising` (it and its countryside withhold their taxes). Missing = none.
+   * `unrestMonths` counts the months in a row the discontent has stood at the next stage's
+   * threshold; `unrestSince` is the month (year × 12 + month) the petition began, from which the
+   * ruler answers again every 12 months.
+   */
+  unrestStage?: "petition" | "uprising";
+  unrestMonths?: number;
+  unrestSince?: number;
+  /**
+   * The month (year × 12 + month) until which the ruler, answering the town's petition, remits the
+   * poll tax of the town and its hinterland (docs/plan/famine-relief-and-discontent.md §4.8,
+   * decision 17). Missing = no remission.
+   */
+  pollTaxRemittedUntil?: number;
+  /** The month (year × 12 + month) the town rose in uprising (docs/plan/burg-defection.md §4.2). */
+  uprisingSince?: number;
+  /** The town in uprising whose invitation this town took up when it rose (burg-defection.md §4.1). */
+  unrestInvitedBy?: number;
+  /** The month the ruler last answered this town's petition with alms or a remission (burg-defection.md §4.2). */
+  lastConcessionMonth?: number;
+  /**
+   * The town's last departure from a State (docs/plan/burg-defection.md §4.3–§4.4): `kind`
+   * `autonomy` (it and its hinterland became a town of no State, in the league `leagueId` when it
+   * left with others) or `defection` (it and its hinterland joined `toStateId`). `cells` are the
+   * hinterland cells that left with it, which go back with it if it is incorporated again.
+   */
+  defection?: {
+    year: number;
+    month: number;
+    fromStateId: number;
+    toStateId: number;
+    kind: "autonomy" | "defection";
+    cells: number[];
+  };
+  /**
    * Weapons (market stock units) stolen from, or lost out of, this burg's market since the map
    * began, and the same by good name. Counted by armsTheft.ts as a risk factor for an armed
-   * uprising; nothing reads it yet. Missing = 0.
+   * uprising: a town that holds any rises after fewer months of high discontent (burgUnrest.ts).
+   * Missing = 0.
    */
   armsStolen?: number;
   armsStolenByGood?: Record<string, number>;
@@ -1358,11 +1405,44 @@ export interface State {
   coldHarvestStage?: "calm" | "watch" | "active" | "severe" | "recovering";
   /** droughtSeverity while a cold episode lasts, 0 otherwise. */
   coldHarvestSeverity?: number;
-  /** 0..1 this year's weather harvest shortfall after emergency relief. */
+  /** 0..1 this year's weather harvest shortfall after the grain famine relief carried in. */
   climateFoodStress?: number;
-  /** Treasury spent this cycle on emergency drought relief (0 when no disaster is active or the
-   *  treasury was empty). docs/plan/climate-disaster-drought.md §3.3. */
+  /** Money paid this year in famine relief, alms and grain (0 outside a famine or with nothing to pay
+   *  with). For a Union, its towns paid it. docs/plan/famine-relief-and-discontent.md §4.3. */
   lastDisasterRelief?: number;
+  /** This year's famine relief by means: remission granted, alms and grain paid, grain delivered
+   *  (lots). docs/plan/famine-relief-and-discontent.md §4.3. */
+  lastReliefByMeans?: { year: number; remission: number; alms: number; grain: number; grainDelivered: number };
+  /** 0..1 this year's relief granted against the value of the people's grain shortfall (§4.4). */
+  reliefCoverage?: number;
+  /** Poll tax still to be forgone this year as famine remission; collectTaxes() draws it down (§4.3). */
+  reliefRemissionCredit?: number;
+  /**
+   * This year's adults (population points) who fled the State's famine-stricken countryside
+   * (`fled`), settled in another State's towns (`out`) and came from another State (`in`).
+   * docs/plan/famine-relief-and-discontent.md §4.7.
+   */
+  emigration?: { year: number; fled: number; out: number; in: number };
+  /**
+   * Taxes the State did not collect in the last tax cycle because its towns were in uprising
+   * (docs/plan/famine-relief-and-discontent.md §4.8): the poll tax (lord's levy included) of the
+   * towns and their countryside, left in the households' purses, and the towns' sales tax, handed
+   * back to the town treasuries; and the poll tax it remitted to towns answering their petitions.
+   * Missing = none withheld or remitted.
+   */
+  /**
+   * Towns that left this State in the last 12 months (month index and burg id), for the civil
+   * unrest that many departures bring (docs/plan/burg-defection.md §4.6).
+   */
+  defectionLog?: { month: number; burgId: number }[];
+  uprisingWithheld?: {
+    pollTax: number;
+    salesTax: number;
+    towns: number;
+    /** Poll tax forgone in the towns (and their hinterlands) whose petition the ruler answered with a remission. */
+    remittedPollTax: number;
+    remittedTowns: number;
+  };
   /**
    * Generic disaster chronicle (ring buffer, max 24), appended only on stage transitions.
    * Same "summary is a required plain string, no dialog required" shape as councilSessionLog.

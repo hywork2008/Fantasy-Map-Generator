@@ -26,6 +26,8 @@ describe("MilitaryResourcesModule", () => {
         { i: 0 },
         {
           i: 1,
+          // The State buys its supplies (docs/plan/market-stock-draw-payments.md §3.4).
+          treasury: 1e6,
           military: [{ i: 1, u: { artillery: 12, musketeers: 30 } }]
         }
       ]
@@ -71,8 +73,9 @@ describe("MilitaryResourcesModule", () => {
     expect(ledger.annualDemand.coal).toBeGreaterThan(0);
     // 12 artillery pieces only — firearms' lead use now lives in Bullets, not this field.
     expect(ledger.annualDemand.lead).toBeCloseTo(0.36, 4);
-    // 30 musketeers draw Muskets instead of Arms; Arms covers only the 12 artillery crews.
-    expect(ledger.annualDemand.arms).toBeCloseTo(0.12, 4);
+    // 30 musketeers draw Muskets instead of Arms; Arms covers only the 12 artillery crews, each replacing 10 kg
+    // of arms (a 500 kg set) over 25 years (docs/plan/arms-stockpile.md §4.4).
+    expect(ledger.annualDemand.arms).toBeCloseTo((12 * 10) / 500 / 25, 4);
     expect(ledger.annualDemand.muskets).toBeCloseTo(0.3, 4);
     expect(ledger.lastConsumed.lead).toBeGreaterThan(0);
     expect(ledger.lastConsumed.arms).toBe(0);
@@ -130,7 +133,7 @@ describe("MilitaryResourcesModule", () => {
     MilitaryResources.settleMonthly();
 
     // Siege engines are timber in every era; only the gunpowder materials drop out.
-    expect(getMilitaryResourceLedgers()[0].annualDemand).toEqual({ arms: 0.42, wood: 240 });
+    expect(getMilitaryResourceLedgers()[0].annualDemand).toEqual({ arms: (42 * 10) / 500 / 25, wood: 240 });
     expect(getMarkets()[0].goods[1].stock).toBe(10);
     expect(getMarkets()[0].goods[2].stock).toBe(10);
     expect(getMarkets()[0].goods[3].stock).toBe(10);

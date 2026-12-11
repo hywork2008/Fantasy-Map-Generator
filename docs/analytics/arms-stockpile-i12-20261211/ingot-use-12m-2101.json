@@ -1,0 +1,101 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "recordedMonths": 12,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 74.3,
+  "sink|recipeInput": 65.2,
+  "sink|exportDeparture": 38.7,
+  "source|importArrival": 37.7,
+  "source|stapleImport": 5.5,
+  "transfer|military": 0.1
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 36.9,
+  "Cauldrons": 9,
+  "Horseshoes": 8,
+  "Nails": 4.8,
+  "Arms": 3.8,
+  "Arrows": 1.6,
+  "Harnesses": 0.4,
+  "Horse Bard": 0.4,
+  "Squire's Armor": 0.3,
+  "Mail Hauberk": 0.1,
+  "Milanese Armor": 0,
+  "Spinning Wheel": 0
+ },
+ "productFlowsPerMonth": {
+  "Cauldrons": {
+   "transfer|burgShelfMade": 95.2,
+   "source|burgCraft": 95.2,
+   "sink|householdFood": 91.7,
+   "sink|exportDeparture": 2.1,
+   "source|importArrival": 2
+  },
+  "Nails": {
+   "transfer|burgShelfMade": 49.7,
+   "source|burgCraft": 49.7,
+   "sink|marketInvestment": 35.7,
+   "sink|exportDeparture": 5.7,
+   "source|importArrival": 5
+  },
+  "Tools": {
+   "transfer|burgShelfMade": 76.1,
+   "source|burgCraft": 72.4,
+   "sink|marketInvestment": 71.4,
+   "transfer|burgShelfUse": 3.8,
+   "sink|exportDeparture": 1.9,
+   "source|importArrival": 1.9,
+   "sink|recipeInput": 0.8,
+   "transfer|burgShelfUnsold": 0,
+   "sink|burgDemand": 0
+  },
+  "Horseshoes": {
+   "transfer|burgShelfMade": 87.8,
+   "source|burgCraft": 87.8,
+   "sink|marketInvestment": 87.8,
+   "sink|exportDeparture": 0.5,
+   "source|importArrival": 0.5
+  },
+  "Arrows": {
+   "transfer|burgShelfMade": 49.5,
+   "source|burgCraft": 49.5,
+   "sink|burgDemand": 48,
+   "sink|exportDeparture": 1,
+   "source|importArrival": 0.8,
+   "sink|military": 0.1
+  },
+  "Arms": {
+   "transfer|burgShelfMade": 8,
+   "source|burgCraft": 8,
+   "sink|military": 6.1,
+   "sink|householdFood": 1.8
+  },
+  "Harnesses": {
+   "transfer|burgShelfMade": 1.5,
+   "source|burgCraft": 1.5,
+   "sink|lordHousehold": 0.5,
+   "sink|marketInvestment": 0.1,
+   "sink|military": 0
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 208,
+  "Tools": 0,
+  "Horseshoes": 0,
+  "Nails": 293,
+  "Arms": 7,
+  "Harnesses": 14,
+  "Arrows": 19,
+  "Cauldrons": 74
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 0.89,
+  "Tools": 1.1,
+  "Horseshoes": 1.02,
+  "Nails": 0.73,
+  "Arms": 1.24,
+  "Harnesses": 1.55,
+  "Arrows": 1.75,
+  "Cauldrons": 0.8
+ }
+}

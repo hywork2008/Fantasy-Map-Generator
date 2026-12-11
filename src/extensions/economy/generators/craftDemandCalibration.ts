@@ -5,6 +5,7 @@
 
 import { STAPLE_NEED_KG_PER_PERSON_YEAR } from "@/generators/settlementClearance";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { getHarnessAnnualLotsPerHorse, getMilitiaArmsAnnualSetsPerPerson, HARNESS_SETS_PER_LOT } from "./armsStockpile";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT, REFERENCE_FIXTURE_LABOR_PEOPLE } from "./craftScale";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import {
@@ -17,7 +18,6 @@ import {
 } from "./footwearDemand";
 import type { DemandCategory } from "./goodsGeneratorTypes";
 import type { CraftKnowledgeDomain } from "./guildKnowledgeTypes";
-import { getHorseshoeAnnualLotsPerTownPerson } from "./horseshoeDemand";
 import { getEffectiveCandleKgPerPerson } from "./livestockBodyPolicy";
 import type { Market } from "./marketTypes";
 import { MEDIEVAL_ARMOUR_LABOR } from "./medievalArmourContracts";
@@ -68,13 +68,12 @@ export interface GoodDemandCalibrationRow {
   sources: readonly string[];
 }
 
-/**
- * Sets of harness in a lot of Harnesses: the calibrated workshop takes 54 person-months a lot
- * (craftDemandCalibration.ts), about two weeks a set, and a lot is worth 10, a tenth of a set's
- * worth for each set. A rider needs one set, a convoy horse one (port-freight-queue-and-warehouses.md
- * §10.18). The State's mounted demand used to count a lot per thousand riders.
- */
-export const HARNESS_SETS_PER_LOT = 100;
+// The harness constants live with the arms stockpile; re-exported for the modules that read them here.
+export { getHarnessAnnualLotsPerHorse, HARNESS_SETS_PER_LOT };
+
+/** Grown horses a person in the Horseshoes row's fallback rate (0.00085 lots of 0.008 a horse). */
+const FALLBACK_GROWN_HORSES_PER_PERSON = 0.10625;
+
 /** Working days in a craftsman's month (about 250 a year). */
 const CRAFT_WORK_DAYS_PER_MONTH = 250 / 12;
 /**
@@ -292,10 +291,12 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     inlandShare: 0.05,
     portShare: 0.25,
     provenances: ["strategicOrder"],
-    fixtureLotsPerMonth: 0.05,
-    laborPointsPerLotAtDefaultRate: 0.243,
+    // The former floor of 0.05 one-ton sets, in 200 kg sets (docs/plan/ship-value.md §6.3).
+    fixtureLotsPerMonth: 0.25,
+    // A sailmaker's month a 200 kg set; no medieval record of the sewing was found (ship-value.md §3.4).
+    laborPointsPerLotAtDefaultRate: 0.001,
     residualWeight: 0,
-    sources: ["inland floor 0.05 lot/month; port uses shipbuilding orders at runtime"]
+    sources: ["inland floor 0.25 set (50 kg)/month; port uses shipbuilding orders at runtime"]
   },
   {
     goodName: "Boots",
@@ -380,7 +381,8 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: "metallurgy",
     inlandShare: 0.3,
     portShare: 0.3,
-    provenances: ["householdPerCapita"],
+    // The State's yards order the hulls' iron too (docs/plan/ship-value.md §6.5).
+    provenances: ["householdPerCapita", "strategicOrder"],
     // 0.05 kg a person a year (docs/plan/iron-uses-1300.md §7.1).
     annualLotsPerPerson: 0.0005,
     fixtureLotsPerMonth: 0.04,
@@ -427,22 +429,30 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     domain: "metallurgy",
     inlandShare: 0.25,
     portShare: 0.25,
-    provenances: ["militaryLedger"],
+    // The households replace the militia arms they keep (docs/plan/arms-stockpile.md §4.2); the State armoury
+    // orders its own (metallurgWork.ts). The per-person rate follows the settings (armsStockpile.ts); this one
+    // is the defaults' (0.056 kg over 25 years, 500 kg a set).
+    provenances: ["householdPerCapita", "militaryLedger"],
+    annualLotsPerPerson: 0.056 / 500 / 25,
     fixtureLotsPerMonth: 0.4,
     laborPointsPerLotAtDefaultRate: 0.0675,
     residualWeight: 0,
-    sources: ["peacetime floor; military ledger at runtime"]
+    sources: ["militia arms: Devon musters c. 1584 (docs/plan/iron-supply.md §18.6); military ledger at runtime"]
   },
   {
     goodName: "Harnesses",
     domain: "metallurgy",
     inlandShare: 0.15,
     portShare: 0.15,
-    provenances: ["militaryLedger"],
+    // The grown horses' harness, bought by the state as their shoes (docs/plan/arms-stockpile.md §4.3); the
+    // cavalry's comes by the State's orders. In a market the floor counts its horses; this rate is the fallback
+    // (0.10625 horses a person, a set over 10 years).
+    provenances: ["householdPerCapita", "militaryLedger"],
+    annualLotsPerPerson: FALLBACK_GROWN_HORSES_PER_PERSON / 10 / HARNESS_SETS_PER_LOT,
     fixtureLotsPerMonth: 0.3,
     laborPointsPerLotAtDefaultRate: 0.054,
     residualWeight: 0,
-    sources: ["mounted demand floor"]
+    sources: ["a set a grown horse over 10 years (model value, docs/plan/arms-stockpile.md §3)"]
   },
   {
     goodName: "Bullets",
@@ -684,7 +694,7 @@ export const GOOD_DEMAND_CALIBRATION: readonly GoodDemandCalibrationRow[] = [
     laborPointsPerLotAtDefaultRate: 0.00002,
     residualWeight: 1,
     sources: [
-      "the towns' own forging: Tools 0.02 + Bronze 0.0027 + Arms 0.0005 lots a person a year, one 50 kg sack each; forge orders add at runtime",
+      "the towns' own forging: Tools 0.02 + Bronze 0.0027 + Arms 0.0005 lots a person a year, one 50 kg sack each; forge orders add at runtime. In a market, each forged good's floor there times its recipe's Charcoal (docs/plan/arms-stockpile.md §9.5 option S2)",
       "0.6 person-day a sack: an earth kiln of ~1 t takes two colliers about a week (urban-craft-staffing.md §10.3). It was 21.5 person-months, and at that a winning step made a town's colliers 1,000 strong"
     ]
   },
@@ -824,8 +834,58 @@ export function getTownToolsSetsPerPerson(): number {
   return getMarketSettings().townToolsKgPerPerson / TOOLS_KG_PER_SET;
 }
 
-/** Household goods every household of the market buys, the countryside's included (ironwareHouseholds.ts). */
-export const TOWN_AND_COUNTRY_HOUSEHOLD_GOODS: ReadonlySet<string> = new Set(["Cauldrons"]);
+/**
+ * The lots a year of Horseshoes or Harnesses a town person of the market stands for: what the state's farm budget
+ * buys for the market's horses (horseIronwareBudget.ts registers it, docs/plan/arms-stockpile.md §9.1 option Q).
+ * Registered rather than imported: that module reads the goods and prices, whose modules read this one.
+ */
+type HorseGoodFloorProvider = (marketId: number, goodName: "Horseshoes" | "Harnesses") => number;
+let horseGoodFloor: HorseGoodFloorProvider | undefined;
+
+export function setHorseGoodFloorProvider(provider: HorseGoodFloorProvider | undefined): void {
+  horseGoodFloor = provider;
+}
+
+/** A calibrated good whose typical recipe burns Charcoal, and the sacks one lot of it takes. */
+export interface ForgeCharcoalUse {
+  goodName: string;
+  sacksPerLot: number;
+}
+
+/**
+ * The calibrated goods that burn Charcoal (forgeCharcoalFloor.ts registers them from the goods' recipes,
+ * docs/plan/arms-stockpile.md §9.5 option S2). Registered rather than imported, as the horse goods are.
+ */
+type ForgeCharcoalProvider = () => readonly ForgeCharcoalUse[];
+let forgeCharcoalUses: ForgeCharcoalProvider | undefined;
+
+export function setForgeCharcoalProvider(provider: ForgeCharcoalProvider | undefined): void {
+  forgeCharcoalUses = provider;
+}
+
+/**
+ * Sacks of Charcoal a year a town person of the market stands for: each forged good's floor there times its
+ * recipe's Charcoal. The smiths' fuel follows what they are set to make, the horseshoes the budget buys included.
+ */
+function getForgeCharcoalAnnualSacksPerTownPerson(
+  market: Pick<Market, "i">,
+  uses: readonly ForgeCharcoalUse[]
+): number {
+  let sacks = 0;
+  for (const { goodName, sacksPerLot } of uses) {
+    if (goodName === "Charcoal") continue;
+    const monthly = getCalibratedMonthlyLots({ goodName, laborPeopleBurg: 1, port: false, market });
+    sacks += monthly * 12 * sacksPerLot;
+  }
+  return sacks;
+}
+
+/**
+ * Goods every household of the market wears out, the countryside's included: the cauldrons (ironwareHouseholds.ts)
+ * and the building nails, set a person a year over the whole people (docs/plan/iron-uses-1300.md §7.1); the town
+ * buys its nails and the farm families theirs (ironwareBuyers.ts, docs/plan/iron-supply.md §23).
+ */
+export const TOWN_AND_COUNTRY_HOUSEHOLD_GOODS: ReadonlySet<string> = new Set(["Cauldrons", "Nails"]);
 
 export function getAnnualLotsPerTownPerson(
   row: Pick<GoodDemandCalibrationRow, "goodName" | "annualLotsPerPerson">,
@@ -835,15 +895,25 @@ export function getAnnualLotsPerTownPerson(
   if (row.goodName === "Tools") return getTownToolsSetsPerPerson();
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).
   if (row.goodName === "Pewter") return Math.max(0, getMarketSettings().townPewterKgPerPerson ?? 0) / 100;
+  // Horseshoes and harness, in a market, are what the state's farm budget buys for the market's grown horses, the
+  // shoes first (horseIronwareBudget.ts, docs/plan/arms-stockpile.md §9.1 option Q): the smiths make no more than is
+  // bought. The rows' per-person rates are kept only where no market is given.
+  if ((row.goodName === "Horseshoes" || row.goodName === "Harnesses") && market && horseGoodFloor)
+    return horseGoodFloor(market.i, row.goodName);
+  // Without a market (or before horseIronwareBudget.ts is loaded), the harness of the fallback horses (§4.3).
+  if (row.goodName === "Harnesses") return FALLBACK_GROWN_HORSES_PER_PERSON * getHarnessAnnualLotsPerHorse();
+  // Every household, town or country, keeps its militia arms (docs/plan/arms-stockpile.md §4.2).
+  if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market);
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the
   // market's farm families too, as the footwear does, and ironwareHouseholds.ts has both pay their share.
-  // Horseshoes follow the market's grown horses, the ones the state shoes (horseshoeDemand.ts); the row's
-  // per-person rate is kept only where no market is given.
-  if (row.goodName === "Horseshoes" && market) return getHorseshoeAnnualLotsPerTownPerson(market.i);
   if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName)) return row.annualLotsPerPerson * getMarketBuyerFactor(market);
-  // The towns' forging fuel follows their Tools floor, a sack a set.
-  if (row.goodName === "Charcoal")
+  if (row.goodName === "Charcoal") {
+    // In a market, the towns' forging fuel is what their forged goods' floors burn (arms-stockpile.md §9.5 S2).
+    const uses = market && forgeCharcoalUses?.();
+    if (market && uses?.length) return getForgeCharcoalAnnualSacksPerTownPerson(market, uses);
+    // Without one, it follows their Tools floor, a sack a set.
     return Math.max(0, row.annualLotsPerPerson - CHARCOAL_FLOOR_AUTHORED_TOOLS_SETS + getTownToolsSetsPerPerson());
+  }
   // Rural home-dipped tallow candles leave town workshops serving only town residents, still at the
   // effective era/setting per-person candle rate (not the countryside multiplier).
   if (row.goodName === "Tallow Candles" && isRuralTallowCandlesHomeDip())

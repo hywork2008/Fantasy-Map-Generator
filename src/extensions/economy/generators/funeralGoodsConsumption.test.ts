@@ -1,14 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getGoods, getMarketById, getMarketCellColumn } from "@/extensions/economy/economyContext";
+import { getGoods, getMarketById, getMarketCellColumn, getWorldContext } from "@/extensions/economy/economyContext";
 import { harvestWood } from "./forestStock";
 import { consumeFuneralMaterialsFromPending } from "./funeralGoodsConsumption";
 import type { Market } from "./marketTypes";
+import { payForStockDraw } from "./stockDrawPayment";
 
 vi.mock("@/extensions/economy/economyContext", () => ({
   getGoods: vi.fn(),
   getMarketById: vi.fn(),
-  getMarketCellColumn: vi.fn()
+  getMarketCellColumn: vi.fn(),
+  getWorldContext: vi.fn()
 }));
+vi.mock("./stockDrawPayment", () => ({ payForStockDraw: vi.fn((_market, _good, units: number) => units) }));
 vi.mock("./goodsBalanceLedger", () => ({ recordGoodFlow: vi.fn() }));
 vi.mock("./forestStock", () => ({ harvestWood: vi.fn((_cellId: number, units: number) => units) }));
 
@@ -32,6 +35,10 @@ describe("consumeFuneralMaterialsFromPending", () => {
     ] as ReturnType<typeof getGoods>);
     vi.mocked(getMarketCellColumn).mockReturnValue(new Uint16Array([0, 1, 1]));
     vi.mocked(getMarketById).mockImplementation(id => (id === 1 ? market : undefined));
+    vi.mocked(getWorldContext).mockReturnValue({
+      pack: { cells: { burg: [0, 0, 1] }, burgs: [{ i: 0 }, { i: 1, market: 1 }] }
+    } as unknown as ReturnType<typeof getWorldContext>);
+    vi.mocked(payForStockDraw).mockClear();
     market.goods[10].stock = 5;
     market.goods[11].stock = 3;
     market.goods[12].stock = 2;
@@ -60,5 +67,22 @@ describe("consumeFuneralMaterialsFromPending", () => {
     });
     expect(market.goods[10].stock).toBe(0);
     expect(harvestWood).toHaveBeenCalledWith(1, 95);
+  });
+
+  it("has the cell's households pay: the town's in its own cell, the rural households elsewhere", () => {
+    consumeFuneralMaterialsFromPending({ 1: { wood: 0, stone: 1, linen: 0 }, 2: { wood: 0, stone: 1, linen: 0 } });
+    const payers = vi.mocked(payForStockDraw).mock.calls.map(call => call[3]);
+    expect(payers).toEqual([
+      { kind: "rural", market },
+      { kind: "burg", burgId: 1 }
+    ]);
+  });
+
+  it("draws only what the households pay for, and fells the unpaid pyre wood", () => {
+    vi.mocked(payForStockDraw).mockImplementation((_market, _good, units: number) => units / 2);
+    consumeFuneralMaterialsFromPending({ 1: { wood: 2, stone: 0, linen: 0 } });
+    expect(market.goods[10].stock).toBe(4);
+    expect(harvestWood).toHaveBeenCalledWith(1, 1);
+    vi.mocked(payForStockDraw).mockImplementation((_market, _good, units: number) => units);
   });
 });

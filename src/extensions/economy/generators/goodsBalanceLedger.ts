@@ -18,7 +18,7 @@ import { rn } from "@/extensions/hostUtils";
 import { recordGlassDraw } from "./forestGlasshouses";
 import { recordTarDraw } from "./forestTarKilns";
 import type { GoodFlowCategory, GoodFlowDirection, GoodFlowRecord } from "./goodFlowTypes";
-import { isGoodEnabled } from "./goods-generator";
+import { isGoodEnabled, isMineOrFurnaceGood } from "./goods-generator";
 import { granaryStock, recordAnnualGoodFlow } from "./goodsAnnualBalance";
 import { recordAshUse } from "./hearthAsh";
 import { recordLivestockLotFlow } from "./livestockLots";
@@ -84,6 +84,13 @@ export interface GoodBalanceInterval {
   readonly luxuryPurchase: number;
   readonly characterLuxury: number;
   readonly lordHousehold: number;
+  /**
+   * A town's own shelf during its production cycle, outside the market stock (transfers): made onto it, used from it
+   * as recipe inputs, and left unsold. Made = used + sold to the market (in `burgCraft`) + unsold.
+   */
+  readonly burgShelfMade: number;
+  readonly burgShelfUse: number;
+  readonly burgShelfUnsold: number;
   /** The stock change the stock moves posted: the granaries' moves for the staples, the rows' for the rest. */
   readonly postedChange: number;
   /** Positive means stock left without a stock move: opening + posted - closing. */
@@ -286,6 +293,20 @@ export function recordGoodFlow(flow: GoodFlowRecord): void {
       use[good.i] = (use[good.i] ?? 0) + flow.units;
     }
   }
+  // Ore and ingots shipped out price their market in the next pass (docs/plan/iron-supply.md §16.5 option J).
+  if (
+    flow.direction === "sink" &&
+    flow.category === "exportDeparture" &&
+    flow.marketId !== undefined &&
+    good &&
+    isMineOrFurnaceGood(good)
+  ) {
+    const market = findById(getMarkets(), flow.marketId);
+    if (market) {
+      market.mineralExports ??= {};
+      market.mineralExports[good.i] = (market.mineralExports[good.i] ?? 0) + flow.units;
+    }
+  }
   // The market keeps as much town hearth ash as its recipes and towns draw.
   if (
     flow.direction === "sink" &&
@@ -421,6 +442,9 @@ export function closeGoodsBalanceInterval(point: GoodsBalancePoint): {
         theft: categoryTotal(flows, "theft", good.i),
         farmReturn: categoryTotal(flows, "farmReturn", good.i),
         farmRetention: categoryTotal(flows, "farmRetention", good.i),
+        burgShelfMade: categoryTotal(flows, "burgShelfMade", good.i),
+        burgShelfUse: categoryTotal(flows, "burgShelfUse", good.i),
+        burgShelfUnsold: categoryTotal(flows, "burgShelfUnsold", good.i),
         postedChange: posted,
         accountingGap: opening + posted - closing,
         unrecordedFlow: opening + sources - sinks - closing

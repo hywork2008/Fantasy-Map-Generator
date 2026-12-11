@@ -18,7 +18,10 @@ import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { Markets } from "./markets-generator";
 import { getSubsistenceWage, getWageSubsistenceMultiple } from "./subsistenceWage";
 
-/** Share of the output's market price the market pays at the pithead (as the farm gate, the rest is carting and trade). */
+/**
+ * Share of the output's market price the market pays for a mine's output (as the farm gate, the rest is carting
+ * and trade). With `fmg-mine-haulage-freight` on, the carting to the town is paid out of it (iron-supply.md §21).
+ */
 export const MINE_HEAD_PRICE_SHARE = 0.8;
 /** The ruler's tenth of mine output (Zehnt; the regalian tenth of the Carolingian and later mining codes). */
 export const MINING_ROYALTY_SHARE = 0.1;
@@ -91,6 +94,11 @@ export function settleExtractionPayment(args: {
   people: number;
   outputValue: number;
   /**
+   * Carting of the output to the town (docs/plan/iron-supply.md §21): paid first, out of the pithead
+   * price, to the town's households who drove the carts. Omitted: nothing is carted.
+   */
+  haulage?: number;
+  /**
    * The owner's account for the royalty, from the site's right (rightsOwnership.ts). Omitted, or null
    * when that owner is gone: the state-form holder below.
    */
@@ -110,14 +118,18 @@ export function settleExtractionPayment(args: {
   if (!(paid > 0)) return NO_PAYMENT;
   postMarketCash(treasury, -paid, "extraction.mineHead");
 
+  const haulage = rn(Math.max(0, Math.min(paid, args.haulage ?? 0)), 2);
+  creditHouseholdWealth(burg.i, haulage, "extraction.haulage");
+  const atPithead = paid - haulage;
+
   const royaltyHolder = getMiningRoyaltyHolder(liveState);
-  const royalty = royaltyHolder === "none" ? 0 : rn(paid * MINING_ROYALTY_SHARE, 2);
+  const royalty = royaltyHolder === "none" ? 0 : rn(atPithead * MINING_ROYALTY_SHARE, 2);
 
   const labourPoints = Math.max(0, args.people) / DEFAULT_PEOPLE_PER_POPULATION_POINT;
   const unfree = getUnfreeExtractiveLabourShare(world.options?.historicalPeriod);
   const wageBill = labourPoints * getSubsistenceWage(market) * (1 - unfree + unfree * getUnfreeUpkeepShareOfWage());
-  const wages = rn(Math.max(0, Math.min(paid - royalty, wageBill)), 2);
-  const profit = rn(Math.max(0, paid - royalty - wages), 2);
+  const wages = rn(Math.max(0, Math.min(atPithead - royalty, wageBill)), 2);
+  const profit = rn(Math.max(0, atPithead - royalty - wages), 2);
 
   const credit = (holder: ExtractionHolder, amount: number) => {
     if (!(amount > 0)) return;

@@ -1,0 +1,15 @@
+[
+  { "command": "debug.find", "payload": { "kind": "state", "where": { "minBurgs": 3 }, "order": "population" }, "as": "state" },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.treasury" } },
+  { "command": "debug.climate.setDisaster", "payload": { "stateId": "$state", "stage": "severe", "shortfall": 0.4, "pin": true } },
+  { "advance": { "months": 1 } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.droughtStage" } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.droughtSeverity" } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.lastDisasterRelief" } },
+  { "advance": { "months": 12 } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.droughtStage" } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.droughtYears" } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.lastDisasterRelief" } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.climateFoodStress" } },
+  { "command": "debug.read", "payload": { "path": "pack.states.$state.disasterLog" } }
+]

@@ -1,0 +1,4296 @@
+{
+ "2103": {
+  "before": {
+   "markets": {
+    "1": {
+     "iron": false,
+     "stock": 5.9,
+     "priceOverValue": 0.95,
+     "emptyShare": 0.07
+    },
+    "2": {
+     "iron": false,
+     "stock": 1.7,
+     "priceOverValue": 1.23,
+     "emptyShare": 0.25
+    },
+    "3": {
+     "iron": true,
+     "stock": 11.8,
+     "priceOverValue": 0.91,
+     "emptyShare": 0
+    },
+    "4": {
+     "iron": false,
+     "stock": 6.8,
+     "priceOverValue": 1.75,
+     "emptyShare": 0.04
+    },
+    "5": {
+     "iron": false,
+     "stock": 2.0,
+     "priceOverValue": 0.96,
+     "emptyShare": 0.03
+    },
+    "6": {
+     "iron": false,
+     "stock": 1.9,
+     "priceOverValue": 1.54,
+     "emptyShare": 0.03
+    },
+    "7": {
+     "iron": false,
+     "stock": 1.0,
+     "priceOverValue": 1.57,
+     "emptyShare": 0.13
+    },
+    "8": {
+     "iron": true,
+     "stock": 4.5,
+     "priceOverValue": 0.51,
+     "emptyShare": 0.02
+    },
+    "9": {
+     "iron": false,
+     "stock": 1.6,
+     "priceOverValue": 1.72,
+     "emptyShare": 0.25
+    },
+    "10": {
+     "iron": false,
+     "stock": 1.0,
+     "priceOverValue": 1.53,
+     "emptyShare": 0.07
+    },
+    "11": {
+     "iron": false,
+     "stock": 1.2,
+     "priceOverValue": 1.42,
+     "emptyShare": 0.12
+    },
+    "12": {
+     "iron": false,
+     "stock": 2.3,
+     "priceOverValue": 1.12,
+     "emptyShare": 0.2
+    },
+    "13": {
+     "iron": true,
+     "stock": 24.4,
+     "priceOverValue": 0.57,
+     "emptyShare": 0
+    },
+    "14": {
+     "iron": false,
+     "stock": 4.6,
+     "priceOverValue": 1.47,
+     "emptyShare": 0.54
+    },
+    "15": {
+     "iron": false,
+     "stock": 2.6,
+     "priceOverValue": 2.0,
+     "emptyShare": 0.18
+    },
+    "16": {
+     "iron": true,
+     "stock": 15.2,
+     "priceOverValue": 0.78,
+     "emptyShare": 0.01
+    },
+    "17": {
+     "iron": true,
+     "stock": 5.7,
+     "priceOverValue": 0.55,
+     "emptyShare": 0
+    },
+    "18": {
+     "iron": false,
+     "stock": 1.0,
+     "priceOverValue": 2.05,
+     "emptyShare": 0.21
+    },
+    "19": {
+     "iron": true,
+     "stock": 9.4,
+     "priceOverValue": 0.45,
+     "emptyShare": 0
+    },
+    "20": {
+     "iron": false,
+     "stock": 1.0,
+     "priceOverValue": 1.82,
+     "emptyShare": 0.38
+    },
+    "21": {
+     "iron": false,
+     "stock": 4.6,
+     "priceOverValue": 1.36,
+     "emptyShare": 0.09
+    },
+    "22": {
+     "iron": true,
+     "stock": 31.2,
+     "priceOverValue": 0.48,
+     "emptyShare": 0
+    },
+    "23": {
+     "iron": true,
+     "stock": 5.4,
+     "priceOverValue": 1.04,
+     "emptyShare": 0.02
+    },
+    "24": {
+     "iron": false,
+     "stock": 0.0,
+     "priceOverValue": 1.4,
+     "emptyShare": 0.65
+    },
+    "25": {
+     "iron": true,
+     "stock": 8.3,
+     "priceOverValue": 0.48,
+     "emptyShare": 0
+    },
+    "26": {
+     "iron": false,
+     "stock": 0.5,
+     "priceOverValue": 1.09,
+     "emptyShare": 0.4
+    }
+   },
+   "topIronMarkets": {
+    "22": {
+     "market": {
+      "iron": true,
+      "stock": 31.2,
+      "priceOverValue": 0.48,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 1272,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.54,
+       "km": 993,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 3.1,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.4,
+       "km": 1010,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.38,
+       "km": 1143,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.25,
+       "km": 2803,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.25,
+       "km": 1580,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.21,
+       "km": 1227,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 679,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.34,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.18,
+       "km": 1406,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.13,
+       "km": 2386,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 1643,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.09,
+       "km": 2725,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.07,
+       "km": 2762,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.07,
+       "km": 1875,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 5
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 1844,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.03,
+       "km": 741,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.69,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.03,
+       "km": 2000,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.02,
+       "km": 1242,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 2756,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.01,
+       "km": 2368,
+       "tries": 3,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "13": {
+     "market": {
+      "iron": true,
+      "stock": 24.4,
+      "priceOverValue": 0.57,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 586,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.22,
+       "binding": {
+        "exportBudget": 10
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.54,
+       "km": 908,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2,
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.4,
+       "km": 1976,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.38,
+       "km": 2549,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.25,
+       "km": 946,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.25,
+       "km": 412,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.55,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.21,
+       "km": 1763,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.37,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 1294,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1,
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.18,
+       "km": 1089,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.13,
+       "km": 930,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 12
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 2217,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.09,
+       "km": 867,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.07,
+       "km": 1356,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.07,
+       "km": 501,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.29,
+       "binding": {
+        "exportBudget": 8,
+        "needed": 2
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 1477,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4,
+        "needed": 2
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.03,
+       "km": 2577,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.03,
+       "km": 1035,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 2.53,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.02,
+       "km": 2392,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 1221,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.01,
+       "km": 554,
+       "tries": 3,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      }
+     ]
+    },
+    "16": {
+     "market": {
+      "iron": true,
+      "stock": 15.2,
+      "priceOverValue": 0.78,
+      "emptyShare": 0.01
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 1096,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.54,
+       "km": 1419,
+       "tries": 7,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4,
+        "needed": 1
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.4,
+       "km": 2531,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.38,
+       "km": 3103,
+       "tries": 6,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.25,
+       "km": 435,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.25,
+       "km": 966,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 5
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.21,
+       "km": 2318,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 1804,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1,
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.18,
+       "km": 1643,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.13,
+       "km": 1061,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 9
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 2771,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.09,
+       "km": 559,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.04,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.07,
+       "km": 972,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.07,
+       "km": 509,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.09,
+       "binding": {
+        "exportBudget": 7
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 2020,
+       "tries": 6,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1,
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.03,
+       "km": 3088,
+       "tries": 8,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.03,
+       "km": 1308,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.02,
+       "km": 2947,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 667,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4
+       }
+      }
+     ]
+    },
+    "3": {
+     "market": {
+      "iron": true,
+      "stock": 11.8,
+      "priceOverValue": 0.91,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 1268,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.54,
+       "km": 1344,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.36,
+       "binding": {
+        "exportBudget": 2,
+        "needed": 2
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.4,
+       "km": 2816,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.38,
+       "km": 3389,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.25,
+       "km": 719,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.3,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.25,
+       "km": 1252,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 5,
+        "needed": 1
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.21,
+       "km": 2603,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 1.07,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 1729,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.68,
+       "binding": {
+        "exportBudget": 6,
+        "needed": 1
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.18,
+       "km": 1928,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.42,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.13,
+       "km": 1540,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 3057,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.09,
+       "km": 951,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.07,
+       "km": 517,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.67,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.07,
+       "km": 473,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.13,
+       "binding": {
+        "exportBudget": 5
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 2305,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.98,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.03,
+       "km": 3012,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.53,
+       "binding": {
+        "exportBudget": 3,
+        "needed": 2
+       }
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.03,
+       "km": 1787,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.24,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.02,
+       "km": 3232,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 464,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.75,
+       "binding": {
+        "exportBudget": 5
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.01,
+       "km": 479,
+       "tries": 3,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      }
+     ]
+    }
+   }
+  },
+  "after": {
+   "markets": {
+    "1": {
+     "iron": false,
+     "stock": 4.9,
+     "priceOverValue": 1.05,
+     "emptyShare": 0.08
+    },
+    "2": {
+     "iron": false,
+     "stock": 1.4,
+     "priceOverValue": 1.1,
+     "emptyShare": 0.18
+    },
+    "3": {
+     "iron": true,
+     "stock": 11.5,
+     "priceOverValue": 0.91,
+     "emptyShare": 0
+    },
+    "4": {
+     "iron": false,
+     "stock": 5.1,
+     "priceOverValue": 1.7,
+     "emptyShare": 0.04
+    },
+    "5": {
+     "iron": false,
+     "stock": 2.6,
+     "priceOverValue": 1.11,
+     "emptyShare": 0.02
+    },
+    "6": {
+     "iron": false,
+     "stock": 1.9,
+     "priceOverValue": 1.92,
+     "emptyShare": 0.1
+    },
+    "7": {
+     "iron": false,
+     "stock": 1.2,
+     "priceOverValue": 1.38,
+     "emptyShare": 0.16
+    },
+    "8": {
+     "iron": true,
+     "stock": 5.5,
+     "priceOverValue": 0.49,
+     "emptyShare": 0.11
+    },
+    "9": {
+     "iron": false,
+     "stock": 2.0,
+     "priceOverValue": 1.7,
+     "emptyShare": 0.33
+    },
+    "10": {
+     "iron": false,
+     "stock": 2.4,
+     "priceOverValue": 1.52,
+     "emptyShare": 0.13
+    },
+    "11": {
+     "iron": false,
+     "stock": 0.8,
+     "priceOverValue": 1.54,
+     "emptyShare": 0.12
+    },
+    "12": {
+     "iron": false,
+     "stock": 3.1,
+     "priceOverValue": 1.05,
+     "emptyShare": 0.2
+    },
+    "13": {
+     "iron": true,
+     "stock": 24.2,
+     "priceOverValue": 0.56,
+     "emptyShare": 0
+    },
+    "14": {
+     "iron": false,
+     "stock": 5.4,
+     "priceOverValue": 1.43,
+     "emptyShare": 0.52
+    },
+    "15": {
+     "iron": false,
+     "stock": 3.1,
+     "priceOverValue": 1.91,
+     "emptyShare": 0.19
+    },
+    "16": {
+     "iron": true,
+     "stock": 15.5,
+     "priceOverValue": 0.78,
+     "emptyShare": 0.01
+    },
+    "17": {
+     "iron": true,
+     "stock": 5.6,
+     "priceOverValue": 0.54,
+     "emptyShare": 0
+    },
+    "18": {
+     "iron": false,
+     "stock": 3.8,
+     "priceOverValue": 1.54,
+     "emptyShare": 0.1
+    },
+    "19": {
+     "iron": true,
+     "stock": 9.7,
+     "priceOverValue": 0.44,
+     "emptyShare": 0
+    },
+    "20": {
+     "iron": false,
+     "stock": 1.7,
+     "priceOverValue": 1.51,
+     "emptyShare": 0.25
+    },
+    "21": {
+     "iron": false,
+     "stock": 4.1,
+     "priceOverValue": 1.39,
+     "emptyShare": 0.16
+    },
+    "22": {
+     "iron": true,
+     "stock": 31.8,
+     "priceOverValue": 0.51,
+     "emptyShare": 0
+    },
+    "23": {
+     "iron": true,
+     "stock": 5.2,
+     "priceOverValue": 1.02,
+     "emptyShare": 0.02
+    },
+    "24": {
+     "iron": false,
+     "stock": 0.1,
+     "priceOverValue": 1.33,
+     "emptyShare": 0.65
+    },
+    "25": {
+     "iron": true,
+     "stock": 13.8,
+     "priceOverValue": 0.53,
+     "emptyShare": 0
+    },
+    "26": {
+     "iron": false,
+     "stock": 0.9,
+     "priceOverValue": 1.18,
+     "emptyShare": 0.45
+    }
+   },
+   "topIronMarkets": {
+    "22": {
+     "market": {
+      "iron": true,
+      "stock": 31.8,
+      "priceOverValue": 0.51,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 1272,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.52,
+       "km": 993,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.07,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.45,
+       "km": 1010,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.33,
+       "km": 1580,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.25,
+       "km": 1143,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.49,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 679,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.93,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.19,
+       "km": 1406,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.98,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.18,
+       "km": 2803,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.16,
+       "km": 2386,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.16,
+       "km": 2725,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.13,
+       "km": 1875,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.35,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 1643,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.11,
+       "km": 1242,
+       "tries": 6,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.1,
+       "km": 2000,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.1,
+       "km": 1227,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.78,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.08,
+       "km": 2762,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 1844,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.02,
+       "km": 741,
+       "tries": 10,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.6,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 2756,
+       "tries": 10,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.01,
+       "km": 2368,
+       "tries": 3,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "13": {
+     "market": {
+      "iron": true,
+      "stock": 24.2,
+      "priceOverValue": 0.56,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 586,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.27,
+       "binding": {
+        "exportBudget": 11
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.52,
+       "km": 908,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3,
+        "needed": 3
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.45,
+       "km": 1976,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.33,
+       "km": 412,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.55,
+       "binding": {
+        "exportBudget": 7
+       }
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.25,
+       "km": 2549,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 1294,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 2
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.19,
+       "km": 1089,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.29,
+       "binding": {
+        "exportBudget": 5,
+        "needed": 1
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.18,
+       "km": 946,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.16,
+       "km": 930,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 11
+       }
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.16,
+       "km": 867,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.13,
+       "km": 501,
+       "tries": 8,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.27,
+       "binding": {
+        "exportBudget": 5,
+        "needed": 2
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 2217,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.11,
+       "km": 2392,
+       "tries": 6,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.1,
+       "km": 1035,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 2.5,
+       "binding": {
+        "exportBudget": 5
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.1,
+       "km": 1763,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3,
+        "needed": 1
+       }
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.08,
+       "km": 1356,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 1477,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.64,
+       "binding": {
+        "exportBudget": 7,
+        "needed": 1
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.02,
+       "km": 2577,
+       "tries": 10,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 1221,
+       "tries": 10,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.01,
+       "km": 554,
+       "tries": 3,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      }
+     ]
+    },
+    "16": {
+     "market": {
+      "iron": true,
+      "stock": 15.5,
+      "priceOverValue": 0.78,
+      "emptyShare": 0.01
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 1096,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.52,
+       "km": 1419,
+       "tries": 7,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2,
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.45,
+       "km": 2531,
+       "tries": 8,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.33,
+       "km": 966,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.07,
+       "binding": {
+        "needed": 1,
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.25,
+       "km": 3103,
+       "tries": 6,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 1804,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2,
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.19,
+       "km": 1643,
+       "tries": 6,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.18,
+       "km": 435,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 6
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.16,
+       "km": 1061,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.22,
+       "binding": {
+        "exportBudget": 7
+       }
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.16,
+       "km": 559,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.2,
+       "binding": {
+        "exportBudget": 5
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.13,
+       "km": 509,
+       "tries": 5,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 5
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 2771,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.11,
+       "km": 2947,
+       "tries": 3,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.1,
+       "km": 1308,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4,
+        "needed": 2
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.1,
+       "km": 2318,
+       "tries": 8,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.08,
+       "km": 972,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 2020,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.14,
+       "binding": {
+        "needed": 2,
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.02,
+       "km": 3088,
+       "tries": 7,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 667,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 4
+       }
+      }
+     ]
+    },
+    "25": {
+     "market": {
+      "iron": true,
+      "stock": 13.8,
+      "priceOverValue": 0.53,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 24,
+       "toEmptyShare": 0.65,
+       "km": 1571,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.52,
+       "km": 1531,
+       "tries": 9,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 2.43,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0.45,
+       "km": 742,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.4,
+       "binding": {
+        "exportBudget": 5,
+        "needed": 1
+       }
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.33,
+       "km": 1879,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.25,
+       "km": 605,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.24,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.2,
+       "km": 1218,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 3
+       }
+      },
+      {
+       "to": 15,
+       "toEmptyShare": 0.19,
+       "km": 1517,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 2,
+        "needed": 2
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.18,
+       "km": 3102,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.16,
+       "km": 2685,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 21,
+       "toEmptyShare": 0.16,
+       "km": 3024,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.13,
+       "km": 2311,
+       "tries": 8,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.12,
+       "km": 1396,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.55,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.11,
+       "km": 779,
+       "tries": 6,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.1,
+       "km": 2224,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.14,
+       "binding": {
+        "exportBudget": 2,
+        "needed": 2
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0.1,
+       "km": 1111,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 3.01,
+       "binding": {
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 1,
+       "toEmptyShare": 0.08,
+       "km": 3300,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.04,
+       "km": 1728,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.09,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 3
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.02,
+       "km": 421,
+       "tries": 10,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.86,
+       "binding": {
+        "exportBudget": 4
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.02,
+       "km": 3165,
+       "tries": 10,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.01,
+       "km": 2667,
+       "tries": 3,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    }
+   }
+  }
+ },
+ "2104": {
+  "before": {
+   "markets": {
+    "1": {
+     "iron": true,
+     "stock": 115.6,
+     "priceOverValue": 0.74,
+     "emptyShare": 0
+    },
+    "2": {
+     "iron": true,
+     "stock": 11.8,
+     "priceOverValue": 1.06,
+     "emptyShare": 0.06
+    },
+    "3": {
+     "iron": false,
+     "stock": 6.5,
+     "priceOverValue": 1.39,
+     "emptyShare": 0.06
+    },
+    "4": {
+     "iron": false,
+     "stock": 2.5,
+     "priceOverValue": 1.12,
+     "emptyShare": 0.09
+    },
+    "5": {
+     "iron": false,
+     "stock": 2.4,
+     "priceOverValue": 0.87,
+     "emptyShare": 0.21
+    },
+    "6": {
+     "iron": false,
+     "stock": 1.3,
+     "priceOverValue": 1.33,
+     "emptyShare": 0.13
+    },
+    "7": {
+     "iron": false,
+     "stock": 1.4,
+     "priceOverValue": 0.78,
+     "emptyShare": 0.17
+    },
+    "8": {
+     "iron": false,
+     "stock": 1.9,
+     "priceOverValue": 0.75,
+     "emptyShare": 0.19
+    },
+    "9": {
+     "iron": false,
+     "stock": 2.6,
+     "priceOverValue": 1.91,
+     "emptyShare": 0.36
+    },
+    "10": {
+     "iron": true,
+     "stock": 10.7,
+     "priceOverValue": 0.95,
+     "emptyShare": 0.01
+    },
+    "11": {
+     "iron": false,
+     "stock": 0.6,
+     "priceOverValue": 1.46,
+     "emptyShare": 0.4
+    },
+    "12": {
+     "iron": false,
+     "stock": 1.4,
+     "priceOverValue": 1.24,
+     "emptyShare": 0.22
+    },
+    "13": {
+     "iron": true,
+     "stock": 1.7,
+     "priceOverValue": 0.54,
+     "emptyShare": 0.01
+    },
+    "14": {
+     "iron": false,
+     "stock": 1.3,
+     "priceOverValue": 0.77,
+     "emptyShare": 0.18
+    },
+    "15": {
+     "iron": true,
+     "stock": 105.0,
+     "priceOverValue": 0.72,
+     "emptyShare": 0
+    },
+    "16": {
+     "iron": false,
+     "stock": 0.2,
+     "priceOverValue": 1.61,
+     "emptyShare": 0.42
+    },
+    "17": {
+     "iron": true,
+     "stock": 9.5,
+     "priceOverValue": 0.48,
+     "emptyShare": 0
+    },
+    "18": {
+     "iron": true,
+     "stock": 11.1,
+     "priceOverValue": 0.53,
+     "emptyShare": 0
+    },
+    "19": {
+     "iron": false,
+     "stock": 0.5,
+     "priceOverValue": 0.76,
+     "emptyShare": 0.16
+    },
+    "20": {
+     "iron": false,
+     "stock": 0.4,
+     "priceOverValue": 2.45,
+     "emptyShare": 0.74
+    },
+    "21": {
+     "iron": false,
+     "stock": 0.2,
+     "priceOverValue": 1.34,
+     "emptyShare": 0.88
+    },
+    "22": {
+     "iron": false,
+     "stock": 3.4,
+     "priceOverValue": 1.11,
+     "emptyShare": 0.07
+    },
+    "23": {
+     "iron": false,
+     "stock": 1.6,
+     "priceOverValue": 1.36,
+     "emptyShare": 0.29
+    },
+    "24": {
+     "iron": true,
+     "stock": 20.2,
+     "priceOverValue": 0.5,
+     "emptyShare": 0
+    },
+    "25": {
+     "iron": true,
+     "stock": 8.6,
+     "priceOverValue": 0.68,
+     "emptyShare": 0
+    },
+    "26": {
+     "iron": true,
+     "stock": 3.4,
+     "priceOverValue": 0.52,
+     "emptyShare": 0
+    },
+    "27": {
+     "iron": false,
+     "stock": 7.8,
+     "priceOverValue": 1.04,
+     "emptyShare": 0.01
+    }
+   },
+   "topIronMarkets": {
+    "1": {
+     "market": {
+      "iron": true,
+      "stock": 115.6,
+      "priceOverValue": 0.74,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.88,
+       "km": 2979,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.74,
+       "km": 3004,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.42,
+       "km": 2556,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.4,
+       "km": 2269,
+       "tries": 11,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.36,
+       "km": 3133,
+       "tries": 10,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 1.16,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.29,
+       "km": 1218,
+       "tries": 11,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.22,
+       "km": 1559,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.24,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.21,
+       "km": 574,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 2.62,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 1
+       }
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.19,
+       "km": 887,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 0.61,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 2
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.18,
+       "km": 486,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 2.66,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.17,
+       "km": 2142,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 2.46,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.16,
+       "km": 1390,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.78,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 4
+       }
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.13,
+       "km": 1797,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 2
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.09,
+       "km": 814,
+       "tries": 10,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 0.75,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.07,
+       "km": 1970,
+       "tries": 9,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 1030,
+       "tries": 10,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.86,
+       "binding": {
+        "needed": 5
+       }
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.06,
+       "km": 725,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 2.64,
+       "binding": {
+        "needed": 7
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.01,
+       "km": 2581,
+       "tries": 5,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.01,
+       "km": 1826,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 445,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 7.56,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1951,
+       "tries": 4,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 713,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 2556,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "15": {
+     "market": {
+      "iron": true,
+      "stock": 105.0,
+      "priceOverValue": 0.72,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.88,
+       "km": 2889,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.74,
+       "km": 3227,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.42,
+       "km": 2467,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.4,
+       "km": 2179,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.36,
+       "km": 3043,
+       "tries": 10,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.29,
+       "km": 1067,
+       "tries": 11,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.22,
+       "km": 1173,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 5
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.21,
+       "km": 989,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.19,
+       "km": 431,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.3,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.18,
+       "km": 920,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.54,
+       "binding": {
+        "needed": 6
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.17,
+       "km": 2400,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.16,
+       "km": 1649,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.13,
+       "km": 1612,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.04,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.09,
+       "km": 914,
+       "tries": 10,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.07,
+       "km": 1880,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 644,
+       "tries": 10,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 4.38,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.06,
+       "km": 467,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 2.3,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.01,
+       "km": 2840,
+       "tries": 5,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.01,
+       "km": 1984,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 518,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 7
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1861,
+       "tries": 4,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 437,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 2466,
+       "tries": 2,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "24": {
+     "market": {
+      "iron": true,
+      "stock": 20.2,
+      "priceOverValue": 0.5,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.88,
+       "km": 2211,
+       "tries": 12,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.74,
+       "km": 2243,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.42,
+       "km": 1789,
+       "tries": 12,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.4,
+       "km": 1709,
+       "tries": 11,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.36,
+       "km": 2365,
+       "tries": 10,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.29,
+       "km": 858,
+       "tries": 11,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.22,
+       "km": 1245,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.49,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.21,
+       "km": 540,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 2.44,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.19,
+       "km": 1292,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.18,
+       "km": 991,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 6
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.17,
+       "km": 1416,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.0,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.16,
+       "km": 665,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 2.11,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.13,
+       "km": 1437,
+       "tries": 11,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.09,
+       "km": 1582,
+       "tries": 10,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.27,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.07,
+       "km": 1283,
+       "tries": 9,
+       "stoppedMostly": "shipmentRule",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 1249,
+       "tries": 10,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.06,
+       "km": 1451,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 9
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.01,
+       "km": 1856,
+       "tries": 5,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.94,
+       "binding": {}
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.01,
+       "km": 1059,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 1176,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 5
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1183,
+       "tries": 4,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 740,
+       "tries": 1,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 1788,
+       "tries": 2,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "2": {
+     "market": {
+      "iron": true,
+      "stock": 11.8,
+      "priceOverValue": 1.06,
+      "emptyShare": 0.06
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.88,
+       "km": 2924,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.74,
+       "km": 3340,
+       "tries": 2,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.42,
+       "km": 2091,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.4,
+       "km": 1781,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.09,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.36,
+       "km": 2723,
+       "tries": 2,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.29,
+       "km": 790,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.22,
+       "km": 752,
+       "tries": 2,
+       "stoppedMostly": null,
+       "dealUnitsPerMonth": 0.84,
+       "binding": {}
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.21,
+       "km": 1525,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.19,
+       "km": 380,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.18,
+       "km": 1517,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.17,
+       "km": 2513,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.16,
+       "km": 1762,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.13,
+       "km": 1236,
+       "tries": 2,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.33,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.09,
+       "km": 1558,
+       "tries": 2,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.07,
+       "km": 1514,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.06,
+       "km": 816,
+       "tries": 2,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.01,
+       "km": 2952,
+       "tries": 2,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.01,
+       "km": 2097,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 1162,
+       "tries": 2,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1807,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 2343,
+       "tries": 1,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    }
+   }
+  },
+  "after": {
+   "markets": {
+    "1": {
+     "iron": true,
+     "stock": 118.0,
+     "priceOverValue": 0.75,
+     "emptyShare": 0
+    },
+    "2": {
+     "iron": true,
+     "stock": 12.3,
+     "priceOverValue": 1.08,
+     "emptyShare": 0.06
+    },
+    "3": {
+     "iron": false,
+     "stock": 8.6,
+     "priceOverValue": 1.44,
+     "emptyShare": 0.0
+    },
+    "4": {
+     "iron": false,
+     "stock": 2.4,
+     "priceOverValue": 1.14,
+     "emptyShare": 0.13
+    },
+    "5": {
+     "iron": false,
+     "stock": 2.5,
+     "priceOverValue": 0.81,
+     "emptyShare": 0.05
+    },
+    "6": {
+     "iron": false,
+     "stock": 1.4,
+     "priceOverValue": 1.32,
+     "emptyShare": 0.2
+    },
+    "7": {
+     "iron": false,
+     "stock": 1.0,
+     "priceOverValue": 1.1,
+     "emptyShare": 0.4
+    },
+    "8": {
+     "iron": false,
+     "stock": 1.6,
+     "priceOverValue": 0.76,
+     "emptyShare": 0.22
+    },
+    "9": {
+     "iron": false,
+     "stock": 2.0,
+     "priceOverValue": 1.8,
+     "emptyShare": 0.14
+    },
+    "10": {
+     "iron": true,
+     "stock": 11.1,
+     "priceOverValue": 0.98,
+     "emptyShare": 0.02
+    },
+    "11": {
+     "iron": false,
+     "stock": 0.7,
+     "priceOverValue": 1.36,
+     "emptyShare": 0.23
+    },
+    "12": {
+     "iron": false,
+     "stock": 1.0,
+     "priceOverValue": 1.19,
+     "emptyShare": 0.12
+    },
+    "13": {
+     "iron": true,
+     "stock": 1.1,
+     "priceOverValue": 0.59,
+     "emptyShare": 0.09
+    },
+    "14": {
+     "iron": false,
+     "stock": 1.2,
+     "priceOverValue": 0.81,
+     "emptyShare": 0.16
+    },
+    "15": {
+     "iron": true,
+     "stock": 117.7,
+     "priceOverValue": 0.64,
+     "emptyShare": 0
+    },
+    "16": {
+     "iron": false,
+     "stock": 0.3,
+     "priceOverValue": 1.67,
+     "emptyShare": 0.58
+    },
+    "17": {
+     "iron": true,
+     "stock": 7.6,
+     "priceOverValue": 0.51,
+     "emptyShare": 0
+    },
+    "18": {
+     "iron": true,
+     "stock": 11.6,
+     "priceOverValue": 0.53,
+     "emptyShare": 0
+    },
+    "19": {
+     "iron": false,
+     "stock": 0.8,
+     "priceOverValue": 0.78,
+     "emptyShare": 0.26
+    },
+    "20": {
+     "iron": false,
+     "stock": 0.6,
+     "priceOverValue": 2.29,
+     "emptyShare": 0.6
+    },
+    "21": {
+     "iron": false,
+     "stock": 0.0,
+     "priceOverValue": 1.39,
+     "emptyShare": 0.99
+    },
+    "22": {
+     "iron": false,
+     "stock": 4.3,
+     "priceOverValue": 1.21,
+     "emptyShare": 0.15
+    },
+    "23": {
+     "iron": false,
+     "stock": 1.6,
+     "priceOverValue": 1.18,
+     "emptyShare": 0.19
+    },
+    "24": {
+     "iron": true,
+     "stock": 17.5,
+     "priceOverValue": 0.55,
+     "emptyShare": 0
+    },
+    "25": {
+     "iron": true,
+     "stock": 13.1,
+     "priceOverValue": 0.66,
+     "emptyShare": 0
+    },
+    "26": {
+     "iron": true,
+     "stock": 3.2,
+     "priceOverValue": 0.54,
+     "emptyShare": 0
+    },
+    "27": {
+     "iron": false,
+     "stock": 7.8,
+     "priceOverValue": 1.06,
+     "emptyShare": 0.01
+    }
+   },
+   "topIronMarkets": {
+    "1": {
+     "market": {
+      "iron": true,
+      "stock": 118.0,
+      "priceOverValue": 0.75,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.99,
+       "km": 2979,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.6,
+       "km": 3004,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.58,
+       "km": 2556,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.4,
+       "km": 2142,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 0.89,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 2
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.26,
+       "km": 1390,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.31,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 5
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.23,
+       "km": 2269,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.22,
+       "km": 887,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.63,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 4
+       }
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.2,
+       "km": 1797,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.43,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.19,
+       "km": 1218,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.16,
+       "km": 486,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 2.83,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.15,
+       "km": 1970,
+       "tries": 8,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.14,
+       "km": 3133,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.49,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.13,
+       "km": 814,
+       "tries": 9,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 0.81,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.12,
+       "km": 1559,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 2
+       }
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.09,
+       "km": 1826,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 1030,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 6.53,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.05,
+       "km": 574,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 3.64,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 1
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.02,
+       "km": 2581,
+       "tries": 5,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 445,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 7.12,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.0,
+       "km": 725,
+       "tries": 7,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.82,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1951,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 713,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 2556,
+       "tries": 3,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "15": {
+     "market": {
+      "iron": true,
+      "stock": 117.7,
+      "priceOverValue": 0.64,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.99,
+       "km": 2889,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.6,
+       "km": 3227,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.58,
+       "km": 2467,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.4,
+       "km": 2400,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.26,
+       "km": 1649,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.23,
+       "km": 2179,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.22,
+       "km": 431,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.11,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.2,
+       "km": 1612,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.19,
+       "km": 1067,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.16,
+       "km": 920,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 6
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.15,
+       "km": 1880,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.14,
+       "km": 3043,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.13,
+       "km": 914,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.25,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.12,
+       "km": 1173,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.09,
+       "km": 1984,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 644,
+       "tries": 9,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.9,
+       "binding": {
+        "needed": 4
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.05,
+       "km": 989,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.02,
+       "km": 2840,
+       "tries": 5,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 518,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 7
+       }
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.0,
+       "km": 467,
+       "tries": 7,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 2.53,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1861,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 437,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 2466,
+       "tries": 3,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "24": {
+     "market": {
+      "iron": true,
+      "stock": 17.5,
+      "priceOverValue": 0.55,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.99,
+       "km": 2211,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.6,
+       "km": 2243,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 1
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.58,
+       "km": 1789,
+       "tries": 12,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.44,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 1
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.4,
+       "km": 1416,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.93,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.26,
+       "km": 665,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 2.16,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.23,
+       "km": 1709,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.22,
+       "km": 1292,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.2,
+       "km": 1437,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.23,
+       "binding": {
+        "needed": 5
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.19,
+       "km": 858,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.46,
+       "binding": {}
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.16,
+       "km": 991,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.51,
+       "binding": {
+        "needed": 5
+       }
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.15,
+       "km": 1283,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.14,
+       "km": 2365,
+       "tries": 11,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.13,
+       "km": 1582,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.33,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.12,
+       "km": 1245,
+       "tries": 11,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.09,
+       "km": 1059,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.72,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 1249,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.05,
+       "km": 540,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.81,
+       "binding": {
+        "needed": 7
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.02,
+       "km": 1856,
+       "tries": 5,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.65,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 1176,
+       "tries": 12,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 5
+       }
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.0,
+       "km": 1451,
+       "tries": 7,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 1183,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 740,
+       "tries": 1,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 1788,
+       "tries": 3,
+       "stoppedMostly": "noHouse",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    },
+    "25": {
+     "market": {
+      "iron": true,
+      "stock": 13.1,
+      "priceOverValue": 0.66,
+      "emptyShare": 0
+     },
+     "offers": [
+      {
+       "to": 21,
+       "toEmptyShare": 0.99,
+       "km": 1657,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.15,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 20,
+       "toEmptyShare": 0.6,
+       "km": 2073,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 3
+       }
+      },
+      {
+       "to": 16,
+       "toEmptyShare": 0.58,
+       "km": 1096,
+       "tries": 12,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 0.37,
+       "binding": {
+        "exportBudget": 2,
+        "needed": 1
+       }
+      },
+      {
+       "to": 7,
+       "toEmptyShare": 0.4,
+       "km": 1285,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 4,
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 19,
+       "toEmptyShare": 0.26,
+       "km": 895,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 11,
+       "toEmptyShare": 0.23,
+       "km": 899,
+       "tries": 11,
+       "stoppedMostly": "noCapital",
+       "dealUnitsPerMonth": 1.24,
+       "binding": {
+        "exportBudget": 1,
+        "needed": 1
+       }
+      },
+      {
+       "to": 8,
+       "toEmptyShare": 0.22,
+       "km": 1463,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 6,
+       "toEmptyShare": 0.2,
+       "km": 645,
+       "tries": 11,
+       "stoppedMostly": "noCapital",
+       "dealUnitsPerMonth": 2.35,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 23,
+       "toEmptyShare": 0.19,
+       "km": 477,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.57,
+       "binding": {
+        "exportBudget": 2
+       }
+      },
+      {
+       "to": 14,
+       "toEmptyShare": 0.16,
+       "km": 1684,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 22,
+       "toEmptyShare": 0.15,
+       "km": 509,
+       "tries": 8,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.84,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 9,
+       "toEmptyShare": 0.14,
+       "km": 1672,
+       "tries": 11,
+       "stoppedMostly": "noTransport",
+       "dealUnitsPerMonth": 2.99,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 4,
+       "toEmptyShare": 0.13,
+       "km": 2275,
+       "tries": 9,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 12,
+       "toEmptyShare": 0.12,
+       "km": 793,
+       "tries": 11,
+       "stoppedMostly": "belowFlowBudget",
+       "dealUnitsPerMonth": 1.44,
+       "binding": {
+        "exportBudget": 2,
+        "needed": 3
+       }
+      },
+      {
+       "to": 13,
+       "toEmptyShare": 0.09,
+       "km": 830,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 2,
+       "toEmptyShare": 0.06,
+       "km": 1267,
+       "tries": 9,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 1.09,
+       "binding": {
+        "needed": 3
+       }
+      },
+      {
+       "to": 5,
+       "toEmptyShare": 0.05,
+       "km": 1350,
+       "tries": 12,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2,
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 10,
+       "toEmptyShare": 0.02,
+       "km": 1685,
+       "tries": 5,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 27,
+       "toEmptyShare": 0.01,
+       "km": 1869,
+       "tries": 12,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 3,
+       "toEmptyShare": 0.0,
+       "km": 1811,
+       "tries": 7,
+       "stoppedMostly": "orgReach:tooFar",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "needed": 2
+       }
+      },
+      {
+       "to": 17,
+       "toEmptyShare": 0,
+       "km": 540,
+       "tries": 8,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {
+        "exportBudget": 1
+       }
+      },
+      {
+       "to": 18,
+       "toEmptyShare": 0,
+       "km": 934,
+       "tries": 1,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      },
+      {
+       "to": 26,
+       "toEmptyShare": 0,
+       "km": 1095,
+       "tries": 3,
+       "stoppedMostly": "unprofitable",
+       "dealUnitsPerMonth": 0.0,
+       "binding": {}
+      }
+     ]
+    }
+   }
+  }
+ }
+}

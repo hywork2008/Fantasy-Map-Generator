@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { emptySpecializations, recordSpecializationExperience } from "@/extensions/characters/specializations";
 import {
@@ -23,6 +23,15 @@ import {
   isBurgFortified,
   occupyingDisciplineMultiplier
 } from "./localDefense";
+
+// The State totals need a whole map; here only the call is checked.
+const aggregates = vi.hoisted(() => ({ calls: 0 }));
+vi.mock("@/extensions/hostCore", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/extensions/hostCore")>()),
+  recomputePoliticalAggregates: () => {
+    aggregates.calls++;
+  }
+}));
 
 const burg = { population: 20 } as Burg;
 
@@ -139,6 +148,37 @@ describe("captureBurg()", () => {
     expect(burg.state).toBe(2);
     expect(burg.stateHistory).toEqual([2]);
     expect(pack.cells.state[0]).toBe(2);
+  });
+
+  it("takes a town that broke away into self-rule back with its hinterland (burg-defection.md D2)", () => {
+    aggregates.calls = 0;
+    // Cells 0–1: the old State 1; cells 2–3: the autonomous town at cell 2 and its hinterland.
+    const pack = {
+      cells: {
+        burg: [0, 0, 1, 0],
+        state: [1, 1, 0, 0],
+        province: [5, 5, 0, 0],
+        c: [[1], [0, 2], [1, 3], [2]],
+        h: [30, 30, 30, 30]
+      },
+      provinces: [{ i: 0 }, {}, {}, {}, {}, { i: 5, state: 1 }]
+    } as unknown as PackedGraph;
+    const town = {
+      i: 1,
+      cell: 2,
+      state: 0,
+      stateHistory: [1, 0],
+      defection: { year: 1000, month: 1, fromStateId: 1, toStateId: 0, kind: "autonomy", cells: [2, 3] },
+      independentGovernance: { form: "free_commune", factions: [], stances: {}, defenseResolve: 80, leagueId: 1 }
+    } as Burg;
+
+    captureBurg(pack, town, 1);
+
+    expect([...pack.cells.state]).toEqual([1, 1, 1, 1]);
+    expect(pack.cells.province[3]).toBe(5);
+    expect(town.independentGovernance).toBeUndefined();
+    expect(town.defection).toBeUndefined();
+    expect(aggregates.calls).toBe(1);
   });
 
   describe("with economy context initialized", () => {

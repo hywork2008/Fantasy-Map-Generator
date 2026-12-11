@@ -53,7 +53,7 @@ export class ColdStorageDepotsModule {
       let depot = depots.find(entry => entry.stateId === state.i && entry.active);
       if (!depot) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(COLD_STORAGE_DEPOT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(COLD_STORAGE_DEPOT_BUDGET), burgId)) continue;
         depot = {
           burgId,
           stateId: state.i,
@@ -69,7 +69,9 @@ export class ColdStorageDepotsModule {
         depot.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(COLD_STORAGE_DEPOT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(state.i, rn(nominal(COLD_STORAGE_DEPOT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), depot.burgId)
+      ) {
         depot.active = false;
         depot.lastFailureReason = "fundingCut";
         depot.storageCapacity = 0;
@@ -82,8 +84,8 @@ export class ColdStorageDepotsModule {
       // Annual input scale: calibration TBD. LNG is the compressor fuel; Machine Parts is the
       // compressor/insulation equipment. No Firebrick (no fired boiler) and no Copper Wire (not
       // primarily an electrical device).
-      const lng = consumeNamed(marketId, "LNG", 2);
-      const machineParts = consumeNamed(marketId, "Machine Parts", 1.2);
+      const lng = consumeNamed(marketId, "LNG", 2, state.i);
+      const machineParts = consumeNamed(marketId, "Machine Parts", 1.2, state.i);
       const coverage = Math.min(1, lng / 2, machineParts / 1.2);
       depot.utilization = rn(Math.max(0, coverage), 4);
 

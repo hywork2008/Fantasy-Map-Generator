@@ -19,7 +19,7 @@ import type { FaunaCohorts } from "./faunaPopulationTypes";
 import { SALT_KILOGRAMS_PER_BAG } from "./goodMeasureCatalog";
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
-import { getRuralHouseholdWealth } from "./householdWealth";
+import { creditRuralHouseholdWealth, getRuralHouseholdWealth } from "./householdWealth";
 import { calculateHusbandryDemand, getForageAreaHectares } from "./husbandry";
 import { getHusbandryLaborBudget } from "./husbandryLabor";
 import { getEffectiveHayWorkDaysPerTonneDm, getPastureGrowth } from "./livestockFeedPolicy";
@@ -194,8 +194,16 @@ export function settleWinterSlaughter(): void {
         Math.round((account.wallet - account.spent) * 100) / 100,
         "winterSlaughter.ruralPurchase"
       );
+      // The smoking wood is the farms' own, sold through the market (heating.ts): its price goes back to
+      // the rural households, the salt's to the market (docs/plan/market-stock-draw-payments.md §3.7).
+      const woodSpent = Math.min(account.spent, Math.round(account.woodUsed * account.woodPrice * 100) / 100);
+      creditRuralHouseholdWealth(market, woodSpent, "winterSlaughter.ruralPurchase");
       market.marketTreasury ??= { balance: 0 };
-      postMarketCash(market.marketTreasury, account.spent, "winterSlaughter.ruralPurchase");
+      postMarketCash(
+        market.marketTreasury,
+        Math.round((account.spent - woodSpent) * 100) / 100,
+        "winterSlaughter.ruralPurchase"
+      );
     }
   }
   slice.winterSlaughter = state;

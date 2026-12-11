@@ -1,7 +1,14 @@
 /** Materials that a Shipbuilding queue must draw from its local Economy market. */
-export const SHIPBUILDING_MATERIAL_IDS = ["Wood", "Sails", "Ropes", "Tar"] as const;
+export const SHIPBUILDING_MATERIAL_IDS = ["Wood", "Nails", "Sails", "Ropes", "Tar"] as const;
 
 export type ShipbuildingMaterialId = (typeof SHIPBUILDING_MATERIAL_IDS)[number];
+
+/**
+ * A yard draws its materials in chunks of this many build points (docs/plan/shipyard-build-speed.md §5.3), all of a
+ * chunk's materials at once; Economy keeps that much of a yard's Nails from the town's buying
+ * (docs/plan/shipyard-nails-supply.md §12).
+ */
+export const SHIPYARD_MATERIAL_DRAW_WORK_POINTS = 2.5;
 
 export type ShipbuildingMaterials = Readonly<Record<ShipbuildingMaterialId, number>>;
 
@@ -11,7 +18,9 @@ export type ShipbuildingMaterialBlockedReason =
   | "economyUnavailable"
   | "noMarket"
   | "missingGood"
-  | "insufficientMaterials";
+  | "insufficientMaterials"
+  /** The hull's owner cannot pay the yard market for the materials (carrier-freight-payment.md §8.3). */
+  | "insufficientFunds";
 
 export type ShipbuildingOwner = "state" | "market" | "shipyard";
 
@@ -122,8 +131,21 @@ export interface ShipbuildingMaterialRequest {
   owner: ShipbuildingOwner;
   workPoints: number;
   materials: ShipbuildingMaterials;
+  /**
+   * Shipwrights' person-months of these points (docs/plan/ship-value.md §6.4): the payer pays their
+   * wages with the materials, into the yard town's households, or nothing is drawn. Absent: none.
+   */
+  shipwrightPersonMonths?: number;
   /** Woodland cell the shipyard fells for its own timber; its Wood is cut there before buying. */
   timberCellId?: number;
+  /**
+   * Town whose households own the hull and pay the yard market for the materials it buys: a merchant
+   * hull's home port (carrier-freight-payment.md §8.3), the yard's own town for a surplus ship
+   * (unpaid-payments.md §3.5).
+   */
+  payerBurgId?: number;
+  /** State whose treasury pays for a State hull's materials (unpaid-payments.md §3.4). */
+  payerStateId?: number;
   result?: ShipbuildingMaterialRequestResult;
 }
 
@@ -136,6 +158,11 @@ export interface ShipbuildingStrategicProcurementDemand {
   stateId: number;
   destinationMarketId: number;
   annualMaterials: ShipbuildingMaterials;
+  /**
+   * The materials of the hulls these yards are to build up to their State's fleet target: the stock
+   * placed goes no higher (docs/plan/shipyard-build-speed.md §5.4). Absent: no cap.
+   */
+  maxMaterials?: ShipbuildingMaterials;
 }
 
 /** One state-owned hull on the slip, as ShipbuildingHullMaterialOutlook reports it. */
@@ -153,6 +180,11 @@ export interface ShipbuildingHullOutlook {
   /** Materials of one whole hull, for the hulls that follow (taken to be of the same class). */
   hullMaterials: ShipbuildingMaterials;
   workPointsPerYear: number;
+  /**
+   * Whole hulls this yard may lay down after the one on its slip, its share of what its State still
+   * lacks of its fleet target (docs/plan/shipyard-build-speed.md §5.4). Absent: no limit.
+   */
+  nextHullsAllowed?: number;
 }
 
 /**
@@ -164,6 +196,29 @@ export interface ShipbuildingHullOutlook {
 export interface ShipbuildingHullMaterialOutlook {
   source: "shipbuilding";
   hulls: readonly ShipbuildingHullOutlook[];
+  /** Every yard's coming work on hulls the State does not own (merchant-yard-material-supply.md §4). */
+  yards?: readonly ShipbuildingYardMaterialOutlook[];
+}
+
+/**
+ * One shipyard's next three months of work on the hulls on its slips that the State does not own
+ * (docs/plan/merchant-yard-material-supply.md §4.1-4.3): a market's order, the yard's own queue and
+ * its surplus queue, in the order the yard works them. Free cities' yards are included. Economy
+ * turns it into its market's material demand; nobody pays for it here.
+ */
+export interface ShipbuildingYardMaterialOutlook {
+  burgId: number;
+  /** The yard's State; 0 for a free city. */
+  stateId: number;
+  marketId: number;
+  /** Work points of the window spent on hulls on the slip (at most three months of the yard's work). */
+  workPoints: number;
+  /** Materials of those points. */
+  materials: ShipbuildingMaterials;
+  /** Woodland cell the yard fells first; its fellable Wood is taken off the Wood demand. */
+  timberCellId?: number;
+  /** The yard's work in a year, so Economy can take a month of the window (shipyard-material-pricing.md §3). */
+  workPointsPerYear?: number;
 }
 
 export type ShipbuildingProcurementBlockedReason =
@@ -200,7 +255,11 @@ export function isShipbuildingMaterialRequest(value: unknown): value is Shipbuil
     !Number.isFinite(request.workPoints) ||
     request.workPoints <= 0 ||
     !request.materials ||
-    typeof request.materials !== "object"
+    typeof request.materials !== "object" ||
+    (request.payerBurgId !== undefined && !Number.isInteger(request.payerBurgId)) ||
+    (request.payerStateId !== undefined && !Number.isInteger(request.payerStateId)) ||
+    (request.shipwrightPersonMonths !== undefined &&
+      !(Number.isFinite(request.shipwrightPersonMonths) && request.shipwrightPersonMonths >= 0))
   ) {
     return false;
   }
@@ -308,12 +367,70 @@ export interface ShipbuildingShipGoodStockRequest {
   result?: ShipGoodStock;
 }
 
-/** Completion signal for a generic market ship built from otherwise idle shipyard capacity. */
+/**
+ * Completion signal for a generic market ship built from otherwise idle shipyard capacity. The market
+ * buys her of the yard town's households, who paid for her materials; a market short of cash leaves
+ * her at the yard (`insufficientFunds`) until it can (unpaid-payments.md §3.5).
+ */
 export interface ShipbuildingSurplusShipRequest {
   burgId: number;
   marketId: number;
   shipClassId: string;
-  result?: "fulfilled" | "noMarket" | "missingGood";
+  result?: "fulfilled" | "noMarket" | "missingGood" | "insufficientFunds";
+}
+
+/**
+ * A merchant keel about to be laid, for Economy to weigh its cost against what one more hull would
+ * earn at its port (docs/plan/shipbuilding-viability.md §9.2, §9.7), and whether its materials reach
+ * the yard's market (docs/plan/shipyard-nails-supply.md §3 option D). Asked before the first materials are
+ * drawn. Shipbuilding follows `result` while either check (`fmg-shipyard-viability-check`,
+ * `fmg-shipyard-material-reach-check`) is on.
+ */
+export interface ShipbuildingKeelViabilityRequest {
+  /** A market's hull order, a merchant yard's own queue, or a surplus ship for the market's stock. */
+  source: "order" | "own" | "surplus";
+  yardBurgId: number;
+  /** Market whose prices the materials are bought at. */
+  marketId: number;
+  /** Home port of the new hull: where its earnings are measured. */
+  portBurgId: number;
+  shipClassId: string;
+  /**
+   * Merchant classes the yard could build that the port can berth, with each one's whole bill of
+   * materials and shipwrights' person-months (docs/plan/ship-value.md §6.4).
+   */
+  classes: {
+    id: string;
+    cargoSlots: number;
+    materials: ShipbuildingMaterials;
+    shipwrightPersonMonths?: number;
+    /** What one material draw of the class takes (2.5 build points), the stock a market must hold to go on. */
+    drawMaterials?: ShipbuildingMaterials;
+  }[];
+  /** Cargo slots of other hulls on the slip or ordered for this port. */
+  pendingSlots: number;
+  /**
+   * A keel that passed and now waits for its first materials: only whether they reach the yard is
+   * asked again, not its earnings (shipbuilding-viability.md §10.4).
+   */
+  reachOnly?: boolean;
+  /**
+   * Whether the keel may be laid, and the class among `classes` that pays back soonest. `unreachable`
+   * names the materials that kept it back. Absent without Economy.
+   */
+  result?: { viable: boolean; shipClassId?: string; unreachable?: ShipbuildingMaterialId[] };
+}
+
+export function isShipbuildingKeelViabilityRequest(value: unknown): value is ShipbuildingKeelViabilityRequest {
+  if (!value || typeof value !== "object") return false;
+  const request = value as Partial<ShipbuildingKeelViabilityRequest>;
+  return (
+    typeof request.portBurgId === "number" &&
+    typeof request.marketId === "number" &&
+    typeof request.shipClassId === "string" &&
+    Array.isArray(request.classes) &&
+    typeof request.pendingSlots === "number"
+  );
 }
 
 export function isShipbuildingShipGoodStockRequest(value: unknown): value is ShipbuildingShipGoodStockRequest {
@@ -361,7 +478,8 @@ export function isShipbuildingStrategicProcurementDemand(
     !Number.isInteger(demand.destinationMarketId) ||
     demand.destinationMarketId <= 0 ||
     !demand.annualMaterials ||
-    typeof demand.annualMaterials !== "object"
+    typeof demand.annualMaterials !== "object" ||
+    (demand.maxMaterials !== undefined && !isMaterials(demand.maxMaterials))
   ) {
     return false;
   }
@@ -397,8 +515,25 @@ function isShipbuildingHullOutlook(value: unknown): value is ShipbuildingHullOut
     isNonNegative(hull.remainingWorkPoints) &&
     isNonNegative(hull.hullWorkPoints) &&
     isNonNegative(hull.workPointsPerYear) &&
+    (hull.nextHullsAllowed === undefined || (Number.isInteger(hull.nextHullsAllowed) && hull.nextHullsAllowed >= 0)) &&
     isMaterials(hull.remainingMaterials) &&
     isMaterials(hull.hullMaterials)
+  );
+}
+
+function isShipbuildingYardMaterialOutlook(value: unknown): value is ShipbuildingYardMaterialOutlook {
+  if (!value || typeof value !== "object") return false;
+  const yard = value as Partial<ShipbuildingYardMaterialOutlook>;
+  return (
+    Number.isInteger(yard.burgId) &&
+    Number.isInteger(yard.stateId) &&
+    (yard.stateId ?? -1) >= 0 &&
+    Number.isInteger(yard.marketId) &&
+    (yard.marketId ?? 0) > 0 &&
+    isNonNegative(yard.workPoints) &&
+    isMaterials(yard.materials) &&
+    (yard.timberCellId === undefined || Number.isInteger(yard.timberCellId)) &&
+    (yard.workPointsPerYear === undefined || isNonNegative(yard.workPointsPerYear))
   );
 }
 
@@ -406,7 +541,11 @@ export function isShipbuildingHullMaterialOutlook(value: unknown): value is Ship
   if (!value || typeof value !== "object") return false;
   const outlook = value as Partial<ShipbuildingHullMaterialOutlook>;
   return (
-    outlook.source === "shipbuilding" && Array.isArray(outlook.hulls) && outlook.hulls.every(isShipbuildingHullOutlook)
+    outlook.source === "shipbuilding" &&
+    Array.isArray(outlook.hulls) &&
+    outlook.hulls.every(isShipbuildingHullOutlook) &&
+    (outlook.yards === undefined ||
+      (Array.isArray(outlook.yards) && outlook.yards.every(isShipbuildingYardMaterialOutlook)))
   );
 }
 

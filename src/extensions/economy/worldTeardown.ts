@@ -1,6 +1,7 @@
 import { resetContextFallbacks } from "./context/economyApi";
 import { clearMarketBuyerFactors } from "./generators/footwearDemand";
 import { clearHarvestCarrierProfiles } from "./generators/harvestCarriers";
+import { clearHorseIronwareBudget } from "./generators/horseIronwareBudget";
 import { invalidateLivestockBodyPolicyCache } from "./generators/livestockBodyPolicy";
 import { Markets } from "./generators/markets-generator";
 import { clearPortWarehouseCache } from "./generators/portWarehouses";
@@ -23,6 +24,7 @@ import { clearTreasuryAllocationSnapshots } from "./generators/treasuryAllocatio
 export function teardownEconomyWorldState(): void {
   clearHarvestCarrierProfiles();
   clearMarketBuyerFactors();
+  clearHorseIronwareBudget();
   clearPortWarehouseCache();
   Markets.clearTradeRouteCache();
   // Keyed by start and end cells only.

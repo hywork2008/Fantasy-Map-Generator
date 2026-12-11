@@ -571,12 +571,40 @@ export interface GrazingLandAllocation {
  * Splits one grazing budget (pasture plus grazed fallow) by each species' feed need at its target.
  * Capacity never exceeds the target: spare grass is not a reason to keep more animals.
  */
+// Each cell's allocation while the scope is open (withGrazingAllocationCache). It reads the cell's people, fields,
+// feed and pasture, not its herds, and the month's rural collection, lords' purchases and hay harvest asked for
+// the same cells many times over (advance-time-speed-20261212.md §10).
+let allocationScopeDepth = 0;
+let scopedAllocations: Map<string, GrazingLandAllocation[]> | null = null;
+
+/** Runs `fn` with each cell's grazing allocation reckoned once; no cell's people, fields or feed may change inside. */
+export function withGrazingAllocationCache<T>(fn: () => T): T {
+  if (allocationScopeDepth++ === 0) scopedAllocations = new Map();
+  try {
+    return fn();
+  } finally {
+    if (--allocationScopeDepth === 0) scopedAllocations = null;
+  }
+}
+
+/** The returned rows are shared inside a cache scope: callers must not change them. */
 export function calculateGrazingLandAllocation(
   world: Readonly<WorldContext>,
   cellId: number,
   areaHa = calculateDesiredPastureAreaHectares(world, cellId) + getGrazedFallowPastureEquivalentHectares(world, cellId)
 ): GrazingLandAllocation[] {
   if (!(areaHa > 0) || !Number.isFinite(areaHa)) return [];
+  if (!scopedAllocations) return allocateGrazingLand(world, cellId, areaHa);
+  const key = `${cellId}:${areaHa}`;
+  let rows = scopedAllocations.get(key);
+  if (!rows) {
+    rows = allocateGrazingLand(world, cellId, areaHa);
+    scopedAllocations.set(key, rows);
+  }
+  return rows;
+}
+
+function allocateGrazingLand(world: Readonly<WorldContext>, cellId: number, areaHa: number): GrazingLandAllocation[] {
   const candidates = Object.entries(getLivestockHerdTargets(world, cellId)).flatMap(([name, heads]) => {
     const haPerHead = getPastureHectaresPerHead(world, cellId, name);
     return haPerHead > 0 ? [{ name, heads, haPerHead, needHa: heads * haPerHead }] : [];

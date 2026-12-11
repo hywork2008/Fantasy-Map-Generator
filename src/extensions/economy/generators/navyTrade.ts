@@ -18,7 +18,7 @@ import { postMarketCash, postStateCash } from "./accounts";
 import { creditHouseholdWealth } from "./burgMarketLedgers";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
-import { isLuxuryValueDemandEnabled, largestLuxuryShortfall, luxuryBudgetByMarketTier } from "./luxuryDemand";
+import { isLuxuryValueDemandEnabled, largestLuxuryShortfall, luxuryBudgetForMarket } from "./luxuryDemand";
 import { isLuxuryDemandGood, luxuryTierOf } from "./luxuryTiers";
 import type { Market } from "./marketTypes";
 import { nominal } from "./moneyScale";
@@ -75,7 +75,7 @@ export function settleNavyVoyageTrade(
   // shortest of, and loads no more than that shortfall can repay with the markup. Otherwise the
   // treasury would buy exports with nothing coming back, draining it into the port market.
   const shortfall = keepLuxuries
-    ? largestLuxuryShortfall(market, luxuryBudgetByMarketTier(getWorldContext().pack.burgs ?? []).get(market.i))
+    ? largestLuxuryShortfall(market, luxuryBudgetForMarket(getWorldContext().pack.burgs ?? [], market.i))
     : null;
   if (keepLuxuries) {
     if (!shortfall) return none;

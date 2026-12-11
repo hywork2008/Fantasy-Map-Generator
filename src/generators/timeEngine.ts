@@ -59,6 +59,7 @@ import {
 import { applyHistoryStubFunding } from "./fastAdvance/historyStubFunding";
 import { advanceFireSpirits } from "./fireSpirits";
 import { advanceFrontierExpansion, snapshotFrontierBudgets } from "./frontierExpansion";
+import { recomputePoliticalAggregates } from "./frontierIncorporation";
 import { resetFuneralState } from "./funeralRites";
 import { advanceGremlins } from "./gremlins";
 import { advanceIndependentBurgDiplomacy } from "./independentBurgIncorporation";
@@ -456,7 +457,11 @@ registerSimulationSystem({
       world: worldContext,
       simulation: simulationContext
     });
-    if (changed) writer.markChanged("map.politics", "map.settlements");
+    if (changed) {
+      // A town that left a State brings its hinterland back (docs/plan/burg-defection.md §4.2).
+      recomputePoliticalAggregates(worldContext);
+      writer.markChanged("map.politics", "map.settlements");
+    }
   }
 });
 

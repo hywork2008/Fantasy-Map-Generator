@@ -56,6 +56,8 @@ export type BookExportStagingInput = {
   goodsUnitCost?: number;
   /** Carriage per unit inside `unitCost` (paid to the origin's carriers when the setting is on). */
   freightUnitCost?: number;
+  /** The sea part of `freightUnitCost`, held until the cargo sails (carrier-freight-payment.md §7 4). */
+  seaFreightUnitCost?: number;
   /** Price per unit the house expects the destination to pay. */
   saleUnitPrice?: number;
   /** How the destination pays (§12); escrow puts the price up from its cash at booking. */
@@ -78,6 +80,7 @@ export type TakeFromLotResult = {
   units: number;
   lockedCapital: number;
   goodsUnitCost?: number;
+  seaFreightUnitCost?: number;
   saleUnitPrice?: number;
   paymentTerms?: TradePaymentTerms;
   escrowAmount?: number;
@@ -177,13 +180,17 @@ export class ExportStagingModule {
     const freightUnitCost = Math.min(unitCost - goodsUnitCost, Math.max(0, input.freightUnitCost ?? 0));
     // Prices for settlement are only kept when cargo is paid for, so the legacy save stays as it was.
     const priced = isLongDistanceTradeEnabled();
+    // Carriage is paid at booking only when the house's capital pays for the cargo.
+    const seaFreightUnitCost =
+      priced && requireCapital ? Math.min(freightUnitCost, Math.max(0, input.seaFreightUnitCost ?? 0)) : 0;
     const paymentTerms = priced && requireCapital ? input.paymentTerms : undefined;
     if (
       requireCapital &&
       lockAmount > UNIT_EPSILON &&
       !MerchantTradeCapital.lock(input.marketId, lockAmount, {
         goods: rn(units * goodsUnitCost, 2),
-        freight: rn(units * freightUnitCost, 2)
+        freight: rn(units * freightUnitCost, 2),
+        seaFreight: rn(units * seaFreightUnitCost, 2)
       })
     ) {
       return null;
@@ -215,6 +222,13 @@ export class ExportStagingModule {
         existing.goodsUnitCost = mergeUnitPrice(existing.goodsUnitCost, existing.units, goodsUnitCost, units);
         existing.saleUnitPrice = mergeUnitPrice(existing.saleUnitPrice, existing.units, input.saleUnitPrice, units);
       }
+      if (seaFreightUnitCost > 0 || existing.seaFreightUnitCost !== undefined)
+        existing.seaFreightUnitCost = mergeUnitPrice(
+          existing.seaFreightUnitCost ?? 0,
+          existing.units,
+          seaFreightUnitCost,
+          units
+        );
       if (escrow > 0) existing.escrowAmount = rn((existing.escrowAmount ?? 0) + escrow, 2);
       existing.units = rn(existing.units + units, 2);
       existing.lockedCapital = rn((existing.lockedCapital ?? 0) + lockedCapital, 2);
@@ -244,6 +258,7 @@ export class ExportStagingModule {
       maintenanceCost: input.maintenanceCost,
       taxPerUnit: input.taxPerUnit,
       goodsUnitCost: priced ? goodsUnitCost : undefined,
+      seaFreightUnitCost: seaFreightUnitCost > 0 ? seaFreightUnitCost : undefined,
       saleUnitPrice: priced ? input.saleUnitPrice : undefined,
       paymentTerms,
       escrowAmount: escrow > 0 ? escrow : undefined,
@@ -294,6 +309,7 @@ export class ExportStagingModule {
       units: taken,
       lockedCapital: capitalShare,
       goodsUnitCost: lot.goodsUnitCost,
+      seaFreightUnitCost: lot.seaFreightUnitCost,
       saleUnitPrice: lot.saleUnitPrice,
       paymentTerms: lot.paymentTerms,
       escrowAmount: escrowTaken > 0 ? escrowTaken : undefined,

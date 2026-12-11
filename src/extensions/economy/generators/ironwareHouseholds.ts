@@ -1,7 +1,8 @@
 /**
  * Households buy the iron goods they wear out each month from the market (docs/plan/iron-uses-1300.md §7.5).
  * Cauldrons are the first: every household, town or country, replaces its cauldron and hearth iron over its
- * years. The month's need counts the market's towns and countryside (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS), and each
+ * years. Arms are the militia's, which the households keep against war and replace over the arms' lifetime
+ * (docs/plan/arms-stockpile.md §4.2; their stock counts as complete, so only the replacement is bought). The month's need counts the market's towns and countryside (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS), and each
  * pays its share by its people, as the household foods do: the town households from their cash above their
  * buffer, the farm families from their month's town budget (foodProcessingLedger.ts payForHouseholdGoods). The
  * goods leave the market stock as a household sink; the money goes to the market treasury, so none is made or lost.
@@ -15,10 +16,11 @@ import { getHouseholdGoodsPurses, payForHouseholdGoods } from "./foodProcessingL
 import { isGoodEnabled } from "./goods-generator";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import { getRuralPopulationByMarket } from "./householdWealth";
+import type { Market } from "./marketTypes";
 import { setStock } from "./stockMoves";
 
 /** Iron goods the households buy from the market each month (the others are bought by the towns and states). */
-export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons"] as const;
+export const HOUSEHOLD_IRONWARE_GOODS = ["Cauldrons", "Arms"] as const;
 
 /** The towns' population of each market, by market id, from one walk over the towns. */
 export function getTownPopulationByMarket(): Map<number, number> {
@@ -28,6 +30,21 @@ export function getTownPopulationByMarket(): Map<number, number> {
     population.set(burg.market, (population.get(burg.market) ?? 0) + (burg.population ?? 0));
   }
   return population;
+}
+
+/**
+ * A month's lots of a household iron good for the market's town people at work (`laborTownPeople`): the annual lots a
+ * town person stands for include the market's farm families (getAnnualLotsPerTownPerson). Also the market's trade
+ * demand for the good (ironwareTradeDemand.ts).
+ */
+export function getHouseholdIronwareMonthlyLots(
+  name: (typeof HOUSEHOLD_IRONWARE_GOODS)[number],
+  market: Market,
+  laborTownPeople: number
+): number {
+  const row = getGoodDemandCalibration(name);
+  if (!row) return 0;
+  return (laborTownPeople * Math.max(0, getAnnualLotsPerTownPerson(row, market) ?? 0)) / 12;
 }
 
 /** Each market's households, town and country, buy the month's replacement of each household iron good. */
@@ -56,9 +73,11 @@ export function settleIronwareHouseholds(): void {
     for (const market of getMarkets()) {
       if (!market) continue;
       const marketGood = market.goods[good.i];
-      // The annual lots a town person stands for include the market's farm families (getMarketBuyerFactor).
-      const annual = getAnnualLotsPerTownPerson(row, market) ?? 0;
-      const requested = (laborPeople(townPopulation.get(market.i) ?? 0, rate) * annual) / 12;
+      const requested = getHouseholdIronwareMonthlyLots(
+        name,
+        market,
+        laborPeople(townPopulation.get(market.i) ?? 0, rate)
+      );
       const units = Math.min(requested, Math.max(0, marketGood?.stock ?? 0));
       if (!marketGood || !(units > 0) || !(marketGood.price > 0)) continue;
       // The households pay the market's price, as for their foods, each purse as far as it holds.

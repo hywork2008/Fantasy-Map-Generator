@@ -19,6 +19,12 @@ import { isManpowerSimEnabled, Military, removeCivilianMalePeople } from "@/exte
 import type { Burg, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { isFirearmMilitaryUnitName } from "@/utils/gunpowderEra";
+import {
+  getArmsMonthlyBuildUpShare,
+  getArmsMonthlyReplacementShare,
+  getArmsSetsPerSoldier,
+  getHarnessMonthlyReplacementShare
+} from "./armsStockpile";
 import { HARNESS_SETS_PER_LOT } from "./craftDemandCalibration";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
@@ -32,6 +38,7 @@ import type {
 } from "./metallurgWorkTypes";
 import { MilitaryResources } from "./militaryResources";
 import { isAtPort } from "./seaRoutePorts";
+import type { StockDrawPayer } from "./stockDrawPayment";
 import { postStock, setStock } from "./stockMoves";
 
 export interface MetallurgProductionDemand {
@@ -39,8 +46,6 @@ export interface MetallurgProductionDemand {
   outstandingUnits: number;
   /** Maintenance and military replenishment remain visible without monopolizing normal demand. */
   priorityCycles: number;
-  /** State military orders use the State treasury for recipe inputs, not an empty capital Burg. */
-  stateFunded: boolean;
 }
 
 export type {
@@ -57,7 +62,22 @@ const MONTHS_PER_YEAR = 12;
 const HOUSEHOLD_PEOPLE = 4;
 const TOOLS_PER_HOUSEHOLD = 0.25;
 const DURABLE_MAINTENANCE_RATE = 0.006;
+/** Monthly upkeep of the State's Muskets and Artillery, a share of the target (not yet checked, arms-stockpile.md §6). */
 const MILITARY_MAINTENANCE_RATE = 0.008;
+/** Share of an order's materials a repair takes; the stockpiled goods are replaced whole instead. */
+const REPAIR_MATERIAL_MULTIPLIER = 0.18;
+/**
+ * Goods a State armoury keeps as a stockpile (docs/plan/arms-stockpile.md §4.1, §4.3): replaced whole over their
+ * lifetime, and what the armoury lacks is ordered at the build-up pace rather than all at once.
+ */
+const STOCKPILED_GOODS: ReadonlySet<string> = new Set(["Arms", "Harnesses"]);
+
+/** Share of the target the State replaces each month. */
+function monthlyReplacementShare(goodName: string): number {
+  if (goodName === "Arms") return getArmsMonthlyReplacementShare();
+  if (goodName === "Harnesses") return getHarnessMonthlyReplacementShare();
+  return MILITARY_MAINTENANCE_RATE;
+}
 const TOOLS_UNIT_SCALE_VERSION = 1;
 
 type ProductPlan = {
@@ -109,6 +129,7 @@ function isMounted(unitName: string): boolean {
 }
 
 function stateForcePlans(state: State): ProductPlan[] {
+  /** Soldiers (people) the armoury keeps Arms for. */
   let troopsNeedingArms = 0;
   let riders = 0;
   let artillery = 0;
@@ -120,11 +141,11 @@ function stateForcePlans(state: State): ProductPlan[] {
       if (isMounted(unitName)) riders += rawCount;
       if (isArtillery(unitName)) {
         artillery += Math.max(count, economicUnitCount(regiment.plannedU?.[unitName] ?? 0));
-        troopsNeedingArms += count;
+        troopsNeedingArms += rawCount;
       } else if (isFirearm(unitName)) {
         firearms += Math.max(count, economicUnitCount(regiment.plannedU?.[unitName] ?? 0));
       } else {
-        troopsNeedingArms += count;
+        troopsNeedingArms += rawCount;
       }
     }
     for (const [unitName, rawCount] of Object.entries(regiment.plannedU ?? {})) {
@@ -137,8 +158,15 @@ function stateForcePlans(state: State): ProductPlan[] {
 
   const plans: ProductPlan[] = [
     // Firearm establishments carry Muskets (below) instead of generic Arms. Dormant crews do
-    // not draw Arms until the corresponding firearm or cannon has been delivered.
-    { goodName: "Arms", units: troopsNeedingArms, kind: "newBuild", workPerUnit: 1, materialMultiplier: 1 },
+    // not draw Arms until the corresponding firearm or cannon has been delivered. Each soldier's
+    // arms weigh `armsKgPerSoldier` of iron (docs/plan/arms-stockpile.md §4.1).
+    {
+      goodName: "Arms",
+      units: troopsNeedingArms * getArmsSetsPerSoldier(),
+      kind: "newBuild",
+      workPerUnit: 1,
+      materialMultiplier: 1
+    },
     { goodName: "Muskets", units: firearms, kind: "newBuild", workPerUnit: 1.3, materialMultiplier: 1 },
     {
       goodName: "Harnesses",
@@ -365,6 +393,41 @@ export class MetallurgWorkModule {
   }
 
   /**
+   * Rescales State Arms assets and their orders saved at a set per thousand soldiers (economic units) to the
+   * `armsKgPerSoldier` target (docs/plan/arms-stockpile.md §4.5). A full armoury stays full, so a loaded save does
+   * not order the difference anew (§6 item 4). Returns whether anything changed.
+   */
+  migrateLegacyArmsStockpileScale(): boolean {
+    const arms = getGoods().find(good => good.name === "Arms");
+    if (!arms) return false;
+    const factor = Math.max(1, getWorldContext().populationRate || 1) * getArmsSetsPerSoldier();
+    const assets = getMetallurgAssetLedgers();
+    const states = new Set<number>();
+    for (const asset of assets) {
+      if (asset.ownerKind !== "state" || asset.productGoodId !== arms.i) continue;
+      asset.targetUnits = rn(asset.targetUnits * factor, 4);
+      asset.serviceableUnits = rn(asset.serviceableUnits * factor, 4);
+      asset.maintenanceBacklogWork = rn(asset.maintenanceBacklogWork * factor, 4);
+      states.add(asset.ownerId);
+    }
+    if (!states.size) return false;
+    const orders = getMetallurgWorkOrders();
+    for (const order of orders) {
+      if (order.ownerKind !== "state" || order.productGoodId !== arms.i || !states.has(order.ownerId)) continue;
+      order.requestedUnits = rn(order.requestedUnits * factor, 4);
+      order.completedUnits = rn(order.completedUnits * factor, 4);
+      order.plannedWork = rn(order.plannedWork * factor, 4);
+      order.completedWork = rn(order.completedWork * factor, 4);
+      for (const material of order.materials) material.units = rn(material.units * factor, 4);
+    }
+    setMetallurgAssetLedgers(assets);
+    setMetallurgWorkOrders(orders);
+    const goodsById = new Map(getGoods().map(good => [good.i, good]));
+    setMetallurgMaterialForecasts(this.buildMaterialForecasts(orders, goodsById));
+    return true;
+  }
+
+  /**
    * Points orders at the market that serves their owner now: a State's supply market, a Burg's own market. A Burg's
    * completed order moves too, for next month's need reopens the same record. Returns whether any moved.
    */
@@ -506,12 +569,18 @@ export class MetallurgWorkModule {
         const current = assetByKey.get(key)!;
         const outstanding = ordersByKey.get(orderKey("state", state.i, good.i, "newBuild"));
         const plannedUnits = outstanding ? Math.max(0, outstanding.requestedUnits - outstanding.completedUnits) : 0;
-        const addedUnits = Math.max(0, plan.units - current.serviceableUnits - plannedUnits);
+        const gap = Math.max(0, plan.units - current.serviceableUnits);
+        const stockpiled = STOCKPILED_GOODS.has(plan.goodName);
+        // A stockpile is made up a month's build-up at a time; the other goods are ordered whole.
+        const addedUnits = stockpiled
+          ? Math.max(0, Math.min(gap, plan.units * getArmsMonthlyBuildUpShare()) - plannedUnits)
+          : Math.max(0, gap - plannedUnits);
         if (addedUnits > 0) appendOrder("state", state.i, marketId, plan, addedUnits, 1);
         current.targetUnits = rn(plan.units, 4);
-        current.maintenanceBacklogWork = rn(current.maintenanceBacklogWork + plan.units * MILITARY_MAINTENANCE_RATE, 4);
-        const maintenanceUnits = plan.units * MILITARY_MAINTENANCE_RATE;
-        appendOrder("state", state.i, marketId, { ...plan, kind: "maintenance" }, maintenanceUnits, 0.18);
+        const maintenanceUnits = plan.units * monthlyReplacementShare(plan.goodName);
+        current.maintenanceBacklogWork = rn(current.maintenanceBacklogWork + maintenanceUnits, 4);
+        const materialMultiplier = stockpiled ? 1 : REPAIR_MATERIAL_MULTIPLIER;
+        appendOrder("state", state.i, marketId, { ...plan, kind: "maintenance" }, maintenanceUnits, materialMultiplier);
         current.lastSettledMonth = month;
       }
     }
@@ -675,17 +744,16 @@ export class MetallurgWorkModule {
    */
   getProductionDemandByGood(marketId: number): ReadonlyMap<number, MetallurgProductionDemand> {
     const demandByGood = new Map<number, MetallurgProductionDemand>();
-    const materialNeeds = new Map<number, { units: number; priorityCycles: number; stateFunded: boolean }>();
-    const addDemand = (goodId: number, units: number, priorityCycles: number, stateFunded: boolean): void => {
+    const materialNeeds = new Map<number, { units: number; priorityCycles: number }>();
+    const addDemand = (goodId: number, units: number, priorityCycles: number): void => {
       if (units <= 0.001) return;
       const existing = demandByGood.get(goodId);
       if (existing) {
         existing.outstandingUnits += units;
         existing.priorityCycles = Math.max(existing.priorityCycles, priorityCycles);
-        existing.stateFunded ||= stateFunded;
         return;
       }
-      demandByGood.set(goodId, { goodId, outstandingUnits: units, priorityCycles, stateFunded });
+      demandByGood.set(goodId, { goodId, outstandingUnits: units, priorityCycles });
     };
 
     const market = getMarkets().find(candidate => candidate.i === marketId);
@@ -715,9 +783,7 @@ export class MetallurgWorkModule {
         (order.requestedUnits - order.completedUnits) * (unmetShare.get(order.productGoodId) ?? 1);
       if (outstandingUnits <= 0.001) continue;
       const priorityCycles = order.kind === "maintenance" || order.ownerKind === "state" ? 2 : 1;
-
-      const stateFunded = order.ownerKind === "state";
-      addDemand(order.productGoodId, outstandingUnits, priorityCycles, stateFunded);
+      addDemand(order.productGoodId, outstandingUnits, priorityCycles);
       const requestedUnits = Math.max(0.001, order.requestedUnits);
       for (const material of order.materials) {
         // Every forge order must also create its renewable recipe inputs (especially Charcoal),
@@ -731,15 +797,14 @@ export class MetallurgWorkModule {
         if (existing) {
           existing.units += units;
           existing.priorityCycles = Math.max(existing.priorityCycles, priorityCycles);
-          existing.stateFunded ||= stateFunded;
-        } else materialNeeds.set(material.goodId, { units, priorityCycles, stateFunded });
+        } else materialNeeds.set(material.goodId, { units, priorityCycles });
       }
     }
     // Materials already in the market are not made again. An order stalled on its Iron Ingot kept
     // asking for its whole Charcoal every month, and the colliers heaped it up unsold.
     for (const [goodId, need] of materialNeeds) {
       const inStock = Math.max(0, market?.goods[goodId]?.stock ?? 0);
-      addDemand(goodId, need.units - inStock, need.priorityCycles, need.stateFunded);
+      addDemand(goodId, need.units - inStock, need.priorityCycles);
     }
     return demandByGood;
   }
@@ -872,22 +937,33 @@ export class MetallurgWorkModule {
    */
   private consumeFinishedGoods(order: MetallurgWorkOrder, requestedUnits: number): number {
     const category = order.ownerKind === "state" ? "military" : "burgDemand";
+    // The order's owner buys the goods from the market (docs/plan/market-stock-draw-payments.md §3.3).
+    const { pack } = getWorldContext();
+    const ownerState = order.ownerKind === "state" ? pack.states?.[order.ownerId] : undefined;
+    const payer: StockDrawPayer | undefined =
+      order.ownerKind === "state"
+        ? ownerState && !ownerState.removed
+          ? { kind: "state", state: ownerState }
+          : undefined
+        : { kind: "burg", burgId: order.ownerId };
+    if (!payer) return 0;
     let delivered = Markets.consumeForMetallurg(
       order.destinationMarketId,
       order.productGoodId,
       requestedUnits,
-      category
+      category,
+      payer
     );
     if (order.ownerKind !== "state" || delivered >= requestedUnits - 0.001) return delivered;
 
-    const burgs = getWorldContext().pack.burgs;
+    const burgs = pack.burgs;
     const stateMarkets = getMarkets()
       .filter(market => market.i !== order.destinationMarketId && burgs[market.centerBurgId]?.state === order.ownerId)
       .toSorted((left, right) => left.i - right.i);
     for (const market of stateMarkets) {
       const remaining = requestedUnits - delivered;
       if (remaining <= 0.001) break;
-      delivered += Markets.consumeForMetallurg(market.i, order.productGoodId, remaining, "military");
+      delivered += Markets.consumeForMetallurg(market.i, order.productGoodId, remaining, "military", payer);
     }
     return rn(delivered, 4);
   }

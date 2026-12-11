@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Burg, State } from "@/extensions/hostTypes";
+import { DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR } from "@/simulation/shipyardBuildSettings";
 import { runVoyageTick } from "./shipVoyages";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import type { GetEffectiveSkillFn } from "./shipyardQueue";
 import { clearShipyardQueues, getHulls, runShipyardTick, setHullStatus } from "./shipyardQueue";
+
+/** Years one shipyard takes to work `points` build points at the default rate. */
+const yearsFor = (points: number) => points / DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR;
 
 function makeBurgs(overrides: Partial<Burg>[]): Burg[] {
   const burgs: Burg[] = [{} as Burg];
@@ -44,7 +48,7 @@ describe("runVoyageTick", () => {
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
     // BUILD_POINTS_PER_YEAR=2, sloop.buildPointsRequired=10 -> exactly 5 years to complete one hull
-    runShipyardTick(candidates, burgs, states, 5, noSkill);
+    runShipyardTick(candidates, burgs, states, yearsFor(10), noSkill);
     expect(getHulls()[0].status).toBe("docked");
 
     runVoyageTick(burgs, states, 1);
@@ -59,7 +63,7 @@ describe("runVoyageTick", () => {
     const peaceStates = makeStates([{ i: 1, diplomacy: [] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
-    runShipyardTick(candidates, burgs, peaceStates, 5, noSkill);
+    runShipyardTick(candidates, burgs, peaceStates, yearsFor(10), noSkill);
     expect(getHulls()[0].status).toBe("voyage"); // completed at peace -> launched straight out
 
     const warStates = makeStates([{ i: 1, diplomacy: ["Neutral", "Enemy"] }]);
@@ -73,7 +77,7 @@ describe("runVoyageTick", () => {
     const warStates = makeStates([{ i: 1, diplomacy: ["Neutral", "Enemy"] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
-    runShipyardTick(candidates, burgs, warStates, 5, noSkill);
+    runShipyardTick(candidates, burgs, warStates, yearsFor(10), noSkill);
     expect(getHulls()[0].status).toBe("docked");
 
     const peaceStates = makeStates([{ i: 1, diplomacy: [] }]);
@@ -93,7 +97,7 @@ describe("runVoyageTick", () => {
     states[1].diplomacy = ["Neutral", undefined as unknown as string, "Rival", "Suspicion"];
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
-    runShipyardTick(candidates, burgs, states, 5, noSkill);
+    runShipyardTick(candidates, burgs, states, yearsFor(10), noSkill);
     expect(getHulls()[0].status).toBe("voyage");
 
     runVoyageTick(burgs, states, 1);
@@ -111,7 +115,7 @@ describe("runVoyageTick", () => {
     const states = makeStates([{ i: 1, diplomacy: ["Neutral", "Rival"] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
-    runShipyardTick(candidates, burgs, states, 5, noSkill);
+    runShipyardTick(candidates, burgs, states, yearsFor(10), noSkill);
     expect(getHulls()[0].owner).toBe("market");
     expect(getHulls()[0].status).toBe("docked");
 
@@ -127,7 +131,7 @@ describe("runVoyageTick", () => {
     const states = makeStates([{ i: 1, diplomacy: [] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
-    runShipyardTick(candidates, burgs, states, 5, noSkill);
+    runShipyardTick(candidates, burgs, states, yearsFor(10), noSkill);
     const hull = getHulls()[0];
     setHullStatus(hull.id, "cargo");
 
@@ -141,7 +145,7 @@ describe("runVoyageTick", () => {
     const burgs = makeBurgs([{ i: 1, state: 0 }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
-    runShipyardTick(candidates, burgs, [], 5, noSkill);
+    runShipyardTick(candidates, burgs, [], yearsFor(10), noSkill);
     expect(getHulls()[0].owner).toBe("market");
 
     runVoyageTick(burgs, [], 1);

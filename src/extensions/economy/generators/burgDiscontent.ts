@@ -5,7 +5,8 @@
  * (Ecclesiastica neglect → assembly support). Those stay state-scoped and are not merged here.
  *
  * Sources, per tax cycle: food stress (`Burg.foodSecurity`), effective tax (domain levy /
- * extract / sales & poll tax), and `BurgMarketLedger.warIntensity`.
+ * extract / sales & poll tax), `BurgMarketLedger.warIntensity`, and famine relief that fell short
+ * of custom (`Burg.reliefGrievance`, docs/plan/famine-relief-and-discontent.md §4.6).
  * Sinks: burg treasury slack and a well-funded Ecclesiastica.
  * Downstream: a small manufacture productivity haircut and annual urban adult outflow.
  */
@@ -40,6 +41,15 @@ export const SALES_TAX_DISCONTENT_GAIN_MAX = 2;
 export const POLL_TAX_DISCONTENT_BASELINE = 0.6;
 export const POLL_TAX_DISCONTENT_GAIN_MAX = 1;
 
+/**
+ * Monthly gain at `reliefGrievance` 1 (§4.6, decision 16). Above the food-stress maximum: under the
+ * moral economy a broken custom of relief, more than hunger itself, set off the riots. Twice the
+ * well-funded town's decay (about 4), so a full grievance reaches the effect floor within a year
+ * and half of one roughly holds level. Provisional.
+ */
+export const RELIEF_DISCONTENT_GAIN_MAX = 8;
+/** A famine year's relief grievance works for this many tax cycles after the relief (§4.6). */
+export const RELIEF_GRIEVANCE_MONTHS = 12;
 export const DISCONTENT_BASE_DECAY = 0.5;
 /** Ecclesiastica service level at/above this adds the church-calm decay. */
 export const ECCLESIASTICA_CALM_LEVEL = 0.8;
@@ -55,6 +65,8 @@ export interface BurgDiscontentInputs {
   pollTax: number;
   ecclesiasticaLevel: number;
   treasurySlack: number;
+  /** Famine relief that fell short of custom, 0..1 (reliefGrievance.ts); 0 when none is running. */
+  reliefGrievance?: number;
 }
 
 export function clampBurgDiscontent(value: number | undefined): number {
@@ -96,7 +108,8 @@ export function computeBurgDiscontentDelta(input: BurgDiscontentInputs): number 
     levyExcess * LEVY_DISCONTENT_GAIN_MAX +
     (input.extract ? EXTRACT_DISCONTENT_GAIN : 0) +
     salesExcess * SALES_TAX_DISCONTENT_GAIN_MAX +
-    pollExcess * POLL_TAX_DISCONTENT_GAIN_MAX;
+    pollExcess * POLL_TAX_DISCONTENT_GAIN_MAX +
+    unit(input.reliefGrievance ?? 0) * RELIEF_DISCONTENT_GAIN_MAX;
 
   const ecclesiasticaDecay = input.ecclesiasticaLevel >= ECCLESIASTICA_CALM_LEVEL ? ECCLESIASTICA_DISCONTENT_DECAY : 0;
   const treasuryDecay = unit(input.treasurySlack) * TREASURY_SLACK_DISCONTENT_DECAY_MAX;
@@ -115,6 +128,19 @@ function treasurySlack(burg: Burg): number {
   return unit((burg.treasury || 0) / comfortable);
 }
 
+/** This cycle's running relief grievance, counting down its months; clears it when they run out. */
+function takeReliefGrievanceMonth(burg: Burg): number {
+  const grievance = burg.reliefGrievance;
+  if (!grievance) return 0;
+  if (!(grievance.months > 0) || !(grievance.value > 0)) {
+    burg.reliefGrievance = undefined;
+    return 0;
+  }
+  const months = grievance.months - 1;
+  burg.reliefGrievance = months > 0 ? { ...grievance, months } : undefined;
+  return grievance.value;
+}
+
 export function settleBurgDiscontent(burg: Burg, state: State | undefined): number {
   const delta = computeBurgDiscontentDelta({
     foodSecurity: typeof burg.foodSecurity === "number" ? burg.foodSecurity : 1,
@@ -124,7 +150,8 @@ export function settleBurgDiscontent(burg: Burg, state: State | undefined): numb
     salesTax: state?.salesTax || 0,
     pollTax: state?.pollTax || 0,
     ecclesiasticaLevel: state?.departmentServiceLevel?.ecclesiastica ?? 1,
-    treasurySlack: treasurySlack(burg)
+    treasurySlack: treasurySlack(burg),
+    reliefGrievance: takeReliefGrievanceMonth(burg)
   });
   const next = clampBurgDiscontent((burg.discontent || 0) + delta);
   burg.discontent = next;

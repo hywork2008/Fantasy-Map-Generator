@@ -76,7 +76,7 @@ export class SyntheticAmmoniaPlantsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(SYNTHETIC_AMMONIA_PLANT_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(SYNTHETIC_AMMONIA_PLANT_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -91,7 +91,13 @@ export class SyntheticAmmoniaPlantsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(SYNTHETIC_AMMONIA_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (
+        !debitTreasury(
+          state.i,
+          rn(nominal(SYNTHETIC_AMMONIA_PLANT_BUDGET) * FACILITY_MAINTENANCE_RATE, 2),
+          plant.burgId
+        )
+      ) {
         plant.active = false;
         const trial = trials.find(
           entry => entry.kind === "syntheticAmmoniaPlant" && entry.stateId === state.i && entry.status === "running"
@@ -112,7 +118,7 @@ export class SyntheticAmmoniaPlantsModule {
       // hydrogen and steam-power remain non-inventory infrastructure.
       // service (docs/plan/synthetic-ammonia-vertical-slice.md §7 decisions 1, 2, 6). Amount
       // calibration TBD.
-      const coke = consumeNamed(marketId, "Coke", 1.2);
+      const coke = consumeNamed(marketId, "Coke", 1.2, state.i);
       const coverage = Math.min(1, coke / 1.2);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

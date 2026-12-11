@@ -1,0 +1,6 @@
+[
+  { "command": "debug.find", "payload": { "kind": "state", "where": { "minBurgs": 3 }, "order": "population" }, "as": "state" },
+  { "command": "debug.find", "payload": { "kind": "state", "where": { "minBurgs": 3, "neighborOf": "$state" }, "order": "population" }, "as": "neighbor" },
+  { "command": "debug.climate.setDisaster", "payload": { "stateId": "$state", "stage": "severe", "shortfall": 0.4, "pin": true } },
+  { "command": "debug.climate.setDisaster", "payload": { "stateId": "$neighbor", "stage": "active", "shortfall": 0.25, "pin": true } }
+]

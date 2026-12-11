@@ -4,7 +4,7 @@ import {
 } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { getWorldContext } from "@/extensions/economy/economyContext";
-import { stateHasEnemy } from "@/extensions/hostCore";
+import { stateHasActiveConflict } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getRulerId } from "@/extensions/nobility/nobilityContext";
@@ -235,7 +235,7 @@ export function getFiscalAuthorityView(state: State, character?: Character): Fis
   const warFooting = isWarFootingActive(state);
   // PR-11: peacetime war footing needs assembly warFooting line; wartime always ok for ruler.
   const canToggleWarFooting =
-    isRuler && (warFooting || stateHasEnemy(state) || isCouncilLineApproved(state, "warFooting"));
+    isRuler && (warFooting || stateHasActiveConflict(state) || isCouncilLineApproved(state, "warFooting"));
   const militaryMobilizationBoost = rn(state.militaryMobilizationBoost || 0, 3);
   const publicDebt = rn(state.publicDebt || 0, 2);
   const creditPoolBalance = peekCreditPoolBalance(state);
@@ -652,7 +652,7 @@ export function toggleWarFootingForRuler(
     };
   }
   const turningOn = !isWarFootingActive(state);
-  if (turningOn && !stateHasEnemy(state) && !isCouncilLineApproved(state, "warFooting")) {
+  if (turningOn && !stateHasActiveConflict(state) && !isCouncilLineApproved(state, "warFooting")) {
     return {
       ok: false,
       paid: 0,

@@ -2,7 +2,7 @@ import {
   getSimulationCharacters as getCharacters,
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
-import { isPeaceMode, stateHasEnemy } from "@/extensions/hostCore";
+import { isPeaceMode, stateHasActiveConflict } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getRulerId } from "@/extensions/nobility/nobilityContext";
@@ -198,7 +198,7 @@ export function getRulerBoldness(state: Pick<State, "i">): number {
 export function shouldAiEnableWarFooting(state: State): boolean {
   if (isPeaceMode()) return false;
   const boldness = getRulerBoldness(state);
-  const atWar = stateHasEnemy(state);
+  const atWar = stateHasActiveConflict(state);
 
   if (atWar) {
     if (boldness < WAR_FOOTING_CAUTIOUS_BOLDNESS) {
@@ -226,7 +226,7 @@ function dispatchWarFootingChange(state: State, warFooting: boolean, reason: str
         stateId: state.i,
         warFooting,
         reason,
-        atWar: stateHasEnemy(state),
+        atWar: stateHasActiveConflict(state),
         boldness: getRulerBoldness(state)
       }
     })
@@ -250,7 +250,7 @@ export function syncWarFootingFromDiplomacy(state: State): { changed: boolean; w
     return { changed: wasOn, warFooting: false };
   }
   const wantOn = shouldAiEnableWarFooting(state);
-  const atWar = stateHasEnemy(state);
+  const atWar = stateHasActiveConflict(state);
 
   if (!atWar && !wantOn) {
     const wasOn = isWarFootingActive(state);
@@ -312,7 +312,7 @@ export function applyWarFootingPoliticalCost(state: State): WarFootingCostResult
   }
 
   let peacetimeDiscontent = 0;
-  if (!stateHasEnemy(state)) {
+  if (!stateHasActiveConflict(state)) {
     peacetimeDiscontent = WAR_FOOTING_PEACETIME_DISCONTENT;
     state.militaryDiscontent = rn(Math.min(200, (state.militaryDiscontent || 0) + peacetimeDiscontent), 2);
   }

@@ -11,6 +11,7 @@ import {
 import {
   isShipbuildingHullMaterialOutlook,
   isShipbuildingInitialStockRequest,
+  isShipbuildingKeelViabilityRequest,
   isShipbuildingMaterialRequest,
   isShipbuildingMerchantHullsSnapshot,
   isShipbuildingProcurementStatusRequest,
@@ -30,12 +31,14 @@ import {
   SETTLEMENTS_REBUILT_EVENT,
   type SettlementsRebuiltDetail
 } from "@/simulation/settlementRebuild";
+import { getWarRearBurden } from "@/simulation/warStatusSettings";
 import { uiPreferencesStore } from "@/state/uiPreferencesStore";
 import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
 import { getCadencePhase, setCadencePhase } from "./context/cadencePhases";
 import { clearNavyWagesOwed } from "./context/navyWages";
 import { winterSlaughterNeedsPhysicalSettlement } from "./context/winterSlaughter";
-import { applyMarketPricePins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
+import { registerClimateDebugCommands } from "./debug/climateDebugCommands";
+import { applyEconomyDebugPins, registerMarketDebugCommands } from "./debug/marketDebugCommands";
 import { registerMineDebugCommands } from "./debug/mineDebugCommands";
 import {
   ANNUAL_GATE,
@@ -76,6 +79,7 @@ import { AcidPlants } from "./generators/acidPlants";
 import { AgTechInvestment } from "./generators/agTechInvestment";
 import { ApothecaryWorkshops } from "./generators/apothecaryWorkshops";
 import { reconcileAnnualBasicEmploymentWorkers } from "./generators/basicEmployment";
+import { settleAllAutonomyMoods, settleBurgDefections } from "./generators/burgDefection";
 import { clearBurgMarketLedgers, syncBurgMarketLedgers } from "./generators/burgMarketLedgers";
 import { reanchorBurgWorks } from "./generators/burgWorksMarkets";
 import { Caravans } from "./generators/caravans";
@@ -165,6 +169,7 @@ import { MartialIndividualMastery } from "./generators/martialIndividualMastery"
 import { clearMerchantOrganizations } from "./generators/merchantOrganizations";
 import { clearMarketMerchantPortfolios, syncMarketMerchantPortfolios } from "./generators/merchantPortfolios";
 import { MerchantTransportAssets } from "./generators/merchantTransportAssets";
+import { MerchantYardMaterials } from "./generators/merchantYardMaterials";
 import { MercurialTherapySupply } from "./generators/mercurialTherapySupply";
 import { MercuryPlants } from "./generators/mercuryPlants";
 import { MetallurgWork } from "./generators/metallurgWork";
@@ -200,8 +205,11 @@ import { releaseRuralLaborSurplus } from "./generators/ruralLaborRelease";
 import { SaltLogistics } from "./generators/saltLogistics";
 import { closeSettlementPeriod, restartSettlementPeriod } from "./generators/settlementReport";
 import { seedShipbuildingInitialStock } from "./generators/shipbuildingInitialStock";
+import { answerKeelViability } from "./generators/shipViability";
+import { ShipyardPriceDemand } from "./generators/shipyardPriceDemand";
 import { clearPrepaidStapleBills } from "./generators/slaughter";
 import { SmelterOperations } from "./generators/smelterOperations";
+import { SmelterOreDemand } from "./generators/smelterOreDemand";
 import { settleStartMoney } from "./generators/startMoney";
 import { settleStartProvisioning } from "./generators/startProvisioning";
 import { refreshStateEconomySummaries } from "./generators/stateEconomySummary";
@@ -256,7 +264,9 @@ import { UrbanWater } from "./generators/urbanWaterSystem";
 import { clearMerchantHullOwnerships, recordMerchantHullOwnership } from "./generators/vesselOwnership";
 import { clearViticultureAllocationShares } from "./generators/viticultureAllocation";
 import { VolcanicOperations } from "./generators/volcanicOperations";
+import { enemyArmyPositions, stepWarIntensity, warIntensityCap } from "./generators/warFront";
 import { isUnadvancedWorld, markWorldBirthHerdsSettled, settleWorldBirthHerds } from "./generators/worldBirthHerds";
+import { noteYardMaterialWait } from "./generators/yardMaterialReach";
 import { markLoadedWorldMigrationsCurrent, runLoadedWorldMigration } from "./loadedWorldMigrations";
 import {
   parseSettlementRequest,
@@ -303,6 +313,7 @@ let pendingSettlementsInitialization: EconomyInitialization | null = null;
 let _unregisterMineProspectingCommand: (() => void) | null = null;
 let _unregisterMineDebugCommands: (() => void) | null = null;
 let _unregisterMarketDebugCommands: (() => void) | null = null;
+let _unregisterClimateDebugCommands: (() => void) | null = null;
 let _unregisterClearCommand: (() => void) | null = null;
 let _unregisterJobsApplyCommand: (() => void) | null = null;
 let _unregisterJobsResignCommand: (() => void) | null = null;
@@ -1036,6 +1047,8 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
   _unregisterMineDebugCommands = registerMineDebugCommands(command => api.registerExtensionCommand(command));
   // docs/plan/simulation-debug-commands.md §5.5, §5.6.
   _unregisterMarketDebugCommands = registerMarketDebugCommands(command => api.registerExtensionCommand(command));
+  // docs/plan/famine-relief-and-discontent.md §7 (P0).
+  _unregisterClimateDebugCommands = registerClimateDebugCommands(command => api.registerExtensionCommand(command));
   _unregisterMineProspectingCommand = api.registerExtensionCommand({
     extensionId: ECONOMY_EXTENSION_ID,
     name: "mines.prospect",
@@ -1417,6 +1430,9 @@ function registerEconomyCommands(api: SimulationExtensionAPI): void {
       setCaravans([]);
       MerchantTransportAssets.clear();
       TransportAssetOrders.clear();
+      MerchantYardMaterials.clear();
+      SmelterOreDemand.clear();
+      ShipyardPriceDemand.clear();
       setBurgMarketLedgers([]);
       clearMerchantOrganizations();
       clearMerchantHullOwnerships();
@@ -1558,7 +1574,8 @@ function runStateProspecting(api: SimulationExtensionAPI, random: () => number):
     });
     if (!result.discovered || result.cellId === undefined || result.commodity === undefined) continue;
     discoveries++;
-    if (frontierMode) {
+    // A find in the State's own land needs no expedition or claim (docs/plan/iron-supply.md §4 option A).
+    if (frontierMode && !world.pack.cells.state?.[result.cellId]) {
       simEvents.dispatchEvent(
         new CustomEvent("fmg:frontier-resource-discovered", {
           detail: {
@@ -1736,7 +1753,11 @@ function register(api: SimulationExtensionAPI): () => void {
         syncBurgMarketLedgers();
         synchronizePlayerCommerce();
         FoodProduction.seedFoodLedgerBootstrap();
-        const migratedMetallurg = runLoadedWorldMigration("metallurgUnitScale");
+        // Both run: each records its version (the armoury's scale, docs/plan/arms-stockpile.md §4.5).
+        const migratedMetallurg = [
+          runLoadedWorldMigration("metallurgUnitScale"),
+          runLoadedWorldMigration("armsStockpile")
+        ].some(Boolean);
         if (!getMetallurgAssetLedgers().length) {
           MetallurgWork.generate();
           MetallurgWork.settleMonthly();
@@ -1896,12 +1917,22 @@ function register(api: SimulationExtensionAPI): () => void {
     else markWorldBirthHerdsSettled();
     // Last year's salt, clothes and bedding for a world saved at birth (start-provisioning.md).
     settleStartProvisioning();
-    if (MineOperations.reanchorOperations() || (!getSmelterOperations().length && getMineOperations().length)) {
+    // Iron long known in settled land, opened once on worlds saved before docs/plan/iron-supply.md I1.
+    const openedKnownDeposits = runLoadedWorldMigration("knownSurfaceDeposits");
+    if (
+      openedKnownDeposits ||
+      MineOperations.reanchorOperations() ||
+      (!getSmelterOperations().length && getMineOperations().length)
+    ) {
       SmelterOperations.generate();
     }
     if (!getTradeSecurityLedgers().length) TradeSecurity.generate();
     if (!getDistantRealms().length) OverseasRelations.generate();
-    const migratedMetallurg = runLoadedWorldMigration("metallurgUnitScale");
+    // Both run: each records its version (the armoury's scale, docs/plan/arms-stockpile.md §4.5).
+    const migratedMetallurg = [
+      runLoadedWorldMigration("metallurgUnitScale"),
+      runLoadedWorldMigration("armsStockpile")
+    ].some(Boolean);
     if (!getMetallurgAssetLedgers().length) {
       MetallurgWork.generate();
       MetallurgWork.settleMonthly();
@@ -1952,8 +1983,8 @@ function register(api: SimulationExtensionAPI): () => void {
         name: "production.settle",
         payload: request
       });
-      // Pinned debug prices win over the settlement's repricing (simulation-debug-commands.md §3.3).
-      applyMarketPricePins();
+      // Pinned debug prices and treasuries win over the settlement (simulation-debug-commands.md §3.3).
+      applyEconomyDebugPins();
       if (!commit) return;
       notifyEconomyGoodsChanged(false);
     });
@@ -1989,8 +2020,8 @@ function register(api: SimulationExtensionAPI): () => void {
   };
   const unregisterDayFinalizer = registerDayFinalizer(() => {
     if (productionSettlementScheduled) drainProductionSettlement();
-    // The day's trade moved the prices too; pinned debug prices go back before the next day.
-    if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) applyMarketPricePins();
+    // The day's trade moved the prices and treasuries too; pinned values go back before the next day.
+    if (api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) applyEconomyDebugPins();
   });
 
   // Core owns burg creation; the extension only enriches the newly created
@@ -2030,7 +2061,17 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingMaterialRequest(detail)) return;
-    detail.result = Markets.tryConsumeShipbuildingMaterials(detail.marketId, detail.materials, detail.timberCellId);
+    detail.result = Markets.tryConsumeShipbuildingMaterials(
+      detail.marketId,
+      detail.materials,
+      detail.timberCellId,
+      detail.payerBurgId,
+      detail.payerStateId,
+      { yardBurgId: detail.burgId, owner: detail.owner, personMonths: detail.shipwrightPersonMonths ?? 0 }
+    );
+    // The days the yards wait for a material tell whether it reaches the market (shipyard-nails-supply.md §3 option D).
+    if (detail.result.status === "insufficientMaterials")
+      noteYardMaterialWait(detail.marketId, detail.owner, Object.keys(detail.result.missing));
   });
 
   on("fmg:shipbuilding-ship-good-stock-request", e => {
@@ -2040,11 +2081,18 @@ function register(api: SimulationExtensionAPI): () => void {
     detail.result = Markets.getShipGoodStock(detail.marketId);
   });
 
+  on("fmg:shipbuilding-keel-viability", e => {
+    if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
+    const detail = (e as CustomEvent<unknown>).detail;
+    if (!isShipbuildingKeelViabilityRequest(detail)) return;
+    answerKeelViability(detail);
+  });
+
   on("fmg:shipbuilding-surplus-ship-completed", e => {
     if (!api.isExtensionEnabled(ECONOMY_EXTENSION_ID)) return;
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingSurplusShipRequest(detail)) return;
-    detail.result = Markets.addSurplusShipStock(detail.marketId, detail.shipClassId);
+    detail.result = Markets.addSurplusShipStock(detail.marketId, detail.shipClassId, detail.burgId);
   });
 
   on("fmg:shipbuilding-merchant-hulls-snapshot", e => {
@@ -2072,6 +2120,10 @@ function register(api: SimulationExtensionAPI): () => void {
     const detail = (e as CustomEvent<unknown>).detail;
     if (!isShipbuildingHullMaterialOutlook(detail)) return;
     StrategicProcurement.handleShipbuildingHullOutlook(detail);
+    // Hulls the State does not own become their market's material demand (merchant-yard-material-supply.md §4).
+    MerchantYardMaterials.update(detail.yards ?? []);
+    // Every yard's coming month enters its market's price (shipyard-material-pricing.md).
+    ShipyardPriceDemand.update(detail.hulls, detail.yards ?? []);
   });
 
   // New-map initial-stock warm-up only (§4.6). Unlike the reactive demand handler above, this
@@ -2194,6 +2246,14 @@ function register(api: SimulationExtensionAPI): () => void {
     );
   };
 
+  registerEconomyTickSystem("economy.burgDefection", (_context, writer) => {
+    // Towns in uprising for a year leave their State (docs/plan/burg-defection.md §4.1).
+    if (settleBurgDefections())
+      writer.markChanged("map.politics", "map.settlements", "simulation.burgs", "simulation.cells");
+    // An autonomous town's mind toward its old State follows its discontent (burg-defection.md D2).
+    if (settleAllAutonomyMoods()) writer.markChanged("simulation.burgs");
+  });
+
   registerEconomyTickSystem("economy.marketTerritorySync", (_context, _writer) => {
     // Incorporate last tick's political claims before this cycle's rural
     // production. Same-tick claims are stamped in the finalize-phase sync.
@@ -2288,6 +2348,9 @@ function register(api: SimulationExtensionAPI): () => void {
       }
     }
 
+    const enemyArmies = states ? enemyArmyPositions(states, statesAtWar) : new Map();
+    const rearBurden = getWarRearBurden();
+
     // Update war duration and intensity for burgs; roll up supplyStrain onto states for manpower draft
     const ledgers = getBurgMarketLedgers();
     const burgs = getWorldContext().pack.burgs;
@@ -2298,7 +2361,9 @@ function register(api: SimulationExtensionAPI): () => void {
         if (!burg || burg.removed) continue;
 
         if (burg.state && statesAtWar.has(burg.state)) {
-          ledger.warIntensity = Math.min(2.5, (ledger.warIntensity || 0) + 0.1);
+          // Front-line towns reach the full cap, rear towns the rear share (war-status-review.md §5.3).
+          const cap = warIntensityCap(burg, enemyArmies.get(burg.state) ?? [], rearBurden);
+          ledger.warIntensity = stepWarIntensity(ledger.warIntensity || 0, cap);
           ledger.warDurationTicks = (ledger.warDurationTicks || 0) + effectiveDays;
         } else if (ledger.warIntensity && ledger.warIntensity > 0) {
           ledger.warIntensity = Math.max(0, ledger.warIntensity - 0.1);
@@ -2684,6 +2749,8 @@ function register(api: SimulationExtensionAPI): () => void {
     _unregisterMineDebugCommands = null;
     _unregisterMarketDebugCommands?.();
     _unregisterMarketDebugCommands = null;
+    _unregisterClimateDebugCommands?.();
+    _unregisterClimateDebugCommands = null;
     _unregisterJobsApplyCommand?.();
     _unregisterJobsApplyCommand = null;
     _unregisterJobsResignCommand?.();

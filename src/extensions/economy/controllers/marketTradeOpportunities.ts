@@ -1,10 +1,9 @@
 import FlatQueue from "flatqueue";
 import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
 import { Goods, isGoodEnabled } from "@/extensions/economy/generators/goods-generator";
-import { isHighValueTradeGood } from "@/extensions/economy/generators/luxuryTiers";
 import { Markets } from "@/extensions/economy/generators/markets-generator";
 import type { Market } from "@/extensions/economy/generators/marketTypes";
-import { getWoolTradeCargo, isMarketTradePermitted } from "@/extensions/economy/generators/merchantOrganizations";
+import { getTradeCargo, isMarketTradePermitted } from "@/extensions/economy/generators/merchantOrganizations";
 import {
   estimateSpeculativeTrade,
   getFreightModeFactorFromLengths,
@@ -149,15 +148,12 @@ export function refresh(): void {
       );
       if (
         !isGoodTradePermitted(good, durationDays, routeSegments, routeMaxTemperatureC, refrigeratedTransport) ||
-        !isMarketTradePermitted(source, target, durationDays, {
-          highValue: isHighValueTradeGood(good),
-          ...getWoolTradeCargo(good.name)
-        })
+        !isMarketTradePermitted(source, target, durationDays, getTradeCargo(good))
       )
         continue;
 
       const transportCost =
-        getTransportCost(distance.total, mapDiagonal, good, routeSegments) *
+        getTransportCost(distance.total * world.distanceScale, good, routeSegments) *
         getFreightModeFactorFromLengths(distance.land, distance.river, distance.sea);
       const unitProfit = rn(sellPrice - buyPrice - transportCost, 2);
       if (unitProfit <= 0) {
@@ -170,6 +166,11 @@ export function refresh(): void {
           sourcePopulation: getMarketPopulation(source.i),
           targetPopulation: getMarketPopulation(target.i),
           distance: distance.total,
+          // The segments carry no points, so the estimate weighs no way: give it the weighted length.
+          distanceKm:
+            distance.total *
+            world.distanceScale *
+            getFreightModeFactorFromLengths(distance.land, distance.river, distance.sea),
           mapDiagonal,
           routeSegments: routeSegments.map(segment => ({ ...segment, points: [] as [number, number][] })),
           durationDays,

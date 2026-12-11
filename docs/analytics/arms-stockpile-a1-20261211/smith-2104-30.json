@@ -1,0 +1,190 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2104.fmg",
+ "harnessLifetimeYears": 30,
+ "recordedMonths": 4,
+ "monthly": [
+  {
+   "month": 3,
+   "grownHorses": 943304,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 26.2,
+   "stock": {
+    "Iron Ingot": 82,
+    "Harnesses": 17,
+    "Tools": 0,
+    "Horseshoes": 31,
+    "Arms": 9
+   },
+   "marketsWithoutIngot": 16
+  },
+  {
+   "month": 4,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 26.2,
+   "stock": {
+    "Iron Ingot": 96,
+    "Harnesses": 23,
+    "Tools": 0,
+    "Horseshoes": 45,
+    "Arms": 6
+   },
+   "marketsWithoutIngot": 17
+  },
+  {
+   "month": 5,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 26.2,
+   "stock": {
+    "Iron Ingot": 138,
+    "Harnesses": 26,
+    "Tools": 0,
+    "Horseshoes": 52,
+    "Arms": 5
+   },
+   "marketsWithoutIngot": 11
+  },
+  {
+   "month": 6,
+   "grownHorses": 943303,
+   "horseshoeRequestLots": 628.9,
+   "harnessRequestLots": 26.2,
+   "stock": {
+    "Iron Ingot": 116,
+    "Harnesses": 32,
+    "Tools": 6,
+    "Horseshoes": 92,
+    "Arms": 8
+   },
+   "marketsWithoutIngot": 12
+  }
+ ],
+ "flowsPerMonth": {
+  "Harnesses": {
+   "source|importArrival": 0.16,
+   "sink|marketInvestment": 8.99,
+   "sink|lordHousehold": 1.76,
+   "source|burgCraft": 16.46,
+   "sink|military": 1.26
+  },
+  "Tools": {
+   "source|importArrival": 1.63,
+   "source|burgCraft": 57.85,
+   "sink|recipeInput": 3.2,
+   "sink|marketInvestment": 53.18,
+   "sink|exportDeparture": 1.5,
+   "sink|burgDemand": 0.07
+  },
+  "Horseshoes": {
+   "source|burgCraft": 101.69,
+   "sink|exportDeparture": 4,
+   "sink|marketInvestment": 86.16,
+   "source|importArrival": 3.25
+  },
+  "Arms": {
+   "source|burgCraft": 6.66,
+   "sink|householdFood": 1.77,
+   "sink|military": 4.98
+  }
+ },
+ "productionPerMonth": {
+  "Harnesses": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 291,
+     "materials+recipeUnavailable": 191.25,
+     "ok": 679.5,
+     "ranking": 97.75,
+     "materials+recipeUnavailable+labor": 11,
+     "nonPositiveRecipeYield+noPreparationAction": 15
+    }
+   },
+   "execution": {
+    "outputLots": 16.46,
+    "laborPoints": 0.863,
+    "constraints": {
+     "ok": 377.75,
+     "funds": 126.75,
+     "outputTarget": 174,
+     "domainCap": 1
+    }
+   }
+  },
+  "Tools": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 690,
+     "materials+recipeUnavailable": 164.5,
+     "ok": 548.5,
+     "materials+recipeUnavailable+labor": 39,
+     "ranking": 241.25,
+     "nonPositiveRecipeYield+noPreparationAction": 11.25,
+     "profitability": 2.75
+    }
+   },
+   "execution": {
+    "outputLots": 60.62,
+    "laborPoints": 0.152,
+    "constraints": {
+     "ok": 345,
+     "funds": 94.25,
+     "domainCap": 2,
+     "outputTarget": 107.5
+    }
+   }
+  },
+  "Horseshoes": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 424.75,
+     "materials+recipeUnavailable": 233,
+     "ok": 714.75,
+     "ranking": 517,
+     "nonPositiveRecipeYield+noPreparationAction": 98,
+     "profitability+noPreparationAction": 8,
+     "profitability": 1.25
+    }
+   },
+   "execution": {
+    "outputLots": 101.69,
+    "laborPoints": 1.276,
+    "constraints": {
+     "ok": 573,
+     "funds": 96.5,
+     "outputTarget": 44.25
+    }
+   }
+  },
+  "Arms": {
+   "planning": {
+    "outputLots": 0,
+    "laborPoints": 0,
+    "constraints": {
+     "materials+labor": 629,
+     "materials+recipeUnavailable": 168.5,
+     "ok": 110.25,
+     "materials+recipeUnavailable+labor": 27,
+     "ranking": 73,
+     "nonPositiveRecipeYield+noPreparationAction": 4.5
+    }
+   },
+   "execution": {
+    "outputLots": 6.66,
+    "laborPoints": 0.447,
+    "constraints": {
+     "ok": 17.25,
+     "funds": 61.5,
+     "outputTarget": 22,
+     "domainCap": 8.5
+    }
+   }
+  }
+ }
+}

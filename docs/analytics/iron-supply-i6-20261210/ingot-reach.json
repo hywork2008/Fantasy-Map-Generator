@@ -1,0 +1,8106 @@
+{
+"2103": {
+"markets": [
+{
+"i": 1,
+"state": 11,
+"population": 13.581041808424116,
+"port": true,
+"iron": false,
+"ingotStock": 1.7,
+"ingotPriceOverValue": 0.84625
+},
+{
+"i": 2,
+"state": 17,
+"population": 12.038978277964643,
+"port": true,
+"iron": true,
+"ingotStock": 3.89,
+"ingotPriceOverValue": 1.09625
+},
+{
+"i": 3,
+"state": 14,
+"population": 8.79865981809187,
+"port": true,
+"iron": true,
+"ingotStock": 7.44,
+"ingotPriceOverValue": 0.68125
+},
+{
+"i": 4,
+"state": 2,
+"population": 7.074854459521598,
+"port": true,
+"iron": true,
+"ingotStock": 5.41,
+"ingotPriceOverValue": 1.90875
+},
+{
+"i": 5,
+"state": 9,
+"population": 14.610584660592908,
+"port": true,
+"iron": false,
+"ingotStock": 2.99,
+"ingotPriceOverValue": 0.61
+},
+{
+"i": 6,
+"state": 15,
+"population": 9.084539623966352,
+"port": true,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.94
+},
+{
+"i": 7,
+"state": 8,
+"population": 6.103144595787038,
+"port": true,
+"iron": false,
+"ingotStock": 2.99,
+"ingotPriceOverValue": 1.16
+},
+{
+"i": 8,
+"state": 6,
+"population": 5.635052372643188,
+"port": false,
+"iron": true,
+"ingotStock": 6.82,
+"ingotPriceOverValue": 0.4075
+},
+{
+"i": 9,
+"state": 7,
+"population": 7.45634443469339,
+"port": false,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 1.95875
+},
+{
+"i": 10,
+"state": 1,
+"population": 6.745961689943956,
+"port": true,
+"iron": false,
+"ingotStock": 1.89,
+"ingotPriceOverValue": 1.36875
+},
+{
+"i": 11,
+"state": 5,
+"population": 6.504070610577598,
+"port": false,
+"iron": false,
+"ingotStock": 2.87,
+"ingotPriceOverValue": 1.2925
+},
+{
+"i": 12,
+"state": 3,
+"population": 6.155123029769012,
+"port": true,
+"iron": false,
+"ingotStock": 4.23,
+"ingotPriceOverValue": 1.01375
+},
+{
+"i": 13,
+"state": 7,
+"population": 7.786583142456729,
+"port": true,
+"iron": true,
+"ingotStock": 16.21,
+"ingotPriceOverValue": 0.425
+},
+{
+"i": 14,
+"state": 3,
+"population": 6.078331735705503,
+"port": false,
+"iron": false,
+"ingotStock": 5.51,
+"ingotPriceOverValue": 1.21125
+},
+{
+"i": 15,
+"state": 15,
+"population": 5.60911983004585,
+"port": false,
+"iron": true,
+"ingotStock": 2.073338299479322,
+"ingotPriceOverValue": 1.79875
+},
+{
+"i": 16,
+"state": 14,
+"population": 4.482337903130715,
+"port": true,
+"iron": true,
+"ingotStock": 6.83,
+"ingotPriceOverValue": 1.48625
+},
+{
+"i": 17,
+"state": 3,
+"population": 6.32927572793341,
+"port": true,
+"iron": true,
+"ingotStock": 4.68,
+"ingotPriceOverValue": 0.42625
+},
+{
+"i": 18,
+"state": 18,
+"population": 4.088000057327457,
+"port": true,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.98125
+},
+{
+"i": 19,
+"state": 13,
+"population": 4.576625093923513,
+"port": true,
+"iron": true,
+"ingotStock": 8.7,
+"ingotPriceOverValue": 0.4025
+},
+{
+"i": 20,
+"state": 9,
+"population": 3.7680399207325257,
+"port": false,
+"iron": false,
+"ingotStock": 1.9188095226132604,
+"ingotPriceOverValue": 1.26
+},
+{
+"i": 21,
+"state": 10,
+"population": 3.66672532695916,
+"port": false,
+"iron": false,
+"ingotStock": 5.42,
+"ingotPriceOverValue": 0.775
+},
+{
+"i": 22,
+"state": 9,
+"population": 3.449855800030367,
+"port": false,
+"iron": true,
+"ingotStock": 33.56,
+"ingotPriceOverValue": 0.37
+},
+{
+"i": 23,
+"state": 16,
+"population": 9.057898326846228,
+"port": true,
+"iron": true,
+"ingotStock": 7.07,
+"ingotPriceOverValue": 0.87625
+},
+{
+"i": 24,
+"state": 3,
+"population": 3.0142161033396455,
+"port": false,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 1.26875
+},
+{
+"i": 25,
+"state": 9,
+"population": 0.8848255092255397,
+"port": false,
+"iron": true,
+"ingotStock": 7.27,
+"ingotPriceOverValue": 0.335
+},
+{
+"i": 26,
+"state": 18,
+"population": 0.14213674177729585,
+"port": false,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 1.1275
+}
+],
+"nearestIron": [
+{
+"market": 1,
+"state": 11,
+"port": true,
+"ingotStock": 1.7,
+"ingotPriceOverValue": 0.84625,
+"nearest": {
+"from": 23,
+"days": 9,
+"ways": {
+"sea": 79
+}
+}
+},
+{
+"market": 5,
+"state": 9,
+"port": true,
+"ingotStock": 2.99,
+"ingotPriceOverValue": 0.61,
+"nearest": {
+"from": 25,
+"days": 22,
+"ways": {
+"land": 42,
+"sea": 17
+}
+}
+},
+{
+"market": 6,
+"state": 15,
+"port": true,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.94,
+"nearest": {
+"from": 4,
+"days": 20,
+"ways": {
+"sea": 65
+}
+}
+},
+{
+"market": 7,
+"state": 8,
+"port": true,
+"ingotStock": 2.99,
+"ingotPriceOverValue": 1.16,
+"nearest": {
+"from": 19,
+"days": 15,
+"ways": {
+"river": 15,
+"land": 12
+}
+}
+},
+{
+"market": 9,
+"state": 7,
+"port": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 1.95875,
+"nearest": {
+"from": 13,
+"days": 29,
+"ways": {
+"land": 62
+}
+}
+},
+{
+"market": 10,
+"state": 1,
+"port": true,
+"ingotStock": 1.89,
+"ingotPriceOverValue": 1.36875,
+"nearest": {
+"from": 3,
+"days": 6,
+"ways": {
+"sea": 41
+}
+}
+},
+{
+"market": 11,
+"state": 5,
+"port": false,
+"ingotStock": 2.87,
+"ingotPriceOverValue": 1.2925,
+"nearest": {
+"from": 8,
+"days": 35,
+"ways": {
+"land": 49
+}
+}
+},
+{
+"market": 12,
+"state": 3,
+"port": true,
+"ingotStock": 4.23,
+"ingotPriceOverValue": 1.01375,
+"nearest": {
+"from": 17,
+"days": 7,
+"ways": {
+"river": 48
+}
+}
+},
+{
+"market": 14,
+"state": 3,
+"port": false,
+"ingotStock": 5.51,
+"ingotPriceOverValue": 1.21125,
+"nearest": {
+"from": 17,
+"days": 24,
+"ways": {
+"river": 48,
+"sea": 28,
+"land": 4
+}
+}
+},
+{
+"market": 18,
+"state": 18,
+"port": true,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.98125,
+"nearest": {
+"from": 4,
+"days": 20,
+"ways": {
+"sea": 87
+}
+}
+},
+{
+"market": 20,
+"state": 9,
+"port": false,
+"ingotStock": 1.9188095226132604,
+"ingotPriceOverValue": 1.26,
+"nearest": {
+"from": 8,
+"days": 24,
+"ways": {
+"land": 20
+}
+}
+},
+{
+"market": 21,
+"state": 10,
+"port": false,
+"ingotStock": 5.42,
+"ingotPriceOverValue": 0.775,
+"nearest": {
+"from": 2,
+"days": 17,
+"ways": {
+"land": 32
+}
+}
+},
+{
+"market": 24,
+"state": 3,
+"port": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 1.26875,
+"nearest": {
+"from": 13,
+"days": 27,
+"ways": {
+"river": 21,
+"land": 19
+}
+}
+},
+{
+"market": 26,
+"state": 18,
+"port": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 1.1275,
+"nearest": {
+"from": 8,
+"days": 19,
+"ways": {
+"land": 31
+}
+}
+}
+],
+"snapshots": [
+{
+"month": 4,
+"stocks": {
+"1": 8.1,
+"2": 0,
+"3": 7.4,
+"4": 0,
+"5": 5.7,
+"6": 0,
+"7": 0,
+"8": 6.1,
+"9": 1,
+"10": 0,
+"11": 0,
+"12": 2.1,
+"13": 16.3,
+"14": 0,
+"15": 0.3,
+"16": 0,
+"17": 4.7,
+"18": 0,
+"19": 8.7,
+"20": 0,
+"21": 11.6,
+"22": 28.5,
+"23": 10,
+"24": 0.6,
+"25": 6.3,
+"26": 0
+},
+"demand": {
+"1": 7.1459,
+"2": 4.823,
+"3": 4.9565,
+"4": 8.9943,
+"5": 4.9806,
+"6": 8.7918,
+"7": 5.8006,
+"8": 4.5473,
+"9": 3.2471,
+"10": 3.7865,
+"11": 2.8813,
+"12": 7.7522,
+"13": 10.8433,
+"14": 8.7007,
+"15": 4.0081,
+"16": 10.5355,
+"17": 3.1385,
+"18": 9.8072,
+"19": 5.8023,
+"20": 1.0569,
+"21": 7.8675,
+"22": 1.6854,
+"23": 7.5023,
+"24": 2.7824,
+"25": 2.6566,
+"26": 2.1438
+}
+},
+{
+"month": 5,
+"stocks": {
+"1": 6.5,
+"2": 4.4,
+"3": 7.4,
+"4": 11.7,
+"5": 5.1,
+"6": 0,
+"7": 6.4,
+"8": 6.8,
+"9": 0,
+"10": 0.1,
+"11": 3.3,
+"12": 0,
+"13": 16.3,
+"14": 8.9,
+"15": 2.9,
+"16": 9,
+"17": 4.7,
+"18": 0,
+"19": 8.7,
+"20": 0.7,
+"21": 9.3,
+"22": 28.7,
+"23": 10.1,
+"24": 0,
+"25": 8.9,
+"26": 0
+},
+"demand": {
+"1": 7.1427,
+"2": 4.8251,
+"3": 4.9591,
+"4": 9.0003,
+"5": 4.9841,
+"6": 8.801,
+"7": 5.799,
+"8": 4.5492,
+"9": 3.2477,
+"10": 3.789,
+"11": 2.8817,
+"12": 7.7442,
+"13": 10.8378,
+"14": 8.7105,
+"15": 4.0072,
+"16": 10.5433,
+"17": 3.1252,
+"18": 9.8093,
+"19": 5.7984,
+"20": 1.0587,
+"21": 7.8717,
+"22": 1.6892,
+"23": 7.4995,
+"24": 2.7817,
+"25": 2.6546,
+"26": 2.1467
+}
+},
+{
+"month": 6,
+"stocks": {
+"1": 1.7,
+"2": 3.9,
+"3": 7.4,
+"4": 5.4,
+"5": 3,
+"6": 0,
+"7": 3,
+"8": 6.8,
+"9": 0,
+"10": 1.9,
+"11": 2.9,
+"12": 4.2,
+"13": 16.2,
+"14": 5.5,
+"15": 2.1,
+"16": 6.8,
+"17": 4.7,
+"18": 0,
+"19": 8.7,
+"20": 1.9,
+"21": 5.4,
+"22": 33.6,
+"23": 7.1,
+"24": 0,
+"25": 7.3,
+"26": 0
+},
+"demand": {
+"1": 7.1379,
+"2": 4.8232,
+"3": 4.9598,
+"4": 9.0036,
+"5": 4.9889,
+"6": 8.7942,
+"7": 5.7968,
+"8": 4.5464,
+"9": 3.2487,
+"10": 3.7886,
+"11": 2.8811,
+"12": 7.737,
+"13": 10.8032,
+"14": 8.6998,
+"15": 3.9932,
+"16": 10.5358,
+"17": 3.1159,
+"18": 9.8108,
+"19": 5.7988,
+"20": 1.0601,
+"21": 7.8716,
+"22": 1.6922,
+"23": 7.4939,
+"24": 2.7815,
+"25": 2.6521,
+"26": 2.1491
+}
+}
+],
+"ingotPairs": [
+{
+"exporter": 3,
+"importer": 1,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 27,
+"routeKm": 516.508556178289,
+"sameState": false,
+"ways": {
+"sea": 75
+},
+"units": 0,
+"flow": [
+{
+"available": 1.492147637779813,
+"needed": 8.575101592256686,
+"exportBudget": 0.005184547224765801
+},
+{
+"available": 1.4891072052242027,
+"needed": 2.9512714246676817,
+"exportBudget": 0.0013840065302526128
+},
+{
+"available": 1.4882410586921253,
+"needed": 6.865539492094849,
+"exportBudget": 0.0003013233651563141
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 64,
+"routeKm": 718.68328666955,
+"sameState": false,
+"ways": {
+"sea": 204
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 4,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 69,
+"routeKm": 2304.905103376859,
+"sameState": false,
+"ways": {
+"sea": 470
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 5,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 48,
+"routeKm": 3012.3234998443672,
+"sameState": false,
+"ways": {
+"sea": 286
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 61,
+"routeKm": 1786.9201623326485,
+"sameState": false,
+"ways": {
+"sea": 410
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 56,
+"routeKm": 1539.5333674337421,
+"sameState": false,
+"ways": {
+"sea": 361
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 9,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 53,
+"routeKm": 1251.7838982425,
+"sameState": false,
+"ways": {
+"sea": 41,
+"land": 67
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 10,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 6,
+"routeKm": 473.3652160199374,
+"sameState": false,
+"ways": {
+"sea": 41
+},
+"units": 6.720000000000001,
+"flow": [
+{
+"available": 1.4882410586921253,
+"needed": 2.656317266942187,
+"exportBudget": 0.0003013233651563141
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 103,
+"routeKm": 3043.709463228437,
+"sameState": false,
+"ways": {
+"sea": 157,
+"land": 91
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 12,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 28,
+"routeKm": 1728.9340757581613,
+"sameState": false,
+"ways": {
+"sea": 180
+},
+"units": 0,
+"flow": [
+{
+"available": 1.492147637779813,
+"needed": 7.215511060590536,
+"exportBudget": 0.005184547224765801
+},
+{
+"available": 1.4891072052242027,
+"needed": 0.0030740135466782448,
+"exportBudget": 0.0013840065302526128
+},
+{
+"available": 1.4882410586921253,
+"needed": 5.054415448544901,
+"exportBudget": 0.0003013233651563141
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 14,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 27,
+"routeKm": 1343.6245639676563,
+"sameState": false,
+"ways": {
+"sea": 122,
+"land": 11
+},
+"units": 0,
+"flow": [
+{
+"available": 1.492147637779813,
+"needed": 7.6508630793149,
+"exportBudget": 0.005184547224765801
+},
+{
+"available": 1.4891072052242027,
+"needed": 7.73261253748359,
+"exportBudget": 0.0013840065302526128
+},
+{
+"available": 1.4882410586921253,
+"needed": 1.7497313470889644,
+"exportBudget": 0.0003013233651563141
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 15,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 67,
+"routeKm": 1928.4066454407039,
+"sameState": false,
+"ways": {
+"sea": 133,
+"land": 69
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 16,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 19,
+"routeKm": 478.98420074674885,
+"sameState": true,
+"ways": {
+"land": 41
+},
+"units": 3.1,
+"flow": [
+{
+"available": 1.492147637779813,
+"needed": 12.642608702108607,
+"exportBudget": 0.005184547224765801
+},
+{
+"available": 1.4891072052242027,
+"needed": 12.381963272849301,
+"exportBudget": 0.0013840065302526128
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 18,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 80,
+"routeKm": 2603.061666312406,
+"sameState": false,
+"ways": {
+"sea": 550
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 75,
+"routeKm": 3388.6149933081256,
+"sameState": false,
+"ways": {
+"sea": 277,
+"land": 53
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 21,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 49,
+"routeKm": 950.923667442,
+"sameState": false,
+"ways": {
+"land": 73
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 23,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 49,
+"routeKm": 463.84197137873423,
+"sameState": false,
+"ways": {
+"sea": 144
+},
+"units": 0,
+"flow": [
+{
+"available": 1.492147637779813,
+"needed": 8.369831590433641,
+"exportBudget": 0.005184547224765801
+},
+{
+"available": 1.4882410586921253,
+"needed": 1.9226410120920452,
+"exportBudget": 0.0003013233651563141
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 24,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 43,
+"routeKm": 1267.540206085031,
+"sameState": false,
+"ways": {
+"sea": 41,
+"land": 41
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 99,
+"routeKm": 2816.0973429542187,
+"sameState": false,
+"ways": {
+"sea": 133,
+"land": 99
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 1,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 143,
+"routeKm": 3748.6031304379767,
+"sameState": false,
+"ways": {
+"land": 89,
+"sea": 298,
+"river": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 138,
+"routeKm": 3235.880563909208,
+"sameState": false,
+"ways": {
+"land": 82,
+"sea": 249
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 8,
+"importer": 4,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 63,
+"routeKm": 1415.1132649999845,
+"sameState": false,
+"ways": {
+"land": 70,
+"sea": 48
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 8,
+"importer": 5,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 27,
+"routeKm": 1046.5801413676877,
+"sameState": false,
+"ways": {
+"land": 30,
+"sea": 53
+},
+"units": 0,
+"flow": [
+{
+"available": 0.6432544740397574,
+"needed": 0.00019192866813000364,
+"exportBudget": 0
+},
+{
+"available": 1.3709291023257508,
+"needed": 0.0008684793106743527,
+"exportBudget": 0.0061613779071887365
+},
+{
+"available": 1.3643646837319316,
+"needed": 0.006625087086857384,
+"exportBudget": 0.0004558546649144901
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 85,
+"routeKm": 2079.1174093373356,
+"sameState": false,
+"ways": {
+"land": 45,
+"sea": 153
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 101,
+"routeKm": 2539.5421463804214,
+"sameState": false,
+"ways": {
+"land": 45,
+"sea": 199
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 109,
+"routeKm": 1980.3106760171872,
+"sameState": false,
+"ways": {
+"land": 125,
+"sea": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 112,
+"routeKm": 2758.72935823975,
+"sameState": false,
+"ways": {
+"land": 73,
+"sea": 238
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 11,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 35,
+"routeKm": 723.305869141406,
+"sameState": false,
+"ways": {
+"land": 49
+},
+"units": 0,
+"flow": [
+{
+"available": 0.6432544740397574,
+"needed": 3.457585635079799,
+"exportBudget": 0
+},
+{
+"available": 1.3709291023257508,
+"needed": 3.4580030503358548,
+"exportBudget": 0.0061613779071887365
+},
+{
+"available": 1.3643646837319316,
+"needed": 0.5873098705410893,
+"exportBudget": 0.0004558546649144901
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 76,
+"routeKm": 1665.9220977036541,
+"sameState": false,
+"ways": {
+"land": 73,
+"sea": 112
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 86,
+"routeKm": 1979.5686661023437,
+"sameState": false,
+"ways": {
+"land": 77,
+"sea": 127
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 15,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 73,
+"routeKm": 1371.796333060852,
+"sameState": false,
+"ways": {
+"land": 86,
+"sea": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 8,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 147,
+"routeKm": 2946.7641152341635,
+"sameState": false,
+"ways": {
+"land": 114,
+"sea": 240
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 8,
+"importer": 18,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 39,
+"routeKm": 768.2193119433438,
+"sameState": false,
+"ways": {
+"land": 45,
+"sea": 13
+},
+"units": 3,
+"flow": [
+{
+"available": 0.6432544740397574,
+"needed": 11.768625680450068,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 20,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 24,
+"routeKm": 541.2471478914065,
+"sameState": false,
+"ways": {
+"land": 20
+},
+"units": 0,
+"flow": [
+{
+"available": 0.6432544740397574,
+"needed": 1.268301777557101,
+"exportBudget": 0
+},
+{
+"available": 1.3709291023257508,
+"needed": 0.5616225841929199,
+"exportBudget": 0.0061613779071887365
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 121,
+"routeKm": 2892.9743628515625,
+"sameState": false,
+"ways": {
+"land": 52,
+"sea": 249
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 157,
+"routeKm": 3613.6204762090774,
+"sameState": false,
+"ways": {
+"land": 82,
+"sea": 314
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 8,
+"importer": 24,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 109,
+"routeKm": 1964.5543681746565,
+"sameState": false,
+"ways": {
+"land": 143,
+"sea": 21,
+"river": 20
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 8,
+"importer": 26,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 19,
+"routeKm": 415.9972313054688,
+"sameState": false,
+"ways": {
+"land": 31
+},
+"units": 0,
+"flow": [
+{
+"available": 0.6432544740397574,
+"needed": 2.5725005107021954,
+"exportBudget": 0
+},
+{
+"available": 1.3709291023257508,
+"needed": 2.5760108717228363,
+"exportBudget": 0.0061613779071887365
+},
+{
+"available": 1.3643646837319316,
+"needed": 2.5789384907392567,
+"exportBudget": 0.0004558546649144901
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 1,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 61,
+"routeKm": 1356.1333802072784,
+"sameState": false,
+"ways": {
+"land": 93,
+"sea": 29,
+"river": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 52,
+"routeKm": 945.823385861972,
+"sameState": false,
+"ways": {
+"land": 96,
+"sea": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 13,
+"importer": 4,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 59,
+"routeKm": 1476.5931728728212,
+"sameState": false,
+"ways": {
+"land": 63,
+"sea": 69
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 13,
+"importer": 5,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 87,
+"routeKm": 2577.1786953758256,
+"sameState": false,
+"ways": {
+"river": 21,
+"land": 74,
+"sea": 152
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 6,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 44,
+"routeKm": 1034.5404101509935,
+"sameState": false,
+"ways": {
+"land": 63
+},
+"units": 11.059999999999999,
+"flow": [
+{
+"available": 3.2580658916131124,
+"needed": 10.550137748990986,
+"exportBudget": 0.005082364516390214
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 7,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 45,
+"routeKm": 930.3612008169555,
+"sameState": false,
+"ways": {
+"land": 54,
+"river": 23
+},
+"units": 0,
+"flow": [
+{
+"available": 3.2580658916131124,
+"needed": 6.960769629805644,
+"exportBudget": 0.005082364516390214
+},
+{
+"available": 3.2545832657846674,
+"needed": 6.958763081056579,
+"exportBudget": 0.0032290822308347344
+},
+{
+"available": 3.2461435252256905,
+"needed": 3.966193616322532,
+"exportBudget": 0.0051794065321111304
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 9,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 29,
+"routeKm": 412.15907421351073,
+"sameState": true,
+"ways": {
+"land": 62
+},
+"units": 0,
+"flow": [
+{
+"available": 3.2580658916131124,
+"needed": 2.8665426220275014,
+"exportBudget": 0.005082364516390214
+},
+{
+"available": 3.2545832657846674,
+"needed": 3.89729105706061,
+"exportBudget": 0.0032290822308347344
+},
+{
+"available": 3.2461435252256905,
+"needed": 3.898490138883308,
+"exportBudget": 0.0051794065321111304
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 10,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 25,
+"routeKm": 500.5669750345067,
+"sameState": false,
+"ways": {
+"land": 65
+},
+"units": 0.26,
+"flow": [
+{
+"available": 3.2545832657846674,
+"needed": 1.0967621573206348,
+"exportBudget": 0.0032290822308347344
+},
+{
+"available": 3.2461435252256905,
+"needed": 2.656317266942187,
+"exportBudget": 0.0051794065321111304
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 91,
+"routeKm": 2204.084639199448,
+"sameState": false,
+"ways": {
+"land": 87,
+"sea": 160
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 66,
+"routeKm": 1293.7892712896194,
+"sameState": false,
+"ways": {
+"river": 62,
+"land": 77
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 57,
+"routeKm": 908.4797594991143,
+"sameState": false,
+"ways": {
+"river": 21,
+"land": 72,
+"sea": 15
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 15,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 61,
+"routeKm": 1088.7818214117142,
+"sameState": false,
+"ways": {
+"land": 118
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 13,
+"importer": 16,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 23,
+"routeKm": 554.2943650034651,
+"sameState": false,
+"ways": {
+"land": 60
+},
+"units": 0,
+"flow": [
+{
+"available": 3.2580658916131124,
+"needed": 12.642608702108607,
+"exportBudget": 0.005082364516390214
+},
+{
+"available": 3.2545832657846674,
+"needed": 12.381963272849301,
+"exportBudget": 0.0032290822308347344
+},
+{
+"available": 3.2461435252256905,
+"needed": 5.812974858392538,
+"exportBudget": 0.0051794065321111304
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 13,
+"importer": 18,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 72,
+"routeKm": 1763.4368422834168,
+"sameState": false,
+"ways": {
+"land": 63,
+"sea": 149
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 20,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 114,
+"routeKm": 2548.990169279136,
+"sameState": false,
+"ways": {
+"river": 21,
+"land": 127,
+"sea": 143
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 21,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 867.4225593766669,
+"sameState": false,
+"ways": {
+"land": 96
+},
+"units": 0,
+"flow": [
+{
+"available": 3.2545832657846674,
+"needed": 4.6460044297827325,
+"exportBudget": 0.0032290822308347344
+},
+{
+"available": 3.2461435252256905,
+"needed": 4.025970127780216,
+"exportBudget": 0.0051794065321111304
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 53,
+"routeKm": 1221.1507259783798,
+"sameState": false,
+"ways": {
+"land": 107,
+"river": 3
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 13,
+"importer": 24,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 27,
+"routeKm": 585.6534612773754,
+"sameState": false,
+"ways": {
+"river": 21,
+"land": 19
+},
+"units": 0,
+"flow": [
+{
+"available": 3.2545832657846674,
+"needed": 3.3377664845995945,
+"exportBudget": 0.0032290822308347344
+},
+{
+"available": 3.2461435252256905,
+"needed": 3.33782431026869,
+"exportBudget": 0.0051794065321111304
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 13,
+"importer": 26,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 111,
+"routeKm": 1976.4725189252295,
+"sameState": false,
+"ways": {
+"river": 21,
+"land": 146
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 1,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 99,
+"routeKm": 2340.300446638762,
+"sameState": false,
+"ways": {
+"land": 34,
+"sea": 153,
+"river": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 117,
+"routeKm": 2180.108688148303,
+"sameState": false,
+"ways": {
+"land": 85,
+"sea": 114
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 4,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 63,
+"routeKm": 1384.539762221711,
+"sameState": false,
+"ways": {
+"land": 79,
+"sea": 32
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 5,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 31,
+"routeKm": 1342.8933930894948,
+"sameState": false,
+"ways": {
+"river": 48,
+"sea": 119
+},
+"units": 0,
+"flow": [
+{
+"available": 0.9438238494026141,
+"needed": 0.00019192866813000364,
+"exportBudget": 0.0022798117532669693
+},
+{
+"available": 0.9397173268334091,
+"needed": 0.0008684793106743527,
+"exportBudget": 0.002146658541761326
+},
+{
+"available": 0.9408848864177877,
+"needed": 0.006625087086857384,
+"exportBudget": 0.006106108022233769
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 6,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 73,
+"routeKm": 1541.1979240294768,
+"sameState": false,
+"ways": {
+"land": 112
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 7,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 88,
+"routeKm": 1762.7668904262316,
+"sameState": false,
+"ways": {
+"land": 111,
+"sea": 44
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 59,
+"routeKm": 957.5409586536225,
+"sameState": false,
+"ways": {
+"land": 95
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 63,
+"routeKm": 1350.4266744405354,
+"sameState": false,
+"ways": {
+"land": 18,
+"sea": 93
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 63,
+"routeKm": 1593.5065335995344,
+"sameState": false,
+"ways": {
+"land": 78,
+"sea": 24
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 12,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 7,
+"routeKm": 424.0091518140171,
+"sameState": true,
+"ways": {
+"river": 48
+},
+"units": 0,
+"flow": [
+{
+"available": 0.9438238494026141,
+"needed": 7.215511060590536,
+"exportBudget": 0.0022798117532669693
+},
+{
+"available": 0.9397173268334091,
+"needed": 9.293074013546677,
+"exportBudget": 0.002146658541761326
+},
+{
+"available": 0.9408848864177877,
+"needed": 5.054415448544901,
+"exportBudget": 0.006106108022233769
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 14,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 24,
+"routeKm": 571.2659823031294,
+"sameState": true,
+"ways": {
+"river": 48,
+"sea": 28,
+"land": 4
+},
+"units": 8.69,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 15,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 44,
+"routeKm": 946.4849203793171,
+"sameState": false,
+"ways": {
+"land": 66
+},
+"units": 0,
+"flow": [
+{
+"available": 0.9397173268334091,
+"needed": 4.62528788754785,
+"exportBudget": 0.002146658541761326
+},
+{
+"available": 0.9408848864177877,
+"needed": 2.7185255430291706,
+"exportBudget": 0.006106108022233769
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 90,
+"routeKm": 1744.6939961853423,
+"sameState": false,
+"ways": {
+"land": 55,
+"sea": 93
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 18,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 44,
+"routeKm": 1093.8937305829566,
+"sameState": false,
+"ways": {
+"land": 54,
+"sea": 13
+},
+"units": 0,
+"flow": [
+{
+"available": 0.9438238494026141,
+"needed": 11.768625680450068,
+"exportBudget": 0.0022798117532669693
+},
+{
+"available": 0.9397173268334091,
+"needed": 11.771187654386747,
+"exportBudget": 0.002146658541761326
+},
+{
+"available": 0.9408848864177877,
+"needed": 11.773001464358694,
+"exportBudget": 0.006106108022233769
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 57,
+"routeKm": 1564.823102847652,
+"sameState": false,
+"ways": {
+"river": 48,
+"sea": 110,
+"land": 53
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 21,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 119,
+"routeKm": 2101.7078616629974,
+"sameState": false,
+"ways": {
+"land": 104,
+"sea": 93
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 97,
+"routeKm": 2205.317792409863,
+"sameState": false,
+"ways": {
+"land": 42,
+"sea": 146,
+"river": 3
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 24,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 37,
+"routeKm": 648.6318410089553,
+"sameState": true,
+"ways": {
+"land": 61
+},
+"units": 0,
+"flow": [
+{
+"available": 0.9408848864177877,
+"needed": 3.33782431026869,
+"exportBudget": 0.006106108022233769
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 26,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 59,
+"routeKm": 992.3054524937457,
+"sameState": false,
+"ways": {
+"land": 86
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 1,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 75,
+"routeKm": 1647.681110221841,
+"sameState": false,
+"ways": {
+"land": 63,
+"sea": 79,
+"river": 4
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 2,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 41,
+"routeKm": 881.8463421568737,
+"sameState": false,
+"ways": {
+"land": 67
+},
+"units": 0,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 5.7875887451879775,
+"exportBudget": 0.006514398976319669
+},
+{
+"available": 1.741973731845456,
+"needed": 5.790163546551117,
+"exportBudget": 0.002467164806819966
+},
+{
+"available": 1.74141094136741,
+"needed": 1.8977876317399889,
+"exportBudget": 0.001763676709263251
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 19,
+"importer": 4,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 34,
+"routeKm": 1426.8447508695058,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 15,
+"sea": 108
+},
+"units": 9.36,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 19,
+"importer": 5,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 106,
+"routeKm": 2925.1554673347023,
+"sameState": false,
+"ways": {
+"land": 81,
+"river": 20,
+"sea": 152
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 6,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 31,
+"routeKm": 644.6872417537327,
+"sameState": false,
+"ways": {
+"river": 4,
+"land": 35
+},
+"units": 0.02,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 10.550137748990986,
+"exportBudget": 0.006514398976319669
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 7,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 15,
+"routeKm": 399.6046411492901,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 12
+},
+"units": 0,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 6.960769629805644,
+"exportBudget": 0.006514398976319669
+},
+{
+"available": 1.741973731845456,
+"needed": 6.958763081056579,
+"exportBudget": 0.002467164806819966
+},
+{
+"available": 1.74141094136741,
+"needed": 3.966193616322532,
+"exportBudget": 0.001763676709263251
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 9,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 33,
+"routeKm": 624.7211155915852,
+"sameState": false,
+"ways": {
+"land": 56
+},
+"units": 0,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 2.8665426220275014,
+"exportBudget": 0.006514398976319669
+},
+{
+"available": 1.741973731845456,
+"needed": 3.89729105706061,
+"exportBudget": 0.002467164806819966
+},
+{
+"available": 1.74141094136741,
+"needed": 3.898490138883308,
+"exportBudget": 0.001763676709263251
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 53,
+"routeKm": 903.1734599012397,
+"sameState": false,
+"ways": {
+"land": 111
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 66,
+"routeKm": 2165.6491107210836,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 39,
+"sea": 199
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 12,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 85,
+"routeKm": 1641.7660432484963,
+"sameState": false,
+"ways": {
+"land": 84,
+"river": 61
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 14,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 76,
+"routeKm": 1402.8073645530926,
+"sameState": false,
+"ways": {
+"land": 79,
+"river": 20,
+"sea": 15
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 15,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 54,
+"routeKm": 1050.3462929333502,
+"sameState": false,
+"ways": {
+"river": 4,
+"land": 67
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 19,
+"importer": 16,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 38,
+"routeKm": 676.0020363016392,
+"sameState": false,
+"ways": {
+"land": 56
+},
+"units": 0,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 12.642608702108607,
+"exportBudget": 0.006514398976319669
+},
+{
+"available": 1.741973731845456,
+"needed": 12.381963272849301,
+"exportBudget": 0.002467164806819966
+},
+{
+"available": 1.74141094136741,
+"needed": 2.7129748583925384,
+"exportBudget": 0.001763676709263251
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 19,
+"importer": 18,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 1725.0013138050526,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 15,
+"sea": 188
+},
+"units": 0,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 11.768625680450068,
+"exportBudget": 0.006514398976319669
+},
+{
+"available": 1.741973731845456,
+"needed": 11.771187654386747,
+"exportBudget": 0.002467164806819966
+},
+{
+"available": 1.74141094136741,
+"needed": 11.773001464358694,
+"exportBudget": 0.001763676709263251
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 103,
+"routeKm": 2852.33428849471,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 69,
+"sea": 199
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 21,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 30,
+"routeKm": 538.9401410992282,
+"sameState": false,
+"ways": {
+"land": 37,
+"sea": 14
+},
+"units": 0,
+"flow": [
+{
+"available": 1.7472115191810564,
+"needed": 9.44102058040192,
+"exportBudget": 0.006514398976319669
+},
+{
+"available": 1.741973731845456,
+"needed": 4.6460044297827325,
+"exportBudget": 0.002467164806819966
+},
+{
+"available": 1.74141094136741,
+"needed": 4.025970127780216,
+"exportBudget": 0.001763676709263251
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 23,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 59,
+"routeKm": 1259.586254456744,
+"sameState": false,
+"ways": {
+"land": 100
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 19,
+"importer": 24,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 52,
+"routeKm": 933.6302332362525,
+"sameState": false,
+"ways": {
+"land": 63
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 19,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 71,
+"routeKm": 2002.2758505673664,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 56,
+"sea": 180
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 1,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 122,
+"routeKm": 2762.083536039342,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 231,
+"river": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 2,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 141,
+"routeKm": 2803.044799845898,
+"sameState": false,
+"ways": {
+"land": 110,
+"sea": 192
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 4,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 92,
+"routeKm": 1843.7350695748976,
+"sameState": false,
+"ways": {
+"land": 124,
+"sea": 32
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 5,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 741.0225467320797,
+"sameState": true,
+"ways": {
+"land": 62,
+"sea": 17
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 6,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 101,
+"routeKm": 2000.3932313826629,
+"sameState": false,
+"ways": {
+"land": 157
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 7,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 116,
+"routeKm": 2385.7030021238274,
+"sameState": false,
+"ways": {
+"land": 156,
+"sea": 44
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 94,
+"routeKm": 1580.4770703512181,
+"sameState": false,
+"ways": {
+"land": 168
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 86,
+"routeKm": 1874.7998766208432,
+"sameState": false,
+"ways": {
+"land": 43,
+"sea": 171
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 11,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 89,
+"routeKm": 1620.1880916980758,
+"sameState": false,
+"ways": {
+"land": 97
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 12,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 43,
+"routeKm": 679.40250330502,
+"sameState": false,
+"ways": {
+"land": 43,
+"sea": 45
+},
+"units": 21.55,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 55,
+"routeKm": 993.0490717037094,
+"sameState": false,
+"ways": {
+"land": 47,
+"sea": 60
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 15,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 73,
+"routeKm": 1405.6802277325037,
+"sameState": false,
+"ways": {
+"land": 111
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 114,
+"routeKm": 2367.630107882938,
+"sameState": false,
+"ways": {
+"land": 80,
+"sea": 171
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 18,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 73,
+"routeKm": 1226.9291899129523,
+"sameState": false,
+"ways": {
+"land": 99,
+"sea": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 20,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 62,
+"routeKm": 1143.040013447072,
+"sameState": true,
+"ways": {
+"land": 97
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 21,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 142,
+"routeKm": 2724.643973360593,
+"sameState": false,
+"ways": {
+"land": 129,
+"sea": 171
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 121,
+"routeKm": 2756.208189831202,
+"sameState": false,
+"ways": {
+"land": 67,
+"sea": 224,
+"river": 3
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 24,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 72,
+"routeKm": 1271.5679527065508,
+"sameState": false,
+"ways": {
+"land": 134
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 26,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 60,
+"routeKm": 1010.2051604097951,
+"sameState": false,
+"ways": {
+"land": 47
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 1,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 145,
+"routeKm": 3300.446191456005,
+"sameState": false,
+"ways": {
+"land": 110,
+"sea": 153,
+"river": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 2,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 163,
+"routeKm": 3102.024030896931,
+"sameState": false,
+"ways": {
+"land": 161,
+"sea": 114
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 4,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 80,
+"routeKm": 1727.9544241731917,
+"sameState": false,
+"ways": {
+"land": 92,
+"sea": 32
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 5,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 22,
+"routeKm": 420.978050340866,
+"sameState": true,
+"ways": {
+"land": 42,
+"sea": 17
+},
+"units": 4.12,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 103,
+"routeKm": 2224.257496131774,
+"sameState": false,
+"ways": {
+"land": 67,
+"sea": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 119,
+"routeKm": 2684.6822331748604,
+"sameState": false,
+"ways": {
+"land": 67,
+"sea": 183
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 105,
+"routeKm": 1879.456301402251,
+"sameState": false,
+"ways": {
+"land": 171
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 10,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 108,
+"routeKm": 2310.5724192577786,
+"sameState": false,
+"ways": {
+"land": 94,
+"sea": 93
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 11,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 63,
+"routeKm": 1377.123682400918,
+"sameState": false,
+"ways": {
+"land": 77
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 55,
+"routeKm": 1217.765158721683,
+"sameState": false,
+"ways": {
+"land": 79,
+"river": 46
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 57,
+"routeKm": 1531.4117271203725,
+"sameState": false,
+"ways": {
+"land": 46,
+"sea": 127
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 15,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 83,
+"routeKm": 1516.9364198552908,
+"sameState": false,
+"ways": {
+"land": 114
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 16,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 135,
+"routeKm": 2666.609338933971,
+"sameState": false,
+"ways": {
+"land": 131,
+"sea": 93
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 18,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 55,
+"routeKm": 1111.1485445112462,
+"sameState": false,
+"ways": {
+"land": 65
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 20,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 38,
+"routeKm": 604.677358030409,
+"sameState": true,
+"ways": {
+"land": 77
+},
+"units": 1.82,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 139,
+"routeKm": 3023.623204411626,
+"sameState": false,
+"ways": {
+"land": 74,
+"sea": 233
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 23,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 143,
+"routeKm": 3165.4635372271064,
+"sameState": false,
+"ways": {
+"land": 118,
+"sea": 146,
+"river": 3
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 24,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 82,
+"routeKm": 1570.5471837575838,
+"sameState": false,
+"ways": {
+"land": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 26,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 34,
+"routeKm": 742.2381035329493,
+"sameState": false,
+"ways": {
+"land": 27
+},
+"units": 2.57,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 1,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 9,
+"routeKm": 454.79650379296874,
+"sameState": false,
+"ways": {
+"sea": 79
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 2.9512714246676817,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 2,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 12,
+"routeKm": 581.2705612476278,
+"sameState": false,
+"ways": {
+"sea": 71
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 23,
+"importer": 4,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 49,
+"routeKm": 2686.4310053262498,
+"sameState": false,
+"ways": {
+"sea": 337
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 7.620318210231311,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 23,
+"importer": 5,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 60,
+"routeKm": 3476.165471223101,
+"sameState": false,
+"ways": {
+"sea": 421
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 6,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 40,
+"routeKm": 1904.2734962104764,
+"sameState": false,
+"ways": {
+"sea": 277
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 5.4911924195227195,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 7,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 35,
+"routeKm": 1615.1089744236015,
+"sameState": false,
+"ways": {
+"sea": 228
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 6.958763081056579,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 80,
+"routeKm": 1633.3098001918904,
+"sameState": false,
+"ways": {
+"land": 145,
+"river": 29
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 10,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 22,
+"routeKm": 881.4083132103592,
+"sameState": false,
+"ways": {
+"sea": 176
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 1.0967621573206348,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 95,
+"routeKm": 3425.2353651778276,
+"sameState": false,
+"ways": {
+"sea": 325,
+"land": 60
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 12,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 42,
+"routeKm": 2192.776047136895,
+"sameState": false,
+"ways": {
+"sea": 315
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 0.0030740135466782448,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 14,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 49,
+"routeKm": 1807.4665353463906,
+"sameState": false,
+"ways": {
+"land": 53,
+"sea": 137
+},
+"units": 0,
+"flow": [
+{
+"available": 1.0606113313576273,
+"needed": 7.73261253748359,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 15,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 82,
+"routeKm": 2309.932547390094,
+"sameState": false,
+"ways": {
+"sea": 161,
+"land": 77
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 23,
+"importer": 16,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 30,
+"routeKm": 666.8563609749148,
+"sameState": false,
+"ways": {
+"land": 58
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 23,
+"importer": 18,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 59,
+"routeKm": 2984.587568261796,
+"sameState": false,
+"ways": {
+"sea": 417
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 96,
+"routeKm": 3770.1408952575157,
+"sameState": false,
+"ways": {
+"land": 95,
+"sea": 292
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 21,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 31,
+"routeKm": 987.9320514228594,
+"sameState": false,
+"ways": {
+"sea": 71,
+"land": 29
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 24,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 76,
+"routeKm": 1649.0661080344216,
+"sameState": false,
+"ways": {
+"land": 121,
+"river": 29
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 23,
+"importer": 26,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 122,
+"routeKm": 3197.623244903609,
+"sameState": false,
+"ways": {
+"land": 141,
+"sea": 148
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 1,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 129,
+"routeKm": 3905.1235494864145,
+"sameState": false,
+"ways": {
+"land": 82,
+"sea": 298,
+"river": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 2,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 161,
+"routeKm": 3450.1809023978053,
+"sameState": false,
+"ways": {
+"land": 96,
+"sea": 249
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 20,
+"importer": 4,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 87,
+"routeKm": 1908.410223295297,
+"sameState": false,
+"ways": {
+"land": 84,
+"sea": 48
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 20,
+"importer": 5,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 37,
+"routeKm": 641.6202566565312,
+"sameState": true,
+"ways": {
+"land": 66,
+"sea": 17
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 109,
+"routeKm": 2572.4143676326485,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 153
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 125,
+"routeKm": 3032.8391046757342,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 199
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 133,
+"routeKm": 2227.613172903125,
+"sameState": false,
+"ways": {
+"land": 139,
+"sea": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 98,
+"routeKm": 2915.2497772881875,
+"sameState": false,
+"ways": {
+"land": 66,
+"sea": 238
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 11,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 59,
+"routeKm": 1264.5530170328125,
+"sameState": false,
+"ways": {
+"land": 63
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 61,
+"routeKm": 1822.442516752092,
+"sameState": false,
+"ways": {
+"land": 66,
+"sea": 112
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 72,
+"routeKm": 2136.089085150781,
+"sameState": false,
+"ways": {
+"land": 70,
+"sea": 127
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 15,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 96,
+"routeKm": 1865.0932913561646,
+"sameState": false,
+"ways": {
+"land": 100,
+"sea": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 20,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 125,
+"routeKm": 3103.2845342826004,
+"sameState": false,
+"ways": {
+"land": 103,
+"sea": 238
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 20,
+"importer": 18,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 62,
+"routeKm": 1261.5162702386565,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 13
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 145,
+"routeKm": 3371.7800759125,
+"sameState": false,
+"ways": {
+"land": 66,
+"sea": 249
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 129,
+"routeKm": 3770.1408952575157,
+"sameState": false,
+"ways": {
+"land": 90,
+"sea": 291,
+"river": 3
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 20,
+"importer": 24,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 99,
+"routeKm": 2121.074787223094,
+"sameState": false,
+"ways": {
+"land": 129,
+"sea": 143
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 20,
+"importer": 26,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 43,
+"routeKm": 850.0584379273439,
+"sameState": false,
+"ways": {
+"land": 45
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+}
+]
+},
+"2104": {
+"markets": [
+{
+"i": 1,
+"state": 4,
+"population": 22.924333349416106,
+"port": true,
+"iron": true,
+"ingotStock": 6.58,
+"ingotPriceOverValue": 0.50125
+},
+{
+"i": 2,
+"state": 2,
+"population": 23.28476215096441,
+"port": true,
+"iron": true,
+"ingotStock": 15.2548,
+"ingotPriceOverValue": 1.25625
+},
+{
+"i": 3,
+"state": 1,
+"population": 27.956562675126307,
+"port": true,
+"iron": false,
+"ingotStock": 23.82,
+"ingotPriceOverValue": 1.9575
+},
+{
+"i": 4,
+"state": 17,
+"population": 9.090211347702796,
+"port": false,
+"iron": false,
+"ingotStock": 4.923,
+"ingotPriceOverValue": 1.10375
+},
+{
+"i": 5,
+"state": 12,
+"population": 9.53963445738694,
+"port": true,
+"iron": false,
+"ingotStock": 6.9668,
+"ingotPriceOverValue": 1.35375
+},
+{
+"i": 6,
+"state": 22,
+"population": 8.874372596074098,
+"port": true,
+"iron": false,
+"ingotStock": 3.4272,
+"ingotPriceOverValue": 2.07625
+},
+{
+"i": 7,
+"state": 8,
+"population": 5.2164952140744765,
+"port": true,
+"iron": false,
+"ingotStock": 0.26,
+"ingotPriceOverValue": 1.105
+},
+{
+"i": 8,
+"state": 3,
+"population": 8.711716646731299,
+"port": true,
+"iron": false,
+"ingotStock": 5.9127,
+"ingotPriceOverValue": 0.94125
+},
+{
+"i": 9,
+"state": 23,
+"population": 7.301953305152252,
+"port": true,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.90625
+},
+{
+"i": 10,
+"state": 23,
+"population": 7.047861549896075,
+"port": true,
+"iron": true,
+"ingotStock": 6.446,
+"ingotPriceOverValue": 1.575
+},
+{
+"i": 11,
+"state": 13,
+"population": 6.905416689557061,
+"port": false,
+"iron": false,
+"ingotStock": 4.2636,
+"ingotPriceOverValue": 1.1875
+},
+{
+"i": 12,
+"state": 10,
+"population": 3.32864489361086,
+"port": true,
+"iron": false,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.03625
+},
+{
+"i": 13,
+"state": 8,
+"population": 7.708890412164038,
+"port": false,
+"iron": true,
+"ingotStock": 1.6162,
+"ingotPriceOverValue": 0.67625
+},
+{
+"i": 14,
+"state": 15,
+"population": 6.397782488910271,
+"port": true,
+"iron": false,
+"ingotStock": 6.3183,
+"ingotPriceOverValue": 1.05125
+},
+{
+"i": 15,
+"state": 5,
+"population": 4.879662847935296,
+"port": true,
+"iron": true,
+"ingotStock": 19.92,
+"ingotPriceOverValue": 0.735
+},
+{
+"i": 16,
+"state": 23,
+"population": 5.985618263845261,
+"port": false,
+"iron": false,
+"ingotStock": 0.8372,
+"ingotPriceOverValue": 1.72375
+},
+{
+"i": 17,
+"state": 22,
+"population": 3.409299497876966,
+"port": true,
+"iron": true,
+"ingotStock": 6.01,
+"ingotPriceOverValue": 0.4425
+},
+{
+"i": 18,
+"state": 24,
+"population": 3.6487085711234326,
+"port": false,
+"iron": true,
+"ingotStock": 9.25,
+"ingotPriceOverValue": 0.475
+},
+{
+"i": 19,
+"state": 19,
+"population": 4.694130116848564,
+"port": false,
+"iron": false,
+"ingotStock": 2.3998,
+"ingotPriceOverValue": 1.56625
+},
+{
+"i": 20,
+"state": 23,
+"population": 5.902489053016274,
+"port": false,
+"iron": false,
+"ingotStock": 1.8311,
+"ingotPriceOverValue": 2.57625
+},
+{
+"i": 21,
+"state": 23,
+"population": 3.948861699701549,
+"port": false,
+"iron": false,
+"ingotStock": 0.68,
+"ingotPriceOverValue": 0.8575
+},
+{
+"i": 22,
+"state": 22,
+"population": 2.6914629962718797,
+"port": true,
+"iron": true,
+"ingotStock": 2.8890148366937507,
+"ingotPriceOverValue": 0.7675
+},
+{
+"i": 23,
+"state": 22,
+"population": 2.552601471151762,
+"port": true,
+"iron": true,
+"ingotStock": 1.5630463217271418,
+"ingotPriceOverValue": 1.1525
+},
+{
+"i": 24,
+"state": 12,
+"population": 1.6532529593871932,
+"port": true,
+"iron": true,
+"ingotStock": 4.31,
+"ingotPriceOverValue": 0.38125
+},
+{
+"i": 25,
+"state": 22,
+"population": 1.1521708891072726,
+"port": false,
+"iron": true,
+"ingotStock": 1.65,
+"ingotPriceOverValue": 0.39875
+},
+{
+"i": 26,
+"state": 23,
+"population": 1.4050469106408876,
+"port": false,
+"iron": true,
+"ingotStock": 1.4203,
+"ingotPriceOverValue": 0.63375
+},
+{
+"i": 27,
+"state": 9,
+"population": 0.1730044327327186,
+"port": false,
+"iron": false,
+"ingotStock": 17.289,
+"ingotPriceOverValue": 1.085
+}
+],
+"nearestIron": [
+{
+"market": 3,
+"state": 1,
+"port": true,
+"ingotStock": 23.82,
+"ingotPriceOverValue": 1.9575,
+"nearest": {
+"from": 15,
+"days": 21,
+"ways": {
+"river": 30,
+"land": 18
+}
+}
+},
+{
+"market": 4,
+"state": 17,
+"port": false,
+"ingotStock": 4.923,
+"ingotPriceOverValue": 1.10375,
+"nearest": {
+"from": 15,
+"days": 41,
+"ways": {
+"river": 12,
+"land": 60
+}
+}
+},
+{
+"market": 5,
+"state": 12,
+"port": true,
+"ingotStock": 6.9668,
+"ingotPriceOverValue": 1.35375,
+"nearest": {
+"from": 1,
+"days": 9,
+"ways": {
+"sea": 53
+}
+}
+},
+{
+"market": 6,
+"state": 22,
+"port": true,
+"ingotStock": 3.4272,
+"ingotPriceOverValue": 2.07625,
+"nearest": {
+"from": 23,
+"days": 18,
+"ways": {
+"river": 15,
+"land": 12,
+"sea": 56
+}
+}
+},
+{
+"market": 7,
+"state": 8,
+"port": true,
+"ingotStock": 0.26,
+"ingotPriceOverValue": 1.105,
+"nearest": {
+"from": 13,
+"days": 19,
+"ways": {
+"land": 52
+}
+}
+},
+{
+"market": 8,
+"state": 3,
+"port": true,
+"ingotStock": 5.9127,
+"ingotPriceOverValue": 0.94125,
+"nearest": {
+"from": 2,
+"days": 15,
+"ways": {
+"land": 29
+}
+}
+},
+{
+"market": 9,
+"state": 23,
+"port": true,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.90625,
+"nearest": {
+"from": 22,
+"days": 20,
+"ways": {
+"sea": 108
+}
+}
+},
+{
+"market": 11,
+"state": 13,
+"port": false,
+"ingotStock": 4.2636,
+"ingotPriceOverValue": 1.1875,
+"nearest": {
+"from": 22,
+"days": 23,
+"ways": {
+"land": 31
+}
+}
+},
+{
+"market": 12,
+"state": 10,
+"port": true,
+"ingotStock": 0,
+"ingotPriceOverValue": 2.03625,
+"nearest": {
+"from": 23,
+"days": 13,
+"ways": {
+"river": 15,
+"land": 22
+}
+}
+},
+{
+"market": 14,
+"state": 15,
+"port": true,
+"ingotStock": 6.3183,
+"ingotPriceOverValue": 1.05125,
+"nearest": {
+"from": 1,
+"days": 19,
+"ways": {
+"sea": 52
+}
+}
+},
+{
+"market": 16,
+"state": 23,
+"port": false,
+"ingotStock": 0.8372,
+"ingotPriceOverValue": 1.72375,
+"nearest": {
+"from": 26,
+"days": 22,
+"ways": {
+"land": 49
+}
+}
+},
+{
+"market": 19,
+"state": 19,
+"port": false,
+"ingotStock": 2.3998,
+"ingotPriceOverValue": 1.56625,
+"nearest": {
+"from": 24,
+"days": 23,
+"ways": {
+"land": 24,
+"sea": 19
+}
+}
+},
+{
+"market": 20,
+"state": 23,
+"port": false,
+"ingotStock": 1.8311,
+"ingotPriceOverValue": 2.57625,
+"nearest": {
+"from": 10,
+"days": 27,
+"ways": {
+"land": 29
+}
+}
+},
+{
+"market": 21,
+"state": 23,
+"port": false,
+"ingotStock": 0.68,
+"ingotPriceOverValue": 0.8575,
+"nearest": {
+"from": 10,
+"days": 27,
+"ways": {
+"land": 32
+}
+}
+},
+{
+"market": 27,
+"state": 9,
+"port": false,
+"ingotStock": 17.289,
+"ingotPriceOverValue": 1.085,
+"nearest": {
+"from": 1,
+"days": 21,
+"ways": {
+"land": 31
+}
+}
+}
+],
+"snapshots": [
+{
+"month": 4,
+"stocks": {
+"1": 6.6,
+"2": 0,
+"3": 0.7,
+"4": 5.6,
+"5": 2.2,
+"6": 0,
+"7": 0,
+"8": 0,
+"9": 0,
+"10": 2.6,
+"11": 1.7,
+"12": 0,
+"13": 0,
+"14": 0,
+"15": 20,
+"16": 0,
+"17": 6,
+"18": 9.3,
+"19": 0,
+"20": 0,
+"21": 0,
+"22": 4.2,
+"23": 1.7,
+"24": 4.3,
+"25": 1.7,
+"26": 1.5,
+"27": 14.2
+},
+"demand": {
+"1": 4.4089,
+"2": 19.1011,
+"3": 10.9744,
+"4": 3.8487,
+"5": 6.9795,
+"6": 4.4095,
+"7": 5.5993,
+"8": 5.3892,
+"9": 5.912,
+"10": 8.6307,
+"11": 2.6935,
+"12": 5.4139,
+"13": 2.8348,
+"14": 6.8442,
+"15": 13.3094,
+"16": 2.1648,
+"17": 4.0069,
+"18": 6.1672,
+"19": 3.6989,
+"20": 2.2602,
+"21": 3.1516,
+"22": 2.8128,
+"23": 3.3183,
+"24": 2.8708,
+"25": 1.1046,
+"26": 1.5554,
+"27": 14.9242
+}
+},
+{
+"month": 5,
+"stocks": {
+"1": 6.6,
+"2": 19.1,
+"3": 9.9,
+"4": 5,
+"5": 1.7,
+"6": 0,
+"7": 0,
+"8": 6.5,
+"9": 0,
+"10": 0.2,
+"11": 1.2,
+"12": 0,
+"13": 2,
+"14": 6.9,
+"15": 20,
+"16": 0.3,
+"17": 5.7,
+"18": 9.3,
+"19": 0,
+"20": 0,
+"21": 2.8,
+"22": 3.6,
+"23": 1.6,
+"24": 4.3,
+"25": 1.7,
+"26": 1.4,
+"27": 16.6
+},
+"demand": {
+"1": 4.3961,
+"2": 19.0857,
+"3": 10.9281,
+"4": 3.8495,
+"5": 6.9839,
+"6": 4.4037,
+"7": 5.6026,
+"8": 5.3813,
+"9": 5.9105,
+"10": 8.6367,
+"11": 2.694,
+"12": 5.4124,
+"13": 2.8357,
+"14": 6.838,
+"15": 13.3025,
+"16": 2.1665,
+"17": 4.0065,
+"18": 6.167,
+"19": 3.6993,
+"20": 2.262,
+"21": 3.1528,
+"22": 2.8137,
+"23": 3.3198,
+"24": 2.8699,
+"25": 1.1019,
+"26": 1.551,
+"27": 14.9204
+}
+},
+{
+"month": 6,
+"stocks": {
+"1": 6.6,
+"2": 15.3,
+"3": 23.8,
+"4": 4.9,
+"5": 7,
+"6": 3.4,
+"7": 0.3,
+"8": 5.9,
+"9": 0,
+"10": 6.4,
+"11": 4.3,
+"12": 0,
+"13": 1.6,
+"14": 6.3,
+"15": 19.9,
+"16": 0.8,
+"17": 6,
+"18": 9.3,
+"19": 2.4,
+"20": 1.8,
+"21": 0.7,
+"22": 2.9,
+"23": 1.6,
+"24": 4.3,
+"25": 1.7,
+"26": 1.4,
+"27": 17.3
+},
+"demand": {
+"1": 4.3812,
+"2": 19.0644,
+"3": 10.884,
+"4": 3.8503,
+"5": 6.9858,
+"6": 4.3909,
+"7": 5.6067,
+"8": 5.3736,
+"9": 5.9122,
+"10": 8.6416,
+"11": 2.6941,
+"12": 5.4107,
+"13": 2.8326,
+"14": 6.8323,
+"15": 13.2798,
+"16": 2.1689,
+"17": 4.0065,
+"18": 6.163,
+"19": 3.7001,
+"20": 2.2631,
+"21": 3.1545,
+"22": 2.8132,
+"23": 3.321,
+"24": 2.8686,
+"25": 1.0997,
+"26": 1.551,
+"27": 14.9199
+}
+}
+],
+"ingotPairs": [
+{
+"exporter": 1,
+"importer": 2,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 1030.1905256372024,
+"sameState": false,
+"ways": {
+"land": 75,
+"river": 12
+},
+"units": 42.09,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 1,
+"importer": 3,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 77,
+"routeKm": 725.2397448611566,
+"sameState": false,
+"ways": {
+"sea": 217
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 4,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 43,
+"routeKm": 813.8859807008437,
+"sameState": false,
+"ways": {
+"sea": 34,
+"land": 30
+},
+"units": 0,
+"flow": [
+{
+"available": 1.329349898061059,
+"needed": 4.6184216188029685,
+"exportBudget": 0.006687372576323014
+},
+{
+"available": 1.3246296642507618,
+"needed": 0.549376801029891,
+"exportBudget": 0.005787080313452542
+},
+{
+"available": 1.3225055061656787,
+"needed": 1.5803594102401926,
+"exportBudget": 0.008131882707098192
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 5,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 9,
+"routeKm": 574.4991603945232,
+"sameState": false,
+"ways": {
+"sea": 53
+},
+"units": 0.96,
+"flow": [
+{
+"available": 1.329349898061059,
+"needed": 6.174810149184754,
+"exportBudget": 0.006687372576323014
+},
+{
+"available": 1.3246296642507618,
+"needed": 6.670657513905081,
+"exportBudget": 0.005787080313452542
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 69,
+"routeKm": 1796.57754819293,
+"sameState": false,
+"ways": {
+"sea": 447
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 7,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 35,
+"routeKm": 2141.7013640299374,
+"sameState": false,
+"ways": {
+"sea": 190
+},
+"units": 0,
+"flow": [
+{
+"available": 1.329349898061059,
+"needed": 6.719140402212885,
+"exportBudget": 0.006687372576323014
+},
+{
+"available": 1.3246296642507618,
+"needed": 6.72316555712469,
+"exportBudget": 0.005787080313452542
+},
+{
+"available": 1.3225055061656787,
+"needed": 6.467986694546676,
+"exportBudget": 0.008131882707098192
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 8,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 78,
+"routeKm": 887.1085271842501,
+"sameState": false,
+"ways": {
+"sea": 250
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 9,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 64,
+"routeKm": 3132.7514393883057,
+"sameState": false,
+"ways": {
+"sea": 385
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 62,
+"routeKm": 2581.0264148622464,
+"sameState": false,
+"ways": {
+"land": 43,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 1,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 94,
+"routeKm": 2246.820318452281,
+"sameState": false,
+"ways": {
+"land": 119,
+"sea": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 61,
+"routeKm": 1559.0772726129996,
+"sameState": false,
+"ways": {
+"sea": 381
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 13,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 39,
+"routeKm": 1826.2348772510331,
+"sameState": false,
+"ways": {
+"land": 26,
+"sea": 133
+},
+"units": 0,
+"flow": [
+{
+"available": 1.3246296642507618,
+"needed": 2.9828337333616592,
+"exportBudget": 0.005787080313452542
+},
+{
+"available": 1.3225055061656787,
+"needed": 2.249101721553175,
+"exportBudget": 0.008131882707098192
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 1,
+"importer": 14,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 19,
+"routeKm": 486.4707239469765,
+"sameState": false,
+"ways": {
+"sea": 52
+},
+"units": 0,
+"flow": [
+{
+"available": 1.329349898061059,
+"needed": 8.213046338743206,
+"exportBudget": 0.006687372576323014
+},
+{
+"available": 1.3246296642507618,
+"needed": 8.205573775265186,
+"exportBudget": 0.005787080313452542
+},
+{
+"available": 1.3225055061656787,
+"needed": 5.454738266217113,
+"exportBudget": 0.008131882707098192
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 88,
+"routeKm": 2556.39375859525,
+"sameState": false,
+"ways": {
+"land": 75,
+"sea": 133,
+"river": 7
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 19,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 32,
+"routeKm": 1390.3913891078748,
+"sameState": false,
+"ways": {
+"land": 21,
+"sea": 97
+},
+"units": 0,
+"flow": [
+{
+"available": 1.329349898061059,
+"needed": 4.438639119323657,
+"exportBudget": 0.006687372576323014
+},
+{
+"available": 1.3246296642507618,
+"needed": 4.439158090401493,
+"exportBudget": 0.005787080313452542
+},
+{
+"available": 1.3225055061656787,
+"needed": 4.440096726563866,
+"exportBudget": 0.008131882707098192
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 87,
+"routeKm": 3004.120462571812,
+"sameState": false,
+"ways": {
+"land": 69,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 95,
+"routeKm": 2978.8189152839304,
+"sameState": false,
+"ways": {
+"land": 104,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 23,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 79,
+"routeKm": 1218.1763629888653,
+"sameState": false,
+"ways": {
+"land": 126
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 1,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 76,
+"routeKm": 2556.135393173334,
+"sameState": false,
+"ways": {
+"land": 61,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 1,
+"importer": 27,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 21,
+"routeKm": 445.0859952140001,
+"sameState": false,
+"ways": {
+"land": 31
+},
+"units": 0,
+"flow": [
+{
+"available": 1.329349898061059,
+"needed": 3.6690820785915417,
+"exportBudget": 0.006687372576323014
+},
+{
+"available": 1.3246296642507618,
+"needed": 10.844434346043368,
+"exportBudget": 0.005787080313452542
+},
+{
+"available": 1.3225055061656787,
+"needed": 7.673860126364076,
+"exportBudget": 0.008131882707098192
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 2,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 28,
+"routeKm": 644.3254813301039,
+"sameState": false,
+"ways": {
+"land": 54
+},
+"units": 0,
+"flow": [
+{
+"available": 3.9987560427956765,
+"needed": 9.30128453080725,
+"exportBudget": 0.005945053494595953
+},
+{
+"available": 3.9970568238483803,
+"needed": 9.07282455134955,
+"exportBudget": 0.006321029810472112
+},
+{
+"available": 14.75364598730826,
+"needed": 0.0072380994095233575,
+"exportBudget": 10.769701863555344
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 15,
+"importer": 3,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 21,
+"routeKm": 466.61468864955475,
+"sameState": false,
+"ways": {
+"river": 30,
+"land": 18
+},
+"units": 21.89,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 4,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 41,
+"routeKm": 914.045050799075,
+"sameState": false,
+"ways": {
+"river": 12,
+"land": 60
+},
+"units": 0,
+"flow": [
+{
+"available": 3.9970568238483803,
+"needed": 0.549376801029891,
+"exportBudget": 0.006321029810472112
+},
+{
+"available": 3.9842235049883463,
+"needed": 1.5803594102401926,
+"exportBudget": 0.00027938123542980975
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 5,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 23,
+"routeKm": 989.2200535073943,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 13,
+"sea": 39
+},
+"units": 1.57,
+"flow": [
+{
+"available": 3.9987560427956765,
+"needed": 6.174810149184754,
+"exportBudget": 0.005945053494595953
+},
+{
+"available": 3.9970568238483803,
+"needed": 6.670657513905081,
+"exportBudget": 0.006321029810472112
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 62,
+"routeKm": 1612.1153489468104,
+"sameState": false,
+"ways": {
+"land": 76,
+"sea": 82
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 7,
+"furthest": "noHouse",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 51,
+"routeKm": 2400.3264202415394,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 13,
+"sea": 176
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 8,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 17,
+"routeKm": 431.35243298873837,
+"sameState": false,
+"ways": {
+"land": 29
+},
+"units": 3.64,
+"flow": [
+{
+"available": 3.9987560427956765,
+"needed": 6.467033640453678,
+"exportBudget": 0.005945053494595953
+},
+{
+"available": 3.9970568238483803,
+"needed": 6.457503384393301,
+"exportBudget": 0.006321029810472112
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 119,
+"routeKm": 3042.945344259827,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 136,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 71,
+"routeKm": 2839.651471073848,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 41,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 15,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 76,
+"routeKm": 2157.014223323802,
+"sameState": false,
+"ways": {
+"land": 88,
+"sea": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 52,
+"routeKm": 1173.2122283059011,
+"sameState": false,
+"ways": {
+"land": 76,
+"sea": 16
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 13,
+"furthest": "noHouse",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 1984.3105620394383,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 24,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 15,
+"importer": 14,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 28,
+"routeKm": 919.939060029785,
+"sameState": false,
+"ways": {
+"river": 15,
+"sea": 50
+},
+"units": 5.45,
+"flow": [
+{
+"available": 3.9987560427956765,
+"needed": 8.213046338743206,
+"exportBudget": 0.005945053494595953
+},
+{
+"available": 3.9970568238483803,
+"needed": 8.205573775265186,
+"exportBudget": 0.006321029810472112
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 97,
+"routeKm": 2466.587663466771,
+"sameState": false,
+"ways": {
+"river": 22,
+"land": 73,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 19,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 41,
+"routeKm": 1649.0164453194766,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 19,
+"sea": 97
+},
+"units": 0,
+"flow": [
+{
+"available": 3.9842235049883463,
+"needed": 4.440096726563866,
+"exportBudget": 0.00027938123542980975
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 96,
+"routeKm": 3227.2611409913516,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 67,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 103,
+"routeKm": 2889.0128201554517,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 102,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 23,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 60,
+"routeKm": 1067.315830057374,
+"sameState": false,
+"ways": {
+"land": 95
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 15,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 85,
+"routeKm": 2466.329298044855,
+"sameState": false,
+"ways": {
+"river": 15,
+"land": 59,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 15,
+"importer": 27,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 22,
+"routeKm": 517.9112725162627,
+"sameState": false,
+"ways": {
+"river": 12,
+"land": 18
+},
+"units": 0.11,
+"flow": [
+{
+"available": 3.9987560427956765,
+"needed": 3.6690820785915417,
+"exportBudget": 0.005945053494595953
+},
+{
+"available": 3.9970568238483803,
+"needed": 10.844434346043368,
+"exportBudget": 0.006321029810472112
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 82,
+"routeKm": 1806.9100689152806,
+"sameState": false,
+"ways": {
+"land": 78,
+"sea": 136
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 3,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 114,
+"routeKm": 2301.2467920818926,
+"sameState": false,
+"ways": {
+"land": 61,
+"sea": 130,
+"river": 27
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 4,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 125,
+"routeKm": 2764.9151872789157,
+"sameState": false,
+"ways": {
+"land": 55,
+"sea": 173
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 5,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 66,
+"routeKm": 1671.9358638241583,
+"sameState": false,
+"ways": {
+"land": 25,
+"sea": 93
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 6,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 41,
+"routeKm": 917.8971157261817,
+"sameState": true,
+"ways": {
+"land": 50,
+"sea": 32
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8522222733726013,
+"needed": 1.5444883559926827,
+"exportBudget": 0
+},
+{
+"available": 1.2021475794054215,
+"needed": 1.5291152775141894,
+"exportBudget": 0.00018447425677692308
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 7,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 33,
+"routeKm": 1012.0556473374278,
+"sameState": false,
+"ways": {
+"land": 25,
+"sea": 48
+},
+"units": 1.32,
+"flow": [
+{
+"available": 0.8522222733726013,
+"needed": 0.94316555712469,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 8,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 96,
+"routeKm": 2002.529492328761,
+"sameState": false,
+"ways": {
+"land": 105,
+"sea": 136
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 9,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 55,
+"routeKm": 1181.7222328102332,
+"sameState": false,
+"ways": {
+"land": 76,
+"sea": 41
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 10,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 63,
+"routeKm": 1145.2664688752275,
+"sameState": false,
+"ways": {
+"land": 120
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 11,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 38,
+"routeKm": 747.6890084931192,
+"sameState": false,
+"ways": {
+"land": 45
+},
+"units": 1.33,
+"flow": [
+{
+"available": 0.8522222733726013,
+"needed": 3.2327587154686035,
+"exportBudget": 0
+},
+{
+"available": 1.2021475794054215,
+"needed": 2.8829089682037914,
+"exportBudget": 0.00018447425677692308
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 54,
+"routeKm": 1272.150077510605,
+"sameState": false,
+"ways": {
+"land": 50,
+"sea": 91
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 13,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 24,
+"routeKm": 535.0515960784977,
+"sameState": false,
+"ways": {
+"land": 35
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 103,
+"routeKm": 2174.73210262451,
+"sameState": false,
+"ways": {
+"land": 25,
+"sea": 191
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 16,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 35,
+"routeKm": 651.0809508894058,
+"sameState": false,
+"ways": {
+"land": 46
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8522222733726013,
+"needed": 2.599850191376799,
+"exportBudget": 0
+},
+{
+"available": 1.2021475794054215,
+"needed": 2.602726813064833,
+"exportBudget": 0.00018447425677692308
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 19,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 924.0077120457505,
+"sameState": false,
+"ways": {
+"land": 38,
+"sea": 21
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8522222733726013,
+"needed": 4.439158090401493,
+"exportBudget": 0
+},
+{
+"available": 1.2021475794054215,
+"needed": 4.440096726563866,
+"exportBudget": 0.00018447425677692308
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 20,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 88,
+"routeKm": 1532.8761387927307,
+"sameState": false,
+"ways": {
+"land": 149
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 21,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 58,
+"routeKm": 1117.1690806133538,
+"sameState": false,
+"ways": {
+"land": 97
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 17,
+"importer": 23,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 62,
+"routeKm": 1017.2271292009227,
+"sameState": true,
+"ways": {
+"land": 129
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 26,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 30,
+"routeKm": 605.1061865952613,
+"sameState": false,
+"ways": {
+"land": 29
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 27,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 107,
+"routeKm": 2359.20399370001,
+"sameState": false,
+"ways": {
+"land": 65,
+"sea": 130
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 2,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 18,
+"routeKm": 508.8091576234497,
+"sameState": false,
+"ways": {
+"land": 25,
+"river": 12
+},
+"units": 0,
+"flow": [
+{
+"available": 1.8493826438878367,
+"needed": 9.30128453080725,
+"exportBudget": 0
+},
+{
+"available": 1.8596225853110528,
+"needed": 9.07282455134955,
+"exportBudget": 0.00952823163881611
+},
+{
+"available": 4.094433241666059,
+"needed": 0.0072380994095233575,
+"exportBudget": 2.245541552082573
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 18,
+"importer": 3,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 34,
+"routeKm": 876.7589186459455,
+"sameState": false,
+"ways": {
+"land": 15,
+"river": 20,
+"sea": 47
+},
+"units": 3.9699999999999998,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 4,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 66,
+"routeKm": 1340.4273138429687,
+"sameState": false,
+"ways": {
+"land": 101,
+"river": 12
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 5,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 48,
+"routeKm": 1015.7221197343282,
+"sameState": false,
+"ways": {
+"land": 54,
+"river": 15,
+"sea": 39
+},
+"units": 0,
+"flow": [
+{
+"available": 1.8596225853110528,
+"needed": 6.670657513905081,
+"exportBudget": 0.00952823163881611
+},
+{
+"available": 1.854433241666059,
+"needed": 0.003003447326980435,
+"exportBudget": 0.005541552082572565
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 6,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 49,
+"routeKm": 1175.380110933164,
+"sameState": false,
+"ways": {
+"land": 51,
+"sea": 82
+},
+"units": 0,
+"flow": [
+{
+"available": 1.8596225853110528,
+"needed": 1.5444883559926827,
+"exportBudget": 0.00952823163881611
+},
+{
+"available": 1.854433241666059,
+"needed": 1.5291152775141894,
+"exportBudget": 0.005541552082572565
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 76,
+"routeKm": 2110.12835372675,
+"sameState": false,
+"ways": {
+"land": 54,
+"river": 15,
+"sea": 176
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 8,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 17,
+"routeKm": 598.3425566449296,
+"sameState": false,
+"ways": {
+"land": 15,
+"river": 20
+},
+"units": 2.24,
+"flow": [
+{
+"available": 1.8493826438878367,
+"needed": 6.467033640453678,
+"exportBudget": 0
+},
+{
+"available": 1.8596225853110528,
+"needed": 6.457503384393301,
+"exportBudget": 0.00952823163881611
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 9,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 78,
+"routeKm": 2606.2101062461807,
+"sameState": false,
+"ways": {
+"land": 51,
+"sea": 254
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 96,
+"routeKm": 2549.453404559059,
+"sameState": false,
+"ways": {
+"land": 82,
+"river": 15,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 18,
+"importer": 11,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 62,
+"routeKm": 1720.278985310156,
+"sameState": false,
+"ways": {
+"land": 63,
+"sea": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 12,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 39,
+"routeKm": 845.759774004195,
+"sameState": false,
+"ways": {
+"land": 51,
+"sea": 16
+},
+"units": 0,
+"flow": [
+{
+"available": 1.8493826438878367,
+"needed": 5.466722050470516,
+"exportBudget": 0
+},
+{
+"available": 1.8596225853110528,
+"needed": 6.494836652698229,
+"exportBudget": 0.00952823163881611
+},
+{
+"available": 1.854433241666059,
+"needed": 6.482881469989516,
+"exportBudget": 0.005541552082572565
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 13,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 72,
+"routeKm": 1694.112495524649,
+"sameState": false,
+"ways": {
+"land": 65,
+"river": 15,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 18,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 53,
+"routeKm": 1199.7882225557812,
+"sameState": false,
+"ways": {
+"land": 41,
+"river": 15,
+"sea": 50
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 81,
+"routeKm": 2029.8524254531253,
+"sameState": false,
+"ways": {
+"land": 60,
+"sea": 205
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 19,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 66,
+"routeKm": 1358.8183788046877,
+"sameState": false,
+"ways": {
+"land": 60,
+"river": 15,
+"sea": 97
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 121,
+"routeKm": 2937.063074476562,
+"sameState": false,
+"ways": {
+"land": 108,
+"river": 15,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 104,
+"routeKm": 2521.3560162971853,
+"sameState": false,
+"ways": {
+"land": 119,
+"sea": 205
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 18,
+"importer": 23,
+"furthest": "noHouse",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 630.5805920437276,
+"sameState": false,
+"ways": {
+"land": 70
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 18,
+"importer": 26,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 106,
+"routeKm": 2029.5940600312085,
+"sameState": false,
+"ways": {
+"land": 111,
+"sea": 105
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 18,
+"importer": 27,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 934.7161202640626,
+"sameState": false,
+"ways": {
+"land": 59,
+"river": 12
+},
+"units": 0,
+"flow": [
+{
+"available": 1.8493826438878367,
+"needed": 3.6690820785915417,
+"exportBudget": 0
+},
+{
+"available": 1.8596225853110528,
+"needed": 10.844434346043368,
+"exportBudget": 0.00952823163881611
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 66,
+"routeKm": 1514.0140728978083,
+"sameState": false,
+"ways": {
+"land": 64,
+"sea": 136
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 3,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 96,
+"routeKm": 2320.0558796280234,
+"sameState": false,
+"ways": {
+"sea": 352
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 4,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 149,
+"routeKm": 2783.724274825047,
+"sameState": false,
+"ways": {
+"land": 76,
+"sea": 173
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 5,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 140,
+"routeKm": 1823.1673127467734,
+"sameState": false,
+"ways": {
+"sea": 438
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 6,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 39,
+"routeKm": 532.1285902557734,
+"sameState": true,
+"ways": {
+"sea": 127
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8446704080934668,
+"needed": 0.0014162190443904876,
+"exportBudget": 0.0008380101168334875
+},
+{
+"available": 0.22263018787168587,
+"needed": 1.5444883559926827,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 7,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 49,
+"routeKm": 1445.2470523228828,
+"sameState": false,
+"ways": {
+"sea": 313
+},
+"units": 0,
+"flow": [
+{
+"available": 0.22263018787168587,
+"needed": 0.94316555712469,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 8,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 86,
+"routeKm": 1884.617511938711,
+"sameState": false,
+"ways": {
+"sea": 315
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 9,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 20,
+"routeKm": 1208.8784217826358,
+"sameState": false,
+"ways": {
+"sea": 108
+},
+"units": 1.53,
+"flow": [
+{
+"available": 0.22263018787168587,
+"needed": 7.085901738065652,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 73,
+"routeKm": 1509.5004260900428,
+"sameState": false,
+"ways": {
+"sea": 59,
+"land": 89
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 11,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 23,
+"routeKm": 418.2488999454608,
+"sameState": false,
+"ways": {
+"land": 31
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8446704080934668,
+"needed": 3.232222299564129,
+"exportBudget": 0.0008380101168334875
+},
+{
+"available": 0.22263018787168587,
+"needed": 3.2327587154686035,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 51,
+"routeKm": 979.2540814931327,
+"sameState": false,
+"ways": {
+"sea": 186
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 13,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 968.2430010639529,
+"sameState": false,
+"ways": {
+"land": 56
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 145,
+"routeKm": 2193.5411901706407,
+"sameState": false,
+"ways": {
+"sea": 561
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 16,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 24,
+"routeKm": 586.555464471047,
+"sameState": false,
+"ways": {
+"sea": 59,
+"land": 9
+},
+"units": 0,
+"flow": [
+{
+"available": 0.22263018787168587,
+"needed": 2.599850191376799,
+"exportBudget": 0
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 19,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 71,
+"routeKm": 1243.7271369240705,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 20,
+"furthest": "unprofitable",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 52,
+"routeKm": 1825.7721348102027,
+"sameState": false,
+"ways": {
+"sea": 153,
+"land": 37
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 21,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 46,
+"routeKm": 1410.065076630826,
+"sameState": false,
+"ways": {
+"sea": 59,
+"land": 68
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 22,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 52,
+"routeKm": 812.7163689383505,
+"sameState": true,
+"ways": {
+"land": 59,
+"sea": 78
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 26,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 32,
+"routeKm": 828.6302061963875,
+"sameState": false,
+"ways": {
+"sea": 59,
+"land": 20
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 22,
+"importer": 27,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 114,
+"routeKm": 2378.0130812461407,
+"sameState": false,
+"ways": {
+"land": 131,
+"sea": 100,
+"river": 12
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 88,
+"routeKm": 1249.252581064191,
+"sameState": false,
+"ways": {
+"land": 100,
+"sea": 72,
+"river": 12
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 24,
+"importer": 3,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 71,
+"routeKm": 1450.758717272433,
+"sameState": false,
+"ways": {
+"land": 64,
+"sea": 72,
+"river": 27
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 4,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 79,
+"routeKm": 1581.5537984129596,
+"sameState": false,
+"ways": {
+"land": 58,
+"sea": 115
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 5,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 25,
+"routeKm": 540.0707311012184,
+"sameState": true,
+"ways": {
+"land": 28,
+"sea": 35
+},
+"units": 5.85,
+"flow": [
+{
+"available": 0.8650554040298593,
+"needed": 6.174810149184754,
+"exportBudget": 0.003819255037323721
+},
+{
+"available": 0.8661316482680879,
+"needed": 6.670657513905081,
+"exportBudget": 0.0051645603351095914
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 6,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 57,
+"routeKm": 1436.5834801001413,
+"sameState": false,
+"ways": {
+"land": 104,
+"river": 9,
+"sea": 39
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 7,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 36,
+"routeKm": 1416.182391618661,
+"sameState": false,
+"ways": {
+"land": 18,
+"sea": 98
+},
+"units": 10.95,
+"flow": [
+{
+"available": 0.8676232896014073,
+"needed": 6.467986694546676,
+"exportBudget": 0.007029112001759152
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 8,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 83,
+"routeKm": 1292.2885187530185,
+"sameState": false,
+"ways": {
+"land": 100,
+"sea": 72
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 9,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 103,
+"routeKm": 2365.0836216761895,
+"sameState": false,
+"ways": {
+"land": 141,
+"sea": 55
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 56,
+"routeKm": 1855.50744245097,
+"sameState": false,
+"ways": {
+"land": 46,
+"sea": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 24,
+"importer": 11,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 80,
+"routeKm": 1701.3454815910159,
+"sameState": false,
+"ways": {
+"land": 127,
+"river": 32
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 12,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 62,
+"routeKm": 1245.3737913193584,
+"sameState": false,
+"ways": {
+"land": 104,
+"river": 9,
+"sea": 40
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 13,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 31,
+"routeKm": 1058.567059538917,
+"sameState": false,
+"ways": {
+"land": 29,
+"sea": 55
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8661316482680879,
+"needed": 2.9828337333616592,
+"exportBudget": 0.0051645603351095914
+},
+{
+"available": 0.8676232896014073,
+"needed": 2.249101721553175,
+"exportBudget": 0.007029112001759152
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 24,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 58,
+"routeKm": 991.3707137585536,
+"sameState": false,
+"ways": {
+"land": 28,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 80,
+"routeKm": 1788.7259408831337,
+"sameState": false,
+"ways": {
+"land": 78,
+"sea": 55,
+"river": 7
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 19,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 23,
+"routeKm": 664.8724166965986,
+"sameState": false,
+"ways": {
+"land": 24,
+"sea": 19
+},
+"units": 0,
+"flow": [
+{
+"available": 0.8650554040298593,
+"needed": 4.438639119323657,
+"exportBudget": 0.003819255037323721
+},
+{
+"available": 0.8661316482680879,
+"needed": 4.439158090401493,
+"exportBudget": 0.0051645603351095914
+},
+{
+"available": 0.8676232896014073,
+"needed": 4.440096726563866,
+"exportBudget": 0.007029112001759152
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 81,
+"routeKm": 2243.1171123684735,
+"sameState": false,
+"ways": {
+"land": 72,
+"sea": 137
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 21,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 87,
+"routeKm": 2211.151097571814,
+"sameState": false,
+"ways": {
+"land": 107,
+"sea": 55
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 24,
+"importer": 23,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 55,
+"routeKm": 858.1822948960769,
+"sameState": false,
+"ways": {
+"land": 114
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 24,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 69,
+"routeKm": 1788.4675754612174,
+"sameState": false,
+"ways": {
+"land": 64,
+"sea": 55
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 24,
+"importer": 27,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 64,
+"routeKm": 1175.8426048340539,
+"sameState": false,
+"ways": {
+"land": 68,
+"sea": 72
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 2,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 71,
+"routeKm": 1266.9096952729437,
+"sameState": false,
+"ways": {
+"land": 76,
+"river": 9,
+"sea": 85
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 3,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 2
+},
+"routeDays": 91,
+"routeKm": 1810.9187899082224,
+"sameState": false,
+"ways": {
+"land": 48,
+"river": 9,
+"sea": 206
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 4,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 120,
+"routeKm": 2274.587185105245,
+"sameState": false,
+"ways": {
+"land": 89,
+"sea": 127
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 5,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 66,
+"routeKm": 1350.1607008724463,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 47
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 6,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 37,
+"routeKm": 644.628355134362,
+"sameState": true,
+"ways": {
+"land": 46,
+"river": 12,
+"sea": 32
+},
+"units": 12.770000000000001,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 52,
+"routeKm": 1285.3244079292474,
+"sameState": false,
+"ways": {
+"land": 73,
+"sea": 48
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 8,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 85,
+"routeKm": 1462.529118686424,
+"sameState": false,
+"ways": {
+"land": 103,
+"river": 9,
+"sea": 85
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 9,
+"furthest": "noHouse",
+"reasons": {},
+"routeDays": 47,
+"routeKm": 1672.0502349839037,
+"sameState": false,
+"ways": {
+"land": 33,
+"river": 32,
+"sea": 108
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 10,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 81,
+"routeKm": 1685.266842517564,
+"sameState": false,
+"ways": {
+"land": 168
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 11,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 40,
+"routeKm": 891.255511819788,
+"sameState": false,
+"ways": {
+"land": 53,
+"river": 32
+},
+"units": 0,
+"flow": [
+{
+"available": 0.33449765191411807,
+"needed": 1.9022222995641291,
+"exportBudget": 0.003122064892647547
+},
+{
+"available": 0.33770477861129256,
+"needed": 3.2327587154686035,
+"exportBudget": 0.007130973264115603
+},
+{
+"available": 0.3303592880296,
+"needed": 2.8829089682037914,
+"exportBudget": 0.0004491100370001
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 12,
+"furthest": "deal",
+"reasons": {},
+"routeDays": 43,
+"routeKm": 792.6792520111665,
+"sameState": false,
+"ways": {
+"land": 48,
+"river": 9,
+"sea": 40
+},
+"units": 1.04,
+"flow": [
+{
+"available": 0.33770477861129256,
+"needed": 6.494836652698229,
+"exportBudget": 0.007130973264115603
+}
+],
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 13,
+"furthest": "noHouse",
+"reasons": {},
+"routeDays": 43,
+"routeKm": 829.9259334831544,
+"sameState": false,
+"ways": {
+"land": 83
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 14,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 98,
+"routeKm": 1684.4041004508392,
+"sameState": false,
+"ways": {
+"land": 59,
+"sea": 145
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 16,
+"furthest": "noHouse",
+"reasons": {},
+"routeDays": 50,
+"routeKm": 1095.6925541908483,
+"sameState": false,
+"ways": {
+"land": 42,
+"river": 32,
+"sea": 59
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 19,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 57,
+"routeKm": 894.8103410104195,
+"sameState": false,
+"ways": {
+"land": 65,
+"sea": 19
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 78,
+"routeKm": 2072.8765124350675,
+"sameState": false,
+"ways": {
+"land": 70,
+"river": 32,
+"sea": 153
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 21,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 73,
+"routeKm": 1657.1694542556907,
+"sameState": false,
+"ways": {
+"land": 101,
+"river": 32,
+"sea": 59
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 25,
+"importer": 23,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 36,
+"routeKm": 477.22675555858575,
+"sameState": true,
+"ways": {
+"land": 58
+},
+"units": 0,
+"flow": [
+{
+"available": 0.33770477861129256,
+"needed": 2.3506859066460413,
+"exportBudget": 0.007130973264115603
+},
+{
+"available": 0.3303592880296,
+"needed": 2.4221706124141282,
+"exportBudget": 0.0004491100370001
+}
+],
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 3
+},
+"routeDays": 62,
+"routeKm": 1095.4341887689318,
+"sameState": false,
+"ways": {
+"land": 68,
+"river": 32
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 27,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 105,
+"routeKm": 1868.8759915263392,
+"sameState": false,
+"ways": {
+"land": 99,
+"sea": 84
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": false
+},
+{
+"exporter": 1,
+"importer": 22,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 84,
+"routeKm": 1969.838294124203,
+"sameState": false,
+"ways": {
+"sea": 567
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 2,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 24,
+"routeKm": 815.868209860361,
+"sameState": false,
+"ways": {
+"sea": 48,
+"land": 21
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 4,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 36,
+"routeKm": 758.4856523399241,
+"sameState": false,
+"ways": {
+"land": 70
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 5,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 36,
+"routeKm": 1299.7389052556798,
+"sameState": false,
+"ways": {
+"sea": 267
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 6,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 37,
+"routeKm": 2052.1390295791093,
+"sameState": false,
+"ways": {
+"sea": 245
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 7,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 60,
+"routeKm": 2866.9411088910942,
+"sameState": false,
+"ways": {
+"sea": 404
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 8,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 8,
+"routeKm": 457.441692975615,
+"sameState": false,
+"ways": {
+"sea": 48
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 9,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 61,
+"routeKm": 3482.9690248921256,
+"sameState": false,
+"ways": {
+"sea": 417
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 10,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 93,
+"routeKm": 3306.266159723403,
+"sameState": false,
+"ways": {
+"land": 80,
+"river": 9,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 11,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 50,
+"routeKm": 2597.0379039561017,
+"sameState": false,
+"ways": {
+"sea": 300,
+"land": 12
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 12,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 29,
+"routeKm": 1567.9814955586562,
+"sameState": false,
+"ways": {
+"sea": 179
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 13,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 70,
+"routeKm": 2450.925250688993,
+"sameState": false,
+"ways": {
+"land": 63,
+"river": 9,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 14,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 30,
+"routeKm": 1139.7279464533212,
+"sameState": false,
+"ways": {
+"sea": 224
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 16,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 66,
+"routeKm": 2906.6113440990707,
+"sameState": false,
+"ways": {
+"sea": 368,
+"land": 9
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 19,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 63,
+"routeKm": 2115.6311339690315,
+"sameState": false,
+"ways": {
+"land": 58,
+"river": 9,
+"sea": 97
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 20,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 118,
+"routeKm": 3693.875829640906,
+"sameState": false,
+"ways": {
+"land": 106,
+"river": 9,
+"sea": 215
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 21,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 126,
+"routeKm": 3329.0365007877504,
+"sameState": false,
+"ways": {
+"land": 141,
+"river": 9,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 3,
+"importer": 22,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 51,
+"routeKm": 2320.0558796280234,
+"sameState": false,
+"ways": {
+"sea": 365
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 23,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 67,
+"routeKm": 1507.339510689673,
+"sameState": false,
+"ways": {
+"sea": 48,
+"land": 74
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 26,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 108,
+"routeKm": 2906.352978677154,
+"sameState": false,
+"ways": {
+"land": 98,
+"river": 9,
+"sea": 133
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": true
+},
+{
+"exporter": 3,
+"importer": 27,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 21,
+"routeKm": 454.34124494113394,
+"sameState": false,
+"ways": {
+"land": 40
+},
+"units": 0,
+"flow": null,
+"exporterIron": false,
+"importerIron": false
+},
+{
+"exporter": 15,
+"importer": 22,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 82,
+"routeKm": 1880.0321989957242,
+"sameState": false,
+"ways": {
+"land": 101,
+"sea": 105
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 17,
+"importer": 22,
+"furthest": "unprofitable",
+"reasons": {},
+"routeDays": 24,
+"routeKm": 433.1914049854551,
+"sameState": true,
+"ways": {
+"land": 25
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 18,
+"importer": 22,
+"furthest": "orgReach",
+"reasons": {
+"tooFar": 1
+},
+"routeDays": 69,
+"routeKm": 1443.296960982078,
+"sameState": false,
+"ways": {
+"land": 76,
+"sea": 105
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 24,
+"importer": 22,
+"furthest": "shipmentRule",
+"reasons": {},
+"routeDays": 65,
+"routeKm": 1283.0965816455553,
+"sameState": false,
+"ways": {
+"land": 107,
+"river": 32
+},
+"units": 0,
+"flow": null,
+"exporterIron": true,
+"importerIron": true
+},
+{
+"exporter": 25,
+"importer": 22,
+"furthest": "belowFlowBudget",
+"reasons": {},
+"routeDays": 25,
+"routeKm": 509.13708971980134,
+"sameState": true,
+"ways": {
+"land": 33,
+"river": 32
+},
+"units": 0,
+"flow": [
+{
+"available": 0.3303592880296,
+"needed": 0.486773554098066,
+"exportBudget": 0.0004491100370001
+}
+],
+"exporterIron": true,
+"importerIron": true
+}
+]
+}
+}

@@ -1,0 +1,91 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "recordedMonths": 12,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 72.2,
+  "sink|recipeInput": 51.2,
+  "sink|exportDeparture": 35.1,
+  "source|importArrival": 34.4,
+  "transfer|military": 0.1
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 29.4,
+  "Cauldrons": 6.2,
+  "Horseshoes": 4.6,
+  "Nails": 4.4,
+  "Arms": 3.8,
+  "Arrows": 1.7,
+  "Harnesses": 0.4,
+  "Horse Bard": 0.4,
+  "Squire's Armor": 0.3,
+  "Mail Hauberk": 0.1,
+  "Milanese Armor": 0.1
+ },
+ "productFlowsPerMonth": {
+  "Tools": {
+   "source|burgCraft": 57.5,
+   "sink|marketInvestment": 56.5,
+   "sink|recipeInput": 1.1,
+   "source|importArrival": 1,
+   "sink|exportDeparture": 0.9,
+   "sink|burgDemand": 0
+  },
+  "Cauldrons": {
+   "source|burgCraft": 68.2,
+   "sink|householdFood": 64.5,
+   "sink|exportDeparture": 1.2,
+   "source|importArrival": 1.1
+  },
+  "Arrows": {
+   "source|burgCraft": 52,
+   "sink|burgDemand": 50.6,
+   "source|importArrival": 1.1,
+   "sink|exportDeparture": 1,
+   "sink|military": 0.1
+  },
+  "Harnesses": {
+   "source|burgCraft": 1.5,
+   "sink|lordHousehold": 0.6,
+   "sink|marketInvestment": 0.2,
+   "sink|military": 0,
+   "source|importArrival": 0
+  },
+  "Horseshoes": {
+   "source|burgCraft": 53.4,
+   "sink|marketInvestment": 53.4,
+   "sink|exportDeparture": 0.2,
+   "source|importArrival": 0.2
+  },
+  "Nails": {
+   "source|burgCraft": 45.5,
+   "sink|marketInvestment": 35.6,
+   "sink|exportDeparture": 5.5,
+   "source|importArrival": 4.7
+  },
+  "Arms": {
+   "source|burgCraft": 7.9,
+   "sink|military": 6.1,
+   "sink|householdFood": 1.8
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 255,
+  "Tools": 0,
+  "Horseshoes": 0,
+  "Nails": 280,
+  "Arms": 7,
+  "Harnesses": 12,
+  "Arrows": 26,
+  "Cauldrons": 39
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 0.84,
+  "Tools": 1.24,
+  "Horseshoes": 1.15,
+  "Nails": 0.79,
+  "Arms": 1.29,
+  "Harnesses": 1.56,
+  "Arrows": 1.68,
+  "Cauldrons": 1.02
+ }
+}

@@ -1,0 +1,2983 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "majorHouseMaxTradeDays": 50,
+ "houses": [
+  {
+   "i": 1,
+   "home": 1,
+   "state": 13,
+   "scale": "major"
+  },
+  {
+   "i": 2,
+   "home": 2,
+   "state": 2,
+   "scale": "major"
+  },
+  {
+   "i": 3,
+   "home": 3,
+   "state": 8,
+   "scale": "major"
+  },
+  {
+   "i": 4,
+   "home": 4,
+   "state": 22,
+   "scale": "major"
+  },
+  {
+   "i": 5,
+   "home": 5,
+   "state": 14,
+   "scale": "major"
+  },
+  {
+   "i": 6,
+   "home": 6,
+   "state": 17,
+   "scale": "major"
+  },
+  {
+   "i": 7,
+   "home": 7,
+   "state": 3,
+   "scale": "major"
+  },
+  {
+   "i": 8,
+   "home": 8,
+   "state": 24,
+   "scale": "major"
+  },
+  {
+   "i": 9,
+   "home": 9,
+   "state": 19,
+   "scale": "major"
+  },
+  {
+   "i": 10,
+   "home": 10,
+   "state": 15,
+   "scale": "major"
+  },
+  {
+   "i": 11,
+   "home": 11,
+   "state": 3,
+   "scale": "major"
+  },
+  {
+   "i": 12,
+   "home": 12,
+   "state": 21,
+   "scale": "major"
+  },
+  {
+   "i": 13,
+   "home": 13,
+   "state": 4,
+   "scale": "major"
+  },
+  {
+   "i": 14,
+   "home": 14,
+   "state": 4,
+   "scale": "major"
+  },
+  {
+   "i": 15,
+   "home": 15,
+   "state": 17,
+   "scale": "major"
+  },
+  {
+   "i": 16,
+   "home": 16,
+   "state": 26,
+   "scale": "major"
+  }
+ ],
+ "smelters": [
+  {
+   "i": 1,
+   "market": 16,
+   "burg": 261,
+   "cell": 3335,
+   "active": true
+  },
+  {
+   "i": 2,
+   "market": 16,
+   "burg": 136,
+   "cell": 3203,
+   "active": true
+  },
+  {
+   "i": 3,
+   "market": 12,
+   "burg": 383,
+   "cell": 3368,
+   "active": true
+  },
+  {
+   "i": 4,
+   "market": 11,
+   "burg": 99,
+   "cell": 891,
+   "active": true
+  },
+  {
+   "i": 5,
+   "market": 5,
+   "burg": 71,
+   "cell": 3253,
+   "active": true
+  },
+  {
+   "i": 6,
+   "market": 16,
+   "burg": 119,
+   "cell": 3626,
+   "active": true
+  },
+  {
+   "i": 7,
+   "market": 13,
+   "burg": 213,
+   "cell": 1357,
+   "active": true
+  },
+  {
+   "i": 8,
+   "market": 3,
+   "burg": 168,
+   "cell": 1276,
+   "active": true
+  },
+  {
+   "i": 9,
+   "market": 3,
+   "burg": 6,
+   "cell": 1688,
+   "active": true
+  },
+  {
+   "i": 10,
+   "market": 16,
+   "burg": 272,
+   "cell": 3459,
+   "active": true
+  },
+  {
+   "i": 11,
+   "market": 2,
+   "burg": 11,
+   "cell": 3199,
+   "active": true
+  },
+  {
+   "i": 12,
+   "market": 3,
+   "burg": 67,
+   "cell": 1835,
+   "active": true
+  },
+  {
+   "i": 13,
+   "market": 13,
+   "burg": 286,
+   "cell": 796,
+   "active": true
+  },
+  {
+   "i": 14,
+   "market": 13,
+   "burg": 199,
+   "cell": 1248,
+   "active": true
+  },
+  {
+   "i": 15,
+   "market": 5,
+   "burg": 315,
+   "cell": 3377,
+   "active": true
+  },
+  {
+   "i": 16,
+   "market": 13,
+   "burg": 213,
+   "cell": 1357,
+   "active": true
+  },
+  {
+   "i": 17,
+   "market": 13,
+   "burg": 199,
+   "cell": 1248,
+   "active": true
+  },
+  {
+   "i": 18,
+   "market": 3,
+   "burg": 10,
+   "cell": 1272,
+   "active": true
+  },
+  {
+   "i": 19,
+   "market": 5,
+   "burg": 315,
+   "cell": 3377,
+   "active": true
+  },
+  {
+   "i": 20,
+   "market": 3,
+   "burg": 349,
+   "cell": 1757,
+   "active": true
+  },
+  {
+   "i": 21,
+   "market": 3,
+   "burg": 168,
+   "cell": 1276,
+   "active": true
+  },
+  {
+   "i": 22,
+   "market": 3,
+   "burg": 263,
+   "cell": 1383,
+   "active": true
+  },
+  {
+   "i": 23,
+   "market": 3,
+   "burg": 66,
+   "cell": 1384,
+   "active": true
+  },
+  {
+   "i": 24,
+   "market": 3,
+   "burg": 6,
+   "cell": 1686,
+   "active": true
+  },
+  {
+   "i": 25,
+   "market": 3,
+   "burg": 337,
+   "cell": 1481,
+   "active": true
+  },
+  {
+   "i": 26,
+   "market": 5,
+   "burg": 71,
+   "cell": 3253,
+   "active": true
+  },
+  {
+   "i": 27,
+   "market": 13,
+   "burg": 235,
+   "cell": 1250,
+   "active": true
+  },
+  {
+   "i": 28,
+   "market": 5,
+   "burg": 315,
+   "cell": 3377,
+   "active": true
+  },
+  {
+   "i": 29,
+   "market": 13,
+   "burg": 235,
+   "cell": 1250,
+   "active": true
+  },
+  {
+   "i": 30,
+   "market": 3,
+   "burg": 10,
+   "cell": 1272,
+   "active": true
+  },
+  {
+   "i": 31,
+   "market": 3,
+   "burg": 337,
+   "cell": 1380,
+   "active": true
+  },
+  {
+   "i": 32,
+   "market": 5,
+   "burg": 184,
+   "cell": 2846,
+   "active": true
+  },
+  {
+   "i": 33,
+   "market": 13,
+   "burg": 213,
+   "cell": 1358,
+   "active": true
+  },
+  {
+   "i": 34,
+   "market": 16,
+   "burg": 261,
+   "cell": 3335,
+   "active": true
+  }
+ ],
+ "markets": [
+  {
+   "i": 1,
+   "state": 13,
+   "population": 13.051682844054683,
+   "port": true,
+   "iron": false,
+   "ingotStock": 3.28,
+   "ingotPriceOverValue": 0.5625
+  },
+  {
+   "i": 2,
+   "state": 2,
+   "population": 10.878603291647824,
+   "port": true,
+   "iron": true,
+   "ingotStock": 11.996442049321685,
+   "ingotPriceOverValue": 0.645
+  },
+  {
+   "i": 3,
+   "state": 8,
+   "population": 7.5808646418215755,
+   "port": true,
+   "iron": true,
+   "ingotStock": 167.03,
+   "ingotPriceOverValue": 0.46875
+  },
+  {
+   "i": 4,
+   "state": 22,
+   "population": 7.126713830443858,
+   "port": true,
+   "iron": false,
+   "ingotStock": 2.2,
+   "ingotPriceOverValue": 0.9975
+  },
+  {
+   "i": 5,
+   "state": 14,
+   "population": 6.329024825843254,
+   "port": true,
+   "iron": true,
+   "ingotStock": 130.55,
+   "ingotPriceOverValue": 0.275
+  },
+  {
+   "i": 6,
+   "state": 17,
+   "population": 8.765199821274065,
+   "port": true,
+   "iron": false,
+   "ingotStock": 5.87,
+   "ingotPriceOverValue": 0.67
+  },
+  {
+   "i": 7,
+   "state": 3,
+   "population": 13.26050020613959,
+   "port": true,
+   "iron": false,
+   "ingotStock": 2.21,
+   "ingotPriceOverValue": 0.67625
+  },
+  {
+   "i": 8,
+   "state": 24,
+   "population": 4.509660815690438,
+   "port": true,
+   "iron": false,
+   "ingotStock": 7.19,
+   "ingotPriceOverValue": 0.54625
+  },
+  {
+   "i": 9,
+   "state": 19,
+   "population": 2.8083197479393154,
+   "port": true,
+   "iron": false,
+   "ingotStock": 2.84,
+   "ingotPriceOverValue": 1.01375
+  },
+  {
+   "i": 10,
+   "state": 15,
+   "population": 5.140134394612938,
+   "port": true,
+   "iron": false,
+   "ingotStock": 10.46,
+   "ingotPriceOverValue": 0.90125
+  },
+  {
+   "i": 11,
+   "state": 3,
+   "population": 4.4183439750750715,
+   "port": false,
+   "iron": true,
+   "ingotStock": 0,
+   "ingotPriceOverValue": 0.9
+  },
+  {
+   "i": 12,
+   "state": 21,
+   "population": 4.688248727763778,
+   "port": true,
+   "iron": true,
+   "ingotStock": 0,
+   "ingotPriceOverValue": 0.69875
+  },
+  {
+   "i": 13,
+   "state": 4,
+   "population": 4.297626219988518,
+   "port": false,
+   "iron": true,
+   "ingotStock": 28.64,
+   "ingotPriceOverValue": 0.32875
+  },
+  {
+   "i": 14,
+   "state": 4,
+   "population": 4.330805561549385,
+   "port": false,
+   "iron": false,
+   "ingotStock": 0,
+   "ingotPriceOverValue": 0.85625
+  },
+  {
+   "i": 15,
+   "state": 17,
+   "population": 3.532592671689278,
+   "port": true,
+   "iron": false,
+   "ingotStock": 1.3018140939547325,
+   "ingotPriceOverValue": 1.2425
+  },
+  {
+   "i": 16,
+   "state": 26,
+   "population": 0.8614271277519835,
+   "port": false,
+   "iron": true,
+   "ingotStock": 29.98,
+   "ingotPriceOverValue": 0.48625
+  }
+ ],
+ "nearestIron": [
+  {
+   "market": 1,
+   "state": 13,
+   "port": true,
+   "ingotStock": 3.28,
+   "ingotPriceOverValue": 0.5625,
+   "nearest": {
+    "from": 12,
+    "days": 28,
+    "ways": {
+     "sea": 85
+    }
+   }
+  },
+  {
+   "market": 4,
+   "state": 22,
+   "port": true,
+   "ingotStock": 2.2,
+   "ingotPriceOverValue": 0.9975,
+   "nearest": {
+    "from": 3,
+    "days": 26,
+    "ways": {
+     "sea": 70
+    }
+   }
+  },
+  {
+   "market": 6,
+   "state": 17,
+   "port": true,
+   "ingotStock": 5.87,
+   "ingotPriceOverValue": 0.67,
+   "nearest": {
+    "from": 12,
+    "days": 20,
+    "ways": {
+     "sea": 129
+    }
+   }
+  },
+  {
+   "market": 7,
+   "state": 3,
+   "port": true,
+   "ingotStock": 2.21,
+   "ingotPriceOverValue": 0.67625,
+   "nearest": {
+    "from": 11,
+    "days": 33,
+    "ways": {
+     "land": 58
+    }
+   }
+  },
+  {
+   "market": 8,
+   "state": 24,
+   "port": true,
+   "ingotStock": 7.19,
+   "ingotPriceOverValue": 0.54625,
+   "nearest": {
+    "from": 12,
+    "days": 16,
+    "ways": {
+     "sea": 65
+    }
+   }
+  },
+  {
+   "market": 9,
+   "state": 19,
+   "port": true,
+   "ingotStock": 2.84,
+   "ingotPriceOverValue": 1.01375,
+   "nearest": {
+    "from": 2,
+    "days": 21,
+    "ways": {
+     "sea": 77
+    }
+   }
+  },
+  {
+   "market": 10,
+   "state": 15,
+   "port": true,
+   "ingotStock": 10.46,
+   "ingotPriceOverValue": 0.90125,
+   "nearest": {
+    "from": 12,
+    "days": 28,
+    "ways": {
+     "sea": 134
+    }
+   }
+  },
+  {
+   "market": 14,
+   "state": 4,
+   "port": false,
+   "ingotStock": 0,
+   "ingotPriceOverValue": 0.85625,
+   "nearest": {
+    "from": 5,
+    "days": 22,
+    "ways": {
+     "sea": 32,
+     "land": 17
+    }
+   }
+  },
+  {
+   "market": 15,
+   "state": 17,
+   "port": true,
+   "ingotStock": 1.3018140939547325,
+   "ingotPriceOverValue": 1.2425,
+   "nearest": {
+    "from": 12,
+    "days": 11,
+    "ways": {
+     "sea": 73
+    }
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "good": "Iron Ore",
+   "exporter": 5,
+   "importer": 2,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 74,
+   "distanceKm": 2973.446187002336,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 2,
+   "routeDays": 74,
+   "routeKm": 2973.446187002336,
+   "ways": {
+    "sea": 374
+   }
+  },
+  {
+   "good": "Iron Ore",
+   "exporter": 5,
+   "importer": 3,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 76,
+   "distanceKm": 3553.7488954372343,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 8,
+   "routeDays": 75,
+   "routeKm": 3553.7488954372343,
+   "ways": {
+    "sea": 302
+   }
+  },
+  {
+   "good": "Iron Ore",
+   "exporter": 13,
+   "importer": 2,
+   "months": 0,
+   "furthest": "shipmentRule",
+   "stages": {
+    "pair": 3,
+    "shipmentRule": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 74,
+   "distanceKm": 3131.9698879622506,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 2,
+   "routeDays": 74,
+   "routeKm": 3131.9698879622506,
+   "ways": {
+    "land": 22,
+    "sea": 247
+   }
+  },
+  {
+   "good": "Iron Ore",
+   "exporter": 13,
+   "importer": 3,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 73,
+   "distanceKm": 3217.648050483617,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 8,
+   "routeDays": 71,
+   "routeKm": 3217.648050483617,
+   "ways": {
+    "land": 18,
+    "sea": 285
+   }
+  },
+  {
+   "good": "Iron Ore",
+   "exporter": 16,
+   "importer": 2,
+   "months": 0,
+   "furthest": "shipmentRule",
+   "stages": {
+    "pair": 3,
+    "shipmentRule": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 32,
+   "distanceKm": 553.9508139460437,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 2,
+   "routeDays": 32,
+   "routeKm": 553.9508139460437,
+   "ways": {
+    "land": 55
+   }
+  },
+  {
+   "good": "Iron Ore",
+   "exporter": 16,
+   "importer": 3,
+   "months": 0,
+   "furthest": "shipmentRule",
+   "stages": {
+    "pair": 2,
+    "shipmentRule": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 58,
+   "distanceKm": 1404.7935559954294,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 8,
+   "routeDays": 58,
+   "routeKm": 1404.7935559954294,
+   "ways": {
+    "land": 52,
+    "sea": 76
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 1,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 86,
+   "distanceKm": 2354.095718793656,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 13,
+   "routeDays": 86,
+   "routeKm": 2354.095718793656,
+   "ways": {
+    "sea": 245
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 2,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 2,
+    "candidate": 2,
+    "deal": 1,
+    "noTransport": 1
+   },
+   "reasons": {},
+   "units": 11.15,
+   "durationDays": 44,
+   "distanceKm": 984.4651187219289,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 2,
+   "routeDays": 43,
+   "routeKm": 984.4651187219289,
+   "ways": {
+    "sea": 121
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 4,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 6.56,
+   "durationDays": 26,
+   "distanceKm": 743.9591677278905,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 22,
+   "routeDays": 26,
+   "routeKm": 743.9591677278905,
+   "ways": {
+    "sea": 70
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 6,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 55,
+   "distanceKm": 1340.821884979281,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 17,
+   "routeDays": 55,
+   "routeKm": 1340.821884979281,
+   "ways": {
+    "sea": 165
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 7,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 81,
+   "distanceKm": 2166.666178174123,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 3,
+   "routeDays": 81,
+   "routeKm": 2166.666178174123,
+   "ways": {
+    "sea": 180,
+    "land": 23
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 8,
+   "months": 0,
+   "furthest": "noTransport",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "belowFlowBudget": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 48,
+   "distanceKm": 1506.0336284126874,
+   "flow": [
+    {
+     "available": 110.60450862355495,
+     "needed": 0.0033145435246968447,
+     "exportBudget": 109.25813577944369
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 24,
+   "routeDays": 48,
+   "routeKm": 1506.0336284126874,
+   "ways": {
+    "sea": 144
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 9,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 2.11,
+   "durationDays": 32,
+   "distanceKm": 703.5380987095501,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 19,
+   "routeDays": 32,
+   "routeKm": 703.5380987095501,
+   "ways": {
+    "sea": 85
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 10,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "deal": 1
+   },
+   "reasons": {},
+   "units": 3.78,
+   "durationDays": 39,
+   "distanceKm": 1273.062340855375,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 15,
+   "routeDays": 44,
+   "routeKm": 1273.062340855375,
+   "ways": {
+    "sea": 137
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 11,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 99,
+   "distanceKm": 2709.9877425593986,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 3,
+   "routeDays": 99,
+   "routeKm": 2709.9877425593986,
+   "ways": {
+    "sea": 222,
+    "land": 38
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 12,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 73,
+   "distanceKm": 2220.2134422741874,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 21,
+   "routeDays": 73,
+   "routeKm": 2220.2134422741874,
+   "ways": {
+    "sea": 203
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 3,
+   "importer": 14,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 102,
+   "distanceKm": 2984.258918559351,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 4,
+   "routeDays": 102,
+   "routeKm": 2984.258918559351,
+   "ways": {
+    "sea": 261,
+    "land": 7
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 1,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 5.35,
+   "durationDays": 38,
+   "distanceKm": 1199.6531766435785,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 13,
+   "routeDays": 38,
+   "routeKm": 1199.6531766435785,
+   "ways": {
+    "sea": 173
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 2,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 75,
+   "distanceKm": 2973.446187002336,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 2,
+   "routeDays": 74,
+   "routeKm": 2973.446187002336,
+   "ways": {
+    "sea": 374
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 4,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 59,
+   "distanceKm": 2980.6504267120004,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 22,
+   "routeDays": 59,
+   "routeKm": 2980.6504267120004,
+   "ways": {
+    "sea": 239
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 6,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 51,
+   "distanceKm": 2212.927010457953,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 17,
+   "routeDays": 51,
+   "routeKm": 2212.927010457953,
+   "ways": {
+    "sea": 204
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 7,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 49,
+   "distanceKm": 1693.3658742047617,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 3,
+   "routeDays": 49,
+   "routeKm": 1693.3658742047617,
+   "ways": {
+    "sea": 175,
+    "land": 28
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 8,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 6.03,
+   "durationDays": 46,
+   "distanceKm": 2157.2485703108596,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 24,
+   "routeDays": 46,
+   "routeKm": 2157.2485703108596,
+   "ways": {
+    "sea": 161
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 9,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 66,
+   "distanceKm": 2850.2107967276843,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 19,
+   "routeDays": 66,
+   "routeKm": 2850.2107967276843,
+   "ways": {
+    "sea": 270
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 10,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 59,
+   "distanceKm": 2662.006060487922,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 15,
+   "routeDays": 59,
+   "routeKm": 2662.006060487922,
+   "ways": {
+    "sea": 230
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 11,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 55,
+   "distanceKm": 1152.0099084982032,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 3,
+   "routeDays": 55,
+   "routeKm": 1152.0099084982032,
+   "ways": {
+    "land": 65,
+    "sea": 45
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 12,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 1.02,
+   "durationDays": 36,
+   "distanceKm": 1333.5354531630471,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 21,
+   "routeDays": 36,
+   "routeKm": 1333.5354531630471,
+   "ways": {
+    "sea": 136
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 5,
+   "importer": 14,
+   "months": 0,
+   "furthest": "noTransport",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 1,
+    "candidate": 2,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 22,
+   "distanceKm": 569.4899768778832,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 14,
+   "importerState": 4,
+   "routeDays": 22,
+   "routeKm": 569.4899768778832,
+   "ways": {
+    "sea": 32,
+    "land": 17
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 1,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 30,
+   "distanceKm": 1018.5185870350864,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 13,
+   "routeDays": 30,
+   "routeKm": 1018.5185870350864,
+   "ways": {
+    "land": 18,
+    "sea": 78
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 2,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 76,
+   "distanceKm": 3131.9698879622506,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 2,
+   "routeDays": 74,
+   "routeKm": 3131.9698879622506,
+   "ways": {
+    "land": 22,
+    "sea": 247
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 4,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 62,
+   "distanceKm": 2473.688882755727,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 22,
+   "routeDays": 62,
+   "routeKm": 2473.688882755727,
+   "ways": {
+    "land": 34,
+    "sea": 201
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 6,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 56,
+   "distanceKm": 2285.928732658211,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 17,
+   "routeDays": 56,
+   "routeKm": 2285.928732658211,
+   "ways": {
+    "land": 18,
+    "sea": 208
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 7,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 39,
+   "distanceKm": 1166.9390208229727,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 3,
+   "routeDays": 39,
+   "routeKm": 1166.9390208229727,
+   "ways": {
+    "land": 18,
+    "sea": 114
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 8,
+   "months": 0,
+   "furthest": "noTransport",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "belowFlowBudget": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 43,
+   "distanceKm": 1711.61442207093,
+   "flow": [
+    {
+     "available": 31.963245254674753,
+     "needed": 0.0033145435246968447,
+     "exportBudget": 29.270403520393636
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 24,
+   "routeDays": 43,
+   "routeKm": 1711.61442207093,
+   "ways": {
+    "land": 18,
+    "sea": 148
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 9,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 64,
+   "distanceKm": 2746.4920328123526,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 19,
+   "routeDays": 64,
+   "routeKm": 2746.4920328123526,
+   "ways": {
+    "land": 18,
+    "sea": 257
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 10,
+   "months": 0,
+   "furthest": "belowFlowBudget",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "belowFlowBudget": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 50,
+   "distanceKm": 2135.579207106133,
+   "flow": [
+    {
+     "available": 31.963245254674753,
+     "needed": 0.0069972020095843135,
+     "exportBudget": 29.270403520393636
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 15,
+   "routeDays": 48,
+   "routeKm": 2135.579207106133,
+   "ways": {
+    "land": 18,
+    "sea": 166
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 11,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 1,
+    "noTransport": 2
+   },
+   "reasons": {},
+   "units": 2.07,
+   "durationDays": 20,
+   "distanceKm": 534.8369662945316,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 3,
+   "routeDays": 20,
+   "routeKm": 534.8369662945316,
+   "ways": {
+    "land": 13,
+    "sea": 51
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 12,
+   "months": 0,
+   "furthest": "noTransport",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 2,
+    "candidate": 1,
+    "noTransport": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 40,
+   "distanceKm": 1482.1850425624925,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 4,
+   "importerState": 21,
+   "routeDays": 40,
+   "routeKm": 1482.1850425624925,
+   "ways": {
+    "land": 18,
+    "sea": 140
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 13,
+   "importer": 14,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 46,
+   "distanceKm": 837.0872925460941,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": true,
+   "exporterState": 4,
+   "importerState": 4,
+   "routeDays": 46,
+   "routeKm": 837.0872925460941,
+   "ways": {
+    "land": 56,
+    "sea": 31
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 1,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 45,
+   "distanceKm": 1045.414256875406,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 13,
+   "routeDays": 45,
+   "routeKm": 1045.414256875406,
+   "ways": {
+    "sea": 156
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 2,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 29,
+   "distanceKm": 1113.8624632955984,
+   "exporterIron": false,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 2,
+   "routeDays": 28,
+   "routeKm": 1113.8624632955984,
+   "ways": {
+    "sea": 177
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 4,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 32,
+   "distanceKm": 1425.185596439664,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 22,
+   "routeDays": 32,
+   "routeKm": 1425.185596439664,
+   "ways": {
+    "sea": 153
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 6,
+   "months": 0,
+   "furthest": "belowFlowBudget",
+   "stages": {
+    "pair": 3,
+    "candidate": 2,
+    "belowFlowBudget": 2,
+    "unprofitable": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 10,
+   "distanceKm": 529.5143809241564,
+   "flow": [
+    {
+     "available": 0.27212852373382046,
+     "needed": 0.0023026801574159705,
+     "exportBudget": 0
+    },
+    {
+     "available": 0.2117678780239567,
+     "needed": 1.3451239865493605,
+     "exportBudget": 0
+    }
+   ],
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": true,
+   "exporterState": 17,
+   "importerState": 17,
+   "routeDays": 10,
+   "routeKm": 529.5143809241564,
+   "ways": {
+    "sea": 61
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 7,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 58,
+   "distanceKm": 1443.0120950203657,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 3,
+   "routeDays": 58,
+   "routeKm": 1443.0120950203657,
+   "ways": {
+    "land": 33,
+    "sea": 125
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 8,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 20,
+   "distanceKm": 1022.9250957638125,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 24,
+   "routeDays": 20,
+   "routeKm": 1022.9250957638125,
+   "ways": {
+    "sea": 91
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 9,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 33,
+   "distanceKm": 1166.7981671938871,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 19,
+   "routeDays": 33,
+   "routeKm": 1166.7981671938871,
+   "ways": {
+    "sea": 175
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 10,
+   "months": 0,
+   "furthest": "belowFlowBudget",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "belowFlowBudget": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 31,
+   "distanceKm": 1503.879158817328,
+   "flow": [
+    {
+     "available": 0.27212852373382046,
+     "needed": 0.0069972020095843135,
+     "exportBudget": 0
+    }
+   ],
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 15,
+   "routeDays": 33,
+   "routeKm": 1503.879158817328,
+   "ways": {
+    "sea": 160
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 11,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 68,
+   "distanceKm": 1579.1019699529375,
+   "exporterIron": false,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 3,
+   "routeDays": 68,
+   "routeKm": 1579.1019699529375,
+   "ways": {
+    "land": 46,
+    "sea": 121
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 12,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 18,
+   "distanceKm": 581.7478013479998,
+   "exporterIron": false,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 21,
+   "routeDays": 18,
+   "routeKm": 581.7478013479998,
+   "ways": {
+    "sea": 78
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 15,
+   "importer": 14,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 60,
+   "distanceKm": 1441.7772666253356,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 17,
+   "importerState": 4,
+   "routeDays": 60,
+   "routeKm": 1441.7772666253356,
+   "ways": {
+    "land": 12,
+    "sea": 136
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 1,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 77,
+   "distanceKm": 1750.3540655883512,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 13,
+   "routeDays": 77,
+   "routeKm": 1750.3540655883512,
+   "ways": {
+    "land": 30,
+    "sea": 162
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 2,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 2,
+    "candidate": 2,
+    "belowFlowBudget": 1,
+    "deal": 1
+   },
+   "reasons": {},
+   "units": 5.15,
+   "durationDays": 32,
+   "distanceKm": 553.9508139460437,
+   "flow": [
+    {
+     "available": 16.850085094333785,
+     "needed": 0.0044460354305755345,
+     "exportBudget": 14.64760636791723
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 2,
+   "routeDays": 32,
+   "routeKm": 553.9508139460437,
+   "ways": {
+    "land": 55
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 4,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 59,
+   "distanceKm": 1338.51612646057,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 22,
+   "routeDays": 59,
+   "routeKm": 1338.51612646057,
+   "ways": {
+    "land": 34,
+    "sea": 86
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 6,
+   "months": 0,
+   "furthest": "deal",
+   "stages": {
+    "pair": 3,
+    "candidate": 3,
+    "deal": 3
+   },
+   "reasons": {},
+   "units": 5.81,
+   "durationDays": 32,
+   "distanceKm": 652.815552977328,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 17,
+   "routeDays": 32,
+   "routeKm": 652.815552977328,
+   "ways": {
+    "land": 56
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 7,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 88,
+   "distanceKm": 1879.9911286791466,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 3,
+   "routeDays": 88,
+   "routeKm": 1879.9911286791466,
+   "ways": {
+    "land": 49,
+    "sea": 155
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 8,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 60,
+   "distanceKm": 1409.5958765824685,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 24,
+   "routeDays": 60,
+   "routeKm": 1409.5958765824685,
+   "ways": {
+    "land": 26,
+    "sea": 127
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 9,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 3,
+    "unprofitable": 3
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 41,
+   "distanceKm": 880.9771866602946,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 19,
+   "routeDays": 41,
+   "routeKm": 880.9771866602946,
+   "ways": {
+    "land": 50,
+    "sea": 29
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 10,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 72,
+   "distanceKm": 1585.1302256539532,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 15,
+   "routeDays": 76,
+   "routeKm": 1585.1302256539532,
+   "ways": {
+    "land": 60,
+    "sea": 73
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 11,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 105,
+   "distanceKm": 2261.2123446992186,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 3,
+   "routeDays": 105,
+   "routeKm": 2261.2123446992186,
+   "ways": {
+    "land": 67,
+    "sea": 215
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 12,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 58,
+   "distanceKm": 1286.687610060945,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 21,
+   "routeDays": 58,
+   "routeKm": 1286.687610060945,
+   "ways": {
+    "land": 26,
+    "sea": 139
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 16,
+   "importer": 14,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 3,
+    "orgReach": 3
+   },
+   "reasons": {
+    "tooFar": 3
+   },
+   "units": 0,
+   "durationDays": 98,
+   "distanceKm": 2146.7170753382807,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 26,
+   "importerState": 4,
+   "routeDays": 98,
+   "routeKm": 2146.7170753382807,
+   "ways": {
+    "land": 33,
+    "sea": 230
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 1,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 48,
+   "distanceKm": 1462.3528838443435,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 13,
+   "routeDays": 48,
+   "routeKm": 1462.3528838443435,
+   "ways": {
+    "sea": 124
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 2,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 51,
+   "distanceKm": 1544.4596807843832,
+   "exporterIron": false,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 2,
+   "routeDays": 50,
+   "routeKm": 1544.4596807843832,
+   "ways": {
+    "sea": 245
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 4,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 31,
+   "distanceKm": 529.1031731274844,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 22,
+   "routeDays": 31,
+   "routeKm": 529.1031731274844,
+   "ways": {
+    "sea": 160
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 6,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 57,
+   "distanceKm": 976.917387854625,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 17,
+   "routeDays": 57,
+   "routeKm": 976.917387854625,
+   "ways": {
+    "sea": 145
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 7,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 41,
+   "distanceKm": 968.6401862831603,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 3,
+   "routeDays": 41,
+   "routeKm": 968.6401862831603,
+   "ways": {
+    "sea": 59,
+    "land": 23
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 8,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 25,
+   "distanceKm": 504.7574901770625,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 24,
+   "routeDays": 25,
+   "routeKm": 504.7574901770625,
+   "ways": {
+    "sea": 82
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 9,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 39,
+   "distanceKm": 946.1384807794227,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 19,
+   "routeDays": 39,
+   "routeKm": 946.1384807794227,
+   "ways": {
+    "sea": 191
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 11,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 60,
+   "distanceKm": 1600.7422408116015,
+   "exporterIron": false,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 3,
+   "routeDays": 60,
+   "routeKm": 1600.7422408116015,
+   "ways": {
+    "sea": 101,
+    "land": 38
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 12,
+   "months": 0,
+   "furthest": "unprofitable",
+   "stages": {
+    "pair": 2,
+    "unprofitable": 2
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 48,
+   "distanceKm": 1416.6885425176092,
+   "exporterIron": false,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 21,
+   "routeDays": 48,
+   "routeKm": 1416.6885425176092,
+   "ways": {
+    "sea": 136
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 10,
+   "importer": 14,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 2,
+    "orgReach": 2
+   },
+   "reasons": {
+    "tooFar": 2
+   },
+   "units": 0,
+   "durationDays": 74,
+   "distanceKm": 2092.516083610039,
+   "exporterIron": false,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 15,
+   "importerState": 4,
+   "routeDays": 74,
+   "routeKm": 2092.516083610039,
+   "ways": {
+    "sea": 194,
+    "land": 7
+   }
+  },
+  {
+   "good": "Iron Ore",
+   "exporter": 3,
+   "importer": 2,
+   "months": 0,
+   "furthest": "noTransport",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "noTransport": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 43,
+   "distanceKm": 984.4651187219289,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 8,
+   "importerState": 2,
+   "routeDays": 43,
+   "routeKm": 984.4651187219289,
+   "ways": {
+    "sea": 121
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 1,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 90,
+   "distanceKm": 2113.451300927164,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 13,
+   "routeDays": 90,
+   "routeKm": 2113.451300927164,
+   "ways": {
+    "sea": 281
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 4,
+   "months": 0,
+   "furthest": "belowFlowBudget",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "belowFlowBudget": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 34,
+   "distanceKm": 1114.798637115172,
+   "flow": [
+    {
+     "available": 0.8491483796275627,
+     "needed": 8.568892403940367,
+     "exportBudget": 0
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 22,
+   "routeDays": 34,
+   "routeKm": 1114.798637115172,
+   "ways": {
+    "sea": 110
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 6,
+   "months": 0,
+   "furthest": "belowFlowBudget",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "belowFlowBudget": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 50,
+   "distanceKm": 846.0411553040391,
+   "flow": [
+    {
+     "available": 0.8491483796275627,
+     "needed": 0.004043167335463949,
+     "exportBudget": 0
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 17,
+   "routeDays": 50,
+   "routeKm": 846.0411553040391,
+   "ways": {
+    "sea": 198
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 7,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 83,
+   "distanceKm": 2080.988015652756,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 3,
+   "routeDays": 83,
+   "routeKm": 2080.988015652756,
+   "ways": {
+    "land": 28,
+    "sea": 145
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 8,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 54,
+   "distanceKm": 1420.3554658913204,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 24,
+   "routeDays": 54,
+   "routeKm": 1420.3554658913204,
+   "ways": {
+    "sea": 183
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 9,
+   "months": 0,
+   "furthest": "belowFlowBudget",
+   "stages": {
+    "pair": 1,
+    "candidate": 1,
+    "belowFlowBudget": 1
+   },
+   "reasons": {},
+   "units": 0,
+   "durationDays": 21,
+   "distanceKm": 598.3212000049604,
+   "flow": [
+    {
+     "available": 0.8491483796275627,
+     "needed": 7.100980835861199,
+     "exportBudget": 0
+    }
+   ],
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 19,
+   "routeDays": 21,
+   "routeKm": 598.3212000049604,
+   "ways": {
+    "sea": 77
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 11,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 101,
+   "distanceKm": 2624.3095800380315,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 3,
+   "routeDays": 101,
+   "routeKm": 2624.3095800380315,
+   "ways": {
+    "land": 43,
+    "sea": 187
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 12,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 67,
+   "distanceKm": 1649.784845399758,
+   "exporterIron": true,
+   "importerIron": true,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 21,
+   "routeDays": 67,
+   "routeKm": 1649.784845399758,
+   "ways": {
+    "sea": 240
+   }
+  },
+  {
+   "good": "Iron Ingot",
+   "exporter": 2,
+   "importer": 14,
+   "months": 0,
+   "furthest": "orgReach",
+   "stages": {
+    "pair": 1,
+    "orgReach": 1
+   },
+   "reasons": {
+    "tooFar": 1
+   },
+   "units": 0,
+   "durationDays": 100,
+   "distanceKm": 2509.8143106770935,
+   "exporterIron": true,
+   "importerIron": false,
+   "sameState": false,
+   "exporterState": 2,
+   "importerState": 4,
+   "routeDays": 100,
+   "routeKm": 2509.8143106770935,
+   "ways": {
+    "land": 12,
+    "sea": 209
+   }
+  }
+ ],
+ "snapshots": [
+  {
+   "month": 10,
+   "stocks": {
+    "1": 2.8,
+    "2": 0,
+    "3": 107.3,
+    "4": 4.2,
+    "5": 101.5,
+    "6": 2.9,
+    "7": 13.5,
+    "8": 1.6,
+    "9": 7.8,
+    "10": 6.2,
+    "11": 1.8,
+    "12": 2.1,
+    "13": 40.7,
+    "14": 5.4,
+    "15": 1.4,
+    "16": 22.2
+   },
+   "demand": {
+    "1": 6.8329,
+    "2": 9.2954,
+    "3": 30.4679,
+    "4": 8.9751,
+    "5": 18.9775,
+    "6": 5.3186,
+    "7": 11.3148,
+    "8": 6.3611,
+    "9": 8.2811,
+    "10": 8.2808,
+    "11": 3.2658,
+    "12": 2.5964,
+    "13": 10.0861,
+    "14": 7.0581,
+    "15": 0.9728,
+    "16": 13.7116
+   }
+  },
+  {
+   "month": 11,
+   "stocks": {
+    "1": 3.6,
+    "2": 6,
+    "3": 137.7,
+    "4": 7.2,
+    "5": 120.2,
+    "6": 5,
+    "7": 9.5,
+    "8": 5.8,
+    "9": 5,
+    "10": 12.4,
+    "11": 2,
+    "12": 1.1,
+    "13": 37.4,
+    "14": 3.1,
+    "15": 1.4,
+    "16": 22.2
+   },
+   "demand": {
+    "1": 6.8352,
+    "2": 9.2929,
+    "3": 28.0884,
+    "4": 8.9747,
+    "5": 16.5977,
+    "6": 5.3209,
+    "7": 11.3073,
+    "8": 6.362,
+    "9": 8.2839,
+    "10": 8.2839,
+    "11": 3.267,
+    "12": 2.597,
+    "13": 11.0503,
+    "14": 7.0506,
+    "15": 0.9731,
+    "16": 10.8576
+   }
+  },
+  {
+   "month": 12,
+   "stocks": {
+    "1": 3.3,
+    "2": 12,
+    "3": 167,
+    "4": 2.2,
+    "5": 130.6,
+    "6": 5.9,
+    "7": 2.2,
+    "8": 7.2,
+    "9": 2.8,
+    "10": 10.5,
+    "11": 0,
+    "12": 0,
+    "13": 28.6,
+    "14": 0,
+    "15": 1.3,
+    "16": 30
+   },
+   "demand": {
+    "1": 6.8372,
+    "2": 9.2894,
+    "3": 4.5708,
+    "4": 8.9741,
+    "5": 4.2747,
+    "6": 5.695,
+    "7": 11.2984,
+    "8": 6.3625,
+    "9": 8.2842,
+    "10": 8.2859,
+    "11": 3.2667,
+    "12": 2.6995,
+    "13": 9.0693,
+    "14": 7.0514,
+    "15": 0.9736,
+    "16": 13.8428
+   }
+  }
+ ]
+}

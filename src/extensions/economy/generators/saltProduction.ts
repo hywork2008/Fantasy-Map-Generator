@@ -123,7 +123,16 @@ export function createSaltProductionBudget() {
         (operation.productionMethod === "solar" ? weights[Math.max(0, (getEconomicMonth() || 1) - 1)] : 1 / 12);
       return operation.monthlyCapacityBags;
     },
-    produce(operation: Saltworks, requestedBags: number): number {
+    /**
+     * `sale` is the fresh wholesale the bags go to: the owner advances the carrier's freight and receives
+     * only the buyer's cash now (paySaltWholesale), so the bags are also limited to what the owner's cash
+     * and the buyer's cash cover together; the owner's account never goes below zero.
+     */
+    produce(
+      operation: Saltworks,
+      requestedBags: number,
+      sale?: { pricePerBag: number; freightPerBag: number; buyerCash: number }
+    ): number {
       const crews = world.pack.burgs.filter(b => b?.i && !b.removed && b.market === operation.marketId);
       const availablePoints = crews.reduce((sum, b) => sum + (remaining.get(b.i ?? 0) ?? 0), 0);
       const { pointsPerBag, market, fuels, fuelPerBag, wagesPerBag, fuelCostPerBag } = inputs(operation);
@@ -133,7 +142,19 @@ export function createSaltProductionBudget() {
         fuelCostPerBag,
         ...fuels.filter(fuel => fuel.stock > 0).map(fuel => fuel.costPerBag)
       );
-      const cashLimit = Math.max(0, saltOwnerCash(operation) - 0.02) / Math.max(1e-12, wagesPerBag + fundedFuelPerBag);
+      const ownerCash = Math.max(0, saltOwnerCash(operation) - 0.02);
+      const inputLimit = ownerCash / Math.max(1e-12, wagesPerBag + fundedFuelPerBag);
+      // Bags the buyer pays in full now need no advance; beyond them the owner funds inputs and freight
+      // out of its cash and the buyer's (0.02 more for the cents the four invoices round up).
+      const freightLimit =
+        sale && sale.freightPerBag > 0
+          ? Math.max(
+              Math.max(0, sale.buyerCash) / Math.max(1e-12, sale.pricePerBag + sale.freightPerBag),
+              Math.max(0, ownerCash + Math.max(0, sale.buyerCash) - 0.02) /
+                Math.max(1e-12, wagesPerBag + fundedFuelPerBag + sale.freightPerBag)
+            )
+          : Infinity;
+      const cashLimit = Math.min(inputLimit, freightLimit);
       const labourLimit = availablePoints / pointsPerBag;
       const fuelLimit = fuelPerBag > 0 ? fuels.reduce((sum, fuel) => sum + fuel.stock / fuel.unitsPerBag, 0) : Infinity;
       const output = Math.max(0, Math.min(requestedBags, cashLimit, labourLimit, fuelLimit));

@@ -77,7 +77,7 @@ function stockOf(ledger: FoodLedger): number {
 }
 
 /** Grain the market can sell abroad now: stock above its reserve to the next sales and its brewers'. */
-function sellableGrain(ledger: FoodLedger): number {
+export function sellableGrain(ledger: FoodLedger): number {
   return Math.max(0, stockOf(ledger) - (ledger.exportReserve ?? 0) - (ledger.brewingReserve ?? 0));
 }
 

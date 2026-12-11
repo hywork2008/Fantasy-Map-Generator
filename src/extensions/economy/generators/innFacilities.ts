@@ -326,9 +326,18 @@ function createConstructionOrders(desired: readonly InnFacility[]): InnConstruct
   return next;
 }
 
-function consumeConstructionMaterial(marketId: number, goodId: number | undefined, requested: number): number {
+/** The innkeeper's town pays for the materials (docs/plan/market-stock-draw-payments.md §3.1). */
+function consumeConstructionMaterial(
+  marketId: number,
+  goodId: number | undefined,
+  requested: number,
+  payerBurgId: number
+): number {
   if (goodId === undefined || requested <= 0) return 0;
-  return consumeForSmelting(marketId, goodId, requested, INN_CONSTRUCTION_STOCK_SHARE, "construction");
+  return consumeForSmelting(marketId, goodId, requested, INN_CONSTRUCTION_STOCK_SHARE, "construction", {
+    kind: "burg",
+    burgId: payerBurgId
+  });
 }
 
 function advanceConstructionOrders(orders: readonly InnConstructionOrder[]): {
@@ -354,15 +363,30 @@ function advanceConstructionOrders(orders: readonly InnConstructionOrder[]): {
     const woodAcquired = Math.min(
       requirements.wood,
       order.woodAcquired +
-        consumeConstructionMaterial(operation.marketId, goodsByName.get("wood"), requirements.wood - order.woodAcquired)
+        consumeConstructionMaterial(
+          operation.marketId,
+          goodsByName.get("wood"),
+          requirements.wood - order.woodAcquired,
+          order.burgId
+        )
     );
     const masonryRemaining = requirements.masonry - order.masonryAcquired;
-    const stoneAcquired = consumeConstructionMaterial(operation.marketId, goodsByName.get("stone"), masonryRemaining);
+    const stoneAcquired = consumeConstructionMaterial(
+      operation.marketId,
+      goodsByName.get("stone"),
+      masonryRemaining,
+      order.burgId
+    );
     const masonryAcquired = Math.min(
       requirements.masonry,
       order.masonryAcquired +
         stoneAcquired +
-        consumeConstructionMaterial(operation.marketId, goodsByName.get("brick"), masonryRemaining - stoneAcquired)
+        consumeConstructionMaterial(
+          operation.marketId,
+          goodsByName.get("brick"),
+          masonryRemaining - stoneAcquired,
+          order.burgId
+        )
     );
     const woodCoverage = requirements.wood > 0 ? woodAcquired / requirements.wood : 1;
     const masonryCoverage = requirements.masonry > 0 ? masonryAcquired / requirements.masonry : 1;

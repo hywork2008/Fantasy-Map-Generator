@@ -84,6 +84,7 @@ function getMaterialStatusLabel(burgId: number): string {
   if (entry.blockedReason === "economyUnavailable") return valueText("waitingEconomyDisabled");
   if (entry.blockedReason === "noMarket") return valueText("waitingNoMarket");
   if (entry.blockedReason === "missingGood") return valueText("waitingMissingGood");
+  if (entry.blockedReason === "insufficientFunds") return valueText("waitingInsufficientFunds");
 
   const missing = SHIPBUILDING_MATERIAL_IDS.flatMap(material => {
     const amount = entry.missingMaterials?.[material] ?? 0;

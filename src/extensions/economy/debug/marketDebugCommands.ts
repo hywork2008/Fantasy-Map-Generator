@@ -29,6 +29,14 @@ const FOREIGN_MODES: readonly ForeignProcurementMode[] = ["domesticOnly", "allie
 /** Economy slice field of the pinned market prices (§3.3). */
 export const DEBUG_PRICE_PINS_FIELD = "debugPricePins";
 
+/** Economy slice field of the pinned State treasuries (payment-verification-scenarios.md §11). */
+export const DEBUG_TREASURY_PINS_FIELD = "debugTreasuryPins";
+
+export interface DebugTreasuryPin {
+  stateId: number;
+  amount: number;
+}
+
 export interface DebugPricePin {
   marketId: number;
   goodId: number;
@@ -155,12 +163,40 @@ function dropPricePin(marketId: number, goodId: number): boolean {
   return true;
 }
 
+function getTreasuryPins(): DebugTreasuryPin[] {
+  return getSliceArray<DebugTreasuryPin>(DEBUG_TREASURY_PINS_FIELD);
+}
+
+/** Removes a State's treasury pin; true when there was one. */
+function dropTreasuryPin(stateId: number): boolean {
+  const pins = getTreasuryPins();
+  const kept = pins.filter(pin => pin.stateId !== stateId);
+  if (kept.length === pins.length) return false;
+  setSliceArray(DEBUG_TREASURY_PINS_FIELD, kept);
+  return true;
+}
+
+/** Writes `next` into a State's treasury; the change comes from (or goes to) outside the world. */
+function writeStateTreasury(state: Parameters<typeof setStateCash>[0], next: number): number {
+  const before = state.treasury || 0;
+  if (next === before) return 0;
+  setStateCash(state, next, DEBUG_LEDGER_CHANNEL);
+  postExternal(-(next - before), DEBUG_LEDGER_CHANNEL);
+  return next - before;
+}
+
 /**
- * Writes every pinned price back into its market row. Runs after each monthly settlement and at
- * the end of every day (simulation.ts), so a price the day's trade moved is pinned again before
- * the next day; inside one day the trade sees the moved price (§3.3, simulation-debug-commands.md §16).
+ * Writes every pinned price back into its market row and every pinned treasury back into its
+ * State. Runs after each monthly settlement and at the end of every day (simulation.ts), so a value
+ * the day's trade moved is pinned again before the next day; inside one day the trade sees the
+ * moved value (§3.3, simulation-debug-commands.md §16). A treasury written back is a move across
+ * the world's edge under `debug`, as `debug.economy.setStateTreasury` is.
  */
-export function applyMarketPricePins(): void {
+export function applyEconomyDebugPins(): void {
+  for (const pin of getTreasuryPins()) {
+    const state = getWorldContext().pack.states?.[pin.stateId];
+    if (state && !state.removed) writeStateTreasury(state, pin.amount);
+  }
   const pins = getPricePins();
   if (!pins.length) return;
   for (const pin of pins) {
@@ -191,18 +227,27 @@ function setMarketPrice(value: unknown) {
   return { changed: changed || pinChanged, result: { id: market.i, good: good.i, price, pin } };
 }
 
-/** `debug.economy.setStateTreasury`: the change comes from (or goes to) outside the world. */
+/**
+ * `debug.economy.setStateTreasury`: the change comes from (or goes to) outside the world. `pin: true`
+ * keeps the treasury at the written amount, written back daily and after each settlement
+ * (`applyEconomyDebugPins()`); `pin: false` (default) writes once and drops an earlier pin.
+ */
 function setStateTreasury(value: unknown) {
   const input = payloadOf(value, "debug.economy.setStateTreasury");
   const state = liveState(input.stateId);
   const amount = finite(input, "amount");
   const mode = checkedMode(input);
+  const pin = optionalBoolean(input, "pin") ?? false;
   const before = state.treasury || 0;
   const next = mode === "set" ? amount : before + amount;
   if (!(next >= 0)) throw new Error("A treasury cannot go below 0");
-  setStateCash(state, next, DEBUG_LEDGER_CHANNEL);
-  postExternal(-(next - before), DEBUG_LEDGER_CHANNEL);
-  return { changed: next !== before, result: { id: state.i, treasury: next, change: next - before } };
+  const change = writeStateTreasury(state, next);
+  let pinChanged = dropTreasuryPin(state.i);
+  if (pin) {
+    setSliceArray(DEBUG_TREASURY_PINS_FIELD, [...getTreasuryPins(), { stateId: state.i, amount: next }]);
+    pinChanged = true;
+  }
+  return { changed: change !== 0 || pinChanged, result: { id: state.i, treasury: next, change, pin } };
 }
 
 function failed(command: string, outcome: { reason: string; sourceMarketId?: number; modes?: string[] }): never {
@@ -311,11 +356,17 @@ function unpinPrice(id: unknown): boolean {
   return dropPricePin(marketId as number, goodOf(good).i);
 }
 
-/** Registers the commands and the price unpin handler; returns the function that removes them. */
+/** `debug.unpin` of a treasury: `id` is the State's id. */
+function unpinTreasury(id: unknown): boolean {
+  return Number.isInteger(id) ? dropTreasuryPin(id as number) : false;
+}
+
+/** Registers the commands and the unpin handlers; returns the function that removes them. */
 export function registerMarketDebugCommands(register: (command: ExtensionCommandDefinition) => () => void): () => void {
   const unregister = [
     ...MARKET_DEBUG_COMMANDS.map(definition => register(definition)),
-    registerDebugUnpinHandler("debug.markets.setPrice", unpinPrice)
+    registerDebugUnpinHandler("debug.markets.setPrice", unpinPrice),
+    registerDebugUnpinHandler("debug.economy.setStateTreasury", unpinTreasury)
   ];
   return () => {
     for (const remove of unregister.splice(0).reverse()) remove();

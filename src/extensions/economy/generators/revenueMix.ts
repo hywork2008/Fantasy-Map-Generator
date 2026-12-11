@@ -2,7 +2,7 @@ import {
   getSimulationCharacters as getCharacters,
   hasCharactersContext
 } from "@/extensions/characters/charactersContext";
-import { stateHasEnemy } from "@/extensions/hostCore";
+import { stateHasActiveConflict } from "@/extensions/hostCore";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { getRulerId } from "@/extensions/nobility/nobilityContext";
@@ -36,11 +36,12 @@ export interface RevenueMixResult {
 }
 
 /**
- * Whether this State levies the extraordinary movables subsidy this month: a Monarchy with an
- * Enemy, unless its council has refused the extraordinary tax (PR-11). Other forms levy none.
+ * Whether this State levies the extraordinary movables subsidy this month: a Monarchy at war
+ * (docs/plan/war-status-review.md §5.1), unless its council has refused the extraordinary tax
+ * (PR-11). Other forms levy none.
  */
-export function isWarSubsidyLevied(state: Pick<State, "form" | "diplomacy" | "councilApprovals">): boolean {
-  if (state.form !== "Monarchy" || !stateHasEnemy(state as State)) return false;
+export function isWarSubsidyLevied(state: Pick<State, "i" | "form" | "councilApprovals">): boolean {
+  if (state.form !== "Monarchy" || !stateHasActiveConflict(state)) return false;
   return !(state.councilApprovals && !state.councilApprovals.extraordinaryTax);
 }
 
@@ -55,7 +56,7 @@ export interface WarSubsidyDemand {
  * a month. 0 when the State does not levy it (docs/plan/workshop-toll-war-subsidy.md §2.2).
  */
 export function getWarSubsidyDemand(
-  state: Pick<State, "form" | "diplomacy" | "councilApprovals">,
+  state: Pick<State, "i" | "form" | "councilApprovals">,
   urbanHouseholdWealth: number,
   ruralHouseholdWealth: number
 ): WarSubsidyDemand {

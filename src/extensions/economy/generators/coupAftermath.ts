@@ -81,6 +81,29 @@ export function applyCoupAftermath(
 }
 
 /**
+ * Civil unrest brought by many towns leaving the State within a year (docs/plan/burg-defection.md
+ * §4.5): legitimacy falls to `legitimacy` (never rises), the army's discontent grows by
+ * `militaryDiscontent`, and the usual unrest ticks follow. No pretender is made.
+ */
+export function applyDefectionCivilUnrest(
+  state: State,
+  lostTowns: number,
+  townsBefore: number,
+  values: { legitimacy: number; militaryDiscontent: number }
+): void {
+  state.coupLegitimacy = Math.min(state.coupLegitimacy ?? 100, values.legitimacy);
+  state.civilUnrest = true;
+  state.civilUnrestCycles = 0;
+  state.militaryDiscontent = rn(Math.min(200, (state.militaryDiscontent || 0) + values.militaryDiscontent), 2);
+  appendCouncilLog(
+    state,
+    "note",
+    `${lostTowns} of our ${townsBefore} towns broke away within a year. Legitimacy ${state.coupLegitimacy}; civil unrest begins.`
+  );
+  dispatchCoupCivilUnrestEvent(state, "start");
+}
+
+/**
  * Each tax cycle: recover legitimacy, or deepen civil unrest when legitimacy stays low.
  */
 export function tickCoupLegitimacyAndUnrest(state: State): CivilUnrestTickResult {

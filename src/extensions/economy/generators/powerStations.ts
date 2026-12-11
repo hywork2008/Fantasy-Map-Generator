@@ -59,7 +59,7 @@ export class PowerStationsModule {
       let plant = plants.find(entry => entry.stateId === state.i && entry.active);
       if (!plant) {
         const burgId = pickSponsorBurg(state.i);
-        if (!burgId || !debitTreasury(state.i, nominal(POWER_STATION_BUDGET))) continue;
+        if (!burgId || !debitTreasury(state.i, nominal(POWER_STATION_BUDGET), burgId)) continue;
         plant = {
           burgId,
           stateId: state.i,
@@ -75,7 +75,7 @@ export class PowerStationsModule {
         plant.role = "service";
       }
 
-      if (!debitTreasury(state.i, rn(nominal(POWER_STATION_BUDGET) * FACILITY_MAINTENANCE_RATE, 2))) {
+      if (!debitTreasury(state.i, rn(nominal(POWER_STATION_BUDGET) * FACILITY_MAINTENANCE_RATE, 2), plant.burgId)) {
         plant.active = false;
         plant.lastFailureReason = "fundingCut";
         plant.generationCapacity = 0;
@@ -88,10 +88,10 @@ export class PowerStationsModule {
       // Annual input scale: calibration TBD. Coal is the fuel; Copper Wire/Machine Parts are
       // wiring and turbine/generator parts consumed as ongoing maintenance and expansion stock.
       // Firebrick relines the boiler firebox — same ongoing-consumable shape as the others.
-      const coal = consumeNamed(marketId, "Coal", 4);
-      const copperWire = consumeNamed(marketId, "Copper Wire", 1);
-      const machineParts = consumeNamed(marketId, "Machine Parts", 1.5);
-      const firebrick = consumeNamed(marketId, "Firebrick", 0.3);
+      const coal = consumeNamed(marketId, "Coal", 4, state.i);
+      const copperWire = consumeNamed(marketId, "Copper Wire", 1, state.i);
+      const machineParts = consumeNamed(marketId, "Machine Parts", 1.5, state.i);
+      const firebrick = consumeNamed(marketId, "Firebrick", 0.3, state.i);
       const coverage = Math.min(1, coal / 4, copperWire / 1, machineParts / 1.5, firebrick / 0.3);
       plant.utilization = rn(Math.max(0, coverage), 4);
 

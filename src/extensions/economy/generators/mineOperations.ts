@@ -10,17 +10,21 @@ import {
 import { rn } from "@/extensions/hostUtils";
 import { Routes } from "@/generators/routes-generator";
 import { getMarketSettings } from "@/simulation/marketSettings";
+import { isMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { DEFAULT_PEOPLE_PER_POPULATION_POINT } from "./craftScale";
 import { getMarketPriceLevel } from "./currencySufficiency";
+import { getExtractionObserver, type MineMonthObservation } from "./extractionObserver";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { isGoodEnabled } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { Markets } from "./markets-generator";
 import { getMinedGoodName, type MineOperation, type MineralCommodity, type MineralDeposit } from "./mineralResources";
+import type { MineralSurveyEvidence } from "./mineralResourcesTypes";
 import { getMineOwner, getMineStateId, getRightOwnerAccount } from "./rightsOwnership";
 import { getMineSteamDrainageBonus } from "./steamInstallations";
 import { getReferenceSubsistenceWage } from "./subsistenceWage";
+import { getTransportCost } from "./tradeOpportunityEstimator";
 
 const INITIAL_OPERATION_ACCESSIBILITY = 0.5;
 const PROSPECTING_ACCESSIBILITY = 0.35;
@@ -31,6 +35,11 @@ const REQUIRED_WORKERS_BASE = 4;
 /** Additional headcount per richness point (1..5) to run the deposit at full extractionFactor. */
 const REQUIRED_WORKERS_PER_RICHNESS = 6;
 const MAX_STATE_SURVEY_HOPS = 20;
+/**
+ * Signs of iron a settled countryside saw without a survey: red oxidised outcrops and bog ore. The
+ * Forest of Dean and the Weald had been worked since Roman times by 1300 (docs/plan/iron-supply.md §3).
+ */
+const KNOWN_SURFACE_EVIDENCE: ReadonlySet<MineralSurveyEvidence> = new Set(["ironOxideOutcrop", "bogIron"]);
 
 export interface StateProspectingInput {
   readonly stateId: number;
@@ -106,7 +115,7 @@ export const MINE_MIN_CREW_PEOPLE = 4;
  */
 export function getMineEmploymentPeople(
   deposit: Pick<MineralDeposit, "richness" | "depth" | "groundwaterPressure" | "accessibility" | "yields">,
-  operation?: Pick<MineOperation, "technology" | "fuelAccess" | "toolsInvestmentStock" | "drainage">
+  operation?: Pick<MineOperation, "technology" | "toolsInvestmentStock" | "drainage">
 ): number {
   const fullStaffFactor = operation
     ? getMineExtractionFactor({ ...operation, workers: getMineRequiredWorkers(deposit) }, deposit)
@@ -174,24 +183,60 @@ export function getMarketPriceRatio(marketId: number, good: Pick<Good, "i" | "va
 }
 
 /**
+ * Kilometres a mine carts its output to its town: the straight line from the deposit to the town,
+ * or 0 when the setting `fmg-mine-haulage-freight` is off (docs/plan/iron-supply.md §21). The way
+ * from a pit to the nearest road or river is not known, so the whole haul counts as land.
+ */
+export function getMineHaulageKm(
+  operation: Pick<MineOperation, "burgId">,
+  deposit: Pick<MineralDeposit, "cell">
+): number {
+  if (!isMineHaulageFreightEnabled()) return 0;
+  const world = getWorldContext();
+  const point = world.pack.cells?.p?.[deposit.cell];
+  const burg = world.pack.burgs?.[operation.burgId];
+  if (!point || !burg?.i || burg.removed) return 0;
+  return Math.hypot(burg.x - point[0], burg.y - point[1]) * Math.max(0, world.distanceScale || 1);
+}
+
+/** Carting of one unit of a mine's output over `haulageKm` by land, at the trade's freight (`getTransportCost`). */
+export function getMineHaulagePerUnit(good: Good, haulageKm: number): number {
+  return haulageKm > 0 ? getTransportCost(haulageKm, good) : 0;
+}
+
+/**
+ * Price ÷ (base value × priceLevel) a mine gets for its output at the pithead: the market's ratio
+ * less the carting to its town over the same base (docs/plan/iron-supply.md §21).
+ */
+export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: number): number {
+  const ratio = getMarketPriceRatio(marketId, good);
+  if (!(haulageKm > 0)) return ratio;
+  const market = Markets.get(marketId);
+  const base = good.value * (market ? getMarketPriceLevel(market) : 1);
+  return base > 0 ? ratio - getMineHaulagePerUnit(good, haulageKm) / base : ratio;
+}
+
+/**
  * Share of its crew a mine keeps hired at its market's prices: price ÷ base value, weighted by
  * output value, between `MINE_MIN_HIRING_SHARE` and 1. Mines worked to the market — when ore would
  * not sell at its worth, the shareholders stopped paying their calls (Zubuße) and the workings
  * stood idle (docs/plan/farm-labour-calibration.md §14). An output that does not sell at all
  * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a mine none of whose output sells stands
- * idle: coal piled at the pithead was not dug further (§19).
+ * idle: coal piled at the pithead was not dug further (§19). Prices are taken at the pithead, net of
+ * the carting to the town (`getMineHeadPriceRatio`).
  */
 export function getMineHiringShare(
-  operation: Pick<MineOperation, "marketId">,
-  deposit: Pick<MineralDeposit, "yields">
+  operation: Pick<MineOperation, "marketId" | "burgId">,
+  deposit: Pick<MineralDeposit, "yields" | "cell">
 ): number {
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  const haulageKm = getMineHaulageKm(operation, deposit);
   let base = 0;
   let atPrice = 0;
   for (const yieldInfo of deposit.yields) {
     const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
     if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
-    const ratio = getMarketPriceRatio(operation.marketId, good);
+    const ratio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
     const value = yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good);
     base += value;
     atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
@@ -218,9 +263,15 @@ export function getMineDrainageFactor(
   return Math.max(0, Math.min(1, operation.drainage / getMineDrainageRequirement(deposit)));
 }
 
-/** Share of geological capacity a staffed mine actually extracts this month. */
+/**
+ * Share of geological capacity a staffed mine actually extracts this month. The site's
+ * `fuelAccess` is not a factor: digging iron ore from outcrops and shallow pits burnt next to no
+ * fuel, and the furnace's fuel is counted at the smelter, in its processing factor and the charcoal
+ * it burns (docs/plan/iron-supply.md §16.5 option I1). With `fmg-mine-haulage-freight` on, the site's
+ * accessibility is not a factor either: the mine pays the carting instead (§21, option I2).
+ */
 export function getMineExtractionFactor(
-  operation: Pick<MineOperation, "workers" | "technology" | "fuelAccess" | "toolsInvestmentStock" | "drainage">,
+  operation: Pick<MineOperation, "workers" | "technology" | "toolsInvestmentStock" | "drainage">,
   deposit: Pick<MineralDeposit, "richness" | "depth" | "groundwaterPressure" | "accessibility">
 ): number {
   const workerFactor = Math.min(1, operation.workers / getMineRequiredWorkers(deposit));
@@ -233,8 +284,7 @@ export function getMineExtractionFactor(
         operation.technology *
         investmentBonus *
         getMineDrainageFactor(operation, deposit) *
-        operation.fuelAccess *
-        deposit.accessibility
+        (isMineHaulageFreightEnabled() ? 1 : deposit.accessibility)
     )
   );
 }
@@ -270,6 +320,39 @@ export class MineOperationsModule {
     }
 
     setMineOperations(operations);
+    this.openKnownSurfaceDeposits();
+  }
+
+  /**
+   * Opens the deposits inside a State that show iron at the surface (`KNOWN_SURFACE_EVIDENCE`): long
+   * known in a settled land, whatever the roads (docs/plan/iron-supply.md §4 option B). A deposit off the
+   * network gets a supply trail first. Unclaimed land is left to the States' surveys and to Frontier
+   * expeditions. Run at generation and once on worlds saved before it (loadedWorldMigrations.ts).
+   */
+  openKnownSurfaceDeposits(): number {
+    const { cells } = getWorldContext().pack;
+    const marketById = new Set(getMarkets().map(market => market.i));
+    const marketColumn = getMarketCellColumn();
+    const operations = getMineOperations();
+    const operationDepositIds = new Set(operations.map(operation => operation.depositId));
+    let opened = 0;
+    for (const deposit of getMineralDeposits()) {
+      if (deposit.exhausted || operationDepositIds.has(deposit.i) || !((cells.state?.[deposit.cell] ?? 0) > 0))
+        continue;
+      if (!(deposit.surveyEvidence ?? []).some(evidence => KNOWN_SURFACE_EVIDENCE.has(evidence))) continue;
+      const marketId = marketColumn[deposit.cell] ?? 0;
+      if (!marketId || !marketById.has(marketId)) continue;
+      const burgId = this.findNearestBurgId(deposit.cell, marketId);
+      if (!burgId) continue;
+      this.ensureNetworkAccess(deposit);
+      deposit.accessibility = this.getAccessibility(deposit.cell);
+      deposit.discovered = true;
+      operations.push(this.createOperation(operations.length + 1, deposit, burgId, marketId));
+      operationDepositIds.add(deposit.i);
+      opened++;
+    }
+    if (opened) setMineOperations(operations);
+    return opened;
   }
 
   clear(): void {
@@ -331,7 +414,8 @@ export class MineOperationsModule {
   }
 
   /**
-   * One State's annual survey. Unlike the legacy bulk `prospect()` command,
+   * One State's annual survey of its own land and the unclaimed land beyond it
+   * (docs/plan/iron-supply.md §4 option A). Unlike the legacy bulk `prospect()` command,
    * this is deliberately limited to land the survey party can plausibly reach
    * from that State. River-borne gold and iron are favoured when the State
    * already controls part of the same river; shallow iron can also be found
@@ -355,7 +439,10 @@ export class MineOperationsModule {
     const candidates = getMineralDeposits()
       .filter(
         deposit =>
-          !deposit.exhausted && !deposit.discovered && cells.state[deposit.cell] === 0 && reachable.has(deposit.cell)
+          !deposit.exhausted &&
+          !deposit.discovered &&
+          (cells.state[deposit.cell] === 0 || cells.state[deposit.cell] === input.stateId) &&
+          reachable.has(deposit.cell)
       )
       .map(deposit =>
         this.scoreStateSurveyCandidate(
@@ -409,9 +496,13 @@ export class MineOperationsModule {
     return reanchored;
   }
 
-  /** Opens only already-discovered deposits that have become part of a market area. */
+  /**
+   * Opens only already-discovered deposits that have become part of a market area. A deposit inside a
+   * State gets a supply trail first, as `prospect()` gave one (docs/plan/iron-supply.md §4 option A).
+   */
   openDiscoveredAccessibleOperations(): number {
     this.reanchorOperations();
+    const { cells } = getWorldContext().pack;
     const marketById = new Set(getMarkets().map(market => market.i));
     const marketColumn = getMarketCellColumn();
     const operations = getMineOperations();
@@ -419,9 +510,11 @@ export class MineOperationsModule {
     let opened = 0;
     for (const deposit of getMineralDeposits()) {
       if (!deposit.discovered || deposit.exhausted || operationDepositIds.has(deposit.i)) continue;
-      deposit.accessibility = this.getAccessibility(deposit.cell);
       const marketId = marketColumn[deposit.cell] ?? 0;
-      if (deposit.accessibility < PROSPECTING_ACCESSIBILITY || !marketId || !marketById.has(marketId)) continue;
+      if (!marketId || !marketById.has(marketId)) continue;
+      if ((cells.state?.[deposit.cell] ?? 0) > 0) this.ensureNetworkAccess(deposit);
+      deposit.accessibility = this.getAccessibility(deposit.cell);
+      if (deposit.accessibility < PROSPECTING_ACCESSIBILITY) continue;
       const burgId = this.findNearestBurgId(deposit.cell, marketId);
       if (!burgId) continue;
       operations.push(this.createOperation(operations.length + 1, deposit, burgId, marketId, true));
@@ -545,9 +638,18 @@ export class MineOperationsModule {
 
     for (const deposit of depositsById.values()) this.replenishRenewableYields(deposit);
 
+    const observe = getExtractionObserver()?.mine;
     for (const operation of getMineOperations()) {
       const deposit = depositsById.get(operation.depositId);
       if (!deposit || deposit.exhausted || !operation.active) {
+        observe?.({
+          mineId: operation.i,
+          depositId: operation.depositId,
+          marketId: operation.marketId,
+          burgId: operation.burgId,
+          stoppedBy: !deposit ? "noDeposit" : deposit.exhausted ? "exhausted" : "inactive",
+          yields: []
+        });
         operation.active = false;
         continue;
       }
@@ -556,19 +658,30 @@ export class MineOperationsModule {
       const extractionFactor = getMineExtractionFactor({ ...operation, drainage: steamDrainage }, deposit);
       const annualOutput: Partial<Record<MineralCommodity, number>> = {};
       let outputValue = 0;
+      const yields: MineMonthObservation["yields"] | undefined = observe ? [] : undefined;
+      const haulageKm = getMineHaulageKm(operation, deposit);
+      let haulage = 0;
 
       for (const yieldInfo of deposit.yields) {
         const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
-        if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) continue;
-        if (
-          !operation.debugPin?.ignoreMarketPrice &&
-          getMarketPriceRatio(operation.marketId, good) <= EXTRACTION_UNSOLD_PRICE_RATIO
-        )
+        if (!good || !isGoodEnabled(good) || yieldInfo.reserveTons <= 0) {
+          yields?.push({
+            commodity: yieldInfo.commodity,
+            goodId: good?.i,
+            gate: !good || !isGoodEnabled(good) ? "noGood" : "noReserve"
+          });
           continue;
+        }
+        const priceRatio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
+        if (!operation.debugPin?.ignoreMarketPrice && priceRatio <= EXTRACTION_UNSOLD_PRICE_RATIO) {
+          yields?.push({ commodity: yieldInfo.commodity, goodId: good.i, gate: "unsoldPrice", priceRatio });
+          continue;
+        }
         const market = Markets.get(operation.marketId);
         const existingStock = market?.goods?.[good.i]?.stock ?? 0;
         const marketDemand = market?.rawGoodDemand?.[good.i] ?? 0;
         if (MODERN_DEMAND_GATED_COMMODITIES.has(yieldInfo.commodity) && !(marketDemand > 0) && existingStock >= 1) {
+          yields?.push({ commodity: yieldInfo.commodity, goodId: good.i, gate: "modernNoDemand", priceRatio });
           continue;
         }
 
@@ -580,14 +693,45 @@ export class MineOperationsModule {
           requestedUnits = Math.min(requestedUnits, Math.max(0, 1 - existingStock));
         }
         const supplied = Markets.addMineSupply(operation.marketId, good.i, requestedUnits);
+        yields?.push({
+          commodity: yieldInfo.commodity,
+          goodId: good.i,
+          gate: supplied > 0 ? "ok" : "nothingSupplied",
+          priceRatio,
+          requestedUnits,
+          suppliedUnits: supplied
+        });
         if (supplied <= 0) continue;
         outputValue += getMarketValue(operation.marketId, good.i, supplied, good.value);
+        haulage += supplied * getMineHaulagePerUnit(good, haulageKm);
         const suppliedTons = supplied / unitsPerTon;
         yieldInfo.reserveTons = rn(Math.max(0, yieldInfo.reserveTons - suppliedTons), 4);
         annualOutput[yieldInfo.commodity] = rn(Math.min(yieldInfo.reserveTons + suppliedTons, potentialAnnual), 4);
       }
 
       operation.annualOutputTons = annualOutput;
+      if (observe && yields) {
+        const requiredWorkers = getMineRequiredWorkers(deposit);
+        observe({
+          mineId: operation.i,
+          depositId: operation.depositId,
+          marketId: operation.marketId,
+          burgId: operation.burgId,
+          workers: operation.workers,
+          requiredWorkers,
+          factors: {
+            workers: Math.min(1, operation.workers / requiredWorkers),
+            technology: operation.technology,
+            investment: 1 + MINE_TECH_BONUS_MAX * (operation.toolsInvestmentStock ?? 0),
+            drainage: getMineDrainageFactor({ drainage: steamDrainage }, deposit),
+            fuelAccess: operation.fuelAccess,
+            accessibility: isMineHaulageFreightEnabled() ? 1 : deposit.accessibility
+          },
+          extractionFactor,
+          haulageKm,
+          yields
+        });
+      }
       settleExtractionPayment({
         marketId: operation.marketId,
         burgId: operation.burgId,
@@ -595,6 +739,7 @@ export class MineOperationsModule {
           getMineEmploymentPeople(deposit, operation) *
           Math.min(1, operation.workers / getMineRequiredWorkers(deposit)),
         outputValue,
+        haulage,
         royaltyAccount: mineRoyaltyAccount(operation)
       });
       deposit.exhausted = deposit.yields.every(

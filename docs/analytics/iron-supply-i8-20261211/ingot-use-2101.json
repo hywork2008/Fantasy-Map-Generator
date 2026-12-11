@@ -1,0 +1,90 @@
+{
+ "file": "docs/analytics/raw/ship-value-sv3/maps/world-2101.fmg",
+ "recordedMonths": 3,
+ "ingotFlowsPerMonth": {
+  "source|smelterSupply": 77,
+  "sink|recipeInput": 39.5,
+  "sink|exportDeparture": 34,
+  "source|importArrival": 30.8
+ },
+ "recipeInputByOutputPerMonth": {
+  "Tools": 11.5,
+  "Horseshoes": 10,
+  "Cauldrons": 6.1,
+  "Arms": 4.1,
+  "Nails": 3.8,
+  "Arrows": 1.7,
+  "Harnesses": 1.6,
+  "Horse Bard": 0.3,
+  "Squire's Armor": 0.3,
+  "Mail Hauberk": 0.1
+ },
+ "productFlowsPerMonth": {
+  "Horseshoes": {
+   "sink|marketInvestment": 112.3,
+   "source|burgCraft": 108.3,
+   "source|importArrival": 6.7,
+   "sink|exportDeparture": 4.3
+  },
+  "Cauldrons": {
+   "source|burgCraft": 65.9,
+   "sink|householdFood": 62,
+   "source|importArrival": 0.9,
+   "sink|exportDeparture": 0.8
+  },
+  "Harnesses": {
+   "sink|lordHousehold": 11.9,
+   "source|burgCraft": 8.3,
+   "source|importArrival": 2.1,
+   "sink|exportDeparture": 1.7,
+   "sink|marketInvestment": 0.2,
+   "sink|military": 0
+  },
+  "Arms": {
+   "source|burgCraft": 8.3,
+   "sink|exportDeparture": 1,
+   "source|importArrival": 0.7,
+   "sink|military": 0.7
+  },
+  "Arrows": {
+   "source|burgCraft": 50,
+   "sink|burgDemand": 44.7,
+   "source|importArrival": 2,
+   "sink|exportDeparture": 1.3,
+   "sink|military": 0
+  },
+  "Nails": {
+   "source|burgCraft": 39.9,
+   "sink|marketInvestment": 34.5,
+   "sink|exportDeparture": 8.5,
+   "source|importArrival": 4.7
+  },
+  "Tools": {
+   "source|burgCraft": 22.6,
+   "sink|exportDeparture": 8,
+   "source|importArrival": 7.4,
+   "sink|recipeInput": 2.8,
+   "sink|burgDemand": 0.3
+  }
+ },
+ "meanMarketStock": {
+  "Iron Ingot": 285,
+  "Tools": 282,
+  "Horseshoes": 48,
+  "Nails": 220,
+  "Arms": 67,
+  "Harnesses": 75,
+  "Arrows": 35,
+  "Cauldrons": 13
+ },
+ "meanPriceOverValue": {
+  "Iron Ingot": 0.78,
+  "Tools": 0.66,
+  "Horseshoes": 0.82,
+  "Nails": 0.96,
+  "Arms": 1.01,
+  "Harnesses": 1.17,
+  "Arrows": 1.67,
+  "Cauldrons": 1.09
+ }
+}

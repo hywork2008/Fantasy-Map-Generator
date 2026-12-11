@@ -9,13 +9,15 @@ import {
   setSmelterOperations
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
-import { harvestWood } from "./forestStock";
+import { getExtractionObserver, type SmelterMonthObservation } from "./extractionObserver";
+import { getFellableWood, harvestWood } from "./forestStock";
 import { Goods, isGoodEnabled } from "./goods-generator";
 import { getGoodUnitsPerTon } from "./goodUnits";
 import { getGuildBonus } from "./guildKnowledge";
 import { Markets } from "./markets-generator";
 import { getIngotGoodName, type MineralDeposit, ORE_COMMODITIES, type OreCommodity } from "./mineralResources";
 import { SMELTER_EMPLOYMENT_BASE_PEOPLE, type SmelterOperation } from "./smelterOperationsTypes";
+import { type SmelterOreBid, SmelterOreDemand } from "./smelterOreDemand";
 
 export type { SmelterOperation } from "./smelterOperationsTypes";
 export {
@@ -26,6 +28,7 @@ export {
 } from "./smelterOperationsTypes";
 
 import { setStateCash } from "./accounts";
+import { getMarketPriceLevel } from "./currencySufficiency";
 import { getMarketValue, settleExtractionPayment } from "./extractionPayments";
 import { recordGoodFlow } from "./goodsBalanceLedger";
 import type { Good } from "./goodsGeneratorTypes";
@@ -33,6 +36,7 @@ import {
   EXTRACTION_UNSOLD_PRICE_RATIO,
   getExtractionCrewPeople,
   getMarketPriceRatio,
+  MINE_MIN_HIRING_SHARE,
   MODERN_ALLOY_COMMODITIES
 } from "./mineOperations";
 import { nominal } from "./moneyScale";
@@ -121,6 +125,34 @@ export function getSmelterCrewPeople(
   return Math.max(SMELTER_EMPLOYMENT_BASE_PEOPLE, getExtractionCrewPeople(annualValueAdded));
 }
 
+/**
+ * Share of its crew a furnace keeps hired at its market's ingot prices: price ÷ base value, weighted by the
+ * ingot value it smelts, between `MINE_MIN_HIRING_SHARE` and 1, the same rule as a mine's
+ * (`getMineHiringShare()`, docs/plan/iron-supply.md §26.7). An ingot that does not sell at all
+ * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a furnace none of whose ingots sell stands idle.
+ * The furnace's output scales with its crew (`getProcessingFactor()`), so a crew cut at a low price cuts
+ * the ingots it pours.
+ */
+export function getSmelterHiringShare(
+  smelter: Pick<SmelterOperation, "marketId">,
+  deposit: Pick<MineralDeposit, "yields"> | undefined
+): number {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  let base = 0;
+  let atPrice = 0;
+  for (const yieldInfo of deposit?.yields ?? []) {
+    if (!(ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity)) continue;
+    const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
+    if (!ingot || !isGoodEnabled(ingot) || !(ingot.value > 0)) continue;
+    const ratio = getMarketPriceRatio(smelter.marketId, ingot);
+    const value = yieldInfo.annualCapacityTons * ingot.value;
+    base += value;
+    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
+  }
+  if (!(base > 0)) return 1;
+  return atPrice > 0 ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
+}
+
 /** Creates one independently sited smelter for each active metal mine and settles monthly refining. */
 export class SmelterOperationsModule {
   generate(): void {
@@ -166,10 +198,12 @@ export class SmelterOperationsModule {
     }
 
     setSmelterOperations(operations);
+    this.recordOreDemand();
   }
 
   clear(): void {
     setSmelterOperations([]);
+    SmelterOreDemand.clear();
   }
 
   /**
@@ -261,13 +295,27 @@ export class SmelterOperationsModule {
     const minesByDeposit = new Map(getMineOperations().map(operation => [operation.depositId, operation]));
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
 
+    const observe = getExtractionObserver()?.smelter;
     for (const smelter of getSmelterOperations()) {
       smelter.lastSecurityUpkeep = 0;
       smelter.lastTheftLoss = 0;
       smelter.lastTheftRisk = 0;
       const deposit = depositsById.get(smelter.depositId);
       const mine = minesByDeposit.get(smelter.depositId);
+      const observation: SmelterMonthObservation | undefined = observe
+        ? {
+            smelterId: smelter.i,
+            depositId: smelter.depositId,
+            marketId: smelter.marketId,
+            burgId: smelter.burgId,
+            ores: []
+          }
+        : undefined;
+      const stop = (reason: NonNullable<SmelterMonthObservation["stoppedBy"]>) => {
+        if (observation) observe?.({ ...observation, stoppedBy: reason });
+      };
       if (!smelter.active || !deposit || deposit.exhausted || !mine?.active) {
+        stop(!deposit ? "noDeposit" : deposit.exhausted ? "exhausted" : !mine?.active ? "mineStopped" : "inactive");
         smelter.active = false;
         continue;
       }
@@ -276,44 +324,33 @@ export class SmelterOperationsModule {
 
       const oreYields = deposit.yields.filter(yieldInfo => this.isOreCommodity(yieldInfo.commodity));
       const totalAnnualOreCapacity = this.getAnnualCapacity(oreYields);
-      if (!totalAnnualOreCapacity) continue;
+      if (!totalAnnualOreCapacity) {
+        stop("noOreYield");
+        continue;
+      }
 
       const charcoal = goodsByName.get(CHARCOAL_GOOD_NAME);
-      if (!charcoal || !isGoodEnabled(charcoal)) continue;
+      if (!charcoal || !isGoodEnabled(charcoal)) {
+        stop("noCharcoalGood");
+        continue;
+      }
       const slag = goodsByName.get(SLAG_GOOD_NAME);
 
       const processingFactor = this.getProcessingFactor(smelter);
       const monthlyCapacity = (smelter.annualCapacityTons * processingFactor) / 12;
-      if (monthlyCapacity <= 0) continue;
-      // A furnace does not smelt an ore whose ingot would not sell. Where another ingot of the same
-      // ore still sells (lead from argentiferous galena smelted for its silver), it smelts anyway
-      // and piles the unsold ingot at the works instead of glutting the market (§19).
-      const unsoldIngotIds = new Set<number>();
-      let anyIngotSells = false;
-      const skippedModernIngotIds = new Set<number>();
-      for (const yieldInfo of oreYields) {
-        const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
-        if (!ingot || !isGoodEnabled(ingot)) continue;
-        const market = Markets.get(smelter.marketId);
-        const unsoldRatio = getMarketPriceRatio(smelter.marketId, ingot) <= EXTRACTION_UNSOLD_PRICE_RATIO;
-        const zeroDemandSampled =
-          MODERN_ALLOY_COMMODITIES.has(yieldInfo.commodity) &&
-          !((market?.rawGoodDemand?.[ingot.i] ?? 0) > 0) &&
-          (market?.goods?.[ingot.i]?.stock ?? 0) >= 1;
-        if (MODERN_ALLOY_COMMODITIES.has(yieldInfo.commodity) && (unsoldRatio || zeroDemandSampled)) {
-          skippedModernIngotIds.add(ingot.i);
-          unsoldIngotIds.add(ingot.i);
-          continue;
-        }
-        if (unsoldRatio) unsoldIngotIds.add(ingot.i);
-        else anyIngotSells = true;
+      if (observation) {
+        observation.monthlyCapacityTons = monthlyCapacity;
+        observation.processingFactor = processingFactor;
       }
-      const smeltedOreGoodIds = oreYields.flatMap(yieldInfo => {
-        const ore = goodsByName.get(`${yieldInfo.commodity} ore`);
-        const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
-        if (!ore || !ingot || skippedModernIngotIds.has(ingot.i)) return [];
-        return anyIngotSells || !unsoldIngotIds.has(ingot.i) ? [ore.i] : [];
-      });
+      if (monthlyCapacity <= 0) {
+        stop("noCapacity");
+        continue;
+      }
+      const { unsoldIngotIds, anyIngotSells, skippedModernIngotIds, smeltedOreGoodIds } = this.getIngotSales(
+        smelter,
+        oreYields,
+        goodsByName
+      );
       if (smeltedOreGoodIds.length)
         this.ensureCharcoalReserve(smelter, monthlyCapacity, smeltedOreGoodIds, goodsByName);
       let valueAdded = 0;
@@ -323,9 +360,19 @@ export class SmelterOperationsModule {
         if (!this.isOreCommodity(commodity)) continue;
         const ore = goodsByName.get(`${commodity} ore`);
         const ingot = goodsByName.get(getIngotGoodName(commodity));
-        if (!ore || !ingot || !isGoodEnabled(ore) || !isGoodEnabled(ingot)) continue;
+        const oreRow: SmelterMonthObservation["ores"][number] | undefined = observation
+          ? { commodity, oreGoodId: ore?.i, ingotGoodId: ingot?.i, gate: "ok" }
+          : undefined;
+        if (oreRow) observation?.ores.push(oreRow);
+        if (!ore || !ingot || !isGoodEnabled(ore) || !isGoodEnabled(ingot)) {
+          if (oreRow) oreRow.gate = "noGood";
+          continue;
+        }
         const unsold = unsoldIngotIds.has(ingot.i);
-        if (skippedModernIngotIds.has(ingot.i) || (unsold && !anyIngotSells)) continue;
+        if (skippedModernIngotIds.has(ingot.i) || (unsold && !anyIngotSells)) {
+          if (oreRow) oreRow.gate = skippedModernIngotIds.has(ingot.i) ? "unsoldModern" : "unsold";
+          continue;
+        }
         // Capacity, charcoal and slag are per tonne of ore; the market counts the ore in its own unit.
         const unitsPerTon = getGoodUnitsPerTon(ore);
         if (!unsold)
@@ -338,13 +385,22 @@ export class SmelterOperationsModule {
           monthlyCapacity * (yieldInfo.annualCapacityTons / totalAnnualOreCapacity),
           charcoalBoundCapacity
         );
+        if (oreRow) {
+          oreRow.oreStock = market?.goods[ore.i]?.stock ?? 0;
+          oreRow.charcoalStock = availableCharcoal;
+          oreRow.capacityTons = monthlyCapacity * (yieldInfo.annualCapacityTons / totalAnnualOreCapacity);
+          oreRow.charcoalBoundTons = charcoalBoundCapacity;
+        }
         const oreConsumed = Markets.consumeForSmelting(
           smelter.marketId,
           ore.i,
           capacityShare * unitsPerTon,
           MARKET_SMELTING_STOCK_SHARE
         );
-        if (!oreConsumed) continue;
+        if (!oreConsumed) {
+          if (oreRow) oreRow.gate = "noOre";
+          continue;
+        }
         const oreTons = oreConsumed / unitsPerTon;
 
         // Ore is only drawn after the available Charcoal reserve has bounded capacity above, so
@@ -355,11 +411,23 @@ export class SmelterOperationsModule {
           oreTons * CHARCOAL_PER_ORE_TON,
           MARKET_SMELTING_STOCK_SHARE
         );
-        if (charcoalConsumed < oreTons * CHARCOAL_PER_ORE_TON - 0.0001) continue;
+        if (oreRow) {
+          oreRow.oreConsumed = oreConsumed;
+          oreRow.charcoalConsumed = charcoalConsumed;
+        }
+        if (charcoalConsumed < oreTons * CHARCOAL_PER_ORE_TON - 0.0001) {
+          if (oreRow) oreRow.gate = "noCharcoal";
+          continue;
+        }
 
         const refinedIngots = oreConsumed * smelter.smeltingYield;
         const theftLoss = this.rollTheft(smelter, deposit.accessibility, refinedIngots, effectiveSecurity);
         const deliveredIngots = Math.max(0, refinedIngots - theftLoss);
+        if (oreRow) {
+          oreRow.ingotsDelivered = deliveredIngots;
+          oreRow.held = unsold;
+          oreRow.theftLoss = theftLoss;
+        }
         if (unsold) {
           smelter.heldIngots = {
             ...smelter.heldIngots,
@@ -394,6 +462,7 @@ export class SmelterOperationsModule {
           }
         }
       }
+      if (observation) observe?.(observation);
       settleExtractionPayment({
         marketId: smelter.marketId,
         burgId: smelter.burgId,
@@ -402,6 +471,151 @@ export class SmelterOperationsModule {
         outputValue: valueAdded
       });
     }
+    this.recordOreDemand();
+  }
+
+  /**
+   * A furnace does not smelt an ore whose ingot would not sell. Where another ingot of the same
+   * ore still sells (lead from argentiferous galena smelted for its silver), it smelts anyway
+   * and piles the unsold ingot at the works instead of glutting the market (§19).
+   */
+  private getIngotSales(
+    smelter: SmelterOperation,
+    oreYields: readonly { commodity: string }[],
+    goodsByName: ReadonlyMap<string, Good>
+  ): {
+    unsoldIngotIds: Set<number>;
+    anyIngotSells: boolean;
+    skippedModernIngotIds: Set<number>;
+    smeltedOreGoodIds: number[];
+  } {
+    const unsoldIngotIds = new Set<number>();
+    let anyIngotSells = false;
+    const skippedModernIngotIds = new Set<number>();
+    const market = Markets.get(smelter.marketId);
+    for (const yieldInfo of oreYields) {
+      const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
+      if (!ingot || !isGoodEnabled(ingot)) continue;
+      const unsoldRatio = getMarketPriceRatio(smelter.marketId, ingot) <= EXTRACTION_UNSOLD_PRICE_RATIO;
+      const zeroDemandSampled =
+        MODERN_ALLOY_COMMODITIES.has(yieldInfo.commodity) &&
+        !((market?.rawGoodDemand?.[ingot.i] ?? 0) > 0) &&
+        (market?.goods?.[ingot.i]?.stock ?? 0) >= 1;
+      if (MODERN_ALLOY_COMMODITIES.has(yieldInfo.commodity) && (unsoldRatio || zeroDemandSampled)) {
+        skippedModernIngotIds.add(ingot.i);
+        unsoldIngotIds.add(ingot.i);
+        continue;
+      }
+      if (unsoldRatio) unsoldIngotIds.add(ingot.i);
+      else anyIngotSells = true;
+    }
+    const smeltedOreGoodIds = oreYields.flatMap(yieldInfo => {
+      const ore = goodsByName.get(`${yieldInfo.commodity} ore`);
+      const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
+      if (!ore || !ingot || !isGoodEnabled(ore) || skippedModernIngotIds.has(ingot.i)) return [];
+      return anyIngotSells || !unsoldIngotIds.has(ingot.i) ? [ore.i] : [];
+    });
+    return { unsoldIngotIds, anyIngotSells, skippedModernIngotIds, smeltedOreGoodIds };
+  }
+
+  /**
+   * Records the Ore stock each market's furnaces need to work at full capacity next month
+   * (docs/plan/iron-supply.md §11.5 option F): each furnace's month of capacity in the ores it would
+   * smelt, bounded by the charcoal it could coal — the market's Charcoal, the Wood it may buy there
+   * and, for a forest-sited furnace, its own woods, as `ensureCharcoalReserve()` does — over the
+   * share of the stock it draws a month. Furnaces of one market and woods shared by two draw on one
+   * pool, in the order they smelt. Each furnace also states the most it would pay for a unit of Ore
+   * (§12.4 option H), which caps the demand the pricing and the trade count.
+   */
+  recordOreDemand(): void {
+    const bidsByMarket = new Map<number, Map<number, SmelterOreBid[]>>();
+    const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+    const charcoal = goodsByName.get(CHARCOAL_GOOD_NAME);
+    const wood = goodsByName.get("wood");
+    if (!charcoal || !isGoodEnabled(charcoal)) {
+      SmelterOreDemand.update(bidsByMarket);
+      return;
+    }
+    const woodEnabled = Boolean(wood && isGoodEnabled(wood));
+    const woodPerCharcoal = wood ? (charcoal.recipes?.[0]?.[wood.i] ?? 1.5) : 1.5;
+    const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+    const minesByDeposit = new Map(getMineOperations().map(operation => [operation.depositId, operation]));
+    // Charcoal each market can still give its furnaces: its stock and what its Wood would coal.
+    const marketCharcoal = new Map<number, number>();
+    const fellableByCell = new Map<number, number>();
+    const { cells } = getWorldContext().pack;
+
+    for (const smelter of getSmelterOperations()) {
+      const deposit = depositsById.get(smelter.depositId);
+      const mine = minesByDeposit.get(smelter.depositId);
+      const market = Markets.get(smelter.marketId);
+      if (!smelter.active || !deposit || deposit.exhausted || !mine?.active || !market) continue;
+      const oreYields = deposit.yields.filter(yieldInfo => this.isOreCommodity(yieldInfo.commodity));
+      const totalAnnualOreCapacity = this.getAnnualCapacity(oreYields);
+      const monthlyCapacity = (smelter.annualCapacityTons * this.getProcessingFactor(smelter)) / 12;
+      if (!(totalAnnualOreCapacity > 0) || !(monthlyCapacity > 0)) continue;
+      const smelted = new Set(this.getIngotSales(smelter, oreYields, goodsByName).smeltedOreGoodIds);
+      const smeltedYields = oreYields.filter(yieldInfo => {
+        const ore = goodsByName.get(`${yieldInfo.commodity} ore`);
+        return ore && smelted.has(ore.i);
+      });
+      if (!smeltedYields.length) continue;
+
+      if (!marketCharcoal.has(market.i)) {
+        const woodStock = woodEnabled && wood ? (market.goods[wood.i]?.stock ?? 0) : 0;
+        marketCharcoal.set(
+          market.i,
+          (market.goods[charcoal.i]?.stock ?? 0) +
+            (woodStock * MARKET_SMELTING_STOCK_SHARE) / Math.max(0.0001, woodPerCharcoal)
+        );
+      }
+      const ownCells =
+        woodEnabled && smelter.fuelAccess >= 0.75
+          ? [...new Set([smelter.cell, ...(cells.c?.[smelter.cell] ?? [])])]
+          : [];
+      const ownCharcoal =
+        ownCells.reduce((sum, cell) => sum + (fellableByCell.get(cell) ?? getFellableWood(cell)), 0) /
+        Math.max(0.0001, woodPerCharcoal);
+      const fromMarket = marketCharcoal.get(market.i) ?? 0;
+      // The furnace keeps twice a month's charcoal and burns half of it (MARKET_SMELTING_STOCK_SHARE).
+      const smeltableTons = Math.min(
+        monthlyCapacity * (this.getAnnualCapacity(smeltedYields) / totalAnnualOreCapacity),
+        ((ownCharcoal + fromMarket) * MARKET_SMELTING_STOCK_SHARE) / CHARCOAL_PER_ORE_TON
+      );
+      if (!(smeltableTons > 0)) continue;
+
+      // Take the charcoal it would keep off the pools: its own woods first, then the market.
+      let charcoalTaken = (smeltableTons * CHARCOAL_PER_ORE_TON) / MARKET_SMELTING_STOCK_SHARE;
+      for (const cell of ownCells) {
+        if (charcoalTaken <= 0) break;
+        const fellable = fellableByCell.get(cell) ?? getFellableWood(cell);
+        const felled = Math.min(fellable, charcoalTaken * woodPerCharcoal);
+        fellableByCell.set(cell, fellable - felled);
+        charcoalTaken -= felled / Math.max(0.0001, woodPerCharcoal);
+      }
+      marketCharcoal.set(market.i, Math.max(0, fromMarket - Math.max(0, charcoalTaken)));
+
+      const bids = bidsByMarket.get(market.i) ?? new Map<number, SmelterOreBid[]>();
+      const smeltedCapacity = this.getAnnualCapacity(smeltedYields);
+      const priceLevel = getMarketPriceLevel(market);
+      const priceOf = (good: Good) => market.goods[good.i]?.price || good.value * priceLevel;
+      for (const yieldInfo of smeltedYields) {
+        const ore = goodsByName.get(`${yieldInfo.commodity} ore`);
+        const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
+        if (!ore || !ingot) continue;
+        const unitsPerTon = getGoodUnitsPerTon(ore);
+        const tons = smeltableTons * (yieldInfo.annualCapacityTons / smeltedCapacity);
+        // A unit of Ore smelts into `smeltingYield` units of Ingot (produceMonth) and burns its
+        // tonne's share of Charcoal (docs/plan/iron-supply.md §12.4 option H).
+        const pricePerUnit =
+          priceOf(ingot) * smelter.smeltingYield - (priceOf(charcoal) * CHARCOAL_PER_ORE_TON) / unitsPerTon;
+        const oreBids = bids.get(ore.i) ?? [];
+        oreBids.push({ units: (tons * unitsPerTon) / MARKET_SMELTING_STOCK_SHARE, pricePerUnit });
+        bids.set(ore.i, oreBids);
+      }
+      bidsByMarket.set(market.i, bids);
+    }
+    SmelterOreDemand.update(bidsByMarket);
   }
 
   /**
@@ -599,10 +813,10 @@ export class SmelterOperationsModule {
     // The Burg's Metallurgy guild technique (GuildKnowledge.settleAnnual()) applies as a third,
     // independent multiplier — docs/plan/knowledge-guild-system.md §6, §9 Phase 1.
     const guildBonus = getGuildBonus(smelter.burgId, "metallurgy");
-    return Math.min(
-      1,
-      smelter.waterPower * smelter.fuelAccess * smelter.technology * investmentBonus * guildBonus * workerFactor
-    );
+    // No fuel-access factor: the furnace's fuel is the Charcoal it draws and pays for (charcoalBound, valueAdded),
+    // coaled from the market's Wood when it has no forest; cutting its capacity for the distance to a forest too
+    // counted the fuel twice (docs/plan/iron-supply.md §26).
+    return Math.min(1, smelter.waterPower * smelter.technology * investmentBonus * guildBonus * workerFactor);
   }
 
   private getCommodityForIngot(ingotName: string): OreCommodity | undefined {

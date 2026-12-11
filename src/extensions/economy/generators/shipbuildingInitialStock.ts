@@ -1,4 +1,11 @@
-import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import {
+  getGoods,
+  getMarkets,
+  getMineOperations,
+  getMineralDeposits,
+  getSmelterOperations,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
 import type {
   Burg,
   ShipbuildingMaterialId,
@@ -23,7 +30,8 @@ import { replaceStockRow } from "./stockMoves";
 // Raw goods whose biomeOutput approximates each shipbuilding material's local production chain
 // (goods-generator.ts GOODS_DATA): Tar's only recipe is Wood; Ropes' only recipe is Hemp; Sails'
 // recipe (Cloth) accepts Sheep or Hemp (Silk, Cloth's third option, has no biomeOutput to sample).
-const MATERIAL_RAW_GOOD_NAMES: Record<ShipbuildingMaterialId, readonly string[]> = {
+// Nails come of iron, which the mines dig, not the biomes (getIronSelfSufficiency).
+const MATERIAL_RAW_GOOD_NAMES: Record<Exclude<ShipbuildingMaterialId, "Nails">, readonly string[]> = {
   Wood: ["Wood"],
   Tar: ["Wood"],
   Ropes: ["Hemp"],
@@ -35,7 +43,7 @@ const MATERIAL_RAW_GOOD_NAMES: Record<ShipbuildingMaterialId, readonly string[]>
 // stranded far longer than raw Wood, which any populated forest cell already produces from tick
 // one via biomeOutput. Bias initial days toward the intermediate goods and away from the raw
 // material accordingly.
-const INTERMEDIATE_GOODS: ReadonlySet<ShipbuildingMaterialId> = new Set(["Tar", "Ropes", "Sails"]);
+const INTERMEDIATE_GOODS: ReadonlySet<ShipbuildingMaterialId> = new Set(["Tar", "Ropes", "Sails", "Nails"]);
 const INTERMEDIATE_MATERIAL_BIAS = 1.5;
 const RAW_MATERIAL_BIAS = 0.6;
 
@@ -94,7 +102,7 @@ function buildStateAccessInputs(states: readonly State[], burgs: readonly Burg[]
   };
 }
 
-function getMaterialSuitabilityBiomes(material: ShipbuildingMaterialId): Set<number> {
+function getMaterialSuitabilityBiomes(material: Exclude<ShipbuildingMaterialId, "Nails">): Set<number> {
   const goods = getGoods();
   const biomes = new Set<number>();
   for (const rawGoodName of MATERIAL_RAW_GOOD_NAMES[material]) {
@@ -106,7 +114,7 @@ function getMaterialSuitabilityBiomes(material: ShipbuildingMaterialId): Set<num
 
 /** Land-cell share of `stateId` sitting in `material`'s raw-good biomes — a self-sufficiency proxy
  * for §4.6 candidate②(a small state with no wealth/port advantage but a naturally suited biome). */
-function getBiomeSelfSufficiency(material: ShipbuildingMaterialId, stateId: number): number {
+function getBiomeSelfSufficiency(material: Exclude<ShipbuildingMaterialId, "Nails">, stateId: number): number {
   const { pack } = getWorldContext();
   const biomes = getMaterialSuitabilityBiomes(material);
   if (!biomes.size) return 0;
@@ -122,11 +130,28 @@ function getBiomeSelfSufficiency(material: ShipbuildingMaterialId, stateId: numb
   return landCells > 0 ? suitableCells / landCells : 0;
 }
 
+/**
+ * Nails are made of the market's own iron when an iron mine or an iron smelter works in it: then the
+ * market counts as self-sufficient (1), otherwise not (0) (docs/plan/ship-value.md §6.5). Iron Ore
+ * has no biomeOutput, so the biome share would always read 0.
+ */
+function getIronSelfSufficiency(market: Market): number {
+  const ironDeposits = new Set(
+    getMineralDeposits()
+      .filter(deposit => deposit.commodities.includes("iron"))
+      .map(deposit => deposit.i)
+  );
+  const works = [...getMineOperations(), ...getSmelterOperations()];
+  return works.some(work => work.active && work.marketId === market.i && ironDeposits.has(work.depositId)) ? 1 : 0;
+}
+
 function getLocalMaterialSuitability(material: ShipbuildingMaterialId, market: Market, stateId: number): number {
   const { pack } = getWorldContext();
   const centerBurg = pack.burgs[market.centerBurgId];
   const navalBonus = centerBurg?.type === "Naval" ? NAVAL_SUITABILITY_BONUS : 0;
-  return minmax(getBiomeSelfSufficiency(material, stateId) + navalBonus, 0, 1);
+  const selfSufficiency =
+    material === "Nails" ? getIronSelfSufficiency(market) : getBiomeSelfSufficiency(material, stateId);
+  return minmax(selfSufficiency + navalBonus, 0, 1);
 }
 
 interface InitialStockResult {
@@ -185,7 +210,8 @@ export function seedShipbuildingInitialStock(demands: readonly ShipbuildingStrat
       if (!good) continue;
 
       const { days, accessScore } = getInitialStockResult(material, market, demand.stateId, access);
-      const targetStock = annualDemand * (days / 365);
+      // No more than the hulls the State still builds up to its fleet (shipyard-build-speed.md §5.4).
+      const targetStock = Math.min(annualDemand * (days / 365), demand.maxMaterials?.[material] ?? Infinity);
       const existing = market.goods[good.i];
       if (!existing || existing.stock < targetStock) {
         replaceStockRow(

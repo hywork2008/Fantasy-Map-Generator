@@ -46,6 +46,7 @@ import {
   migrateRaisinsGood,
   migrateRennetBarrel,
   migrateRennetCalfContract,
+  migrateShipValue,
   migrateSmeltedMetalValues,
   migrateSmeltingFuelAndAshGoods,
   migrateSoap1300,
@@ -65,6 +66,7 @@ import {
   migrateWoolClothYield
 } from "./generators/goods-generator";
 import { MetallurgWork } from "./generators/metallurgWork";
+import { MineOperations } from "./generators/mineOperations";
 import { migrateLegacyPlayerGrainInventory } from "./generators/playerCommerce";
 import { getSaltworksOwner } from "./generators/saltOwnership";
 import { migrateLegacyGrainInventory } from "./generators/stapleCropInventory";
@@ -182,6 +184,13 @@ const GOODS_CATALOG_STEPS_V2: readonly (() => boolean)[] = [
   migrateTarredRopes
 ];
 
+/** Steps added after version 2. */
+const GOODS_CATALOG_STEPS_V3: readonly (() => boolean)[] = [
+  // docs/plan/ship-value.md §6.6: Nails for the yards, the ships at their materials and shipwrights,
+  // the 200 kg set of sails.
+  migrateShipValue
+];
+
 /** Saltworks saved before the title (`owner`) and the settlement owner of the month existed. */
 function migrateSaltworksOwnership(): boolean {
   let changed = false;
@@ -213,11 +222,14 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   saltworksOwnership: { id: "economy.saltworksOwnership", version: 1, run: migrateSaltworksOwnership },
   goodsCatalog: {
     id: "economy.goodsCatalog",
-    version: 2,
+    version: 3,
     run: () => {
-      const steps = isRepairAtVersion(getWorldContext().options, "economy.goodsCatalog", 1)
-        ? GOODS_CATALOG_STEPS_V2
-        : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2];
+      const options = getWorldContext().options;
+      const steps = isRepairAtVersion(options, "economy.goodsCatalog", 2)
+        ? GOODS_CATALOG_STEPS_V3
+        : isRepairAtVersion(options, "economy.goodsCatalog", 1)
+          ? [...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3]
+          : [...GOODS_CATALOG_STEPS, ...GOODS_CATALOG_STEPS_V2, ...GOODS_CATALOG_STEPS_V3];
       // Never short-circuits: a later step may still have work after an earlier one returned true.
       let changed = false;
       for (const step of steps) if (step()) changed = true;
@@ -226,6 +238,12 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
   },
   grainInventory: { id: "economy.grainInventory", version: 1, run: migrateMarketGrainInventories },
   playerGrainInventory: { id: "economy.playerGrainInventory", version: 1, run: migrateLegacyPlayerGrainInventory },
+  // docs/plan/iron-supply.md §4 option B: iron showing at the surface inside a State is known and worked.
+  knownSurfaceDeposits: {
+    id: "economy.knownSurfaceDeposits",
+    version: 1,
+    run: () => MineOperations.openKnownSurfaceDeposits() > 0
+  },
   metallurgUnitScale: {
     id: "economy.metallurgUnitScale",
     version: 1,
@@ -233,7 +251,9 @@ export const ECONOMY_LOADED_WORLD_MIGRATIONS = {
       const harnesses = MetallurgWork.migrateLegacyHarnessUnitScale();
       return MetallurgWork.migrateLegacyToolsUnitScale() || harnesses;
     }
-  }
+  },
+  // docs/plan/arms-stockpile.md §4.5: the State armoury counts `armsKgPerSoldier` of iron a soldier.
+  armsStockpile: { id: "economy.armsStockpile", version: 1, run: () => MetallurgWork.migrateLegacyArmsStockpileScale() }
 } as const satisfies Record<string, LoadedWorldMigration>;
 
 export type EconomyLoadedWorldMigrationKey = keyof typeof ECONOMY_LOADED_WORLD_MIGRATIONS;

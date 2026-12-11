@@ -11,6 +11,11 @@ export interface ShipyardQueueEntry {
   pendingWorkPoints: number;
   blockedReason?: ShipbuildingMaterialBlockedReason;
   missingMaterials?: ShipbuildingMaterialShortage;
+  /**
+   * The class a merchant keel passed the viability check in, kept until its first materials are
+   * drawn so a keel waiting for materials is not weighed again (shipbuilding-viability.md §10.4).
+   */
+  approvedKeelClassId?: string;
 }
 
 export interface SurplusShipyardQueueEntry extends Omit<ShipyardQueueEntry, "owner"> {
@@ -63,5 +68,13 @@ export interface MerchantHullOrder {
   homeBurgId: number;
   remaining: number;
   /** Hull under construction for this order. */
-  build?: ShipyardQueueEntry;
+  build?: MerchantHullOrderBuild;
+}
+
+/**
+ * The order's hull on the slip. The yard that laid it builds it to the end, even when another yard
+ * becomes nearer (docs/plan/shipyard-build-speed.md §5.1). Older saves have no yard.
+ */
+export interface MerchantHullOrderBuild extends ShipyardQueueEntry {
+  yardBurgId?: number;
 }

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearEconomyContext, getMarkets, initEconomyContext } from "@/extensions/economy/economyContext";
+import {
+  clearEconomyContext,
+  getMarkets,
+  initEconomyContext,
+  setMineOperations,
+  setMineralDeposits
+} from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type {
   Burg,
@@ -10,6 +16,7 @@ import type {
 } from "@/extensions/hostTypes";
 import type { Good } from "./goods-generator";
 import type { Market } from "./marketTypes";
+import type { MineOperation, MineralDeposit } from "./mineralResourcesTypes";
 import { seedShipbuildingInitialStock } from "./shipbuildingInitialStock";
 
 const WOOD_GOOD_ID = 1;
@@ -82,7 +89,7 @@ function demandFor(stateId: number, marketId: number): ShipbuildingStrategicProc
     source: "shipbuilding",
     stateId,
     destinationMarketId: marketId,
-    annualMaterials: { Wood: 1, Sails: 0, Ropes: 0, Tar: 1 }
+    annualMaterials: { Wood: 1, Nails: 0, Sails: 0, Ropes: 0, Tar: 1 }
   };
 }
 
@@ -132,6 +139,27 @@ describe("seedShipbuildingInitialStock", () => {
     const goods = getMarkets()[2].goods;
     expect(goods[WOOD_GOOD_ID]).toEqual({ stock: 0.7, price: 1 });
     expect(goods[TAR_GOOD_ID]).toEqual({ stock: 1.38, price: 2 });
+  });
+
+  it("counts a market with a working iron mine self-sufficient in Nails, whatever its biomes (ship-value.md §6.5)", () => {
+    setupWorld();
+    const NAILS_GOOD_ID = 3;
+    worldContext.pack.goods.push({ i: NAILS_GOOD_ID, name: "Nails", value: 3, unit: "keg" } as Good);
+    const nailsDemand = (stateId: number, marketId: number) => ({
+      ...demandFor(stateId, marketId),
+      annualMaterials: { Wood: 0, Nails: 1, Sails: 0, Ropes: 0, Tar: 0 }
+    });
+    setMineralDeposits([{ i: 7, commodities: ["iron"] } as MineralDeposit]);
+    setMineOperations([{ i: 1, depositId: 7, marketId: 2, active: true } as MineOperation]);
+
+    seedShipbuildingInitialStock([nailsDemand(2, 2)]);
+    // Poor and portless, but its own iron: 90 + 275 × 1.5 days.
+    expect(getMarkets()[1].goods[NAILS_GOOD_ID].stock).toBe(1.38);
+
+    setMineOperations([{ i: 1, depositId: 7, marketId: 2, active: false } as MineOperation]);
+    getMarkets()[1].goods = {};
+    seedShipbuildingInitialStock([nailsDemand(2, 2)]);
+    expect(getMarkets()[1].goods[NAILS_GOOD_ID].stock).toBe(0.25);
   });
 
   it("never lowers stock that Production.produce()'s first cycle already placed above the computed target", () => {

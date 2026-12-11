@@ -1,0 +1,1786 @@
+{
+ "before-2101": {
+  "months": 36,
+  "materialRefusals": {},
+  "materialRefusalsByMarket": {},
+  "iron": {
+   "oreSuppliedPerMonth": 63.64,
+   "ingotsPerMonth": 49.37,
+   "ironMines": 28.5,
+   "mineGates": {
+    "ok": 910,
+    "unsoldPrice": 32
+   },
+   "smelterGates": {
+    "ok": 737,
+    "unsold": 205
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.371,
+    "workers": 0.934,
+    "technology": 1.005,
+    "investment": 1.012,
+    "drainage": 0.935,
+    "fuelAccess": 0.658,
+    "accessibility": 0.639,
+    "priceRatio": 2.406,
+    "smelterUse": 0.487,
+    "charcoalBoundShare": 0.506,
+    "oreStockShare": 0.56
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:speculative": 32,
+   "Iron Ingot:pair": 1812,
+   "Iron Ingot:candidate": 575,
+   "Iron Ingot:orgReach": 883,
+   "Iron Ingot:unprofitable": 354,
+   "Nails:pair": 1034,
+   "Nails:orgReach": 928,
+   "Nails:candidate": 10,
+   "Nails:shipmentRule": 80,
+   "Iron Ore:quoteUnprofitable": 32,
+   "Iron Ingot:deal": 247,
+   "Iron Ingot:dealUnits": 949.5799999999999,
+   "Iron Ingot:belowFlowBudget/importer": 127,
+   "Iron Ingot:belowFlowBudget/exporter": 120,
+   "Nails:deal": 26,
+   "Nails:dealUnits": 123.44999999999999,
+   "Iron Ore:pair": 112,
+   "Iron Ore:orgReach": 34,
+   "Iron Ore:shipmentRule": 78,
+   "Nails:unprofitable": 16,
+   "Nails:speculative": 67,
+   "Nails:noBuyerCash": 39,
+   "Iron Ingot:noTransport": 81,
+   "Nails:noTransport": 5,
+   "Nails:quoteUnprofitable": 1,
+   "Nails:belowFlowBudget/exporter": 6
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 5.0,
+    "stock": 213.9,
+    "priceOverValue": 0.476,
+    "emptyMarkets": 0.1
+   },
+   "Iron Ingot|noIron": {
+    "markets": 11.0,
+    "stock": 50.4,
+    "priceOverValue": 0.854,
+    "emptyMarkets": 1.4
+   },
+   "Nails|iron": {
+    "markets": 5.0,
+    "stock": 81.8,
+    "priceOverValue": 0.682,
+    "emptyMarkets": 0.9
+   },
+   "Nails|noIron": {
+    "markets": 11.0,
+    "stock": 181.0,
+    "priceOverValue": 0.775,
+    "emptyMarkets": 1.8
+   },
+   "Tools|iron": {
+    "markets": 5.0,
+    "stock": 90.3,
+    "priceOverValue": 0.581,
+    "emptyMarkets": 0.0
+   },
+   "Tools|noIron": {
+    "markets": 11.0,
+    "stock": 171.8,
+    "priceOverValue": 0.693,
+    "emptyMarkets": 0.0
+   }
+  },
+  "hulls": {
+   "start": 626,
+   "end": 626,
+   "classesEnd": {
+    "sloop": 618,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 626.0,
+  "keels": {
+   "surplus|fail": 1457,
+   "own|fail": 832,
+   "order|fail": 21
+  },
+  "keelCost": {
+   "sloop": 88.1
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 1.6,
+   "tradeSeaFreight": 0.19,
+   "townSlots": 1225.8,
+   "townSeaFreight": 11.44
+  },
+  "shortfallSlots": 1.6,
+  "loadedSlots": 38402.1,
+  "money": {
+   "shipbuilding.materials": {},
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 14.129,
+    "last": 14.056,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.641,
+    "last": 0.623,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.255,
+    "last": 0.259,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 149.902,
+    "last": 139.699,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 2.236,
+    "last": 1.919,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 17.408,
+    "last": 17.06,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 5.118,
+    "last": 4.974,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 3.669,
+    "last": 3.65,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.759,
+    "last": 0.684,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0148
+  },
+  "yardNailsPrice": 2.353,
+  "sloopMaterialCost": 67.3,
+  "deals": 3626.6,
+  "population": 6679.2,
+  "purses": {
+   "start": {
+    "households": 291163.1,
+    "towns": 181449.8,
+    "states": 75109.3,
+    "markets": 202639.1
+   },
+   "end": {
+    "households": 387940.4,
+    "towns": 219016.3,
+    "states": 94532,
+    "markets": 27115.7
+   }
+  }
+ },
+ "before-2103": {
+  "months": 36,
+  "materialRefusals": {
+   "own:waiting|Nails": 1,
+   "surplus|Nails": 9
+  },
+  "materialRefusalsByMarket": {
+   "surplus:18:Nails": 8,
+   "own:12:Nails": 1,
+   "surplus:12:Nails": 1
+  },
+  "iron": {
+   "oreSuppliedPerMonth": 44.9,
+   "ingotsPerMonth": 35.99,
+   "ironMines": 23.0,
+   "mineGates": {
+    "ok": 639,
+    "unsoldPrice": 38,
+    "nothingSupplied": 82
+   },
+   "smelterGates": {
+    "ok": 647,
+    "unsold": 60,
+    "noOre": 52
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.33,
+    "workers": 0.813,
+    "technology": 1.0,
+    "investment": 1.012,
+    "drainage": 0.94,
+    "fuelAccess": 0.65,
+    "accessibility": 0.643,
+    "priceRatio": 2.159,
+    "smelterUse": 0.564,
+    "charcoalBoundShare": 0.617,
+    "oreStockShare": 0.744
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:pair": 544,
+   "Iron Ore:orgReach": 34,
+   "Iron Ore:shipmentRule": 502,
+   "Iron Ore:speculative": 79,
+   "Iron Ingot:pair": 5602,
+   "Iron Ingot:candidate": 1221,
+   "Iron Ingot:orgReach": 2494,
+   "Iron Ingot:unprofitable": 404,
+   "Iron Ingot:shipmentRule": 1470,
+   "Iron Ingot:noHouse": 13,
+   "Nails:pair": 4419,
+   "Nails:unprofitable": 59,
+   "Nails:orgReach": 2648,
+   "Nails:shipmentRule": 1692,
+   "Nails:candidate": 20,
+   "Iron Ore:quoteUnprofitable": 57,
+   "Iron Ore:noBuyerCash": 14,
+   "Iron Ingot:deal": 277,
+   "Iron Ingot:dealUnits": 712.9999999999998,
+   "Iron Ingot:belowFlowBudget/exporter": 810,
+   "Nails:deal": 29,
+   "Nails:dealUnits": 37.93000000000001,
+   "Iron Ore:candidate": 8,
+   "Iron Ore:noTransport": 3,
+   "Iron Ingot:noTransport": 75,
+   "Iron Ore:deal": 13,
+   "Iron Ore:dealUnits": 13.25,
+   "Iron Ingot:belowFlowBudget/importer": 35,
+   "Nails:noCapital": 2,
+   "Nails:speculative": 54,
+   "Nails:quoteUnprofitable": 17,
+   "Nails:routeNotViable": 3,
+   "Nails:noTransport": 6,
+   "Nails:noBuyerCash": 16,
+   "Iron Ingot:noCapital": 24,
+   "Nails:belowFlowBudget/importer": 1
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 9.4,
+    "stock": 139.9,
+    "priceOverValue": 0.531,
+    "emptyMarkets": 0.0
+   },
+   "Iron Ingot|noIron": {
+    "markets": 17.8,
+    "stock": 36.0,
+    "priceOverValue": 1.423,
+    "emptyMarkets": 7.5
+   },
+   "Nails|iron": {
+    "markets": 9.4,
+    "stock": 6.4,
+    "priceOverValue": 1.113,
+    "emptyMarkets": 8.1
+   },
+   "Nails|noIron": {
+    "markets": 17.8,
+    "stock": 107.1,
+    "priceOverValue": 1.253,
+    "emptyMarkets": 10.3
+   },
+   "Tools|iron": {
+    "markets": 9.4,
+    "stock": 119.7,
+    "priceOverValue": 0.711,
+    "emptyMarkets": 0.5
+   },
+   "Tools|noIron": {
+    "markets": 17.8,
+    "stock": 168.2,
+    "priceOverValue": 0.897,
+    "emptyMarkets": 1.6
+   }
+  },
+  "hulls": {
+   "start": 474,
+   "end": 476,
+   "classesEnd": {
+    "sloop": 469,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 475.5,
+  "keels": {
+   "surplus|fail": 738,
+   "own|fail": 306,
+   "order|fail": 77,
+   "own|pass": 3
+  },
+  "keelCost": {
+   "sloop": 98.4
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {
+    "market:Nails": 212
+   },
+   "materialsByMarket": {
+    "18:Nails": 182,
+    "12:Nails": 30
+   }
+  },
+  "hullWait": {
+   "tradeSlots": 2909.1,
+   "tradeSeaFreight": 45.59,
+   "townSlots": 4470.4,
+   "townSeaFreight": 56.68
+  },
+  "shortfallSlots": 2909.1,
+  "loadedSlots": 34466.3,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -4.96,
+    "market": 4.96
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 10.013,
+    "last": 9.496,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.737,
+    "last": 0.76,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.217,
+    "last": 0.199,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 164.886,
+    "last": 148.388,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.614,
+    "last": 3.387,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 15.111,
+    "last": 14.109,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 6.134,
+    "last": 6.19,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.334,
+    "last": 4.493,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.822,
+    "last": 0.799,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9821
+  },
+  "yardNailsPrice": 4.073,
+  "sloopMaterialCost": 83.5,
+  "deals": 4001.9,
+  "population": 10504.9,
+  "purses": {
+   "start": {
+    "households": 406439.6,
+    "towns": 252542.7,
+    "states": 124549.5,
+    "markets": 234749.4
+   },
+   "end": {
+    "households": 477781.9,
+    "towns": 284191.4,
+    "states": 149016.4,
+    "markets": 34774.1
+   }
+  }
+ },
+ "before-2104": {
+  "months": 36,
+  "materialRefusals": {
+   "surplus:waiting|Nails": 1,
+   "own:waiting|Nails": 2,
+   "surplus|Nails": 14,
+   "order|Nails": 6,
+   "own|Nails": 11
+  },
+  "materialRefusalsByMarket": {
+   "surplus:22:Nails": 14,
+   "own:22:Nails": 11,
+   "order:22:Nails": 6
+  },
+  "iron": {
+   "oreSuppliedPerMonth": 63.76,
+   "ingotsPerMonth": 48.79,
+   "ironMines": 27.0,
+   "mineGates": {
+    "ok": 762,
+    "unsoldPrice": 111,
+    "nothingSupplied": 18
+   },
+   "smelterGates": {
+    "ok": 798,
+    "unsold": 45,
+    "noOre": 48
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.323,
+    "workers": 0.834,
+    "technology": 1.0,
+    "investment": 1.015,
+    "drainage": 0.945,
+    "fuelAccess": 0.65,
+    "accessibility": 0.615,
+    "priceRatio": 1.755,
+    "smelterUse": 0.653,
+    "charcoalBoundShare": 0.711,
+    "oreStockShare": 0.866
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:pair": 849,
+   "Iron Ore:candidate": 13,
+   "Iron Ore:shipmentRule": 767,
+   "Iron Ore:unprofitable": 47,
+   "Iron Ingot:pair": 5236,
+   "Iron Ingot:candidate": 948,
+   "Iron Ingot:orgReach": 2713,
+   "Iron Ingot:unprofitable": 730,
+   "Iron Ingot:shipmentRule": 827,
+   "Iron Ingot:noHouse": 18,
+   "Nails:pair": 4014,
+   "Nails:shipmentRule": 1358,
+   "Nails:orgReach": 2586,
+   "Nails:candidate": 17,
+   "Iron Ore:deal": 23,
+   "Iron Ore:dealUnits": 93.53000000000002,
+   "Iron Ingot:deal": 331,
+   "Iron Ingot:dealUnits": 941.7700000000001,
+   "Iron Ingot:belowFlowBudget/exporter": 415,
+   "Iron Ingot:noTransport": 53,
+   "Nails:deal": 28,
+   "Nails:dealUnits": 70.11,
+   "Iron Ore:speculative": 25,
+   "Nails:unprofitable": 53,
+   "Iron Ingot:belowFlowBudget/importer": 138,
+   "Nails:belowFlowBudget/exporter": 9,
+   "Iron Ore:orgReach": 22,
+   "Iron Ore:quoteUnprofitable": 4,
+   "Nails:noTransport": 7,
+   "Nails:speculative": 62,
+   "Nails:noBuyerCash": 32,
+   "Iron Ore:noTransport": 9,
+   "Nails:belowFlowBudget/importer": 1,
+   "Iron Ore:belowFlowBudget/importer": 1,
+   "Iron Ingot:noCapital": 11,
+   "Nails:quoteUnprofitable": 2,
+   "Iron Ore:noBuyerCash": 1
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 10.0,
+    "stock": 210.6,
+    "priceOverValue": 0.515,
+    "emptyMarkets": 0.1
+   },
+   "Iron Ingot|noIron": {
+    "markets": 17.0,
+    "stock": 61.7,
+    "priceOverValue": 1.165,
+    "emptyMarkets": 5.4
+   },
+   "Nails|iron": {
+    "markets": 10.0,
+    "stock": 9.4,
+    "priceOverValue": 0.957,
+    "emptyMarkets": 7.2
+   },
+   "Nails|noIron": {
+    "markets": 17.0,
+    "stock": 155.6,
+    "priceOverValue": 1.116,
+    "emptyMarkets": 7.3
+   },
+   "Tools|iron": {
+    "markets": 10.0,
+    "stock": 128.7,
+    "priceOverValue": 0.581,
+    "emptyMarkets": 0.2
+   },
+   "Tools|noIron": {
+    "markets": 17.0,
+    "stock": 213.1,
+    "priceOverValue": 0.839,
+    "emptyMarkets": 0.5
+   }
+  },
+  "hulls": {
+   "start": 565,
+   "end": 568,
+   "classesEnd": {
+    "sloop": 561,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 566.6,
+  "keels": {
+   "surplus|fail": 1049,
+   "own|fail": 479,
+   "order|fail": 71,
+   "order|pass": 3,
+   "own|pass": 3,
+   "surplus|pass": 2
+  },
+  "keelCost": {
+   "sloop": 97.9
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {
+    "market:Nails": 153,
+    "shipyard:Nails": 337,
+    "shipyard:Ropes": 17
+   },
+   "materialsByMarket": {
+    "3:Nails": 309,
+    "22:Nails": 181,
+    "3:Ropes": 17
+   }
+  },
+  "hullWait": {
+   "tradeSlots": 4839.6,
+   "tradeSeaFreight": 102.23,
+   "townSlots": 2928.7,
+   "townSeaFreight": 40.33
+  },
+  "shortfallSlots": 4839.6,
+  "loadedSlots": 33960.1,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -8.28,
+    "market": 8.28
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {
+    "urbanHousehold": 3.75,
+    "market": -3.75
+   }
+  },
+  "prices": {
+   "Linen": {
+    "mean": 12.116,
+    "last": 12.13,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.775,
+    "last": 0.762,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.245,
+    "last": 0.226,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 171.831,
+    "last": 173.58,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.17,
+    "last": 2.807,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 16.98,
+    "last": 17.17,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 6.236,
+    "last": 6.061,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.621,
+    "last": 4.561,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.845,
+    "last": 0.8,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0061
+  },
+  "yardNailsPrice": 2.822,
+  "sloopMaterialCost": 76.1,
+  "deals": 5591.0,
+  "population": 9506.2,
+  "purses": {
+   "start": {
+    "households": 419462.4,
+    "towns": 266386.1,
+    "states": 116756.4,
+    "markets": 270661
+   },
+   "end": {
+    "households": 530971.2,
+    "towns": 283959.7,
+    "states": 164058.7,
+    "markets": 40689
+   }
+  }
+ },
+ "before-2113": {
+  "months": 36,
+  "materialRefusals": {},
+  "materialRefusalsByMarket": {},
+  "iron": {
+   "oreSuppliedPerMonth": 67.77,
+   "ingotsPerMonth": 53.35,
+   "ironMines": 22.8,
+   "mineGates": {
+    "ok": 713,
+    "unsoldPrice": 19,
+    "nothingSupplied": 20
+   },
+   "smelterGates": {
+    "ok": 674,
+    "unsold": 78
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.338,
+    "workers": 0.893,
+    "technology": 1.017,
+    "investment": 1.024,
+    "drainage": 0.931,
+    "fuelAccess": 0.662,
+    "accessibility": 0.591,
+    "priceRatio": 2.496,
+    "smelterUse": 0.567,
+    "charcoalBoundShare": 0.625,
+    "oreStockShare": 0.748
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:speculative": 27,
+   "Iron Ingot:pair": 4002,
+   "Iron Ingot:unprofitable": 614,
+   "Iron Ingot:orgReach": 1741,
+   "Iron Ingot:candidate": 644,
+   "Iron Ingot:shipmentRule": 985,
+   "Iron Ingot:noHouse": 18,
+   "Nails:pair": 2931,
+   "Nails:orgReach": 1707,
+   "Nails:unprofitable": 40,
+   "Nails:shipmentRule": 1180,
+   "Nails:speculative": 67,
+   "Iron Ore:deal": 12,
+   "Iron Ore:dealUnits": 4.879999999999999,
+   "Iron Ingot:deal": 216,
+   "Iron Ingot:dealUnits": 662.9699999999999,
+   "Iron Ingot:belowFlowBudget/exporter": 329,
+   "Iron Ingot:belowFlowBudget/importer": 28,
+   "Nails:deal": 34,
+   "Nails:dealUnits": 101.59,
+   "Nails:quoteUnprofitable": 22,
+   "Iron Ore:pair": 151,
+   "Iron Ore:shipmentRule": 133,
+   "Iron Ore:candidate": 12,
+   "Iron Ore:orgReach": 6,
+   "Iron Ore:belowFlowBudget/exporter": 6,
+   "Nails:noTransport": 9,
+   "Nails:candidate": 4,
+   "Iron Ore:quoteUnprofitable": 16,
+   "Iron Ingot:noTransport": 71,
+   "Nails:noBuyerCash": 5,
+   "Iron Ore:noBuyerCash": 4,
+   "Iron Ore:routeNotViable": 1,
+   "Nails:routeNotViable": 1
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 8.0,
+    "stock": 222.0,
+    "priceOverValue": 0.648,
+    "emptyMarkets": 0.5
+   },
+   "Iron Ingot|noIron": {
+    "markets": 17.0,
+    "stock": 36.5,
+    "priceOverValue": 1.282,
+    "emptyMarkets": 6.8
+   },
+   "Nails|iron": {
+    "markets": 8.0,
+    "stock": 63.7,
+    "priceOverValue": 0.892,
+    "emptyMarkets": 2.2
+   },
+   "Nails|noIron": {
+    "markets": 17.0,
+    "stock": 85.3,
+    "priceOverValue": 1.167,
+    "emptyMarkets": 9.5
+   },
+   "Tools|iron": {
+    "markets": 8.0,
+    "stock": 130.6,
+    "priceOverValue": 0.655,
+    "emptyMarkets": 0.0
+   },
+   "Tools|noIron": {
+    "markets": 17.0,
+    "stock": 144.2,
+    "priceOverValue": 0.953,
+    "emptyMarkets": 2.2
+   }
+  },
+  "hulls": {
+   "start": 417,
+   "end": 420,
+   "classesEnd": {
+    "sloop": 412,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 418.0,
+  "keels": {
+   "surplus|fail": 992,
+   "own|fail": 569,
+   "order|fail": 63,
+   "surplus|pass": 2,
+   "order|pass": 3
+  },
+  "keelCost": {
+   "sloop": 97.5
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 88,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 840.1,
+   "tradeSeaFreight": 20.12,
+   "townSlots": 3470.1,
+   "townSeaFreight": 48.1
+  },
+  "shortfallSlots": 840.1,
+  "loadedSlots": 25437.7,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -8.1,
+    "market": 8.1
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {
+    "urbanHousehold": 5.37,
+    "market": -5.37
+   }
+  },
+  "prices": {
+   "Linen": {
+    "mean": 11.133,
+    "last": 10.799,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.694,
+    "last": 0.677,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.244,
+    "last": 0.243,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 167.784,
+    "last": 163.719,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.237,
+    "last": 2.973,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 15.925,
+    "last": 15.554,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 5.883,
+    "last": 5.784,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.116,
+    "last": 4.136,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.785,
+    "last": 0.692,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9831
+  },
+  "yardNailsPrice": 3.343,
+  "sloopMaterialCost": 76.8,
+  "deals": 2769.7,
+  "population": 10326.1,
+  "purses": {
+   "start": {
+    "households": 390380.8,
+    "towns": 242649,
+    "states": 114235,
+    "markets": 260577.5
+   },
+   "end": {
+    "households": 505702.3,
+    "towns": 286392.9,
+    "states": 172643.1,
+    "markets": 88188.4
+   }
+  }
+ },
+ "after-2101": {
+  "months": 36,
+  "materialRefusals": {},
+  "materialRefusalsByMarket": {},
+  "iron": {
+   "oreSuppliedPerMonth": 56.54,
+   "ingotsPerMonth": 44.94,
+   "ironMines": 28.5,
+   "mineGates": {
+    "ok": 833,
+    "unsoldPrice": 53,
+    "nothingSupplied": 56
+   },
+   "smelterGates": {
+    "ok": 791,
+    "unsold": 151
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.317,
+    "workers": 0.809,
+    "technology": 1.005,
+    "investment": 1.011,
+    "drainage": 0.935,
+    "fuelAccess": 0.658,
+    "accessibility": 0.639,
+    "priceRatio": 1.027,
+    "smelterUse": 0.453,
+    "charcoalBoundShare": 0.474,
+    "oreStockShare": 0.547
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:speculative": 32,
+   "Iron Ingot:pair": 1841,
+   "Iron Ingot:candidate": 582,
+   "Iron Ingot:orgReach": 867,
+   "Iron Ingot:unprofitable": 392,
+   "Nails:pair": 1082,
+   "Nails:orgReach": 967,
+   "Nails:candidate": 6,
+   "Nails:shipmentRule": 85,
+   "Iron Ore:quoteUnprofitable": 32,
+   "Iron Ingot:deal": 240,
+   "Iron Ingot:dealUnits": 922.53,
+   "Iron Ingot:belowFlowBudget/importer": 132,
+   "Iron Ingot:belowFlowBudget/exporter": 139,
+   "Nails:deal": 30,
+   "Nails:dealUnits": 131.01000000000002,
+   "Nails:unprofitable": 24,
+   "Nails:speculative": 77,
+   "Nails:noBuyerCash": 40,
+   "Iron Ore:pair": 71,
+   "Iron Ore:orgReach": 28,
+   "Iron Ore:shipmentRule": 43,
+   "Iron Ingot:noTransport": 66,
+   "Nails:noTransport": 10,
+   "Nails:quoteUnprofitable": 3,
+   "Iron Ingot:noCapital": 5
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 5.0,
+    "stock": 177.2,
+    "priceOverValue": 0.485,
+    "emptyMarkets": 0.1
+   },
+   "Iron Ingot|noIron": {
+    "markets": 11.0,
+    "stock": 50.8,
+    "priceOverValue": 0.854,
+    "emptyMarkets": 1.6
+   },
+   "Nails|iron": {
+    "markets": 5.0,
+    "stock": 74.6,
+    "priceOverValue": 0.717,
+    "emptyMarkets": 1.1
+   },
+   "Nails|noIron": {
+    "markets": 11.0,
+    "stock": 175.9,
+    "priceOverValue": 0.789,
+    "emptyMarkets": 1.9
+   },
+   "Tools|iron": {
+    "markets": 5.0,
+    "stock": 87.0,
+    "priceOverValue": 0.6,
+    "emptyMarkets": 0.0
+   },
+   "Tools|noIron": {
+    "markets": 11.0,
+    "stock": 169.7,
+    "priceOverValue": 0.703,
+    "emptyMarkets": 0.1
+   }
+  },
+  "hulls": {
+   "start": 626,
+   "end": 626,
+   "classesEnd": {
+    "sloop": 618,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 626.0,
+  "keels": {
+   "surplus|fail": 1457,
+   "own|fail": 832,
+   "order|fail": 18
+  },
+  "keelCost": {
+   "sloop": 89.2
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 0.0,
+   "tradeSeaFreight": 0.0,
+   "townSlots": 1244.9,
+   "townSeaFreight": 11.92
+  },
+  "shortfallSlots": 0.0,
+  "loadedSlots": 38202.7,
+  "money": {
+   "shipbuilding.materials": {},
+   "shipbuilding.wages": {},
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 14.028,
+    "last": 13.636,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.648,
+    "last": 0.631,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.257,
+    "last": 0.258,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 149.896,
+    "last": 139.91,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 2.3,
+    "last": 2.15,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 17.344,
+    "last": 16.876,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 5.145,
+    "last": 5.023,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 3.723,
+    "last": 3.742,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.757,
+    "last": 0.668,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0157
+  },
+  "yardNailsPrice": 2.417,
+  "sloopMaterialCost": 68.0,
+  "deals": 3002.4,
+  "population": 6679.2,
+  "purses": {
+   "start": {
+    "households": 291163,
+    "towns": 181449.8,
+    "states": 75108.3,
+    "markets": 201723.4
+   },
+   "end": {
+    "households": 383830.2,
+    "towns": 224671.9,
+    "states": 93440.5,
+    "markets": 25741.1
+   }
+  }
+ },
+ "after-2103": {
+  "months": 36,
+  "materialRefusals": {
+   "own:waiting|Nails": 1,
+   "surplus|Nails": 9
+  },
+  "materialRefusalsByMarket": {
+   "surplus:18:Nails": 8,
+   "own:12:Nails": 1,
+   "surplus:12:Nails": 1
+  },
+  "iron": {
+   "oreSuppliedPerMonth": 41.86,
+   "ingotsPerMonth": 33.98,
+   "ironMines": 23.0,
+   "mineGates": {
+    "ok": 635,
+    "unsoldPrice": 54,
+    "nothingSupplied": 70
+   },
+   "smelterGates": {
+    "ok": 642,
+    "unsold": 69,
+    "noOre": 48
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.311,
+    "workers": 0.771,
+    "technology": 1.0,
+    "investment": 1.01,
+    "drainage": 0.94,
+    "fuelAccess": 0.65,
+    "accessibility": 0.643,
+    "priceRatio": 0.98,
+    "smelterUse": 0.53,
+    "charcoalBoundShare": 0.583,
+    "oreStockShare": 0.723
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:pair": 553,
+   "Iron Ore:shipmentRule": 430,
+   "Iron Ore:orgReach": 45,
+   "Iron Ore:speculative": 99,
+   "Iron Ingot:pair": 5624,
+   "Iron Ingot:candidate": 1237,
+   "Iron Ingot:orgReach": 2505,
+   "Iron Ingot:unprofitable": 376,
+   "Iron Ingot:shipmentRule": 1493,
+   "Iron Ingot:noHouse": 13,
+   "Nails:pair": 4320,
+   "Nails:unprofitable": 52,
+   "Nails:orgReach": 2615,
+   "Nails:shipmentRule": 1632,
+   "Nails:candidate": 21,
+   "Iron Ore:quoteUnprofitable": 63,
+   "Iron Ore:noBuyerCash": 10,
+   "Iron Ingot:deal": 267,
+   "Iron Ingot:dealUnits": 701.3499999999998,
+   "Iron Ingot:belowFlowBudget/exporter": 837,
+   "Nails:deal": 36,
+   "Nails:dealUnits": 40.88000000000001,
+   "Iron Ore:deal": 21,
+   "Iron Ore:dealUnits": 13.989999999999998,
+   "Iron Ore:unprofitable": 78,
+   "Iron Ingot:belowFlowBudget/importer": 40,
+   "Iron Ingot:noTransport": 63,
+   "Iron Ore:routeNotViable": 5,
+   "Nails:speculative": 67,
+   "Nails:noBuyerCash": 23,
+   "Nails:belowFlowBudget/exporter": 1,
+   "Nails:quoteUnprofitable": 18,
+   "Nails:routeNotViable": 6,
+   "Iron Ingot:noCapital": 30,
+   "Nails:belowFlowBudget/importer": 2,
+   "Nails:noTransport": 2
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 9.4,
+    "stock": 104.2,
+    "priceOverValue": 0.526,
+    "emptyMarkets": 0.0
+   },
+   "Iron Ingot|noIron": {
+    "markets": 17.8,
+    "stock": 34.1,
+    "priceOverValue": 1.457,
+    "emptyMarkets": 7.8
+   },
+   "Nails|iron": {
+    "markets": 9.4,
+    "stock": 6.1,
+    "priceOverValue": 1.114,
+    "emptyMarkets": 8.1
+   },
+   "Nails|noIron": {
+    "markets": 17.8,
+    "stock": 103.1,
+    "priceOverValue": 1.264,
+    "emptyMarkets": 10.7
+   },
+   "Tools|iron": {
+    "markets": 9.4,
+    "stock": 120.4,
+    "priceOverValue": 0.712,
+    "emptyMarkets": 0.4
+   },
+   "Tools|noIron": {
+    "markets": 17.8,
+    "stock": 164.2,
+    "priceOverValue": 0.894,
+    "emptyMarkets": 1.3
+   }
+  },
+  "hulls": {
+   "start": 474,
+   "end": 476,
+   "classesEnd": {
+    "sloop": 469,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 475.5,
+  "keels": {
+   "surplus|fail": 740,
+   "own|fail": 310,
+   "order|fail": 64,
+   "own|pass": 3
+  },
+  "keelCost": {
+   "sloop": 99.6
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {
+    "market:Nails": 182
+   },
+   "materialsByMarket": {
+    "18:Nails": 152,
+    "12:Nails": 30
+   }
+  },
+  "hullWait": {
+   "tradeSlots": 684.4,
+   "tradeSeaFreight": 11.03,
+   "townSlots": 3747.7,
+   "townSeaFreight": 40.67
+  },
+  "shortfallSlots": 684.4,
+  "loadedSlots": 34122.8,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -4.83,
+    "market": 4.83
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 10.024,
+    "last": 9.363,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.736,
+    "last": 0.762,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.216,
+    "last": 0.206,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 165.335,
+    "last": 150.048,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.636,
+    "last": 3.49,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 15.1,
+    "last": 14.07,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 6.103,
+    "last": 6.133,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.343,
+    "last": 4.501,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.826,
+    "last": 0.866,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9852
+  },
+  "yardNailsPrice": 4.061,
+  "sloopMaterialCost": 83.4,
+  "deals": 4425.7,
+  "population": 10505,
+  "purses": {
+   "start": {
+    "households": 406439.6,
+    "towns": 252542.7,
+    "states": 124549.5,
+    "markets": 234749.1
+   },
+   "end": {
+    "households": 471796.5,
+    "towns": 278605.9,
+    "states": 149633.3,
+    "markets": 29474.2
+   }
+  }
+ },
+ "after-2104": {
+  "months": 36,
+  "materialRefusals": {
+   "surplus:waiting|Nails": 1,
+   "own:waiting|Nails": 2,
+   "surplus|Nails": 14,
+   "order|Nails": 4,
+   "own|Nails": 3
+  },
+  "materialRefusalsByMarket": {
+   "surplus:22:Nails": 14,
+   "order:22:Nails": 4,
+   "own:22:Nails": 3
+  },
+  "iron": {
+   "oreSuppliedPerMonth": 52.89,
+   "ingotsPerMonth": 42.13,
+   "ironMines": 27.0,
+   "mineGates": {
+    "ok": 788,
+    "unsoldPrice": 103
+   },
+   "smelterGates": {
+    "ok": 830,
+    "unsold": 28,
+    "noOre": 33
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.292,
+    "workers": 0.752,
+    "technology": 1.0,
+    "investment": 1.016,
+    "drainage": 0.945,
+    "fuelAccess": 0.65,
+    "accessibility": 0.615,
+    "priceRatio": 0.896,
+    "smelterUse": 0.643,
+    "charcoalBoundShare": 0.701,
+    "oreStockShare": 0.864
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:pair": 625,
+   "Iron Ore:unprofitable": 56,
+   "Iron Ore:shipmentRule": 547,
+   "Iron Ore:orgReach": 8,
+   "Iron Ore:speculative": 31,
+   "Iron Ingot:pair": 5242,
+   "Iron Ingot:candidate": 970,
+   "Iron Ingot:orgReach": 2728,
+   "Iron Ingot:unprofitable": 697,
+   "Iron Ingot:shipmentRule": 829,
+   "Iron Ingot:noHouse": 18,
+   "Nails:pair": 4238,
+   "Nails:shipmentRule": 1446,
+   "Nails:orgReach": 2723,
+   "Nails:candidate": 20,
+   "Iron Ore:deal": 30,
+   "Iron Ore:dealUnits": 58.199999999999996,
+   "Iron Ingot:deal": 350,
+   "Iron Ingot:dealUnits": 954.06,
+   "Iron Ingot:belowFlowBudget/exporter": 441,
+   "Iron Ingot:noTransport": 57,
+   "Nails:deal": 30,
+   "Nails:dealUnits": 82.04,
+   "Nails:unprofitable": 49,
+   "Nails:noTransport": 5,
+   "Iron Ingot:belowFlowBudget/importer": 107,
+   "Nails:belowFlowBudget/exporter": 10,
+   "Nails:speculative": 60,
+   "Nails:quoteUnprofitable": 2,
+   "Nails:noBuyerCash": 32,
+   "Iron Ore:candidate": 14,
+   "Iron Ingot:noCapital": 15,
+   "Iron Ore:noTransport": 10,
+   "Iron Ore:belowFlowBudget/exporter": 2,
+   "Nails:belowFlowBudget/importer": 1,
+   "Iron Ore:noBuyerCash": 1,
+   "Iron Ore:belowFlowBudget/importer": 2
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 10.0,
+    "stock": 120.6,
+    "priceOverValue": 0.526,
+    "emptyMarkets": 0.1
+   },
+   "Iron Ingot|noIron": {
+    "markets": 17.0,
+    "stock": 60.3,
+    "priceOverValue": 1.176,
+    "emptyMarkets": 5.5
+   },
+   "Nails|iron": {
+    "markets": 10.0,
+    "stock": 8.4,
+    "priceOverValue": 0.971,
+    "emptyMarkets": 7.1
+   },
+   "Nails|noIron": {
+    "markets": 17.0,
+    "stock": 148.4,
+    "priceOverValue": 1.128,
+    "emptyMarkets": 7.5
+   },
+   "Tools|iron": {
+    "markets": 10.0,
+    "stock": 129.8,
+    "priceOverValue": 0.59,
+    "emptyMarkets": 0.3
+   },
+   "Tools|noIron": {
+    "markets": 17.0,
+    "stock": 213.9,
+    "priceOverValue": 0.843,
+    "emptyMarkets": 0.6
+   }
+  },
+  "hulls": {
+   "start": 565,
+   "end": 567,
+   "classesEnd": {
+    "sloop": 560,
+    "caravel": 7
+   }
+  },
+  "hullsMean": 566.1,
+  "keels": {
+   "surplus|fail": 1074,
+   "own|fail": 487,
+   "order|fail": 85,
+   "own|pass": 4,
+   "surplus|pass": 1
+  },
+  "keelCost": {
+   "sloop": 99.5
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 0,
+   "materials": {
+    "market:Nails": 518,
+    "shipyard:Nails": 28
+   },
+   "materialsByMarket": {
+    "22:Nails": 546
+   }
+  },
+  "hullWait": {
+   "tradeSlots": 3450.3,
+   "tradeSeaFreight": 75.84,
+   "townSlots": 2997.9,
+   "townSeaFreight": 39.05
+  },
+  "shortfallSlots": 3450.3,
+  "loadedSlots": 34394.0,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -4.02,
+    "market": 4.02
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {}
+  },
+  "prices": {
+   "Linen": {
+    "mean": 12.126,
+    "last": 11.998,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.775,
+    "last": 0.765,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.248,
+    "last": 0.226,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 171.611,
+    "last": 172.197,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.21,
+    "last": 2.853,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 16.99,
+    "last": 17.163,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 6.231,
+    "last": 5.989,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.626,
+    "last": 4.476,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.846,
+    "last": 0.798,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 1.0069
+  },
+  "yardNailsPrice": 2.904,
+  "sloopMaterialCost": 77.0,
+  "deals": 5290.9,
+  "population": 9505.9,
+  "purses": {
+   "start": {
+    "households": 419590.3,
+    "towns": 266384.9,
+    "states": 116732.1,
+    "markets": 275267
+   },
+   "end": {
+    "households": 526388.1,
+    "towns": 282852.2,
+    "states": 165675.2,
+    "markets": 44959.1
+   }
+  }
+ },
+ "after-2113": {
+  "months": 36,
+  "materialRefusals": {},
+  "materialRefusalsByMarket": {},
+  "iron": {
+   "oreSuppliedPerMonth": 64.93,
+   "ingotsPerMonth": 51.65,
+   "ironMines": 22.8,
+   "mineGates": {
+    "ok": 694,
+    "unsoldPrice": 18,
+    "nothingSupplied": 40
+   },
+   "smelterGates": {
+    "ok": 704,
+    "unsold": 48
+   },
+   "stoppedMines": {},
+   "stoppedSmelters": {},
+   "means": {
+    "factor": 0.314,
+    "workers": 0.838,
+    "technology": 1.017,
+    "investment": 1.021,
+    "drainage": 0.931,
+    "fuelAccess": 0.662,
+    "accessibility": 0.591,
+    "priceRatio": 1.236,
+    "smelterUse": 0.542,
+    "charcoalBoundShare": 0.643,
+    "oreStockShare": 0.736
+   }
+  },
+  "metalTrade": {
+   "Iron Ore:pair": 631,
+   "Iron Ore:shipmentRule": 482,
+   "Iron Ore:unprofitable": 49,
+   "Iron Ore:orgReach": 97,
+   "Iron Ore:noHouse": 1,
+   "Iron Ore:speculative": 27,
+   "Iron Ingot:pair": 4036,
+   "Iron Ingot:unprofitable": 585,
+   "Iron Ingot:orgReach": 1795,
+   "Iron Ingot:candidate": 681,
+   "Iron Ingot:shipmentRule": 957,
+   "Iron Ingot:noHouse": 18,
+   "Nails:pair": 2743,
+   "Nails:orgReach": 1578,
+   "Nails:unprofitable": 38,
+   "Nails:shipmentRule": 1124,
+   "Nails:speculative": 69,
+   "Iron Ore:deal": 15,
+   "Iron Ore:dealUnits": 6.989999999999998,
+   "Iron Ingot:deal": 230,
+   "Iron Ingot:dealUnits": 659.1499999999999,
+   "Iron Ingot:belowFlowBudget/importer": 30,
+   "Iron Ingot:belowFlowBudget/exporter": 352,
+   "Nails:deal": 30,
+   "Nails:dealUnits": 83.94999999999997,
+   "Nails:quoteUnprofitable": 26,
+   "Nails:noTransport": 9,
+   "Nails:candidate": 3,
+   "Iron Ore:candidate": 2,
+   "Iron Ingot:noTransport": 68,
+   "Iron Ore:quoteUnprofitable": 11,
+   "Iron Ore:noBuyerCash": 3,
+   "Nails:noBuyerCash": 6,
+   "Nails:noCapital": 1,
+   "Iron Ingot:noCapital": 1
+  },
+  "ironMarkets": {
+   "Iron Ingot|iron": {
+    "markets": 8.0,
+    "stock": 214.8,
+    "priceOverValue": 0.664,
+    "emptyMarkets": 0.7
+   },
+   "Iron Ingot|noIron": {
+    "markets": 17.0,
+    "stock": 35.0,
+    "priceOverValue": 1.328,
+    "emptyMarkets": 7.6
+   },
+   "Nails|iron": {
+    "markets": 8.0,
+    "stock": 61.5,
+    "priceOverValue": 0.911,
+    "emptyMarkets": 2.2
+   },
+   "Nails|noIron": {
+    "markets": 17.0,
+    "stock": 84.2,
+    "priceOverValue": 1.172,
+    "emptyMarkets": 9.5
+   },
+   "Tools|iron": {
+    "markets": 8.0,
+    "stock": 130.9,
+    "priceOverValue": 0.65,
+    "emptyMarkets": 0.0
+   },
+   "Tools|noIron": {
+    "markets": 17.0,
+    "stock": 139.3,
+    "priceOverValue": 0.972,
+    "emptyMarkets": 2.8
+   }
+  },
+  "hulls": {
+   "start": 417,
+   "end": 419,
+   "classesEnd": {
+    "sloop": 411,
+    "caravel": 8
+   }
+  },
+  "hullsMean": 417.8,
+  "keels": {
+   "surplus|fail": 999,
+   "own|fail": 568,
+   "order|fail": 63,
+   "surplus|pass": 1,
+   "order|pass": 2
+  },
+  "keelCost": {
+   "sloop": 97.7
+  },
+  "yardDays": {
+   "funds": {},
+   "unsold": 88,
+   "materials": {},
+   "materialsByMarket": {}
+  },
+  "hullWait": {
+   "tradeSlots": 666.0,
+   "tradeSeaFreight": 14.92,
+   "townSlots": 3309.9,
+   "townSeaFreight": 36.16
+  },
+  "shortfallSlots": 666.0,
+  "loadedSlots": 25568.9,
+  "money": {
+   "shipbuilding.materials": {
+    "urbanHousehold": -5.04,
+    "market": 5.04
+   },
+   "shipbuilding.wages": {
+    "urbanHousehold": 0.0
+   },
+   "shipbuilding.surplusSale": {
+    "urbanHousehold": 4.29,
+    "market": -4.29
+   }
+  },
+  "prices": {
+   "Linen": {
+    "mean": 11.171,
+    "last": 10.772,
+    "value": 8
+   },
+   "Hemp": {
+    "mean": 0.691,
+    "last": 0.669,
+    "value": 1
+   },
+   "Flax": {
+    "mean": 0.246,
+    "last": 0.233,
+    "value": 0.3
+   },
+   "Cloth": {
+    "mean": 166.478,
+    "last": 160.235,
+    "value": 98
+   },
+   "Nails": {
+    "mean": 3.266,
+    "last": 2.962,
+    "value": 3
+   },
+   "Sails": {
+    "mean": 15.914,
+    "last": 15.522,
+    "value": 10
+   },
+   "Ropes": {
+    "mean": 5.868,
+    "last": 5.768,
+    "value": 6
+   },
+   "Tar": {
+    "mean": 4.109,
+    "last": 4.139,
+    "value": 5
+   },
+   "Wood": {
+    "mean": 0.784,
+    "last": 0.688,
+    "value": 1
+   },
+   "stapleCropPriceOverValue": 0.9838
+  },
+  "yardNailsPrice": 3.361,
+  "sloopMaterialCost": 76.9,
+  "deals": 2834.4,
+  "population": 10325.4,
+  "purses": {
+   "start": {
+    "households": 390380.7,
+    "towns": 242649,
+    "states": 114235.5,
+    "markets": 260518.2
+   },
+   "end": {
+    "households": 510054.5,
+    "towns": 282956.7,
+    "states": 175681.8,
+    "markets": 103783.8
+   }
+  }
+ }
+}

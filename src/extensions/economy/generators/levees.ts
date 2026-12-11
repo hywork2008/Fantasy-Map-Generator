@@ -92,7 +92,7 @@ export class LeveesModule {
       if (!candidateSite) continue;
 
       const burgId = this.findNearestBurgId(candidateSite.cells[0]!, state.i);
-      if (!burgId || !debitTreasury(state.i, nominal(LEVEE_BUDGET))) continue;
+      if (!burgId || !debitTreasury(state.i, nominal(LEVEE_BUDGET), burgId)) continue;
 
       levees.push({
         i: levees.length + 1,
@@ -108,7 +108,9 @@ export class LeveesModule {
   }
 
   private settleLevee(levee: Levee, year: number): void {
-    if (!debitTreasury(levee.stateId, rn(nominal(LEVEE_BUDGET) * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2))) {
+    if (
+      !debitTreasury(levee.stateId, rn(nominal(LEVEE_BUDGET) * CIVIL_INFRASTRUCTURE_MAINTENANCE_RATE, 2), levee.burgId)
+    ) {
       levee.active = false;
       levee.lastFailureReason = "fundingCut";
       levee.utilization = 0;
@@ -121,8 +123,8 @@ export class LeveesModule {
     // Annual input scale: calibration TBD. Stone/Timber are the embankment fill and timber
     // revetment, built and maintained the same way every year — more Timber-heavy than Dam's
     // weir since a levee is earthwork, not masonry with an intake.
-    const stone = consumeNamed(marketId, "Stone", 1);
-    const timber = consumeNamed(marketId, "Timber", 3);
+    const stone = consumeNamed(marketId, "Stone", 1, levee.stateId);
+    const timber = consumeNamed(marketId, "Timber", 3, levee.stateId);
     const coverage = Math.min(1, stone / 1, timber / 3);
     levee.utilization = rn(Math.max(0, coverage), 4);
 

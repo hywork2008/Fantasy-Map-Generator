@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from "vitest";
 import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
 import { setTestSettings } from "@/test-support/settings";
+import { startTestWar } from "@/test-support/war";
 import type { HistoricalPeriod } from "@/types/historicalPeriod";
 import { TECHNOLOGY_DEFINITIONS } from "./technologyDefinitions";
 import {
@@ -2020,6 +2021,7 @@ describe("erroneous knowledge (docs/plan/technology-tree-and-erroneous-knowledge
     });
 
     it("writes contact mobility, raised by war, and removes it when turned off", () => {
+      onTestFinished(startTestWar(1));
       simulationContext.worldSettings = { ...ON };
       settleTechnologyAnnual(1200);
       const atWar = mobilityOf(1) ?? -1;

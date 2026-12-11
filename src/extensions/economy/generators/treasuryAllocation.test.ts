@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
 import type { Character } from "@/extensions/characters/characterTypes";
 import { clearEconomyContext, initEconomyContext } from "@/extensions/economy/economyContext";
@@ -6,6 +6,7 @@ import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph, State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
 import { clearNobilityContext, initNobilityContext, setRulerId } from "@/extensions/nobility/nobilityContext";
+import { startTestWar } from "@/test-support/war";
 import {
   allocateTreasury,
   CENTRAL_OFFICE_STIPEND_CAP,
@@ -231,13 +232,14 @@ describe("treasuryAllocation", () => {
   });
 
   describe("getMilitaryFundingCeiling()", () => {
-    it("uses the peacetime tolerance floor when the state has no Enemy diplomacy", () => {
-      const state = { form: "Monarchy", diplomacy: [] } as unknown as State;
+    it("uses the peacetime tolerance floor when the state is not at war, Enemy relation or not", () => {
+      const state = { i: 1, form: "Monarchy", diplomacy: ["Enemy"] } as unknown as State;
       expect(getMilitaryFundingCeiling(state)).toBe(0.6);
     });
 
-    it("uses the tighter wartime tolerance floor when the state has an Enemy", () => {
-      const state = { form: "Monarchy", diplomacy: ["Enemy"] } as unknown as State;
+    it("uses the tighter wartime tolerance floor when the state is at war", () => {
+      onTestFinished(startTestWar(1));
+      const state = { i: 1, form: "Monarchy", diplomacy: ["Enemy"] } as unknown as State;
       expect(getMilitaryFundingCeiling(state)).toBe(0.9);
     });
 

@@ -24,6 +24,7 @@ import { getOpenAccountCommitments } from "./merchantTradeCapital";
 import { readClaim, settlePayables, writeClaim } from "./payables";
 import {
   buyHouseholdSalt,
+  getSaltRoute,
   paySaltWholesale,
   priceSalt,
   SALT_LIVESTOCK_CREDIT_MONTHS,
@@ -282,16 +283,11 @@ function getMarketGood(market: Market, goodId: number, defaultPrice: number): Ma
   return created;
 }
 
+/** Whole days Salt takes on its route between the two markets (`getSaltRoute`). */
 function marketTravelDays(from: Market, to: Market): number {
   if (from.i === to.i) return 0;
-  const burgs = getWorldContext().pack.burgs;
-  const source = burgs[from.centerBurgId];
-  const destination = burgs[to.centerBurgId];
-  if (!source || !destination) return 0;
-  const dx = Math.abs(source.x - destination.x);
-  const dy = Math.abs(source.y - destination.y);
-  const distance = dx > dy ? dx + 0.414 * dy : dy + 0.414 * dx;
-  return Math.max(1, Math.round(distance / 20));
+  const route = getSaltRoute(from, to);
+  return route ? Math.max(1, Math.round(route.durationDays)) : 0;
 }
 
 /**
@@ -807,7 +803,11 @@ export class SaltLogisticsModule {
             limits.capacity += remaining - afterCapacity;
             limits.buyerCash += afterCapacity - Math.min(afterCapacity, cashLimit);
           }
-          const output = production.produce(operation, Math.min(remaining, remainingCapacity, cashLimit));
+          const output = production.produce(operation, Math.min(remaining, remainingCapacity, cashLimit), {
+            pricePerBag: quote,
+            freightPerBag: freight,
+            buyerCash: cash
+          });
           if (output <= 0) continue;
           const payment = paySaltWholesale(
             operation,

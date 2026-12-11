@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
-import { getRuralImputedRent, getServiceIncome } from "./gdpAccounts";
+import {
+  getConstructionLabourIncome,
+  getRuralImputedRent,
+  getServiceIncome,
+  getShipwrightLabourIncome
+} from "./gdpAccounts";
 
 describe("gdpAccounts", () => {
   afterEach(() => setMarketSettings(DEFAULT_MARKET_SETTINGS));
@@ -17,6 +22,27 @@ describe("gdpAccounts", () => {
       { step: "production:burgLoop", urbanHouseholds: 40 }
     ]);
     expect(income).toBe(10 + 5 + 2 + 1 + 75 + 20 + 3);
+  });
+
+  it("counts the builders' wages the town treasury pays, apart from the service income", () => {
+    const rows = [
+      // The treasury pays 30 in wages; the households pay 12 of it out again for timber.
+      { step: "production:construction", burgTreasury: -30, urbanHouseholds: 18, ruralHouseholds: 12 },
+      { step: "production:townWorks", burgTreasury: -3, urbanHouseholds: 3 }
+    ];
+    expect(getConstructionLabourIncome(rows)).toBe(30);
+    expect(getServiceIncome(rows)).toBe(3);
+  });
+
+  it("counts the shipwrights' wages of State and merchant hulls, not of surplus ships sold as goods", () => {
+    const paid = (owner: "state" | "market" | "shipyard", amount: number) => ({
+      yardBurgId: 1,
+      marketId: 1,
+      owner,
+      payer: owner === "state" ? ("state" as const) : ("burg" as const),
+      amount
+    });
+    expect(getShipwrightLabourIncome([paid("state", 5), paid("market", 3), paid("shipyard", 7)])).toBe(8);
   });
 
   it("imputes farm house rent as a share of the rural staple", () => {

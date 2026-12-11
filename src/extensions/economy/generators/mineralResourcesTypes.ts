@@ -136,6 +136,7 @@ export interface MineOperation {
   workers: number;
   technology: number;
   drainage: number;
+  /** Kept in saves and settable by debug commands; no longer scales the mine's output (docs/plan/iron-supply.md §16.5 option I1). */
   fuelAccess: number;
   /**
    * 0..1 EWMA of annual Tools investment coverage, independent of the prospect()-derived

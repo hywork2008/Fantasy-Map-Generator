@@ -1,0 +1,136 @@
+{
+ "2101": {
+  "months": 12,
+  "mines": {
+   "capacity": 175.5,
+   "lostFactor:accessibility": 0.0,
+   "lostFactor:drainage": 18.15,
+   "lostFactor:investment": 0.0,
+   "lostFactor:technology": -1.02,
+   "lostFactor:workers": 10.55,
+   "lostGate:unsoldPrice": 0.81,
+   "lostWorkers:adults": 2.29,
+   "lostWorkers:price": 8.25,
+   "supplied": 147.01,
+   "understaffedMonths": 0.65
+  },
+  "smelters": {
+   "boundMonths:capacity": 1.92,
+   "boundMonths:charcoal": 0.07,
+   "boundMonths:oreStock": 0.32,
+   "capacity": 166.99,
+   "ingots": 115.55,
+   "lostBound:capacity": 0.9,
+   "lostBound:charcoal": 4.28,
+   "lostBound:oreStock": 17.38,
+   "ore": 144.43
+  },
+  "population": 6631392,
+  "ingotsPerPersonYearKg": 0.209,
+  "floorTonsPerMonth": 157.5,
+  "ingotsAtMineCapacity": 140.4,
+  "ingotsAtSmelterCapacity": 133.6
+ },
+ "2103": {
+  "months": 12,
+  "mines": {
+   "capacity": 158.31,
+   "lostFactor:accessibility": 0.0,
+   "lostFactor:drainage": 6.46,
+   "lostFactor:investment": -0.02,
+   "lostFactor:technology": 0.0,
+   "lostFactor:workers": 27.58,
+   "lostGate:nothingSupplied": 3.75,
+   "lostGate:unsoldPrice": 50.28,
+   "lostWorkers:adults": 23.1,
+   "lostWorkers:price": 4.48,
+   "neverRanMines": 0.17,
+   "supplied": 70.26,
+   "understaffedMonths": 1.05
+  },
+  "smelters": {
+   "boundMonths:capacity": 1.47,
+   "boundMonths:charcoal": 0.06,
+   "boundMonths:oreStock": 0.37,
+   "capacity": 86.18,
+   "ingots": 58.09,
+   "lostBound:capacity": 2.97,
+   "lostBound:charcoal": 0.4,
+   "lostBound:oreStock": 9.94,
+   "lostGate:unsold": 0.25,
+   "ore": 72.61
+  },
+  "population": 10446142,
+  "ingotsPerPersonYearKg": 0.067,
+  "floorTonsPerMonth": 248.1,
+  "ingotsAtMineCapacity": 126.7,
+  "ingotsAtSmelterCapacity": 68.9
+ },
+ "2104": {
+  "months": 12,
+  "mines": {
+   "capacity": 182.85,
+   "lostFactor:accessibility": 0.0,
+   "lostFactor:drainage": 15.05,
+   "lostFactor:investment": -0.03,
+   "lostFactor:technology": 0.0,
+   "lostFactor:workers": 22.95,
+   "lostGate:nothingSupplied": 2.46,
+   "lostGate:unsoldPrice": 22.25,
+   "lostWorkers:adults": 7.19,
+   "lostWorkers:price": 15.77,
+   "neverRanMines": 0.25,
+   "supplied": 120.18,
+   "understaffedMonths": 0.94
+  },
+  "smelters": {
+   "boundMonths:capacity": 1.83,
+   "boundMonths:charcoal": 0.12,
+   "boundMonths:oreStock": 0.26,
+   "capacity": 114.07,
+   "ingots": 80.97,
+   "lostBound:capacity": 1.27,
+   "lostBound:charcoal": 3.84,
+   "lostBound:oreStock": 5.99,
+   "lostGate:noOre": 1.61,
+   "ore": 101.35
+  },
+  "population": 9460500,
+  "ingotsPerPersonYearKg": 0.103,
+  "floorTonsPerMonth": 224.7,
+  "ingotsAtMineCapacity": 146.1,
+  "ingotsAtSmelterCapacity": 91.1
+ },
+ "2113": {
+  "months": 12,
+  "mines": {
+   "capacity": 177.87,
+   "lostFactor:accessibility": 0.0,
+   "lostFactor:drainage": 27.21,
+   "lostFactor:investment": 0.0,
+   "lostFactor:technology": -2.84,
+   "lostFactor:workers": 18.86,
+   "lostGate:nothingSupplied": 0.6,
+   "lostGate:unsoldPrice": 11.45,
+   "lostWorkers:adults": 15.34,
+   "lostWorkers:price": 3.52,
+   "neverRanMines": 0.03,
+   "supplied": 122.58,
+   "understaffedMonths": 0.67
+  },
+  "smelters": {
+   "boundMonths:capacity": 1.25,
+   "boundMonths:oreStock": 0.47,
+   "capacity": 117.54,
+   "ingots": 83.08,
+   "lostBound:capacity": 1.09,
+   "lostBound:oreStock": 12.6,
+   "ore": 103.85
+  },
+  "population": 10263808,
+  "ingotsPerPersonYearKg": 0.097,
+  "floorTonsPerMonth": 243.8,
+  "ingotsAtMineCapacity": 142.3,
+  "ingotsAtSmelterCapacity": 94.0
+ }
+}

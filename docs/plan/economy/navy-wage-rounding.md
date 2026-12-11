@@ -122,7 +122,17 @@ Fast-Forward はこの段を回さない。毎日の支払いは回るので、�
 
 行き先の辿れない支払いは、[advance-time-economy-pipeline.md](advance-time-economy-pipeline.md) のような作り直しを何回か繰り返して、全部洗い出す（2026-12-03、ユーザーの方針）。この作業で見えたもの:
 
-- **造船の戦略調達 `procurement.strategic`。** 国庫の支払いより町の受け取りが少ない（25 か月で 2201 は 123.39 と 106.28、2203 は 114.49 と 95.96）。残りの行き先は調べていない。
+- **造船の戦略調達 `procurement.strategic`。** 国庫の支払いより町の受け取りが少ない（25 か月で 2201 は 123.39 と 106.28、2203 は 114.49 と 95.96）。残りの行き先は調べていない。 → 差は運び賃と売上税だった。2026-12-08 に、運び賃を運び手に払い、品の代金を売る市場の財布に入れるようにした（[unpaid-payments.md](../unpaid-payments.md) §3.2）。
 - **民政費（`taxes:civilAdministration`）。** 段全体の合計が 2201 +44、2203 +2.7。丸めかどうかは調べていない。
+- **町と自分の市場の間の海の荷の運び賃。** 町が市場に売った品（`receiveBurgGoods()`）と市場から町へ渡す品は、交易の予約（`runGlobalTrade()`）を通らずに商会の船の枠で海を渡り、誰も運び賃を払わない。world の4枚で、船の積んだ枠の約9割がこの荷だった（[ship-earnings-20261207](../../analytics/ship-earnings-20261207.md)）。行き先の辿れない支払いではなく、払われていない支払いである。造船の採算（[shipbuilding-viability.md](../shipbuilding-viability.md) §8.5 の1）では、運び賃に当たる額を船の稼ぎの見込みに数えるだけで、お金は動かさない。払う側（市場か町か）と船の持ち主に入れる形は、運び賃を船の持ち主に入れる設計（同 §7.2）で決める。 → 2026-12-08 に、陸・川・海の運び賃を町が運び手に払うようにした（[carrier-freight-payment.md](../carrier-freight-payment.md) F2）。
+- **穀物の相乗りの主食の代金。** 交易の荷の空いた枠に乗る主食（`isFoodCoLoad`、`foodCoLoad.ts`）は、輸入する市場の穀倉に原価（`unitCost`）付きで入るだけで、主食の代金は誰も払わない。運び賃は 2026-12-08 から輸入する市場が払う（carrier-freight-payment.md §8.3）。world の4枚で、相乗りの運び賃は1か月に約1,700〜2,900（[carrier-freight-20261208](../../analytics/carrier-freight-20261208.md)）。 → 2026-12-08 に、着いた時に輸入する市場が原価で払うようにした（unpaid-payments.md §3.1）。
+- **国の調達の荷と家畜の群れの運び賃。** 国の調達の荷（`spawnStrategicProcurementWithReason()`）は予約を通らず、運び賃を誰にも払わない。歩いて運ぶ家畜（`departDrove()`）は車も船も使わないので、運び賃を払わない。 → 2026-12-08 に、国の調達の運び賃は国庫が、群れの運び賃は町の荷なら町が払うようにした。群れの運び賃は出る町の家に入る（unpaid-payments.md §3.2、§3.3）。
+- **余りの船と国の船の材料。** 2026-12-08 から商会の船の材料は母港の町の家が払うが、余りの船（`owner: "shipyard"`）と国の船の材料は、今も市場の在庫から減るだけで誰も払わない。 → 2026-12-08 に、国の船の材料は国庫が、余りの船の材料は造船所の町の家が払い、余りの船は市場が町の家から買うようにした（unpaid-payments.md §3.4、§3.5）。
+- **市場の在庫から代金無しで引く使い手。** 冶金（`consumeForMetallurg()`）・軍・建築・造幣・製錬の引き出しは、市場の在庫から減るだけで誰も払わない。国が冶金の調達で届けた分と市場の品が同じ在庫に混ざる（unpaid-payments.md §5）。 → 2026-12-08 に、建築・葬式・冶金・軍・樽・造船の獣脂を使い手が買い値で払うようにした。造幣は貨幣の量で払われ、製錬は賃加工だった（[market-stock-draw-payments.md](../market-stock-draw-payments.md)）。
+- **石工・大工の賃金。** 町の建築（`ConstructionOperations`）は働き手を雇うが、賃金を誰も払っていない（market-stock-draw-payments.md §3.1）。 → 2026-12-08 に、町の金庫が働く石工・大工の生活賃金を町の家に払い、払えない分だけ建築が遅れるようにした（[construction-wages.md](../construction-wages.md)）。
+- **農場が市場に渡す食べない家畜。** 馬・駱駝は代金無しで市場に入り（`takeUneatenLiveAnimals()`）、余りは代金無しで農場に戻る（`rural.farmReturn`、world-2101 で1か月約1,476）。市場が売る時の代金は市場に入る（market-stock-draw-payments.md §1.2）。 → 2026-12-08 に、市場が受け取る時に農場の売り値で払い、売れる月数分を超えて戻す分は農場がその時の売り値で買い戻すようにした（[uneaten-live-animal-payment.md](../uneaten-live-animal-payment.md)）。
+- **国の施設の費用の行き先。** 堤防・ダム・化学などの施設を作る時に国庫から引く費用（`debitTreasury()`、`chemMed.spend`）はどこにも入らず、材料も代金無しで引く（market-stock-draw-payments.md §3.8）。 → 2026-12-08 に、費用は施設の町の家に賃金として入れ、材料は引く時に国庫が市場に払うようにした（[state-facility-payments.md](../state-facility-payments.md)）。
+- **干ばつの救済（`climate.disasterRelief`）。** 国庫から引くだけで行き先が無い（state-facility-payments.md §7）。→ famine-relief-and-discontent.md の P1 で、施し（`relief.alms`）と穀物の買い付け（`relief.grainPurchase`）に替えて無くした（済み）。
+- **国の施設でない代金無しの引き出し。** 技術の教え（technologyInstruct.ts の本・紙）、水銀の療法（mercurialTherapySupply.ts）、蒸気の産業と設備（steamIndustry.ts・steamInstallations.ts）は、市場の在庫から代金無しで引く（state-facility-payments.md §7）。
 - 隊商の支払いと人物の小さな支払いの差は 0.05 コイン以下。海軍の交易（`navy.export`・`navy.import`）は 0.01 コインまで合う。
 - 保存則の残差は「払った額 = 受け取った額」を見ない（§1.2）。洗い出しには、払う側と受け取る側を 1 つの関数で動かす振替（計画書 §4.3 の `transfer`）か、両側を同じチャネル名にして合計を見る検査が要る。`navy.wages` はその最初の例。

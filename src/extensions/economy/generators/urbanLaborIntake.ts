@@ -8,6 +8,7 @@ import {
   getMobileAdultCohorts,
   getSimulationYear,
   getUrbanLaborIntakes,
+  getWorldContext,
   setBanditCohorts,
   setFrontierAdultCohorts,
   setMobileAdultCohorts,
@@ -16,6 +17,7 @@ import {
 import { mapSetting, recordDeaths, type WorldContext } from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
 import { getDiscontentOutflowRate } from "./burgDiscontent";
+import { recordCrossing, releaseFamineFlight, splitCrossingCohort } from "./famineFlight";
 import { GROSS_FOOD_NEED } from "./foodConstants";
 import { trackGranary } from "./granaryMoves";
 import { InnStays } from "./innStays";
@@ -75,6 +77,7 @@ export class UrbanLaborIntakeModule {
     if (getUrbanLaborIntakes().some(intake => intake.year === year)) return null;
     this.generateAnnualIntakes(world, rng);
     this.emitDiscontentOutflow(world);
+    releaseFamineFlight(world, cohort => this.enqueueRuralDisplacement(cohort));
     return this.resolveMobileAdults(world, rng);
   }
 
@@ -164,14 +167,20 @@ export class UrbanLaborIntakeModule {
     return left;
   }
 
-  /** Stores rural excess without deciding its outcome; Phase 2 will call this after protecting farm labour. */
+  /**
+   * Stores rural excess without deciding its outcome; Phase 2 will call this after protecting farm labour.
+   * Part of the group may be bound across the border (famineFlight.ts `splitCrossingCohort()`).
+   */
   enqueueRuralDisplacement(cohort: MobileAdultCohort): void {
     if (getAdultTotal(cohort) <= 0) return;
     const cohorts = getMobileAdultCohorts();
-    cohorts.push({
-      ...cohort,
-      yearsSearching: Math.max(0, cohort.yearsSearching)
-    });
+    for (const part of splitCrossingCohort(getWorldContext(), cohort)) {
+      if (getAdultTotal(part) <= 0) continue;
+      cohorts.push({
+        ...part,
+        yearsSearching: Math.max(0, part.yearsSearching)
+      });
+    }
     setMobileAdultCohorts(cohorts);
   }
 
@@ -202,7 +211,14 @@ export class UrbanLaborIntakeModule {
     let deaths = 0;
 
     for (const cohort of getMobileAdultCohorts()) {
-      const permanentlyUnresolved = this.placeInNearbyBurgs(world, cohort);
+      let permanentlyUnresolved = this.placeInNearbyBurgs(world, cohort);
+      // Who found no room across the border searches at home the same year (§4.7).
+      if (permanentlyUnresolved.destinationStateIds?.length) {
+        permanentlyUnresolved = this.placeInNearbyBurgs(world, {
+          ...permanentlyUnresolved,
+          destinationStateIds: undefined
+        });
+      }
       settledAdults += getAdultTotal(cohort) - getAdultTotal(permanentlyUnresolved);
       const unresolved = InnStays.admitTemporaryLodgers(
         permanentlyUnresolved,
@@ -333,6 +349,7 @@ export class UrbanLaborIntakeModule {
       if (accepted <= 0) continue;
       const [acceptedMale, acceptedFemale] = splitAdults(unresolved, accepted);
       addAdultsToBurg(burg, acceptedMale, acceptedFemale);
+      recordCrossing(world, cohort.originState, burg.state ?? 0, acceptedMale + acceptedFemale);
       unresolved.maleAdults -= acceptedMale;
       unresolved.femaleAdults -= acceptedFemale;
       intake.remainingAdults -= accepted;
@@ -346,9 +363,10 @@ export class UrbanLaborIntakeModule {
     const origin = world.pack.cells.p[cohort.originCell];
     if (!origin) return [];
     const maximumDistance = Math.hypot(world.graphWidth, world.graphHeight) * MAX_WALK_DISTANCE_FRACTION;
+    const destinations = cohort.destinationStateIds?.length ? cohort.destinationStateIds : [cohort.originState];
     return world.pack.burgs
       .filter((burg): burg is Burg => {
-        if (!burg?.i || burg.removed || burg.state !== cohort.originState) return false;
+        if (!burg?.i || burg.removed || !destinations.includes(burg.state ?? 0)) return false;
         return Math.hypot(burg.x - origin[0], burg.y - origin[1]) <= maximumDistance;
       })
       .sort((left, right) => distanceTo(origin, left) - distanceTo(origin, right))

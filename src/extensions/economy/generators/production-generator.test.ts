@@ -8,7 +8,6 @@ vi.mock("./subsistenceWage", () => ({ getSubsistenceWage: () => 1, WAGE_SUBSISTE
 import { simulationContext } from "@/context/simulationContext";
 import {
   clearEconomyContext,
-  getBurgMarketLedgers,
   initEconomyContext,
   setBurgMarketLedgers,
   setGoods,
@@ -23,6 +22,7 @@ import { getBurgMarketLedger } from "./burgMarketLedgers";
 import { getGoodDemandCalibration, laborPointsForLots } from "./craftDemandCalibration";
 import { smoothCraftWorkers } from "./craftEmployment";
 import { type Good, Goods } from "./goods-generator";
+import { type GoodFlowRecord, setGoodFlowObserver } from "./goodsBalanceLedger";
 import { Markets } from "./markets-generator";
 import type { Market } from "./marketTypes";
 import {
@@ -45,7 +45,7 @@ type ManufactureHarness = {
       ingredientCosts: number;
       smithingProgramByGood: Map<string, never>;
       strategicLaborMarket: { wageByOccupation: Record<string, number> } | undefined;
-      strategicDemandByGood: ReadonlyMap<number, { stateFunded?: boolean }>;
+      strategicDemandByGood: ReadonlyMap<number, object>;
     },
     index: { demandCoverageByGood: number[][] },
     decision: {
@@ -158,6 +158,8 @@ describe("ProductionModule byproducts", () => {
       strategicDemandByGood: new Map<number, never>()
     };
     const production = new ProductionModule() as unknown as ManufactureHarness;
+    const flows: GoodFlowRecord[] = [];
+    setGoodFlowObserver(flow => flows.push(flow));
 
     production.executeManufacture(
       state,
@@ -181,8 +183,19 @@ describe("ProductionModule byproducts", () => {
       1
     );
 
+    setGoodFlowObserver(null);
     expect(state.inventory[3]).toBe(1);
     expect(state.market.goods[4].stock).toBe(0.1);
+    // The town's own Clay and Wood, and the Brick it made, stay on its shelf: transfers, not market sinks or sources.
+    const shelf = flows.filter(flow => flow.category.startsWith("burgShelf"));
+    expect(shelf.every(flow => flow.direction === "transfer")).toBe(true);
+    expect(
+      shelf.map(({ category, goodId, units, relatedGoodId }) => ({ category, goodId, units, relatedGoodId }))
+    ).toEqual([
+      { category: "burgShelfUse", goodId: 1, units: 1, relatedGoodId: 3 },
+      { category: "burgShelfUse", goodId: 2, units: 0.1, relatedGoodId: 3 },
+      { category: "burgShelfMade", goodId: 3, units: 1, relatedGoodId: undefined }
+    ]);
     expect(state.records.find((record): record is MfgRecord => "recipe" in record)?.byproducts).toEqual([
       { goodId: 4, units: 0.1 }
     ]);
@@ -406,7 +419,7 @@ describe("ProductionModule byproducts", () => {
     expect(production.getBurgProduction(burg)).toEqual({ 3: 1, 4: 0.1 });
   });
 
-  it("uses the State treasury for material purchases of State military work", () => {
+  it("makes State military work on the town's money, not the State treasury (market-stock-draw-payments.md §3.3)", () => {
     const market: Market = {
       i: 1,
       centerBurgId: 1,
@@ -415,7 +428,7 @@ describe("ProductionModule byproducts", () => {
     };
     const stateTreasury = 10;
     worldContext.pack = {
-      burgs: [{ i: 0 } as Burg, { i: 1, cell: 0, state: 1, market: 1, treasury: 0 } as Burg],
+      burgs: [{ i: 0 } as Burg, { i: 1, cell: 0, state: 1, market: 1, treasury: 10 } as Burg],
       states: [{ i: 0 } as State, { i: 1, treasury: stateTreasury } as State],
       markets: [market]
     } as unknown as PackedGraph;
@@ -431,7 +444,7 @@ describe("ProductionModule byproducts", () => {
       productionDiagnostics: { rows: [], steps: 0, maxSteps: 0 } as ProductionCycleDiagnostic,
       smithingProgramByGood: new Map<string, never>(),
       strategicLaborMarket: undefined,
-      strategicDemandByGood: new Map([[3, { stateFunded: true }]])
+      strategicDemandByGood: new Map([[3, {}]])
     };
     const production = new ProductionModule() as unknown as ManufactureHarness;
 
@@ -455,8 +468,8 @@ describe("ProductionModule byproducts", () => {
     );
 
     expect(state.inventory[3]).toBe(1);
-    expect(worldContext.pack.burgs[1].treasury).toBe(0);
-    expect(worldContext.pack.states[1].treasury).toBeLessThan(stateTreasury);
+    expect(worldContext.pack.burgs[1].treasury).toBeLessThan(10);
+    expect(worldContext.pack.states[1].treasury).toBe(stateTreasury);
   });
 
   it("blocks Liquor until the burg's state knows distillation", () => {
@@ -794,30 +807,6 @@ describe("executeManufacture wages (docs/plan/economy-coupling-audit.md L2 Phase
     expect(cheap.yieldLots).toBeGreaterThan(expensive.yieldLots);
     expect(cheap.yieldLots).toBeCloseTo(5, 6);
     expect(expensive.yieldLots).toBeCloseTo(1, 6);
-  });
-
-  it("pays State-funded military manufacture wages from the State treasury", () => {
-    const stateTreasury = 20;
-    worldContext.pack = {
-      burgs: [{ i: 0 } as Burg, { i: 1, cell: 0, state: 1, market: 1, treasury: 50 } as Burg],
-      states: [{ i: 0 } as State, { i: 1, treasury: stateTreasury } as State]
-    } as unknown as PackedGraph;
-    const production = new ProductionModule() as unknown as ManufactureHarness;
-    const state = stateWithWage(3, 50);
-    state.burg = worldContext.pack.burgs[1] as {
-      i: number;
-      cell: number;
-      treasury: number;
-      state: number;
-      market: number;
-    };
-    state.strategicDemandByGood = new Map([[1, { stateFunded: true }]]);
-
-    production.executeManufacture(state, { demandCoverageByGood: [] }, decision(), 1);
-
-    expect(worldContext.pack.burgs[1].treasury).toBe(50);
-    expect(worldContext.pack.states[1].treasury).toBeCloseTo(stateTreasury - 3, 6);
-    expect(getBurgMarketLedgers().find(ledger => ledger.burgId === 1)?.householdWealth).toBeCloseTo(3, 6);
   });
 
   it("cuts manufacture output when burg.discontent is high (L9-b)", () => {
