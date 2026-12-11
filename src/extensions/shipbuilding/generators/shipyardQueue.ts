@@ -342,6 +342,7 @@ export function applyCaravanHullPositions(
   }[]
 ): void {
   const runtime = getShipbuildingRuntimeState();
+  let changed: ShipHull | null = null;
   for (const update of updates) {
     const hull = runtime.hulls[update.hullId];
     if (hull?.owner !== "market") continue;
@@ -359,8 +360,10 @@ export function applyCaravanHullPositions(
       applyDuty(hull, "loading");
       if (hull.status !== "cargo") hull.status = "cargo";
     }
-    dispatchMerchantHullChanged(hull);
+    changed = hull;
   }
+  // One notice for the batch: each notice makes Economy reconcile every merchant hull.
+  if (changed) dispatchMerchantHullChanged(changed);
 }
 
 export function setMerchantHullMaintenance(hullId: number, maintenanceDays: number): void {

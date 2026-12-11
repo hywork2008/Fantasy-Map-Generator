@@ -105,8 +105,16 @@ function demandOf(corridors: readonly TradeCorridor[]): Map<string, number> {
   const carrying = corridors.filter(corridor => corridor.cargoSlots > 0);
   const ranks = new Map<string, number>();
   if (!carrying.length) return ranks;
+  const slots = carrying.map(corridor => corridor.cargoSlots).sort((a, b) => a - b);
   for (const corridor of carrying) {
-    const atMost = carrying.filter(other => other.cargoSlots <= corridor.cargoSlots).length;
+    let low = 0;
+    let high = slots.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (slots[mid] <= corridor.cargoSlots) low = mid + 1;
+      else high = mid;
+    }
+    const atMost = low;
     ranks.set(`${corridor.burgA}:${corridor.burgB}`, Math.round((atMost / carrying.length) * 10000) / 10000);
   }
   return ranks;
