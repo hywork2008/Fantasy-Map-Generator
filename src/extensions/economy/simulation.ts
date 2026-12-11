@@ -18,6 +18,10 @@ import {
   isShipbuildingSurplusShipRequest
 } from "@/extensions/hostTypes";
 import { measureTickStep, measureTickStepAsync, TIME } from "@/extensions/hostUtils";
+import {
+  applyHoldingInfrastructureFloors,
+  applyHoldingSanitationFloors
+} from "@/extensions/nobility/holdings/governanceActions";
 import { withFrozenClimateInputs } from "@/generators/climateInputScope";
 import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "@/runtime/calendarDuration";
 import type { DataTopic } from "@/runtime/worldRuntime";
@@ -2452,6 +2456,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // floodProtectionByCell floor is applied on top of both Dams' and AgTechInvestment's
     // writes earlier in this same tick. docs/plan/river-levee-and-flood-damage.md §3.
     Levees.settleAnnual();
+    // Re-apply lord-funded cell infrastructure floors (flood, irrigation, drainage) using max()
+    // composition after AgTechInvestment, Dams, and Levees settle (nobility-roster-ui-and-domain-governance.md §4).
+    applyHoldingInfrastructureFloors();
     // Reads this year's Market.electricityStock, already written by PowerGridInvestment
     // earlier in this same annual tick (investment block runs before this production block).
     // Alumina/Coke/Firebrick consumption is independent of the other era-6 plants above.
@@ -2489,6 +2496,7 @@ function register(api: SimulationExtensionAPI): () => void {
     // Urban water / sanitation: recompute demand vs capacity and write burg.sanitation.
     // Self-gates once per simulation year (docs/plan/urban-water-and-sanitation-system.md Phase 1).
     const urbanWaterChanged = UrbanWater.settleAnnual();
+    const sanitationFloorsChanged = applyHoldingSanitationFloors();
     // Regional water schemes: advance each scheme's proposed→...→operating lifecycle and
     // propose new ones for eligible, not-yet-covered burgs. Runs right after UrbanWater above so
     // it can read this year's freshly-settled hasUpstreamIntake per burg; an operating scheme's
@@ -2504,7 +2512,7 @@ function register(api: SimulationExtensionAPI): () => void {
     // (docs/plan/economy-coupling-audit.md L8 stage 2). Self-gates once per simulation year.
     const publicWorks = PublicWorks.settleAnnual();
 
-    if (urbanWaterChanged) writer.markChanged("simulation.burgs", "map.settlements");
+    if (urbanWaterChanged || sanitationFloorsChanged) writer.markChanged("simulation.burgs", "map.settlements");
     // New railway track was laid into pack.routes/pack.cells.routes this tick
     // (steamIndustry.ts's settleRailways), or a trail changed group to "roads"
     // (publicWorks.ts) — redraw routes and invalidate the WebGL cache.

@@ -16,7 +16,10 @@ import { repayRuralGrainPayable } from "./payables";
 import { getLordPurses } from "./rightsOwnership";
 
 const ledger: NobleHolding[] = [];
-vi.mock("@/extensions/nobility/nobilityContext", () => ({ getHoldingsLedger: () => ledger }));
+vi.mock("@/extensions/nobility/nobilityContext", () => ({
+  getHoldingsLedger: () => ledger,
+  getHoldingGovernance: () => undefined
+}));
 vi.mock("@/extensions/nobility/holdings/ledgerRefresh", () => ({ ensureHoldingsLedger: () => undefined }));
 
 const holding = (id: number, holderKind: NobleHolding["holderKind"], shares: [number, number][]) =>

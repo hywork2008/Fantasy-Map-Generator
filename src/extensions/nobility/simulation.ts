@@ -8,11 +8,13 @@ import {
 import { registerNobilityRosterBridge } from "@/extensions/characters/roster/nobilityBridge";
 import { readRoster } from "@/extensions/characters/roster/runtime";
 import { registerSettlementRebuildHandler } from "@/extensions/characters/roster/settlementRebuild";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
 import { seedMissingCharacterWealth } from "@/extensions/economy/generators/characterStipends";
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
 import { tickHoldingGovernance } from "./holdings/governance";
+import { tickHoldingGovernanceActions } from "./holdings/governanceActions";
 import { createNobilityRosterBridge } from "./holdings/nobilityTiers";
 import { buildNobilityRoster, syncNobilityHoldingsToRoster } from "./holdings/rosterProvider";
 import { gaelicTitles } from "./holdings/titles";
@@ -367,7 +369,13 @@ function register(api: SimulationExtensionAPI): () => void {
   registerNobilityTickSystem("nobility.frontierGovernance", (context, writer) => {
     if (!usesCourtSystems()) return;
     if (api.simulationContext.currentDay === 1) {
-      if (tickHoldingGovernance({ isAnnualBoundary: api.simulationContext.currentMonth === 1 })) {
+      const annual = api.simulationContext.currentMonth === 1;
+      const govChanged = tickHoldingGovernance({ isAnnualBoundary: annual });
+      const actionsChanged = tickHoldingGovernanceActions({
+        isAnnualBoundary: annual,
+        playerCharacterId: playerCharacterStore.getState().playerCharacterId
+      });
+      if (govChanged || actionsChanged) {
         writer.markChanged("extension.nobility");
       }
     }

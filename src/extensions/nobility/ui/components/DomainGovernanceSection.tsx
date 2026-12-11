@@ -1,0 +1,356 @@
+import type React from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { usePlayerCharacterState } from "@/extensions/characters/store/playerCharacterState";
+import { tip } from "@/extensions/hostServices";
+import { formatPrice } from "@/extensions/hostUtils";
+import {
+  executeGovernanceAction,
+  type GovernanceActionOptions,
+  type GovernanceLaborMode,
+  MILL_MULTURE_PRESETS,
+  previewGovernanceAction
+} from "@/extensions/nobility/holdings/governanceActions";
+import {
+  FOREST_ACCESS_POLICIES,
+  type ForestAccessPolicy,
+  GOVERNANCE_ACTION_IDS,
+  type GovernanceActionId,
+  JUSTICE_POLICIES,
+  type JusticePolicy
+} from "@/extensions/nobility/holdings/governanceTypes";
+import { ensureHoldingGovernance, getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
+
+interface DomainGovernanceSectionProps {
+  playerCharacterId: number;
+  refreshToken: number;
+}
+
+const RENT_DELTA_STEPS = [-0.08, -0.04, 0, 0.04, 0.08, 0.12] as const;
+
+export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = ({
+  playerCharacterId,
+  refreshToken
+}) => {
+  const { t } = useTranslation();
+  const [selectedHoldingId, setSelectedHoldingId] = useState<number | null>(null);
+  const [actionId, setActionId] = useState<GovernanceActionId>("build_levee");
+  const [laborMode, setLaborMode] = useState<GovernanceLaborMode>("paid");
+  const [requestCoHolder, setRequestCoHolder] = useState<boolean>(true);
+  const [granaryMode, setGranaryMode] = useState<"stockpile" | "release">("stockpile");
+  const [autonomyCharter, setAutonomyCharter] = useState<boolean>(false);
+  const [millMulture, setMillMulture] = useState<number>(MILL_MULTURE_PRESETS.customary);
+  const [rentDelta, setRentDelta] = useState<number>(0);
+  const [remission, setRemission] = useState<boolean>(false);
+  const [burdenCorvee, setBurdenCorvee] = useState<0 | 1 | 2 | 3 | 4>(2);
+  const [forestPolicy, setForestPolicy] = useState<ForestAccessPolicy>("customary");
+  const [justicePolicy, setJusticePolicy] = useState<JusticePolicy>("standard");
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken triggers live ledger re-read
+  const holdings = useMemo(() => {
+    return getHoldingsLedger().filter(
+      h => h.retiredYear === undefined && h.holderKind !== "crown" && h.holderCharacterId === playerCharacterId
+    );
+  }, [playerCharacterId, refreshToken]);
+
+  const activeHolding = useMemo(() => {
+    if (!holdings.length) return null;
+    if (selectedHoldingId !== null) {
+      const match = holdings.find(h => h.id === selectedHoldingId);
+      if (match) return match;
+    }
+    return holdings[0];
+  }, [holdings, selectedHoldingId]);
+
+  const actionOptions = useMemo<GovernanceActionOptions>(
+    () => ({
+      laborMode,
+      requestCoHolderContribution: requestCoHolder,
+      granaryMode,
+      autonomyCharter,
+      millMultureOverride: millMulture,
+      customaryRentDelta: rentDelta,
+      remission,
+      burdenCorvee,
+      forestAccessPolicy: forestPolicy,
+      justicePolicy
+    }),
+    [
+      laborMode,
+      requestCoHolder,
+      granaryMode,
+      autonomyCharter,
+      millMulture,
+      rentDelta,
+      remission,
+      burdenCorvee,
+      forestPolicy,
+      justicePolicy
+    ]
+  );
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken forces live governance state re-read
+  const gov = useMemo(() => {
+    if (!activeHolding) return null;
+    return ensureHoldingGovernance(activeHolding.id);
+  }, [activeHolding, refreshToken]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: refreshToken forces live preview re-read
+  const preview = useMemo(() => {
+    if (!activeHolding) return null;
+    return previewGovernanceAction(activeHolding.id, actionId, actionOptions);
+  }, [activeHolding, actionId, actionOptions, refreshToken]);
+
+  if (!activeHolding || !gov) return null;
+
+  const handleExecute = () => {
+    const result = executeGovernanceAction(activeHolding.id, actionId, actionOptions);
+    if (result.ok) {
+      tip(
+        t("extensions.domainGovernance.executed", {
+          action: t(`extensions.domainGovernance.actions.${actionId}`),
+          spent: formatPrice(result.spent)
+        }),
+        false,
+        "success"
+      );
+    } else {
+      tip(
+        t("extensions.domainGovernance.blocked", {
+          reason: preview?.reason ? t(`extensions.domainGovernance.reasons.${preview.reason}`) : result.message
+        }),
+        false,
+        "error"
+      );
+    }
+    usePlayerCharacterState.getState().bumpRefreshToken();
+  };
+
+  const formatDelta = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+
+  return (
+    <section className="pcp-domain-governance" aria-label={t("extensions.domainGovernance.title")}>
+      <div className="pcp-dg-header">
+        <strong>{t("extensions.domainGovernance.title")}</strong>
+        {holdings.length > 1 ? (
+          <select
+            className="pcp-dg-select"
+            aria-label={t("extensions.domainGovernance.selectHolding")}
+            value={activeHolding.id}
+            onChange={event => setSelectedHoldingId(Number(event.target.value))}
+          >
+            {holdings.map(h => (
+              <option key={h.id} value={h.id}>
+                {h.seatName || `#${h.id}`}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className="pcp-dg-seat">{activeHolding.seatName || `#${activeHolding.id}`}</span>
+        )}
+      </div>
+
+      <div className="pcp-dg-metrics">
+        <span>
+          {t("extensions.domainGovernance.opinion")}: <strong>{Math.round(gov.opinion)}</strong>
+        </span>
+        <span>
+          {t("extensions.domainGovernance.trust")}: <strong>{Math.round(gov.customaryTrust)}</strong>
+        </span>
+        <span>
+          {t("extensions.domainGovernance.unrest")}: <strong>{Math.round(gov.unrest)}</strong>
+        </span>
+        <span>
+          {t("extensions.domainGovernance.stage")}:{" "}
+          <strong>{t(`extensions.domainGovernance.stages.${gov.rebellionStage}`)}</strong>
+        </span>
+        <span>
+          {t("extensions.domainGovernance.granary")}: <strong>{gov.granaryReserveWains}</strong>
+        </span>
+      </div>
+
+      {gov.activeProjects.length > 0 ? (
+        <div className="pcp-dg-projects">
+          {gov.activeProjects.map(project => (
+            <div key={project.id} className="pcp-dg-project-row">
+              <span>{t(`extensions.domainGovernance.actions.${project.actionId}`)}</span>
+              <span>{t("extensions.domainGovernance.monthsRemaining", { count: project.remainingMonths })}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="pcp-dg-controls">
+        <select
+          className="pcp-dg-select"
+          aria-label={t("extensions.domainGovernance.selectAction")}
+          value={actionId}
+          onChange={event => setActionId(event.target.value as GovernanceActionId)}
+        >
+          {GOVERNANCE_ACTION_IDS.map(id => (
+            <option key={id} value={id}>
+              {t(`extensions.domainGovernance.actions.${id}`)}
+            </option>
+          ))}
+        </select>
+
+        {preview?.supportsLaborMode ? (
+          <select
+            className="pcp-dg-select"
+            aria-label={t("extensions.domainGovernance.laborMode")}
+            value={laborMode}
+            onChange={event => setLaborMode(event.target.value as GovernanceLaborMode)}
+          >
+            <option value="paid">{t("extensions.domainGovernance.laborPaid")}</option>
+            <option value="corvee">{t("extensions.domainGovernance.laborCorvee")}</option>
+          </select>
+        ) : null}
+
+        {actionId === "granary_relief" ? (
+          <select
+            className="pcp-dg-select"
+            value={granaryMode}
+            onChange={event => setGranaryMode(event.target.value as "stockpile" | "release")}
+          >
+            <option value="stockpile">{t("extensions.domainGovernance.granaryStockpile")}</option>
+            <option value="release">{t("extensions.domainGovernance.granaryRelease")}</option>
+          </select>
+        ) : null}
+
+        {actionId === "grant_market_charter" ? (
+          <label className="pcp-dg-check">
+            <input
+              type="checkbox"
+              checked={autonomyCharter}
+              onChange={event => setAutonomyCharter(event.target.checked)}
+            />
+            {t("extensions.domainGovernance.autonomyCharter")}
+          </label>
+        ) : null}
+
+        {actionId === "set_banality_mill" ? (
+          <select
+            className="pcp-dg-select"
+            value={millMulture}
+            onChange={event => setMillMulture(Number(event.target.value))}
+          >
+            <option value={MILL_MULTURE_PRESETS.lenient}>{t("extensions.domainGovernance.millLenient")}</option>
+            <option value={MILL_MULTURE_PRESETS.customary}>{t("extensions.domainGovernance.millCustomary")}</option>
+            <option value={MILL_MULTURE_PRESETS.heavy}>{t("extensions.domainGovernance.millHeavy")}</option>
+          </select>
+        ) : null}
+
+        {actionId === "set_rent_and_remission" ? (
+          <>
+            <label className="pcp-dg-check">
+              <input type="checkbox" checked={remission} onChange={event => setRemission(event.target.checked)} />
+              {t("extensions.domainGovernance.famineRemission")}
+            </label>
+            {!remission ? (
+              <select
+                className="pcp-dg-select"
+                value={rentDelta}
+                onChange={event => setRentDelta(Number(event.target.value))}
+              >
+                {RENT_DELTA_STEPS.map(step => (
+                  <option key={step} value={step}>
+                    {step >= 0 ? `+${Math.round(step * 100)}%` : `${Math.round(step * 100)}%`}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </>
+        ) : null}
+
+        {actionId === "set_corvee_commutation" ? (
+          <select
+            className="pcp-dg-select"
+            value={burdenCorvee}
+            onChange={event => setBurdenCorvee(Number(event.target.value) as 0 | 1 | 2 | 3 | 4)}
+          >
+            {([0, 1, 2, 3, 4] as const).map(level => (
+              <option key={level} value={level}>
+                {t(`extensions.domainGovernance.corveeLevels.${level}`)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+
+        {actionId === "set_forest_policy" ? (
+          <select
+            className="pcp-dg-select"
+            value={forestPolicy}
+            onChange={event => setForestPolicy(event.target.value as ForestAccessPolicy)}
+          >
+            {FOREST_ACCESS_POLICIES.map(policy => (
+              <option key={policy} value={policy}>
+                {t(`extensions.domainGovernance.forestPolicies.${policy}`)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+
+        {actionId === "set_manorial_justice" ? (
+          <select
+            className="pcp-dg-select"
+            value={justicePolicy}
+            onChange={event => setJusticePolicy(event.target.value as JusticePolicy)}
+          >
+            {JUSTICE_POLICIES.map(policy => (
+              <option key={policy} value={policy}>
+                {t(`extensions.domainGovernance.justicePolicies.${policy}`)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+
+        {preview && preview.coHolderCount > 0 ? (
+          <label className="pcp-dg-check">
+            <input
+              type="checkbox"
+              checked={requestCoHolder}
+              onChange={event => setRequestCoHolder(event.target.checked)}
+            />
+            {t("extensions.domainGovernance.requestCoHolder", { count: preview.coHolderCount })}
+          </label>
+        ) : null}
+      </div>
+
+      {preview ? (
+        <div className="pcp-dg-preview">
+          <span>
+            {t("extensions.domainGovernance.cost")}: {formatPrice(preview.estimatedCost)}
+          </span>
+          <span>
+            {t("extensions.domainGovernance.duration")}:{" "}
+            {preview.durationMonths > 0
+              ? t("extensions.domainGovernance.monthsRemaining", { count: preview.durationMonths })
+              : t("extensions.domainGovernance.instant")}
+          </span>
+          <span>
+            {t("extensions.domainGovernance.sentimentForecast", {
+              opinion: formatDelta(preview.opinionDelta),
+              trust: formatDelta(preview.trustDelta),
+              unrest: formatDelta(preview.unrestDelta)
+            })}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="pcp-dg-footer">
+        <button
+          type="button"
+          className="pcp-action"
+          disabled={!preview?.canExecute}
+          title={preview?.reason ? t(`extensions.domainGovernance.reasons.${preview.reason}`) : undefined}
+          onClick={handleExecute}
+        >
+          {t("extensions.domainGovernance.execute")}
+        </button>
+        {preview && !preview.canExecute && preview.reason ? (
+          <span className="pcp-dg-reason">{t(`extensions.domainGovernance.reasons.${preview.reason}`)}</span>
+        ) : null}
+      </div>
+    </section>
+  );
+};

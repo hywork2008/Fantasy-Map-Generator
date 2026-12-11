@@ -5584,6 +5584,89 @@
         "seagrassMeadow": "Seagrass meadow"
       }
     },
+    "domainGovernance": {
+      "title": "Domain Governance",
+      "selectHolding": "Select holding",
+      "selectAction": "Select governance action",
+      "opinion": "Opinion",
+      "trust": "Trust",
+      "unrest": "Unrest",
+      "stage": "Stage",
+      "granary": "Granary",
+      "cost": "Cost",
+      "duration": "Duration",
+      "instant": "Instant",
+      "monthsRemaining": "{{count}} mo",
+      "laborMode": "Labor mode",
+      "laborPaid": "Paid wages",
+      "laborCorvee": "Corvee labor",
+      "granaryStockpile": "Stockpile grain",
+      "granaryRelease": "Release relief",
+      "autonomyCharter": "Autonomy charter",
+      "millLenient": "Lenient (1/24)",
+      "millCustomary": "Customary (1/16)",
+      "millHeavy": "Heavy (1/12)",
+      "famineRemission": "Famine rent remission (50%)",
+      "requestCoHolder": "Request co-holder share ({{count}})",
+      "sentimentForecast": "Opinion {{opinion}} / Trust {{trust}} / Unrest {{unrest}}",
+      "execute": "Execute",
+      "executed": "{{action}} applied (spent {{spent}}).",
+      "blocked": "Cannot execute: {{reason}}",
+      "stages": {
+        "compliant": "Compliant",
+        "grumbling": "Grumbling",
+        "evasion": "Evasion",
+        "taxRefusal": "Tax refusal",
+        "uprising": "Uprising"
+      },
+      "corveeLevels": {
+        "0": "0 - Commuted",
+        "1": "1 - Light",
+        "2": "2 - Standard",
+        "3": "3 - Heavy",
+        "4": "4 - Harsh"
+      },
+      "forestPolicies": {
+        "open": "Open commons",
+        "customary": "Customary",
+        "enclosed": "Enclosed hunting"
+      },
+      "justicePolicies": {
+        "fair": "Fair court",
+        "standard": "Standard",
+        "extortive": "Extortive fines"
+      },
+      "actions": {
+        "build_levee": "Build / repair river levee",
+        "build_irrigation": "Build irrigation channels",
+        "dig_drainage": "Dig field drainage",
+        "granary_relief": "Lord's granary stockpile / relief",
+        "urban_sanitation_roads": "Urban sanitation & roads",
+        "chartered_assart": "Chartered assart (Villes neuves)",
+        "forced_reclamation": "Forced reclamation (Corvee)",
+        "agtech_patronage": "Farm tools & livestock patronage",
+        "grant_market_charter": "Grant market / town charter",
+        "set_banality_mill": "Set mill banality multure",
+        "levy_extra_tallage": "Levy extraordinary tallage",
+        "set_rent_and_remission": "Set rent / famine remission",
+        "set_corvee_commutation": "Set corvee / commutation",
+        "set_forest_policy": "Set forest & commons policy",
+        "patrol_and_fortify": "Patrol bandits & fortify refuge",
+        "set_manorial_justice": "Set manorial justice policy"
+      },
+      "reasons": {
+        "cooldown": "Action is on cooldown",
+        "corvee_commuted": "Corvee is commuted (level 0)",
+        "no_cells": "Holding has no land cells",
+        "no_burg": "Holding has no town",
+        "no_river": "No river or flood-risk cell in holding",
+        "insufficient_forest": "Insufficient standing forest",
+        "empty_granary": "Granary reserve is empty",
+        "no_crisis": "No active famine or drought crisis",
+        "project_in_progress": "A similar project is already underway",
+        "insufficient_funds": "Insufficient lord funds"
+      }
+    },
     "playerCharacterPanel": {
       "publicTreasury": "Public treasury",
       "researchWork": "Research work",

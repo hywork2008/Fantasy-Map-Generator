@@ -30,6 +30,13 @@ export type JusticePolicy = (typeof JUSTICE_POLICIES)[number];
 
 export type DisasterStageLike = "calm" | "watch" | "active" | "severe" | "recovering";
 
+export interface HoldingCellInfrastructureFloor {
+  floodProtection?: number;
+  irrigationDevelopment?: number;
+  irrigationConveyanceEfficiency?: number;
+  fieldDrainage?: number;
+}
+
 export interface HoldingProject {
   id: string;
   actionId: GovernanceActionId;
@@ -63,6 +70,12 @@ export interface NobleHoldingGovernanceState {
   activeProjects: HoldingProject[];
   cooldownUntilMonth: Partial<Record<GovernanceActionId, number>>;
   lastDisasterReliefYear?: number;
+  /** Inclusive year until which rent is halved (famine remission or chartered assart tax holiday). */
+  rentRemissionUntilYear?: number;
+  /** Persistent per-cell infrastructure floors re-applied annually with max() composition. */
+  cellInfrastructureFloors?: Record<string, HoldingCellInfrastructureFloor>;
+  /** Persistent per-burg sanitation floors re-applied annually with max() composition. */
+  burgSanitationFloors?: Record<string, number>;
 }
 
 export function createDefaultHoldingGovernanceState(holdingId: number): NobleHoldingGovernanceState {

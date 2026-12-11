@@ -5584,6 +5584,89 @@
         "seagrassMeadow": "海草藻場"
       }
     },
+    "domainGovernance": {
+      "title": "領地経営",
+      "selectHolding": "領地を選択",
+      "selectAction": "経営アクションを選択",
+      "opinion": "好感度",
+      "trust": "慣習信頼",
+      "unrest": "不穏度",
+      "stage": "段階",
+      "granary": "穀物倉",
+      "cost": "費用",
+      "duration": "期間",
+      "instant": "即時",
+      "monthsRemaining": "{{count}} か月",
+      "laborMode": "労働方式",
+      "laborPaid": "賃金雇用",
+      "laborCorvee": "賦役動員",
+      "granaryStockpile": "平時備蓄購入",
+      "granaryRelease": "凶作時救荒放出",
+      "autonomyCharter": "自治憲章を付与",
+      "millLenient": "寛容 (1/24)",
+      "millCustomary": "慣習 (1/16)",
+      "millHeavy": "重率 (1/12)",
+      "famineRemission": "凶作時地代半減",
+      "requestCoHolder": "共有領主に協調出資を要請 ({{count}})",
+      "sentimentForecast": "好感 {{opinion}} / 信頼 {{trust}} / 不穏 {{unrest}}",
+      "execute": "実行",
+      "executed": "{{action}} を実行しました（支出 {{spent}}）。",
+      "blocked": "実行できません: {{reason}}",
+      "stages": {
+        "compliant": "従順・安定",
+        "grumbling": "不満・怠業",
+        "evasion": "逃散・生産低下",
+        "taxRefusal": "納税拒否・提訴",
+        "uprising": "武装蜂起"
+      },
+      "corveeLevels": {
+        "0": "0 - 金納免除",
+        "1": "1 - 軽",
+        "2": "2 - 標準",
+        "3": "3 - 重",
+        "4": "4 - 過酷"
+      },
+      "forestPolicies": {
+        "open": "入会地開放",
+        "customary": "慣習通り",
+        "enclosed": "狩猟囲い込み"
+      },
+      "justicePolicies": {
+        "fair": "公正裁定",
+        "standard": "標準",
+        "extortive": "罰金濫用"
+      },
+      "actions": {
+        "build_levee": "河川堤防・水門の築造/補修",
+        "build_irrigation": "灌漑水路・溜池の整備",
+        "dig_drainage": "農地排水溝の掘削",
+        "granary_relief": "領主穀物倉の備蓄・救荒放出",
+        "urban_sanitation_roads": "都市排水・井戸・道路整備",
+        "chartered_assart": "特権付き開墾・新村植民",
+        "forced_reclamation": "強制開墾・沼沢干拓（賦役）",
+        "agtech_patronage": "農具・牛馬・肥培投資の助成",
+        "grant_market_charter": "市場特許・自治憲章の付与",
+        "set_banality_mill": "水車独占・使用料の設定",
+        "levy_extra_tallage": "臨時課税・御用金",
+        "set_rent_and_remission": "地代水準・凶作時地代減免",
+        "set_corvee_commutation": "賦役水準・金納化",
+        "set_forest_policy": "森林法・入会地規制",
+        "patrol_and_fortify": "盗賊討伐・城砦避難所の整備",
+        "set_manorial_justice": "荘園裁判方針の設定"
+      },
+      "reasons": {
+        "cooldown": "再実行のクールダウン中です",
+        "corvee_commuted": "賦役が金納免除（0）のため動員できません",
+        "no_cells": "領地に対象セルがありません",
+        "no_burg": "領地内に都市がありません",
+        "no_river": "河川または洪水危険セルがありません",
+        "insufficient_forest": "十分な立木（森林在庫）がありません",
+        "empty_granary": "穀物倉の備蓄が空です",
+        "no_crisis": "凶作・旱魃の危機状態ではありません",
+        "project_in_progress": "同種の事業が進行中です",
+        "insufficient_funds": "領主の資金が不足しています"
+      }
+    },
     "playerCharacterPanel": {
       "publicTreasury": "国庫",
       "researchWork": "研究の仕事",

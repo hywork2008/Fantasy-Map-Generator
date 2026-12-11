@@ -788,6 +788,49 @@ function validateHoldingGovernance(slice: Record<string, unknown>): void {
     ) {
       throw new Error(`Archive ${label}.lastDisasterReliefYear must be a finite number`);
     }
+    if (
+      entry.rentRemissionUntilYear !== undefined &&
+      (typeof entry.rentRemissionUntilYear !== "number" || !Number.isFinite(entry.rentRemissionUntilYear))
+    ) {
+      throw new Error(`Archive ${label}.rentRemissionUntilYear must be a finite number`);
+    }
+    if (entry.cellInfrastructureFloors !== undefined) {
+      const fLabel = `${label}.cellInfrastructureFloors`;
+      assertRecord(entry.cellInfrastructureFloors, fLabel);
+      for (const [cellKey, floor] of Object.entries(entry.cellInfrastructureFloors)) {
+        if (!/^\d+$/.test(cellKey)) {
+          throw new Error(`Archive ${fLabel} has invalid cell key ${cellKey}`);
+        }
+        assertRecord(floor, `${fLabel}.${cellKey}`);
+        if (floor.floodProtection !== undefined) {
+          assertFiniteInRange(floor.floodProtection, 0, 1, `${fLabel}.${cellKey}.floodProtection`);
+        }
+        if (floor.irrigationDevelopment !== undefined) {
+          assertFiniteInRange(floor.irrigationDevelopment, 0, 1, `${fLabel}.${cellKey}.irrigationDevelopment`);
+        }
+        if (floor.irrigationConveyanceEfficiency !== undefined) {
+          assertFiniteInRange(
+            floor.irrigationConveyanceEfficiency,
+            0,
+            1,
+            `${fLabel}.${cellKey}.irrigationConveyanceEfficiency`
+          );
+        }
+        if (floor.fieldDrainage !== undefined) {
+          assertFiniteInRange(floor.fieldDrainage, 0, 1, `${fLabel}.${cellKey}.fieldDrainage`);
+        }
+      }
+    }
+    if (entry.burgSanitationFloors !== undefined) {
+      const sLabel = `${label}.burgSanitationFloors`;
+      assertRecord(entry.burgSanitationFloors, sLabel);
+      for (const [burgKey, floor] of Object.entries(entry.burgSanitationFloors)) {
+        if (!/^\d+$/.test(burgKey) || Number(burgKey) <= 0) {
+          throw new Error(`Archive ${sLabel} has invalid burg key ${burgKey}`);
+        }
+        assertFiniteInRange(floor, 0, 100, `${sLabel}.${burgKey}`);
+      }
+    }
   }
 }
 

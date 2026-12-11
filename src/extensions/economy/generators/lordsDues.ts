@@ -17,9 +17,15 @@
  * A market's dues build up only while a dues setting is on, so with both off nothing changes.
  */
 
-import { getMarketCellColumn, getMarkets, getWorldContext } from "@/extensions/economy/economyContext";
+import {
+  getMarketCellColumn,
+  getMarkets,
+  getSimulationYear,
+  getWorldContext
+} from "@/extensions/economy/economyContext";
 import type { State } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { getHoldingEffectiveRentRate } from "@/extensions/nobility/holdings/governanceActions";
 import { ensureHoldingsLedger } from "@/extensions/nobility/holdings/ledgerRefresh";
 import { getHoldingsLedger } from "@/extensions/nobility/nobilityContext";
 import { getMarketSettings } from "@/simulation/marketSettings";
@@ -234,7 +240,50 @@ export function settleLordsDues(): LordsDuesResult {
       settings.harvestTithe === "on" && settings.harvestTithePayment === "cash"
         ? rn(harvest * HARVEST_TITHE_SHARE, 2)
         : 0;
-    const rentDue = rn(income * settings.lordsRentIncomeShare, 2);
+    const baseRentShare = settings.lordsRentIncomeShare;
+    const currentYear = getSimulationYear();
+    const plannedPayments: { owner: RightOwner; stateId: number; due: number }[] = [];
+    let rawRentDue = 0;
+
+    if (baseRentShare > 0 && income > 0) {
+      for (const { cellId, stateId, points } of cells) {
+        const state = pack.states?.[stateId];
+        if (!state?.i || state.removed) continue;
+        const cellIncome = (income * points) / total;
+        if (!(cellIncome > 0)) continue;
+        const shares = sharesByState.get(stateId)?.get(cellId);
+        if (!sharesByState.has(stateId)) {
+          const due = cellIncome * baseRentShare;
+          if (due > 0) {
+            plannedPayments.push({ owner: fallbackRentOwner(state, cellId), stateId, due });
+            rawRentDue += due;
+          }
+          continue;
+        }
+        let coveredBp = 0;
+        for (const [holdingId, basisPoints] of shares ?? []) {
+          const bp = Math.min(10_000 - coveredBp, Math.max(0, basisPoints));
+          if (!(bp > 0)) continue;
+          coveredBp += bp;
+          const rate = getHoldingEffectiveRentRate(holdingId, baseRentShare, currentYear);
+          const due = cellIncome * (bp / 10_000) * rate;
+          if (due > 0) {
+            plannedPayments.push({ owner: { kind: "holding", id: holdingId }, stateId, due });
+            rawRentDue += due;
+          }
+        }
+        const leftBp = Math.max(0, 10_000 - coveredBp);
+        if (leftBp > 0) {
+          const due = cellIncome * (leftBp / 10_000) * baseRentShare;
+          if (due > 0) {
+            plannedPayments.push({ owner: { kind: "state", id: stateId }, stateId, due });
+            rawRentDue += due;
+          }
+        }
+      }
+    }
+
+    const rentDue = rn(rawRentDue, 2);
     result.titheDue += titheDue;
     result.rentDue += rentDue;
     const tithe = debitRuralHouseholdWealth(market, titheDue, "lords.tithe");
@@ -243,25 +292,14 @@ export function settleLordsDues(): LordsDuesResult {
 
     let paid = 0;
     let lastPayee: [RightOwner, number] | undefined;
-    for (const { cellId, stateId, points } of cells) {
-      const state = pack.states?.[stateId];
-      if (!state?.i || state.removed) continue;
-      const cellRent = rn(Math.min(rent - paid, (rent * points) / total), 2);
-      if (!(cellRent > 0)) continue;
-      const shares = sharesByState.get(stateId)?.get(cellId);
-      if (!sharesByState.has(stateId)) {
-        const owner = fallbackRentOwner(state, cellId);
-        paid += pay(owner, stateId, cellRent);
+    if (rent > 0 && rawRentDue > 0) {
+      const ratio = rent / rawRentDue;
+      for (const { owner, stateId, due } of plannedPayments) {
+        const part = rn(Math.min(rent - paid, due * ratio), 2);
+        if (!(part > 0)) continue;
+        paid = rn(paid + pay(owner, stateId, part), 2);
         lastPayee = [owner, stateId];
-        continue;
       }
-      let left = cellRent;
-      for (const [holdingId, basisPoints] of shares ?? []) {
-        const part = rn(Math.min(left, (cellRent * basisPoints) / 10_000), 2);
-        left = rn(left - pay({ kind: "holding", id: holdingId }, stateId, part), 2);
-      }
-      paid += cellRent - left + pay({ kind: "state", id: stateId }, stateId, left);
-      lastPayee = [{ kind: "state", id: stateId }, stateId];
     }
     // Rounding by cell leaves a few pennies; they go to the last payee rather than vanish.
     const remainder = rn(rent - paid, 2);

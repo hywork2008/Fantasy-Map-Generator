@@ -77,6 +77,7 @@ import { translateActionResult } from "@/i18n/simulationText";
 import type { SimulationMessage } from "@/simulation/viewPort";
 import "./playerCharacterPanel.css";
 import { getStateFormLabel } from "@/i18n/generatedNames";
+import { DomainGovernanceSection } from "./DomainGovernanceSection";
 
 const ECONOMY_EXTENSION_ID = "economy";
 const CHARACTERS_EXTENSION_ID = "characters";
@@ -1457,6 +1458,10 @@ export const PlayerCharacterPanel: React.FC = () => {
             {t("extensions.playerCharacterPanel.fundWorks")}
           </button>
         </div>
+      ) : null}
+
+      {summary && playerCharacterId !== null ? (
+        <DomainGovernanceSection playerCharacterId={playerCharacterId} refreshToken={refreshToken} />
       ) : null}
 
       {/* World actions (travel, future diplomacy / military). SVG map mode only for Move. */}
