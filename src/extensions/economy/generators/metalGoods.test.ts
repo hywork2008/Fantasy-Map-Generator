@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clearEconomyContext, initEconomyContext, setGoods } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
-import { getDefaultGoodTradeProfile } from "./goods-generator";
 import type { Good } from "./goodsGeneratorTypes";
 import { getTradeCargo } from "./merchantOrganizations";
 import { isMetalGood } from "./metalGoods";
-import { getGoodValueDensity } from "./tradeOpportunityEstimator";
+import { getGoodMaxTradeDurationDays } from "./tradeOpportunityEstimator";
 
 const good = (i: number, name: string, tags: string[], recipes?: Record<number, number>[], value = 1): Good =>
   ({ i, name, tags, recipes, value, unit: "lot", icon: "", color: "" }) as unknown as Good;
@@ -45,11 +44,13 @@ describe("metal goods as cargo (iron-supply.md §25)", () => {
     expect(getTradeCargo(goods[8]).metal).toBe(false);
   });
 
-  it("prices a metal ware's reach by its value a kilo against the Iron Ingot's (§25.6 option S1)", () => {
-    // A keg of nails is 100 kg at 3, a wagon of ingots 1 t at 8: 3.75 times the value a kilo.
-    expect(getGoodValueDensity(goods[4])).toBeCloseTo(getGoodValueDensity(goods[0]) * 3.75, 6);
-    const arms = goods[8];
-    const trade = getDefaultGoodTradeProfile(arms);
-    expect(getGoodValueDensity(arms)).toBeCloseTo(arms.value / Math.max(1, trade.weight + trade.bulk), 6);
+  it("lifts the shipment-day cap from metal ore, ingots and wares, not from Arms or salt (§26.5 option R4)", () => {
+    const land = [{ type: "land" as const }];
+    for (const metal of [goods[0], goods[4], goods[6], goods[9]])
+      expect(getGoodMaxTradeDurationDays(metal, land)).toBe(Number.POSITIVE_INFINITY);
+    expect(Number.isFinite(getGoodMaxTradeDurationDays(goods[8], land))).toBe(true);
+    expect(Number.isFinite(getGoodMaxTradeDurationDays(good(11, "Salt", ["preservative", "mineral"]), land))).toBe(
+      true
+    );
   });
 });

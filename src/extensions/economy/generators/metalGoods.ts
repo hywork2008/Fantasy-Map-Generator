@@ -54,3 +54,13 @@ export function isMetalGood(good: Pick<Good, "i" | "tags" | "recipes">): boolean
 export function isMetalWare(good: Pick<Good, "i" | "tags" | "recipes">): boolean {
   return !isMineOrFurnaceGood(good) && !good.tags.includes("metal") && isMetalGood(good);
 }
+
+/**
+ * Metal that rusts but does not rot, and is worth its carriage as far as a buyer pays for it: metal ore, ingots and
+ * metal (tags `ore`, `ingot`, `metal`) and the metal wares. No shipment-day cap from its value density
+ * (`getGoodMaxTradeDurationDays()`): the trade's profit, carriage included, and the houses' day caps bound it
+ * (docs/plan/iron-supply.md §26.5 option R4). Not the other mine goods (salt, clay, stone, coal), which keep the cap.
+ */
+export function isUnperishableMetal(good: Pick<Good, "i" | "tags" | "recipes">): boolean {
+  return good.tags.some(tag => tag === "ore" || tag === "ingot" || tag === "metal") || isMetalWare(good);
+}

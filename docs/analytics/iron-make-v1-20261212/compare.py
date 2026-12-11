@@ -2,7 +2,8 @@
 (`v-*`), both scripts/auditShipEarnings.mts output under I13's conditions, 15 months.
 
 Monthly means leave out the first 3 months. The iron losses come from iron-shortage-recheck-20261211/decompose.py.
-Usage: python3 compare.py <before raw dir> <after raw dir> > compare.json
+Usage: python3 compare.py <before raw dir> <after raw dir> [<before prefix, default v>] > compare.json
+For 案R4 (§26.6): python3 compare.py docs/analytics/raw/iron-v1a docs/analytics/raw/iron-r4 a > compare-r4.json
 """
 
 import importlib.util
@@ -13,6 +14,8 @@ from pathlib import Path
 
 before_root = Path(sys.argv[1])
 after_root = Path(sys.argv[2])
+# The files' prefix in the before dir: `v` (before 案V1a) or `a` (案V1a, against 案R4 §26.6).
+BEFORE_PREFIX = sys.argv[3] if len(sys.argv) > 3 else "v"
 SKIP = 3
 MAPS = ["2101", "2103", "2104", "2113"]
 
@@ -75,7 +78,7 @@ def summarize(path):
 result = {}
 for seed in MAPS:
     result[seed] = {
-        "before": summarize(before_root / f"v-{seed}.jsonl"),
+        "before": summarize(before_root / f"{BEFORE_PREFIX}-{seed}.jsonl"),
         "after": summarize(after_root / f"a-{seed}.jsonl"),
     }
 print(json.dumps(result, indent=1, ensure_ascii=False))
