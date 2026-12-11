@@ -237,6 +237,20 @@ describe("ironwareBuyers town nails", () => {
     // An empty state treasury buys no shoes, so the market asks for none.
     expect(demand?.get(HORSESHOES_ID)).toBeUndefined();
   });
+
+  it("prices an empty market's nails up from what its town buys (iron-supply.md §25.10 option P1)", () => {
+    // Made goods are priced by the second pass: give the nails a recipe of tools' iron.
+    Object.assign(getGoods().find(good => good.i === NAILS_ID)!, { recipes: [{ [TOOLS_ID]: 0.01 }] });
+    Goods.sync();
+    const priceAfterPass = (population: number) => {
+      (worldContext.pack.burgs[1] as { population: number }).population = population;
+      const row = getMarkets()[0].goods[NAILS_ID];
+      Object.assign(row, { stock: 0, price: 3 });
+      Markets.initializeMarketPrices();
+      return row.price;
+    };
+    expect(priceAfterPass(4000)).toBeGreaterThan(priceAfterPass(0));
+  });
 });
 
 describe("ironwareBuyers harness", () => {

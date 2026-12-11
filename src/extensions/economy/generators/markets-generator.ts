@@ -2211,6 +2211,10 @@ export class MarketsModule {
     const seedStartLine = takeStartLineStockPending();
     const startLine = (good: Good) => seedStartLine && START_LINE_STOCK_GOODS.has(good.name);
     const woolExportDemand = getWoolBarterExportDemand();
+    // The month of iron goods the towns, farm families and states buy (docs/plan/iron-supply.md §25.10 option P1):
+    // no per-head factor asks for them, so an empty market's Nails stayed at their value and a market with a month
+    // of them fell to a third of it.
+    const ironwareDemand = getIronwareTradeDemandByMarket();
 
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
@@ -2416,7 +2420,10 @@ export class MarketsModule {
                 );
         // The yards' coming month of sails, ropes and tar: no household asks for them, so without it
         // their price stayed at cost on an empty stock (shipyard-material-pricing.md).
-        const demand = householdDemand + (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0);
+        const demand =
+          householdDemand +
+          (ShipyardPriceDemand.getMonthlyDrawByGood(market.i).get(good.i) ?? 0) +
+          (ironwareDemand.get(market.i)?.get(good.i) ?? 0);
         recordAnnualDemand(market, good.i, demand);
         if (startLine(good)) seedStartLineStock(marketGood, good.i, demand);
         if (
