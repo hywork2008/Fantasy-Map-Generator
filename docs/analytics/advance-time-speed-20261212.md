@@ -223,7 +223,29 @@ Git 管理外の `docs/analytics/raw/advance-time-speed-20261212/`。
 | `textile-after-2104.jsonl` | 28983 | `5098240ddbf37c5f1711a8d75ff9ac7b211503379b28f45efd4836ec5d9349b8` |
 | `textile-after-2113.jsonl` | 28821 | `b722cf2751cd8e33c4cfe60a3c59a6ecc5a73529251e50233321e0986db82b7e` |
 
-## 8. 次に進める作業
+## 8. 造船と農村の生産の短縮（2026-12-12、結果を変えない）
 
-1. 処理時間の短縮を続けるなら、定常月で残る大きい処理は `shipbuilding`（1.7 秒、海軍の航海の交易 `settleNavyVoyageTrade`）と `production:rural`（1.5 秒、放牧の容量 `getGrazedCarryingCapacity`）。どちらもまだ中身を調べていない。
-2. 校正に戻る場合、町の衣服の充足（4〜5割、在庫による不足）は textile-basket-scale.md の残りとして扱う。
+### 8.1 海軍の航海の交易（`shipbuilding` 定常月 1.66 → 0.42 秒）
+
+- `shipbuilding` の大半は、海軍の船の航海ごと・毎日の `settleNavyVoyageTrade` だった。その7割は `luxuryBudgetByMarketTier` で、地図の全 burg の贅沢品の予算を市場ごとに足していた。航海が使うのは母港の市場の1行だけ。
+- 変更: 母港の市場の町だけを同じ順に足す `luxuryBudgetForMarket` を足し、`settleNavyVoyageTrade` はそれを使う。月の精算（`markets-generator.ts`、`byproductExport.ts`）は全市場の表が要るので変えない。
+
+### 8.2 市場の人口（`production:rural` 定常月 1.47 → 1.03 秒）
+
+- 農村の生産の集計（`collectRuralProduction`）で、家計の月の需要（`getMonthlyHouseholdDemand`）が品とセルごとに `getMarketPeople` を呼び、そのたびに全 burg と全セルを数えていた（`getMarketRuralPopulation`）。
+- 変更: `getMarketPeople` に市場ごとの記憶のスコープ（`withMarketPeopleCache`）を足し、`collectRuralProduction` をその中で回す。集計の中で町とセルの人口は変わらない。
+
+### 8.3 確かめ
+
+- 12か月後の保存データが、d6b03429a と同じコードの保存データと `world.notes` 以外一致した（§4 の比べ方）。
+- world-2104、12か月: 定常月 12.4 → 10.7 秒、1か月目 23.8 → 20.0 秒、読み込みと12か月の合計 176 → 153 秒。最初の計測（302 秒）からは −49%。
+
+### 8.4 残りの候補
+
+- 放牧の容量（`getGrazedCarryingCapacityReader` → `calculateGrazingLandAllocation`、12か月で約8 秒）は、月の精算の中で同じセルを何度も計算している。ただし群れの頭数（`getOrCreateFaunaStockTable`）と前の年の餌の足り方を読むので、記憶する範囲は、群れが動かない区間に限る必要がある。試していない。
+- 定常月（10.7 秒）の残りは、burg ループ 1.8 秒、農村の生産 1.0 秒、小売の補充計画 0.7 秒、交易 0.6 秒で、ほかは各0.5 秒以下。
+
+## 9. 次に進める作業
+
+1. §8 の変更をコミットする。
+2. 処理時間の短縮をさらに続けるなら §8.4 の放牧の容量。続けないなら校正に戻り、町の衣服の充足（4〜5割、在庫による不足）を textile-basket-scale.md の残りとして扱う。

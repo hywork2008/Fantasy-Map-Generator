@@ -290,7 +290,32 @@ export function recordOrchardCaskFilling(
   row.replacement += Math.max(0, replacements);
 }
 
+// Each market's people while the scope is open (withMarketPeopleCache). Counting them walks every town and cell,
+// and the rural collection asked once per good and cell (advance-time-speed-20261212.md §9).
+let marketPeopleScopeDepth = 0;
+let scopedMarketPeople: Map<number, number> | null = null;
+
+/** Runs `fn` with each market's people counted once; no town or cell population may change inside. */
+export function withMarketPeopleCache<T>(fn: () => T): T {
+  if (marketPeopleScopeDepth++ === 0) scopedMarketPeople = new Map();
+  try {
+    return fn();
+  } finally {
+    if (--marketPeopleScopeDepth === 0) scopedMarketPeople = null;
+  }
+}
+
 export function getMarketPeople(market: Market): number {
+  if (!scopedMarketPeople) return countMarketPeople(market);
+  let people = scopedMarketPeople.get(market.i);
+  if (people === undefined) {
+    people = countMarketPeople(market);
+    scopedMarketPeople.set(market.i, people);
+  }
+  return people;
+}
+
+function countMarketPeople(market: Market): number {
   const world = getWorldContext();
   const urban = world.pack.burgs.reduce((total, burg) => {
     if (!burg.i || burg.removed || burg.market !== market.i) return total;

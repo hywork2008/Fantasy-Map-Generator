@@ -84,7 +84,8 @@ import {
   recordFoodMarketIntake,
   recordFoodProcessingConsumption,
   recordOrchardCaskFilling,
-  recordWineCaskFilling
+  recordWineCaskFilling,
+  withMarketPeopleCache
 } from "./foodProcessingLedger";
 import { FARMGATE_PRICE_SHARE } from "./foodProduction";
 import { getFellableWood, harvestWood, woodUnitsForCoverage } from "./forestStock";
@@ -1174,6 +1175,10 @@ export class MarketsModule {
   }
 
   collectRuralProduction(): void {
+    withMarketPeopleCache(() => this.collectRuralProductionWithin());
+  }
+
+  private collectRuralProductionWithin(): void {
     const populationSnapshotPeriod = this.getRuralPopulationSnapshotPeriod();
     const index =
       this.ruralProductionIndex?.populationSnapshotPeriod === populationSnapshotPeriod

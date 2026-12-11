@@ -145,6 +145,26 @@ export function largestLuxuryShortfall(
 }
 
 /** Each market's luxury budget per price tier and production cycle, summed over its towns (§3.5). */
+/**
+ * One market's row of luxuryBudgetByMarketTier(), summed over its towns in the same order; undefined when its towns
+ * have no luxury budget. A navy voyage asks for its home market only, every day (advance-time-speed-20261212.md §9).
+ */
+export function luxuryBudgetForMarket(
+  burgs: readonly (Burg | undefined)[],
+  marketId: number
+): Record<LuxuryTier, number> | undefined {
+  let row: Record<LuxuryTier, number> | undefined;
+  for (const burg of burgs) {
+    if (!burg?.i || burg.removed || !burg.market || burg.market !== marketId) continue;
+    const budget = luxuryBudget(burg);
+    if (!(budget > 0)) continue;
+    const shares = LUXURY_TIER_SHARES[townStanding(burg)];
+    row ??= { common: 0, fine: 0, precious: 0 };
+    for (const tier of LUXURY_TIERS) row[tier] += budget * shares[tier];
+  }
+  return row;
+}
+
 export function luxuryBudgetByMarketTier(
   burgs: readonly (Burg | undefined)[]
 ): Map<number, Record<LuxuryTier, number>> {
