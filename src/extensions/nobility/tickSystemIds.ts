@@ -71,7 +71,7 @@ export const NOBILITY_TICK_TOPIC_CONTRACTS: Readonly<Record<NobilityTickSystemId
     writes: ["extension.characters"]
   },
   "nobility.frontierGovernance": {
-    reads: ["map.politics", "map.settlements", "simulation.states", "extension.nobility"],
+    reads: ["map.politics", "map.settlements", "simulation.states", "extension.characters", "extension.nobility"],
     writes: ["simulation.states", "extension.nobility"]
   },
   "nobility.strategy": {

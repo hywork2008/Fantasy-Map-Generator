@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allocateEuropeanHoldings } from "./allocateEuropean";
+import { allocateEuropeanHoldings, reconcileEuropeanHoldings } from "./allocateEuropean";
 import { type AllocateGaelicInput, FEUDAL_REGIMES } from "./types";
 
 const input: AllocateGaelicInput = {
@@ -50,4 +50,91 @@ describe("population-based European holding ledgers", () => {
     expect(holdings.filter(h => h.office === "sysselman")).toHaveLength(2);
     expect(holdings.filter(h => h.holderKind === "odal").every(h => h.dignity === null)).toBe(true);
   });
+
+  it("creates earlyMedieval German dukes, weighted English earls over barons, and continental barons", () => {
+    const earlyGerman = allocateEuropeanHoldings(
+      {
+        ...input,
+        period: "earlyMedieval",
+        threatenedProvinceIds: [],
+        cells: input.cells.map(c => ({ ...c, areaKm2: 2000 }))
+      },
+      "germanImmediate"
+    );
+    expect(earlyGerman.some(h => h.dignity === "duke")).toBe(true);
+
+    const english = allocateEuropeanHoldings(input, "englishHonour");
+    const earls = english.filter(h => h.dignity === "count");
+    const barons = english.filter(h => h.dignity === "baron");
+    expect(earls.length).toBeGreaterThan(0);
+    expect(barons.length).toBeGreaterThan(0);
+    const meanBp = (list: typeof english) =>
+      list.reduce((sum, h) => sum + (h.shares ?? []).reduce((s, sh) => s + sh.basisPoints, 0), 0) / list.length;
+    expect(meanBp(earls)).toBeGreaterThan(meanBp(barons) * 2);
+
+    const french = allocateEuropeanHoldings(input, "frenchTerritorial");
+    expect(french.some(h => h.dignity === "count")).toBe(true);
+    expect(french.some(h => h.dignity === "baron")).toBe(true);
+  });
+
+  it.each(FEUDAL_REGIMES.filter(r => r !== "gaelicProvincial"))(
+    "reconciles %s holdings in place on cell additions and losses without churning surviving IDs",
+    regime => {
+      const initial = allocateEuropeanHoldings(input, regime).map((h, idx) => ({
+        ...h,
+        holderCharacterId: h.holderKind === "character" ? 100 + idx : undefined
+      }));
+      const grownCells = [
+        ...input.cells,
+        {
+          id: 16,
+          provinceId: 2,
+          areaKm2: 1000,
+          ruralPeople: 50000,
+          urbanPeople: 0,
+          burgId: 0,
+          burgName: "",
+          height: 30,
+          neighborIds: [15]
+        },
+        {
+          id: 17,
+          provinceId: 2,
+          areaKm2: 1000,
+          ruralPeople: 50000,
+          urbanPeople: 0,
+          burgId: 0,
+          burgName: "",
+          height: 30,
+          neighborIds: []
+        }
+      ];
+      // Remove cell 15 (keep 0..14) and add connected cell 16 + disconnected cell 17.
+      const nextCells = grownCells
+        .filter(c => c.id !== 15)
+        .map(c => ({ ...c, neighborIds: c.neighborIds.filter(n => n !== 15) }));
+      const nextInput: AllocateGaelicInput = { ...input, cells: nextCells };
+
+      const result = reconcileEuropeanHoldings(nextInput, regime, initial, 1000);
+      const sums = new Map<number, number>();
+      for (const h of result.holdings) {
+        for (const id of h.cellIds) sums.set(id, (sums.get(id) ?? 0) + 10000);
+        for (const s of h.shares ?? []) sums.set(s.cellId, (sums.get(s.cellId) ?? 0) + s.basisPoints);
+      }
+      expect(sums.size).toBe(nextCells.length);
+      for (const cell of nextCells) expect(sums.get(cell.id)).toBe(10000);
+
+      // Surviving holdings keep their original IDs and holderCharacterId links.
+      const survivingOldIds = new Set(initial.map(h => h.id));
+      for (const id of result.retiredIds) survivingOldIds.delete(id);
+      const resultIds = new Set(result.holdings.map(h => h.id));
+      for (const keptId of survivingOldIds) {
+        expect(resultIds.has(keptId)).toBe(true);
+        const before = initial.find(h => h.id === keptId)!;
+        const after = result.holdings.find(h => h.id === keptId)!;
+        expect(after.holderCharacterId).toBe(before.holderCharacterId);
+      }
+      expect(new Set(result.holdings.map(h => h.id)).size).toBe(result.holdings.length);
+    }
+  );
 });

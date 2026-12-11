@@ -6,6 +6,13 @@ import { validateWorldRoster } from "@/extensions/characters/roster/model";
 import { validateSpecializationProfile } from "@/extensions/characters/specializationValidation";
 import { ECONOMY_SLICE_SCHEMA_VERSION, migrateEconomySlice } from "@/extensions/economy/archiveMigrations";
 import { validatePersonalCash } from "@/extensions/economy/generators/personalCashLedger";
+import { migrateNobilitySlice, NOBILITY_SLICE_SCHEMA_VERSION } from "@/extensions/nobility/archiveMigrations";
+import {
+  FOREST_ACCESS_POLICIES,
+  GOVERNANCE_ACTION_IDS,
+  JUSTICE_POLICIES,
+  REBELLION_STAGES
+} from "@/extensions/nobility/holdings/governanceTypes";
 import {
   HOLDER_KINDS,
   HOLDING_DIGNITIES,
@@ -692,6 +699,96 @@ function validateNobilitySlice(slice: Record<string, unknown>, world: WorldConte
     }
   }
   validateNobleHoldings(slice, world);
+  validateHoldingGovernance(slice);
+}
+
+const GOVERNANCE_ACTION_SET = new Set<string>(GOVERNANCE_ACTION_IDS);
+
+function assertFiniteInRange(value: unknown, min: number, max: number, name: string): void {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    throw new Error(`Archive ${name} must be a number in ${min}..${max}`);
+  }
+}
+
+function validateHoldingGovernance(slice: Record<string, unknown>): void {
+  if (slice.holdingGovernance === undefined) return;
+  const name = "simulation.extensions.nobility.holdingGovernance";
+  assertRecord(slice.holdingGovernance, name);
+  for (const [key, entry] of Object.entries(slice.holdingGovernance)) {
+    if (!/^\d+$/.test(key) || Number(key) <= 0) {
+      throw new Error(`Archive ${name} has invalid key ${key}`);
+    }
+    const label = `${name}.${key}`;
+    assertRecord(entry, label);
+    assertPositiveInteger(entry.holdingId, `${label}.holdingId`);
+    if (entry.holdingId !== Number(key)) {
+      throw new Error(`Archive ${label}.holdingId must match key ${key}`);
+    }
+    assertFiniteInRange(entry.opinion, -100, 100, `${label}.opinion`);
+    assertFiniteInRange(entry.customaryTrust, 0, 100, `${label}.customaryTrust`);
+    assertFiniteInRange(entry.unrest, 0, 100, `${label}.unrest`);
+    if (
+      !Number.isInteger(entry.burdenCorvee) ||
+      (entry.burdenCorvee as number) < 0 ||
+      (entry.burdenCorvee as number) > 4
+    ) {
+      throw new Error(`Archive ${label}.burdenCorvee must be an integer 0..4`);
+    }
+    assertFiniteInRange(entry.customaryRentDelta, -0.08, 0.12, `${label}.customaryRentDelta`);
+    if (
+      entry.millMultureOverride !== null &&
+      (typeof entry.millMultureOverride !== "number" ||
+        !Number.isFinite(entry.millMultureOverride) ||
+        entry.millMultureOverride <= 0 ||
+        entry.millMultureOverride > 0.5)
+    ) {
+      throw new Error(`Archive ${label}.millMultureOverride must be null or in (0, 0.5]`);
+    }
+    assertHoldingMember(entry.forestAccessPolicy, FOREST_ACCESS_POLICIES, `${label}.forestAccessPolicy`);
+    assertHoldingMember(entry.justicePolicy, JUSTICE_POLICIES, `${label}.justicePolicy`);
+    if (
+      typeof entry.granaryReserveWains !== "number" ||
+      !Number.isFinite(entry.granaryReserveWains) ||
+      entry.granaryReserveWains < 0
+    ) {
+      throw new Error(`Archive ${label}.granaryReserveWains must be a non-negative finite number`);
+    }
+    assertHoldingMember(entry.rebellionStage, REBELLION_STAGES, `${label}.rebellionStage`);
+    assertNonNegativeInteger(entry.calmMonthsInStage, `${label}.calmMonthsInStage`);
+    assertArray(entry.activeProjects, `${label}.activeProjects`);
+    for (const [index, project] of (entry.activeProjects as unknown[]).entries()) {
+      const pLabel = `${label}.activeProjects[${index}]`;
+      assertRecord(project, pLabel);
+      if (typeof project.id !== "string" || !project.id)
+        throw new Error(`Archive ${pLabel}.id must be a non-empty string`);
+      assertHoldingMember(project.actionId, GOVERNANCE_ACTION_IDS, `${pLabel}.actionId`);
+      if (project.targetCellId !== undefined) assertNonNegativeInteger(project.targetCellId, `${pLabel}.targetCellId`);
+      if (project.targetBurgId !== undefined) assertPositiveInteger(project.targetBurgId, `${pLabel}.targetBurgId`);
+      if (project.laborMode !== "paid" && project.laborMode !== "corvee") {
+        throw new Error(`Archive ${pLabel}.laborMode must be paid or corvee`);
+      }
+      assertNonNegativeInteger(project.remainingMonths, `${pLabel}.remainingMonths`);
+      assertPositiveInteger(project.totalMonths, `${pLabel}.totalMonths`);
+      if (typeof project.spentPurse !== "number" || !Number.isFinite(project.spentPurse) || project.spentPurse < 0) {
+        throw new Error(`Archive ${pLabel}.spentPurse must be a non-negative finite number`);
+      }
+    }
+    assertRecord(entry.cooldownUntilMonth, `${label}.cooldownUntilMonth`);
+    for (const [actionId, untilMonth] of Object.entries(entry.cooldownUntilMonth)) {
+      if (!GOVERNANCE_ACTION_SET.has(actionId)) {
+        throw new Error(`Archive ${label}.cooldownUntilMonth has invalid action ${actionId}`);
+      }
+      if (untilMonth !== undefined) {
+        assertNonNegativeInteger(untilMonth, `${label}.cooldownUntilMonth.${actionId}`);
+      }
+    }
+    if (
+      entry.lastDisasterReliefYear !== undefined &&
+      (typeof entry.lastDisasterReliefYear !== "number" || !Number.isFinite(entry.lastDisasterReliefYear))
+    ) {
+      throw new Error(`Archive ${label}.lastDisasterReliefYear must be a finite number`);
+    }
+  }
 }
 
 const GAELIC_PERIODS = new Set(["earlyMedieval", "highMedieval", "lateMedieval"]);
@@ -910,13 +1007,13 @@ const BUILTIN_STATE_SLICE_SPECS: readonly ExtensionStateSliceSpec[] = [
   },
   {
     extensionId: "nobility",
-    schemaVersion: 1,
+    schemaVersion: NOBILITY_SLICE_SCHEMA_VERSION,
     defaultState: () => ({}),
     validate: (value, world) => {
       assertRecord(value, "simulation.extensions.nobility");
       validateNobilitySlice(value, world);
     },
-    migrate: identityMigrate,
+    migrate: migrateNobilitySlice,
     collectCoreReferences: slice => collectNobilityCoreReferences(slice)
   },
   {

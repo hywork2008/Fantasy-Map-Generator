@@ -20,9 +20,9 @@ import {
   setHoldingsLedger
 } from "@/extensions/nobility/nobilityContext";
 import type { FrontierSegment } from "@/generators/frontierAnalysis";
-import { allocateEuropeanHoldings } from "./allocateEuropean";
+import { allocateEuropeanHoldings, reconcileEuropeanHoldings } from "./allocateEuropean";
 import { assignGaelicProvinceLords, readHoldingInput, regimeForState } from "./assignGaelicHoldings";
-import type { GaelicPeriod } from "./types";
+import type { GaelicPeriod, NobleHolding } from "./types";
 
 /** Allocates or re-allocates one state's holdings when its regime, period or territory changed. */
 export function refreshStateHoldings(state: State, segments: readonly FrontierSegment[] | undefined): void {
@@ -40,11 +40,27 @@ export function refreshStateHoldings(state: State, segments: readonly FrontierSe
   const fingerprints = slice.rosterHoldingFingerprints as Record<string, string>;
   const fingerprint = `${regime}:${input.period}:${input.cells.map(c => c.id).join(",")}`;
   if (fingerprints[state.i] === fingerprint) return;
+  const prevPrefix = fingerprints[state.i]?.split(":").slice(0, 2).join(":");
+  const nextPrefix = `${regime}:${input.period}`;
   const existing = getHoldingsLedger();
+  const mine = existing.filter(h => h.stateId === state.i && h.retiredYear === undefined);
+  const others = existing.filter(h => h.stateId !== state.i || h.retiredYear !== undefined);
   const nextId = existing.reduce((max, h) => Math.max(max, h.id), 0) + 1;
-  for (const h of existing) if (h.stateId === state.i && h.retiredYear === undefined) h.retiredYear = getCurrentYear();
-  const fresh = allocateEuropeanHoldings(input, regime).map((h, i) => ({ ...h, id: nextId + i }));
-  setHoldingsLedger([...existing, ...fresh]);
+  const year = getCurrentYear();
+
+  if (prevPrefix === nextPrefix && mine.length > 0) {
+    const result = reconcileEuropeanHoldings(input, regime, mine, nextId);
+    const retiredSet = new Set(result.retiredIds);
+    const retired: NobleHolding[] = [];
+    for (const h of mine) {
+      if (retiredSet.has(h.id)) retired.push({ ...h, retiredYear: year });
+    }
+    setHoldingsLedger([...others, ...retired, ...result.holdings]);
+  } else {
+    for (const h of mine) h.retiredYear = year;
+    const fresh = allocateEuropeanHoldings(input, regime).map((h, i) => ({ ...h, id: nextId + i }));
+    setHoldingsLedger([...others, ...mine, ...fresh]);
+  }
   fingerprints[state.i] = fingerprint;
 }
 

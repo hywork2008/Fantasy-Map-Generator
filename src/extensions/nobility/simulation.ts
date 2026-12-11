@@ -12,6 +12,7 @@ import { seedMissingCharacterWealth } from "@/extensions/economy/generators/char
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
+import { tickHoldingGovernance } from "./holdings/governance";
 import { createNobilityRosterBridge } from "./holdings/nobilityTiers";
 import { buildNobilityRoster, syncNobilityHoldingsToRoster } from "./holdings/rosterProvider";
 import { gaelicTitles } from "./holdings/titles";
@@ -365,6 +366,11 @@ function register(api: SimulationExtensionAPI): () => void {
 
   registerNobilityTickSystem("nobility.frontierGovernance", (context, writer) => {
     if (!usesCourtSystems()) return;
+    if (api.simulationContext.currentDay === 1) {
+      if (tickHoldingGovernance({ isAnnualBoundary: api.simulationContext.currentMonth === 1 })) {
+        writer.markChanged("extension.nobility");
+      }
+    }
     // Frontier governance is a separate choice from war planning: rulers
     // spend on recovery and border works before choosing fresh campaigns.
     // It deliberately runs only when Nobility is enabled; the host frontier

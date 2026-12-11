@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { SimulationContext } from "@/context/simulationContext";
 import type { WorldContext } from "@/context/worldContext";
+import { createDefaultHoldingGovernanceState } from "@/extensions/nobility/holdings/governanceTypes";
 import type { Burg, State } from "@/types/models";
+import { migrateRegisteredExtensionSlices } from "./extensionStateSliceRegistry";
 import {
   assertValidExtensionStateSlices,
   bindExtensionStateSlices,
@@ -379,5 +381,53 @@ describe("nobility holding ledger validation", () => {
         extensions: { nobility: { holdings: [holding({ cellIds: [9] })] } }
       } as SimulationContext)
     ).not.toThrow();
+  });
+
+  it("validates holdingGovernance records, rejects out-of-range fields, and migrates v1 slices", () => {
+    const world = createWorld();
+    const gov = createDefaultHoldingGovernanceState(1);
+    expect(() =>
+      assertValidExtensionStateSlices(world, {
+        extensions: { nobility: { holdingGovernance: { 1: gov } } }
+      } as unknown as SimulationContext)
+    ).not.toThrow();
+
+    expect(() =>
+      assertValidExtensionStateSlices(world, {
+        extensions: {
+          nobility: {
+            holdingGovernance: {
+              1: { ...gov, opinion: 150 }
+            }
+          }
+        }
+      } as unknown as SimulationContext)
+    ).toThrow("opinion");
+
+    expect(() =>
+      assertValidExtensionStateSlices(world, {
+        extensions: {
+          nobility: {
+            holdingGovernance: {
+              1: { ...gov, holdingId: 2 }
+            }
+          }
+        }
+      } as unknown as SimulationContext)
+    ).toThrow("must match key 1");
+
+    const extensions = {
+      nobility: {
+        holdings: [holding()],
+        holdingGovernance: { 1: { opinion: -12 } }
+      }
+    };
+    migrateRegisteredExtensionSlices(extensions, { nobility: 1 });
+    const migratedGov = (extensions.nobility as unknown as { holdingGovernance: Record<string, typeof gov> })
+      .holdingGovernance["1"];
+    expect(migratedGov.holdingId).toBe(1);
+    expect(migratedGov.opinion).toBe(-12);
+    expect(migratedGov.customaryTrust).toBe(55);
+    expect(() => assertValidExtensionStateSlices(world, { extensions } as unknown as SimulationContext)).not.toThrow();
   });
 });

@@ -15,6 +15,7 @@ import type { CharacterGenerationBias } from "@/extensions/characters/characterT
 import { getCharacterGenerationBiasSetting } from "@/simulation/characterGenerationBiasSetting";
 import type { ExtensionAPI, SimulationExtensionAPI } from "@/types/extension-api";
 import type { State } from "@/types/models";
+import { createDefaultHoldingGovernanceState, type NobleHoldingGovernanceState } from "./holdings/governanceTypes";
 import type { GaelicPeriod, NobleHolding } from "./holdings/types";
 import type { ConflictAuthorization } from "./types";
 
@@ -291,4 +292,34 @@ export function pruneGaelicHoldingPeriods(livingStateIds: ReadonlySet<number>): 
   for (const key of Object.keys(table)) {
     if (!livingStateIds.has(Number(key))) delete table[key];
   }
+}
+
+export function getHoldingGovernanceMap(): Record<string, NobleHoldingGovernanceState> | null {
+  const slice = getNobilitySlice();
+  if (!slice) return null;
+  const existing = slice.holdingGovernance;
+  if (typeof existing === "object" && existing !== null && !Array.isArray(existing)) {
+    return existing as Record<string, NobleHoldingGovernanceState>;
+  }
+  const map: Record<string, NobleHoldingGovernanceState> = {};
+  slice.holdingGovernance = map;
+  return map;
+}
+
+export function getHoldingGovernance(holdingId: number): NobleHoldingGovernanceState | undefined {
+  return getHoldingGovernanceMap()?.[String(holdingId)];
+}
+
+export function setHoldingGovernance(holdingId: number, state: NobleHoldingGovernanceState): void {
+  const map = getHoldingGovernanceMap();
+  if (map) map[String(holdingId)] = state;
+}
+
+export function ensureHoldingGovernance(holdingId: number): NobleHoldingGovernanceState {
+  const map = getHoldingGovernanceMap();
+  const key = String(holdingId);
+  if (map?.[key]) return map[key];
+  const created = createDefaultHoldingGovernanceState(holdingId);
+  if (map) map[key] = created;
+  return created;
 }
