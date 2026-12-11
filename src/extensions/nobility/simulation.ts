@@ -15,6 +15,7 @@ import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifie
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
 import { tickHoldingGovernance } from "./holdings/governance";
 import { tickHoldingGovernanceActions } from "./holdings/governanceActions";
+import { tickHoldingGovernanceRebellion } from "./holdings/governanceRebellion";
 import { createNobilityRosterBridge } from "./holdings/nobilityTiers";
 import { buildNobilityRoster, syncNobilityHoldingsToRoster } from "./holdings/rosterProvider";
 import { gaelicTitles } from "./holdings/titles";
@@ -370,12 +371,17 @@ function register(api: SimulationExtensionAPI): () => void {
     if (!usesCourtSystems()) return;
     if (api.simulationContext.currentDay === 1) {
       const annual = api.simulationContext.currentMonth === 1;
+      const playerId = playerCharacterStore.getState().playerCharacterId;
       const govChanged = tickHoldingGovernance({ isAnnualBoundary: annual });
       const actionsChanged = tickHoldingGovernanceActions({
         isAnnualBoundary: annual,
-        playerCharacterId: playerCharacterStore.getState().playerCharacterId
+        playerCharacterId: playerId
       });
-      if (govChanged || actionsChanged) {
+      const rebellionChanged = tickHoldingGovernanceRebellion({
+        isAnnualBoundary: annual,
+        playerCharacterId: playerId
+      });
+      if (govChanged || actionsChanged || rebellionChanged) {
         writer.markChanged("extension.nobility");
       }
     }

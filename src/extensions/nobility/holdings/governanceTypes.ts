@@ -76,6 +76,14 @@ export interface NobleHoldingGovernanceState {
   cellInfrastructureFloors?: Record<string, HoldingCellInfrastructureFloor>;
   /** Persistent per-burg sanitation floors re-applied annually with max() composition. */
   burgSanitationFloors?: Record<string, number>;
+  /** Consecutive months spent worsening in taxRefusal (24 months escalates to uprising). */
+  taxRefusalMonths?: number;
+  /** Consecutive months spent unresolved in uprising (12 months triggers defection / confiscation). */
+  uprisingMonths?: number;
+  /** Inclusive year until which Charter of Liberties prevents revoking tenant concessions. */
+  charterLockedUntilYear?: number;
+  /** Whether initial uprising security/raid damage has already been applied for the current uprising. */
+  uprisingDamageApplied?: boolean;
 }
 
 export function createDefaultHoldingGovernanceState(holdingId: number): NobleHoldingGovernanceState {

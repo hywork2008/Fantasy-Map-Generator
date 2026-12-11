@@ -5664,8 +5664,15 @@
         "empty_granary": "Granary reserve is empty",
         "no_crisis": "No active famine or drought crisis",
         "project_in_progress": "A similar project is already underway",
-        "insufficient_funds": "Insufficient lord funds"
-      }
+        "insufficient_funds": "Insufficient lord funds",
+        "uprising_active": "Holding is in armed uprising; resolve it first",
+        "rebellion_blocked": "Corvee and reclamation are halted during tenant flight or tax refusal",
+        "charter_locked": "Charter of Liberties prevents revoking concessions"
+      },
+      "suppressUprising": "Suppress uprising by force",
+      "concedeUprising": "Grant Charter of Liberties",
+      "uprisingSuppressed": "Uprising suppressed by force (population and trust suffered).",
+      "uprisingConceded": "Charter of Liberties granted (reparations {{reparations}})."
     },
     "playerCharacterPanel": {
       "publicTreasury": "Public treasury",

@@ -11,6 +11,7 @@ import {
   MILL_MULTURE_PRESETS,
   previewGovernanceAction
 } from "@/extensions/nobility/holdings/governanceActions";
+import { concedeHoldingUprising, suppressHoldingUprising } from "@/extensions/nobility/holdings/governanceRebellion";
 import {
   FOREST_ACCESS_POLICIES,
   type ForestAccessPolicy,
@@ -126,6 +127,32 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
     usePlayerCharacterState.getState().bumpRefreshToken();
   };
 
+  const handleSuppressUprising = () => {
+    const result = suppressHoldingUprising(activeHolding.id);
+    if (result.ok) {
+      tip(t("extensions.domainGovernance.uprisingSuppressed"), false, "success");
+    } else {
+      tip(result.message, false, "error");
+    }
+    usePlayerCharacterState.getState().bumpRefreshToken();
+  };
+
+  const handleConcedeUprising = () => {
+    const result = concedeHoldingUprising(activeHolding.id);
+    if (result.ok) {
+      tip(
+        t("extensions.domainGovernance.uprisingConceded", {
+          reparations: formatPrice(result.reparationsPaid ?? 0)
+        }),
+        false,
+        "success"
+      );
+    } else {
+      tip(result.message, false, "error");
+    }
+    usePlayerCharacterState.getState().bumpRefreshToken();
+  };
+
   const formatDelta = (value: number) => (value > 0 ? `+${value}` : `${value}`);
 
   return (
@@ -168,6 +195,17 @@ export const DomainGovernanceSection: React.FC<DomainGovernanceSectionProps> = (
           {t("extensions.domainGovernance.granary")}: <strong>{gov.granaryReserveWains}</strong>
         </span>
       </div>
+
+      {gov.rebellionStage === "uprising" ? (
+        <div className="pcp-dg-footer">
+          <button type="button" className="pcp-action" onClick={handleSuppressUprising}>
+            {t("extensions.domainGovernance.suppressUprising")}
+          </button>
+          <button type="button" className="pcp-action" onClick={handleConcedeUprising}>
+            {t("extensions.domainGovernance.concedeUprising")}
+          </button>
+        </div>
+      ) : null}
 
       {gov.activeProjects.length > 0 ? (
         <div className="pcp-dg-projects">

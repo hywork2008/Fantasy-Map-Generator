@@ -5664,8 +5664,15 @@
         "empty_granary": "穀物倉の備蓄が空です",
         "no_crisis": "凶作・旱魃の危機状態ではありません",
         "project_in_progress": "同種の事業が進行中です",
-        "insufficient_funds": "領主の資金が不足しています"
-      }
+        "insufficient_funds": "領主の資金が不足しています",
+        "uprising_active": "武装蜂起中のため通常アクションは実行できません",
+        "rebellion_blocked": "逃散・納税拒否中は賦役・開墾事業を実行できません",
+        "charter_locked": "自由憲章の有効期間中は特権を撤回できません"
+      },
+      "suppressUprising": "武力鎮圧",
+      "concedeUprising": "自由憲章で和解",
+      "uprisingSuppressed": "武装蜂起を武力鎮圧しました（人口と慣習信頼が低下）。",
+      "uprisingConceded": "自由憲章を付与して和解しました（賠償 {{reparations}}）。"
     },
     "playerCharacterPanel": {
       "publicTreasury": "国庫",

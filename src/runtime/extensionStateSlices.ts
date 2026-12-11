@@ -831,6 +831,21 @@ function validateHoldingGovernance(slice: Record<string, unknown>): void {
         assertFiniteInRange(floor, 0, 100, `${sLabel}.${burgKey}`);
       }
     }
+    if (entry.taxRefusalMonths !== undefined) {
+      assertNonNegativeInteger(entry.taxRefusalMonths, `${label}.taxRefusalMonths`);
+    }
+    if (entry.uprisingMonths !== undefined) {
+      assertNonNegativeInteger(entry.uprisingMonths, `${label}.uprisingMonths`);
+    }
+    if (
+      entry.charterLockedUntilYear !== undefined &&
+      (typeof entry.charterLockedUntilYear !== "number" || !Number.isFinite(entry.charterLockedUntilYear))
+    ) {
+      throw new Error(`Archive ${label}.charterLockedUntilYear must be a finite number`);
+    }
+    if (entry.uprisingDamageApplied !== undefined && typeof entry.uprisingDamageApplied !== "boolean") {
+      throw new Error(`Archive ${label}.uprisingDamageApplied must be a boolean`);
+    }
   }
 }
 

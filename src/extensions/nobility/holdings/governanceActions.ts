@@ -205,11 +205,12 @@ export function getCellCoHolders(holdingId: number, cellId: number): CoHolderSha
   return coHolders.sort((a, b) => b.basisPoints - a.basisPoints || a.holding.id - b.holding.id);
 }
 
-/** Effective rent share for a holding, factoring customaryRentDelta and active remission years. */
+/** Effective rent share for a holding, factoring customaryRentDelta, remission, corvee, and rebellion collection. */
 export function getHoldingEffectiveRentRate(holdingId: number, baseShare: number, currentYear: number): number {
   if (!(baseShare > 0)) return 0;
   const gov = getHoldingGovernance(holdingId);
   if (!gov) return baseShare;
+  if (gov.rebellionStage === "uprising") return 0;
   let rate = clamp(baseShare + gov.customaryRentDelta, 0.04, 0.35);
   if (gov.rentRemissionUntilYear !== undefined && currentYear <= gov.rentRemissionUntilYear) {
     rate *= 0.5;
@@ -217,13 +218,25 @@ export function getHoldingEffectiveRentRate(holdingId: number, baseShare: number
   // Heavy corvee boosts demesne return slightly (+10% at 3, +20% at 4) per §4.4 #13.
   if (gov.burdenCorvee === 3) rate *= 1.1;
   else if (gov.burdenCorvee === 4) rate *= 1.2;
-  return rn(clamp(rate, 0.02, 0.4), 4);
+  // Unpaid rent under rebellion stages stays in the rural household purse (§5.1).
+  const collectionFactor =
+    gov.rebellionStage === "taxRefusal"
+      ? 0.5
+      : gov.rebellionStage === "evasion"
+        ? 0.85
+        : gov.rebellionStage === "grumbling"
+          ? 0.95
+          : 1;
+  rate *= collectionFactor;
+  return rn(clamp(rate, 0, 0.4), 4);
 }
 
-/** Effective mill multure share for a holding, falling back to the world default. */
+/** Effective mill multure share for a holding, falling back to the world default (0 during taxRefusal/uprising). */
 export function getHoldingMillMultureShare(holdingId: number, baseShare: number): number {
   const gov = getHoldingGovernance(holdingId);
-  if (!gov || gov.millMultureOverride === null) return baseShare;
+  if (!gov) return baseShare;
+  if (gov.rebellionStage === "taxRefusal" || gov.rebellionStage === "uprising") return 0;
+  if (gov.millMultureOverride === null) return baseShare;
   return clamp(gov.millMultureOverride, 0.01, 0.25);
 }
 
@@ -481,7 +494,15 @@ export function previewGovernanceAction(
 
   const targetCellId = pickTargetCell(holding, actionId, options.targetCellId);
   const targetBurg = pickTargetBurg(holding, options.targetBurgId);
-  const { baseCost, durationMonths, cooldownMonths } = getBaseCostAndDuration(actionId, laborMode, options);
+  const {
+    baseCost,
+    durationMonths: rawDurationMonths,
+    cooldownMonths
+  } = getBaseCostAndDuration(actionId, laborMode, options);
+  const durationMonths =
+    rawDurationMonths > 0 && gov.rebellionStage === "grumbling" && laborMode === "corvee"
+      ? Math.ceil(rawDurationMonths * 1.25)
+      : rawDurationMonths;
   const estimatedCost = scaleActionCost(baseCost, holding, targetCellId);
   const lordBalance = getLordBalance(holding);
   const coHolderCount =
@@ -492,6 +513,31 @@ export function previewGovernanceAction(
 
   let canExecute = true;
   let reason: string | undefined;
+
+  if (gov.rebellionStage === "uprising") {
+    canExecute = false;
+    reason = "uprising_active";
+  }
+
+  if (
+    canExecute &&
+    (gov.rebellionStage === "evasion" || gov.rebellionStage === "taxRefusal") &&
+    (laborMode === "corvee" || actionId === "chartered_assart" || actionId === "forced_reclamation")
+  ) {
+    canExecute = false;
+    reason = "rebellion_blocked";
+  }
+
+  if (canExecute && gov.charterLockedUntilYear !== undefined && currentYear <= gov.charterLockedUntilYear) {
+    const revokingCorvee = actionId === "set_corvee_commutation" && (options.burdenCorvee ?? 2) > 0;
+    const revokingRent =
+      actionId === "set_rent_and_remission" && !options.remission && (options.customaryRentDelta ?? 0) > -0.04;
+    const revokingJustice = actionId === "set_manorial_justice" && options.justicePolicy !== "fair";
+    if (revokingCorvee || revokingRent || revokingJustice) {
+      canExecute = false;
+      reason = "charter_locked";
+    }
+  }
 
   const cooldownUntil = gov.cooldownUntilMonth[actionId];
   if (cooldownUntil !== undefined && nowOrdinal < cooldownUntil) {
