@@ -1,0 +1,450 @@
+{
+ "2101": {
+  "base": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 14.6,
+     "suppliedShare": 0.487,
+     "marketShare": 0.487,
+     "paid": 2484.0,
+     "budgetGapShare": 0.239,
+     "stockGapShare": 0.116,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 86.6,
+     "suppliedShare": 0.933,
+     "marketShare": 0.111,
+     "paid": 3458.1,
+     "budgetGapShare": 0.002,
+     "stockGapShare": 0.051,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.869
+    },
+    "ruralHomeProduction": 70.6,
+    "commissionDeliveries": 0.6,
+    "stock": 1.3
+   },
+   "blankets": {
+    "town": {
+     "need": 40.4,
+     "suppliedShare": 0.393,
+     "marketShare": 0.393,
+     "paid": 538.5,
+     "budgetGapShare": 0.165,
+     "stockGapShare": 0.0,
+     "priorityGapShare": 0.442
+    },
+    "country": {
+     "need": 239.3,
+     "suppliedShare": 0.955,
+     "marketShare": 0.071,
+     "paid": 560.4,
+     "budgetGapShare": 0.0,
+     "stockGapShare": 0.0,
+     "priorityGapShare": 0.045
+    },
+    "all": {
+     "suppliedShare": 0.874
+    },
+    "ruralHomeProduction": 209.4,
+    "commissionDeliveries": 2.1,
+    "stock": 0.1
+   }
+  },
+  "after": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 14.6,
+     "suppliedShare": 0.489,
+     "marketShare": 0.489,
+     "paid": 2481.4,
+     "budgetGapShare": 0.237,
+     "stockGapShare": 0.124,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 86.6,
+     "suppliedShare": 0.934,
+     "marketShare": 0.109,
+     "paid": 3362.6,
+     "budgetGapShare": 0.001,
+     "stockGapShare": 0.052,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.87
+    },
+    "ruralHomeProduction": 70.9,
+    "commissionDeliveries": 0.6,
+    "stock": 1.2
+   },
+   "blankets": {
+    "town": {
+     "need": 40.4,
+     "suppliedShare": 0.39,
+     "marketShare": 0.39,
+     "paid": 534.6,
+     "budgetGapShare": 0.152,
+     "stockGapShare": 0.0,
+     "priorityGapShare": 0.459
+    },
+    "country": {
+     "need": 239.3,
+     "suppliedShare": 0.953,
+     "marketShare": 0.067,
+     "paid": 544.9,
+     "budgetGapShare": 0.0,
+     "stockGapShare": 0.0,
+     "priorityGapShare": 0.047
+    },
+    "all": {
+     "suppliedShare": 0.872
+    },
+    "ruralHomeProduction": 210.5,
+    "commissionDeliveries": 1.5,
+    "stock": 0.3
+   }
+  }
+ },
+ "2103": {
+  "base": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 19.4,
+     "suppliedShare": 0.442,
+     "marketShare": 0.442,
+     "paid": 2714.0,
+     "budgetGapShare": 0.324,
+     "stockGapShare": 0.153,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 135.9,
+     "suppliedShare": 0.946,
+     "marketShare": 0.082,
+     "paid": 3622.8,
+     "budgetGapShare": 0.01,
+     "stockGapShare": 0.039,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.883
+    },
+    "ruralHomeProduction": 115.8,
+    "commissionDeliveries": 1.5,
+    "stock": 1.7
+   },
+   "blankets": {
+    "town": {
+     "need": 54.9,
+     "suppliedShare": 0.25,
+     "marketShare": 0.25,
+     "paid": 462.1,
+     "budgetGapShare": 0.222,
+     "stockGapShare": 0.001,
+     "priorityGapShare": 0.527
+    },
+    "country": {
+     "need": 383.3,
+     "suppliedShare": 0.917,
+     "marketShare": 0.034,
+     "paid": 428.8,
+     "budgetGapShare": 0.05,
+     "stockGapShare": 0.002,
+     "priorityGapShare": 0.03
+    },
+    "all": {
+     "suppliedShare": 0.834
+    },
+    "ruralHomeProduction": 334.0,
+    "commissionDeliveries": 4.5,
+    "stock": 0.3
+   }
+  },
+  "after": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 19.4,
+     "suppliedShare": 0.43,
+     "marketShare": 0.43,
+     "paid": 2535.7,
+     "budgetGapShare": 0.318,
+     "stockGapShare": 0.2,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 135.9,
+     "suppliedShare": 0.953,
+     "marketShare": 0.067,
+     "paid": 2803.1,
+     "budgetGapShare": 0.002,
+     "stockGapShare": 0.042,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.887
+    },
+    "ruralHomeProduction": 118.9,
+    "commissionDeliveries": 1.4,
+    "stock": 0.5
+   },
+   "blankets": {
+    "town": {
+     "need": 54.9,
+     "suppliedShare": 0.258,
+     "marketShare": 0.258,
+     "paid": 475.0,
+     "budgetGapShare": 0.211,
+     "stockGapShare": 0.001,
+     "priorityGapShare": 0.53
+    },
+    "country": {
+     "need": 383.3,
+     "suppliedShare": 0.918,
+     "marketShare": 0.033,
+     "paid": 424.9,
+     "budgetGapShare": 0.048,
+     "stockGapShare": 0.002,
+     "priorityGapShare": 0.033
+    },
+    "all": {
+     "suppliedShare": 0.835
+    },
+    "ruralHomeProduction": 334.8,
+    "commissionDeliveries": 4.3,
+    "stock": 0.6
+   }
+  }
+ },
+ "2104": {
+  "base": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 20.4,
+     "suppliedShare": 0.444,
+     "marketShare": 0.444,
+     "paid": 3161.2,
+     "budgetGapShare": 0.246,
+     "stockGapShare": 0.23,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 121.8,
+     "suppliedShare": 0.941,
+     "marketShare": 0.086,
+     "paid": 3741.2,
+     "budgetGapShare": 0.007,
+     "stockGapShare": 0.042,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.869
+    },
+    "ruralHomeProduction": 102.2,
+    "commissionDeliveries": 1.9,
+    "stock": 1.5
+   },
+   "blankets": {
+    "town": {
+     "need": 56.9,
+     "suppliedShare": 0.296,
+     "marketShare": 0.296,
+     "paid": 520.4,
+     "budgetGapShare": 0.125,
+     "stockGapShare": 0.02,
+     "priorityGapShare": 0.558
+    },
+    "country": {
+     "need": 339.7,
+     "suppliedShare": 0.786,
+     "marketShare": 0.049,
+     "paid": 466.2,
+     "budgetGapShare": 0.109,
+     "stockGapShare": 0.036,
+     "priorityGapShare": 0.069
+    },
+    "all": {
+     "suppliedShare": 0.716
+    },
+    "ruralHomeProduction": 245.2,
+    "commissionDeliveries": 5.2,
+    "stock": 1.8
+   }
+  },
+  "after": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 20.5,
+     "suppliedShare": 0.424,
+     "marketShare": 0.424,
+     "paid": 3077.6,
+     "budgetGapShare": 0.243,
+     "stockGapShare": 0.252,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 121.8,
+     "suppliedShare": 0.946,
+     "marketShare": 0.075,
+     "paid": 3317.7,
+     "budgetGapShare": 0.004,
+     "stockGapShare": 0.042,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.871
+    },
+    "ruralHomeProduction": 104.0,
+    "commissionDeliveries": 2.1,
+    "stock": 1.0
+   },
+   "blankets": {
+    "town": {
+     "need": 56.9,
+     "suppliedShare": 0.291,
+     "marketShare": 0.291,
+     "paid": 527.4,
+     "budgetGapShare": 0.12,
+     "stockGapShare": 0.022,
+     "priorityGapShare": 0.566
+    },
+    "country": {
+     "need": 339.7,
+     "suppliedShare": 0.787,
+     "marketShare": 0.039,
+     "paid": 408.6,
+     "budgetGapShare": 0.106,
+     "stockGapShare": 0.044,
+     "priorityGapShare": 0.063
+    },
+    "all": {
+     "suppliedShare": 0.716
+    },
+    "ruralHomeProduction": 248.7,
+    "commissionDeliveries": 5.5,
+    "stock": 1.8
+   }
+  }
+ },
+ "2113": {
+  "base": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 17.7,
+     "suppliedShare": 0.485,
+     "marketShare": 0.485,
+     "paid": 2809.9,
+     "budgetGapShare": 0.256,
+     "stockGapShare": 0.165,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 136.8,
+     "suppliedShare": 0.945,
+     "marketShare": 0.086,
+     "paid": 3892.6,
+     "budgetGapShare": 0.009,
+     "stockGapShare": 0.041,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.892
+    },
+    "ruralHomeProduction": 116.8,
+    "commissionDeliveries": 0.7,
+    "stock": 1.6
+   },
+   "blankets": {
+    "town": {
+     "need": 49.5,
+     "suppliedShare": 0.277,
+     "marketShare": 0.277,
+     "paid": 397.7,
+     "budgetGapShare": 0.162,
+     "stockGapShare": 0.0,
+     "priorityGapShare": 0.561
+    },
+    "country": {
+     "need": 380.1,
+     "suppliedShare": 0.894,
+     "marketShare": 0.041,
+     "paid": 443.3,
+     "budgetGapShare": 0.036,
+     "stockGapShare": 0.02,
+     "priorityGapShare": 0.05
+    },
+    "all": {
+     "suppliedShare": 0.823
+    },
+    "ruralHomeProduction": 321.9,
+    "commissionDeliveries": 2.0,
+    "stock": 0.2
+   }
+  },
+  "after": {
+   "months": 36,
+   "garments": {
+    "town": {
+     "need": 17.7,
+     "suppliedShare": 0.451,
+     "marketShare": 0.451,
+     "paid": 2565.9,
+     "budgetGapShare": 0.264,
+     "stockGapShare": 0.221,
+     "priorityGapShare": 0.0
+    },
+    "country": {
+     "need": 136.8,
+     "suppliedShare": 0.953,
+     "marketShare": 0.068,
+     "paid": 3018.8,
+     "budgetGapShare": 0.003,
+     "stockGapShare": 0.04,
+     "priorityGapShare": 0.0
+    },
+    "all": {
+     "suppliedShare": 0.895
+    },
+    "ruralHomeProduction": 120.6,
+    "commissionDeliveries": 0.4,
+    "stock": 0.8
+   },
+   "blankets": {
+    "town": {
+     "need": 49.5,
+     "suppliedShare": 0.291,
+     "marketShare": 0.291,
+     "paid": 412.4,
+     "budgetGapShare": 0.17,
+     "stockGapShare": 0.0,
+     "priorityGapShare": 0.538
+    },
+    "country": {
+     "need": 380.1,
+     "suppliedShare": 0.877,
+     "marketShare": 0.039,
+     "paid": 429.3,
+     "budgetGapShare": 0.043,
+     "stockGapShare": 0.021,
+     "priorityGapShare": 0.058
+    },
+    "all": {
+     "suppliedShare": 0.809
+    },
+    "ruralHomeProduction": 317.1,
+    "commissionDeliveries": 1.3,
+    "stock": 0.4
+   }
+  }
+ }
+}
