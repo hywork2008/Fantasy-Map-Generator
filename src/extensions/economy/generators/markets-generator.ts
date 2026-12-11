@@ -121,6 +121,7 @@ import {
   moveFarmHoldings
 } from "./householdWealth";
 import { getHouseTimberShare, getHousingRecipe } from "./housingRecipes";
+import { withGrazingAllocationCache } from "./husbandry";
 import { type IncrementalBatchOptions, runBatchedYielding } from "./incrementalBatching";
 import { getIronwareTradeDemandByMarket } from "./ironwareTradeDemand";
 import { getFodderSeasonDemandLots } from "./livestockFeed";
@@ -1175,7 +1176,7 @@ export class MarketsModule {
   }
 
   collectRuralProduction(): void {
-    withMarketPeopleCache(() => this.collectRuralProductionWithin());
+    withMarketPeopleCache(() => withGrazingAllocationCache(() => this.collectRuralProductionWithin()));
   }
 
   private collectRuralProductionWithin(): void {

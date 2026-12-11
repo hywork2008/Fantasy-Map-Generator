@@ -109,6 +109,7 @@ import {
 } from "./guildKnowledgeTypes";
 import { GUILD_PROFIT_SHARE, GuildTreasury } from "./guildTreasury";
 import { debitRuralHouseholdWealth, openRuralTownBudget, recordRuralTownGoodsPaid } from "./householdWealth";
+import { withGrazingAllocationCache } from "./husbandry";
 import { settleIronwareBuyers } from "./ironwareBuyers";
 import { settleIronwareHouseholds } from "./ironwareHouseholds";
 import { harvestLivestockForage, settleLivestockFeed } from "./livestockFeed";
@@ -3234,7 +3235,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "harvestLivestockForage",
         moves: ["goods", "market", "ruralHousehold"],
         tick: "production:forageHarvest",
-        run: () => harvestLivestockForage()
+        run: () => withGrazingAllocationCache(() => harvestLivestockForage())
       },
       {
         id: "settleCropResiduePreparation",
@@ -3493,7 +3494,7 @@ export const PRODUCTION_CYCLE_STEPS: readonly CycleEntry[] = [
         id: "spendLordPurses",
         moves: ["lordPurse", "urbanHousehold", "market", "goods", "granary"],
         tick: "production:lordHouseholds",
-        run: () => spendLordPurses()
+        run: () => withGrazingAllocationCache(() => spendLordPurses())
       }
     ]
   },
