@@ -1,10 +1,10 @@
 # Organizations & families UI 拡張と貴族の領地経営・領民感情設計
 
-- **状態**: Draft（2026-12-11 設計初稿・2026-12-11 領主開戦・体制別戦争手順・地図右クリック導線を追記）
+- **状態**: 決定済み（2026-12-11 初稿・2026-12-12 レビュー指摘反映・前提課題 P1〜P3 整理・§9 決定事項 1〜8 確定）
 - **対象**:
-  1. `Characters Overview > Organizations & families` の `countries` 一覧への `Form`・`Culture`・貴族制種別表示追加、および国家画面での貴族階級別一括作製ボタン・件数表示（男爵家・騎士家の無効化）
+  1. `Characters Overview > Organizations & families` の `countries` 一覧への `Form`・`Culture`・貴族制種別表示追加（列幅揃え）、および国家画面での貴族階級別段階一括作製ボタン・件数表示（50 席ずつ段階生成・男爵家・騎士家の無効化）
   2. 中世ヨーロッパ史料に基づく貴族の領地経営アクション（災害対策・公共投資・開墾/干拓・経済特権・税/賦役・治安/司法）と、変化させる FMG 既存要素・変化量、領民の感情・評価モデル、および離反・反抗エスカレーション
-  3. 地図右クリック（`MapContextMenu`）から国境のある領地（`NobleHolding` / `Province`）を選び、地域のキャラクター一括作製画面（`Characters Overview > Organizations & families` ＋ `RosterPresetPanel`）へ直接遷移する戦争準備導線
+  3. 地図右クリック（`MapContextMenu`）から領地（`NobleHolding` / `Province` / `State`）を選び、地域キャラクター一括作製画面（`Characters Overview > Organizations & families` ＋ `RosterPresetPanel`）へ直接遷移する戦争・領地経営準備導線（全陸地領地で有効、陸路国境属性＋対岸領地切替付き）
   4. 統治体制（`FeudalRegime` 11 種および `State.form` / `State.formName`）別の戦争手順・私戦可否と、制度を破って行う宣戦布告・布告なき侵略（敵国隣接領／自国内隣接領）の設計
 - **関連実装**:
   - [OrganizationRosterPanel.tsx](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx)
@@ -12,17 +12,29 @@
   - [RosterPresetPanel.tsx](../../src/extensions/characters/ui/components/RosterPresetPanel.tsx)
   - [charactersUiState.ts](../../src/extensions/characters/ui/charactersUiState.ts)
   - [build.ts](../../src/extensions/characters/roster/build.ts)
+  - [model.ts](../../src/extensions/characters/roster/model.ts)
   - [presets.ts](../../src/extensions/characters/roster/presets.ts)
+  - [presetTypes.ts](../../src/extensions/characters/roster/presetTypes.ts)
+  - [types.ts](../../src/extensions/characters/roster/types.ts)
   - [rosterProvider.ts](../../src/extensions/nobility/holdings/rosterProvider.ts)
+  - [ledgerRefresh.ts](../../src/extensions/nobility/holdings/ledgerRefresh.ts)
   - [regime.ts](../../src/extensions/nobility/holdings/regime.ts)
   - [allocateEuropean.ts](../../src/extensions/nobility/holdings/allocateEuropean.ts)
   - [allocateGaelic.ts](../../src/extensions/nobility/holdings/allocateGaelic.ts)
   - [lordsDues.ts](../../src/extensions/economy/generators/lordsDues.ts)
   - [rightsOwnership.ts](../../src/extensions/economy/generators/rightsOwnership.ts)
+  - [domainFiscalPolicy.ts](../../src/extensions/economy/generators/domainFiscalPolicy.ts)
+  - [fiscalAuthority.ts](../../src/extensions/economy/generators/fiscalAuthority.ts)
+  - [burgDiscontent.ts](../../src/extensions/economy/generators/burgDiscontent.ts)
+  - [levees.ts](../../src/extensions/economy/generators/levees.ts)
+  - [millCapacity.ts](../../src/extensions/economy/generators/millCapacity.ts)
+  - [agriculture.ts](../../src/extensions/economy/context/agriculture.ts)
+  - [accounts.ts](../../src/extensions/economy/generators/accounts.ts)
   - [MapContextMenu.tsx](../../src/ui/components/MapContextMenu.tsx)
   - [mapContextMenu.ts](../../src/controllers/mapContextMenu.ts)
   - [mapContextMenuState.ts](../../src/store/mapContextMenuState.ts)
   - [conflictDirector.ts](../../src/extensions/nobility/conflictDirector.ts)
+  - [conflictAutonomy.ts](../../src/utils/conflictAutonomy.ts)
   - [activeConflict.ts](../../src/generators/activeConflict.ts)
   - [warCasusBelli.ts](../../src/generators/warCasusBelli.ts)
   - [frontierAnalysis.ts](../../src/generators/frontierAnalysis.ts)
@@ -42,12 +54,12 @@
 
 本設計書は次の 4 つの要求を一貫したデータモデル上で結び付けます。
 
-1. **統治体制と貴族階級の見通し改善・安全な一括作製（UI）**:
-   `Characters Overview > Organizations & families` の世界ルート（`countries`）から各国の政体（`Form`）・文化（`Culture`）・貴族制種別を一目で把握できるようにし、国家画面へ遷移した後は公爵・辺境伯・伯爵・子爵などの上位階級を階級単位のボタンと件数表示から安全に一括生成できるようにします。一方、件数が過大になりやすい男爵家（`baron`）と騎士家（`knight` / 騎士封・郷紳推計）は件数のみを表示して一括作製ボタンを無効化します。
+1. **統治体制と貴族階級の見通し改善・安全な段階一括作製（UI）**:
+   `Characters Overview > Organizations & families` の世界ルート（`countries`）から各国の政体（`Form`）・文化（`Culture`）・貴族制種別を列幅をそろえた一覧で把握できるようにし、国家画面へ遷移した後は公爵・辺境伯・伯爵・子爵などの上位階級を階級単位のボタンと件数表示から **1 回あたり最大 50 席まで段階的に** 安全に一括生成できるようにします。一方、件数が過大になりやすい男爵家（`baron`）と騎士家（`knight` / 騎士封・郷紳推計）は件数のみを表示して一括作製ボタンを無効化します。
 2. **中世ヨーロッパ史料に基づく領地経営と領民の反応（シミュレーション）**:
-   プレイヤーや AI 貴族が自分の保有領地（`NobleHolding`）に対して、堤防・灌漑・排水・穀物倉・開墾・水車・市場特許・賦役・地代・治安討伐・裁判などの領地経営アクションを行えるようにします。各アクションは既存の Economy セル指標（`floodProtectionByCell`、`fieldDrainageByCell`、`irrigationDevelopmentByCell`、`cultivableAreaByCell`、`forestCover`、`burg.sanitation`、`burg.security` 等）を動かしつつ、領民の感情（`opinion`）・慣習信頼（`customaryTrust`）・不満（`unrest`）を変化させ、圧政や災害放置で反感を買うと「逃散 → 納税拒否・国王提訴 → 武装蜂起・離反」へ進む仕組みを定義します。
-3. **地図右クリックからの国境領地選択・地域キャラクター一括作製導線（UI 連携）**:
-   他国と戦争を行う前段階として、地図上の国境付近を右クリックしただけで該当する「国境のある領地」を特定し、その領地と配下（領主・家臣・領内都市・駐屯軍）をスコープ設定した状態で地域キャラクター一括作製画面（`RosterPresetPanel` 展開済みの `OrganizationRosterPanel`）へ直接遷移できるようにします。
+   プレイヤーや AI 貴族が自分の保有領地（`NobleHolding`）に対して、堤防・灌漑・排水・穀物倉・開墾・水車・市場特許・賦役・地代・治安討伐・裁判などの領地経営アクションを行えるようにします。各アクションは既存の Economy セル指標（`getFloodProtection()`、`getFieldDrainage()`、`getIrrigationDevelopment()`、`getCultivableArea()`、`simulationContext.forestStock`、`burg.sanitation` / `UrbanWaterSystem`、`burg.security` 等）を動かしつつ、領民の感情（`opinion`）・慣習信頼（`customaryTrust`）・不満（`unrest`）を変化させ、圧政や災害放置で反感を買うと「逃散 → 納税拒否・国王提訴 → 武装蜂起・離反」へ進む仕組みを定義します。
+3. **地図右クリックからの領地選択・地域キャラクター一括作製導線（UI 連携）**:
+   他国との戦争や国内の領地経営・私戦の前段階として、地図上の領地を右クリックしただけで該当する領地（`NobleHolding` / `Province` / `State`）を解決し、陸路国境の有無（対岸隣国・相手国領地情報）を付与した状態で、領地および領内セルに所在する都市・駐屯軍を含む地理スコープ付きの地域キャラクター一括作製画面（`RosterPresetPanel` 展開済みの `OrganizationRosterPanel`）へ直接遷移できるようにします。
 4. **領主の行動としての宣戦布告・布告なき侵略と統治体制別戦争手順（軍事・制度シミュレーション）**:
    統治体制（`FeudalRegime` 11 種および非封建政体 `State.form` / `State.formName`）ごとに「正規の宣戦布告手順（紋章官の挑戦状 *diffidatio*・猶予期間・評議会/君主裁可）」「辺境襲撃（*cabalgada* / *creach*）や国内私戦（*Fehde* / *guerre privée*）の合法性」を定義したうえで、**制度上は禁じられている手順を破って行う布告なき越境侵略・国内隣接領主への私戦**も、相応の名誉毀損・主君カウンタープレイ・外交エスカレーションのリスク付きで実行可能にします。
 
@@ -74,7 +86,7 @@
 | **文化 (`Culture`)** | `pack.cultures[state.culture]?.name` | `English` / `French` / `German` | 文化名は固有名としてそのまま表示（未定義時はハイフン） |
 | **貴族制種別** | `regimeForState(state)` | `イングランド型（Honour）`、`フランス型`、`ドイツ型`、`ケルト型` など | `null` の場合は `非封建／台帳対象外`（時代 `historicalPeriod` が中世外のときはその旨を補足） |
 
-- 表示レイアウトは国名ボタンの右横に `[Form (formName) · Culture · 貴族制]` の補助テキストまたはバッジを並べ、その右に既存の `summarizeRoster()` 席数サマリを維持します。
+- 表示レイアウトは国名ボタンの右横に `[Form (formName)]`・`[Culture]`・`[貴族制]` の補助バッジを並べる形とし、**バッジは自由に詰め並べず列幅をそろえたグリッド／表レイアウト** で描画します（国名ボタンの幅肥大化・スクリーンリーダー読み上げ重複の防止と、将来の政体・貴族制ソート／絞り込み追加への拡張性確保のため。既存の `summarizeRoster()` 席数サマリも右端列として揃えます）。
 
 ### 1.3 国家画面（`state:<id>`）の貴族階級ごと一括作製ボタンと人数表示
 
@@ -86,69 +98,69 @@
 - または `state.form === "Monarchy"` かつ、該当国家に世俗の `NobleHolding` または `province:<id>` 領主席が存在する。
 - `Republic`・`Anarchy`・`italianCommunal`・`urbanCommunal` ではセクションを表示しません。
 
-#### 7 階級バケットの分類・集計（`summarizeStateNobilityTiers()`）
+#### 階級バケットの分類・集計（`summarizeStateNobilityTiers()`）
 
-選択中の国家に属する現役 `NobleHolding`（`retiredYear === undefined`）と `WorldRoster` の領主席から、以下の 7 階級バケットを集計して表示します。各行は **`[階級名] : 総数 N 家（生成済 M / 未詳細化 N-M）` ＋ `[この階級を一括作製]` ボタン** で構成します。
+選択中の国家に属する現役 `NobleHolding`（`retiredYear === undefined`）と `WorldRoster` の領主席から、以下の 7 階級（＋聖界・代官領主の扱いを含む）を集計して表示します。各行は **`[階級名] : 総数 N 家（生成済 M / 未詳細化 N-M）` ＋ `[この階級を一括作製]` ボタン**（未生成が `BULK_NOBILITY_TIER_STEP_CAP = 50` を超える場合は **`[先頭 50 席を一括作製（残り R 席）]`**）で構成します。
 
 | 表示順 | 階級バケット | 判定条件（`NobleHolding` / `RosterRole`） | ボタン有効/無効 | 表示する件数の内訳 |
 | :---: | --- | --- | --- | --- |
-| 1 | **公爵家 (`duke`)** | `dignity === "duke"` | **押下可**（上限内） | 現役公爵領数 / 生成済人数 |
-| 2 | **辺境伯・方伯家 (`margrave` / `landgrave`)** | `dignity === "landgrave"` または `office === "borderCommand"` | **押下可**（上限内） | 現役辺境伯・方伯数 / 生成済人数 |
-| 3 | **伯爵家 (`count` / `earl` / `mormaer` / `jarl` / `magnate`)** | `dignity` が `count \| earl \| jarl \| magnate`（`borderCommand` 除く）または `office === "mormaer"` | **押下可**（上限内） | 現役伯爵数 / 生成済人数（対象外国家の辺境州領主も含む） |
-| 4 | **子爵・城伯家 (`viscount` / `burgrave`)** | `dignity === "viscount"` または `office === "burgrave"` | **押下可**（上限内） | 現役子爵・城伯数 / 生成済人数 |
-| 5 | **セイン・城代・旗手家 (`thane` / `castellan` / `banneret`)** | `office` が `thane \| castellan` または `dignity === "banneret"` | **押下可**（上限内） | 現役席数 / 生成済人数 |
+| 1 | **公爵家 (`duke`)** | `dignity === "duke"` | **押下可**（1 回最大 50 席） | 現役公爵領数 / 生成済人数 |
+| 2 | **辺境伯・方伯・辺境総督家 (`margrave` / `landgrave` / `ban`)** | `dignity === "landgrave"` または `office` が `borderCommand \| ban \| adelantado` | **押下可**（1 回最大 50 席） | 現役辺境伯・方伯・辺境職数 / 生成済人数 |
+| 3 | **伯爵家 (`count` / `earl` / `mormaer` / `jarl` / `magnate`)** | `dignity` が `count \| earl \| jarl \| magnate`（辺境職除く）または `office === "mormaer"` | **押下可**（1 回最大 50 席） | 現役伯爵数 / 生成済人数（対象外国家の辺境州領主も含む） |
+| 4 | **子爵・城伯家 (`viscount` / `burgrave`)** | `dignity === "viscount"` または `office === "burgrave"` | **押下可**（1 回最大 50 席） | 現役子爵・城伯数 / 生成済人数 |
+| 5 | **セイン・城代・旗手・聖界/官職領主 (`thane` / `castellan` / `banneret` / `abbey` / `order` / `sheriff` 等)** | `office` が `thane \| castellan \| bishopTemporal \| abbotTemporal \| orderMaster \| sheriff \| bailli \| seneschal \| ispan \| sysselman` または `dignity === "banneret"`（必要に応じ UI 上で「聖界・騎士団領主」行を分離表示可） | **押下可**（1 回最大 50 席） | 現役席数 / 生成済人数（`episcopal` や `iberianConcejo` の騎士修道会、`englishHonour` / `nordicOfficer` の地方官職も集計漏れなく拾う） |
 | 6 | **男爵家 (`baron`)** | `dignity === "baron"` | **常時無効 (`disabled = true`)** | 現役男爵領数 / 生成済人数（例: `171 家 (生成済 0)`） |
 | 7 | **騎士家 (`knight` / 騎士封・郷紳推計)** | 個別 `dignity === "knight"` 席数 ＋ `Σ knightFees` ＋ 郷紳推計家数（[lords-share.md](lords-share.md) §2.4 基準） | **常時無効 (`disabled = true`)** | 例: `個別 0 家 · 騎士封 1,850 封 · 郷紳推計 ~6,000 家` |
 
 - 該当階級の総数が `0` の行（例: イングランド型の公爵・子爵、フランス型の現状など）は非表示にするか、件数 `0`・ボタン無効でグレーアウトします（原則として「その体制に存在する階級＋参考として 0 件または推計のある男爵・騎士行」を見せる設計を推奨）。
-- **件数過多の保護**:
-  - `baron` と `knight` は人数が多すぎるため、件数が少ない小国であっても **常に `disabled = true`** とし、ツールチップ／注記で「件数が多すぎるため一括作製は無効です。下の領地一覧から個別に生成してください」と表示します。
-  - 上記 1〜5 の階級でも、未生成の対象席数が安全上限 `BULK_NOBILITY_TIER_HARD_CAP = 50` を超える場合は一括ボタンを無効化し、誤って数百人規模を一括生成しないようにします。
-- **押下時の処理**:
-  該当階級の未詳細化 `roleIds` をまとめた `RosterSelection` を既存のプレビュー確認（`setPreview()`）へ渡し、承認後は 25 席ごとの中断可能バッチ（`materialize`）で生成します。既存の重複排除・メモ用／シミュレーション参加モード設定（`simulate`）をそのまま継承します。
+- **件数過多の保護と段階一括生成（P2 対応）**:
+  - `baron` と `knight` は人数が多すぎるため、件数が少ない小国であっても **常に `disabled = true`** とし、ツールチップ／注記で「件数が多すぎるため一括作製は無効です。下の領地一覧から個別に生成してください」と表示します（将来的に段階バッチ生成の仕組みで開放しうる）。
+  - 上記 1〜5 の階級では、未詳細化席が `BULK_NOBILITY_TIER_STEP_CAP = 50` を超えてもボタンを完全無効化せず、**1 回の押下で最大 50 席まで段階的に一括生成**（残り席数をボタン／プレビューに表示し、複数回の押下で完了可能）します。生成順は領地人口・保有面積・`holding.id` に基づく決定的な順序に固定します。
+- **押下時の処理と `RosterSelection` 拡張（P2 対応）**:
+  - 現行の [RosterSelection](../../src/extensions/characters/roster/types.ts#L141-L149) には `roleIds` が存在せず、かつ `OrganizationRosterPanel`（[OrganizationRosterPanel.tsx](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx#L144-L146)）は `target.slotIds` 指定時に `limit: 25` の中断可能バッチ分割ループをバイパスして 1 回で全生成する仕様になっています。
+  - そのため Phase 1a では `RosterSelection` に **`roleIds?: string[]`**（または `nobilityTier?: NobilityTierBucket` ＋ `maxSlots?: number`）を追加し、`selectedRoles()`（[model.ts](../../src/extensions/characters/roster/model.ts#L77-L82)）・`summarizeRoster()`・`materialize` コマンドに組み込みます。これによりプレビュー確認（`setPreview()`）から `limit: 25` の中断可能バッチループをそのまま使って最大 50 席を 2 バッチで安全に生成できます。既存の重複排除・メモ用／シミュレーション参加モード設定（`simulate`）をそのまま継承します。
 
 #### 台帳連携・前提整合（[nobility-land-area-and-cell-ratio.md](../nobility-land-area-and-cell-ratio.md) 調査からの引き継ぎ）
 
-1. **`master-20261022-v1` 世界での階級別表示・生成**:
-   `master-20261022-v1` でも経済側で `ensureHoldingsLedger()` が作成した `NobleHolding` は存在するため、国家画面の階級集計は `ensureHoldingsLedger()` と `roster` の双方を参照し、ボタン押下時に未登録の `holding:<id>` 組織・役職をオンデマンドで `roster` へ登録してから `materialize` できるようにします（`referenceGeneration` に含まれる既存人物・初期資金は変更しない）。
-2. **領地生成側の前提バグ改善**:
-   現行の `allocateEuropeanHoldings()` では、`germanImmediate` 初期中世の `duke` 判定不発（`area + c.areaKm2 > 15000` と `>= 15000` の衝突）、`englishHonour` での Earl/Baron 均等割当、および仏独型の男爵未生成が起きるため（[nobility-land-area-and-cell-ratio.md](../nobility-land-area-and-cell-ratio.md) §4）、Phase 1〜2 の進行に合わせて順次解消します。
+1. **`master-20261022-v1` 世界での階級別表示・生成と `build` 再実行時の維持**:
+   `master-20261022-v1` でも経済側で `ensureHoldingsLedger()` が作成した `NobleHolding` は存在するため、国家画面の階級集計は `ensureHoldingsLedger()` と `roster` の双方を参照し、未登録の `holding:<id>` 組織・役職をオンデマンドで `roster` へ登録してから `materialize` できるようにします。また `OrganizationRosterPanel` マウント時に走る `command({ action: "build" })`（[build.ts](../../src/extensions/characters/roster/build.ts#L206-L208)）でオンデマンド登録した `holding:<id>` が消えたり除外されたりしないよう、参照世界では `buildWorldRoster()` 側（または専用同期ステップ）が既存の `referenceGeneration` 人物・初期資金を一切変更せずに台帳組織を保持し、階級一括生成・地域一括生成は `referenceSeats` 制約を受けない通常生成経路（`household-funded-v1` 相当）で処理します。
+2. **領地生成側の前提バグ改善と台帳 ID 維持（P1 対応）**:
+   現行の `allocateEuropeanHoldings()` では、`germanImmediate` 初期中世の `duke` 判定不発（`area + c.areaKm2 > 15000` と `>= 15000` の衝突）、`englishHonour` での Earl/Baron 均等割当、および仏独型の男爵未生成が起きるため（[nobility-land-area-and-cell-ratio.md](../nobility-land-area-and-cell-ratio.md) §4）、Phase 2 の冒頭で解消します。さらに現行の `refreshStateHoldings()`（[ledgerRefresh.ts](../../src/extensions/nobility/holdings/ledgerRefresh.ts#L41-L47)）は `gaelicProvincial` 以外の全 10 体制で国家セル数が 1 セルでも変化すると全 `NobleHolding` を引退させて新 ID で作り直すため、**Phase 2 の最優先前提として全欧州体制の ID 維持差分更新（`reconcile`）を実装します**（P1 解消）。
 
-### 1.4 地図右クリックからの「国境のある領地」選択・地域キャラクター一括作製画面への導線
+### 1.4 地図右クリックからの領地選択・地域キャラクター一括作製画面への導線
 
 #### 1. 目的と想定ワークフロー
 
-他国との戦争（§6）を始めるには、自国および隣接する相手国の国境領主・家臣・駐屯軍指揮官が生成されている必要があります。既存の `MapContextMenu`（`src/ui/components/MapContextMenu.tsx`）には都市向けの City Editor や州向けの Region Editor への右クリック導線がありますが、キャラクター一括作製画面への直接導線がありません。そこで地図上の国境付近を右クリックするだけで該当する「国境のある領地」を解決し、地域のキャラクター一括作製画面へ直接遷移する導線を追加します。
+他国との戦争（§6）や国内の領地経営・私戦（§3〜§6）を行う前段階として、地図上の領地を右クリックするだけで該当する領地組織（`NobleHolding` / `Province` / `State`）を解決し、領主だけでなく領内の都市や駐屯軍も含めた地域のキャラクター一括作製画面へ直接遷移する導線を `MapContextMenu`（`src/ui/components/MapContextMenu.tsx`）へ追加します。**メニュー項目は領地が解決できた全陸地（内陸領地を含む）で有効** とし、**国境情報（`borderKind: "land"` と隣国・対岸領地リスト）は属性として付与** します。
 
 ```mermaid
 flowchart LR
-  Click["地図上で右クリック (MapContextMenu)"] --> Resolve["resolveBorderTerritoryAtCell() でセル・領地・国境隣国を解決"]
-  Resolve -->|国境あり| EnableBtn["メニュー項目有効: 地域のキャラクター一括作製"]
-  Resolve -->|内陸領地・無主地| DisableBtn["メニュー項目無効 (内陸・非国境をツールチップ案内)"]
+  Click["地図上で右クリック (MapContextMenu)"] --> Resolve["resolveTerritoryAtCell() で領地・陸路国境・領内都市/軍を解決"]
+  Resolve -->|陸地・領地あり| EnableBtn["メニュー項目有効: {領地名} の地域キャラクターを一括作製"]
+  Resolve -->|海域・無主地・Characters無効| DisableBtn["メニュー項目非表示または無効"]
   EnableBtn -->|CustomEvent| Event["fmg:open-region-roster-bulk-create"]
-  Event --> Reg["未登録なら台帳オンデマンド登録 + presetQuery と navigation 設定"]
+  Event --> Reg["未登録なら台帳オンデマンド登録 + 地理スコープ計算 + presetQuery 設定"]
   Reg --> Dialog["CharactersOverviewDialog (Organizations & families + RosterPresetPanel 展開)"]
-  Dialog --> Counterpart["国境領地バナーから隣国側国境領地へも 1 クリック切替"]
+  Dialog -->|陸路国境あり| Counterpart["国境領地バナーから隣国側国境領地へ 1 クリック切替"]
 ```
 
-#### 2. 右クリック地点の領地・国境解決（`resolveBorderTerritoryAtCell()`）
+#### 2. 右クリック地点の領地・陸路国境解決（`resolveTerritoryAtCell()`）
 
 [mapContextMenu.ts](../../src/controllers/mapContextMenu.ts) の `handleMapContextMenu()` にて、`clientToMapPoint()` と `findCell(mapX, mapY)`（町アイコン・ラベル上の右クリックでは `targetBurg` の `burg.cell` へフォールバック）から対象セル `cellId` と所属国家 `stateId = pack.cells.state[cellId]` を取得し、次の優先順で対象領地組織を解決します。
 
 1. **領地台帳（`NobleHolding`）の優先解決**:
    `simulationContext.extensions.nobility`（host から extension モジュールを直接 import せず、`simulationContext` の保存スライスまたは軽量リゾルバ経由で参照し、`lint:architecture` 境界を順守）の現役台帳（`retiredYear === undefined`、同一 `stateId`）から `cellId` を保有する `NobleHolding` を探します。
    - **通常型（連続セル保有）**: `cellIds.includes(cellId)` を満たす領地（`holderKind !== "crown"` を優先し、王領のみなら王領）を採用し、`organizationId = "holding:" + holding.id` とします。
-   - **`englishHonour` 等の持分共有セル（`shares`）**: 同一セルを複数領主が共有する場合、国境セル上または該当セル上の持分 `basisPoints` が最大（同率時は上位 `dignity`）の世俗領地（`holderKind === "character"`）を主対象とし、共有している他領地 ID 一覧を `coHolderHoldingIds` として保持します。
+   - **`englishHonour` 等の持分共有セル（`shares`）**: 同一セルを複数領主が共有する場合、該当セル上の持分 `basisPoints` が最大（同率時は上位 `dignity`）の世俗領地（`holderKind === "character"`）を主対象とし、共有している他領地 ID 一覧を `coHolderHoldingIds` として保持します。
 2. **領地台帳対象外国家での州フォールバック**:
    該当国家に有効な `NobleHolding` が存在しない場合、`provinceId = pack.cells.province[cellId]` が有効であれば `organizationId = "province:" + provinceId` とします。
 3. **極小国家フォールバック**:
    州も持たない単一都市・小国（`provinceId === 0` かつ `stateId > 0`）では `organizationId = "state:" + stateId` とします。
 
-続いて、対象領地が「**国境のある領地**」であるかを次の基準で判定します（既存の `holding.frontier` は `threatenedProvinceIds` 由来で平時の友好国・中立国境を含まない場合があるため、地理的隣接を直接確認します）。
+続いて、対象領地が他国と接しているかを **陸路国境限定** で判定します（既存の `holding.frontier` は `threatenedProvinceIds` 由来で友好・中立国境を含まないため使わず、また海路国境は `analyzeSeaFrontiers()` が遠洋港まで過剰ヒットし毎クリック探索コストも高く渡海侵攻自体が未実装であるため、Phase 1 では対象外とし将来の渡海侵攻実装時に距離上限付きで追加します）。
 
 - **陸路国境（`borderKind: "land"`）**: 対象領地のセル集合 `territoryCells` のいずれかのセル `c` について、隣接セル `n`（`pack.cells.c[c]`）のうち陸地（`cells.h[n] >= 20`）かつ別国家（`cells.state[n] > 0 && cells.state[n] !== stateId`）に属するセルが 1 つ以上存在する。
-- **海路国境（`borderKind: "sea"`、補助）**: 領内に港湾都市（`burg.port > 0`）を含み、`analyzeSeaFrontiers()`（[frontierAnalysis.ts](../../src/generators/frontierAnalysis.ts)）の海上到達範囲に別国家が存在する。
-- **隣接他国と対岸領地の収集（`borderNeighborStates`）**: 接している隣国ごとに `{ stateId, name, relation, borderKind, counterpartOrgIds }` をまとめ、その隣国側の隣接セル `n` を保有する `holding:<id>` / `province:<id>` を `counterpartOrgIds` として記録します。これにより、自国側の国境領地だけでなく「向かい合う敵対・隣国側の領主」も同じ導線から即座に作製できます。
+- **隣接他国と対岸領地の収集（`borderNeighborStates`）**: 接している隣国ごとに `{ stateId, name, relation, borderKind: "land", counterpartOrgIds }` をまとめ、その隣国側の隣接セル `n` を保有する `holding:<id>` / `province:<id>` を `counterpartOrgIds` として記録します。これにより、国境領地では自国側だけでなく「向かい合う敵対・隣国側の領主」も同じ導線から即座に作製でき、内陸領地でも通常スコープとして領地経営・国内私戦向けのキャラクターを一括生成できます。
 
 #### 3. `MapContextMenuState`・`MapContextMenu.tsx` の項目仕様
 
@@ -159,7 +171,7 @@ export interface BorderNeighborSummary {
   stateId: number;
   name: string;
   relation: string;
-  borderKind: "land" | "sea";
+  borderKind: "land";
   counterpartOrgIds: string[];
 }
 ```
@@ -168,21 +180,21 @@ export interface BorderNeighborSummary {
 - `targetStateId: number | null`
 - `targetTerritoryOrgId: string | null`
 - `targetTerritoryName: string | null`
-- `borderKind: "land" | "sea" | null`
+- `borderKind: "land" | null`
 - `borderNeighborStates: BorderNeighborSummary[]`
 - `coHolderHoldingIds: string[]`
 
-[MapContextMenu.tsx](../../src/ui/components/MapContextMenu.tsx) には、Characters 拡張が有効なときに次のメニュー項目を追加します（表示文言は `src/i18n/locales/*.json` の `mapContextMenu.*` キーで定義）。
+[MapContextMenu.tsx](../../src/ui/components/MapContextMenu.tsx) には、Characters 拡張が有効なとき（`enabledExtensions.characters` を購読して判定）のみ次のメニュー項目を追加します（表示文言は `src/i18n/locales/*.json` の `mapContextMenu.*` キーで定義）。
 
 | 右クリック地点の状態 | メニュー項目の状態 | 表示ラベル・ツールチップ例 |
 | --- | --- | --- |
-| **国境のある領地**（`borderNeighborStates.length > 0`） | **有効（押下可）** | ラベル: `{領地名} の地域キャラクターを一括作製（国境: {隣国名…}）`<br>tooltip: 所属国・領主種別・隣接国と現行外交関係（`Enemy` / `Rival` / `Neutral` 等） |
-| **内陸領地**（`targetTerritoryOrgId != null && borderNeighborStates.length === 0`） | **無効（`disabled`）** | ラベル: `{領地名} の地域キャラクターを一括作製`<br>tooltip: 「他国と国境を接する領地でのみ利用できます（内陸領地）」 |
-| **無主地・海域**（`targetStateId === 0 || targetStateId === null`） | **無効または非表示** | 海域・無主地では非表示（または `disabled` で領地なしを案内） |
+| **陸路国境のある領地**（`targetTerritoryOrgId != null && borderNeighborStates.length > 0`） | **有効（押下可）** | ラベル: `{領地名} の地域キャラクターを一括作製（国境: {隣国名…}）`<br>tooltip: 所属国・領主種別・隣接国と現行外交関係（`Enemy` / `Rival` / `Neutral` 等） |
+| **内陸領地**（`targetTerritoryOrgId != null && borderNeighborStates.length === 0`） | **有効（押下可）** | ラベル: `{領地名} の地域キャラクターを一括作製`<br>tooltip: 所属国・領主種別（領地経営・国内勢力・駐屯部隊の作製に対応） |
+| **無主地・海域**（`targetStateId === 0 || targetStateId === null`） | **非表示（または `disabled`）** | 海域・無主地では非表示（または `disabled` で領地なしを案内） |
 
-#### 4. 疎結合イベントと一括作製画面の自動設定
+#### 4. 疎結合イベントと地理スコープによる一括作製画面の自動設定
 
-`lint:architecture` のレイヤー規約（host の `controllers/` / `ui/` から `extensions/` を無秩序に結合しない）を守るため、メニュー押下時は [mapContextMenu.ts](../../src/controllers/mapContextMenu.ts) の `triggerOpenBorderRegionBulkCreate()` から以下の `CustomEvent` を発火します。
+`lint:architecture` のレイヤー規約（host の `controllers/` / `ui/` から `extensions/` を無秩序に結合しない）を守るため、メニュー押下時は [mapContextMenu.ts](../../src/controllers/mapContextMenu.ts) の `triggerOpenRegionRosterBulkCreate()` から以下の `CustomEvent` を発火します。
 
 ```ts
 document.dispatchEvent(
@@ -199,21 +211,23 @@ document.dispatchEvent(
 );
 ```
 
-`src/extensions/characters/index.ts` が本イベントを受信すると、次の順で状態を整えてダイアログを開きます。
+`src/extensions/characters/index.ts` が本イベントを受信すると、次の順で状態を整えてダイアログを開きます。ここで重要な点として、現行の `WorldRoster`（[build.ts](../../src/extensions/characters/roster/build.ts#L43)・[rosterProvider.ts](../../src/extensions/nobility/holdings/rosterProvider.ts#L192)）では `burg:<id>` の `parentId` が `state:<id>`、連隊 `state:<id>:military:regiment:<id>` の `parentId` が `state:<id>:military` であるため、**`holding:<id>` に `descendants: true` を指定しただけでは領主 1 名しか拾えず、領内都市も駐屯軍も含まれません**。また `defaultPresetQuery()` の初期 `presets` は `["state-heads"]` であり、そのまま継承すると領地組織に対して 0 件になります。そのため以下を同時に行います。
 
-1. **台帳の同期・オンデマンド登録**: `roster` を読み込み、対象の `holding:<id>` または `province:<id>` が未登録（`master-20261022-v1` 等）であれば §1.3 と共通のオンデマンド登録ヘルパで `roster.organizations` / `roster.roles` / `roster.slots` を補完します。
-2. **`useCharactersUiState`（[charactersUiState.ts](../../src/extensions/characters/ui/charactersUiState.ts)）の設定**:
+1. **台帳の同期・オンデマンド登録**: `roster` を読み込み、対象の `holding:<id>` または `province:<id>` が未登録（`master-20261022-v1` 等）であれば §1.3 と共通のロジックで `roster.organizations` / `roster.roles` / `roster.slots` を補完・保持します。
+2. **地理スコープの解決（`resolveRegionOrganizationScope()`）**: 対象領地が持つセル集合 `territoryCells` に位置する都市（`burg:<id>` およびその配下の市場 `market:<id>`・ギルド `guild:<id>:*`・商会 `company:<id>`）と、駐屯セル `regiment.cell` が `territoryCells` に含まれる連隊（`state:<id>:military:regiment:<id>`）を収集し、`scopedOrganizationIds: string[]` としてまとめます。
+3. **`PresetQuery` / `useCharactersUiState`（[charactersUiState.ts](../../src/extensions/characters/ui/charactersUiState.ts)）の設定**:
+   - `PresetQuery` に任意フィールド `organizationIds?: string[]`（および地域一括作製用のプロファイル独立モード／通常生成互換）を追加し、`previewPreset()`（[presets.ts](../../src/extensions/characters/roster/presets.ts#L20)）が `organizationId` の親子関係だけでなく `organizationIds` のリストを直接スコープに含められるようにします。
    - `setActiveTab("organizations")`
    - `setRosterNavigation({ organizationId, slotId: undefined, roleId: undefined, includeChildren: true })`
    - `setPresetOpen(true)`（`RosterPresetPanel` を最初から展開状態にする）
-   - `setPresetQuery({ ...currentQuery, organizationId, stateIds: undefined, descendants: true })`（[RosterPresetPanel.tsx](../../src/extensions/characters/ui/components/RosterPresetPanel.tsx) の範囲を当該領地＋配下に自動固定）
-   - 新設する一時コンテキスト `borderRosterContext` に `{ organizationId, borderKind, borderNeighborStates, coHolderHoldingIds }` を格納
-3. **ダイアログ表示**: `api.openDialog("charactersOverview")` を呼び出して表示します。
-4. **「国境領地モード」補助バナー（`OrganizationRosterPanel` / `RosterPresetPanel`）**:
-   `borderRosterContext` が設定されている間、パネル上部にコンパクトな補助バナーを表示します。
-   - 現在の領地が接している他国名・現行外交関係・`borderKind`（陸路／海路）を表示。
-   - **隣接相手国の国境領地（`counterpartOrgIds`）へ 1 クリックで切り替えるボタン**を並べ、自国の国境領主と相手国の国境領主の双方を連続で一括生成できるようにします（切替時は `organizationId` と `presetQuery.organizationId` を同時に更新）。
-   - `englishHonour` 等の持分共有セルから開いた場合は `coHolderHoldingIds` の切替チップも並べ、同じ国境セルに権益を持つ伯・男爵をまとめて生成できるようにします。
+   - `setPresetQuery({ ...currentQuery, profile: "household-funded-v1", presets: ["organization"], organizationId, organizationIds: scopedOrganizationIds, stateIds: undefined, descendants: true, depth: "leaders" })`（`state-heads` 固定による 0 件化と `master-20261022-v1` による `referenceSeats` 除外を回避し、領主・都市指導者・部隊指揮官を確実にプレビュー対象にする）
+   - 新設する一時コンテキスト `regionRosterContext` に `{ organizationId, scopedOrganizationIds, borderKind, borderNeighborStates, coHolderHoldingIds }` を格納
+4. **ダイアログ表示**: `api.openDialog("charactersOverview")` を呼び出して表示します。
+5. **「地域・国境領地モード」補助バナー（`OrganizationRosterPanel` / `RosterPresetPanel`）**:
+   `regionRosterContext` が設定されている間、パネル上部にコンパクトな補助バナーを表示します。
+   - 領内スコープに含まれる組織（領地・領内都市・駐屯連隊）の件数を表示。
+   - 陸路国境がある場合（`borderNeighborStates.length > 0`）は、接している他国名・現行外交関係・**隣接相手国の国境領地（`counterpartOrgIds`）へ 1 クリックで切り替えるボタン**を並べ、自国の国境領主・駐屯軍と相手国の国境領主・駐屯軍の双方を連続で一括生成できるようにします（切替時は `organizationId` と `presetQuery.organizationIds` を再解決して同時に更新）。
+   - `englishHonour` 等の持分共有セルから開いた場合は `coHolderHoldingIds` の切替チップも並べ、同じセルに権益を持つ伯・男爵をまとめて生成できるようにします。
 
 ---
 
@@ -234,7 +248,14 @@ document.dispatchEvent(
 
 ## §3. 領地経営の状態モデルと領民感情・評価の計算式
 
-### 3.1 保存データ構造（`NobleHoldingGovernanceState`）
+### 3.1 保存データ構造（`NobleHoldingGovernanceState`）と既存制度との棲み分け
+
+- **P1（台帳 ID 維持）との接続**: 本設計の `holdingGovernance[holdingId]` は、Phase 2 の最優先前提として全欧州体制に実装する台帳の差分追従更新（`reconcile`）によって領地境界変更後も `holdingId` が保持されることを前提とします。
+- **既存 `domainFiscalPolicy` / `fiscalAuthority` / `burgDiscontent` との棲み分け**:
+  既存の [domainFiscalPolicy.ts](../../src/extensions/economy/generators/domainFiscalPolicy.ts)・[fiscalAuthority.ts](../../src/extensions/economy/generators/fiscalAuthority.ts)（`burg.domainFiscalPolicy`、`domainLevyRate`、城壁等工事）および [burgDiscontent.ts](../../src/extensions/economy/generators/burgDiscontent.ts)（都市不満度による製造減・都市成人流出）との二重管理・二重ペナルティを避けるため、役割を次のように分離・統合します。
+  1. `NobleHoldingGovernanceState` は **封建領地・農村セル単位** の領民感情（`opinion` / `customaryTrust` / `unrest`）と農業インフラ・賦役・地代・裁判を所管します。
+  2. `burgDiscontent` が担当する都市成人流出・工房製造低下は都市側に残し、領地の `rebellionStage` による人口移動・回収減は農村側（および水車・領主税収）に限定して二重計上を防ぎます。ただし領地の `taxRefusal` / `uprising` は領内都市の `burgDiscontent` へ限定的加算として波及させます。
+  3. [PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) にある既存の領地財政操作（`domainFiscalPolicy` / `domainLevyRate`）は、Phase 3 で新設する「領地経営」パネルと統合し、領主操作画面を一本化します。
 
 既存の `NobleHolding`（領地台帳）とは別に、各 `holdingId` に 1 対 1 で対応する領地統治状態を `simulation.extensions.nobility.holdingGovernance[holdingId]` に保持します。`crown` 以外の `NobleHolding`（および初期値を持つ対象外国家の州領主）が対象です。
 
@@ -329,22 +350,29 @@ trustFactor = 1.3 - 0.6 * (customaryTrust / 100)   // 信頼 100 → 0.7倍、�
 
 以下の 16 種のアクションを定義します。事業系アクションでは **「賃金雇用（`paid`）」** と **「賦役動員（`corvee`）」** を選べるものがあり、`paid` は領主財布（`Character.wealth` または `lordPurses`）から市場の農村世帯・職人へ資金を払うため資金消費が大きい代わりに領民の支持を得られ、`corvee` は資金支出を約 65〜75% 抑えられる代わりに該当セルの農作業労働（`cropLaborCoverage`）を削り `opinion` と `customaryTrust` を下げます。
 
+> **Economy 指標との接続契約（年次上書き・共有セル・費用スケール）**:
+> 1. **年次持続下限（floor）＋ `max` 合成**: `getFloodProtection()`（`floodProtectionByCell`）・`getFieldDrainage()`（`fieldDrainageByCell`）・`getIrrigationDevelopment()`（`irrigationDevelopmentByCell`）は毎年 `AgTechInvestment` の EWMA で上書き・減衰され、`burg.sanitation` も `UrbanWater.settleAnnual()` で毎年再計算されます。そのため堤防・灌漑・排水・都市衛生は 1 回限りの加算ではなく、[levees.ts](../../src/extensions/economy/generators/levees.ts#L138-L161) と同様に **領地事業が保持する持続下限値（floor）として毎年のティックで再適用** します。同一セルに複数投資・複数領主の事業が重なる場合は加算ではなく **`max`** を採り、重複投資による上限突破（エクスプロイト）を防ぎます。
+> 2. **共有セル（`englishHonour` 等）の協調出資**: 1 セルを複数領主が共有する場合、物理インフラ（堤防・灌漑・排水・都市衛生）は分割不能財として **満額の floor 効果** を与えます。費用は投資主が負担しつつ、同一セルの他持分領主へ「持分比（`basisPoints / 10000`）に応じた拠出」を要請可能とし（AI 領主は性格 `compassion` / `greed` / 好感度で応諾を判定）、`opinion` / `customaryTrust` の上昇は出資した領主にのみ付与します。
+> 3. **森林実在庫・耕地接続**: 開墾（#6, #7）は潜在森林容量 `pack.cells.forestCover` ではなく実立木量 `simulationContext.forestStock` と `getCultivableArea()` を参照・更新します。
+> 4. **費用スケーリング**: 下表の費用（`35`, `30` 等）は標準セル 1 つあたりの基準値であり、実装時は貨幣スケール（`nominal()`）および領地の対象セル人口・年間地代に応じたスケーリングを掛けます。
+> 5. **地代・水車使用料の領地単位化**: [lordsDues.ts](../../src/extensions/economy/generators/lordsDues.ts#L237)（`lordsRentIncomeShare`）と [millCapacity.ts](../../src/extensions/economy/generators/millCapacity.ts#L525)（`millMultureShare`）は現行では市場全体へ一律税率を適用しているため、Phase 3 でセル／町ごとの実効税率・減免・不払い分（引き落とさず農村財布／市場へ留保）を計算できるように拡張します。
+
 ### 4.1 災害対策・公共投資（5 種）
 
 | # | ID / アクション名 | 前提・対象 | 資金・期間（標準 1 セルあたり目安） | 変化させる FMG 既存要素と変化量 | 住民感情・信頼・不満の変化 |
 | :---: | --- | --- | --- | --- | --- |
-| 1 | `build_levee`<br>**河川堤防・水門の築造/補修** | 河川あり（`fl > 0`）または洪水危険度 `>= 0.30` の領地セル | `paid`: 領主財布 `35`、6 か月（石材・木材を市場から購入）<br>`corvee`: 財布 `10`、6 か月、農村労働 `-8%` | 対象セルの `floodProtectionByCell` **`+0.20`**（上限 `0.85`）。洪水による農業被害軽減 | `paid`: `opinion +10`, `trust +6`, `unrest -4`<br>`corvee`: `opinion -4`, `trust +2`, `unrest +3`（洪水危険セルなら反発半減） |
-| 2 | `build_irrigation`<br>**灌漑水路・溜池の整備** | 乾燥度・水ストレスあり、または耕地ありのセル | `paid`: 領主財布 `30`、6 か月<br>`corvee`: 財布 `9`、6 か月、農村労働 `-8%` | `irrigationDevelopmentByCell` **`+0.15`**（上限 `1.0`）、`irrigationConveyanceEfficiency` **`+0.08`**。旱魃時の収穫低下を緩和 | `paid`: `opinion +8`, `trust +5`, `unrest -3`<br>`corvee`: `opinion -5`, `trust +1`, `unrest +4` |
-| 3 | `dig_drainage`<br>**農地排水溝の掘削** | 湿潤・低平な耕地セル | `paid`: 領主財布 `24`、4 か月<br>`corvee`: 財布 `7`、4 か月、農村労働 `-6%` | `fieldDrainageByCell` **`+0.18`**（上限 `1.0`）。過湿年の麦・牧草収量維持 | `paid`: `opinion +7`, `trust +4`, `unrest -2`<br>`corvee`: `opinion -4`, `trust +1`, `unrest +3` |
+| 1 | `build_levee`<br>**河川堤防・水門の築造/補修** | 河川あり（`fl > 0`）または洪水危険度 `>= 0.30` の領地セル | `paid`: 領主財布 `35`、6 か月（石材・木材を市場から購入）<br>`corvee`: 財布 `10`、6 か月、農村労働 `-8%` | `getFloodProtection()` の領主堤防下限（floor）を **`+0.20`**（上限 `0.85`、年次維持＋`max` 合成）。洪水による農業被害軽減 | `paid`: `opinion +10`, `trust +6`, `unrest -4`<br>`corvee`: `opinion -4`, `trust +2`, `unrest +3`（洪水危険セルなら反発半減） |
+| 2 | `build_irrigation`<br>**灌漑水路・溜池の整備** | 乾燥度・水ストレスあり、または耕地ありのセル | `paid`: 領主財布 `30`、6 か月<br>`corvee`: 財布 `9`、6 か月、農村労働 `-8%` | `getIrrigationDevelopment()` の下限 **`+0.15`**（上限 `1.0`）、`irrigationConveyanceEfficiency` **`+0.08`**（年次 floor＋`max`）。旱魃時の収穫低下を緩和 | `paid`: `opinion +8`, `trust +5`, `unrest -3`<br>`corvee`: `opinion -5`, `trust +1`, `unrest +4` |
+| 3 | `dig_drainage`<br>**農地排水溝の掘削** | 湿潤・低平な耕地セル | `paid`: 領主財布 `24`、4 か月<br>`corvee`: 財布 `7`、4 か月、農村労働 `-6%` | `getFieldDrainage()` の下限 **`+0.18`**（上限 `1.0`、年次 floor＋`max`）。過湿年の麦・牧草収量維持 | `paid`: `opinion +7`, `trust +4`, `unrest -2`<br>`corvee`: `opinion -4`, `trust +1`, `unrest +3` |
 | 4 | `granary_relief`<br>**領主穀物倉の備蓄と救荒放出** | 備蓄購入（平時）、放出（凶作・`DisasterStage` が `watch` 以上） | 備蓄購入: 市場の穀物を領主財布で買い `granaryReserveWains` へ積立<br>放出: 費用 `0`（現物放出）、即時 | 放出対象市場・セルの当該年の食糧不足（shortfall）を **`35%〜50%` 軽減**。貧窮死・飢餓離散を抑止 | 平時備蓄: `trust +2`<br>凶作放出: **`opinion +22`**, **`trust +14`**, **`unrest -15`** |
-| 5 | `urban_sanitation_roads`<br>**都市排水・井戸・橋梁道路整備** | 領地内に `burg` を持つセル | `paid`: 領主財布 `28`、4 か月<br>`corvee`: 財布 `8`、4 か月 | `burg.sanitation` **`+8〜+12`**（`UrbanWaterSystem` 排水維持に上乗せ）、領内移動路の損耗回復（橋梁は [bridgeSkewPolicy.ts](../../src/utils/bridgeSkewPolicy.ts) 準拠） | `paid`: `opinion +9`, `trust +5`, `unrest -4`<br>`corvee`: `opinion -5`, `trust 0`, `unrest +4` |
+| 5 | `urban_sanitation_roads`<br>**都市排水・井戸・橋梁道路整備** | 領地内に `burg` を持つセル | `paid`: 領主財布 `28`、4 か月<br>`corvee`: 財布 `8`、4 か月 | `UrbanWaterSystem` の設備維持・排水能力加算経由で `burg.sanitation` **`+8〜+12`** 相当を下支え、領内移動路の損耗回復（橋梁は [bridgeSkewPolicy.ts](../../src/utils/bridgeSkewPolicy.ts) 準拠） | `paid`: `opinion +9`, `trust +5`, `unrest -4`<br>`corvee`: `opinion -5`, `trust 0`, `unrest +4` |
 
 ### 4.2 開墾・干拓・入植（3 種）
 
 | # | ID / アクション名 | 前提・対象 | 資金・期間・条件 | 変化させる FMG 既存要素と変化量 | 住民感情・信頼・不満の変化 |
 | :---: | --- | --- | --- | --- | --- |
-| 6 | `chartered_assart`<br>**特権付き開墾・新村植民 (*Villes neuves*)** | `forestCover >= 0.25` かつ未開墾適地が残るセル | 領主財布 `20`（道具・初期食料支援）＋ **3 年間の地代半減**、12 か月 | 対象セルの `forestCover` **`-0.08`**、`cultivableAreaByCell` **`+6%〜+10%`**、農村人口流入 **`+4%〜+8%`**（他セル・過剰人口からの移入）、`agTechStock` **`+0.05`** | **`opinion +15`**, **`trust +10`**, **`unrest -8`**（歴史上の自由身分・免税入植の再現） |
-| 7 | `forced_reclamation`<br>**強制開墾・沼沢干拓 (*Corvée*)** | `forestCover >= 0.20` または未開墾湿地のあるセル | 領主財布 `6`、9 か月、農村労働 **`-12%`**（期間中） | `forestCover` **`-0.10`**、`cultivableAreaByCell` **`+6%〜+10%`**。ただし期間中の既存耕地の `cropLaborCoverage` 低下 | **`opinion -14`**, **`trust -8`**, **`unrest +12`**（過酷な労働動員＋入会地喪失への反発） |
+| 6 | `chartered_assart`<br>**特権付き開墾・新村植民 (*Villes neuves*)** | `forestStock >= 0.25` かつ未開墾適地が残るセル | 領主財布 `20`（道具・初期食料支援）＋ **3 年間の地代半減**、12 か月 | 対象セルの `forestStock` **`-0.08`**、`getCultivableArea()` **`+6%〜+10%`**、農村人口流入 **`+4%〜+8%`**（他セル・過剰人口からの移入）、`agTechStock` **`+0.05`** | **`opinion +15`**, **`trust +10`**, **`unrest -8`**（歴史上の自由身分・免税入植の再現） |
+| 7 | `forced_reclamation`<br>**強制開墾・沼沢干拓 (*Corvée*)** | `forestStock >= 0.20` または未開墾湿地のあるセル | 領主財布 `6`、9 か月、農村労働 **`-12%`**（期間中） | 対象セルの `forestStock` **`-0.10`**、`getCultivableArea()` **`+6%〜+10%`**。ただし期間中の既存耕地の `cropLaborCoverage` 低下 | **`opinion -14`**, **`trust -8`**, **`unrest +12`**（過酷な労働動員＋入会地喪失への反発） |
 | 8 | `agtech_patronage`<br>**農具・牛馬・肥培投資の助成** | 領地内の農村セル | 領主財布 `22`（市場の `Tools`・役畜を購入して貸与）、3 か月 | 所属市場の `agTechStock` **`+0.10`**、対象セルの `soilFertility` **`+0.04`**、領主威信 `prestige +2` | `opinion +8`, `trust +5`, `unrest -3` |
 
 ### 4.3 経済特権・施設（3 種）
@@ -352,8 +380,8 @@ trustFactor = 1.3 - 0.6 * (customaryTrust / 100)   // 信頼 100 → 0.7倍、�
 | # | ID / アクション名 | 前提・対象 | 資金・期間・条件 | 変化させる FMG 既存要素と変化量 | 住民感情・信頼・不満の変化 |
 | :---: | --- | --- | --- | --- | --- |
 | 9 | `grant_market_charter`<br>**市場特許・定期市の開設/自治憲章** | 領内に `burg` がある（クールダウン 5 年） | 領主財布 `30`（または王への特許料 `15`）、即時〜3 か月 | 領内市場の取引活性・`craftSaleToll` 領主取り分発生、対象町の商業人口成長 **`+3%〜+5%`**。自治憲章時は町の自由度上昇 | 市場開設: `opinion +10`, `trust +6`, `unrest -5`<br>自治憲章付与: **`opinion +20`**, **`trust +12`**, **`unrest -12`** |
-| 10 | `set_banality_mill`<br>**水車独占（*Suit of Mill*）と使用料設定** | 領内に水車または `burg` がある | 資金 `0`（設定変更、年 1 回変更可） | `millMultureOverride` を選択：<br>・寛容 (`1/24` = `0.042`)<br>・慣習 (`1/16` = `0.0625`)<br>・重率 (`1/12` = `0.083`)<br>※領主の水車収入が約 `0.67倍 / 1.0倍 / 1.33倍` に変動 | 寛容: 年 `opinion +5`, `trust +3`<br>慣習: `0`<br>重率: 年 **`opinion -10`**, **`trust -7`**, **`unrest +8`** |
-| 11 | `levy_extra_tallage`<br>**臨時課税・御用金 (*Taille / Aid*)** | 平時または戦時（クールダウン 2 年） | 資金 `0`（領内農村・町財布から年間地代の **50% 相当** を即時徴収） | 領主財布へ一時現金収入（`postRuralCash` / `postBurgCash` → 領主）。農村・町の購買力と貯蓄が一時減少 | 通常時: **`opinion -18`**, **`trust -12`**, **`unrest +15`**<br>防衛戦時（敵対国境あり）: `opinion -8`, `trust -3`, `unrest +6` |
+| 10 | `set_banality_mill`<br>**水車独占（*Suit of Mill*）と使用料設定** | 領内に水車または `burg` がある | 資金 `0`（設定変更、年 1 回変更可） | `millMultureOverride` を選択：<br>・寛容 (`1/24` = `0.042`)<br>・慣習 (`1/16` = `0.0625`)<br>・重率 (`1/12` = `0.083`)<br>※[millCapacity.ts](../../src/extensions/economy/generators/millCapacity.ts#L525) の水車収入が約 `0.67倍 / 1.0倍 / 1.33倍` に変動 | 寛容: 年 `opinion +5`, `trust +3`<br>慣習: `0`<br>重率: 年 **`opinion -10`**, **`trust -7`**, **`unrest +8`** |
+| 11 | `levy_extra_tallage`<br>**臨時課税・御用金 (*Taille / Aid*)** | 平時または戦時（クールダウン 2 年） | 資金 `0`（領内農村・町財布から年間地代の **50% 相当** を即時徴収） | 領主財布へ一時現金収入（`postRuralHouseholdCash` / `postBurgCash` → 領主）。農村・町の購買力と貯蓄が一時減少 | 通常時: **`opinion -18`**, **`trust -12`**, **`unrest +15`**<br>防衛戦時（敵対国境あり）: `opinion -8`, `trust -3`, `unrest +6` |
 
 ### 4.4 税・賦役・森林方針（3 種）
 
@@ -383,8 +411,8 @@ trustFactor = 1.3 - 0.6 * (customaryTrust / 100)   // 信頼 100 → 0.7倍、�
 | 1. **`compliant`**（従順・安定） | 初期状態 | — | 通常稼働。さらに `opinion >= +40 && customaryTrust >= 70` のときは「名君ボーナス」（地代回収 `100%`、農村移入 `+15%`、戦時防衛士気向上）。 |
 | 2. **`grumbling`**（不満・怠業） | `unrest >= 25` または `opinion <= -20` | `unrest < 15 && opinion > -10` | **怠業**: 賦役効率 `-15%`、地代回収 **`-5%`**、領内 `burg.security` `-2/年`。`corvee` 事業の工期が `+25%` 延長。 |
 | 3. **`evasion`**（逃散・生産低下） | `unrest >= 45` または `opinion <= -45` | `unrest < 35 && opinion > -30` | **逃散（*Flight*）**: 毎年農村人口の **`2%〜6%`** が近隣の低不満領地・自治都市・隣国セルへ流出（`cells.pop` 移動）。地代回収 **`-15%`**、開墾・`corvee` 事業停止、`prestige -3/年`。 |
-| 4. **`taxRefusal`**（納税拒否・提訴） | `unrest >= 65` または `opinion <= -65` | `unrest < 55 && opinion > -45` | **不払いと国王提訴**: 地代・使用料回収 **`-50%`**（水車独占無効化）。領民代表が国王・上位領主へ訴状を送り、主君の `Solidarity -10〜-20`、国王による権利調査（*quo warranto*：罰金または権利剥奪リスク）、国家の `state.civilUnrest` への波及が発生。 |
-| 5. **`uprising`**（武装蜂起・離反） | `unrest >= 85`（または `taxRefusal` が 2 年連続悪化） | 解決イベントのみ | **武装反乱**: 地代・税収 **`0%`**、領内 `burg.security -25`、直営地・水車・領主館への襲撃被害。反乱規模に応じた局地反乱勢力（一時的な敵対部隊／封鎖状態）が発生。 |
+| 4. **`taxRefusal`**（納税拒否・提訴） | `unrest >= 65` または `opinion <= -65` | `unrest < 55 && opinion > -45` | **不払いと国王提訴**: 地代・使用料回収 **`-50%`**（水車独占無効化。不払い分は引き落とさず農村財布・市場に留める）。領民代表が国王・上位領主へ訴状を送り、主君の `Solidarity -10〜-20`、国王による権利調査（*quo warranto*：罰金または権利剥奪リスク）、領内都市の `burg.discontent` への波及が発生（負債クーデター専用の `state.civilUnrest` は変更しない）。 |
+| 5. **`uprising`**（武装蜂起・離反） | `unrest >= 85`（または `taxRefusal` が 2 年連続悪化） | 解決イベントのみ | **武装反乱**: 地代・税収 **`0%`**、領内 `burg.security -25`、直営地・水車・領主館への襲撃被害。反乱規模に応じた領地封鎖・鎮圧判定イベント（必要に応じ一時反乱部隊と連動）が発生。 |
 
 ### 5.2 `uprising`（武装蜂起）の 3 つの決着ルート
 
@@ -394,10 +422,12 @@ trustFactor = 1.3 - 0.6 * (customaryTrust / 100)   // 信頼 100 → 0.7倍、�
    領主の家政騎士・私兵、または国家の野戦軍を派遣して鎮圧。鎮圧に成功しても領地人口が `3%〜8%` 損耗し、当該年の農業生産が低下、`customaryTrust` が **`-25`** 低下したまま `unrest = 45`（`evasion` 段階）から再開するため、事後の融和策なしには再発します。
 2. **譲歩・和解（自由憲章 *Charter of Liberties* の付与）**:
    領主が「賦役金納化（`burdenCorvee = 0`）＋地代減免（`customaryRentDelta <= -0.04`）＋罰金方針撤廃（`justicePolicy = "fair"`）＋一時賠償（市場・農村へ資金返還）」を受け入れることで和解。即座に `unrest = 20`（`grumbling` 以下）へ落ち着き、以後 5 年間は当該領地の特権を領主が一方的に撤回できなくなります。
-3. **鎮圧失敗・放置による離反（Defection / Commune Independence）**:
-   領主が 12 か月以内に鎮圧も譲歩も行えず、国家軍の支援も入らない場合（または領主側が敗北した場合）、領地は次のように離反します。
-   - **国境に接する領地（`holding.frontier === true` かつ隣接する敵対・非敵対他国がある場合）**: 隣接国への保護要請・寝返りが発生し、該当セルの `cells.state`（および `NobleHolding` の所属国家）が隣国へ移ります（国境離反）。
-   - **内陸領地・都市中心の領地（`seatBurgId > 0`）**: 領主は追放・死亡扱いとなり、該当都市・周辺セルが自治共同体（`holderKind: "commune"`、`tenure: "urbanJurisdiction"`）へ転換するか、国王直轄（`crown`）へ没収されて再分配されます。
+3. **鎮圧失敗・放置による離反（Defection / Commune Independence・2 段階導入）**:
+   領主が 12 か月以内に鎮圧も譲歩も行えず、国家軍の支援も入らない場合（または領主側が敗北した場合）、領地は段階に応じて次のように離反します。
+   - **第 1 段階（Phase 4 初期実装：国内決着のみ）**:
+     `seatBurgId > 0` かつ自治化可能な領地は領主追放・死亡扱いとして自治共同体（`holderKind: "commune"`、`tenure: "urbanJurisdiction"`）へ転換し、その他は国王直轄（`crown`）へ没収して再分配します。
+   - **第 2 段階（P1 台帳 ID 維持の解消後・設定で開放する隣国離反）**:
+     `holding.frontier`（州単位・敵対度依存）には依存せず、**① 排他保有または単独過半の持分（`basisPoints > 5000`）を持つ、② 国家首都セルを含まない、③ 実際に非滅亡の他国セルと陸路隣接している** セル集合に限り隣国への保護要請・離反対象とします（共有セルで単独過半に満たない場合は第 1 段階の王領没収／追放へフォールバック）。候補の隣国が複数ある場合は外交関係・文化・宗教の近さで 1 国を選び、その隣国が `Ally` / `Friendly` 等である場合は相手国君主の受諾判断を挟みます（拒否時は `commune` 自治化へフォールバック）。
 
 ---
 
@@ -449,7 +479,7 @@ trustFactor = 1.3 - 0.6 * (customaryTrust / 100)   // 信頼 100 → 0.7倍、�
 | # | ID / アクション名 | 対象軸 | 手続き軸 | 特徴・メリット | 代償・リスク |
 | :-: | --- | --- | --- | --- | --- |
 | 17 | `declare_foreign_war`<br>**対外・正規宣戦布告** | **敵国・隣国の隣接領** | **正規宣戦**<br>（紋章官 *diffidatio* ＋猶予期間＋必要に応じ主君承認） | ・大義名分（[warCasusBelli.ts](../../src/generators/warCasusBelli.ts) の 6 種＋領地境界紛争）が立ち、占領地の法的帰属が承認されやすい<br>・主君・同調領主の援軍を得やすい<br>・名誉・`solidarity` 毀損が最小 | ・`noticeDays`（3〜40 日）の猶予中に相手国が軍を動員・防衛配置する<br>・`requires_liege_approval` / `council_vote` 体制では君主・評議会に却下されうる |
-| 18 | `launch_undeclared_invasion`<br>**対外・布告なき侵略／越境襲撃** | **敵国・隣国の隣接領** | **無布告強行**<br>（猶予ゼロ・無許可） | ・**「限定的越境襲撃（*border_raid*：*cabalgada* / *creach*）」**（略奪収入＋相手領地の `unrest +15` が主目的）と **「本格無布告侵略（*undeclared_invasion*）」**（領土・城砦占領目的）の 2 段階を選択<br>・猶予ゼロで奇襲が成立し、不許可となる体制でも強行可能 | ・体制が許容しない場合、**制度違反（`institutionalViolation`）** となり主君・同僚の `solidarity` 急落、名誉低下<br>・主君の処罰イベント（罰金・権利剥奪・討伐）<br>・*border_raid* のつもりが相手国の報復で全面国家間戦争へ拡大する危険 |
+| 18 | `launch_undeclared_invasion`<br>**対外・布告なき侵略／越境襲撃** | **敵国・隣国の隣接領** | **無布告強行**<br>（猶予ゼロ・無許可） | ・**「限定的越境襲撃（*border_raid*：*cabalgada* / *creach*）」**（略奪収入＋相手領地の `unrest +15` が主目的）と **「本格無布告侵略（*undeclared_invasion*）」**（領土・城砦占領目的）の 2 段階を選択<br>・猶予ゼロで奇襲が成立し、不許可となる体制でも強行可能<br>・`raidTolerated === true` の体制・職位における `border_raid` は慣習容認（`institutionalViolation: false`）として扱う | ・`raidTolerated === false` 体制や `undeclared_invasion` の場合、**制度違反（`institutionalViolation: true`）** となり主君・同僚の `solidarity` 急落、名誉低下<br>・主君の処罰イベント（罰金・権利剥奪・討伐）<br>・*border_raid* のつもりが相手国の報復で全面国家間戦争へ拡大する危険 |
 | 19 | `declare_domestic_feud`<br>**国内私戦・公式挑戦状** | **自国内の隣接領主** | **正規フェーデ**<br>（挑戦状・猶予期間） | ・`germanImmediate`（平和令前）・`frenchTerritorial`（初期〜盛期）・`gaelicProvincial`・`englishHonour` 辺境では合法手続きとして境界セルや賠償を争える<br>・合法手続なら主君の即時討伐を受けにくい | ・`forbidden_by_law` 体制（イングランド本土・メルフィ憲法下の南伊・後期仏・1495 年以降独・集権君主制）でも「違法強行」として選択可能だが、即座に王の平和違反となる |
 | 20 | `launch_domestic_raid`<br>**国内・無布告襲撃／私有地侵略** | **自国内の隣接領主** | **無布告強行**<br>（奇襲略奪・占拠） | ・猶予期間なしに隣領の直営地・水車・村落を襲撃し、現金・穀物を略奪しつつ領有紛争を既成事実化 | ・ほぼ全封建・中央集権体制で重大な法違反（盗賊騎士・反逆罪・帝国アハト刑対象）。対象領主の訴えにより主君の強制介入確率が跳ね上がる |
 
@@ -571,8 +601,9 @@ export interface ConflictAuthorization {
 }
 ```
 
-- `isPlayerConflictAuthorized()`（`conflictDirector.ts`）および `hasPlayerAuthorization()`（`activeConflict.ts`）は、`origin` が `"player" | "marshal_usurpation" | "lord_declared" | "lord_unauthorized"` のいずれかであれば進行中紛争とみなします。
-- `lord_unauthorized` または `border_raid` 段階では、`marshal-player-unauthorized-war.md` が提案する `marshalUsurpationOrders.ts`（`regimentMayTakeAiOrder()`）の述語設計を拡張し、**攻撃側領主の保有領地セルから動員された部隊・同調領主の部隊（`allegiance === "lord"` / `actorHoldingId` 紐付き）のみが越境攻撃し、王冠忠誠の野戦軍は主君が追認するまで動かない**ように制御します。
+- `isPlayerConflictAuthorized()`（`conflictDirector.ts`）および `hasPlayerAuthorization()`（`activeConflict.ts`）は、`origin` が `"player" | "marshal_usurpation" | "lord_declared" | "lord_unauthorized"` のいずれかであり、かつ **正規布告の猶予日数 `noticeRemainingDays === 0`（または未設定）** のときに実力行使可能な進行中紛争とみなします（`noticeRemainingDays > 0` の間は挑戦状送達・動員待機中として戦闘・占領・反応層の攻撃行軍を抑止します）。
+- **防御側レコードの扱い**: `marshal-player-unauthorized-war.md` と同様に、防御側 → 攻撃側の `ConflictAuthorization` は通常の応戦認可（`origin: "player"`）として記録し、防御側の正規軍が適切に迎撃できるようにします。一方、`warMode === "border_raid"` で相手国君主が穏健（局地国境紛争止まり）の場合は、全面応戦の `Enemy` 化を発動させず相手国の現地領主・駐屯部隊の局地反撃に留めます。
+- **領主が動かす兵力の実体と命令制御**: 現行の `state.military` 連隊は `NobleHolding` に直接紐付いていないため、対外越境戦（`lord_declared` / `lord_unauthorized`）では領地の `knightFees`＋家政兵から一時領主連隊（`allegiance: "lord"`、`actorHoldingId` 付与）を動員する（または領内駐屯セルの連隊を割り当てる）方式とし、`marshalUsurpationOrders.ts`（`regimentMayTakeAiOrder()`）の述語拡張によって**王冠忠誠の野戦軍は主君が追認するまで動かさない**ように制御します。国内私戦（`DomainFeud`）の解決は国家野戦軍を動かさず、`knightFees`・家政兵・領地規模・領主 `martial` に基づく専用戦力解決で行います。
 
 #### 3. 国内私戦の独立データモデル（`DomainFeud`）
 
@@ -600,24 +631,31 @@ export interface DomainFeud {
 ```
 
 - **決着ルート**:
-  1. **講和・賠償**: `warScore` や戦力差に応じて、敗者領主財布から勝者領主財布への賠償金支払い、または隣接境界セル（上限 1〜2 セル、あるいは `englishHonour` では対象セル上の持分 `basisPoints` 一部）の割譲。
-  2. **主君の強制停戦・没収**: §6.4 のカウンタープレイにより停戦、または反逆領主（`outlawed`）の領地を勝者または王領（`crown`）へ接収。
-  3. **年代記への記録**: 対外宣戦は `states[0].diplomacy` 年代記グループ（`"War declaration (lord)"` / `"Border raid (lord)"`）へ、国内私戦は国家の履歴または領地統治ログへ記録し、後の関係史・*casus belli*（`feud` カテゴリの復讐戦）に引き継ぎます。
+  1. **講和・和解金（*Sühne*）・権利移譲（標準）**: `warScore` や戦力差に応じて、敗者領主財布から勝者領主財布への和解賠償金支払い、または対象セル上の水車・市場権（`townRights`）の移譲で決着します（`playerDirected` 下の AI 同士私戦は必ずこのルートで決着し、セルを動かしません）。
+  2. **条件付き境界セル割譲（P1 解消後・ガード付き）**: 台帳 ID 維持の差分更新（P1）を実装した後、`warScore >= 75` または法外追放（`outlawed`）による没収時に限り境界セル移動を許可します。ただし 1 回の講和で割譲できるのは **「敗者保有セル数の最大 25%（敗者側に 2 セル以上が残る場合のみ最低 1 セル・上限 3 セル）」** とし、**国家首都セル・本拠都市（`seatBurgId`）セル・領地を分断する関節点セルを除外**します（1 セル領地は賠償金または `englishHonour` の持分 `basisPoints` 一部移譲のみ）。セル移動時は `extensionStateSlices.ts` のアーカイブ整合検証（排他セル重複なし、`basisPoints` 合計 `<= 10,000`）を必ず維持します。
+  3. **主君の強制停戦・没収**: §6.4 のカウンタープレイにより停戦、または反逆領主（`outlawed`）の領地を勝者または王領（`crown`）へ接収します。
+  4. **年代記への記録**: 対外宣戦は `states[0].diplomacy` 年代記グループ（`"War declaration (lord)"` / `"Border raid (lord)"`）へ、国内私戦は国家の履歴または領地統治ログへ記録し、後の関係史・*casus belli*（`feud` カテゴリの復讐戦）に引き継ぎます。
 
 ---
 
 ## §7. 経済・通貨保存則・AI 領主・UI 導線との整合
 
 1. **通貨保存則の厳守（`lint:money-writes` 準拠）**:
-   領主財布（`Character.wealth` または `lordPurses`）から支払う公共投資・備蓄購入・賠償・罰金徴収・臨時課税、ならびに **§6 の略奪戦利品・王税納付（*quinto real*）・違約罰金・賠償金** は、すべて [accounts.ts](../../src/extensions/economy/generators/accounts.ts) の `postLordPurseCash()` / `postCharacterCash()` / `postMarketCash()` / `postBurgCash()` / `postRuralCash()`（および王庫移動ヘルパ）を用いた口座間移動として処理し、無からお金を生成・消滅させません。
+   領主財布（`Character.wealth` または `lordPurses`）から支払う公共投資・備蓄購入・賠償・罰金徴収・臨時課税、ならびに **§6 の略奪戦利品・王税納付（*quinto real*）・違約罰金・賠償金** は、すべて [accounts.ts](../../src/extensions/economy/generators/accounts.ts) の `postLordPurseCash()` / `postCharacterCash()` / `postMarketCash()` / `postBurgCash()` / `postRuralHouseholdCash()`（および `postStateCash()`）を用いた口座間移動として処理し、無からお金を生成・消滅させません。
 2. **1 セル 1 都市制約（`cells.burg`）との整合**:
    すべての領地経営アクションと私戦・境界移動は `NobleHolding`（`cellIds` / `shares` / `seatBurgId`）を主語として設計しているため、`cells.burg` の 1 セル 1 都市制約を変更せずに農村セルの事業・襲撃と都市セルの事業（衛生・市場特許・水車）を両立できます。
 3. **プレイヤー UI 導線**:
-   - プレイヤーキャラクターが領地を持つ貴族であるとき、[PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) に「領地経営（Domain Governance）」セクション／サブダイアログへの導線を設け、保有 `NobleHolding` ごとの `opinion`・`customaryTrust`・`unrest`・`rebellionStage`・進行中事業、および各アクション実行時の「費用・必要期間・FMG 指標変化・領民感情予測」を事前表示します。
+   - プレイヤーキャラクターが領地を持つ貴族であるとき、[PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) に既存の領地財政操作（`domainFiscalPolicy` / `domainLevyRate`）と統合した「領地経営（Domain Governance）」セクション／サブダイアログを設け、保有 `NobleHolding` ごとの `opinion`・`customaryTrust`・`unrest`・`rebellionStage`・進行中事業、および各アクション実行時の「費用・必要期間・FMG 指標変化・領民感情予測」を事前表示します。
    - さらに同ダイアログ内の「**軍事・開戦（War & Feuds）**」タブから、自領に隣接する敵国・隣国領地および自国内隣接領地を一覧表示し、§6.3 の `getWarProcedureRule()` に基づく「正規宣戦（猶予日数・承認要否）／無布告襲撃／無布告侵略／国内私戦」と「制度上の可否・違法強行警告・想定される主君ペナルティ」をプレビュー確認したうえで実行できるようにします。
-4. **AI 領主の自律選択**:
-   プレイヤー以外の保有貴族（未詳細化席含む）は年 1 回、性格値（`compassion` / `greed` / `honor` / `boldness`、未詳細化はすべて `50`）と領地状況（`DisasterStage`、洪水危険度、森林率、`unrest`）に基づいて §4 の 16 アクションから最大 1 つを選びます。慈悲深い領主は救荒や特権開墾・減免を優先し、強欲・冷酷な領主は臨時課税・重賦役・罰金濫用を選びやすくして自然に逃散・反乱リスクが高まるようにします。
-   また軍事面では、`boldness >= 70` かつ `honor < 40` または辺境職（`borderCommand` / `ban` / `orderMaster`）にある AI 領主は、体制が許容する場合（`conflictAutonomy === "autonomous"` 時の対外越境襲撃、または世界設定で有効な場合の国内私戦）に限り §6 の開戦アクションを候補に加えます。`conflictAutonomy === "playerDirected"` のときは、既存の戦争ポリシーに従い AI 領主による勝手な対外戦争発火を抑止します。
+4. **AI 領主の自律選択と `conflictAutonomy` 3 値契約（P3 対応）**:
+   - **領地経営**: プレイヤー以外の保有貴族（未詳細化席含む）は年 1 回、性格値（`compassion` / `greed` / `honor` / `boldness`、未詳細化はすべて `50`）と領地状況（`DisasterStage`、洪水危険度、森林率、`unrest`）に基づいて §4 の 16 アクションから最大 1 つを選びます（共有セルの協調出資要請への応諾も性格で判定）。慈悲深い領主は救荒や特権開墾・減免を優先し、強欲・冷酷な領主は臨時課税・重賦役・罰金濫用を選びやすくして自然に逃散・反乱リスクが高まるようにします。
+   - **軍事・私戦（`conflictAutonomy` 3 値表）**: 現行の戦争自律度（[conflictAutonomy.ts](../../src/utils/conflictAutonomy.ts#L3-L7)）は `peace` / `playerDirected`（新しい地図での既定値） / `autonomous` の 3 値であり、さらに年代記モード中は `historyModeForcesAutonomousConflict()` により `autonomous` と同等に動作します。既存の `isPeaceMode()`・`mayAdvanceAutonomousConflict()` 契約を壊さず、新しい設定キーは作らずに以下の表で統一制御します。
+
+| `conflictAutonomy` | AI 領主の対外開戦・越境襲撃 | AI 同士の国内私戦（`DomainFeud`） | AI 領主からプレイヤー領主への先制私戦 |
+| --- | --- | --- | --- |
+| `peace` | 全面停止 | 全面停止 | 全面停止 |
+| `playerDirected`（既定） | 禁止（プレイヤー操作時のみ発動） | 許可。ただし **賠償金と略奪のみで決着し、セルは動かさない** | 禁止（プレイヤーの攻撃に対する報復・応戦のみ許可） |
+| `autonomous` / 年代記モード中 | 体制許容時・性格条件を満たす場合に許可 | 許可（ガード付きセル割譲含む） | 許可 |
 
 ---
 
@@ -625,47 +663,48 @@ export interface DomainFeud {
 
 | Phase | スコープ | 関連ファイル・テスト |
 | --- | --- | --- |
-| **Phase 1**<br>UI 拡張・地図右クリック導線（単独実施可） | `OrganizationRosterPanel` の `countries` 行へ `Form`・`Culture`・貴族制種別表示を追加。国家画面に貴族階級別ボタン＋件数表示を追加し、`baron`/`knight` 常時無効化＋`BULK_NOBILITY_TIER_HARD_CAP` 安全弁・i18n・`master-20261022-v1` での台帳連携を実装。あわせて **§1.4 の地図右クリック（`MapContextMenu`）からの国境領地判定・`fmg:open-region-roster-bulk-create` 発火・`RosterPresetPanel` 自動展開・国境領地補助バナー** を実装 | [OrganizationRosterPanel.tsx](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx), [organizationRosterNavigation.ts](../../src/extensions/characters/ui/organizationRosterNavigation.ts), [RosterPresetPanel.tsx](../../src/extensions/characters/ui/components/RosterPresetPanel.tsx), [MapContextMenu.tsx](../../src/ui/components/MapContextMenu.tsx), [mapContextMenu.ts](../../src/controllers/mapContextMenu.ts), [mapContextMenuState.ts](../../src/store/mapContextMenuState.ts), `src/i18n/locales/*.json`, ユニットテスト |
-| **Phase 2**<br>領地割当修正と統治状態基盤 | `germanImmediate` 初期中世 `duke` 境界・`englishHonour` 重み付け修正。`NobleHoldingGovernanceState` の保存・セーブ移行（`extensionStateSlices.ts`）・月次/年次ティック（`tickHoldingGovernance()`）実装 | [allocateEuropean.ts](../../src/extensions/nobility/holdings/allocateEuropean.ts), `src/extensions/nobility/holdings/governance.ts`（新規）, `src/runtime/extensionStateSlices.ts` |
-| **Phase 3**<br>16 アクションと Economy 接続 | 16 種アクションの費用記帳・工期進行・Economy カラム（堤防・灌漑・排水・開墾・`agTechStock`・`sanitation`・`security`・地代・水車・通行税）接続、プレイヤー UI、AI 領主選択 | `src/extensions/nobility/holdings/governanceActions.ts`（新規）, [lordsDues.ts](../../src/extensions/economy/generators/lordsDues.ts), [PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) |
-| **Phase 4**<br>反抗 5 段階と離反イベント | ヒステリシス付き 5 段階遷移、逃散（`cells.pop` 移動）、不払い・国王提訴、`uprising` 鎮圧/和解/離反（`cells.state` 遷移または `commune` 化）実装 | `src/extensions/nobility/holdings/governanceRebellion.ts`（新規）, `src/extensions/nobility/simulation.ts` |
-| **Phase 5**<br>領主の宣戦布告・無布告侵略・国内私戦 | `getWarProcedureRule()` 実装、`ConflictOrigin`（`lord_declared` / `lord_unauthorized`）拡張、`DomainFeud` スライスと私戦解決、猶予日数タイマー・主君カウンタープレイ・外交エスカレーション・略奪口座移動・`PlayerCharacterPanel` 開戦 UI 実装 | `src/extensions/nobility/holdings/warProcedureRules.ts`（新規）, `src/extensions/nobility/holdings/domainFeuds.ts`（新規）, [conflictDirector.ts](../../src/extensions/nobility/conflictDirector.ts), [activeConflict.ts](../../src/generators/activeConflict.ts), [PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) |
+| **Phase 1a**<br>UI 一覧拡張・段階一括作製（単独実施可） | `OrganizationRosterPanel` の `countries` 行へ列幅をそろえた `Form`・`Culture`・貴族制種別バッジを追加。国家画面に 7 階級（＋聖界/官職）件数＋ 50 席段階一括作製ボタン（残り R 席表示、`baron`/`knight` 常時無効）を追加。P2 対応として `RosterSelection`（`roleIds` / 階級フィルタ）拡張・`limit: 25` バッチ・決定的順序、`master-20261022-v1` での `ensureHoldingsLedger()` 保持、i18n・ユニットテストを実装 | [OrganizationRosterPanel.tsx](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx), [organizationRosterNavigation.ts](../../src/extensions/characters/ui/organizationRosterNavigation.ts), [types.ts](../../src/extensions/characters/roster/types.ts), [model.ts](../../src/extensions/characters/roster/model.ts), [build.ts](../../src/extensions/characters/roster/build.ts), `src/i18n/locales/*.json`, ユニットテスト |
+| **Phase 1b**<br>地図右クリック導線・地理スコープ解決 | `MapContextMenu` から全陸地領地で「地域キャラクターを一括作製」を有効化（陸路国境属性＋対岸切替、Characters 拡張無効時は非表示）。`fmg:open-region-roster-bulk-create` 発火、領内都市・駐屯軍を束ねる地理スコープ解決（`PresetQuery.organizationIds`）・`RosterPresetPanel` 自動展開（`presets: ["organization"]`, `household-funded-v1`）・補助バナーを実装 | [MapContextMenu.tsx](../../src/ui/components/MapContextMenu.tsx), [mapContextMenu.ts](../../src/controllers/mapContextMenu.ts), [mapContextMenuState.ts](../../src/store/mapContextMenuState.ts), [RosterPresetPanel.tsx](../../src/extensions/characters/ui/components/RosterPresetPanel.tsx), [presets.ts](../../src/extensions/characters/roster/presets.ts), [presetTypes.ts](../../src/extensions/characters/roster/presetTypes.ts), `src/extensions/characters/index.ts`, ユニットテスト |
+| **Phase 2**<br>**P1 解消（台帳 ID 維持・割当修正）**＋統治状態基盤 | **最優先前提**: `ledgerRefresh.ts` に全欧州体制の ID 維持差分更新（`reconcile`）を実装し（P1 解消）、`allocateEuropean.ts` の `germanImmediate` 初期中世 `duke` 境界・`englishHonour` 重み付け・男爵生成を修正。その上で `NobleHoldingGovernanceState` の保存・セーブ移行（`extensionStateSlices.ts`）・月次/年次ティック（`tickHoldingGovernance()`）を実装 | [ledgerRefresh.ts](../../src/extensions/nobility/holdings/ledgerRefresh.ts), [allocateEuropean.ts](../../src/extensions/nobility/holdings/allocateEuropean.ts), `src/extensions/nobility/holdings/governance.ts`（新規）, [extensionStateSlices.ts](../../src/runtime/extensionStateSlices.ts) |
+| **Phase 3**<br>16 アクションと Economy 接続 | 16 種アクションの費用記帳・工期進行・Economy カラム（年次 floor `max` 合成・共有セル協調出資・`forestStock`・`agTechStock`・`UrbanWaterSystem`・`security`・`lordsDues` / `millCapacity` 拡張）接続、既存 `domainFiscalPolicy` UI と統合したプレイヤー UI、AI 領主選択 | `src/extensions/nobility/holdings/governanceActions.ts`（新規）, [lordsDues.ts](../../src/extensions/economy/generators/lordsDues.ts), [millCapacity.ts](../../src/extensions/economy/generators/millCapacity.ts), [PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) |
+| **Phase 4**<br>反抗 5 段階と離反イベント（2 段階） | ヒステリシス付き 5 段階遷移、逃散（`cells.pop` 移動）、不払い（農村・市場留保）と国王提訴・`burg.discontent` 波及、`uprising` 鎮圧/和解/離反（第 1 段: `commune` 自治化・王領没収、第 2 段: P1 解消前提の地理判定＋相手国受諾判定付き隣国離反）実装 | `src/extensions/nobility/holdings/governanceRebellion.ts`（新規）, `src/extensions/nobility/simulation.ts` |
+| **Phase 5**<br>領主の宣戦布告・無布告侵略・国内私戦 | `getWarProcedureRule()` 実装、`ConflictOrigin`（`lord_declared` / `lord_unauthorized`）拡張、`DomainFeud` スライスと私戦解決（賠償金・`townRights` 移譲主軸＋ガード付き境界セル移動）、`conflictAutonomy` 3 値制御、猶予日数タイマー・主君カウンタープレイ・外交エスカレーション・略奪口座移動・`PlayerCharacterPanel` 開戦 UI 実装 | `src/extensions/nobility/holdings/warProcedureRules.ts`（新規）, `src/extensions/nobility/holdings/domainFeuds.ts`（新規）, [conflictDirector.ts](../../src/extensions/nobility/conflictDirector.ts), [activeConflict.ts](../../src/generators/activeConflict.ts), [PlayerCharacterPanel.tsx](../../src/extensions/nobility/ui/components/PlayerCharacterPanel.tsx) |
 | **Phase 6**<br>小規模地図較正計測 | `npm run fmg:small`（`packLand <= 3,500`、`burgs <= 700`）の地図で 36 か月計測（平時・凶作・重税・国境紛争の 4 条件）を行い、通貨保存則・人口移動量・反乱発生率・私戦介入率を観測・較正 | 計測スクリプト・解析レポート（2 MB 超全量出力は `docs/analytics/raw/`） |
 
 ---
 
-## §9. 決めること（未確定事項）と次に進めるべき作業
+## §9. 前提課題（P1〜P3）・決定事項（確定）と次に進めるべき作業
 
-### 決めること（推奨案付き）
+### 設計上の前提課題（コード検証済み）
 
-1. **`Countries` 行の表示形式**:
-   国名ボタン内のテキストに含めるか、ボタン横のバッジ／補助テキストとして表示するか。
-   - **推奨**: ボタンは国名のまま維持し、ボタン右横に `Form (formName) · Culture · 貴族制` のバッジを並べる（ボタン幅の肥大化とスクリーンリーダーの読み上げ重複を防ぐため）。
-2. **`baron` / `knight` 以外の一括作製上限（安全弁）**:
-   伯爵や城代などが非常に多い大国での一括作製上限をいくつにするか。
-   - **推奨**: `BULK_NOBILITY_TIER_HARD_CAP = 50` とし、未詳細化席が 50 を超える階級ボタンは無効化して個別選択を促す。
-   - **対案（レビュー追記）**: 既存の `OrganizationRosterPanel` にはプレビュー確認（`setPreview`）と 25 席ごとの中断可能バッチ生成があり、かつ現行 UI には階級別フィルタが無いため、51 名以上の大国でボタンを完全無効化すると下の領地一覧から 1 件ずつ手動生成するしかなくなる。**対案 A（段階バッチ化）**: 未生成席数が 50 を超えてもボタンを完全無効化せず、「先頭（または上位規模）50 席を段階一括作製（残り N 席）」として複数回に分けて安全に生成できるようにする。**対案 B（確認警告＋上位ハード上限）**: `50` は確認ダイアログでの強警告閾値とし、真の無効化上限は `200` 程度に設定する。
-3. **`englishHonour` など複数領主が 1 セルを共有する場合の公共投資効果**:
-   同一セルを複数領主が持分（`basisPoints`）で共有するとき、1 人の領主が行った堤防・灌漑・開墾をセル全体へどう反映するか。
-   - **推奨**: 物理インフラ（`floodProtectionByCell` 等）への加算量は「投資主の持分比 `basisPoints / 10000` に応じて案分（ただし最低 0.25 保証）」とし、`opinion` / `customaryTrust` の上昇は投資主の `NobleHolding` のみに付与する。
-   - **対案（レビュー追記）**: 「最低 0.25 保証」は小持分領主が複数人で順番に投資すると合計寄与が 1.0 を超える過剰加算（エクスプロイト）を生み、一方で満額費用の投資に対して 0.25 倍しか効かないなら投資動機が破綻する。また `floodProtection`・`fieldDrainage`・`irrigationDevelopment` は `AgTechInvestment` の年次 EWMA で上書き・減衰されるため、1 回限りの加算ではなく `levees.ts` と同様に毎年の持続 floor 寄与にする必要がある。**対案 A（費用・効果の双方を持分比例）**: 費用とインフラ効果（持続 floor 寄与）の双方を `basisPoints / 10000` に比例させ最低保証を廃止し、セル合計上限を通常セルと一致させる（`opinion` / `customaryTrust` は投資主のみフル付与）。**対案 B（共同事業／筆頭領主主導）**: 物理インフラは分割不能財として満額効果を与え、費用は投資主全額負担または同セル他領主との協調出資とする。
-4. **武装蜂起（`uprising`）で隣国へ離反する条件**:
-   どの条件下で他国への領土離反を許すか。
-   - **推奨**: `holding.frontier === true` かつ隣接セルに別国家（非滅亡）が存在する場合のみ隣国への離反（`cells.state` 遷移）を発動し、内陸領地では「領主追放＋`commune` 自治化または王領没収」とする（飛び地発生を防ぐため）。
-   - **対案（レビュー追記）**: 設計書 §1.4 自身が指摘する通り、現行の `holding.frontier` は `threatenedProvinceIds` 由来（州単位かつ敵対度依存）であり、友好・中立隣国との実国境を取りこぼす一方、脅威州の内陸領地が誤って `true` になりうる。また `englishHonour` の共有セル・首都セル・複数隣国からの選定・`Ally` / `Friendly` 国家への無断編入の扱いも未定義である。よって `holding.frontier` 依存を廃止し、**「① 排他保有または単独過半（`basisPoints > 5000`）、② 国家首都セルを含まない、③ 実際に非滅亡他国セルと陸路隣接している」** セル集合のみを離反対象とし、共有セルで単独過半に満たない場合は領主追放＋王領回収/再配分へフォールバックする。離反先が `Ally` / `Friendly` の場合は相手国の受諾判断（拒否時は `commune` 自治化）を挟む。
-5. **Phase 1 と Phase 2〜5 の着手順序**:
-   - **推奨**: UI 拡張である **Phase 1（§1.2〜§1.4）を先行して単独実装** し、テストと実画面確認を終えてから Phase 2（領地統治シミュレーション）→ Phase 5（領主開戦・国内私戦）へ進む。
-   - **対案（レビュー追記）**: UI 先行の方向性自体は妥当だが、現行の `allocateEuropean.ts` の階級割当バグと `ledgerRefresh.ts` の全置換仕様（セル数 1 つでも変わると全 `NobleHolding` が強制引退・ID 再採番される）、および `holding:<id>` の配下に都市（`burg:<id>`）や駐屯軍（`regiment`）が属していない構造のままでは、Phase 1 の実画面確認時に階級内訳が不自然になったり §1.4 が領主 1 名しか拾えなかったりする。**対案（細分化）**: Phase 1 で §1.4 の地理スコープ解決（領内セル上の `burg` / 駐屯連隊を含める解決）と `RosterSelection.roleIds` 拡張を含めて完結させ、続く Phase 2 の最優先タスクとして `allocateEuropean.ts` の修正と全欧州体制の差分追従（`reconcile`）を統治状態実装より前に片付ける。
-6. **地図右クリックの国境判定に海路国境を含めるか・内陸領地時の挙動**:
-   - **推奨**: 陸路国境を主対象としつつ、港湾都市（`burg.port > 0`）を領内に持ち他国港と海路で接する場合は `海路国境` として有効化する。内陸領地では「他国と国境を接する領地でのみ利用できます」として無効化（`disabled`）し、混乱を防ぐ（国内私戦用に内陸領地を開く需要が高ければ、別メニュー「この領地の組織を開く」を Phase 5 時に追加する）。
-   - **対案（レビュー追記）**: `analyzeSeaFrontiers()` は `SeaRouteGraph` 上の全到達可能港を拾うため遠方の外洋国家まで「海路国境」になり過剰ヒットしやすく、右クリック毎の全港探索コストと `threatWeight <= 0`（中立・友好国）除外の問題もあるうえ、FMG は渡海侵攻（naval invasion）が未実装である。また内陸領地を無効化すると §2〜§5 の領地経営や §6 の国内私戦の準備導線として使えず、Phase 5 で別メニューを増やす手戻りが生じる。**対案 A（全領地有効化＋国境情報付与）**: 領地解決できた全陸地（内陸含む）で「地域キャラクターを一括作製」を有効にし、国境領地のみ「国境: 隣国名」表示と対岸切替バナーを付与する。**対案 B（海路国境の制限／見送り）**: Phase 1 は陸路国境のみに絞るか、海路を含める場合は近海・海峡のホップ数／距離上限で厳格に制限する。
-7. **`playerDirected` モード時の AI 領主による国内私戦・越境襲撃の扱い**:
-   - **推奨**: 対外戦争については既存の `conflictAutonomy === "playerDirected"` 契約を厳守し、AI 領主がプレイヤーの意図せず他国へ開戦しないようにする（プレイヤー操作時のみ発動）。国内私戦（`DomainFeud`）についても、既定では `autonomous` 時またはプレイヤー関与時に限定し、`playerDirected` 下での不意の通知・領地変動を抑える。
-   - **対案（レビュー追記）**: 既存 `playerDirected` 契約を守る方向は妥当だが、`isPeaceMode()`・`historyModeForcesAutonomousConflict()` の扱いと、`playerDirected` 下での「AI 領主からプレイヤー領主への先制私戦」の可否が曖昧である。**対案（境界条件の明文化）**: `isPeaceMode()` では対外・国内とも全面停止、`historyModeForcesAutonomousConflict()` 中は `autonomous` 相当で稼働とし、`playerDirected` 下の国内私戦は「プレイヤー起点とそれへの AI 応戦・報復のみ許可（AI 同士や AI→プレイヤーの先制私戦は禁止）」とするか、独立した世界設定キー（例: `domesticFeudsPolicy`）で制御する。
-8. **国内私戦（`DomainFeud`）での領地境界変更（セル移動）の上限**:
-   - **推奨**: 1 回の私戦講和で割譲できるのは、両領地が接する境界セルのうち最大 `1〜2` セル（`englishHonour` では当該セル上の持分 `basisPoints` の一部移譲）に制限し、王国の領地台帳構造や税収基盤が急激に崩壊しないようにする。
-   - **対案（レビュー追記）**: FMG は縮尺により 1 セル面積が `55〜1,480 km²`（約 27 倍）も異なり、標準ランダム地図では伯領が 1〜3 セルしかないことも多いため、固定 `1〜2` セル割譲では 1 回の私戦で領地が消滅・分断しうる。また本拠都市（`seatBurgId`）・首都セル・飛び地化防止および `extensionStateSlices.ts` のアーカイブ検証整合（排他重複禁止・`basisPoints <= 10,000`）のガードが不足している。**対案 A（相対比率＋下限・連結性ガード）**: 割譲上限を「敗者保有セル数の最大 25%（敗者残存セル 2 以上が残る場合のみ最低 1・上限 3 セル）」とし、首都・`seatBurgId` セル・分断を招く関節点セルを除外する（1 セル領地は賠償金または持分移譲のみ）。**対案 B（賠償金・権利移譲主軸）**: 標準講和は賠償金や水車/市場権（`townRights`）移譲を主とし、セル移動は `warScore >= 75` かつ十分大きな領地または `outlawed` 没収時に限定する。
+| # | 問題 | 根拠 | 対処する Phase |
+| :---: | --- | --- | --- |
+| **P1** | **領地台帳（`NobleHolding`）の ID がセル変動で維持されない**: `refreshStateHoldings()` は `gaelicProvincial` 以外の全 10 体制で国家セルが 1 つでも変わると全現役領地を引退させ新 ID で作り直すため、統治状態・私戦・離反先紐付けが失われる。 | [ledgerRefresh.ts#L41-L47](../../src/extensions/nobility/holdings/ledgerRefresh.ts#L41-L47) | **Phase 2 冒頭**（全欧州体制の差分追従 `reconcile` を実装） |
+| **P2** | **25 席ごとの中断可能バッチがそのままでは動かない**: `RosterSelection` に `roleIds` は無く、また `slotIds` 指定時は `OrganizationRosterPanel` の `limit: 25` 分割ループが無効化されて 1 回で全生成される。 | [types.ts#L141-L149](../../src/extensions/characters/roster/types.ts#L141-L149), [OrganizationRosterPanel.tsx#L144-L146](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx#L144-L146) | **Phase 1a**（`RosterSelection` に `roleIds`／階級指定を追加し `limit: 25` で段階生成） |
+| **P3** | **戦争の自律度（`conflictAutonomy`）は 3 値**: `peace` / `playerDirected`（新しい地図での既定値） / `autonomous` の 3 値に加え、年代記モードの強制切替がある。 | [conflictAutonomy.ts#L3-L7](../../src/utils/conflictAutonomy.ts#L3-L7) | **Phase 5**（3 値＋年代記モード表で統一制御） |
+
+### 決定事項（確定 — 2026-12-12 レビュー合意）
+
+1. **`Countries` 行の表示形式 — 決定: 列幅をそろえたバッジ表示**:
+   ボタンは国名のまま維持し、ボタン右横に `Form (formName)`・`Culture`・`貴族制` の補助バッジを **列幅をそろえたグリッド／表レイアウト** で並べる（ボタン幅肥大化と読み上げ重複の防止、および将来の並べ替え・絞り込み追加への拡張性確保のため）。
+2. **`baron` / `knight` 以外の一括作製上限 — 決定: 50 席ずつの段階一括作製＋P2 修正**:
+   未生成が 50 を超えてもボタンを完全無効化せず、**1 回の押下で先頭 50 席（領地規模・ID 等の決定的順序）まで生成し「残り N 席」を表示する段階一括生成** を採用する。あわせて P2 を解消し、階級フィルタ付き `RosterSelection` で `limit: 25` の中断可能バッチ生成を効かせる（`baron` / `knight` は引き続き常時無効とし、将来的に同じ段階方式で開放可能にする）。
+3. **複数領主が 1 セルを共有する場合の公共投資効果 — 決定: 分割不能財の満額下限（年次 floor＋`max` 合成）＋協調出資**:
+   [levees.ts#L140-L143](../../src/extensions/economy/generators/levees.ts#L140-L143) と同様に物理インフラ（堤防・灌漑・排水・都市衛生）を **毎年かけ直す持続下限（floor）** として実装し、同一セル内の重なりは加算ではなく **`max`** を採る（重複投資エクスプロイト防止）。費用は投資主が全額払い、同セルの他持分領主へ持分に応じた拠出を要請可能（AI 応諾は性格判定）とし、`opinion` / `customaryTrust` は出資した領主のみに付与する。
+4. **武装蜂起（`uprising`）で隣国へ離反する条件 — 決定: 地理判定＋2 段階導入**:
+   `holding.frontier` 依存を廃止し、**「① 排他保有または単独過半の持分（`basisPoints > 5000`）、② 国家首都セルを含まない、③ 実際に非滅亡他国セルと陸路隣接している」** セル集合のみを対象とする（候補複数時は外交関係・文化・宗教の近さで 1 国を選定し、相手国に受諾判断を挟む）。実装は **2 段階** とし、Phase 4 初期は「`commune` 自治化または王領没収」のみ実装し、P1 解消後に隣国離反を設定で開放する。
+5. **実装着手の順序 — 決定: Phase 1a → Phase 1b → P1＋割当修正 → 統治状態以降**:
+   - **Phase 1a**: §1.2 列幅揃え表示 ＋ §1.3 階級別件数・50 席段階一括作製（P2 修正含む）
+   - **Phase 1b**: §1.4 地図右クリック導線（地理スコープ解決含む）
+   - **Phase 2 冒頭**: 台帳の ID を保つ差分更新（P1 解消）と `allocateEuropeanHoldings()` の不具合修正
+   - その後に `NobleHoldingGovernanceState`（§3）→ Economy 接続（§4）→ 反抗・離反（§5）→ 開戦・私戦（§6）へ進む。
+6. **地図右クリックの国境判定と内陸領地時の挙動 — 決定: 全陸地領地で有効化＋陸路国境限定**:
+   領地（`NobleHolding` / `Province` / `State`）が解決できた **全陸地（内陸含む）** で「地域キャラクターを一括作製」を有効化し、**陸路国境の有無は属性** として表示・対岸切替バナーを付与する（§2〜§6 の領地経営・国内私戦でも同一導線を使うため）。海路国境は Phase 1b では含めず、将来の渡海侵攻実装時に海峡距離上限付きで追加する。
+7. **`playerDirected` モード時の AI 領主行動 — 決定: 3 値表で境界明文化（新規設定キーは作らない）**:
+   [§7.4 の 3 値挙動表](#7-経済通貨保存則ai-領主ui-導線との整合)の通り、`peace` は全面停止、`autonomous` / 年代記モード中は全面許可、既定の `playerDirected` 下では「AI 対外開戦禁止・AI→プレイヤー先制私戦禁止（報復のみ許可）・AI 同士私戦は賠償金と略奪のみでセルを動かさない」を仕様として固定し、新しい世界設定キーは作らない。
+8. **国内私戦（`DomainFeud`）のセル割譲上限 — 決定: 賠償金・権利移譲主軸＋ガード付きセル移動**:
+   標準講和は和解賠償金（*Sühne*）と `townRights`（水車・市場権）移譲を主軸とし、セル移動は **P1 解消後** かつ `warScore >= 75` または `outlawed` 没収時に限定する。その際の割譲上限は「敗者保有セル数の最大 25%（敗者側に 2 セル以上残る場合のみ最低 1・上限 3 セル）」とし、首都・`seatBurgId` セル・分断を招く関節点セルを除外する（1 セル領地は賠償金または持分 `basisPoints` 移譲のみ）。
 
 ### 次に進めるべき作業
 
-- 上記「決めること」1〜8 の方針を確認したうえで、**Phase 1**（[OrganizationRosterPanel.tsx](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx) への `Countries` の `Form`・`Culture`・貴族制表示追加、国家画面の 7 階級一括作製ボタン＋件数表示＋`baron`/`knight` 常時無効化、および [MapContextMenu.tsx](../../src/ui/components/MapContextMenu.tsx) からの国境領地解決・地域キャラクター一括作製画面への導線、i18n 訳語追加、関連ユニットテスト）の実装に進む。
+- 確定した **Phase 1a**（[OrganizationRosterPanel.tsx](../../src/extensions/characters/ui/components/OrganizationRosterPanel.tsx) の `Countries` 列幅揃え `Form`・`Culture`・貴族制バッジ表示、国家画面の階級別件数＋ 50 席段階一括作製ボタン＋`baron`/`knight` 常時無効化、P2 `RosterSelection` 拡張による `limit: 25` 中断可能バッチ対応、`master-20261022-v1` 世界での `ensureHoldingsLedger()` 保持、i18n 訳語追加、関連ユニットテスト）の実装に進む。
