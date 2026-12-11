@@ -117,7 +117,13 @@ describe("NobleHoldingGovernanceState & tickHoldingGovernance", () => {
       { ...createDefaultHoldingGovernanceState(1), opinion: -30, unrest: 20 },
       { currentYear: 1000, isAnnualBoundary: false, disasterStage: "calm" }
     );
-    expect(severeStep.unrest - 20).toBeCloseTo((baselineStep.unrest - 20) * 2, 2);
+    expect(severeStep.unrest - 20).toBeGreaterThan((baselineStep.unrest - 20) * 2);
+
+    const calmOpinionSevere = stepHoldingGovernanceState(
+      { ...createDefaultHoldingGovernanceState(1), opinion: 0, unrest: 10 },
+      { currentYear: 1000, isAnnualBoundary: false, disasterStage: "severe" }
+    );
+    expect(calmOpinionSevere.unrest).toBeGreaterThan(10);
 
     const relievedStep = stepHoldingGovernanceState(
       { ...createDefaultHoldingGovernanceState(1), opinion: -30, unrest: 20, lastDisasterReliefYear: 1000 },

@@ -160,6 +160,11 @@ export function stepHoldingGovernanceState(
         ? 1.5
         : 1;
   if (deltaUnrestPerYear > 0) deltaUnrestPerYear *= disasterMultiplier;
+  // Unrelieved famine/drought adds baseline unrest pressure even on previously calm holdings (Phase 6 calibration).
+  if (!relievedThisYear) {
+    if (context.disasterStage === "severe") deltaUnrestPerYear += 10 * trustFactor;
+    else if (context.disasterStage === "active") deltaUnrestPerYear += 4 * trustFactor;
+  }
   if (relievedThisYear) deltaUnrestPerYear -= 8;
 
   if (
