@@ -76,6 +76,22 @@ export function organizationScope(roster: WorldRoster, id?: string, descendants 
 }
 export function selectedRoles(roster: WorldRoster, selection: RosterSelection) {
   const ids = organizationScope(roster, selection.organizationId, selection.descendants);
+  if (selection.roleIds) {
+    const rolesById = new Map<string, WorldRoster["roles"][number]>();
+    for (const role of roster.roles) {
+      if (ids.has(role.organizationId) && (!selection.roleId || role.id === selection.roleId))
+        rolesById.set(role.id, role);
+    }
+    const result: WorldRoster["roles"] = [];
+    const seen = new Set<string>();
+    for (const id of selection.roleIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const role = rolesById.get(id);
+      if (role) result.push(role);
+    }
+    return result;
+  }
   return roster.roles.filter(
     role => ids.has(role.organizationId) && (!selection.roleId || role.id === selection.roleId)
   );

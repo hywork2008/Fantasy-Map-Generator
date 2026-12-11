@@ -68,7 +68,12 @@ export {
   getFourCourseRotationEffect,
   getStateLivestockTechTarget
 } from "@/generators/technologyProgress";
-export { nearestStateProvince, transferCellsToState } from "@/generators/territoryTransfer";
+export {
+  type CellTransferResult,
+  nearestStateProvince,
+  transferCellsBetweenStates,
+  transferCellsToState
+} from "@/generators/territoryTransfer";
 export { raiseUndeadOnCellEntered } from "@/generators/undeadRaising";
 export type { Point } from "@/generators/voronoi";
 // `mapOption` is the name the extension API published first (options-three-sections.md K3, §6 8.).

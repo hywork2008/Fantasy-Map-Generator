@@ -7,8 +7,10 @@ import {
   triggerOpenCampaignView,
   triggerOpenCityEditor,
   triggerOpenProvincesEditor,
-  triggerOpenRegionEditor
+  triggerOpenRegionEditor,
+  triggerOpenRegionRosterBulkCreate
 } from "@/controllers/mapContextMenu";
+import { useExtensionState } from "@/store/extensionState";
 import { closeMapContextMenu, useMapContextMenuState } from "@/store/mapContextMenuState";
 import "./mapContextMenu.css";
 
@@ -28,8 +30,14 @@ export function MapContextMenu() {
     targetBurgId,
     targetBurgName,
     targetProvinceId,
-    targetProvinceName
+    targetProvinceName,
+    targetStateId,
+    targetStateName,
+    targetTerritoryOrgId,
+    targetTerritoryName,
+    borderNeighborStates
   } = useMapContextMenuState();
+  const isCharactersEnabled = useExtensionState(state => Boolean(state.enabledExtensions.characters));
 
   useEffect(() => {
     const map = document.getElementById("map");
@@ -99,6 +107,10 @@ export function MapContextMenu() {
     setDistanceToHere(mapX, mapY);
   }, [mapX, mapY]);
 
+  const onOpenRegionRosterBulkCreate = useCallback(() => {
+    triggerOpenRegionRosterBulkCreate();
+  }, []);
+
   if (!isOpen) return null;
 
   const fromLabel = targetBurgName
@@ -111,6 +123,38 @@ export function MapContextMenu() {
   const regionEditorLabel = targetProvinceName
     ? t("mapContextMenu.openRegionEditorWithProvince", { name: targetProvinceName })
     : t("mapContextMenu.openRegionEditor");
+
+  const showRegionRosterBulkCreate =
+    isCharactersEnabled && Boolean(targetTerritoryOrgId) && targetStateId !== null && targetStateId > 0;
+  const territoryLabel = targetTerritoryName || targetStateName || "";
+  const knownRelations = new Set([
+    "Ally",
+    "Friendly",
+    "Neutral",
+    "Suspicion",
+    "Rival",
+    "Enemy",
+    "Suzerain",
+    "Vassal",
+    "Unknown"
+  ]);
+  const translateRelation = (relation: string): string =>
+    knownRelations.has(relation) ? t(`roster.regionContext.relations.${relation}`) : relation;
+  const neighborSummary = borderNeighborStates
+    .map(neighbor => `${neighbor.name} (${translateRelation(neighbor.relation)})`)
+    .join(", ");
+  const neighborNames = borderNeighborStates.map(neighbor => neighbor.name).join(", ");
+  const regionBulkLabel =
+    borderNeighborStates.length > 0
+      ? t("mapContextMenu.bulkCreateRegionCharactersBorder", { name: territoryLabel, neighbors: neighborNames })
+      : t("mapContextMenu.bulkCreateRegionCharacters", { name: territoryLabel });
+  const regionBulkTip =
+    borderNeighborStates.length > 0
+      ? t("mapContextMenu.bulkCreateRegionCharactersBorderTip", {
+          state: targetStateName ?? "",
+          neighbors: neighborSummary
+        })
+      : t("mapContextMenu.bulkCreateRegionCharactersTip", { state: targetStateName ?? "" });
 
   return (
     <div
@@ -148,6 +192,17 @@ export function MapContextMenu() {
       >
         {regionEditorLabel}
       </button>
+      {showRegionRosterBulkCreate ? (
+        <button
+          type="button"
+          role="menuitem"
+          className="map-context-menu__item"
+          title={regionBulkTip}
+          onClick={onOpenRegionRosterBulkCreate}
+        >
+          {regionBulkLabel}
+        </button>
+      ) : null}
       <button
         type="button"
         id="openCampaignView"

@@ -33,6 +33,7 @@ import {
 import { getDailyWindStats } from "@/extensions/hostCore";
 import type { Burg } from "@/extensions/hostTypes";
 import { rn } from "@/extensions/hostUtils";
+import { getHoldingMillMultureShare } from "@/extensions/nobility/holdings/governanceActions";
 import { HISTORICAL_TOWN_FULL_GRAIN_NEED_KG } from "@/generators/grainRation";
 import { type RiverWidthPoint, riverWidthNear, riverWidthProfile } from "@/services/riverWidth";
 import { getMarketSettings } from "@/simulation/marketSettings";
@@ -49,7 +50,7 @@ import { breadShareOfCrop, homeQuernShare, lordWouldForbidQuerns, openQuernRule 
 import { trackGranary } from "./granaryMoves";
 import { getLivestockHerdTargets } from "./husbandry";
 import type { FoodLedger, Market } from "./marketTypes";
-import { getTownRightAccount } from "./rightsOwnership";
+import { getTownRightAccount, getTownRightOwner } from "./rightsOwnership";
 import { drawTradeableStapleCrops, getTradeableStapleCropUnits } from "./stapleCropInventory";
 import { postStock, setStock } from "./stockMoves";
 
@@ -522,14 +523,17 @@ function payMulture(
   millsByBurg: readonly { burgId: number; mills: number }[],
   mills: number
 ): void {
-  const share = getMarketSettings().millMultureShare;
+  const baseShare = getMarketSettings().millMultureShare;
   const treasury = market.marketTreasury;
-  if (!(share > 0) || !(groundValue > 0) || !treasury || !(treasury.balance > 0)) return;
-  const due = Math.min(treasury.balance, groundValue * share);
+  if (!(baseShare > 0) || !(groundValue > 0) || !treasury || !(treasury.balance > 0) || !(mills > 0)) return;
   for (const { burgId, mills: own } of millsByBurg) {
     const account = getTownRightAccount("mill", burgId);
-    const fee = rn((due * own) / mills, 2);
-    if (!account || !(fee > 0)) continue;
+    if (!account) continue;
+    const owner = getTownRightOwner("mill", burgId);
+    const effectiveShare = owner?.kind === "holding" ? getHoldingMillMultureShare(owner.id, baseShare) : baseShare;
+    const rawFee = groundValue * (own / mills) * effectiveShare;
+    const fee = rn(Math.min(Math.max(0, treasury.balance), rawFee), 2);
+    if (!(fee > 0)) continue;
     postMarketCash(treasury, -fee, "mill.multure");
     account.change(fee);
   }

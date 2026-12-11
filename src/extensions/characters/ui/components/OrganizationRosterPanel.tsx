@@ -1,10 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCharacters, getViewApi, getWorldContext } from "@/extensions/characters/charactersContext";
 import { describeCharacterFinance, previewZeroCashCorrection } from "@/extensions/characters/financialLifecycle";
 import { resolveRaceAgeProfile } from "@/extensions/characters/raceAge";
 import { CHURCH_PROFILE_NOTE } from "@/extensions/characters/roster/institutions";
 import { summarizeRoster } from "@/extensions/characters/roster/model";
+import {
+  BULK_NOBILITY_TIER_STEP_CAP,
+  type CountryGovernanceSummary,
+  getNobilityRosterBridge,
+  type NobilityTierSummaryRow
+} from "@/extensions/characters/roster/nobilityBridge";
+import { resolveRegionRosterContext } from "@/extensions/characters/roster/regionScope";
 import { clockYear, readRoster } from "@/extensions/characters/roster/runtime";
 import type { PersonSlot, RosterSelection } from "@/extensions/characters/roster/types";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
@@ -16,6 +23,7 @@ import {
   getRosterReasonLabel
 } from "@/extensions/characters/utils/rosterLabels";
 import { formatPrice } from "@/extensions/hostUtils";
+import { getStateFormLabel, getStateFormNameLabel } from "@/i18n/generatedNames";
 import { RosterPresetPanel } from "./RosterPresetPanel";
 
 /** Organization and genealogy views share stable slots; rendering never generates a person. */
@@ -28,6 +36,11 @@ export function OrganizationRosterPanel() {
   const [revision, refresh] = useState(0);
   const { organizationId, slotId, roleId, includeChildren } = useCharactersUiState(state => state.rosterNavigation);
   const selectionProfile = useCharactersUiState(state => state.presetQuery.profile);
+  const presetQuery = useCharactersUiState(state => state.presetQuery);
+  const setPresetQuery = useCharactersUiState(state => state.setPresetQuery);
+  const regionRosterContext = useCharactersUiState(state => state.regionRosterContext);
+  const setRegionRosterContext = useCharactersUiState(state => state.setRegionRosterContext);
+  const clearRegionRosterContext = useCharactersUiState(state => state.clearRegionRosterContext);
   const setNavigation = useCharactersUiState(state => state.setRosterNavigation);
   const setOrganizationId = (organizationId?: string) => setNavigation({ organizationId });
   const setSlotId = (slotId?: string) => setNavigation({ slotId });
@@ -42,6 +55,7 @@ export function OrganizationRosterPanel() {
   const generationCancelled = useRef(false);
   const [cancelled, cancel] = useState(false);
   const [preview, setPreview] = useState<RosterSelection>();
+  const [previewRemaining, setPreviewRemaining] = useState<number>();
   const [correction, setCorrection] = useState<{ count: number; amount: number; token: string }>();
   const [removal, setRemoval] = useState<"detachDetails" | "cancelPerson">();
   const [recipientSlotId, setRecipientSlotId] = useState("");
@@ -92,6 +106,16 @@ export function OrganizationRosterPanel() {
   }, [roster, rosterFocus]);
   const organization = roster?.organizations.find(o => o.id === organizationId);
   const slot = roster?.slots.find(s => s.id === slotId);
+  const isStateOrganization = !slot && !!organization && /^state:\d+$/.test(organization.id);
+  const bridge = getNobilityRosterBridge();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: revision refreshes records mutated in place by simulation commands.
+  const nobilityTiers = useMemo(
+    () =>
+      roster && isStateOrganization && organization
+        ? (bridge?.summarizeStateNobilityTiers(roster, organization.stateId) ?? null)
+        : null,
+    [roster, isStateOrganization, organization, bridge, revision]
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: revision refreshes records mutated in place by simulation commands.
   useEffect(() => {
     setRemoval(undefined);
@@ -130,6 +154,7 @@ export function OrganizationRosterPanel() {
   };
   const generate = async (target: RosterSelection) => {
     setPreview(undefined);
+    setPreviewRemaining(undefined);
     setBusy(true);
     cancel(false);
     // One batch per task keeps large organizations interruptible and saves completed slots.
@@ -151,6 +176,109 @@ export function OrganizationRosterPanel() {
       setBusy(false);
       generationCancelled.current = false;
     }
+  };
+  const worldLocale = i18n.resolvedLanguage ?? i18n.language;
+  const resolveCountryMeta = (stateId: number): CountryGovernanceSummary => {
+    const bridged = bridge?.getCountryGovernanceSummary(stateId);
+    if (bridged) return bridged;
+    const world = getWorldContext();
+    const state = world?.pack?.states?.[stateId];
+    const cultureName = state?.culture !== undefined ? world?.pack?.cultures?.[state.culture]?.name : undefined;
+    const historicalPeriod = world?.options?.historicalPeriod;
+    const isMedievalPeriod =
+      historicalPeriod === "earlyMedieval" ||
+      historicalPeriod === "highMedieval" ||
+      historicalPeriod === "lateMedieval";
+    return {
+      stateId,
+      form: state?.form,
+      formName: state?.formName,
+      cultureName,
+      regime: null,
+      historicalPeriod,
+      isMedievalPeriod
+    };
+  };
+  const formatCountryForm = (meta: CountryGovernanceSummary): string => {
+    const formLabel = getStateFormLabel(meta.form);
+    const formNameLabel = getStateFormNameLabel(meta.formName);
+    if (formLabel && formNameLabel && formLabel !== formNameLabel)
+      return tr("formWithDetail", { form: formLabel, formName: formNameLabel });
+    return formLabel || formNameLabel || "—";
+  };
+  const formatCountryRegime = (meta: CountryGovernanceSummary): string =>
+    meta.regime ? tr(`regimes.${meta.regime}`) : meta.isMedievalPeriod ? tr("regimes.none") : tr("regimes.nonMedieval");
+  const startTierBulkPreview = (row: NobilityTierSummaryRow) => {
+    if (!organization || row.bulkDisabled) return;
+    command({ action: "syncHoldings", stateId: organization.stateId });
+    const latestRoster = readRoster() ?? roster;
+    const latestSummary = getNobilityRosterBridge()?.summarizeStateNobilityTiers(latestRoster, organization.stateId);
+    const latestRow = latestSummary?.rows.find(entry => entry.bucket === row.bucket) ?? row;
+    const stepRoleIds = latestRow.orderedUnmaterializedRoleIds.slice(0, BULK_NOBILITY_TIER_STEP_CAP);
+    if (!stepRoleIds.length) return;
+    const remaining = Math.max(0, latestRow.orderedUnmaterializedRoleIds.length - stepRoleIds.length);
+    setPreviewRemaining(remaining > 0 ? remaining : undefined);
+    setPreview({
+      profile: "household-funded-v1",
+      organizationId: organization.id,
+      roleIds: stepRoleIds,
+      descendants: true,
+      mode: simulate ? "simulation" : "memo"
+    });
+  };
+  const visibleTierRows = (nobilityTiers?.rows ?? []).filter(row => {
+    if (row.bucket === "baron") return true;
+    if (row.bucket === "knight")
+      return (
+        row.total > 0 ||
+        (row.knightDetails?.knightFees ?? 0) > 0 ||
+        (row.knightDetails?.estimatedGentryHouseholds ?? 0) > 0
+      );
+    return row.total > 0;
+  });
+  const formatBorderRelation = (relation: string): string => {
+    const known = new Set([
+      "Ally",
+      "Friendly",
+      "Neutral",
+      "Suspicion",
+      "Rival",
+      "Enemy",
+      "Suzerain",
+      "Vassal",
+      "Unknown"
+    ]);
+    return known.has(relation) ? tr(`regionContext.relations.${relation}`) : relation;
+  };
+  const resolveRegionTargetLabel = (targetId: string): string => {
+    const org = roster.organizations.find(o => o.id === targetId);
+    return org ? getRosterOrganizationLabel(org) : targetId;
+  };
+  const switchRegionTarget = (targetOrgId: string) => {
+    command({ action: "syncRegion", organizationId: targetOrgId });
+    const latestRoster = readRoster() ?? roster;
+    const nextContext = resolveRegionRosterContext(
+      latestRoster,
+      getWorldContext(),
+      getViewApi()?.simulationContext,
+      targetOrgId
+    );
+    setNavigation({ organizationId: targetOrgId, slotId: undefined, roleId: undefined, includeChildren: true });
+    setPresetQuery({
+      ...presetQuery,
+      profile: "household-funded-v1",
+      presets: ["organization"],
+      organizationId: targetOrgId,
+      organizationIds: nextContext.scopedOrganizationIds,
+      stateIds: undefined,
+      descendants: true,
+      depth: "leaders"
+    });
+    setRegionRosterContext(nextContext);
+  };
+  const dismissRegionContext = () => {
+    clearRegionRosterContext();
+    setPresetQuery({ ...presetQuery, organizationIds: undefined });
   };
   return (
     <div style={{ minWidth: 650, maxHeight: "70vh", overflow: "auto", padding: 10 }}>
@@ -258,6 +386,61 @@ export function OrganizationRosterPanel() {
           )}
         </details>
       )}
+      {regionRosterContext && (
+        <section
+          aria-label={tr("regionContext.title")}
+          style={{ border: "1px solid #88a", padding: 8, margin: "8px 0", background: "rgba(120, 140, 180, 0.08)" }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong>
+              {tr("regionContext.title")}: {regionRosterContext.territoryName}
+            </strong>
+            <button type="button" onClick={dismissRegionContext}>
+              {tr("regionContext.close")}
+            </button>
+          </div>
+          <p style={{ margin: "4px 0" }}>
+            {tr("regionContext.scopeCounts", {
+              burgs: regionRosterContext.burgCount,
+              regiments: regionRosterContext.regimentCount,
+              total: regionRosterContext.scopedOrganizationIds.length
+            })}
+          </p>
+          {regionRosterContext.borderNeighborStates.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <span>{tr("regionContext.landBorder")}:</span>
+              {regionRosterContext.borderNeighborStates.map(neighbor => (
+                <span
+                  key={neighbor.stateId}
+                  style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}
+                >
+                  <span>
+                    {tr("regionContext.neighborLabel", {
+                      name: neighbor.name,
+                      relation: formatBorderRelation(neighbor.relation)
+                    })}
+                  </span>
+                  {neighbor.counterpartOrgIds.map(counterpartId => (
+                    <button key={counterpartId} type="button" onClick={() => switchRegionTarget(counterpartId)}>
+                      {tr("regionContext.switchCounterpart", { name: resolveRegionTargetLabel(counterpartId) })}
+                    </button>
+                  ))}
+                </span>
+              ))}
+            </div>
+          )}
+          {regionRosterContext.coHolderHoldingIds.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <span>{tr("regionContext.coHolders")}:</span>
+              {regionRosterContext.coHolderHoldingIds.map(coId => (
+                <button key={coId} type="button" onClick={() => switchRegionTarget(coId)}>
+                  {resolveRegionTargetLabel(coId)}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       <RosterPresetPanel roster={roster} organizationId={organizationId} command={command} />
       {!slot &&
         organization?.polity &&
@@ -290,21 +473,125 @@ export function OrganizationRosterPanel() {
             group => (
               <section key={group.kind} aria-label={tr(group.kind)}>
                 <h4>{tr(group.kind)}</h4>
-                <ul>
-                  {group.organizations.map(o => (
-                    <li key={o.id}>
-                      <button
-                        type="button"
-                        onClick={() => setNavigation({ organizationId: o.id, slotId: undefined, roleId: undefined })}
-                      >
-                        {getRosterOrganizationLabel(o)}
-                      </button>
-                      {` — ${tr("summary", summarizeRoster(roster, { organizationId: o.id, descendants: true }))}`}
-                    </li>
-                  ))}
-                </ul>
+                {group.kind === "countries" ? (
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>{tr("countryColumn")}</th>
+                        <th>{tr("formColumn")}</th>
+                        <th>{tr("cultureColumn")}</th>
+                        <th>{tr("regimeColumn")}</th>
+                        <th>{tr("seatsColumn")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.organizations.map(o => {
+                        const meta = resolveCountryMeta(o.stateId);
+                        return (
+                          <tr key={o.id}>
+                            <td>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setNavigation({ organizationId: o.id, slotId: undefined, roleId: undefined })
+                                }
+                              >
+                                {getRosterOrganizationLabel(o)}
+                              </button>
+                            </td>
+                            <td>
+                              <span>{formatCountryForm(meta)}</span>
+                            </td>
+                            <td>
+                              <span>{meta.cultureName || "—"}</span>
+                            </td>
+                            <td>
+                              <span>{formatCountryRegime(meta)}</span>
+                            </td>
+                            <td>
+                              {tr("summary", summarizeRoster(roster, { organizationId: o.id, descendants: true }))}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                ) : (
+                  <ul>
+                    {group.organizations.map(o => (
+                      <li key={o.id}>
+                        <button
+                          type="button"
+                          onClick={() => setNavigation({ organizationId: o.id, slotId: undefined, roleId: undefined })}
+                        >
+                          {getRosterOrganizationLabel(o)}
+                        </button>
+                        {` — ${tr("summary", summarizeRoster(roster, { organizationId: o.id, descendants: true }))}`}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )
+          )}
+          {nobilityTiers?.hasHierarchy && visibleTierRows.length > 0 && (
+            <section aria-label={tr("nobilityTiers.title")}>
+              <h4>{tr("nobilityTiers.title")}</h4>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{tr("nobilityTiers.tierColumn")}</th>
+                    <th>{tr("nobilityTiers.countColumn")}</th>
+                    <th>{tr("nobilityTiers.actionColumn")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleTierRows.map(row => (
+                    <tr key={row.bucket}>
+                      <td>{tr(`nobilityTiers.buckets.${row.bucket}`)}</td>
+                      <td>
+                        {row.bucket === "knight" && row.knightDetails
+                          ? tr("nobilityTiers.knightSummary", {
+                              individual: row.knightDetails.individualSeats.toLocaleString(worldLocale),
+                              knightFees: row.knightDetails.knightFees.toLocaleString(worldLocale),
+                              gentry: row.knightDetails.estimatedGentryHouseholds.toLocaleString(worldLocale)
+                            })
+                          : tr("nobilityTiers.tierSummary", {
+                              total: row.total.toLocaleString(worldLocale),
+                              materialized: row.materialized.toLocaleString(worldLocale),
+                              unmaterialized: row.unmaterialized.toLocaleString(worldLocale)
+                            })}
+                      </td>
+                      <td>
+                        {row.bulkDisabled ? (
+                          <>
+                            <button type="button" disabled title={tr("nobilityTiers.bulkDisabledTip")}>
+                              {tr("nobilityTiers.bulkCreateDisabled")}
+                            </button>{" "}
+                            <span>{tr("nobilityTiers.bulkDisabledNote")}</span>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy || row.unmaterialized === 0}
+                            onClick={() => startTierBulkPreview(row)}
+                          >
+                            {row.unmaterialized === 0
+                              ? tr("nobilityTiers.allDetailed")
+                              : row.unmaterialized > BULK_NOBILITY_TIER_STEP_CAP
+                                ? tr("nobilityTiers.bulkCreateStep", {
+                                    step: BULK_NOBILITY_TIER_STEP_CAP,
+                                    remaining: row.unmaterialized - BULK_NOBILITY_TIER_STEP_CAP
+                                  })
+                                : tr("nobilityTiers.bulkCreateAll")}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
           )}
           <table className="table">
             <thead>
@@ -343,7 +630,14 @@ export function OrganizationRosterPanel() {
                       >
                         {tr("browseSlots")}
                       </button>
-                      <button type="button" disabled={busy} onClick={() => setPreview({ ...selection, roleId: r.id })}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          setPreviewRemaining(undefined);
+                          setPreview({ ...selection, roleId: r.id });
+                        }}
+                      >
                         {tr("generateRole")}
                       </button>
                     </td>
@@ -360,7 +654,14 @@ export function OrganizationRosterPanel() {
               {tr("includeSuborganizations")}
             </label>
           </p>
-          <button type="button" disabled={busy} onClick={() => setPreview(selection)}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setPreviewRemaining(undefined);
+              setPreview(selection);
+            }}
+          >
             {tr("generateOrganization")}
           </button>
           <label>
@@ -433,7 +734,10 @@ export function OrganizationRosterPanel() {
               slot.removedFromWorld ||
               slot.birthYear > clockYear()
             }
-            onClick={() => setPreview({ slotIds: [slot.id], mode: slot.mode })}
+            onClick={() => {
+              setPreviewRemaining(undefined);
+              setPreview({ slotIds: [slot.id], mode: slot.mode });
+            }}
           >
             {tr("generatePerson")}
           </button>
@@ -586,6 +890,7 @@ export function OrganizationRosterPanel() {
             disabled={busy}
             onClick={() => {
               command({ action: "children", slotId });
+              setPreviewRemaining(undefined);
               setPreview({
                 slotIds: roster.family.filter(f => f.parentId === slot.id).map(f => f.childId),
                 mode: slot.mode
@@ -747,11 +1052,18 @@ export function OrganizationRosterPanel() {
                 : summarizeRoster(roster, preview).unmaterialized
             })}{" "}
             / {preview.mode === "simulation" ? tr("simulate") : tr("memo")}
+            {previewRemaining ? ` · ${tr("nobilityTiers.previewRemaining", { remaining: previewRemaining })}` : ""}
           </p>
           <button type="button" onClick={() => void generate(preview)}>
             {tr("generate")}
           </button>
-          <button type="button" onClick={() => setPreview(undefined)}>
+          <button
+            type="button"
+            onClick={() => {
+              setPreview(undefined);
+              setPreviewRemaining(undefined);
+            }}
+          >
             {tr("cancel")}
           </button>
         </div>

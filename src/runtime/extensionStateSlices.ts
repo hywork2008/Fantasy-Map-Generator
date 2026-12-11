@@ -6,6 +6,13 @@ import { validateWorldRoster } from "@/extensions/characters/roster/model";
 import { validateSpecializationProfile } from "@/extensions/characters/specializationValidation";
 import { ECONOMY_SLICE_SCHEMA_VERSION, migrateEconomySlice } from "@/extensions/economy/archiveMigrations";
 import { validatePersonalCash } from "@/extensions/economy/generators/personalCashLedger";
+import { migrateNobilitySlice, NOBILITY_SLICE_SCHEMA_VERSION } from "@/extensions/nobility/archiveMigrations";
+import {
+  FOREST_ACCESS_POLICIES,
+  GOVERNANCE_ACTION_IDS,
+  JUSTICE_POLICIES,
+  REBELLION_STAGES
+} from "@/extensions/nobility/holdings/governanceTypes";
 import {
   HOLDER_KINDS,
   HOLDING_DIGNITIES,
@@ -726,6 +733,218 @@ function validateNobilitySlice(slice: Record<string, unknown>, world: WorldConte
     }
   }
   validateNobleHoldings(slice, world);
+  validateHoldingGovernance(slice);
+}
+
+const GOVERNANCE_ACTION_SET = new Set<string>(GOVERNANCE_ACTION_IDS);
+
+function assertFiniteInRange(value: unknown, min: number, max: number, name: string): void {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    throw new Error(`Archive ${name} must be a number in ${min}..${max}`);
+  }
+}
+
+function validateHoldingGovernance(slice: Record<string, unknown>): void {
+  if (slice.holdingGovernance === undefined) return;
+  const name = "simulation.extensions.nobility.holdingGovernance";
+  assertRecord(slice.holdingGovernance, name);
+  for (const [key, entry] of Object.entries(slice.holdingGovernance)) {
+    if (!/^\d+$/.test(key) || Number(key) <= 0) {
+      throw new Error(`Archive ${name} has invalid key ${key}`);
+    }
+    const label = `${name}.${key}`;
+    assertRecord(entry, label);
+    assertPositiveInteger(entry.holdingId, `${label}.holdingId`);
+    if (entry.holdingId !== Number(key)) {
+      throw new Error(`Archive ${label}.holdingId must match key ${key}`);
+    }
+    assertFiniteInRange(entry.opinion, -100, 100, `${label}.opinion`);
+    assertFiniteInRange(entry.customaryTrust, 0, 100, `${label}.customaryTrust`);
+    assertFiniteInRange(entry.unrest, 0, 100, `${label}.unrest`);
+    if (
+      !Number.isInteger(entry.burdenCorvee) ||
+      (entry.burdenCorvee as number) < 0 ||
+      (entry.burdenCorvee as number) > 4
+    ) {
+      throw new Error(`Archive ${label}.burdenCorvee must be an integer 0..4`);
+    }
+    assertFiniteInRange(entry.customaryRentDelta, -0.08, 0.12, `${label}.customaryRentDelta`);
+    if (
+      entry.millMultureOverride !== null &&
+      (typeof entry.millMultureOverride !== "number" ||
+        !Number.isFinite(entry.millMultureOverride) ||
+        entry.millMultureOverride <= 0 ||
+        entry.millMultureOverride > 0.5)
+    ) {
+      throw new Error(`Archive ${label}.millMultureOverride must be null or in (0, 0.5]`);
+    }
+    assertHoldingMember(entry.forestAccessPolicy, FOREST_ACCESS_POLICIES, `${label}.forestAccessPolicy`);
+    assertHoldingMember(entry.justicePolicy, JUSTICE_POLICIES, `${label}.justicePolicy`);
+    if (
+      typeof entry.granaryReserveWains !== "number" ||
+      !Number.isFinite(entry.granaryReserveWains) ||
+      entry.granaryReserveWains < 0
+    ) {
+      throw new Error(`Archive ${label}.granaryReserveWains must be a non-negative finite number`);
+    }
+    assertHoldingMember(entry.rebellionStage, REBELLION_STAGES, `${label}.rebellionStage`);
+    assertNonNegativeInteger(entry.calmMonthsInStage, `${label}.calmMonthsInStage`);
+    assertArray(entry.activeProjects, `${label}.activeProjects`);
+    for (const [index, project] of (entry.activeProjects as unknown[]).entries()) {
+      const pLabel = `${label}.activeProjects[${index}]`;
+      assertRecord(project, pLabel);
+      if (typeof project.id !== "string" || !project.id)
+        throw new Error(`Archive ${pLabel}.id must be a non-empty string`);
+      assertHoldingMember(project.actionId, GOVERNANCE_ACTION_IDS, `${pLabel}.actionId`);
+      if (project.targetCellId !== undefined) assertNonNegativeInteger(project.targetCellId, `${pLabel}.targetCellId`);
+      if (project.targetBurgId !== undefined) assertPositiveInteger(project.targetBurgId, `${pLabel}.targetBurgId`);
+      if (project.laborMode !== "paid" && project.laborMode !== "corvee") {
+        throw new Error(`Archive ${pLabel}.laborMode must be paid or corvee`);
+      }
+      assertNonNegativeInteger(project.remainingMonths, `${pLabel}.remainingMonths`);
+      assertPositiveInteger(project.totalMonths, `${pLabel}.totalMonths`);
+      if (typeof project.spentPurse !== "number" || !Number.isFinite(project.spentPurse) || project.spentPurse < 0) {
+        throw new Error(`Archive ${pLabel}.spentPurse must be a non-negative finite number`);
+      }
+    }
+    assertRecord(entry.cooldownUntilMonth, `${label}.cooldownUntilMonth`);
+    for (const [actionId, untilMonth] of Object.entries(entry.cooldownUntilMonth)) {
+      if (!GOVERNANCE_ACTION_SET.has(actionId)) {
+        throw new Error(`Archive ${label}.cooldownUntilMonth has invalid action ${actionId}`);
+      }
+      if (untilMonth !== undefined) {
+        assertNonNegativeInteger(untilMonth, `${label}.cooldownUntilMonth.${actionId}`);
+      }
+    }
+    if (
+      entry.lastDisasterReliefYear !== undefined &&
+      (typeof entry.lastDisasterReliefYear !== "number" || !Number.isFinite(entry.lastDisasterReliefYear))
+    ) {
+      throw new Error(`Archive ${label}.lastDisasterReliefYear must be a finite number`);
+    }
+    if (entry.granaryReserveByGood !== undefined) {
+      const gLabel = `${label}.granaryReserveByGood`;
+      assertRecord(entry.granaryReserveByGood, gLabel);
+      for (const [goodKey, units] of Object.entries(entry.granaryReserveByGood)) {
+        if (!/^\d+$/.test(goodKey)) throw new Error(`Archive ${gLabel} has invalid good key ${goodKey}`);
+        if (typeof units !== "number" || !Number.isFinite(units) || units < 0) {
+          throw new Error(`Archive ${gLabel}.${goodKey} must be a non-negative finite number`);
+        }
+      }
+    }
+    if (
+      entry.granaryReserveUnitCost !== undefined &&
+      (typeof entry.granaryReserveUnitCost !== "number" ||
+        !Number.isFinite(entry.granaryReserveUnitCost) ||
+        entry.granaryReserveUnitCost < 0)
+    ) {
+      throw new Error(`Archive ${label}.granaryReserveUnitCost must be a non-negative finite number`);
+    }
+    if (
+      entry.rentRemissionUntilYear !== undefined &&
+      (typeof entry.rentRemissionUntilYear !== "number" || !Number.isFinite(entry.rentRemissionUntilYear))
+    ) {
+      throw new Error(`Archive ${label}.rentRemissionUntilYear must be a finite number`);
+    }
+    if (entry.cellInfrastructureFloors !== undefined) {
+      const fLabel = `${label}.cellInfrastructureFloors`;
+      assertRecord(entry.cellInfrastructureFloors, fLabel);
+      for (const [cellKey, floor] of Object.entries(entry.cellInfrastructureFloors)) {
+        if (!/^\d+$/.test(cellKey)) {
+          throw new Error(`Archive ${fLabel} has invalid cell key ${cellKey}`);
+        }
+        assertRecord(floor, `${fLabel}.${cellKey}`);
+        if (floor.floodProtection !== undefined) {
+          assertFiniteInRange(floor.floodProtection, 0, 1, `${fLabel}.${cellKey}.floodProtection`);
+        }
+        if (floor.irrigationDevelopment !== undefined) {
+          assertFiniteInRange(floor.irrigationDevelopment, 0, 1, `${fLabel}.${cellKey}.irrigationDevelopment`);
+        }
+        if (floor.irrigationConveyanceEfficiency !== undefined) {
+          assertFiniteInRange(
+            floor.irrigationConveyanceEfficiency,
+            0,
+            1,
+            `${fLabel}.${cellKey}.irrigationConveyanceEfficiency`
+          );
+        }
+        if (floor.fieldDrainage !== undefined) {
+          assertFiniteInRange(floor.fieldDrainage, 0, 1, `${fLabel}.${cellKey}.fieldDrainage`);
+        }
+      }
+    }
+    if (entry.burgSanitationFloors !== undefined) {
+      const sLabel = `${label}.burgSanitationFloors`;
+      assertRecord(entry.burgSanitationFloors, sLabel);
+      for (const [burgKey, floor] of Object.entries(entry.burgSanitationFloors)) {
+        if (!/^\d+$/.test(burgKey) || Number(burgKey) <= 0) {
+          throw new Error(`Archive ${sLabel} has invalid burg key ${burgKey}`);
+        }
+        assertFiniteInRange(floor, 0, 100, `${sLabel}.${burgKey}`);
+      }
+    }
+    if (entry.taxRefusalMonths !== undefined) {
+      assertNonNegativeInteger(entry.taxRefusalMonths, `${label}.taxRefusalMonths`);
+    }
+    if (entry.uprisingMonths !== undefined) {
+      assertNonNegativeInteger(entry.uprisingMonths, `${label}.uprisingMonths`);
+    }
+    if (
+      entry.charterLockedUntilYear !== undefined &&
+      (typeof entry.charterLockedUntilYear !== "number" || !Number.isFinite(entry.charterLockedUntilYear))
+    ) {
+      throw new Error(`Archive ${label}.charterLockedUntilYear must be a finite number`);
+    }
+    if (entry.uprisingDamageApplied !== undefined && typeof entry.uprisingDamageApplied !== "boolean") {
+      throw new Error(`Archive ${label}.uprisingDamageApplied must be a boolean`);
+    }
+  }
+  validateDomainFeuds(slice);
+  validateOutlawedHoldings(slice);
+}
+
+function validateOutlawedHoldings(slice: Record<string, unknown>): void {
+  if (slice.outlawedUntilYearByHolding === undefined) return;
+  const name = "simulation.extensions.nobility.outlawedUntilYearByHolding";
+  assertRecord(slice.outlawedUntilYearByHolding, name);
+  for (const [key, year] of Object.entries(slice.outlawedUntilYearByHolding)) {
+    if (!/^[1-9]\d*$/.test(key)) throw new Error(`Archive ${name} key ${key} must be a holding id`);
+    if (typeof year !== "number" || !Number.isFinite(year)) {
+      throw new Error(`Archive ${name}.${key} must be a finite number`);
+    }
+  }
+}
+
+const DOMAIN_FEUD_MODES = ["formal_feud", "undeclared_raid"] as const;
+const DOMAIN_FEUD_LEGAL_STATUSES = ["legal", "violation"] as const;
+const CROWN_INTERVENTION_STAGES = ["none", "warned", "fined", "outlawed", "suppressed"] as const;
+
+function validateDomainFeuds(slice: Record<string, unknown>): void {
+  if (slice.domainFeuds === undefined) return;
+  const name = "simulation.extensions.nobility.domainFeuds";
+  assertArray(slice.domainFeuds, name);
+  for (const [index, feud] of (slice.domainFeuds as unknown[]).entries()) {
+    const label = `${name}[${index}]`;
+    assertRecord(feud, label);
+    if (typeof feud.id !== "string" || !feud.id) throw new Error(`Archive ${label}.id must be a non-empty string`);
+    assertPositiveInteger(feud.stateId, `${label}.stateId`);
+    assertPositiveInteger(feud.attackerHoldingId, `${label}.attackerHoldingId`);
+    assertPositiveInteger(feud.defenderHoldingId, `${label}.defenderHoldingId`);
+    assertHoldingMember(feud.mode, DOMAIN_FEUD_MODES, `${label}.mode`);
+    assertHoldingMember(feud.legalStatus, DOMAIN_FEUD_LEGAL_STATUSES, `${label}.legalStatus`);
+    assertNonNegativeInteger(feud.noticeRemainingDays, `${label}.noticeRemainingDays`);
+    assertFiniteInRange(feud.warScore, -100, 100, `${label}.warScore`);
+    if (typeof feud.plunderTotal !== "number" || !Number.isFinite(feud.plunderTotal) || feud.plunderTotal < 0) {
+      throw new Error(`Archive ${label}.plunderTotal must be a non-negative finite number`);
+    }
+    assertHoldingMember(feud.crownInterventionStage, CROWN_INTERVENTION_STAGES, `${label}.crownInterventionStage`);
+    if (
+      feud.resolvedYear !== undefined &&
+      (typeof feud.resolvedYear !== "number" || !Number.isFinite(feud.resolvedYear))
+    ) {
+      throw new Error(`Archive ${label}.resolvedYear must be a finite number`);
+    }
+  }
 }
 
 const GAELIC_PERIODS = new Set(["earlyMedieval", "highMedieval", "lateMedieval"]);
@@ -944,13 +1163,13 @@ const BUILTIN_STATE_SLICE_SPECS: readonly ExtensionStateSliceSpec[] = [
   },
   {
     extensionId: "nobility",
-    schemaVersion: 1,
+    schemaVersion: NOBILITY_SLICE_SCHEMA_VERSION,
     defaultState: () => ({}),
     validate: (value, world) => {
       assertRecord(value, "simulation.extensions.nobility");
       validateNobilitySlice(value, world);
     },
-    migrate: identityMigrate,
+    migrate: migrateNobilitySlice,
     collectCoreReferences: slice => collectNobilityCoreReferences(slice)
   },
   {

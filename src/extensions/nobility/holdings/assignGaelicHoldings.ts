@@ -3,6 +3,7 @@ import { getProvinceThreats } from "@/extensions/hostCore";
 import type { PackedGraph, State } from "@/extensions/hostTypes";
 import { Characters } from "@/extensions/nobility/generators/characterLifecycle";
 import {
+  deleteHoldingGovernance,
   getCurrentYear,
   getGaelicHoldingPeriod,
   getHoldingsLedger,
@@ -52,6 +53,7 @@ export function pruneStaleHoldings(gaelicStateIds: ReadonlySet<number>): void {
   const staleIds = new Set(ledger.filter(holding => !gaelicStateIds.has(holding.stateId)).map(holding => holding.id));
   if (staleIds.size) {
     retireHoldingTitles(staleIds, "holdingLedgerDissolved");
+    deleteHoldingGovernance(staleIds);
     setHoldingsLedger(ledger.filter(holding => gaelicStateIds.has(holding.stateId)));
   }
   pruneGaelicHoldingPeriods(gaelicStateIds);
@@ -80,10 +82,13 @@ export function assignGaelicProvinceLords(
     // Same period: follow cell changes and keep ids and holders.
     const result = reconcileGaelicHoldings(input, mine, nextHoldingId(ledger));
     if (materialize) retireHoldingTitles(new Set(result.retiredIds));
+    if (result.retiredIds.length) deleteHoldingGovernance(result.retiredIds);
     next = result.holdings;
   } else {
     // First allocation or a new historical period: redistribute.
-    if (materialize) retireHoldingTitles(new Set(mine.map(holding => holding.id)));
+    const retiredIds = mine.map(holding => holding.id);
+    if (materialize) retireHoldingTitles(new Set(retiredIds));
+    if (retiredIds.length) deleteHoldingGovernance(retiredIds);
     if (materialize && !mine.length) retireLegacyProvinceLords(state.i);
     next = stampIds(allocateGaelicHoldings(input), nextHoldingId(ledger));
     setGaelicHoldingPeriod(state.i, period);

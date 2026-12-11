@@ -109,7 +109,11 @@
     "openRegionEditorWithProvince": "Region Editorで開く（{{name}}）",
     "openRegionEditorDisabled": "この地点に州（Province）がありません",
     "openCityEditor": "City Editorで開く（{{name}}）",
-    "openCampaignView": "ここを中心に3Dで見る"
+    "openCampaignView": "ここを中心に3Dで見る",
+    "bulkCreateRegionCharacters": "{{name}} の地域キャラクターを一括作製",
+    "bulkCreateRegionCharactersBorder": "{{name}} の地域キャラクターを一括作製（国境: {{neighbors}}）",
+    "bulkCreateRegionCharactersTip": "{{state}} · 領主・領内都市・駐屯部隊のキャラクター一括作製画面を開きます",
+    "bulkCreateRegionCharactersBorderTip": "{{state}} · 陸路国境: {{neighbors}}。遷移先の補助バナーから対岸領地へも切り替えできます"
   },
   "campaignView": {
     "viewBattle": "この戦闘を3Dで見る",
@@ -5625,6 +5629,119 @@
         "seagrassMeadow": "海草藻場"
       }
     },
+    "domainGovernance": {
+      "title": "領地経営",
+      "selectHolding": "領地を選択",
+      "selectAction": "経営アクションを選択",
+      "opinion": "好感度",
+      "trust": "慣習信頼",
+      "unrest": "不穏度",
+      "stage": "段階",
+      "granary": "穀物倉",
+      "cost": "費用",
+      "duration": "期間",
+      "instant": "即時",
+      "monthsRemaining": "{{count}} か月",
+      "laborMode": "労働方式",
+      "laborPaid": "賃金雇用",
+      "laborCorvee": "賦役動員",
+      "granaryStockpile": "平時備蓄購入",
+      "granaryRelease": "凶作時救荒放出",
+      "autonomyCharter": "自治憲章を付与",
+      "millLenient": "寛容 (1/24)",
+      "millCustomary": "慣習 (1/16)",
+      "millHeavy": "重率 (1/12)",
+      "famineRemission": "凶作時地代半減",
+      "requestCoHolder": "共有領主に協調出資を要請 ({{count}})",
+      "sentimentForecast": "好感 {{opinion}} / 信頼 {{trust}} / 不穏 {{unrest}}",
+      "execute": "実行",
+      "executed": "{{action}} を実行しました（支出 {{spent}}）。",
+      "blocked": "実行できません: {{reason}}",
+      "fiscalTab": "所領の財政",
+      "stages": {
+        "compliant": "従順・安定",
+        "grumbling": "不満・怠業",
+        "evasion": "逃散・生産低下",
+        "taxRefusal": "納税拒否・提訴",
+        "uprising": "武装蜂起"
+      },
+      "corveeLevels": {
+        "0": "0 - 金納免除",
+        "1": "1 - 軽",
+        "2": "2 - 標準",
+        "3": "3 - 重",
+        "4": "4 - 過酷"
+      },
+      "forestPolicies": {
+        "open": "入会地開放",
+        "customary": "慣習通り",
+        "enclosed": "狩猟囲い込み"
+      },
+      "justicePolicies": {
+        "fair": "公正裁定",
+        "standard": "標準",
+        "extortive": "罰金濫用"
+      },
+      "actions": {
+        "build_levee": "河川堤防・水門の築造/補修",
+        "build_irrigation": "灌漑水路・溜池の整備",
+        "dig_drainage": "農地排水溝の掘削",
+        "granary_relief": "領主穀物倉の備蓄・救荒放出",
+        "urban_sanitation_roads": "都市排水・井戸・道路整備",
+        "chartered_assart": "特権付き開墾・新村植民",
+        "forced_reclamation": "強制開墾・沼沢干拓（賦役）",
+        "agtech_patronage": "農具・牛馬・肥培投資の助成",
+        "grant_market_charter": "市場特許・自治憲章の付与",
+        "set_banality_mill": "水車独占・使用料の設定",
+        "levy_extra_tallage": "臨時課税・御用金",
+        "set_rent_and_remission": "地代水準・凶作時地代減免",
+        "set_corvee_commutation": "賦役水準・金納化",
+        "set_forest_policy": "森林法・入会地規制",
+        "patrol_and_fortify": "盗賊討伐・城砦避難所の整備",
+        "set_manorial_justice": "荘園裁判方針の設定"
+      },
+      "reasons": {
+        "cooldown": "再実行のクールダウン中です",
+        "corvee_commuted": "賦役が金納免除（0）のため動員できません",
+        "no_cells": "領地に対象セルがありません",
+        "no_burg": "領地内に都市がありません",
+        "no_river": "河川または洪水危険セルがありません",
+        "insufficient_forest": "十分な立木（森林在庫）がありません",
+        "empty_granary": "穀物倉の備蓄が空です",
+        "no_market": "売買できる市場の穀物倉がありません",
+        "no_crisis": "凶作・旱魃の危機状態ではありません",
+        "project_in_progress": "同種の事業が進行中です",
+        "insufficient_funds": "領主の資金が不足しています",
+        "uprising_active": "武装蜂起中のため通常アクションは実行できません",
+        "rebellion_blocked": "逃散・納税拒否中は賦役・開墾事業を実行できません",
+        "charter_locked": "自由憲章の有効期間中は特権を撤回できません",
+        "fully_developed": "対象にできるセルはすべて整備済みです",
+        "remission_recent": "直近2年以内に地代を減免しています"
+      },
+      "suppressUprising": "武力鎮圧",
+      "concedeUprising": "自由憲章で和解",
+      "uprisingSuppressed": "武装蜂起を武力鎮圧しました（人口と慣習信頼が低下）。",
+      "uprisingConceded": "自由憲章を付与して和解しました（賠償 {{reparations}}）。",
+      "war": {
+        "tabTitle": "軍事・開戦",
+        "foreignNeighbors": "隣接する他国領地",
+        "domesticNeighbors": "自国内の隣接領地",
+        "activeFeuds": "進行中の国内私戦",
+        "noTargets": "隣接する他国領地・国内領地がありません。",
+        "outlawedBadge": "法外追放",
+        "violationWarning": "制度違反リスク: 主君からの罰金・法外追放・討伐を受ける可能性があります",
+        "foreignStarted": "{{mode}} を実行しました（猶予 {{notice}} 日）。",
+        "feudStarted": "{{mode}} を開始しました（猶予 {{notice}} 日）。",
+        "feudStatus": "戦況 {{score}} / 猶予 {{notice}} 日",
+        "modes": {
+          "formal": "正規宣戦",
+          "border_raid": "越境襲撃",
+          "undeclared_invasion": "無布告侵略",
+          "formal_feud": "正規私戦",
+          "undeclared_raid": "無布告襲撃"
+        }
+      }
+    },
     "playerCharacterPanel": {
       "publicTreasury": "国庫",
       "researchWork": "研究の仕事",
@@ -6306,7 +6423,9 @@
       "settlement": "都市・集落",
       "territory": "領地・管轄",
       "institution": "機関・法人"
-    }
+    },
+    "regionScopeActive": "地域スコープ適用中（{{count}} 組織）",
+    "clearRegionScope": "地域スコープを解除"
   },
   "roster": {
     "legacyCashCorrection": "既存人物の0残高を確認・補正",
@@ -6479,7 +6598,72 @@
       "retainedIdOccupied": "残す人物のIDは既に使われています。",
       "invalidRequest": "要求を処理できませんでした（{{detail}}）"
     },
-    "churchProfileNote": "利用者が確かめた教会の設定。信徒の数は見積もりで、戸口の調べではない。"
+    "churchProfileNote": "利用者が確かめた教会の設定。信徒の数は見積もりで、戸口の調べではない。",
+    "countryColumn": "国家",
+    "formColumn": "政体",
+    "cultureColumn": "文化",
+    "regimeColumn": "貴族制",
+    "seatsColumn": "席数",
+    "formWithDetail": "{{form}}（{{formName}}）",
+    "regimes": {
+      "germanImmediate": "ドイツ型（帝国直属）",
+      "englishHonour": "イングランド型（Honour）",
+      "frenchTerritorial": "フランス型",
+      "italianCommunal": "イタリア都市コムーネ型",
+      "italianFeudal": "南イタリア封建型",
+      "urbanCommunal": "自由都市・自治都市型",
+      "iberianConcejo": "イベリア都市民兵型",
+      "nordicOfficer": "北欧官吏型",
+      "hungarianCounty": "ハンガリー城県型",
+      "gaelicProvincial": "ケルト型",
+      "episcopal": "司教領・聖界諸侯型",
+      "none": "非封建／台帳対象外",
+      "nonMedieval": "非封建／台帳対象外（中世外の時代）"
+    },
+    "nobilityTiers": {
+      "title": "貴族階級別",
+      "tierColumn": "階級",
+      "countColumn": "家数・内訳",
+      "actionColumn": "一括作製",
+      "buckets": {
+        "duke": "公爵家",
+        "margrave": "辺境伯・方伯・辺境総督家",
+        "count": "伯爵家",
+        "viscount": "子爵・城伯家",
+        "minorOffice": "セイン・城代・旗手・聖界/官職領主",
+        "baron": "男爵家",
+        "knight": "騎士家（騎士封・郷紳推計）"
+      },
+      "tierSummary": "総数 {{total}} 家（生成済 {{materialized}} / 未詳細化 {{unmaterialized}}）",
+      "knightSummary": "個別 {{individual}} 家 · 騎士封 {{knightFees}} 封 · 郷紳推計 ~{{gentry}} 家",
+      "bulkCreateAll": "この階級を一括作製",
+      "bulkCreateStep": "先頭 {{step}} 席を一括作製（残り {{remaining}} 席）",
+      "allDetailed": "すべて生成済",
+      "bulkCreateDisabled": "一括作製無効",
+      "bulkDisabledTip": "件数が多すぎるため一括作製は無効です。下の領地一覧から個別に生成してください。",
+      "bulkDisabledNote": "件数が多すぎるため下の領地一覧から個別に生成してください",
+      "previewRemaining": "今回後の残り {{remaining}} 席"
+    },
+    "regionContext": {
+      "title": "地域・国境領地モード",
+      "scopeCounts": "対象スコープ: {{total}} 組織（領内都市 {{burgs}}・駐屯連隊 {{regiments}}）",
+      "landBorder": "陸路国境",
+      "neighborLabel": "{{name}}（{{relation}}）",
+      "switchCounterpart": "対岸 {{name}} へ切替",
+      "coHolders": "共有持分領主",
+      "close": "地域モードを解除",
+      "relations": {
+        "Ally": "同盟",
+        "Friendly": "友好",
+        "Neutral": "中立",
+        "Suspicion": "警戒",
+        "Rival": "競合",
+        "Enemy": "敵対",
+        "Suzerain": "宗主",
+        "Vassal": "属国",
+        "Unknown": "不明"
+      }
+    }
   },
   "formNames": {
     "stateGroups": {

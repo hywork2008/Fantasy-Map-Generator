@@ -3,8 +3,30 @@ import { worldContext } from "@/context/worldContext";
 import type { ConflictAutonomy } from "@/types/WorldState";
 import { normalizeConflictAutonomy } from "@/utils/conflictAutonomy";
 
-type ConflictAuthorization = { origin?: unknown };
+type ConflictAuthorization = { origin?: unknown; noticeRemainingDays?: unknown };
 type ConflictAuthorizationsByState = Record<string, Record<string, ConflictAuthorization>>;
+
+const ACTIVE_CONFLICT_ORIGINS = new Set([
+  "player",
+  "marshal_usurpation",
+  "lord_declared",
+  "lord_unauthorized",
+  "lord_defense"
+]);
+
+function isAuthorizationActive(authorization: ConflictAuthorization | undefined): boolean {
+  if (
+    !authorization ||
+    typeof authorization.origin !== "string" ||
+    !ACTIVE_CONFLICT_ORIGINS.has(authorization.origin)
+  ) {
+    return false;
+  }
+  if (typeof authorization.noticeRemainingDays === "number" && authorization.noticeRemainingDays > 0) {
+    return false;
+  }
+  return true;
+}
 
 function conflictAutonomy(): ConflictAutonomy {
   return normalizeConflictAutonomy(worldContext.options.conflictAutonomy);
@@ -23,11 +45,11 @@ function hasPlayerAuthorization(stateId: number): boolean {
   if (typeof authorizations !== "object" || authorizations === null || Array.isArray(authorizations)) return false;
 
   const byState = authorizations as ConflictAuthorizationsByState;
-  if (Object.values(byState[String(stateId)] ?? {}).some(authorization => authorization?.origin === "player")) {
+  if (Object.values(byState[String(stateId)] ?? {}).some(authorization => isAuthorizationActive(authorization))) {
     return true;
   }
 
-  return Object.values(byState).some(againstState => againstState[String(stateId)]?.origin === "player");
+  return Object.values(byState).some(againstState => isAuthorizationActive(againstState[String(stateId)]));
 }
 
 /**

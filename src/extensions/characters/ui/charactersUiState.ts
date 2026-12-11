@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { defaultPresetQuery, type PresetQuery } from "@/extensions/characters/roster/presetTypes";
+import type { RegionRosterContext } from "@/extensions/characters/roster/regionScope";
 import type { CharacterOverviewRoleFilter } from "@/extensions/characters/utils/characterLabels";
 
 export type SortOrder = "asc" | "desc";
@@ -31,6 +32,9 @@ interface CharactersUiState {
   clearRosterFocus: () => void;
   rosterFocus?: string;
   setRosterFocus: (id: string) => void;
+  regionRosterContext: RegionRosterContext | null;
+  setRegionRosterContext: (context: RegionRosterContext | null) => void;
+  clearRegionRosterContext: () => void;
   selectedCharacterId: number | null;
   /**
    * Character Details browsing history (character ids).
@@ -84,6 +88,9 @@ export const useCharactersUiState = create<CharactersUiState>((set, get) => ({
   clearRosterFocus: () => set({ rosterFocus: undefined }),
   rosterFocus: undefined,
   setRosterFocus: id => set({ rosterFocus: id, activeTab: "organizations" }),
+  regionRosterContext: null,
+  setRegionRosterContext: regionRosterContext => set({ regionRosterContext }),
+  clearRegionRosterContext: () => set({ regionRosterContext: null }),
   selectedCharacterId: null,
   detailsHistory: [],
   detailsHistoryIndex: -1,

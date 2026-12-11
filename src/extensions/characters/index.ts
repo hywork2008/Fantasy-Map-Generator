@@ -3,6 +3,8 @@ import "./types"; // activate module augmentation for PackedGraph.characters
 import type { ExtensionAPI } from "@/types/extension-api";
 import { bindCharactersView } from "./charactersContext";
 import { clearPlayerCharacterSelection } from "./controllers/playerCharacter";
+import { type RegionRosterHint, resolveRegionRosterContext } from "./roster/regionScope";
+import { readRoster } from "./roster/runtime";
 import { CHARACTERS_EXTENSION_ID, CHARACTERS_SPECIALIZATIONS_CHANGED_EVENT, charactersSimulation } from "./simulation";
 import { useCharactersUiState } from "./ui/charactersUiState";
 import { BurgEditorCharactersTab } from "./ui/components/BurgEditorCharactersTab";
@@ -16,6 +18,7 @@ export { CHARACTERS_EXTENSION_ID };
 
 let _unsubscribe: (() => void) | null = null;
 let _unregisterSimulation: (() => void) | null = null;
+let _removeRegionBulkListener: (() => void) | null = null;
 
 function bumpCharactersRefreshToken(): void {
   useCharactersUiState.getState().bumpRefreshToken();
@@ -36,6 +39,57 @@ export function init(api: ExtensionAPI): void {
   document.addEventListener(CHARACTERS_SPECIALIZATIONS_CHANGED_EVENT, bumpCharactersRefreshToken);
   document.addEventListener("fmg:roster-changed", bumpCharactersRefreshToken);
   document.addEventListener("fmg:roster-stopped", bumpCharactersRefreshToken);
+
+  const onOpenRegionRosterBulkCreate = (event: Event) => {
+    const detail = (event as CustomEvent<{ organizationId?: unknown; stateId?: unknown } & RegionRosterHint>).detail;
+    const organizationId = typeof detail?.organizationId === "string" ? detail.organizationId : undefined;
+    if (!organizationId || !api.isExtensionEnabled(CHARACTERS_EXTENSION_ID)) return;
+    const stateId =
+      typeof detail?.stateId === "number" && Number.isInteger(detail.stateId) ? detail.stateId : undefined;
+    api.dispatchExtensionCommand({
+      extensionId: CHARACTERS_EXTENSION_ID,
+      name: "roster",
+      payload: { action: "build" }
+    });
+    api.dispatchExtensionCommand({
+      extensionId: CHARACTERS_EXTENSION_ID,
+      name: "roster",
+      payload: { action: "syncRegion", organizationId, stateId }
+    });
+    const roster = readRoster();
+    const ui = useCharactersUiState.getState();
+    if (roster) {
+      const context = resolveRegionRosterContext(
+        roster,
+        api.worldContext,
+        api.simulationContext,
+        organizationId,
+        detail
+      );
+      ui.setActiveTab("organizations");
+      ui.setRosterNavigation({ organizationId, slotId: undefined, roleId: undefined, includeChildren: true });
+      ui.setPresetOpen(true);
+      ui.setPresetQuery({
+        ...ui.presetQuery,
+        profile: "household-funded-v1",
+        presets: ["organization"],
+        organizationId,
+        organizationIds: context.scopedOrganizationIds,
+        stateIds: undefined,
+        descendants: true,
+        depth: "leaders"
+      });
+      ui.setRegionRosterContext(context);
+    } else {
+      ui.setActiveTab("organizations");
+      ui.setRosterNavigation({ organizationId, slotId: undefined, roleId: undefined, includeChildren: true });
+      ui.setPresetOpen(true);
+    }
+    api.openDialog("charactersOverview");
+  };
+  document.addEventListener("fmg:open-region-roster-bulk-create", onOpenRegionRosterBulkCreate);
+  _removeRegionBulkListener = () =>
+    document.removeEventListener("fmg:open-region-roster-bulk-create", onOpenRegionRosterBulkCreate);
 
   api.registerEditorTab({
     id: "burg-characters",
@@ -167,6 +221,8 @@ export function cleanup(api: ExtensionAPI): void {
   document.removeEventListener(CHARACTERS_SPECIALIZATIONS_CHANGED_EVENT, bumpCharactersRefreshToken);
   document.removeEventListener("fmg:roster-changed", bumpCharactersRefreshToken);
   document.removeEventListener("fmg:roster-stopped", bumpCharactersRefreshToken);
+  _removeRegionBulkListener?.();
+  _removeRegionBulkListener = null;
   _unregisterSimulation?.();
   _unregisterSimulation = null;
   bindCharactersView(null);

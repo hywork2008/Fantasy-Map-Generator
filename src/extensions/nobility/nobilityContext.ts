@@ -15,8 +15,9 @@ import type { CharacterGenerationBias } from "@/extensions/characters/characterT
 import { getCharacterGenerationBiasSetting } from "@/simulation/characterGenerationBiasSetting";
 import type { ExtensionAPI, SimulationExtensionAPI } from "@/types/extension-api";
 import type { State } from "@/types/models";
+import { createDefaultHoldingGovernanceState, type NobleHoldingGovernanceState } from "./holdings/governanceTypes";
 import type { GaelicPeriod, NobleHolding } from "./holdings/types";
-import type { ConflictAuthorization } from "./types";
+import type { ConflictAuthorization, DomainFeud } from "./types";
 
 let _api: SimulationExtensionAPI | null = null;
 let _talentAllocationLastSettledYearFallback: number | null = null;
@@ -299,4 +300,80 @@ export function pruneGaelicHoldingPeriods(livingStateIds: ReadonlySet<number>): 
   for (const key of Object.keys(table)) {
     if (!livingStateIds.has(Number(key))) delete table[key];
   }
+}
+
+export function getHoldingGovernanceMap(): Record<string, NobleHoldingGovernanceState> | null {
+  const slice = getNobilitySlice();
+  if (!slice) return null;
+  const existing = slice.holdingGovernance;
+  if (typeof existing === "object" && existing !== null && !Array.isArray(existing)) {
+    return existing as Record<string, NobleHoldingGovernanceState>;
+  }
+  const map: Record<string, NobleHoldingGovernanceState> = {};
+  slice.holdingGovernance = map;
+  return map;
+}
+
+export function getHoldingGovernance(holdingId: number): NobleHoldingGovernanceState | undefined {
+  return getHoldingGovernanceMap()?.[String(holdingId)];
+}
+
+export function setHoldingGovernance(holdingId: number, state: NobleHoldingGovernanceState): void {
+  const map = getHoldingGovernanceMap();
+  if (map) map[String(holdingId)] = state;
+}
+
+export function ensureHoldingGovernance(holdingId: number): NobleHoldingGovernanceState {
+  const map = getHoldingGovernanceMap();
+  const key = String(holdingId);
+  if (map?.[key]) return map[key];
+  const created = createDefaultHoldingGovernanceState(holdingId);
+  if (map) map[key] = created;
+  return created;
+}
+
+export function deleteHoldingGovernance(holdingIds: Iterable<number>): void {
+  const slice = getNobilitySlice();
+  if (!slice) return;
+  const existing = slice.holdingGovernance;
+  if (typeof existing !== "object" || existing === null || Array.isArray(existing)) return;
+  const map = existing as Record<string, NobleHoldingGovernanceState>;
+  for (const holdingId of holdingIds) {
+    delete map[String(holdingId)];
+  }
+}
+
+export function getDomainFeuds(): DomainFeud[] {
+  const slice = getNobilitySlice();
+  if (!slice) return [];
+  if (Array.isArray(slice.domainFeuds)) return slice.domainFeuds as DomainFeud[];
+  const feuds: DomainFeud[] = [];
+  slice.domainFeuds = feuds;
+  return feuds;
+}
+
+export function setDomainFeuds(feuds: DomainFeud[]): void {
+  const slice = getNobilitySlice();
+  if (slice) slice.domainFeuds = feuds;
+}
+
+export function getOutlawedUntilYear(holdingId: number): number | undefined {
+  const slice = getNobilitySlice();
+  const table = slice?.outlawedUntilYearByHolding;
+  if (typeof table !== "object" || table === null || Array.isArray(table)) return undefined;
+  const value = (table as Record<string, unknown>)[String(holdingId)];
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+export function setOutlawedUntilYear(holdingId: number, untilYear: number | undefined): void {
+  const slice = getNobilitySlice();
+  if (!slice) return;
+  const existing = slice.outlawedUntilYearByHolding;
+  const table: Record<string, number> =
+    typeof existing === "object" && existing !== null && !Array.isArray(existing)
+      ? (existing as Record<string, number>)
+      : {};
+  if (untilYear === undefined) delete table[String(holdingId)];
+  else table[String(holdingId)] = untilYear;
+  slice.outlawedUntilYearByHolding = table;
 }

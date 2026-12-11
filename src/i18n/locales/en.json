@@ -109,7 +109,11 @@
     "openRegionEditorWithProvince": "Open in Region Editor ({{name}})",
     "openRegionEditorDisabled": "No province at this location",
     "openCityEditor": "Open in City Editor ({{name}})",
-    "openCampaignView": "View in 3D from here"
+    "openCampaignView": "View in 3D from here",
+    "bulkCreateRegionCharacters": "Bulk create region characters ({{name}})",
+    "bulkCreateRegionCharactersBorder": "Bulk create region characters ({{name}} · border: {{neighbors}})",
+    "bulkCreateRegionCharactersTip": "{{state}} · Includes territorial lord, local settlements and garrison regiments",
+    "bulkCreateRegionCharactersBorderTip": "{{state}} · Land border with {{neighbors}}. Supports both sides via border banner"
   },
   "campaignView": {
     "viewBattle": "View this battle in 3D",
@@ -5625,6 +5629,119 @@
         "seagrassMeadow": "Seagrass meadow"
       }
     },
+    "domainGovernance": {
+      "title": "Domain Governance",
+      "selectHolding": "Select holding",
+      "selectAction": "Select governance action",
+      "opinion": "Opinion",
+      "trust": "Trust",
+      "unrest": "Unrest",
+      "stage": "Stage",
+      "granary": "Granary",
+      "cost": "Cost",
+      "duration": "Duration",
+      "instant": "Instant",
+      "monthsRemaining": "{{count}} mo",
+      "laborMode": "Labor mode",
+      "laborPaid": "Paid wages",
+      "laborCorvee": "Corvee labor",
+      "granaryStockpile": "Stockpile grain",
+      "granaryRelease": "Release relief",
+      "autonomyCharter": "Autonomy charter",
+      "millLenient": "Lenient (1/24)",
+      "millCustomary": "Customary (1/16)",
+      "millHeavy": "Heavy (1/12)",
+      "famineRemission": "Famine rent remission (50%)",
+      "requestCoHolder": "Request co-holder share ({{count}})",
+      "sentimentForecast": "Opinion {{opinion}} / Trust {{trust}} / Unrest {{unrest}}",
+      "execute": "Execute",
+      "executed": "{{action}} applied (spent {{spent}}).",
+      "blocked": "Cannot execute: {{reason}}",
+      "fiscalTab": "Seat finances",
+      "stages": {
+        "compliant": "Compliant",
+        "grumbling": "Grumbling",
+        "evasion": "Evasion",
+        "taxRefusal": "Tax refusal",
+        "uprising": "Uprising"
+      },
+      "corveeLevels": {
+        "0": "0 - Commuted",
+        "1": "1 - Light",
+        "2": "2 - Standard",
+        "3": "3 - Heavy",
+        "4": "4 - Harsh"
+      },
+      "forestPolicies": {
+        "open": "Open commons",
+        "customary": "Customary",
+        "enclosed": "Enclosed hunting"
+      },
+      "justicePolicies": {
+        "fair": "Fair court",
+        "standard": "Standard",
+        "extortive": "Extortive fines"
+      },
+      "actions": {
+        "build_levee": "Build / repair river levee",
+        "build_irrigation": "Build irrigation channels",
+        "dig_drainage": "Dig field drainage",
+        "granary_relief": "Lord's granary stockpile / relief",
+        "urban_sanitation_roads": "Urban sanitation & roads",
+        "chartered_assart": "Chartered assart (Villes neuves)",
+        "forced_reclamation": "Forced reclamation (Corvee)",
+        "agtech_patronage": "Farm tools & livestock patronage",
+        "grant_market_charter": "Grant market / town charter",
+        "set_banality_mill": "Set mill banality multure",
+        "levy_extra_tallage": "Levy extraordinary tallage",
+        "set_rent_and_remission": "Set rent / famine remission",
+        "set_corvee_commutation": "Set corvee / commutation",
+        "set_forest_policy": "Set forest & commons policy",
+        "patrol_and_fortify": "Patrol bandits & fortify refuge",
+        "set_manorial_justice": "Set manorial justice policy"
+      },
+      "reasons": {
+        "cooldown": "Action is on cooldown",
+        "corvee_commuted": "Corvee is commuted (level 0)",
+        "no_cells": "Holding has no land cells",
+        "no_burg": "Holding has no town",
+        "no_river": "No river or flood-risk cell in holding",
+        "insufficient_forest": "Insufficient standing forest",
+        "empty_granary": "Granary reserve is empty",
+        "no_market": "No market granary to buy from or release into",
+        "no_crisis": "No active famine or drought crisis",
+        "project_in_progress": "A similar project is already underway",
+        "insufficient_funds": "Insufficient lord funds",
+        "uprising_active": "Holding is in armed uprising; resolve it first",
+        "rebellion_blocked": "Corvee and reclamation are halted during tenant flight or tax refusal",
+        "charter_locked": "Charter of Liberties prevents revoking concessions",
+        "fully_developed": "Every eligible cell is already fully developed",
+        "remission_recent": "Rent remission was granted within the last two years"
+      },
+      "suppressUprising": "Suppress uprising by force",
+      "concedeUprising": "Grant Charter of Liberties",
+      "uprisingSuppressed": "Uprising suppressed by force (population and trust suffered).",
+      "uprisingConceded": "Charter of Liberties granted (reparations {{reparations}}).",
+      "war": {
+        "tabTitle": "War & Feuds",
+        "foreignNeighbors": "Adjacent foreign realms",
+        "domesticNeighbors": "Adjacent domestic holdings",
+        "activeFeuds": "Active domestic feuds",
+        "noTargets": "No adjacent foreign or domestic targets.",
+        "outlawedBadge": "Outlawed",
+        "violationWarning": "Institutional violation: risks liege fines, outlawry, or crown suppression",
+        "foreignStarted": "{{mode}} launched (notice {{notice}}d).",
+        "feudStarted": "{{mode}} started (notice {{notice}}d).",
+        "feudStatus": "Score {{score}} / Notice {{notice}}d",
+        "modes": {
+          "formal": "Formal War",
+          "border_raid": "Border Raid",
+          "undeclared_invasion": "Undeclared Invasion",
+          "formal_feud": "Formal Feud",
+          "undeclared_raid": "Domestic Raid"
+        }
+      }
+    },
     "playerCharacterPanel": {
       "publicTreasury": "Public treasury",
       "researchWork": "Research work",
@@ -6306,7 +6423,9 @@
       "settlement": "Settlement",
       "territory": "Territory",
       "institution": "Institution"
-    }
+    },
+    "regionScopeActive": "Geographic region scope active ({{count}} organizations)",
+    "clearRegionScope": "Clear region scope"
   },
   "roster": {
     "legacyCashCorrection": "Review existing zero balances",
@@ -6479,7 +6598,72 @@
       "retainedIdOccupied": "Retained character id is already occupied",
       "invalidRequest": "The request could not be processed ({{detail}})"
     },
-    "churchProfileNote": "User-confirmed church profile. Adherent population is an estimate; this is not a census."
+    "churchProfileNote": "User-confirmed church profile. Adherent population is an estimate; this is not a census.",
+    "countryColumn": "Country",
+    "formColumn": "Form",
+    "cultureColumn": "Culture",
+    "regimeColumn": "Nobility regime",
+    "seatsColumn": "Roster",
+    "formWithDetail": "{{form}} ({{formName}})",
+    "regimes": {
+      "germanImmediate": "German (Immediate)",
+      "englishHonour": "English (Honour)",
+      "frenchTerritorial": "French (Territorial)",
+      "italianCommunal": "Italian (Communal)",
+      "italianFeudal": "Italian (Feudal)",
+      "urbanCommunal": "Urban (Communal)",
+      "iberianConcejo": "Iberian (Concejo)",
+      "nordicOfficer": "Nordic (Officer)",
+      "hungarianCounty": "Hungarian (County)",
+      "gaelicProvincial": "Gaelic (Provincial)",
+      "episcopal": "Episcopal",
+      "none": "Non-feudal / outside ledger",
+      "nonMedieval": "Outside medieval period"
+    },
+    "nobilityTiers": {
+      "title": "Nobility tiers",
+      "tierColumn": "Tier",
+      "countColumn": "Houses / seats",
+      "actionColumn": "Bulk creation",
+      "buckets": {
+        "duke": "Dukes",
+        "margrave": "Margraves / Landgraves / Bans",
+        "count": "Counts / Earls / Jarls / Magnates",
+        "viscount": "Viscounts / Burgraves",
+        "minorOffice": "Thanes / Castellans / Clerical & Order Lords",
+        "baron": "Barons",
+        "knight": "Knights / Knight fees / Gentry"
+      },
+      "tierSummary": "{{total}} houses (detailed {{materialized}} / undetailed {{unmaterialized}})",
+      "knightSummary": "Individual {{individual}} houses · Knight fees {{knightFees}} fees · Estimated gentry ~{{gentry}} houses",
+      "bulkCreateAll": "Bulk create this tier",
+      "bulkCreateStep": "Bulk create first {{step}} seats ({{remaining}} remaining)",
+      "allDetailed": "All seats detailed",
+      "bulkCreateDisabled": "Bulk creation disabled",
+      "bulkDisabledTip": "Too many seats for bulk creation. Generate individuals from the territory list below.",
+      "bulkDisabledNote": "Generate individuals from the territory list below",
+      "previewRemaining": "After this batch: {{remaining}} seats remaining"
+    },
+    "regionContext": {
+      "title": "Region & border territory mode",
+      "scopeCounts": "Scope: {{total}} organizations ({{burgs}} settlements · {{regiments}} garrison regiments)",
+      "landBorder": "Land border",
+      "neighborLabel": "{{name}} ({{relation}})",
+      "switchCounterpart": "Switch to {{name}}",
+      "coHolders": "Shared-cell co-holders",
+      "close": "Exit region mode",
+      "relations": {
+        "Ally": "Ally",
+        "Friendly": "Friendly",
+        "Neutral": "Neutral",
+        "Suspicion": "Suspicion",
+        "Rival": "Rival",
+        "Enemy": "Enemy",
+        "Suzerain": "Suzerain",
+        "Vassal": "Vassal",
+        "Unknown": "Unknown"
+      }
+    }
   },
   "formNames": {
     "stateGroups": {

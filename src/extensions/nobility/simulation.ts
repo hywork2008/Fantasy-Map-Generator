@@ -1,13 +1,25 @@
 import { isReferenceEvaluation } from "@/extensions/characters/reference/evaluation";
 import { registerReferenceTitleNames } from "@/extensions/characters/reference/roster";
-import { buildWorldRoster, registerRosterProvider } from "@/extensions/characters/roster/build";
+import {
+  buildWorldRoster,
+  registerReferenceRosterSync,
+  registerRosterProvider
+} from "@/extensions/characters/roster/build";
+import { registerNobilityRosterBridge } from "@/extensions/characters/roster/nobilityBridge";
 import { readRoster } from "@/extensions/characters/roster/runtime";
 import { registerSettlementRebuildHandler } from "@/extensions/characters/roster/settlementRebuild";
+import { playerCharacterStore } from "@/extensions/characters/state/playerCharacterStore";
 import { seedMissingCharacterWealth } from "@/extensions/economy/generators/characterStipends";
 import { resolveProvinceLordTitle, resolveRulerTitle } from "./data/titleTable";
 import { applyPersonalityToCapitalGuard } from "./generators/capitalGuardModifier";
 import { applyAffinitiesToDiplomacy } from "./generators/diplomacy-modifier";
-import { buildNobilityRoster } from "./holdings/rosterProvider";
+import { registerDomainGovernanceCommands } from "./holdings/domainCommands";
+import { runAiLordWarAnnual, tickDomainFeuds } from "./holdings/domainFeuds";
+import { tickHoldingGovernance } from "./holdings/governance";
+import { tickHoldingGovernanceActions } from "./holdings/governanceActions";
+import { tickHoldingGovernanceRebellion } from "./holdings/governanceRebellion";
+import { createNobilityRosterBridge } from "./holdings/nobilityTiers";
+import { buildNobilityRoster, syncNobilityHoldingsToRoster } from "./holdings/rosterProvider";
 import { gaelicTitles } from "./holdings/titles";
 import "./types"; // activate module augmentation for PackedGraph/State
 
@@ -21,6 +33,7 @@ import {
   raiseUndeadOnCellEntered
 } from "@/extensions/hostCore";
 import { measureGenerationStep } from "@/extensions/hostUtils";
+import { MEAN_DAYS_PER_MONTH, MEAN_DAYS_PER_YEAR } from "@/runtime/calendarDuration";
 import { simEvents } from "@/simulation/events";
 import { simulationView } from "@/simulation/viewPort";
 import type { SimulationExtension, SimulationExtensionAPI } from "@/types/extension-api";
@@ -113,6 +126,8 @@ function regenerateNobilityData(_mode: NobilityRegenerationMode, _randomSeed?: s
 function register(api: SimulationExtensionAPI): () => void {
   initNobilityContext(api);
   const unregisterRosterProvider = registerRosterProvider(buildNobilityRoster);
+  const unregisterReferenceRosterSync = registerReferenceRosterSync(syncNobilityHoldingsToRoster);
+  const unregisterNobilityBridge = registerNobilityRosterBridge(createNobilityRosterBridge());
   // Tools' rebuild of the towns or States (docs/plan/economy/regeneration-balance.md §16.4).
   const unregisterSettlementRebuild = registerSettlementRebuildHandler((mode, ids) => {
     if (!api.isExtensionEnabled(NOBILITY_EXTENSION_ID)) return undefined;
@@ -144,6 +159,7 @@ function register(api: SimulationExtensionAPI): () => void {
   /** Unregister handles for the NOBILITY_TICK_SYSTEM_IDS chain, dropped in reverse on unregister. */
   const _unregisterTickSystems: (() => void)[] = [];
 
+  const unregisterDomainCommands = registerDomainGovernanceCommands(api, NOBILITY_EXTENSION_ID);
   const unregisterRegenerateCommand = api.registerExtensionCommand({
     extensionId: NOBILITY_EXTENSION_ID,
     name: "regenerate",
@@ -364,6 +380,47 @@ function register(api: SimulationExtensionAPI): () => void {
 
   registerNobilityTickSystem("nobility.frontierGovernance", (context, writer) => {
     if (!usesCourtSystems()) return;
+    const playerId = playerCharacterStore.getState().playerCharacterId;
+    // Notices and feuds run on calendar days: an Advance Month tick reports months, not days.
+    const tickDays =
+      context.delta.years * MEAN_DAYS_PER_YEAR + context.delta.months * MEAN_DAYS_PER_MONTH + context.delta.days;
+    if (tickDomainFeuds(tickDays, { playerCharacterId: playerId })) {
+      // Notices, feud scores, reparations between lord purses and outlawry.
+      writer.markChanged("extension.nobility", "extension.economy", "extension.characters");
+    }
+    if (api.simulationContext.currentDay === 1) {
+      const annual = api.simulationContext.currentMonth === 1;
+      if (tickHoldingGovernance({ isAnnualBoundary: annual })) writer.markChanged("extension.nobility");
+      // Projects, annual policies and AI lords' actions: accounts, cell infrastructure, market
+      // grain, town security/sanitation/population and rural cell population.
+      if (tickHoldingGovernanceActions({ isAnnualBoundary: annual, playerCharacterId: playerId })) {
+        writer.markChanged(
+          "extension.nobility",
+          "extension.economy",
+          "extension.characters",
+          "simulation.cells",
+          "simulation.burgs",
+          "map.settlements"
+        );
+      }
+      // Stage consequences: tenant flight, fines, town security and discontent, prestige, solidarity,
+      // and escheat of a confiscated holding's purse to the treasury. Foreign defection (stage 2) stays
+      // off here: opening it also moves state borders, so `map.politics` must join this system's writes.
+      if (tickHoldingGovernanceRebellion({ isAnnualBoundary: annual, playerCharacterId: playerId })) {
+        writer.markChanged(
+          "extension.nobility",
+          "extension.economy",
+          "extension.characters",
+          "simulation.cells",
+          "simulation.burgs",
+          "simulation.states"
+        );
+      }
+      // Lord wars change diplomacy, plunder purses and cost the liege's solidarity.
+      if (annual && runAiLordWarAnnual(playerId) > 0) {
+        writer.markChanged("extension.nobility", "extension.economy", "extension.characters", "simulation.states");
+      }
+    }
     // Frontier governance is a separate choice from war planning: rulers
     // spend on recovery and border works before choosing fresh campaigns.
     // It deliberately runs only when Nobility is enabled; the host frontier
@@ -442,6 +499,9 @@ function register(api: SimulationExtensionAPI): () => void {
     // Reverse order: the registry refuses to remove a system another one still declares `after`.
     while (_unregisterTickSystems.length) _unregisterTickSystems.pop()?.();
     unregisterRosterProvider();
+    unregisterDomainCommands();
+    unregisterReferenceRosterSync();
+    unregisterNobilityBridge();
     unregisterSettlementRebuild();
     unregisterTitleNames();
     clearNobilityContext();
