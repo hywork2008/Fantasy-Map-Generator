@@ -25,6 +25,15 @@ export interface KitWall {
   thicknessMeters: number;
   heightMeters: number;
   material: KitMaterial;
+  /**
+   * Where another wall's walk joins this one from outside (a town wall meeting the castle's curtain): the parapet and
+   * merlons are left out over `widthMeters` centred on `at`, so the two walks run into each other.
+   */
+  walkOpenings?: readonly KitWalkOpening[];
+}
+export interface KitWalkOpening {
+  at: KitPoint;
+  widthMeters: number;
 }
 export interface KitTower {
   kind: "drum" | "square" | "gun" | "watch";
@@ -189,6 +198,43 @@ function merlons(kit: ModelKit, a: KitPoint, b: KitPoint, offset: number, top: n
   }
 }
 
+/**
+ * The stretches of [s0, s1] along a→(ux, uz) that keep their parapet: the wall's walk openings near this line are cut
+ * out of it. An opening counts when it lies within the wall's thickness of the line, up to half its width past an end
+ * (an opening at a corner opens both stretches that meet there).
+ */
+export function parapetRuns(
+  s0: number,
+  s1: number,
+  a: KitPoint,
+  ux: number,
+  uz: number,
+  length: number,
+  wall: Pick<KitWall, "thicknessMeters" | "walkOpenings">
+): [number, number][] {
+  const gaps = (wall.walkOpenings ?? [])
+    .map(o => {
+      const dx = o.at[0] - a[0],
+        dz = o.at[1] - a[1],
+        s = dx * ux + dz * uz,
+        half = o.widthMeters / 2;
+      return { s, half, off: Math.abs(-dx * uz + dz * ux) };
+    })
+    .filter(({ s, half, off }) => off < wall.thicknessMeters && s > -half && s < length + half)
+    .map(({ s, half }): [number, number] => [s - half, s + half])
+    .sort((p, q) => p[0] - q[0]);
+  const runs: [number, number][] = [];
+  let from = s0;
+  for (const [g0, g1] of gaps) {
+    if (g1 <= from) continue;
+    if (g0 >= s1) break;
+    if (g0 - from >= 0.2) runs.push([from, g0]);
+    from = Math.max(from, g1);
+  }
+  if (s1 - from >= 0.2) runs.push([from, s1]);
+  return runs;
+}
+
 function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate[]) {
   const surface = surfaceOf(wall.material),
     n = wall.line.length,
@@ -229,17 +275,21 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
         continue;
       }
       const edge = (wall.thicknessMeters / 2 - MERLON.depth / 2) * leftOut;
-      strip(
-        kit,
-        "parapet",
-        [p[0] - uz * edge, p[1] + ux * edge],
-        [q[0] - uz * edge, q[1] + ux * edge],
-        MERLON.depth,
-        wall.heightMeters,
-        PARAPET_HEIGHT - MERLON.height,
-        surface
-      );
-      merlons(kit, p, q, edge, wall.heightMeters + PARAPET_HEIGHT - MERLON.height, surface);
+      for (const [t0, t1] of parapetRuns(s0, s1, a, ux, uz, length, wall)) {
+        const pp: KitPoint = [a[0] + ux * t0, a[1] + uz * t0],
+          qq: KitPoint = [a[0] + ux * t1, a[1] + uz * t1];
+        strip(
+          kit,
+          "parapet",
+          [pp[0] - uz * edge, pp[1] + ux * edge],
+          [qq[0] - uz * edge, qq[1] + ux * edge],
+          MERLON.depth,
+          wall.heightMeters,
+          PARAPET_HEIGHT - MERLON.height,
+          surface
+        );
+        merlons(kit, pp, qq, edge, wall.heightMeters + PARAPET_HEIGHT - MERLON.height, surface);
+      }
     }
   }
 }

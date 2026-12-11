@@ -85,7 +85,8 @@ describe("market stall placement", () => {
   );
 
   it("uses the larger High footprint when changing quality and preserves the previous tier on rejection", () => {
-    const modelId = "market-produce-stall";
+    // The goods booth is the stall whose High tier is wider than its Low one (the Blender produce stall keeps one size).
+    const modelId = "market-goods-booth";
     const draft = {
       id: "first",
       modelId,
@@ -95,7 +96,8 @@ describe("market stall placement", () => {
       footprint: placementFootprint(modelId, "low")!
     };
     const first = commitPlacement(flatDocument(), draft).document;
-    const beside = commitPlacement(first, { ...draft, id: "second", position: [6.12, 0] });
+    // Just clear of the first Low stall with both 1 m plot margins; the wider High tier then reaches it.
+    const beside = commitPlacement(first, { ...draft, id: "second", position: [draft.footprint.halfX * 2 + 2.05, 0] });
     expect(beside.preview.ok).toBe(true);
     const changed = commitPlacement(beside.document, {
       ...draft,

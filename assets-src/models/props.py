@@ -38,6 +38,8 @@ SACKCLOTH = {"rgb": (0.64, 0.56, 0.42), "vary": 0.1, "grime": 0.2, "freq": 6.0}
 CORD = {"rgb": (0.5, 0.42, 0.3), "vary": 0.05, "grime": 0.0}
 CART_WOOD = {"rgb": (0.47, 0.37, 0.25), "vary": 0.14, "streak": 0.15, "grime": 0.2, "freq": 7.0}
 WATER = {"rgb": (0.2, 0.24, 0.23), "vary": 0.04, "grime": 0.0, "ao": 0.3}
+WICKER = {"rgb": (0.62, 0.5, 0.32), "vary": 0.15, "grime": 0.0, "freq": 16.0}
+WEAVE = {"rgb": (0.5, 0.39, 0.24), "vary": 0.1, "grime": 0.0}
 
 CASK_SIZES = {  # height, head radius, belly radius (m)
     "kilderkin": (0.6, 0.19, 0.23),
@@ -424,4 +426,44 @@ def handcart(name, at, high=True, yaw=0.0):
         _beam(bmw, mv(x - 0.1, axle_y, 0.0), mv(x + 0.1, axle_y, 0.0), 0.13, 0.13)
         bmesh.ops.recalc_face_normals(bmw, faces=bmw.faces[:])
         objects.append(_obj(f"{name}-wheel{s}", bmw, CART_WOOD, matrix))
+    return objects
+
+
+def basket(name, at, r_bottom, r_top, height, high=True, contents=None, rim=True):
+    """An open round wicker basket (a market basket, a fish pad): a flared woven wall with a rolled rim and, in the
+    detailed form, the weave's rows; `contents` heaps it with that paint."""
+    matrix = _pose(at)
+    seg = 14 if high else 7
+    wall = 0.022
+    bm = bmesh.new()
+    rings = [_ring(bm, 0.0, r_bottom, seg), _ring(bm, height, r_top, seg), _ring(bm, height, r_top - wall, seg),
+             _ring(bm, wall, r_bottom - wall, seg)]
+    for a, b in zip(rings, rings[1:]):
+        _bridge(bm, a, b)
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[3])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    objects = [_obj(f"{name}-wall", bm, WICKER, matrix)]
+
+    def radius(y):
+        return r_bottom + (r_top - r_bottom) * y / height
+
+    if rim:
+        objects.append(_band(f"{name}-rim", radius, height - 0.03, height + 0.005, 0.012, 0.004, seg, WEAVE, matrix,
+                             closed=False))
+    if high:
+        for k in range(1, int(height / 0.09)):
+            y = k * 0.09
+            objects.append(_band(f"{name}-row{k}", radius, y - 0.006, y + 0.006, 0.004, 0.002, seg, WEAVE, matrix,
+                                 closed=False))
+    if contents:
+        bm2 = bmesh.new()
+        top = height - 0.02
+        ring = _ring(bm2, top, r_top - wall - 0.005, seg)
+        crown = bm2.verts.new(mv(0, top + 0.06, 0))
+        for k in range(seg):
+            bm2.faces.new([ring[k], ring[(k + 1) % seg], crown])
+        bm2.faces.new(list(reversed(ring)))
+        bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces[:])
+        objects.append(_obj(f"{name}-fill", bm2, contents, matrix))
     return objects

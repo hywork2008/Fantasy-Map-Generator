@@ -1,5 +1,9 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
 import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import fishmongeryHigh from "@/buildings/blender/models/trade-workshop.dedicated-fishmongery.high.json";
+import fishmongeryLow from "@/buildings/blender/models/trade-workshop.dedicated-fishmongery.low.json";
+import limeTileHigh from "@/buildings/blender/models/trade-workshop.dedicated-lime-tile-yard.high.json";
+import limeTileLow from "@/buildings/blender/models/trade-workshop.dedicated-lime-tile-yard.low.json";
 import metalwaresHigh from "@/buildings/blender/models/trade-workshop.dedicated-metalwares.high.json";
 import metalwaresLow from "@/buildings/blender/models/trade-workshop.dedicated-metalwares.low.json";
 import { type ModelVariant, variantId } from "@/buildings/modelVariants";
@@ -212,6 +216,50 @@ export const models: MedievalModel[] = definitions.map((d, index) => {
       credits: [{ author: "Claude Opus 5.5", date: "2026-12-10", note: "Built in Blender 5.3.1 from a bpy script" }],
       create: () =>
         blenderModelMeshes((quality === "low" ? metalwaresLow : metalwaresHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
+// The Blender-built fishmonger's plot (assets-src/models/fishmongery.py, docs/plan/mv-blender-models.md §15): a
+// single-storey shop with its stalls let down and stone fishboards inside, a side gateway, the fish house with its
+// open packing bay of herring barrels, a splitting table and a stockfish rack, on the same 14 x 12 m plot and street door.
+{
+  const fish = models.find(model => model.id === "trade-workshop.dedicated-fishmongery")!;
+  const family = "medieval.trade-workshop.dedicated-fishmongery";
+  fish.variants = [
+    ...(fish.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () =>
+        blenderModelMeshes((quality === "low" ? fishmongeryLow : fishmongeryHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
+// The Blender-built lime and tile works (assets-src/models/limetile.py, docs/plan/mv-blender-models.md §18): a
+// two-flued tile kiln banked with earth under its stoking shelter, a round lime kiln with its ramp, draw hole and
+// quicklime bin, a thatched drying shed, brick hacks, the moulding shelter, the clay pit and heap, fuel and fired
+// stock, on the same 20 x 20 m plot and cart gate.
+{
+  const works = models.find(model => model.id === "trade-workshop.dedicated-lime-tile-yard")!;
+  const family = "medieval.trade-workshop.dedicated-lime-tile-yard";
+  works.variants = [
+    ...(works.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? limeTileLow : limeTileHigh) as unknown as BlenderModelData)
     }))
   ];
 }

@@ -8,8 +8,10 @@ import { models as stalls } from "./06-market-stallsModels";
 it.each([...troughs, ...stalls])(
   "$id High fits its declared envelope, projects and owns independent resources",
   definition => {
-    const variant = definition.variants!.find(v => v.level === "high")!;
-    expect(adoptedVariant(variant.family, "high").id).toBe(variant.id);
+    // The High variant CE adopts (a Blender one for the stalls rebuilt in Blender, docs/plan/mv-blender-models.md).
+    const family = definition.variants![0].family;
+    const variant = definition.variants!.find(v => v.id === adoptedVariant(family, "high").id)!;
+    expect(variant.level).toBe("high");
     const model = variant.create(),
       other = variant.create();
     const bounds = new THREE.Box3().setFromObject(model.group, true),

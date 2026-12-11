@@ -1,7 +1,13 @@
 import * as THREE from "three";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import breadHigh from "@/buildings/blender/models/market-bread-stall.high.json";
+import breadLow from "@/buildings/blender/models/market-bread-stall.low.json";
+import produceHigh from "@/buildings/blender/models/market-produce-stall.high.json";
+import produceLow from "@/buildings/blender/models/market-produce-stall.low.json";
+import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import { axisBoxFromBounds, footprintBox } from "@/buildings/placementContract";
 import { createMedievalContainerModel } from "@/buildings/props/medievalContainers";
-import { isMarketPalette, MARKET_PALETTE_OPTIONS } from "./marketAppearance";
+import { isMarketPalette, MARKET_CLOTH_COLORS, MARKET_PALETTE_OPTIONS } from "./marketAppearance";
 import { createHighGoodsBooth, createHighProduceStall } from "./marketDetails";
 import { createMarketFoodStall, MARKET_FOOD_IDS } from "./marketFoodDetails";
 import { createClosedMarketBooth, createDistantMarket, packedMarketPitch } from "./marketPresentation";
@@ -102,6 +108,61 @@ registerHighVariants(models, {
   "market-goods-booth": createHighGoodsBooth,
   ...Object.fromEntries(MARKET_FOOD_IDS.map(id => [id, () => createMarketFoodStall(id, "high")]))
 });
+
+// The Blender-built produce stall (assets-src/models/marketproduce.py, docs/plan/mv-blender-models.md §16): a
+// demountable trestle stall under a striped linen awning on four braced posts, with baskets of apples, onions and peas,
+// cabbages and leeks on the board, a hand balance on the front rail and sacks, a pannier and a crate behind it.
+{
+  const produce = models.find(model => model.id === "market-produce-stall")!;
+  const family = "medieval.market-produce-stall";
+  produce.variants = [
+    ...(produce.variants ?? []),
+    ...(["low", "high"] as const).map((quality): ModelVariant & { label: string } => ({
+      id: variantId(family, quality, "Claude Opus 5.5", "blender"),
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes((quality === "low" ? produceLow : produceHigh) as unknown as BlenderModelData)
+    }))
+  ];
+}
+
+// The Blender-built bread stall (assets-src/models/marketbread.py, docs/plan/mv-blender-models.md §17): the same
+// demountable stall, with brown tourtes, a basket heaped with white loaves, wheaten and farthing loaves in rows on a
+// clean cloth, covered stock baskets and the handcart behind. Its dyed awning widths take the market palette.
+{
+  const bread = models.find(model => model.id === "market-bread-stall")!;
+  const family = "medieval.market-bread-stall";
+  const data = (quality: "low" | "high") => (quality === "low" ? breadLow : breadHigh) as unknown as BlenderModelData;
+  const ids = new Map(
+    (["low", "high"] as const).map(quality => [variantId(family, quality, "Claude Opus 5.5", "blender"), quality])
+  );
+  bread.variants = [
+    ...(bread.variants ?? []),
+    ...[...ids].map(([id, quality]): ModelVariant & { label: string } => ({
+      id,
+      family,
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      level: quality,
+      label: quality === "low" ? "Blender Low" : "Blender High",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-11", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes(data(quality))
+    }))
+  ];
+  const appearances = bread.appearances!;
+  const paletted = appearances.create;
+  appearances.create = (id, palette) => {
+    const quality = ids.get(id);
+    if (!quality) return paletted(id, palette);
+    return blenderModelMeshes(data(quality), {
+      tint: MARKET_CLOTH_COLORS[isMarketPalette(palette) ? palette : "ochre"]
+    });
+  };
+}
 
 for (const model of models)
   model.marketDisplay = {

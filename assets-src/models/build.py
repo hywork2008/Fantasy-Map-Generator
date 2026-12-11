@@ -28,6 +28,11 @@ MODELS = {
     "trade-workshop.dedicated-metalwares": "metalwares",
     "trade-workshop.dedicated-smithy": "smithy",
     "trade-workshop.dedicated-cooperage": "cooperage",
+    "trade-workshop.dedicated-horse-mill": "horsemill",
+    "trade-workshop.dedicated-fishmongery": "fishmongery",
+    "market-produce-stall": "marketproduce",
+    "market-bread-stall": "marketbread",
+    "trade-workshop.dedicated-lime-tile-yard": "limetile",
 }
 OUT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "src", "buildings", "blender", "models"))
 

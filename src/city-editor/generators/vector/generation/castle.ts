@@ -1341,7 +1341,8 @@ export function vectorCastleAssembly(
   // Where the town wall meets an integrated castle's outer curtain: the open town-side curtain's two ends.
   const curtainPoints = integrated ? samplePath(curtain).map(s => s.point) : [],
     wallJunctions =
-      integrated && curtainPoints.length >= 2 ? [curtainPoints[0], curtainPoints[curtainPoints.length - 1]] : undefined;
+      integrated && curtainPoints.length >= 2 ? [curtainPoints[0], curtainPoints[curtainPoints.length - 1]] : undefined,
+    townWallWidthMeters = wallJunctions ? townWallWidthNear(doc, wallJunctions[0]) : undefined;
   return {
     baseMeters,
     // A cliff-edged platform stands on its stone face; a court on a slope on its terrace.
@@ -1359,11 +1360,29 @@ export function vectorCastleAssembly(
       ...(curtainLine ? { curtainLine } : {}),
       ...(approachTowards ? { approachTowards } : {}),
       ...(wallJunctions ? { wallJunctions } : {}),
+      ...(townWallWidthMeters ? { townWallWidthMeters } : {}),
       // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to
       // it in the 3D view (`vectorStructures`), so the field side is the castle's own wall, not a second one.
       precinct: site
     })
   };
+}
+
+/** The thickness of the town wall that passes nearest `point` (the castle's own paths apart). */
+function townWallWidthNear(doc: VectorCityDocument, point: Point): number | undefined {
+  let best = Infinity,
+    width: number | undefined;
+  for (const path of Object.values(doc.paths)) {
+    if (path.role !== "wall" || path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
+    for (const s of samplePath(path)) {
+      const d = distance(s.point, point);
+      if (d < best) {
+        best = d;
+        width = path.width.leftMeters + path.width.rightMeters;
+      }
+    }
+  }
+  return width;
 }
 
 /**

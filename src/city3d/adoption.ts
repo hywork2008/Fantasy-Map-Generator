@@ -224,6 +224,48 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
       }
     ])
   ),
+  // Overrides the Opus town-trade entry above: the Blender fishmonger's plot (docs/plan/mv-blender-models.md §15).
+  "medieval.trade-workshop.dedicated-fishmongery": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-fishmongery@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built fishmonger's plot: shop with let-down stalls and stone fishboards, side gateway, fish house with herring barrels and salt, splitting table and stockfish rack; same plot"
+      }
+    ])
+  ),
+  "medieval.market-produce-stall": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.market-produce-stall@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built produce stall: trestle board under a striped linen awning on braced posts, baskets of apples, onions and peas, cabbages, leeks, a hand balance, sacks and a pannier behind (docs/plan/mv-blender-models.md §16)"
+      }
+    ])
+  ),
+  "medieval.market-bread-stall": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.market-bread-stall@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built bread stall: trestle board on a clean cloth under a palette-dyed awning, brown tourtes, a basket of white loaves, wheaten and farthing loaves in rows, covered stock baskets and a handcart (docs/plan/mv-blender-models.md §17)"
+      }
+    ])
+  ),
+  // Overrides the Opus town-trade entry above: the Blender lime and tile works (docs/plan/mv-blender-models.md §18).
+  "medieval.trade-workshop.dedicated-lime-tile-yard": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-lime-tile-yard@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built lime and tile works: two-flued tile kiln banked with earth, round lime kiln with ramp and draw hole, thatched drying shed, brick hacks, moulding shelter, clay pit, fuel and fired stock; same plot"
+      }
+    ])
+  ),
   "medieval.trade-workshop.dedicated-cooperage": Object.fromEntries(
     (["low", "high"] as const).map(level => [
       level,
@@ -231,6 +273,16 @@ export const CE_ADOPTION: Record<string, Record<string, Adoption>> = {
         variant: `medieval.trade-workshop.dedicated-cooperage@${level}#claude-opus-5.5~blender`,
         since: "2026-12-10",
         note: "Blender-built cooperage: open work shed with shaving horse, jointer and raising, firing over a cresset outside, stick-stacked staves, hoops and finished casks; same contract (docs/plan/mv-blender-models.md)"
+      }
+    ])
+  ),
+  "medieval.trade-workshop.dedicated-horse-mill": Object.fromEntries(
+    (["low", "high"] as const).map(level => [
+      level,
+      {
+        variant: `medieval.trade-workshop.dedicated-horse-mill@${level}#claude-opus-5.5~blender`,
+        since: "2026-12-11",
+        note: "Blender-built horse mill: framed mill house on a stone plinth, upright shaft with crown wheel and two sweeps over the horse walk, layshaft to overdriven stones on a hurst; same 12 x 11 m house and cart door (docs/plan/mv-blender-models.md)"
       }
     ])
   ),

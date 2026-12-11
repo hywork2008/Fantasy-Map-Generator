@@ -185,7 +185,7 @@ def finish(objects, max_edge=0.7, bevel_width=0.0):
         if bevel_width and obj.get("bevel", True):
             bevel(obj, min(bevel_width, obj.get("bevel_max", bevel_width)))
         subdivide(obj, obj.get("max_edge", max_edge))
-        obj.data.set_sharp_from_angle(angle=math.radians(30))
+        obj.data.set_sharp_from_angle(angle=math.radians(obj.get("sharp_angle", 30)))
         for polygon in obj.data.polygons:
             polygon.use_smooth = True
 

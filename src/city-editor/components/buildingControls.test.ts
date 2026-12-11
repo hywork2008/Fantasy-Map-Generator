@@ -7,7 +7,7 @@ import { buildBuildingControls } from "./buildingControls";
 
 it("selects market tiers for the placement preview and restores the edited stall's tier", () => {
   const interaction = {
-    buildingModelId: "market-produce-stall",
+    buildingModelId: "market-goods-booth",
     buildingQuality: "low",
     buildingHoverPoint: [0, 0],
     buildingFacingDegrees: 0,
@@ -19,7 +19,7 @@ it("selects market tiers for the placement preview and restores the edited stall
   const controls = buildBuildingControls(scope, interaction, () => {});
   root.append(controls.controls);
   try {
-    interaction.buildingModelId = "market-produce-stall";
+    interaction.buildingModelId = "market-goods-booth";
     controls.syncFromInteraction();
     const selects = controls.controls.querySelectorAll("select");
     const quality = selects[2];
@@ -47,7 +47,7 @@ it("selects market tiers for the placement preview and restores the edited stall
     palette.value = "madder";
     palette.dispatchEvent(new Event("change"));
     expect(buildingDraft({} as CityDocument, interaction)?.palette).toBe("madder");
-    interaction.buildingModelId = "market-produce-stall";
+    interaction.buildingModelId = "market-goods-booth";
     controls.syncFromInteraction();
     expect(palette.parentElement?.hidden).toBe(true);
     expect(buildingDraft({} as CityDocument, interaction)?.palette).toBeUndefined();

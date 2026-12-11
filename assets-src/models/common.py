@@ -100,7 +100,13 @@ def export_vertices(objects, colour_of, path, meta):
     """Write the triangles of `objects` as flat, non-indexed position / normal / colour arrays (MV frame).
     `colour_of(obj, loop_index, position)` returns the linear RGB of a corner."""
     positions, normals, colours = [], [], []
+    # Triangles of objects whose paint is marked "tint" (a dyed cloth that MV/CE recolour per palette): runs of
+    # [first triangle, count] and the paint's own sRGB colour, which the runtime divides out.
+    tint_runs, tint_rgb = [], None
     for obj in objects:
+        paint = obj.get("paint")
+        tinted = paint is not None and bool(paint.get("tint", False))
+        start = len(positions) // 9
         mesh = obj.data
         mesh.calc_loop_triangles()
         corner_normals = mesh.corner_normals
@@ -129,6 +135,13 @@ def export_vertices(objects, colour_of, path, meta):
                 positions.extend(position)
                 normals.extend(normal)
                 colours.extend(colour)
+        if tinted and triangles:
+            if tint_rgb is None:
+                tint_rgb = [round(c, 4) for c in paint["rgb"]]
+            if tint_runs and tint_runs[-1][0] + tint_runs[-1][1] == start:
+                tint_runs[-1][1] += len(triangles)
+            else:
+                tint_runs.append([start, len(triangles)])
     xs, ys, zs = positions[0::3], positions[1::3], positions[2::3]
     data = dict(meta)
     data.update(
@@ -141,6 +154,8 @@ def export_vertices(objects, colour_of, path, meta):
             "colors": colours,
         }
     )
+    if tint_runs:
+        data["tint"] = {"rgb": tint_rgb, "runs": tint_runs}
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(data, handle, separators=(",", ":"))

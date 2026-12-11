@@ -203,18 +203,18 @@
   "groundY": 0
  },
  "market-bread-stall:high": {
-  "halfX": 2.315000057220459,
-  "halfZ": 1.757900059223175,
+  "halfX": 2.299999952316284,
+  "halfZ": 1.75,
   "centerX": 0,
-  "centerZ": 0.006430089473724365,
-  "groundY": -2.98023217215615e-10
+  "centerZ": 0,
+  "groundY": 0
  },
  "market-bread-stall:low": {
-  "halfX": 2.315000057220459,
-  "halfZ": 1.757900059223175,
+  "halfX": 2.299999952316284,
+  "halfZ": 1.75,
   "centerX": 0,
-  "centerZ": 0.006430089473724365,
-  "groundY": -2.98023217215615e-10
+  "centerZ": 0,
+  "groundY": 0
  },
  "market-cross-canopied:high": {
   "halfX": 2.9049999713897705,
@@ -301,16 +301,16 @@
   "groundY": -4.172325152040912e-9
  },
  "market-produce-stall:high": {
-  "halfX": 2.3274999856948853,
-  "halfZ": 1.757900059223175,
-  "centerX": 0.01249992847442627,
-  "centerZ": 0.006430089473724365,
-  "groundY": -2.98023217215615e-10
+  "halfX": 2.299999952316284,
+  "halfZ": 1.75,
+  "centerX": 0,
+  "centerZ": 0,
+  "groundY": 0
  },
  "market-produce-stall:low": {
-  "halfX": 2.04,
-  "halfZ": 1.7401086374082666,
-  "centerX": 2.220446049250313e-16,
+  "halfX": 2.299999952316284,
+  "halfZ": 1.75,
+  "centerX": 0,
   "centerZ": 0,
   "groundY": 0
  },
@@ -830,7 +830,7 @@
   "halfZ": 6,
   "centerX": 0,
   "centerZ": 0,
-  "groundY": -5.960464455334602e-9
+  "groundY": 0
  },
  "trade-workshop.dedicated-glaziers-workshop:high": {
   "halfX": 6,
@@ -848,16 +848,16 @@
  },
  "trade-workshop.dedicated-horse-mill:high": {
   "halfX": 6.300000190734863,
-  "halfZ": 5.987184047698975,
+  "halfZ": 5.987149953842163,
   "centerX": 0,
-  "centerZ": -0.11281585693359375,
+  "centerZ": -0.11284995079040527,
   "groundY": 0
  },
  "trade-workshop.dedicated-horse-mill:low": {
   "halfX": 6.300000190734863,
-  "halfZ": 5.987184047698975,
+  "halfZ": 5.987149953842163,
   "centerX": 0,
-  "centerZ": -0.11281585693359375,
+  "centerZ": -0.11284995079040527,
   "groundY": 0
  },
  "trade-workshop.dedicated-lime-tile-yard:high": {

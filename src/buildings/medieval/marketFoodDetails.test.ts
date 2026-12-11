@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { modelParts } from "@/buildings/modelParts";
 import { placementDefinition, placementFootprint } from "@/buildings/placementModels";
 import type { CityElement } from "@/city-editor/types/document";
+import { adoptedVariant } from "@/city3d/adoption";
 import { createTownObjects } from "@/city3d/three/objectMeshes";
 import { collectModelMetrics } from "@/model-viewer/modelMetrics";
 import { MARKET_PALETTES } from "./marketAppearance";
@@ -18,9 +19,12 @@ it.each(MARKET_FOOD_IDS)("%s keeps its envelope and vendor passage across palett
         const bounds = new THREE.Box3().setFromObject(model.group, true);
         if (base) expect(bounds).toEqual(base);
         base = bounds;
-        const footprint = placementFootprint(id, quality)!;
-        expect(bounds.max.x - bounds.min.x).toBeCloseTo(footprint.halfX * 2, 5);
-        expect(bounds.max.z - bounds.min.z).toBeCloseTo(footprint.halfZ * 2, 5);
+        // The placement footprint is the adopted variant's; a stall rebuilt in Blender is measured by its own test.
+        if (!adoptedVariant(`medieval.${id}`, quality).id.endsWith("~blender")) {
+          const footprint = placementFootprint(id, quality)!;
+          expect(bounds.max.x - bounds.min.x).toBeCloseTo(footprint.halfX * 2, 5);
+          expect(bounds.max.z - bounds.min.z).toBeCloseTo(footprint.halfZ * 2, 5);
+        }
         expect(bounds.min.y).toBeCloseTo(0, 5);
         expect(collectModelMetrics(model.group).triangles).toBeLessThan(25000);
         expect(modelParts(model.group).map(part => part.id)).toEqual([
