@@ -13,7 +13,7 @@ import { addPatronage, establishChurch, religiousSiteCandidates } from "./instit
 import { invalidateRosterIndex, validateWorldRoster } from "./model";
 import { createPresetPlan, executePresetBatch } from "./presetRuntime";
 import { previewPreset } from "./presets";
-import { defaultPresetQuery, type PresetQuery } from "./presetTypes";
+import { defaultPresetQuery, type PresetQuery, validatePresetQuery } from "./presetTypes";
 import { ensureRoster, ensureSlot, materializeSlots, putOrganization, putRole } from "./runtime";
 import type { RosterRole } from "./types";
 
@@ -357,4 +357,82 @@ it("provides small-unit commanders within existing strength, and does not invent
   expect(getCharacters()).toHaveLength(0);
   r.organizations.find(o => o.id === "state:1:military:regiment:1")!.formation = "corps";
   expect(preview(query(["field-commanders"], { military: "land" })).required).toBe(1);
+});
+
+it("scopes previewPreset across multiple organizationIds and their descendants, rejecting malformed arrays", () => {
+  const r = ensureRoster();
+  putOrganization(r, { id: "holding:10", name: "Border County", stateId: 1, parentId: "a", kind: "territory" });
+  putRole(r, {
+    id: "holding:10:holder",
+    organizationId: "holding:10",
+    name: "Count",
+    count: 1,
+    reason: "Government, population and territorial institutions",
+    roleClass: "province_lord",
+    primarySkill: "martial",
+    entityType: "holding",
+    entityId: 10,
+    landed: true,
+    hereditary: true,
+    purposes: ["secularLord"]
+  });
+  putOrganization(r, { id: "burg:20", name: "Local Town", stateId: 1, parentId: "a", kind: "settlement" });
+  putRole(r, {
+    id: "burg:20:mayor",
+    organizationId: "burg:20",
+    name: "Mayor",
+    count: 1,
+    reason: "Settlement administration",
+    roleClass: "central_officer",
+    primarySkill: "stewardship",
+    entityType: "burg",
+    entityId: 20,
+    landed: false,
+    hereditary: false,
+    purposes: ["urbanExecutive"]
+  });
+  putOrganization(r, { id: "market:20", name: "Local Market", stateId: 1, parentId: "burg:20", kind: "market" });
+  putRole(r, {
+    id: "market:20:head",
+    organizationId: "market:20",
+    name: "Market Manager",
+    count: 1,
+    reason: "Market administration and trade",
+    roleClass: "merchant",
+    primarySkill: "stewardship",
+    entityType: "burg",
+    entityId: 20,
+    landed: false,
+    hereditary: false,
+    purposes: ["marketHead"]
+  });
+  putOrganization(r, { id: "burg:99", name: "Distant Town", stateId: 1, parentId: "a", kind: "settlement" });
+  putRole(r, {
+    id: "burg:99:mayor",
+    organizationId: "burg:99",
+    name: "Mayor",
+    count: 1,
+    reason: "Settlement administration",
+    roleClass: "central_officer",
+    primarySkill: "stewardship",
+    entityType: "burg",
+    entityId: 99,
+    landed: false,
+    hereditary: false,
+    purposes: ["urbanExecutive"]
+  });
+
+  const q = query(["organization"], {
+    profile: "household-funded-v1",
+    organizationId: "holding:10",
+    organizationIds: ["holding:10", "burg:20"],
+    descendants: true,
+    depth: "leaders"
+  });
+  const result = preview(q);
+  expect(result.seats.map(s => s.roleId)).toEqual(["holding:10:holder", "market:20:head", "burg:20:mayor"]);
+  expect(result.seats.some(s => s.roleId === "burg:99:mayor")).toBe(false);
+  expect(() => validatePresetQuery({ ...q, organizationIds: ["holding:10", 123 as unknown as string] })).toThrow(
+    "Invalid preset query"
+  );
 });

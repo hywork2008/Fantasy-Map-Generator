@@ -8,6 +8,7 @@ import {
   registerNobilityRosterBridge,
   type StateNobilityTiersSummary
 } from "@/extensions/characters/roster/nobilityBridge";
+import { defaultPresetQuery } from "@/extensions/characters/roster/presetTypes";
 import { putOrganization, putRole } from "@/extensions/characters/roster/runtime";
 import type { WorldRoster } from "@/extensions/characters/roster/types";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
@@ -23,18 +24,49 @@ vi.mock("@/extensions/characters/charactersContext", () => ({
   getViewApi: () => ({
     dispatchExtensionCommand: dispatchCommand,
     openDialog: vi.fn(),
-    events: new EventTarget()
+    events: new EventTarget(),
+    simulationContext: {
+      extensions: {
+        nobility: {
+          holdings: [
+            { id: 11, stateId: 1, holderKind: "character", seatName: "Border County", cellIds: [0] },
+            { id: 12, stateId: 2, holderKind: "character", seatName: "East Duchy", cellIds: [1] }
+          ]
+        }
+      }
+    }
   }),
   getWorldContext: () => ({
     options: { year: 1000, historicalPeriod: "highMedieval" },
     pack: {
       states: [
         { i: 0 },
-        { i: 1, name: "Albion", form: "Monarchy", formName: "Kingdom", culture: 1 },
-        { i: 2, name: "Venice", form: "Republic", formName: "Republic", culture: 2 }
+        {
+          i: 1,
+          name: "Albion",
+          form: "Monarchy",
+          formName: "Kingdom",
+          culture: 1,
+          diplomacy: [undefined, "x", "Enemy"]
+        },
+        {
+          i: 2,
+          name: "Venice",
+          form: "Republic",
+          formName: "Republic",
+          culture: 2,
+          diplomacy: [undefined, "Enemy", "x"]
+        }
       ],
       cultures: [{ i: 0 }, { i: 1, name: "English" }, { i: 2, name: "Italian" }],
-      burgs: []
+      burgs: [undefined, { i: 1, name: "Eastburg", state: 2, cell: 1 }],
+      cells: {
+        i: [0, 1],
+        c: [[1], [0]],
+        h: [30, 30],
+        state: [1, 2],
+        province: [0, 0]
+      }
     }
   })
 }));
@@ -56,6 +88,7 @@ vi.mock("react-i18next", async importOriginal => ({
       if (key === "roster.nobilityTiers.previewRemaining") return `after:${values?.remaining}`;
       if (key === "roster.formWithDetail") return `${values?.form} (${values?.formName})`;
       if (key === "roster.summary") return `seats:${values?.required}:undetailed:${values?.unmaterialized}`;
+      if (key === "roster.regionContext.neighborLabel") return `${values?.name} (${values?.relation})`;
       return key;
     },
     i18n: { language: "en", resolvedLanguage: "en" }
@@ -113,7 +146,9 @@ describe("OrganizationRosterPanel", () => {
       syncHoldingsToRoster: vi.fn()
     });
     useCharactersUiState.setState({
-      rosterNavigation: { organizationId: undefined, slotId: undefined, roleId: undefined, includeChildren: true }
+      rosterNavigation: { organizationId: undefined, slotId: undefined, roleId: undefined, includeChildren: true },
+      regionRosterContext: null,
+      presetQuery: defaultPresetQuery()
     });
   });
 
@@ -281,6 +316,73 @@ describe("OrganizationRosterPanel", () => {
     try {
       act(() => root.render(<OrganizationRosterPanel />));
       expect(container.querySelector('section[aria-label="roster.nobilityTiers.title"]')).toBeNull();
+    } finally {
+      act(() => root.unmount());
+    }
+  });
+
+  it("renders region & border territory banner, switches to counterpart holding, and clears region mode", () => {
+    putOrganization(currentRoster, { id: "holding:11", name: "Border County", stateId: 1, parentId: "state:1" });
+    putOrganization(currentRoster, { id: "holding:12", name: "East Duchy", stateId: 2, parentId: "state:2" });
+    putOrganization(currentRoster, { id: "burg:1", name: "Eastburg", stateId: 2, parentId: "state:2", burgId: 1 });
+    useCharactersUiState.setState({
+      rosterNavigation: { organizationId: "holding:11", slotId: undefined, roleId: undefined, includeChildren: true },
+      presetQuery: {
+        ...defaultPresetQuery(),
+        profile: "household-funded-v1",
+        presets: ["organization"],
+        organizationId: "holding:11",
+        organizationIds: ["holding:11"],
+        depth: "leaders"
+      },
+      regionRosterContext: {
+        organizationId: "holding:11",
+        territoryName: "Border County",
+        stateId: 1,
+        scopedOrganizationIds: ["holding:11"],
+        burgCount: 0,
+        regimentCount: 0,
+        borderKind: "land",
+        borderNeighborStates: [
+          { stateId: 2, name: "Venice", relation: "Enemy", borderKind: "land", counterpartOrgIds: ["holding:12"] }
+        ],
+        coHolderHoldingIds: []
+      }
+    });
+
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      act(() => root.render(<OrganizationRosterPanel />));
+      const banner = container.querySelector('section[aria-label="roster.regionContext.title"]')!;
+      expect(banner).not.toBeNull();
+      expect(banner.textContent).toContain("Border County");
+      expect(banner.textContent).toContain("Venice");
+
+      const switchButton = Array.from(banner.querySelectorAll("button")).find(b =>
+        b.textContent?.includes("roster.regionContext.switchCounterpart")
+      )!;
+      act(() => {
+        switchButton.click();
+      });
+      expect(dispatchCommand).toHaveBeenCalledWith({
+        extensionId: "characters",
+        name: "roster",
+        payload: { action: "syncRegion", organizationId: "holding:12" }
+      });
+      const nextState = useCharactersUiState.getState();
+      expect(nextState.rosterNavigation.organizationId).toBe("holding:12");
+      expect(nextState.presetQuery.organizationIds).toEqual(["holding:12", "burg:1"]);
+      expect(nextState.regionRosterContext?.organizationId).toBe("holding:12");
+
+      const exitButton = Array.from(container.querySelectorAll("button")).find(
+        b => b.textContent === "roster.regionContext.close"
+      )!;
+      act(() => {
+        exitButton.click();
+      });
+      expect(useCharactersUiState.getState().regionRosterContext).toBeNull();
+      expect(useCharactersUiState.getState().presetQuery.organizationIds).toBeUndefined();
     } finally {
       act(() => root.unmount());
     }

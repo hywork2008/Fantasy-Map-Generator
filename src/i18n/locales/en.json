@@ -109,7 +109,11 @@
     "openRegionEditorWithProvince": "Open in Region Editor ({{name}})",
     "openRegionEditorDisabled": "No province at this location",
     "openCityEditor": "Open in City Editor ({{name}})",
-    "openCampaignView": "View in 3D from here"
+    "openCampaignView": "View in 3D from here",
+    "bulkCreateRegionCharacters": "Bulk create region characters ({{name}})",
+    "bulkCreateRegionCharactersBorder": "Bulk create region characters ({{name}} · border: {{neighbors}})",
+    "bulkCreateRegionCharactersTip": "{{state}} · Includes territorial lord, local settlements and garrison regiments",
+    "bulkCreateRegionCharactersBorderTip": "{{state}} · Land border with {{neighbors}}. Supports both sides via border banner"
   },
   "campaignView": {
     "viewBattle": "View this battle in 3D",
@@ -6261,7 +6265,9 @@
       "settlement": "Settlement",
       "territory": "Territory",
       "institution": "Institution"
-    }
+    },
+    "regionScopeActive": "Geographic region scope active ({{count}} organizations)",
+    "clearRegionScope": "Clear region scope"
   },
   "roster": {
     "legacyCashCorrection": "Review existing zero balances",
@@ -6479,6 +6485,26 @@
       "bulkDisabledTip": "Too many seats for bulk creation. Generate individuals from the territory list below.",
       "bulkDisabledNote": "Generate individuals from the territory list below",
       "previewRemaining": "After this batch: {{remaining}} seats remaining"
+    },
+    "regionContext": {
+      "title": "Region & border territory mode",
+      "scopeCounts": "Scope: {{total}} organizations ({{burgs}} settlements · {{regiments}} garrison regiments)",
+      "landBorder": "Land border",
+      "neighborLabel": "{{name}} ({{relation}})",
+      "switchCounterpart": "Switch to {{name}}",
+      "coHolders": "Shared-cell co-holders",
+      "close": "Exit region mode",
+      "relations": {
+        "Ally": "Ally",
+        "Friendly": "Friendly",
+        "Neutral": "Neutral",
+        "Suspicion": "Suspicion",
+        "Rival": "Rival",
+        "Enemy": "Enemy",
+        "Suzerain": "Suzerain",
+        "Vassal": "Vassal",
+        "Unknown": "Unknown"
+      }
     }
   },
   "formNames": {

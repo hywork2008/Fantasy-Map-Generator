@@ -11,7 +11,7 @@ import type { RosterRole, WorldRoster } from "@/extensions/characters/roster/typ
 import { getHoldingsLedger, getWorldContext, hasNobilityContext } from "@/extensions/nobility/nobilityContext";
 import { regimeForState } from "./assignGaelicHoldings";
 import { ensureHoldingsLedger } from "./ledgerRefresh";
-import { syncNobilityHoldingsToRoster } from "./rosterProvider";
+import { syncNobilityHoldingsToRoster, syncStateRegimentsToRoster } from "./rosterProvider";
 import type { FeudalRegime, NobleHolding } from "./types";
 
 export const SECULAR_HIERARCHY_REGIMES = new Set<FeudalRegime>([
@@ -329,6 +329,7 @@ export function createNobilityRosterBridge(): NobilityRosterBridge {
   return {
     getCountryGovernanceSummary,
     summarizeStateNobilityTiers,
-    syncHoldingsToRoster: syncNobilityHoldingsToRoster
+    syncHoldingsToRoster: syncNobilityHoldingsToRoster,
+    syncRegionMilitaryToRoster: syncStateRegimentsToRoster
   };
 }

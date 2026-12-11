@@ -127,55 +127,7 @@ export function buildNobilityRoster(roster: WorldRoster): void {
       parentId: `state:${state.i}`
     });
     for (const regiment of state.military ?? []) {
-      const strength = Math.max(
-        0,
-        Math.floor(regiment.a ?? Object.values(regiment.u ?? {}).reduce((sum, n) => sum + n, 0))
-      );
-      const id = `${army}:regiment:${regiment.i}`;
-      putOrganization(roster, {
-        id,
-        name: regiment.name || `Regiment ${regiment.i}`,
-        kind: "military",
-        formation: regiment.n ? "sea" : "land",
-        stateId: state.i,
-        parentId: army,
-        burgId: pack.cells.burg[regiment.cell]
-      });
-      if (strength > 0) {
-        const command = role(
-          `${id}:commander`,
-          regiment.n ? "Admiral" : strength < 80 ? "Captain" : "Commander",
-          1,
-          "martial",
-          id
-        );
-        command.count = 1;
-        command.regimentId = regiment.i;
-        command.roleClass = "commander";
-        command.purposes = ["unitCommander"];
-      }
-      if (strength === 0) {
-        const commander = roster.roles.find(r => r.id === `${id}:commander`);
-        if (commander) commander.count = 0;
-      }
-      const soldiers = role(
-        `${id}:soldiers`,
-        regiment.n ? "Sailor" : "Soldier",
-        Math.max(0, strength - (strength > 0 ? 1 : 0)),
-        "prowess",
-        id
-      );
-      soldiers.count = Math.max(0, strength - (strength > 0 ? 1 : 0));
-      soldiers.roleClass = "ordinary";
-      soldiers.purposes = ["militaryMember"];
-      soldiers.characterRole = {
-        source: "characters",
-        kind: "militaryMember",
-        entityType: "state",
-        entityId: state.i,
-        organizationId: regiment.i,
-        label: soldiers.name
-      };
+      upsertRegimentRosterEntry(roster, state.i, regiment, pack.cells?.burg?.[regiment.cell]);
     }
     const household = `state:${state.i}:household`;
     putOrganization(roster, {
@@ -303,6 +255,125 @@ export function syncNobilityHoldingsToRoster(roster: WorldRoster, stateId?: numb
       if (holding.stateId !== state.i || holding.retiredYear !== undefined) continue;
       upsertHoldingRosterEntry(roster, state.i, regime, holding, { skipIfRoleExists: true });
     }
+  }
+}
+
+interface RegimentInput {
+  i: number;
+  name?: string;
+  n?: boolean | number;
+  a?: number;
+  u?: Record<string, number>;
+  cell: number;
+}
+
+function upsertRegimentRosterEntry(
+  roster: WorldRoster,
+  stateId: number,
+  regiment: RegimentInput,
+  burgId: number | undefined
+): void {
+  const army = `state:${stateId}:military`;
+  const strength = Math.max(
+    0,
+    Math.floor(regiment.a ?? Object.values(regiment.u ?? {}).reduce((sum, n) => sum + n, 0))
+  );
+  const id = `${army}:regiment:${regiment.i}`;
+  putOrganization(roster, {
+    id,
+    name: regiment.name || `Regiment ${regiment.i}`,
+    kind: "military",
+    formation: regiment.n ? "sea" : "land",
+    stateId,
+    parentId: army,
+    burgId
+  });
+  if (strength > 0) {
+    const command = putRole(roster, {
+      id: `${id}:commander`,
+      organizationId: id,
+      name: regiment.n ? "Admiral" : strength < 80 ? "Captain" : "Commander",
+      femaleName: regiment.n ? "Admiral" : strength < 80 ? "Captain" : "Commander",
+      count: 1,
+      primarySkill: "martial",
+      entityType: "state",
+      entityId: stateId,
+      landed: false,
+      hereditary: false,
+      reason: "Government, population and territorial institutions",
+      purposes: ["unitCommander"],
+      majorLord: false,
+      roleClass: "commander",
+      regimentId: regiment.i
+    });
+    command.count = 1;
+    command.regimentId = regiment.i;
+    command.roleClass = "commander";
+    command.purposes = ["unitCommander"];
+  } else {
+    const commander = roster.roles.find(r => r.id === `${id}:commander`);
+    if (commander) commander.count = 0;
+  }
+  const soldierName = regiment.n ? "Sailor" : "Soldier";
+  const soldierCount = Math.max(0, strength - (strength > 0 ? 1 : 0));
+  const soldiers = putRole(roster, {
+    id: `${id}:soldiers`,
+    organizationId: id,
+    name: soldierName,
+    femaleName: soldierName,
+    count: soldierCount,
+    primarySkill: "prowess",
+    entityType: "state",
+    entityId: stateId,
+    landed: false,
+    hereditary: false,
+    reason: "Government, population and territorial institutions",
+    purposes: ["militaryMember"],
+    majorLord: false,
+    roleClass: "ordinary"
+  });
+  soldiers.count = soldierCount;
+  soldiers.roleClass = "ordinary";
+  soldiers.purposes = ["militaryMember"];
+  soldiers.characterRole = {
+    source: "characters",
+    kind: "militaryMember",
+    entityType: "state",
+    entityId: stateId,
+    organizationId: regiment.i,
+    label: soldiers.name
+  };
+}
+
+/**
+ * Registers garrison regiments on demand in `WorldRoster` (including reference worlds)
+ * without overwriting existing reference-profile regiment organizations or seats.
+ */
+export function syncStateRegimentsToRoster(roster: WorldRoster, stateId: number, regimentIds: readonly number[]): void {
+  if (!regimentIds.length) return;
+  const pack = getWorldContext().pack;
+  const state = pack.states?.[stateId];
+  if (!state || state.removed) return;
+  const stateOrgId = `state:${stateId}`;
+  if (!roster.organizations.some(o => o.id === stateOrgId)) return;
+
+  const armyId = `${stateOrgId}:military`;
+  if (!roster.organizations.some(o => o.id === armyId)) {
+    putOrganization(roster, {
+      id: armyId,
+      name: `${state.name} Military`,
+      kind: "military",
+      stateId,
+      parentId: stateOrgId
+    });
+  }
+  const wanted = new Set(regimentIds);
+  for (const regiment of state.military ?? []) {
+    if (!wanted.has(regiment.i)) continue;
+    const militaryId = `${armyId}:regiment:${regiment.i}`;
+    const referenceId = `${stateOrgId}:regiment:${regiment.i}`;
+    if (roster.organizations.some(o => o.id === militaryId || o.id === referenceId)) continue;
+    upsertRegimentRosterEntry(roster, stateId, regiment, pack.cells?.burg?.[regiment.cell]);
   }
 }
 

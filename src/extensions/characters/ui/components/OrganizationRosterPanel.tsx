@@ -11,6 +11,7 @@ import {
   getNobilityRosterBridge,
   type NobilityTierSummaryRow
 } from "@/extensions/characters/roster/nobilityBridge";
+import { resolveRegionRosterContext } from "@/extensions/characters/roster/regionScope";
 import { clockYear, readRoster } from "@/extensions/characters/roster/runtime";
 import type { PersonSlot, RosterSelection } from "@/extensions/characters/roster/types";
 import { useCharactersUiState } from "@/extensions/characters/ui/charactersUiState";
@@ -35,6 +36,11 @@ export function OrganizationRosterPanel() {
   const [revision, refresh] = useState(0);
   const { organizationId, slotId, roleId, includeChildren } = useCharactersUiState(state => state.rosterNavigation);
   const selectionProfile = useCharactersUiState(state => state.presetQuery.profile);
+  const presetQuery = useCharactersUiState(state => state.presetQuery);
+  const setPresetQuery = useCharactersUiState(state => state.setPresetQuery);
+  const regionRosterContext = useCharactersUiState(state => state.regionRosterContext);
+  const setRegionRosterContext = useCharactersUiState(state => state.setRegionRosterContext);
+  const clearRegionRosterContext = useCharactersUiState(state => state.clearRegionRosterContext);
   const setNavigation = useCharactersUiState(state => state.setRosterNavigation);
   const setOrganizationId = (organizationId?: string) => setNavigation({ organizationId });
   const setSlotId = (slotId?: string) => setNavigation({ slotId });
@@ -223,6 +229,50 @@ export function OrganizationRosterPanel() {
       );
     return row.total > 0;
   });
+  const formatBorderRelation = (relation: string): string => {
+    const known = new Set([
+      "Ally",
+      "Friendly",
+      "Neutral",
+      "Suspicion",
+      "Rival",
+      "Enemy",
+      "Suzerain",
+      "Vassal",
+      "Unknown"
+    ]);
+    return known.has(relation) ? tr(`regionContext.relations.${relation}`) : relation;
+  };
+  const resolveRegionTargetLabel = (targetId: string): string => {
+    const org = roster.organizations.find(o => o.id === targetId);
+    return org ? getRosterOrganizationLabel(org) : targetId;
+  };
+  const switchRegionTarget = (targetOrgId: string) => {
+    command({ action: "syncRegion", organizationId: targetOrgId });
+    const latestRoster = readRoster() ?? roster;
+    const nextContext = resolveRegionRosterContext(
+      latestRoster,
+      getWorldContext(),
+      getViewApi()?.simulationContext,
+      targetOrgId
+    );
+    setNavigation({ organizationId: targetOrgId, slotId: undefined, roleId: undefined, includeChildren: true });
+    setPresetQuery({
+      ...presetQuery,
+      profile: "household-funded-v1",
+      presets: ["organization"],
+      organizationId: targetOrgId,
+      organizationIds: nextContext.scopedOrganizationIds,
+      stateIds: undefined,
+      descendants: true,
+      depth: "leaders"
+    });
+    setRegionRosterContext(nextContext);
+  };
+  const dismissRegionContext = () => {
+    clearRegionRosterContext();
+    setPresetQuery({ ...presetQuery, organizationIds: undefined });
+  };
   return (
     <div style={{ minWidth: 650, maxHeight: "70vh", overflow: "auto", padding: 10 }}>
       {error && (
@@ -328,6 +378,61 @@ export function OrganizationRosterPanel() {
             </div>
           )}
         </details>
+      )}
+      {regionRosterContext && (
+        <section
+          aria-label={tr("regionContext.title")}
+          style={{ border: "1px solid #88a", padding: 8, margin: "8px 0", background: "rgba(120, 140, 180, 0.08)" }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <strong>
+              {tr("regionContext.title")}: {regionRosterContext.territoryName}
+            </strong>
+            <button type="button" onClick={dismissRegionContext}>
+              {tr("regionContext.close")}
+            </button>
+          </div>
+          <p style={{ margin: "4px 0" }}>
+            {tr("regionContext.scopeCounts", {
+              burgs: regionRosterContext.burgCount,
+              regiments: regionRosterContext.regimentCount,
+              total: regionRosterContext.scopedOrganizationIds.length
+            })}
+          </p>
+          {regionRosterContext.borderNeighborStates.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <span>{tr("regionContext.landBorder")}:</span>
+              {regionRosterContext.borderNeighborStates.map(neighbor => (
+                <span
+                  key={neighbor.stateId}
+                  style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}
+                >
+                  <span>
+                    {tr("regionContext.neighborLabel", {
+                      name: neighbor.name,
+                      relation: formatBorderRelation(neighbor.relation)
+                    })}
+                  </span>
+                  {neighbor.counterpartOrgIds.map(counterpartId => (
+                    <button key={counterpartId} type="button" onClick={() => switchRegionTarget(counterpartId)}>
+                      {tr("regionContext.switchCounterpart", { name: resolveRegionTargetLabel(counterpartId) })}
+                    </button>
+                  ))}
+                </span>
+              ))}
+            </div>
+          )}
+          {regionRosterContext.coHolderHoldingIds.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <span>{tr("regionContext.coHolders")}:</span>
+              {regionRosterContext.coHolderHoldingIds.map(coId => (
+                <button key={coId} type="button" onClick={() => switchRegionTarget(coId)}>
+                  {resolveRegionTargetLabel(coId)}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       )}
       <RosterPresetPanel roster={roster} organizationId={organizationId} command={command} />
       {!slot &&

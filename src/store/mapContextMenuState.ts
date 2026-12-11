@@ -1,5 +1,24 @@
 import { create } from "zustand";
 
+export interface BorderNeighborSummary {
+  stateId: number;
+  name: string;
+  relation: string;
+  borderKind: "land";
+  counterpartOrgIds: string[];
+}
+
+export interface TerritoryContextSnapshot {
+  targetCellId: number | null;
+  targetStateId: number | null;
+  targetStateName: string | null;
+  targetTerritoryOrgId: string | null;
+  targetTerritoryName: string | null;
+  borderKind: "land" | null;
+  borderNeighborStates: BorderNeighborSummary[];
+  coHolderHoldingIds: string[];
+}
+
 export interface MapContextMenuState {
   isOpen: boolean;
   clientX: number;
@@ -14,10 +33,30 @@ export interface MapContextMenuState {
   /** Province under the cursor for the menu currently open, if any. */
   targetProvinceId: number | null;
   targetProvinceName: string | null;
+  /** Territory / border metadata under the cursor, if any. */
+  targetCellId: number | null;
+  targetStateId: number | null;
+  targetStateName: string | null;
+  targetTerritoryOrgId: string | null;
+  targetTerritoryName: string | null;
+  borderKind: "land" | null;
+  borderNeighborStates: BorderNeighborSummary[];
+  coHolderHoldingIds: string[];
   /** Burg captured from targetBurg* at the moment "Distance from here"/"Distance from {burg}" was clicked. */
   distanceFromBurgId: number | null;
   distanceFromName: string | null;
 }
+
+const EMPTY_TERRITORY: TerritoryContextSnapshot = {
+  targetCellId: null,
+  targetStateId: null,
+  targetStateName: null,
+  targetTerritoryOrgId: null,
+  targetTerritoryName: null,
+  borderKind: null,
+  borderNeighborStates: [],
+  coHolderHoldingIds: []
+};
 
 const INITIAL_STATE: MapContextMenuState = {
   isOpen: false,
@@ -31,6 +70,7 @@ const INITIAL_STATE: MapContextMenuState = {
   targetBurgName: null,
   targetProvinceId: null,
   targetProvinceName: null,
+  ...EMPTY_TERRITORY,
   distanceFromBurgId: null,
   distanceFromName: null
 };
@@ -48,8 +88,10 @@ export function openMapContextMenu(
   targetBurgId: number | null = null,
   targetBurgName: string | null = null,
   targetProvinceId: number | null = null,
-  targetProvinceName: string | null = null
+  targetProvinceName: string | null = null,
+  territory: TerritoryContextSnapshot | null = null
 ): void {
+  const snapshot = territory ?? EMPTY_TERRITORY;
   setMapContextMenuState({
     isOpen: true,
     clientX,
@@ -59,7 +101,15 @@ export function openMapContextMenu(
     targetBurgId,
     targetBurgName,
     targetProvinceId,
-    targetProvinceName
+    targetProvinceName,
+    targetCellId: snapshot.targetCellId,
+    targetStateId: snapshot.targetStateId,
+    targetStateName: snapshot.targetStateName,
+    targetTerritoryOrgId: snapshot.targetTerritoryOrgId,
+    targetTerritoryName: snapshot.targetTerritoryName,
+    borderKind: snapshot.borderKind,
+    borderNeighborStates: snapshot.borderNeighborStates,
+    coHolderHoldingIds: snapshot.coHolderHoldingIds
   });
 }
 
@@ -93,6 +143,7 @@ export function resetDistanceSession(): void {
     targetBurgName: null,
     targetProvinceId: null,
     targetProvinceName: null,
+    ...EMPTY_TERRITORY,
     distanceFromBurgId: null,
     distanceFromName: null
   });

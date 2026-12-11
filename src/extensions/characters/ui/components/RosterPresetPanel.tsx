@@ -38,6 +38,11 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
   useEffect(() => {
     if (referenceProfileId) setMode("simulation");
   }, [referenceProfileId]);
+  const [prevQuery, setPrevQuery] = useState(query);
+  if (prevQuery !== query) {
+    setPrevQuery(query);
+    if (preview !== undefined) setPreview(undefined);
+  }
   const stop = useRef(false);
   useEffect(
     () => () => {
@@ -167,7 +172,10 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
               {tr("organization")}{" "}
               <select
                 value={query.organizationId ?? ""}
-                onChange={e => change({ organizationId: e.target.value || undefined })}
+                onChange={e => {
+                  useCharactersUiState.getState().clearRegionRosterContext();
+                  change({ organizationId: e.target.value || undefined, organizationIds: undefined });
+                }}
               >
                 <option value="">{tr("allOrganizations")}</option>
                 {availableOrgs.map(o => (
@@ -178,8 +186,28 @@ export function RosterPresetPanel({ roster, organizationId, command }: Props) {
                 ))}
               </select>
             </label>
+            {!!query.organizationIds?.length && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span>{tr("regionScopeActive", { count: query.organizationIds.length })}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    useCharactersUiState.getState().clearRegionRosterContext();
+                    change({ organizationIds: undefined });
+                  }}
+                >
+                  {tr("clearRegionScope")}
+                </button>
+              </div>
+            )}
             <div>
-              <button type="button" onClick={() => change({ organizationId, stateIds: undefined })}>
+              <button
+                type="button"
+                onClick={() => {
+                  useCharactersUiState.getState().clearRegionRosterContext();
+                  change({ organizationId, organizationIds: undefined, stateIds: undefined });
+                }}
+              >
                 {tr("currentScope")}
               </button>{" "}
               <label>

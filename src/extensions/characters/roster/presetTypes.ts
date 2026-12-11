@@ -55,6 +55,7 @@ export interface PresetQuery {
   presets: PresetId[];
   stateIds?: number[];
   organizationId?: string;
+  organizationIds?: string[];
   descendants: boolean;
   geography: "affiliation" | "activity";
   depth: "heads" | "leaders" | "all";
@@ -128,6 +129,8 @@ export function validatePresetQuery(value: unknown): asserts value is PresetQuer
     (q.stateIds !== undefined &&
       (!Array.isArray(q.stateIds) || !q.stateIds.every(id => Number.isInteger(id) && id >= 0))) ||
     (q.organizationId !== undefined && typeof q.organizationId !== "string") ||
+    (q.organizationIds !== undefined &&
+      (!Array.isArray(q.organizationIds) || !q.organizationIds.every(id => typeof id === "string"))) ||
     typeof q.descendants !== "boolean" ||
     typeof q.includeReligiousLords !== "boolean" ||
     !["affiliation", "activity"].includes(q.geography) ||

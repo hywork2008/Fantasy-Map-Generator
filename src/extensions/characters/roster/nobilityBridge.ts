@@ -62,6 +62,7 @@ export interface NobilityRosterBridge {
   getCountryGovernanceSummary(stateId: number): CountryGovernanceSummary | null;
   summarizeStateNobilityTiers(roster: WorldRoster, stateId: number): StateNobilityTiersSummary | null;
   syncHoldingsToRoster(roster: WorldRoster, stateId?: number): void;
+  syncRegionMilitaryToRoster?(roster: WorldRoster, stateId: number, regimentIds: readonly number[]): void;
 }
 
 let nobilityRosterBridge: NobilityRosterBridge | undefined;

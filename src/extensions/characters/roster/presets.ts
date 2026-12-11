@@ -17,7 +17,11 @@ export function seatSignature(roster: WorldRoster, role: RosterRole): string {
 export function previewPreset(roster: WorldRoster, query: PresetQuery, year: number): PresetPreview {
   validatePresetQuery(query);
   const master = (query.profile ?? roster.referenceProfile?.id) === "master-20261022-v1";
-  const scope = query.organizationId ? organizationScope(roster, query.organizationId, query.descendants) : undefined;
+  const scope = query.organizationIds?.length
+    ? new Set(query.organizationIds.flatMap(id => [...organizationScope(roster, id, query.descendants)]))
+    : query.organizationId
+      ? organizationScope(roster, query.organizationId, query.descendants)
+      : undefined;
   const orgs = new Map(roster.organizations.map(o => [o.id, o]));
   const suppliers = new Set(
     (roster.patronage ?? [])

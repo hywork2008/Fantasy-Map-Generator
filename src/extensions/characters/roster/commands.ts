@@ -1,4 +1,4 @@
-import { getCharacters, replaceCharacters } from "@/extensions/characters/charactersContext";
+import { getApi, getCharacters, getWorldContext, replaceCharacters } from "@/extensions/characters/charactersContext";
 import { applyZeroCashCorrection, cancelPersonFinance } from "@/extensions/characters/financialLifecycle";
 import { resolveRaceAgeProfile } from "@/extensions/characters/raceAge";
 import type { SimulationExtensionAPI } from "@/types/extension-api";
@@ -16,6 +16,7 @@ import { getNobilityRosterBridge } from "./nobilityBridge";
 import { createPresetPlan, executePresetBatch } from "./presetRuntime";
 import { previewPreset } from "./presets";
 import { type PresetQuery, ROLE_PURPOSES, validatePresetQuery } from "./presetTypes";
+import { resolveRegionOrganizationScope, resolveTerritoryCellsForOrganization } from "./regionScope";
 import {
   clockYear,
   continueRoster,
@@ -71,6 +72,40 @@ export function registerRosterCommands(api: SimulationExtensionAPI): () => void 
           const stateId =
             typeof v.stateId === "number" && Number.isInteger(v.stateId) && v.stateId > 0 ? v.stateId : undefined;
           getNobilityRosterBridge()?.syncHoldingsToRoster(roster, stateId);
+          break;
+        }
+        case "syncRegion": {
+          const organizationId = typeof v.organizationId === "string" ? v.organizationId : undefined;
+          if (!organizationId) throw new Error("Invalid roster request");
+          const world = getWorldContext();
+          const simulation = getApi().simulationContext;
+          const territory = resolveTerritoryCellsForOrganization(world, simulation, organizationId);
+          const resolvedStateId =
+            typeof v.stateId === "number" && Number.isInteger(v.stateId) && v.stateId > 0
+              ? v.stateId
+              : territory.stateId || undefined;
+          const bridge = getNobilityRosterBridge();
+          bridge?.syncHoldingsToRoster(roster, resolvedStateId);
+          const provinceMatch = /^province:(\d+)$/.exec(organizationId);
+          if (provinceMatch && resolvedStateId && !roster.organizations.some(o => o.id === organizationId)) {
+            const stateOrgId = `state:${resolvedStateId}`;
+            if (roster.organizations.some(o => o.id === stateOrgId)) {
+              const provinceId = Number(provinceMatch[1]);
+              const province = world.pack.provinces?.[provinceId];
+              putOrganization(roster, {
+                id: organizationId,
+                name: province?.name || `Province ${provinceId}`,
+                kind: "territory",
+                stateId: resolvedStateId,
+                parentId: stateOrgId,
+                burgId: province?.burg
+              });
+            }
+          }
+          if (resolvedStateId) {
+            const scope = resolveRegionOrganizationScope(roster, world, simulation, organizationId);
+            bridge?.syncRegionMilitaryToRoster?.(roster, resolvedStateId, scope.garrisonRegimentIds);
+          }
           break;
         }
         case "presetPlan":

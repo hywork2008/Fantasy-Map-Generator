@@ -1,3 +1,4 @@
+import { simulationContext } from "@/context/simulationContext";
 import { worldContext } from "@/context/worldContext";
 import { hidePickChooser } from "@/services/mapInteraction";
 import { computeDirections, pickDefaultMode } from "@/services/travelDirections";
@@ -8,12 +9,14 @@ import { rulers, setRulers } from "@/store/editorState";
 import { generationProgressStore } from "@/store/generationProgressState";
 import { layerIsOn } from "@/store/layerUtils";
 import {
+  type BorderNeighborSummary,
   closeMapContextMenu,
   getMapContextMenuState,
   openMapContextMenu,
   resetDistanceSession,
   setActiveDistanceRulerId,
-  setDistanceFromPoint
+  setDistanceFromPoint,
+  type TerritoryContextSnapshot
 } from "@/store/mapContextMenuState";
 import { is3DViewActive } from "@/store/viewModeState";
 import { openDialog } from "@/ui/dialogs/dialogService";
@@ -110,6 +113,232 @@ export function resolveProvinceAtMapPoint(
   return { id: provinceId, name: province.name || `Province ${provinceId}` };
 }
 
+interface HoldingRecord {
+  id: number;
+  stateId: number;
+  dignity?: string | null;
+  holderKind?: string;
+  retiredYear?: number;
+  seatName?: string;
+  cellIds?: number[];
+  shares?: { cellId: number; basisPoints: number }[];
+}
+
+const DIGNITY_RANK: Readonly<Record<string, number>> = {
+  duke: 10,
+  landgrave: 9,
+  count: 8,
+  earl: 8,
+  jarl: 8,
+  magnate: 8,
+  viscount: 7,
+  baron: 6,
+  banneret: 5,
+  knight: 4
+};
+
+function isLandCell(cells: { h?: ArrayLike<number> }, cellId: number): boolean {
+  const height = cells.h?.[cellId];
+  return typeof height === "number" ? height >= 20 : true;
+}
+
+function readActiveHoldings(): HoldingRecord[] {
+  const raw = (simulationContext.extensions?.nobility as { holdings?: unknown } | undefined)?.holdings;
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (entry): entry is HoldingRecord =>
+      !!entry &&
+      typeof entry === "object" &&
+      typeof (entry as HoldingRecord).id === "number" &&
+      typeof (entry as HoldingRecord).stateId === "number" &&
+      (entry as HoldingRecord).retiredYear === undefined
+  );
+}
+
+function collectHoldingCells(holding: HoldingRecord): number[] {
+  const cells = new Set<number>();
+  for (const id of holding.cellIds ?? []) cells.add(id);
+  for (const share of holding.shares ?? []) {
+    if (share.basisPoints > 0) cells.add(share.cellId);
+  }
+  return [...cells];
+}
+
+function resolveCellTerritory(
+  pack: typeof worldContext.pack,
+  holdings: readonly HoldingRecord[],
+  cellId: number,
+  stateId: number
+): {
+  organizationId: string;
+  name: string;
+  territoryCells: number[];
+  coHolderHoldingIds: string[];
+} {
+  const state = pack.states?.[stateId];
+  const stateHoldings = holdings.filter(h => h.stateId === stateId);
+
+  // 1. Contiguous cell holdings: prefer non-crown over crown.
+  const direct = stateHoldings.filter(h => h.cellIds?.includes(cellId));
+  if (direct.length > 0) {
+    const nonCrown = direct.filter(h => h.holderKind !== "crown");
+    const chosen = (nonCrown.length ? nonCrown : direct).sort((a, b) => a.id - b.id)[0];
+    return {
+      organizationId: `holding:${chosen.id}`,
+      name: chosen.seatName || `Holding ${chosen.id}`,
+      territoryCells: collectHoldingCells(chosen),
+      coHolderHoldingIds: []
+    };
+  }
+
+  // 2. Shared-cell holdings (`shares`): prefer character holders, highest basisPoints, highest dignity.
+  const shared = stateHoldings
+    .map(holding => ({
+      holding,
+      bp: holding.shares?.find(s => s.cellId === cellId && s.basisPoints > 0)?.basisPoints ?? 0
+    }))
+    .filter(entry => entry.bp > 0);
+  if (shared.length > 0) {
+    const secular = shared.filter(entry => entry.holding.holderKind === "character");
+    const nonCrown = shared.filter(entry => entry.holding.holderKind !== "crown");
+    const candidates = secular.length ? secular : nonCrown.length ? nonCrown : shared;
+    candidates.sort(
+      (a, b) =>
+        b.bp - a.bp ||
+        (DIGNITY_RANK[b.holding.dignity ?? ""] ?? 0) - (DIGNITY_RANK[a.holding.dignity ?? ""] ?? 0) ||
+        a.holding.id - b.holding.id
+    );
+    const primary = candidates[0].holding;
+    const coHolderHoldingIds = shared
+      .filter(entry => entry.holding.holderKind !== "crown" && entry.holding.id !== primary.id)
+      .sort(
+        (a, b) =>
+          b.bp - a.bp ||
+          (DIGNITY_RANK[b.holding.dignity ?? ""] ?? 0) - (DIGNITY_RANK[a.holding.dignity ?? ""] ?? 0) ||
+          a.holding.id - b.holding.id
+      )
+      .map(entry => `holding:${entry.holding.id}`);
+    return {
+      organizationId: `holding:${primary.id}`,
+      name: primary.seatName || `Holding ${primary.id}`,
+      territoryCells: collectHoldingCells(primary),
+      coHolderHoldingIds
+    };
+  }
+
+  // 3. Province fallback for non-ledger states or unallocated pockets.
+  const cells = pack.cells;
+  const totalCells = cells?.i?.length ?? cells?.state?.length ?? 0;
+  const provinceId = cells?.province?.[cellId] ?? 0;
+  const province = provinceId > 0 ? pack.provinces?.[provinceId] : undefined;
+  if (province && !province.removed) {
+    const territoryCells: number[] = [];
+    for (let id = 0; id < totalCells; id++) {
+      if (cells.state?.[id] === stateId && cells.province?.[id] === provinceId && isLandCell(cells, id)) {
+        territoryCells.push(id);
+      }
+    }
+    return {
+      organizationId: `province:${provinceId}`,
+      name: province.name || `Province ${provinceId}`,
+      territoryCells: territoryCells.length ? territoryCells : [cellId],
+      coHolderHoldingIds: []
+    };
+  }
+
+  // 4. Micro-state fallback without provinces.
+  const territoryCells: number[] = [];
+  for (let id = 0; id < totalCells; id++) {
+    if (cells?.state?.[id] === stateId && isLandCell(cells, id)) territoryCells.push(id);
+  }
+  return {
+    organizationId: `state:${stateId}`,
+    name: state?.name || `State ${stateId}`,
+    territoryCells: territoryCells.length ? territoryCells : [cellId],
+    coHolderHoldingIds: []
+  };
+}
+
+/**
+ * Resolves the landed territory organization (`holding:*`, `province:*`, or `state:*`) and
+ * adjacent foreign land neighbors (`borderKind: "land"`) at the right-clicked cell.
+ */
+export function resolveTerritoryAtCell(cellId: number, fallbackBurgId?: number | null): TerritoryContextSnapshot {
+  const empty: TerritoryContextSnapshot = {
+    targetCellId: null,
+    targetStateId: null,
+    targetStateName: null,
+    targetTerritoryOrgId: null,
+    targetTerritoryName: null,
+    borderKind: null,
+    borderNeighborStates: [],
+    coHolderHoldingIds: []
+  };
+  const { pack } = worldContext;
+  const cells = pack?.cells;
+  if (!cells?.state || cellId < 0) return empty;
+
+  let resolvedCellId = cellId;
+  let stateId = cells.state[resolvedCellId] ?? 0;
+  if ((!isLandCell(cells, resolvedCellId) || stateId <= 0) && fallbackBurgId) {
+    const burg = pack.burgs?.[fallbackBurgId];
+    if (burg && !burg.removed && typeof burg.cell === "number" && burg.cell >= 0) {
+      resolvedCellId = burg.cell;
+      stateId = cells.state[resolvedCellId] ?? 0;
+    }
+  }
+
+  if (!isLandCell(cells, resolvedCellId) || stateId <= 0) return empty;
+  const state = pack.states?.[stateId];
+  if (!state || state.removed) return empty;
+
+  const holdings = readActiveHoldings();
+  const resolved = resolveCellTerritory(pack, holdings, resolvedCellId, stateId);
+
+  const neighborMap = new Map<number, Set<string>>();
+  for (const c of resolved.territoryCells) {
+    const adjacent = cells.c?.[c];
+    if (!adjacent) continue;
+    for (const n of adjacent) {
+      if (!isLandCell(cells, n)) continue;
+      const nStateId = cells.state[n] ?? 0;
+      if (nStateId <= 0 || nStateId === stateId) continue;
+      const neighborState = pack.states?.[nStateId];
+      if (!neighborState || neighborState.removed) continue;
+      const counterpart = resolveCellTerritory(pack, holdings, n, nStateId);
+      const orgSet = neighborMap.get(nStateId) ?? new Set<string>();
+      orgSet.add(counterpart.organizationId);
+      neighborMap.set(nStateId, orgSet);
+    }
+  }
+
+  const borderNeighborStates: BorderNeighborSummary[] = [...neighborMap.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([neighborStateId, counterpartOrgIds]) => {
+      const neighborState = pack.states?.[neighborStateId];
+      const relation =
+        typeof state.diplomacy?.[neighborStateId] === "string" ? state.diplomacy[neighborStateId] : "Neutral";
+      return {
+        stateId: neighborStateId,
+        name: neighborState?.name || `State ${neighborStateId}`,
+        relation,
+        borderKind: "land" as const,
+        counterpartOrgIds: [...counterpartOrgIds].sort((a, b) => a.localeCompare(b))
+      };
+    });
+
+  return {
+    targetCellId: resolvedCellId,
+    targetStateId: stateId,
+    targetStateName: state.name || `State ${stateId}`,
+    targetTerritoryOrgId: resolved.organizationId,
+    targetTerritoryName: resolved.name,
+    borderKind: borderNeighborStates.length > 0 ? "land" : null,
+    borderNeighborStates,
+    coHolderHoldingIds: resolved.coHolderHoldingIds
+  };
+}
+
 export function clientToMapPoint(clientX: number, clientY: number): [number, number] | null {
   const mapSvg = getElementById<SVGSVGElement>("map");
   const viewbox = view.viewbox?.node() as SVGGraphicsElement | null;
@@ -138,6 +367,8 @@ export function handleMapContextMenu(event: MouseEvent): void {
   hidePickChooser();
   const targetBurg = resolveBurgAtTargetOrPoint(event.target, mapPoint[0], mapPoint[1]);
   const targetProvince = resolveProvinceAtMapPoint(mapPoint[0], mapPoint[1], targetBurg?.id);
+  const cellId = findCell(mapPoint[0], mapPoint[1]);
+  const territory = resolveTerritoryAtCell(cellId, targetBurg?.id);
 
   openMapContextMenu(
     event.clientX,
@@ -147,7 +378,27 @@ export function handleMapContextMenu(event: MouseEvent): void {
     targetBurg?.id ?? null,
     targetBurg?.name ?? null,
     targetProvince?.id ?? null,
-    targetProvince?.name ?? null
+    targetProvince?.name ?? null,
+    territory
+  );
+}
+
+export function triggerOpenRegionRosterBulkCreate(): void {
+  const state = getMapContextMenuState();
+  closeMapContextMenu();
+  if (!state.targetTerritoryOrgId || !state.targetStateId || state.targetCellId === null) return;
+  document.dispatchEvent(
+    new CustomEvent("fmg:open-region-roster-bulk-create", {
+      detail: {
+        organizationId: state.targetTerritoryOrgId,
+        territoryName: state.targetTerritoryName,
+        stateId: state.targetStateId,
+        cellId: state.targetCellId,
+        borderKind: state.borderKind,
+        borderNeighborStates: state.borderNeighborStates,
+        coHolderHoldingIds: state.coHolderHoldingIds
+      }
+    })
   );
 }
 

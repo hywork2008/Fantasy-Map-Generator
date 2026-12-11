@@ -109,7 +109,11 @@
     "openRegionEditorWithProvince": "Region Editorで開く（{{name}}）",
     "openRegionEditorDisabled": "この地点に州（Province）がありません",
     "openCityEditor": "City Editorで開く（{{name}}）",
-    "openCampaignView": "ここを中心に3Dで見る"
+    "openCampaignView": "ここを中心に3Dで見る",
+    "bulkCreateRegionCharacters": "{{name}} の地域キャラクターを一括作製",
+    "bulkCreateRegionCharactersBorder": "{{name}} の地域キャラクターを一括作製（国境: {{neighbors}}）",
+    "bulkCreateRegionCharactersTip": "{{state}} · 領主・領内都市・駐屯部隊のキャラクター一括作製画面を開きます",
+    "bulkCreateRegionCharactersBorderTip": "{{state}} · 陸路国境: {{neighbors}}。遷移先の補助バナーから対岸領地へも切り替えできます"
   },
   "campaignView": {
     "viewBattle": "この戦闘を3Dで見る",
@@ -6261,7 +6265,9 @@
       "settlement": "都市・集落",
       "territory": "領地・管轄",
       "institution": "機関・法人"
-    }
+    },
+    "regionScopeActive": "地域スコープ適用中（{{count}} 組織）",
+    "clearRegionScope": "地域スコープを解除"
   },
   "roster": {
     "legacyCashCorrection": "既存人物の0残高を確認・補正",
@@ -6479,6 +6485,26 @@
       "bulkDisabledTip": "件数が多すぎるため一括作製は無効です。下の領地一覧から個別に生成してください。",
       "bulkDisabledNote": "件数が多すぎるため下の領地一覧から個別に生成してください",
       "previewRemaining": "今回後の残り {{remaining}} 席"
+    },
+    "regionContext": {
+      "title": "地域・国境領地モード",
+      "scopeCounts": "対象スコープ: {{total}} 組織（領内都市 {{burgs}}・駐屯連隊 {{regiments}}）",
+      "landBorder": "陸路国境",
+      "neighborLabel": "{{name}}（{{relation}}）",
+      "switchCounterpart": "対岸 {{name}} へ切替",
+      "coHolders": "共有持分領主",
+      "close": "地域モードを解除",
+      "relations": {
+        "Ally": "同盟",
+        "Friendly": "友好",
+        "Neutral": "中立",
+        "Suspicion": "警戒",
+        "Rival": "競合",
+        "Enemy": "敵対",
+        "Suzerain": "宗主",
+        "Vassal": "属国",
+        "Unknown": "不明"
+      }
     }
   },
   "formNames": {
