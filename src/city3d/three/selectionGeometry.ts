@@ -9,6 +9,12 @@ export function structureSelectionGeometry(
   const positions: number[] = [];
   const vertex = new THREE.Vector3();
   for (const mesh of meshes) {
+    // A batch of Blender-built parts outlines its picked instances itself (townWallMeshes.ts).
+    const outline = mesh.userData.selectionPositions as ((index: number) => number[]) | undefined;
+    if (outline) {
+      positions.push(...outline(index));
+      continue;
+    }
     const source = mesh.geometry;
     const tags = source.getAttribute("buildingIndex");
     const points = source.getAttribute("position");

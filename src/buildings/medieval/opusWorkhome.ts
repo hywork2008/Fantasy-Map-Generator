@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { BUILDING_PALETTES, type BuildingPaletteId } from "@/buildings/appearance/palette";
 import { compactModel, uncompactedModelHeight } from "@/buildings/compactModel";
+import { createKitHouseGeometry, hashString, type KitHouseOptions } from "@/buildings/houses/kitHouses";
+import type { PolygonHouseSpec } from "@/buildings/houses/polygonHouses";
+import type { Point } from "@/city-editor/types/primitives";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import type { Surface } from "./modelKit";
 import { TradeKit, type TradeQuality, WALL_THICKNESS, type WallOpening } from "./opusTradeKit";
@@ -534,8 +537,9 @@ export function createOpusWorkhome(input: OpusWorkhomeSpec, quality: TradeQualit
 }
 /** The model's kit parts before baking. */
 function buildOpusWorkhome(input: OpusWorkhomeSpec, quality: TradeQuality): CityStructureMeshes {
-  const l = opusWorkhomeLayout(input),
-    spec = l.spec,
+  const l = opusWorkhomeLayout(input);
+  if (kitWorkhome(l)) return buildKitWorkhome(l, quality);
+  const spec = l.spec,
     k = new TradeKit(`opus-workhome-${spec.role}-${quality}`, quality === "high", streetHouseColors(l));
   const groundSurface: Surface = l.stoneGround ? "stone" : "plaster";
   // Ground storey: plinth, street front cut by the door and the shops, blank party walls.
@@ -560,6 +564,132 @@ function buildOpusWorkhome(input: OpusWorkhomeSpec, quality: TradeQuality): City
   );
   sign(k, l);
   return k.finish();
+}
+
+/** A framed shop-house with a square-headed shop (Atlantic, northern urban) is built on the house kit (house-kit.md §12). */
+export const kitWorkhome = (l: OpusWorkhomeLayout) => l.finish === "frame" && !l.arched && !l.stoneGround;
+
+/** The kit's stall board: its top and its middle out from the wall (assets-src/models/house_parts.py, shop). */
+const KIT_BOARD_TOP = 0.95,
+  KIT_BOARD_OUT = 0.36,
+  KIT_OPEN_SIDE = 0.1,
+  /** What the roof slab's thickness takes past its eaves line. */
+  KIT_EAVES_SPARE = 0.03;
+
+/**
+ * The shop-house on the house kit, after the reference jettied house (docs/plan/jetty-house-reference.md): the kit
+ * builds the walls, frame, jetty, roof, door, windows and the shop front at the layout's openings; the trade's goods
+ * on the stall board and the sign come from the workhome's own kit.
+ */
+function buildKitWorkhome(l: OpusWorkhomeLayout, quality: TradeQuality): CityStructureMeshes {
+  const spec = l.spec,
+    { z1 } = l;
+  const { house, options } = kitWorkhomeHouse(l, quality);
+  const geometry = createKitHouseGeometry(house, "high", options);
+  const k = new TradeKit(`opus-kit-workhome-${spec.role}-${quality}`, quality === "high", streetHouseColors(l));
+  // The trade shows by its goods on the stall board (bv-workhome-facade-variation.md §4.4).
+  if (spec.shop === "open")
+    for (const o of l.shops)
+      slots(o.a + 0.1, o.b - 0.1, 0.55, k.high ? 3 : 2).forEach((x, i) => {
+        tradeGoods(k, spec.role, "counter", x, KIT_BOARD_TOP, z1 + KIT_BOARD_OUT, i);
+      });
+  sign(k, l);
+  const parts = k.finish();
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = "kit-house";
+  parts.group.add(mesh);
+  parts.pickables.push(mesh);
+  return {
+    ...parts,
+    dispose: () => {
+      parts.dispose();
+      geometry.dispose();
+      material.dispose();
+    }
+  };
+}
+
+/** The kit house a framed shop-house is drawn as: its plan, storeys and roof, and what the street front fixes. */
+export function kitWorkhomeHouse(
+  l: OpusWorkhomeLayout,
+  quality: TradeQuality
+): { house: PolygonHouseSpec; options: KitHouseOptions } {
+  const spec = l.spec,
+    { z0, z1 } = l;
+  // A side left out of `sides` is a party wall, hidden by the neighbour (ce-workhome-exposed-sides.md).
+  const openRight = spec.sides?.right !== undefined,
+    openLeft = spec.sides?.left !== undefined;
+  const partyWalls = [...(openRight ? [] : [1]), ...(openLeft ? [] : [3])];
+  // A side wall seen from the street gets windows, whose sills stand proud: under a gable (only a verge's margin) it
+  // steps in to keep them on the plot. Under the eaves the margin holds them, and the roof keeps its rise.
+  const step = l.ridge === "x" ? KIT_OPEN_SIDE : 0;
+  const x0 = l.x0 + (openLeft ? step : 0),
+    x1 = l.x1 - (openRight ? step : 0);
+  // Plan (x, y) is model (x, -z): the street front z1 is the ring's first edge.
+  const footprint: Point[] = [
+    [x0, -z1],
+    [x1, -z1],
+    [x1, -z0],
+    [x0, -z0]
+  ];
+  // The eaves fill the plot's margins (the layout keeps them for the roof), over party walls too, as the Codex house
+  // does; the front's is measured from the jettied upper storey.
+  const halfW = spec.widthMeters / 2,
+    halfD = spec.depthMeters / 2;
+  const reach = [halfD - z1 - l.jetty, halfW - x1, z0 + halfD, x0 + halfW].map(m => Math.max(0, m - KIT_EAVES_SPARE));
+  const floors = [
+    { level: 0, use: "retail" as const, heightMeters: l.ground },
+    ...Array.from({ length: spec.storeys - 1 }, (_, i) => ({
+      level: i + 1,
+      use: "residential" as const,
+      heightMeters: l.upper
+    }))
+  ];
+  const house = {
+    footprint,
+    entrance: [(l.door.a + l.door.b) / 2, -z1],
+    massing: {
+      storeys: spec.storeys,
+      floors,
+      cellar: false,
+      jettyMeters: l.jetty,
+      eaveHeightMeters: floors.reduce((sum, floor) => sum + floor.heightMeters, 0),
+      baseElevationMeters: 0,
+      tint: 1,
+      wall: "timber-frame",
+      roof: {
+        form: "gable",
+        pitchDeg: l.pitch,
+        ridgeAzimuth: l.ridge === "x" ? 0 : Math.PI / 2,
+        material: l.cover === "thatch" ? "thatch" : "tile",
+        partyWalls
+      }
+    },
+    appearance: {
+      version: 1,
+      profileId: spec.culture,
+      wallPaletteId: l.colors.wall,
+      roofPaletteId: l.colors.roof,
+      framePaletteId: l.colors.frame,
+      shadeBin: spec.shade,
+      wallFinish: "plaster-infill"
+    }
+  } as PolygonHouseSpec;
+  // Low keeps the doors, windows, shop and chimney (so it stands as tall as High) without the frame's infill.
+  return {
+    house,
+    options: {
+      reach,
+      jettyLevels: 1,
+      lean: quality === "low",
+      // The same windows and chimney whichever sides are seen (so a placement keeps its saved height) and whatever
+      // the trade: the trade shows by its goods and sign, not by the house.
+      seed: hashString(opusWorkhomeSpecKey({ ...spec, sides: undefined, role: "tailoring" })),
+      shops: l.shops.map(o => ({ a: o.a - x0, b: o.b - x0 })),
+      shopsOpen: spec.shop === "open"
+    }
+  };
 }
 
 const heights = new Map<string, number>();

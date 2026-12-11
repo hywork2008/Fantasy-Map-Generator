@@ -38,7 +38,10 @@ it.each([...graves, ...workshops])("$id High fits and owns independent renderabl
 });
 
 it.each(graves)("$id preserves its original CE default identity and geometry", definition => {
-  expect(medievalDefinition(definition).variant).toBe(`medieval.${definition.id}@default#codex-gpt-6.1-sol`);
+  // The plain stone marker's CE default is the Blender edition (blenderGraveMarker.test.ts); the Codex default stays
+  // registered beside it.
+  const author = definition.id === "plain-stone-grave-marker" ? "claude-opus-5.5~blender" : "codex-gpt-6.1-sol";
+  expect(medievalDefinition(definition).variant).toBe(`medieval.${definition.id}@default#${author}`);
   const low = definition.variants![0].create(),
     original = definition.create();
   expect(low.group.name).toBe(original.group.name);

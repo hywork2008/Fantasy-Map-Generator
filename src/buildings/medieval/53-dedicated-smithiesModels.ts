@@ -1,4 +1,7 @@
 import { DEFAULT_AUTHOR } from "@/buildings/authors";
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import smithyHigh from "@/buildings/blender/models/trade-workshop.dedicated-smithy.high.json";
+import smithyLow from "@/buildings/blender/models/trade-workshop.dedicated-smithy.low.json";
 import { variantId } from "@/buildings/modelVariants";
 import { assembleDedicatedSmithy, dedicatedSmithyParts } from "./dedicatedSmithy";
 import { type DedicatedSmithyForm, dedicatedSmithyProfile } from "./dedicatedSmithyProfile";
@@ -43,6 +46,17 @@ export const models: MedievalModel[] = (["smithy", "farrier"] as DedicatedSmithy
           level,
           label: level === "low" ? "Low" : "High",
           create: () => createOpusSmithy(level)
+        })),
+        // The Blender rebuild of the same smithy (assets-src/models/smithy.py, docs/plan/mv-blender-models.md §11).
+        ...(["low", "high"] as const).map(level => ({
+          id: variantId(family, level, OPUS, "blender"),
+          family,
+          author: OPUS,
+          edition: "blender" as const,
+          level,
+          label: level === "low" ? "Blender Low" : "Blender High",
+          credits: [{ author: OPUS, date: "2026-12-10", note: "Built in Blender 5.3.1 from a bpy script" }],
+          create: () => blenderModelMeshes((level === "low" ? smithyLow : smithyHigh) as unknown as BlenderModelData)
         }))
       ]
     };

@@ -51,6 +51,11 @@ export interface StructureMassing {
   parapetWidthMeters: number;
   /** The outer parapet moves away from this point. */
   anchor?: Point;
+  /**
+   * A Blender-built town wall part stands here (docs/plan/town-wall-period-variants.md §6): its id, the curtain
+   * point it stands on, the unit vector toward the field and its uniform scale. The footprint is already its plan.
+   */
+  partFrame?: { part: string; point: Point; field: Point; scale: number };
   /** Cone standing on the footprint centroid, starting at the eave. */
   spire: boolean;
 }

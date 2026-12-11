@@ -16,7 +16,7 @@ import { editorText } from "@/i18n/editorMessages";
 import { isNewStyleCastleCircuit, isNewStyleCastleGate, isNewStyleCastleWall } from "./castleStyle";
 import { gateHasMoat } from "./moatSvg";
 import { modularFortressOwnsCircuit, modularFortressOwnsGate, modularFortressOwnsWall } from "./modularFortress";
-import { curtainTowerId, curtainTowerSpacing, gateTowerClearance } from "./structureMassing";
+import { curtainTowerId, curtainTowerSpacing, gateTowerClearance, townCurtainTowerAt } from "./structureMassing";
 import { edgeGroupPoints, element } from "./svgPrimitives";
 import { renderGateDecoration, renderTowerDecoration } from "./wallSvg";
 export function renderTownFortifications(
@@ -143,6 +143,22 @@ export function renderTownFortifications(
         wallMaterial: wallMat
       };
       const towerRadius = group.style.widthMeters * 0.8;
+      const towerClass =
+        (isPickSelected ? "ce-is-selected cg-is-selected" : "") +
+        (wallMat === "wood" ? " ce-tower--wood" : " ce-tower--stone");
+      const modelled = townCurtainTowerAt(document, group, points, station);
+      if (modelled) {
+        // The style's Blender-built tower: its own plan, as the 3D view places it.
+        const node = element("polygon", {
+          points: modelled.footprint.map(([x, y]) => `${x.toFixed(2)},${(-y).toFixed(2)}`).join(" "),
+          fill: towerFill,
+          class: towerClass,
+          "data-pick": encodeURIComponent(JSON.stringify(towerPickInfo))
+        });
+        if (tool === "select") node.style.cursor = "pointer";
+        layer.appendChild(node);
+        continue;
+      }
       const towerNode = element("circle", {
         cx: String(position[0]),
         cy: String(-position[1]),

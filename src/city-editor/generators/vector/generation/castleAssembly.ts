@@ -13,7 +13,8 @@ const CURTAIN_HEIGHT: Partial<Record<FortressPlan["style"], number>> = {
 const CURTAIN_HEIGHT_METERS = 10;
 const INNER_WALL_RISE_METERS = 4;
 const TOWER_HEIGHT: Record<KitTower["kind"], number> = { drum: 14, square: 14, gun: 9, watch: 10 };
-const JUNCTION_TOWER_RADIUS_METERS = 3.5;
+/** The town wall's thickness where none is given: the parapet left out over it is this and a metre more. */
+const TOWN_WALL_METERS = 2.6;
 const BASTION_HEIGHT_METERS = 6;
 const GATE_WIDTH_METERS = 4.5;
 /** A building's height over its foot (the CE's castle pieces use the same). */
@@ -65,8 +66,13 @@ export interface CastleAssemblyOptions {
   approachTowards?: Point;
   /** Ground the motte's summit stands above the castle's ground (its keep stands on it). */
   motteSummitMeters?: number;
-  /** Points on the castle's outer curtain where the town wall meets it, to receive junction towers when clear. */
+  /**
+   * Points on the castle's outer curtain where the town wall meets it. No tower stands there: the curtain's parapet is
+   * left out over the town wall's width (`walkOpenings`), so the town wall's walk runs onto the castle's.
+   */
   wallJunctions?: Point[];
+  /** The town wall's thickness at `wallJunctions` (default `TOWN_WALL_METERS`). */
+  townWallWidthMeters?: number;
 }
 
 /**
@@ -138,25 +144,15 @@ export function castleAssemblyInput(
       ...(up ? { baseMeters: up } : {})
     });
   }
-  // Where a town wall meets a stone medieval castle's curtain away from an existing tower or gate, raise a drum tower
-  // at the junction to absorb the wall transition cleanly.
+  // Where the town wall meets the castle's outer curtain, its walk runs onto the curtain's: the curtain's parapet is
+  // left out over the town wall's width, with no tower between them. A junction at a tower meets the tower instead.
   if (!timber && plan.style !== "bastion-citadel" && options.wallJunctions?.length) {
-    for (const junction of options.wallJunctions) {
-      const at = g(junction),
-        nearGate =
-          Math.hypot(junction[0] - gatePoint[0], junction[1] - gatePoint[1]) <
-          GATE_WIDTH_METERS / 2 + JUNCTION_TOWER_RADIUS_METERS + 2.5,
-        nearTower = towers.some(
-          t => Math.hypot(t.at[0] - at[0], t.at[1] - at[1]) < t.radiusMeters + JUNCTION_TOWER_RADIUS_METERS
-        );
-      if (nearGate || nearTower) continue;
-      towers.push({
-        kind: "drum",
-        at,
-        radiusMeters: JUNCTION_TOWER_RADIUS_METERS,
-        heightMeters: TOWER_HEIGHT.drum
-      });
-    }
+    const width = (options.townWallWidthMeters ?? TOWN_WALL_METERS) + 1,
+      openings = options.wallJunctions
+        .map(g)
+        .filter(at => !towers.some(t => Math.hypot(t.at[0] - at[0], t.at[1] - at[1]) < t.radiusMeters + width / 2))
+        .map(at => ({ at, widthMeters: width }));
+    if (openings.length) walls[0] = { ...walls[0], walkOpenings: openings };
   }
   const buildings: KitBuilding[] = plan.buildings.map(b => {
     const outline = b.polygon.map(g),

@@ -8,7 +8,9 @@ import { MEDIEVAL_VARIANTS } from "./medievalVariants";
 
 it.each([...breweries, ...granaries])("$id High fits, projects and owns independent resources", definition => {
   const variant = definition.variants!.find(v => v.level === "high")!;
-  expect(adoptedVariant(variant.family, "high").id).toBe(variant.id);
+  // CE adopts this High, or the Blender edition that replaced it (the ale brewhouse, docs/plan/mv-blender-models.md §7).
+  const adopted = adoptedVariant(variant.family, "high").id;
+  expect(adopted === variant.id || adopted.endsWith("~blender")).toBe(true);
   const model = variant.create(),
     other = variant.create(),
     bounds = new THREE.Box3().setFromObject(model.group, true),

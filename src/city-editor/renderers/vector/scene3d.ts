@@ -30,6 +30,7 @@ import { createTownCranes, createTownHarborCargo } from "@/city3d/three/craneMes
 import { createFacilityLayer } from "@/city3d/three/facilityMeshes";
 import { applyForestGroundTexture, createForestGroundTexture } from "@/city3d/three/forestGroundTexture";
 import { createTownForest, type Forest3dQuality } from "@/city3d/three/forestMeshes";
+import { fortificationPartsAvailable } from "@/city3d/three/fortificationAssets";
 import { createTownMonasteries } from "@/city3d/three/friaryMeshes";
 import { createTownObjects } from "@/city3d/three/objectMeshes";
 import { createTownOpenSpaces } from "@/city3d/three/openSpaceMeshes";
@@ -251,6 +252,8 @@ export function createVectorScene(
     forestQuality?: Forest3dQuality;
     /** The trees' display month, as the mesh editor's season controls set it (P9j-1); its default when omitted. */
     season?: SeasonSettings;
+    /** Called when Blender-built wall parts that were still loading join the scene, so the view redraws. */
+    onPartsLoaded?: () => void;
   } = {}
 ) {
   const simplification = options.simplification ?? {
@@ -878,7 +881,14 @@ export function createVectorScene(
       if (!owner.parts.length) continue;
       layer(
         `structure:${owner.owner}`,
-        [owner, data.wallProfile, data.wallPeriod, !!data.terrain, data.terrain ? data.revision : 0],
+        [
+          owner,
+          data.wallProfile,
+          data.wallPeriod,
+          !!data.terrain,
+          data.terrain ? data.revision : 0,
+          fortificationPartsAvailable()
+        ],
         () => {
           // On relief the modular bridge stands on its heads' level over the river's own water (P9j-4), as its
           // massing deck did; on flat ground on the mesh editor's land and water levels.
@@ -915,7 +925,8 @@ export function createVectorScene(
                   profile: data.wallProfile ?? "legacy",
                   period: data.wallPeriod,
                   wallIds: [owner.owner],
-                  gates: owner.gates ?? []
+                  gates: owner.gates ?? [],
+                  onPartsLoaded: options.onPartsLoaded
                 })
               : undefined;
           const meshes = createStructureMassing(owner.parts.filter(p => !stonework?.replaced.has(p.id))),

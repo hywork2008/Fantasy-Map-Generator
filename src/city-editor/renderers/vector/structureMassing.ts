@@ -1,3 +1,4 @@
+import { townWallStyle, townWallTowerPart } from "@/buildings/fortifications/townWallStyle";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
 import { CASTLE_FEATURE_ID, castleCurtainInset } from "@/city-editor/generators/vector/generation/castle";
@@ -227,6 +228,10 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         index: points.findIndex(p => Math.hypot(p[0] - point[0], p[1] - point[1]) < 1e-9),
         half: gate.widthMeters / 2
       }));
+    const towerPart = townWallTowerPart(
+      townWallStyle(doc.context.historicalPeriod, doc.recipe?.seed ?? ""),
+      doc.recipe?.seed ?? ""
+    );
     curtainTowersAlong(
       {
         wallId: wall.id,
@@ -235,6 +240,7 @@ export function vectorStructures(doc: VectorCityDocument): VectorStructureOwner[
         widthMeters,
         height,
         spacing,
+        part: towerPart ? { info: towerPart, inside } : undefined,
         // A curtain tower closer to a gate's flanking tower than half the usual gap between towers is left out,
         // so no row of towers crowds a gate.
         skip: p =>

@@ -2,8 +2,16 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { buildingAppearanceProfile, normalizeBuildingAppearanceContext } from "@/buildings/appearance/resolver";
 import { BUILDING_APPEARANCE_VERSION, type BuildingAppearanceProfile } from "@/buildings/appearance/types";
-import { DRUM_RADIUS } from "@/buildings/fortifications/opusArtilleryTower";
-import { DRUM_TOWER_PART_VARIANT, TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
+import { FORTIFICATION_MANIFEST } from "@/buildings/fortifications/fortificationManifest";
+import {
+  type TownWallStyle,
+  townWallGatePart,
+  townWallHasCurtain,
+  townWallPartScale,
+  townWallPartStyle,
+  townWallStyle
+} from "@/buildings/fortifications/townWallStyle";
+import { TOWN_WALL_PART_VARIANTS } from "@/buildings/fortifications/townWallVariants";
 import type { ModelQuality } from "@/buildings/modelQuality";
 import { featureGroupVertices } from "@/city-editor/generators/features";
 import { castleWallIds } from "@/city-editor/generators/fortifications";
@@ -13,6 +21,15 @@ import type { CityDocument } from "@/city-editor/types/document";
 import { adopt, markVariant } from "@/city3d/adoption";
 import { ribbonSidePoints } from "@/city3d/core/structureGeometry";
 import type { BvDefinition, BvPrototypeCache } from "./bvInstances";
+import {
+  fortificationPartsAvailable,
+  type LoadedFortificationPart,
+  loadedFortificationMaterial,
+  loadedFortificationPart,
+  loadFortificationMaterial,
+  loadFortificationPart
+} from "./fortificationAssets";
+import { CURTAIN_PROFILES, curtainGeometry } from "./townWallCurtain";
 
 const part = (name: "wall" | "bare" | "tower" | "gate") =>
   adopt(TOWN_WALL_PART_VARIANTS, `town-wall-part.${name}`, "default");
@@ -47,16 +64,75 @@ function definitionsFor(profile: BuildingAppearanceProfile) {
   return definitions;
 }
 
-/** Late-medieval curtain towers: Opus's D-shaped archers' tower, which has no roof to colour by culture. */
-const DRUM_TOWER: BvDefinition = {
-  id: "opus-drum-tower",
-  cacheKey: DRUM_TOWER_PART_VARIANT.id,
-  variant: DRUM_TOWER_PART_VARIANT.id,
-  create: () => DRUM_TOWER_PART_VARIANT.create()
-};
+/** Camera distances in metres beyond which a glTF part drops to its next LOD. */
+export const FORTIFICATION_LOD_DISTANCES = [150, 450] as const;
 
-/** Periods whose stone curtain towers are the D-shaped archers' tower rather than the Codex round tower. */
-const DRUM_TOWER_PERIODS: ReadonlySet<string> = new Set(["lateMedieval"]);
+/**
+ * Glb towers as one BatchedMesh: one draw call for every tower of the town, each instance switched to the LOD
+ * of its distance from the camera just before the batch draws. A part's timberwork (`trim`) is a second batch of
+ * the same instances in its own material.
+ */
+function fortificationInstances(
+  part: LoadedFortificationPart,
+  placements: readonly TowerPlacement[],
+  lods: readonly THREE.BufferGeometry[] = part.lods,
+  material: THREE.Material = part.material
+) {
+  const vertices = lods.reduce((sum, lod) => sum + lod.getAttribute("position").count, 0);
+  const indices = lods.reduce((sum, lod) => sum + (lod.index?.count ?? 0), 0);
+  const mesh = new THREE.BatchedMesh(placements.length, vertices, indices, material);
+  mesh.name = lods === part.lods ? "fortification-towers" : "fortification-tower-trim";
+  const ids = lods.map(lod => mesh.addGeometry(lod));
+  const centres: THREE.Vector3[] = [];
+  const current: number[] = [];
+  for (const { matrix } of placements) {
+    const instance = mesh.addInstance(ids[ids.length - 1]);
+    mesh.setMatrixAt(instance, matrix);
+    centres.push(new THREE.Vector3().setFromMatrixPosition(matrix));
+    current.push(ids.length - 1);
+  }
+  // Picking reports the instance (`batchId`); selection outlines take the middle LOD of the picked instances.
+  mesh.userData.structureIndices = placements.map(placement => placement.index);
+  mesh.userData.selectionPositions = (index: number) => {
+    const positions: number[] = [];
+    const source = part.lods[Math.min(1, part.lods.length - 1)];
+    const points = source.getAttribute("position");
+    const vertex = new THREE.Vector3();
+    placements.forEach((placement, instance) => {
+      if (placement.index !== index) return;
+      mesh.updateWorldMatrix(true, false);
+      const world = new THREE.Matrix4().multiplyMatrices(mesh.matrixWorld, placement.matrix);
+      const count = source.index?.count ?? points.count;
+      for (let i = 0; i < count; i++) {
+        vertex.fromBufferAttribute(points, source.index?.getX(i) ?? i).applyMatrix4(world);
+        positions.push(vertex.x, vertex.y, vertex.z);
+      }
+      void instance;
+    });
+    return positions;
+  };
+  const eye = new THREE.Vector3();
+  const draw = mesh.onBeforeRender.bind(mesh);
+  mesh.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    const [near, far] = FORTIFICATION_LOD_DISTANCES;
+    for (let i = 0; i < centres.length; i++) {
+      const distance = eye.distanceTo(centres[i]);
+      const lod = Math.min(ids.length - 1, distance < near ? 0 : distance < far ? 1 : 2);
+      if (lod === current[i]) continue;
+      mesh.setGeometryIdAt(i, ids[lod]);
+      current[i] = lod;
+    }
+    draw(renderer, scene, camera, geometry, material, group);
+  };
+  return mesh;
+}
+
+/**
+ * Largest scale a gatehouse takes to clear a wide road: beyond it the drums would tower over the curtain, so a wider
+ * road narrows to the passage at the gate, as roads did.
+ */
+const GATE_MAX_SCALE = 1.4;
 
 /** Longest mitre offset, in wall half-widths, before a sharp corner is treated as a bevel. */
 const MAX_MITER = 1.5;
@@ -121,7 +197,7 @@ function ribbon(part: StructureMassing) {
         : part.baseElevationMeters + part.heightMeters
     };
   };
-  return { total, at };
+  return { total, at, breaks: cum };
 }
 
 /**
@@ -175,7 +251,8 @@ export function createTownWalls(
   city: CityDocument,
   structures: readonly StructureMassing[],
   cache: BvPrototypeCache,
-  quality: ModelQuality = "standard"
+  quality: ModelQuality = "standard",
+  onPartsLoaded?: () => void
 ) {
   const context =
     city.buildingAppearanceContext ??
@@ -204,7 +281,13 @@ export function createTownWalls(
     const frame = quality === "high" ? gateCrossingFrame(city, gate.vertexId) : null;
     if (frame) gates.push({ id: gate.id, frame });
   }
-  return createTownWallParts(structures, cache, quality, { profile, period: context.period, wallIds, gates });
+  return createTownWallParts(structures, cache, quality, {
+    profile,
+    period: context.period,
+    wallIds,
+    gates,
+    onPartsLoaded
+  });
 }
 
 /**
@@ -218,19 +301,34 @@ export function createTownWallParts(
   quality: ModelQuality,
   town: {
     profile: BuildingAppearanceProfile;
-    /** The town's historical period; late-medieval towns get the D-shaped tower. */
+    /** The town's historical period, for its wall style when no curtain tower names one. */
     period?: string;
+    /** The town's wall style; by default the style of its Blender-built towers, else of `period`. */
+    style?: TownWallStyle;
     wallIds: readonly string[];
     gates: readonly TownWallGate[];
+    /** Called when glTF parts that were still loading have been added to the layer's group. */
+    onPartsLoaded?: () => void;
   }
 ) {
   const { profile, wallIds } = town;
   const definitions = definitionsFor(profile);
-  const drumTowers = !!town.period && DRUM_TOWER_PERIODS.has(town.period);
   const group = new THREE.Group();
   group.name = "ce-codex-town-walls";
   const replaced = new Set<string>();
   const pieces: THREE.BufferGeometry[] = [];
+  const curtains: THREE.BufferGeometry[] = [];
+  const framed = structures.find(
+    part => part.partFrame && wallIds.some(id => part.id.startsWith(`tower-${id}-`))
+  )?.partFrame;
+  const style = town.style ?? (framed ? townWallPartStyle(framed.part) : townWallStyle(town.period, ""));
+  // Styles built in Blender replace the Codex modules only where a renderer can load their parts (never in tests).
+  const modern = fortificationPartsAvailable();
+  const curtainProfile = modern && townWallHasCurtain(style) && style ? CURTAIN_PROFILES[style] : undefined;
+  const gatePart = modern ? townWallGatePart(style) : undefined;
+  // Blender-built towers (`partFrame`), by part id; drawn wherever a renderer can load them (never in tests, which
+  // keep their massing).
+  const towerPlacements = new Map<string, TowerPlacement[]>();
   const leases = new Map<BvDefinition, NonNullable<ReturnType<BvPrototypeCache["acquire"]>>>();
   const prototype = (definition: BvDefinition) => {
     let lease = leases.get(definition);
@@ -280,6 +378,23 @@ export function createTownWallParts(
     for (const part of walls) {
       const path = ribbon(part);
       if (!path) continue;
+      if (curtainProfile) {
+        const geometry = curtainGeometry(
+          path,
+          part.widthMeters! / 2,
+          curtainProfile,
+          FORTIFICATION_MANIFEST.materials[curtainProfile.material].tileMeters,
+          part.parapet !== "none"
+        );
+        const count = geometry.getAttribute("position").count;
+        geometry.setAttribute(
+          "buildingIndex",
+          new THREE.Float32BufferAttribute(new Float32Array(count).fill(structures.indexOf(part)), 1)
+        );
+        curtains.push(geometry);
+        replaced.add(part.id);
+        continue;
+      }
       const before = pieces.length;
       const index = structures.indexOf(part),
         count = Math.ceil(path.total / 14),
@@ -315,6 +430,15 @@ export function createTownWallParts(
         !wallIds.some(id => part.id.startsWith(`tower-${id}-`))
       )
         continue;
+      if (part.partFrame) {
+        // The plan already has the part's footprint; without a loadable model the massing draws it.
+        if (!fortificationPartsAvailable()) continue;
+        const list = towerPlacements.get(part.partFrame.part) ?? [];
+        list.push({ index, matrix: partMatrix(part.partFrame, part.baseElevationMeters) });
+        towerPlacements.set(part.partFrame.part, list);
+        replaced.add(part.id);
+        continue;
+      }
       const ring = part.footprint;
       const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length,
         cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
@@ -342,11 +466,10 @@ export function createTownWallParts(
           outward = Math.sign(-ty * (cx - anchor[0]) + tx * (cy - anchor[1])) || 1;
         }
       }
-      // The Codex drum is 3.3 m in radius; the D-shaped tower's 5.5 m drum stands forward of the curtain centre line,
-      // so it is scaled to the footprint's radius and keeps its projection toward the field.
-      const scale = radius / (drumTowers ? DRUM_RADIUS : 3.3);
+      // The Codex drum is 3.3 m in radius, scaled to the footprint's radius.
+      const scale = radius / 3.3;
       if (
-        append(drumTowers ? DRUM_TOWER : definitions.tower, index, (x, y, z, out) => {
+        append(definitions.tower, index, (x, y, z, out) => {
           const along = x * scale,
             field = z * scale * outward;
           out[0] = cx + tx * along - ty * field;
@@ -367,6 +490,30 @@ export function createTownWallParts(
       const flanks = own.filter(part => part.footprint?.length);
       const frame = gate.frame;
       if (!lintel?.centerline || flanks.length !== 2 || !frame) continue;
+      const passage = gatePart?.sockets.find(socket => socket.kind === "passage");
+      if (gatePart && passage?.kind === "passage") {
+        // The gatehouse stands on the crossing, scaled to the curtain and widened (up to GATE_MAX_SCALE) for the road.
+        const [a, b] = lintel.centerline;
+        const opening = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const wallHeight = flanks[0].heightMeters - 2.5;
+        const scale = Math.min(GATE_MAX_SCALE, Math.max(townWallPartScale(wallHeight), opening / passage.passageWidth));
+        const list = towerPlacements.get(gatePart.id) ?? [];
+        list.push({
+          index: structures.indexOf(lintel),
+          matrix: partMatrix(
+            {
+              part: gatePart.id,
+              point: frame.point,
+              field: [-frame.inward[0], -frame.inward[1]],
+              scale
+            },
+            Math.min(...flanks.map(part => part.baseElevationMeters))
+          )
+        });
+        towerPlacements.set(gatePart.id, list);
+        for (const part of own) replaced.add(part.id);
+        continue;
+      }
       // Match the existing opening and tower footprints independently; widening the road must not swell the towers.
       const [a, b] = lintel.centerline;
       const opening = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -387,7 +534,59 @@ export function createTownWallParts(
       if (success) for (const part of own) replaced.add(part.id);
     }
   }
+  let disposed = false;
+  const towers: THREE.BatchedMesh[] = [];
+  const curtainMeshes: THREE.Mesh[] = [];
   const pickables: THREE.Mesh[] = [];
+  const addTowers = (loaded: LoadedFortificationPart, placements: readonly TowerPlacement[]) => {
+    const meshes = [fortificationInstances(loaded, placements)];
+    if (loaded.trim) meshes.push(fortificationInstances(loaded, placements, loaded.trim.lods, loaded.trim.material));
+    for (const mesh of meshes) {
+      towers.push(mesh);
+      pickables.push(mesh);
+      group.add(mesh);
+    }
+  };
+  for (const [id, placements] of towerPlacements) {
+    const ready = loadedFortificationPart(id);
+    if (ready) addTowers(ready, placements);
+    else
+      loadFortificationPart(id).then(
+        loaded => {
+          if (disposed) return;
+          addTowers(loaded, placements);
+          town.onPartsLoaded?.();
+        },
+        error => console.warn("Town wall towers:", error)
+      );
+  }
+  if (curtains.length) {
+    const geometry = mergeGeometries(curtains)!;
+    for (const piece of curtains) piece.dispose();
+    geometry.computeBoundingBox();
+    geometry.computeBoundingSphere();
+    const materialId = curtainProfile!.material;
+    const shared = loadedFortificationMaterial(materialId);
+    // Until the shared masonry maps arrive, a plain stone colour stands in for them.
+    const mesh = new THREE.Mesh(
+      geometry,
+      shared ?? new THREE.MeshStandardMaterial({ color: 0xc8bea9, roughness: 0.9 })
+    );
+    mesh.name = "fortification-curtains";
+    curtainMeshes.push(mesh);
+    if (!shared)
+      loadFortificationMaterial(materialId).then(
+        material => {
+          if (disposed) return;
+          (mesh.material as THREE.Material).dispose();
+          mesh.material = material;
+          town.onPartsLoaded?.();
+        },
+        error => console.warn("Town wall curtains:", error)
+      );
+    group.add(mesh);
+    pickables.push(mesh);
+  }
   if (pieces.length) {
     const geometry = mergeGeometries(pieces)!;
     for (const piece of pieces) piece.dispose();
@@ -401,26 +600,70 @@ export function createTownWallParts(
     group.add(mesh);
     pickables.push(mesh);
   }
-  let disposed = false;
   return {
     group,
     pickables,
     replaced,
+    /** Index in `structures` of the part a hit landed on, or -1. */
+    indexOf(hit: THREE.Intersection): number {
+      if (!pickables.includes(hit.object as THREE.Mesh)) return -1;
+      const indices = hit.object.userData.structureIndices as number[] | undefined;
+      if (indices) return hit.batchId === undefined ? -1 : (indices[hit.batchId] ?? -1);
+      if (!hit.face) return -1;
+      return (hit.object as THREE.Mesh).geometry.getAttribute("buildingIndex").getX(hit.face.a);
+    },
     resolve(hit: THREE.Intersection) {
-      if (!pickables.includes(hit.object as THREE.Mesh) || !hit.face) return;
-      return structures[(hit.object as THREE.Mesh).geometry.getAttribute("buildingIndex").getX(hit.face.a)];
+      const index = this.indexOf(hit);
+      return index < 0 ? undefined : structures[index];
     },
     dispose() {
       if (disposed) return;
       disposed = true;
       for (const mesh of pickables) {
+        // A tower batch shares its part's geometries and material with the page; only its own buffers go.
+        if (towers.includes(mesh as THREE.BatchedMesh)) continue;
         mesh.geometry.dispose();
+        // The curtains' masonry material is shared with the page once loaded.
+        if (curtainMeshes.includes(mesh) && mesh.material === loadedFortificationMaterial(curtainProfile!.material))
+          continue;
         (mesh.material as THREE.Material).dispose();
       }
+      for (const mesh of towers) mesh.dispose();
       for (const lease of leases.values()) lease.release();
       group.clear();
     }
   };
 }
 type Point3 = [number, number, number];
+
+interface TowerPlacement {
+  /** Index of the tower in the layer's structures. */
+  index: number;
+  matrix: THREE.Matrix4;
+}
+
+/** A part's 3D placement from its plan frame (`townWallFramePoint`): plan [x, y] is 3D (x, -z). A rotation only. */
+function partMatrix(frame: NonNullable<StructureMassing["partFrame"]>, base: number): THREE.Matrix4 {
+  const [fx, fy] = frame.field,
+    s = frame.scale;
+  return new THREE.Matrix4().set(
+    -fy * s,
+    0,
+    fx * s,
+    frame.point[0],
+    0,
+    s,
+    0,
+    base,
+    -fx * s,
+    0,
+    -fy * s,
+    -frame.point[1],
+    0,
+    0,
+    0,
+    1
+  );
+}
+
 export type TownWalls = ReturnType<typeof createTownWalls>;

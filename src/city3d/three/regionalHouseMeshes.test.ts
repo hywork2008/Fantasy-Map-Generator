@@ -124,6 +124,28 @@ it("replaces trapezoids and non-earthen flat roofs but keeps unsupported premise
   ).toMatchObject({ definition: { id: expect.stringMatching(/^polygon-house:/) } });
 });
 
+it("draws every timber-framed house with the kit, jettied or not, in a row or alone", () => {
+  const lot = buildingAppearancePreview("northern-urban")[0];
+  lot.polygon = [
+    [-2.5, -4],
+    [2.5, -4],
+    [2.5, 4],
+    [-2.5, 4]
+  ];
+  for (const jettyMeters of [0, 0.4]) {
+    const framed = {
+      ...lot,
+      massing: { ...lot.massing!, jettyMeters, roof: { ...lot.massing!.roof, partyWalls: [] } },
+      appearance: { ...lot.appearance!, wallFinish: "plaster-infill" as const }
+    };
+    expect(regionalHouseSite(framed, 0)).toMatchObject({
+      definition: { id: expect.stringMatching(/^polygon-house:/) }
+    });
+    const plastered = { ...framed, appearance: { ...framed.appearance, wallFinish: "limewash" as const } };
+    expect(regionalHouseSite(plastered, 0)?.definition.id).not.toMatch(/^polygon-house:/);
+  }
+});
+
 it.each([0, 0.61])(
   "places actual doors on either gable or eave street facade, with ridge angle %s unchanged",
   angle => {
@@ -145,6 +167,8 @@ it.each([0, 0.61])(
       ].map(([x, y]) => [centre[0] + p[0] * x + r[0] * y, centre[1] + p[1] * x + r[1] * y]);
       lot.massing!.roof.ridgeAzimuth = angle;
       lot.massing!.floors[0].use = "retail";
+      // A plastered house: a timber-framed one takes the kit (house-kit.md §12).
+      lot.appearance = { ...lot.appearance!, wallFinish: "limewash" };
       const normal = (kind === "gable" ? r : p).map(v => v * (flip ? -1 : 1));
       const tangent = [-normal[1], normal[0]];
       const reach = (kind === "gable" ? 4 : 2.5) + 3;
@@ -232,7 +256,14 @@ it("puts a polygon house door on its selected street wall without rotating the f
     mesh
   )[0]!;
   expect(hit).toBeDefined();
-  expect(prototype.geometry.getAttribute("color").getX(hit.face!.a)).toBeCloseTo(new THREE.Color("#5A3B26").r);
+  // The door leaf: the kit's door part carries the leaf colour under its baked shade, so compare the hue.
+  const color = prototype.geometry.getAttribute("color"),
+    leaf = new THREE.Color("#5A3B26");
+  const k = color.getX(hit.face!.a) / leaf.r;
+  expect(k).toBeGreaterThan(0.4);
+  expect(k).toBeLessThan(1.2);
+  expect(color.getY(hit.face!.a) / leaf.g).toBeCloseTo(k, 5);
+  expect(color.getZ(hit.face!.a) / leaf.b).toBeCloseTo(k, 5);
   prototype.release();
   expect(cache.size).toBe(0);
 });

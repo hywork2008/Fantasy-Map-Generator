@@ -4,7 +4,7 @@ import { buildFortressPlanOnRing } from "@/city-editor/generators/castleLayoutBu
 import { CASTLE_STYLE_PROFILES } from "@/city-editor/generators/castlePatterns";
 import { castleAssemblyInput } from "@/city-editor/generators/vector/generation/castleAssembly";
 import { fitVectorCastlePlan } from "@/city-editor/generators/vector/generation/castleCourt";
-import { createCastleAssembly, createCastlePart } from "./castleKit";
+import { createCastleAssembly, createCastlePart, parapetRuns } from "./castleKit";
 import { CASTLE_KIT_PARTS, CASTLE_KIT_SAMPLES } from "./castleKitSamples";
 
 const bounds = (group: THREE.Object3D) => new THREE.Box3().setFromObject(group, true);
@@ -53,5 +53,21 @@ describe("castle kit (castle overhaul C5)", () => {
       }
       model.dispose();
     }
+  });
+
+  it("leaves the parapet out where a town wall's walk joins the curtain", () => {
+    const wall = { thicknessMeters: 2.9, walkOpenings: [{ at: [10, 1] as [number, number], widthMeters: 3.6 }] };
+    // An opening in the middle of a stretch splits its parapet in two.
+    expect(parapetRuns(0, 20, [0, 0], 1, 0, 20, wall)).toEqual([
+      [0, 8.2],
+      [11.8, 20]
+    ]);
+    // At a corner it opens the ends of both stretches that meet there.
+    const corner = { thicknessMeters: 2.9, walkOpenings: [{ at: [20, 0] as [number, number], widthMeters: 3.6 }] };
+    expect(parapetRuns(0, 20, [0, 0], 1, 0, 20, corner)).toEqual([[0, 18.2]]);
+    expect(parapetRuns(0, 20, [20, 0], 0, 1, 20, corner)).toEqual([[1.8, 20]]);
+    // An opening off the line (beyond the wall's thickness) leaves it whole.
+    const far = { thicknessMeters: 2.9, walkOpenings: [{ at: [10, 5] as [number, number], widthMeters: 3.6 }] };
+    expect(parapetRuns(0, 20, [0, 0], 1, 0, 20, far)).toEqual([[0, 20]]);
   });
 });

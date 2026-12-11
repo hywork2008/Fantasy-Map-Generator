@@ -58,7 +58,7 @@ it("keeps the fixed bread-only contract, planned capacity and explicit CE adopti
   expect(p.operations.completeOccupationalRow).toBe(false);
   expect(p.operations.throughputVerified).toBe(false);
   expect(models[0].cePlacementStatus).toBeUndefined();
-  expect(models[0].variants!.map(v => v.level)).toEqual(["low", "high"]);
+  expect(models[0].variants!.filter(v => !v.edition).map(v => v.level)).toEqual(["low", "high"]);
 });
 
 it.each(["low", "high"] as const)("%s fits all equipment, workplaces and full-width access at unit scale", quality => {

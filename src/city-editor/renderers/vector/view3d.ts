@@ -15,6 +15,7 @@ import { createSkyBackdrop } from "@/city-editor/renderers/skyBackdrop";
 import { readSunSettings, type SunSettings, updateSun } from "@/city-editor/renderers/sunLighting";
 import type { ForestQualityPreference } from "@/city-editor/types/contracts/forest";
 import type { SimplificationPreferences } from "@/city-editor/types/contracts/simplification";
+import { fortificationPartsAvailable, setFortificationRenderer } from "@/city3d/three/fortificationAssets";
 
 /** Thinner than this, a mesh is a ground piece and casts no shadow. */
 const FLAT_RISE_METERS = 0.3;
@@ -72,7 +73,8 @@ export function mountVector3d(
     layers,
     simplification: view.simplification,
     forestQuality: forestQuality.effective,
-    season: view.season
+    season: view.season,
+    onPartsLoaded: () => draw()
   });
   // Layers survive redraws of this view, so an edit rebuilds only the layers whose inputs changed.
   const layers = new VectorSceneLayers();
@@ -273,6 +275,17 @@ export function mountVector3d(
   // Init is async. Draws before it finishes are skipped; a rejection is left for the caller of ready.
   const ready = renderer.init().then(() => {
     gpuReady = true;
+    // Blender-built wall parts load once the renderer can say which compressed textures it takes.
+    const partsBefore = fortificationPartsAvailable();
+    setFortificationRenderer(renderer);
+    if (!disposed && !partsBefore && fortificationPartsAvailable()) {
+      const replacement = createVectorScene(current, sceneOptions());
+      scene.remove(model.group);
+      model.dispose();
+      model = replacement;
+      scene.add(model.group);
+      relight();
+    }
     if (!disposed) resize();
   });
   let selection: THREE.Box3Helper | THREE.LineSegments | undefined;

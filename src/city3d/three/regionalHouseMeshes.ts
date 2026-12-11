@@ -22,6 +22,7 @@ import type {
 import type { BuildingLot } from "@/city-editor/generators/buildingLots.types";
 import type { Point } from "@/city-editor/types/primitives";
 import { adoptedDefinition } from "@/city3d/adoption";
+import { roofOutline } from "@/utils/roofOutline";
 import { growthRandom } from "@/utils/urbanMorphology";
 import { type BvDefinition, type BvPlacement, type BvPrototypeCache, createBvInstances } from "./bvInstances";
 
@@ -151,17 +152,19 @@ function polygonHouseSite(
   quality: ModelQuality,
   resolveFrontage?: BuildingFrontageResolver
 ): RegionalHouseSite | undefined {
-  if (area(lot.polygon) < 1 || lot.polygon.length < 3) return;
-  const center = lot.polygon.reduce<Point>(
-    (sum, p) => [sum[0] + p[0] / lot.polygon.length, sum[1] + p[1] / lot.polygon.length],
+  // Doors go on the walls the house is built with: the outline without the grid's jogs (massingGeometry).
+  const outline = roofOutline(lot.polygon);
+  if (area(outline) < 1 || outline.length < 3) return;
+  const center = outline.reduce<Point>(
+    (sum, p) => [sum[0] + p[0] / outline.length, sum[1] + p[1] / outline.length],
     [0, 0]
   );
-  const signedArea = lot.polygon.reduce((sum, a, i) => {
-    const b = lot.polygon[(i + 1) % lot.polygon.length];
+  const signedArea = outline.reduce((sum, a, i) => {
+    const b = outline[(i + 1) % outline.length];
     return sum + a[0] * b[1] - b[0] * a[1];
   }, 0);
-  const candidates = lot.polygon.flatMap((a, i) => {
-    const b = lot.polygon[(i + 1) % lot.polygon.length];
+  const candidates = outline.flatMap((a, i) => {
+    const b = outline[(i + 1) % outline.length];
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (length < 1.2) return [];
     return [
@@ -179,7 +182,7 @@ function polygonHouseSite(
   if (!candidates.length) return;
   const frontage = resolveFrontage?.(lot, candidates) ?? { ...candidates[0], source: "unknown" as const };
   const spec: PolygonHouseSpec = {
-    footprint: lot.polygon.map(p => [p[0] - center[0], p[1] - center[1]]),
+    footprint: outline.map(p => [p[0] - center[0], p[1] - center[1]]),
     massing: { ...lot.massing!, baseElevationMeters: 0 },
     appearance: lot.appearance!,
     entrance: [frontage.door[0] - center[0], frontage.door[1] - center[1]]
@@ -239,13 +242,15 @@ export function regionalHouseSite(
       polygonHouseSite(lot, lotIndex, elevation, quality, resolveFrontage)
     );
   if (form !== "gable" && form !== "hip") return;
-  if (lot.polygon.length < 4 || !isConvex(lot.polygon))
+  // A lot whose only flaw is a grid jog of a centimetre or two is the rectangle it looks like (roofOutline).
+  const outline = roofOutline(lot.polygon);
+  if (outline.length < 4 || !isConvex(outline))
     return polygonHouseSite(lot, lotIndex, elevation, quality, resolveFrontage);
   const a = massing.roof.ridgeAzimuth;
   const r = [Math.cos(a), Math.sin(a)];
   const p = [-Math.sin(a), Math.cos(a)];
-  const along = lot.polygon.map(q => q[0] * r[0] + q[1] * r[1]);
-  const across = lot.polygon.map(q => q[0] * p[0] + q[1] * p[1]);
+  const along = outline.map(q => q[0] * r[0] + q[1] * r[1]);
+  const across = outline.map(q => q[0] * p[0] + q[1] * p[1]);
   const depth = Math.max(...along) - Math.min(...along);
   const width = Math.max(...across) - Math.min(...across);
   // Only near-rectangular lots: the model's walls fill its bounding box. Corners rounded to a centimetre (the
@@ -253,7 +258,10 @@ export function regionalHouseSite(
   // the sides; a real skew or notch costs far more and still takes the polygonal model.
   if (
     !(width >= 3 && width <= 18 && depth >= 4 && depth <= 28) ||
-    width * depth - area(lot.polygon) > RECTANGLE_SLIVER_METERS * (width + depth)
+    width * depth - area(outline) > RECTANGLE_SLIVER_METERS * (width + depth) ||
+    // A timber-framed house takes the kit (docs/plan/house-kit.md §12): its frame, doors, windows and jetty come
+    // from the reference jettied house, where the regional model jetties on all four sides into the neighbours.
+    appearance.wallFinish === "plaster-infill"
   )
     return polygonHouseSite(lot, lotIndex, elevation, quality, resolveFrontage);
   const storeys = massing.storeys;
@@ -317,14 +325,8 @@ export function regionalHouseSite(
     roof: appearance.roofPaletteId,
     wall: appearance.wallPaletteId,
     frame: appearance.framePaletteId,
-    finish:
-      finish === "plaster-infill"
-        ? "frame"
-        : finish === "timber-boarding"
-          ? "boarding"
-          : finish === "stone"
-            ? "stone"
-            : "masonry",
+    // A timber-framed house never gets here: it takes the kit above.
+    finish: finish === "timber-boarding" ? "boarding" : finish === "stone" ? "stone" : "masonry",
     quoins: finish === "limewash" || finish === "brick",
     jetty: massing.jettyMeters,
     shade: appearance.shadeBin,

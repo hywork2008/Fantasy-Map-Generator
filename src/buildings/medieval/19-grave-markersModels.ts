@@ -1,3 +1,6 @@
+import { blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import plainStoneGraveMarker from "@/buildings/blender/models/plain-stone-grave-marker.json";
+import { variantId } from "@/buildings/modelVariants";
 import { createHighGraveMarker } from "./graveMarkerDetails";
 import { type MedievalModel, ModelKit } from "./modelKit";
 import { registerHighVariants } from "./qualityVariants";
@@ -61,3 +64,23 @@ registerHighVariants(models, {
   "wooden-grave-cross": () => createHighGraveMarker("cross"),
   "churchyard-slabs": () => createHighGraveMarker("ensemble")
 });
+
+// The Blender-built marker (assets-src/models/grave_marker.py): head and foot stones on a turfed mound, with the
+// occlusion and weathering baked into vertex colours. CE draws it at the "default" level it uses for churchyards.
+{
+  const plain = models[0];
+  const family = `medieval.${plain.id}`;
+  plain.variants = [
+    ...(plain.variants ?? []),
+    {
+      id: variantId(family, "default", "Claude Opus 5.5", "blender"),
+      family,
+      level: "default",
+      author: "Claude Opus 5.5",
+      edition: "blender",
+      label: "Blender",
+      credits: [{ author: "Claude Opus 5.5", date: "2026-12-10", note: "Built in Blender 5.3.1 from a bpy script" }],
+      create: () => blenderModelMeshes(plainStoneGraveMarker as Parameters<typeof blenderModelMeshes>[0])
+    }
+  ];
+}

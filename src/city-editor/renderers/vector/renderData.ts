@@ -9,6 +9,7 @@ import { lotMassing, massingContext } from "@/city-editor/generators/buildingMas
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { treeSpeciesForClimate } from "@/city-editor/generators/landscapeTreeSpecies";
 import type { RoadStairs } from "@/city-editor/generators/roadGrading";
+import { alignTerraceRoofs } from "@/city-editor/generators/terraceRoofs";
 import { type ContourLine, fieldContours } from "@/city-editor/generators/terrainField/contours";
 import type { TownWaterKind } from "@/city-editor/generators/townWater";
 import { vectorStockadeAssembly } from "@/city-editor/generators/vector/compound/stockadeAssembly";
@@ -1105,7 +1106,8 @@ export function vectorRenderData(
           appearance: [],
           doors: []
         },
-        plain: { id: string; massing: BuildingMassing }[] = [];
+        plain: { id: string; massing: BuildingMassing }[] = [],
+        plainRings: Point[][] = [];
       if (villageProfile) houses.village = [];
       for (let i = 0; i < cellHouseCount(cell); i++) {
         if (detached.has(i)) continue;
@@ -1129,6 +1131,7 @@ export function vectorRenderData(
             continue;
           }
           const storeys = cell.houses.storeys[i];
+          plainRings.push(part.outer);
           plain.push({
             id,
             massing: lotMassing(
@@ -1141,6 +1144,15 @@ export function vectorRenderData(
             )
           });
         }
+      }
+      // Houses that share walls roof as a terrace (house-kit.md §5.2): ridges along the row, no hip between houses.
+      if (!houses.village && plain.length > 1) {
+        const aligned = alignTerraceRoofs(
+          plain.map((house, k) => ({ polygon: plainRings[k], massing: house.massing }))
+        );
+        aligned.forEach((massing, k) => {
+          plain[k].massing = massing;
+        });
       }
       for (const styled of appearance(cell.id, !cell.inside, plain)) {
         houses.massing!.push(styled.massing);

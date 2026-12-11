@@ -49,3 +49,6 @@ docs/temp/
 /public/heightmaps/earth/alps-tiles/z5.bin
 /public/heightmaps/earth/alps-tiles/z6.bin
 /public/heightmaps/earth/alps-tiles/index.local.json
+
+# Blender script bytecode (assets-src/fortifications)
+__pycache__/

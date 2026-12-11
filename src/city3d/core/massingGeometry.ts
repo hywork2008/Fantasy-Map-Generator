@@ -1,5 +1,6 @@
 import type { BuildingMassing, RoofForm } from "@/city-editor/types/contracts/buildingMassing";
 import type { Point } from "@/city-editor/types/primitives";
+import { roofOutline } from "@/utils/roofOutline";
 import { planVertex } from "./planFrame";
 
 type V3 = [number, number, number];
@@ -97,16 +98,21 @@ function lineIntersection(a: Point, b: Point, c: Point, d: Point): Point | null 
   return [a[0] + t * rx, a[1] + t * ry];
 }
 
-/** Outward offset of a CCW convex ring. Returns the input when the offset is not usable. */
-function offsetConvex(poly: readonly Point[], distance: number): Point[] {
-  if (distance <= 1e-6) return poly.map(point => [point[0], point[1]]);
+/**
+ * Outward offset of a CCW convex ring, by `distance` on every edge or by each edge's own distance. Returns the input
+ * when the offset is not usable.
+ */
+function offsetConvex(poly: readonly Point[], distance: number | readonly number[]): Point[] {
+  const distances = typeof distance === "number" ? poly.map(() => distance) : distance;
+  const largest = Math.max(0, ...distances);
+  if (largest <= 1e-6) return poly.map(point => [point[0], point[1]]);
   const lines = poly.map((point, index) => {
     const next = poly[(index + 1) % poly.length];
     const dx = next[0] - point[0];
     const dy = next[1] - point[1];
     const length = Math.hypot(dx, dy) || 1;
-    const ox = (dy / length) * distance;
-    const oy = (-dx / length) * distance;
+    const ox = (dy / length) * distances[index];
+    const oy = (-dx / length) * distances[index];
     return {
       a: [point[0] + ox, point[1] + oy] as Point,
       b: [next[0] + ox, next[1] + oy] as Point
@@ -118,7 +124,7 @@ function offsetConvex(poly: readonly Point[], distance: number): Point[] {
     const hit = lineIntersection(previous.a, previous.b, lines[i].a, lines[i].b);
     if (!hit || !Number.isFinite(hit[0]) || !Number.isFinite(hit[1])) return poly.map(point => [point[0], point[1]]);
     // Acute corners must not turn a small jetty into a long projecting spike.
-    if (Math.hypot(hit[0] - poly[i][0], hit[1] - poly[i][1]) > distance * 4)
+    if (Math.hypot(hit[0] - poly[i][0], hit[1] - poly[i][1]) > largest * 4)
       return poly.map(point => [point[0], point[1]]);
     ring.push(hit);
   }
@@ -192,6 +198,32 @@ function pushOriented(bucket: Bucket, a: V3, b: V3, c: V3, interior: V3, forceDo
   bucket.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
 }
 
+/**
+ * An upper-floor party wall: it stays on the wall line below but runs further, out to the jettied corners, so its foot
+ * is split where the floor below ends to meet that wall's head and the soffits beside it edge to edge.
+ */
+function addPartyWall(
+  bucket: Bucket,
+  a: Point,
+  b: Point,
+  belowA: Point,
+  belowB: Point,
+  y0: number,
+  y1: number,
+  interior: V3
+): void {
+  const a0 = planVertex(a, y0),
+    p0 = planVertex(belowA, y0),
+    q0 = planVertex(belowB, y0),
+    b0 = planVertex(b, y0),
+    a1 = planVertex(a, y1),
+    b1 = planVertex(b, y1);
+  pushOriented(bucket, a0, p0, a1, interior);
+  pushOriented(bucket, p0, q0, a1, interior);
+  pushOriented(bucket, q0, b1, a1, interior);
+  pushOriented(bucket, q0, b0, b1, interior);
+}
+
 function addWall(bucket: Bucket, a: Point, b: Point, y0: number, y1: number, interior: V3): void {
   const a0 = planVertex(a, y0);
   const b0 = planVertex(b, y0);
@@ -201,7 +233,13 @@ function addWall(bucket: Bucket, a: Point, b: Point, y0: number, y1: number, int
   pushOriented(bucket, a0, b1, a1, interior);
 }
 
-function addSoffit(bucket: Bucket, inner: readonly Point[], outer: readonly Point[], y: number): void {
+function addSoffit(
+  bucket: Bucket,
+  inner: readonly Point[],
+  outer: readonly Point[],
+  y: number,
+  party: ReadonlySet<number> = new Set()
+): void {
   if (inner.length !== outer.length) return;
   for (let i = 0; i < inner.length; i++) {
     const next = (i + 1) % inner.length;
@@ -209,6 +247,13 @@ function addSoffit(bucket: Bucket, inner: readonly Point[], outer: readonly Poin
     const b = planVertex(inner[next], y);
     const c = planVertex(outer[next], y);
     const d = planVertex(outer[i], y);
+    // A wall that does not step out (a party wall) leaves no soffit.
+    if (party.has(i)) continue;
+    if (
+      Math.hypot(outer[i][0] - inner[i][0], outer[i][1] - inner[i][1]) < 1e-6 &&
+      Math.hypot(outer[next][0] - inner[next][0], outer[next][1] - inner[next][1]) < 1e-6
+    )
+      continue;
     pushOriented(bucket, a, b, c, [0, y + 1, 0], true);
     pushOriented(bucket, a, c, d, [0, y + 1, 0], true);
   }
@@ -336,7 +381,8 @@ function addPitchedRoof(
   azimuth: number,
   pitchDeg: number,
   interior: V3,
-  maximumRoofRiseMeters: number
+  maximumRoofRiseMeters: number,
+  party: ReadonlySet<number> = new Set()
 ): void {
   if (form === "lean-to") {
     addLeanTo(walls, roofs, ring, y, pitchDeg, interior);
@@ -348,7 +394,19 @@ function addPitchedRoof(
     return;
   }
   if (ring.length === 4) {
-    addQuadrilateralRoof(walls, roofs, ring, y, form, azimuth, pitchDeg, ends.run, interior, maximumRoofRiseMeters);
+    addQuadrilateralRoof(
+      walls,
+      roofs,
+      ring,
+      y,
+      form,
+      azimuth,
+      pitchDeg,
+      ends.run,
+      interior,
+      maximumRoofRiseMeters,
+      party
+    );
     return;
   }
   const span = Math.hypot(ends.end[0] - ends.start[0], ends.end[1] - ends.start[1]);
@@ -377,7 +435,8 @@ function addQuadrilateralRoof(
   pitchDeg: number,
   run: number,
   interior: V3,
-  maximumRoofRiseMeters: number
+  maximumRoofRiseMeters: number,
+  party: ReadonlySet<number>
 ): void {
   const midpoint = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const along: Point = [Math.cos(azimuth), Math.sin(azimuth)];
@@ -397,19 +456,23 @@ function addQuadrilateralRoof(
     end = midpoint(c, d);
   const span = Math.hypot(end[0] - start[0], end[1] - start[1]);
   const hip = form === "hip" || form === "pyramid";
-  const inset = hip ? Math.min(run, span / 2) : 0;
-  const rise = Math.min(maximumRoofRiseMeters, (hip ? inset : run) * Math.tan((pitchDeg * Math.PI) / 180));
-  const t = span > 1e-6 ? inset / span : 0;
-  const r0 = planVertex([start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t], y + rise);
-  const r1 = planVertex([end[0] + (start[0] - end[0]) * t, end[1] + (start[1] - end[1]) * t], y + rise);
+  // A hip stands only at a free end: an end shared with a neighbour is a gable (terraceRoofs.ts).
+  const hip0 = hip && !party.has(i),
+    hip1 = hip && !party.has(i + 2);
+  const inset = hip0 || hip1 ? Math.min(run, span / 2) : 0;
+  const rise = Math.min(maximumRoofRiseMeters, (hip0 || hip1 ? inset : run) * Math.tan((pitchDeg * Math.PI) / 180));
+  const t0 = span > 1e-6 && hip0 ? inset / span : 0,
+    t1 = span > 1e-6 && hip1 ? inset / span : 0;
+  const r0 = planVertex([start[0] + (end[0] - start[0]) * t0, start[1] + (end[1] - start[1]) * t0], y + rise);
+  const r1 = planVertex([end[0] + (start[0] - end[0]) * t1, end[1] + (start[1] - end[1]) * t1], y + rise);
   const a0 = planVertex(a, y),
     b0 = planVertex(b, y),
     c0 = planVertex(c, y),
     d0 = planVertex(d, y);
-  pushOriented(hip ? roofs : walls, a0, b0, r0, interior);
+  pushOriented(hip0 ? roofs : walls, a0, b0, r0, interior);
   pushOriented(roofs, b0, c0, r1, interior);
   pushOriented(roofs, b0, r1, r0, interior);
-  pushOriented(hip ? roofs : walls, c0, d0, r1, interior);
+  pushOriented(hip1 ? roofs : walls, c0, d0, r1, interior);
   pushOriented(roofs, d0, a0, r0, interior);
   pushOriented(roofs, d0, r0, r1, interior);
 }
@@ -456,8 +519,17 @@ export function buildingSurfaces(
   massing: BuildingMassing,
   options: { maximumRoofRiseMeters?: number; includeWallPanels?: boolean } = {}
 ): BuildingSurfaces | null {
-  const base = cleanRing(polygon);
+  // Walls and roof stand on the outline without the grid's centimetre jogs, which would otherwise make the house
+  // concave and its roof flat (docs/plan/house-kit.md §5.1).
+  const outline = roofOutline(polygon);
+  const base = cleanRing(outline);
   if (!base.length || !massing.floors.length) return null;
+  // Party walls are numbered on the outline; cleanRing turns a clockwise ring round (edge k becomes n - 2 - k).
+  const n = base.length,
+    turned = n === outline.length && (base[0][0] !== outline[0][0] || base[0][1] !== outline[0][1]);
+  const party = new Set(
+    n === outline.length ? (massing.roof.partyWalls ?? []).map(k => (turned ? (2 * n - 2 - k) % n : k)) : []
+  );
   const convex = isConvex(base);
   const jetty = convex ? massing.jettyMeters : 0;
   const walls: Bucket = { positions: [], normals: [] };
@@ -470,16 +542,25 @@ export function buildingSurfaces(
   let previous = base;
   for (let level = 0; level < massing.floors.length; level++) {
     const distance = Math.min(JETTY_CAP_METERS, level * jetty);
-    const ring = distance > 0 ? offsetConvex(base, distance) : base;
+    // Upper floors step out over the street and yard, never over a party wall into the neighbour (house-kit.md §10).
+    const ring =
+      distance > 0
+        ? offsetConvex(
+            base,
+            base.map((_, k) => (party.has(k) ? 0 : distance))
+          )
+        : base;
     const height = massing.floors[level].heightMeters;
     if (!(height > 0)) return null;
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i],
         b = ring[(i + 1) % ring.length];
-      addWall(walls, a, b, y, y + height, interior);
+      if (level > 0 && distance > 0 && party.has(i))
+        addPartyWall(walls, a, b, previous[i], previous[(i + 1) % ring.length], y, y + height, interior);
+      else addWall(walls, a, b, y, y + height, interior);
       wallPanels?.push({ a, b, base: y, height, level });
     }
-    if (level > 0 && distance > 0) addSoffit(walls, previous, ring, y);
+    if (level > 0 && distance > 0) addSoffit(walls, previous, ring, y, party);
     previous = ring;
     y += height;
   }
@@ -496,7 +577,8 @@ export function buildingSurfaces(
       massing.roof.ridgeAzimuth,
       massing.roof.pitchDeg,
       interior,
-      options.maximumRoofRiseMeters ?? 4
+      options.maximumRoofRiseMeters ?? 4,
+      party
     );
   if (!walls.positions.length) return null;
   return { walls: toSoup(walls), roofs: toSoup(roofs), ...(wallPanels ? { wallPanels } : {}) };

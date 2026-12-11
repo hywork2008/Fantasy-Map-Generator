@@ -8,7 +8,8 @@ import { models } from "./15-breweriesModels";
 it.each(models)("$id preserves supported brewing groups, openings and source accounting", definition => {
   const width = definition.id === "town-brewery" ? 8 : 5.5,
     cx = -2 + width / 2 + 3.35;
-  for (const variant of definition.variants!)
+  // The Blender edition (docs/plan/mv-blender-models.md §7) is one baked mesh without parts.
+  for (const variant of definition.variants!.filter(v => v.edition !== "blender"))
     for (const preset of definition.partPresets!) {
       const factories = definition.parts!(variant.id, preset.id);
       expect(factories.every(part => part.quality === (part.role === "casks" ? "low" : variant.level))).toBe(true);
@@ -75,7 +76,7 @@ it.each(models)("$id heating unit retains furnace, copper and grounded chimney w
 it.each(models)("$id storage casks use the shared closed prop and its declared Low quality", definition => {
   const spy = vi.spyOn(containers, "createMedievalContainerModel");
   try {
-    for (const variant of definition.variants!) {
+    for (const variant of definition.variants!.filter(v => v.edition !== "blender")) {
       spy.mockClear();
       const part = definition.parts!(variant.id).find(part => part.role === "casks")!;
       expect(part.quality).toBe("low");

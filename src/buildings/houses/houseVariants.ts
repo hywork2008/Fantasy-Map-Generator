@@ -3,6 +3,7 @@ import type { Author } from "@/buildings/authors";
 import { type ModelVariant, variantId } from "@/buildings/modelVariants";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 import { createEarthenHouse, createEarthenHouseGeometry, EARTHEN_HOUSES, type EarthenHouseSpec } from "./earthenHouses";
+import { createKitHouse, createKitHouseGeometry, KIT_HOUSES } from "./kitHouses";
 import { createPolygonHouse, createPolygonHouseGeometry, POLYGON_HOUSES, type PolygonHouseSpec } from "./polygonHouses";
 import {
   createRegionalHouse,
@@ -43,9 +44,8 @@ export const EARTHEN_HOUSE_VARIANTS = tiers<EarthenHouseSpec>(
   createEarthenHouse,
   createEarthenHouseGeometry
 );
-export const POLYGON_HOUSE_VARIANTS = tiers<PolygonHouseSpec>(
-  "house.polygon",
-  POLYGON_HOUSES.author,
-  createPolygonHouse,
-  createPolygonHouseGeometry
-);
+export const POLYGON_HOUSE_VARIANTS = [
+  ...tiers<PolygonHouseSpec>("house.polygon", POLYGON_HOUSES.author, createPolygonHouse, createPolygonHouseGeometry),
+  // The kit house on the measured outline (docs/plan/house-kit.md), adopted by CE.
+  ...tiers<PolygonHouseSpec>("house.polygon", KIT_HOUSES.author, createKitHouse, createKitHouseGeometry)
+];

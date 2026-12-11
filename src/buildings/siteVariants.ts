@@ -1,3 +1,6 @@
+import { type BlenderModelData, blenderModelMeshes } from "@/buildings/blender/blenderModel";
+import churchyardWallBlender from "@/buildings/blender/models/cemetery.high_stone_wall.json";
+import medievalWellBlender from "@/buildings/blender/models/well.medieval.json";
 import { DEFAULT_AUTHOR } from "./authors";
 import { createModularBridge, type ModularBridgeSpec } from "./bridges/modularBridge";
 import { createSuspensionBridge, SUSPENSION_BRIDGE, type SuspensionBridgeSpec } from "./bridges/suspensionBridge";
@@ -113,6 +116,23 @@ export const OBJECT_VARIANTS = [
   }
 ];
 
+/** The late medieval draw well built in Blender (docs/plan/mv-blender-models.md §6), adopted by CE. */
+const BLENDER_WELL: ModelVariant = {
+  id: variantId("well.medieval", "default", "Claude Opus 5.5", "blender"),
+  family: "well.medieval",
+  level: "default",
+  author: "Claude Opus 5.5",
+  edition: "blender",
+  credits: [
+    {
+      author: "Claude Opus 5.5",
+      date: "2026-12-10",
+      note: "Late medieval town draw well built in Blender 5.3.1 from a bpy script (assets-src/models/well.py)"
+    }
+  ],
+  create: () => blenderModelMeshes(medievalWellBlender as unknown as BlenderModelData)
+};
+
 export const WELL_VARIANTS = [
   single("well.medieval", MEDIEVAL_WELL.author, createMedievalWellModel),
   {
@@ -122,6 +142,7 @@ export const WELL_VARIANTS = [
     author: DEFAULT_AUTHOR,
     create: createLowMedievalWellModel
   },
+  BLENDER_WELL,
   ...WATER_BASIN_KINDS.map(kind =>
     single(`well.${kind}`, PUBLIC_WATER_BASINS[kind].author, () => createPublicWaterBasinModel(kind))
   )
@@ -140,6 +161,23 @@ export const CONTAINER_VARIANTS = CONTAINER_KINDS.flatMap(kind =>
   )
 );
 
+/** The late medieval churchyard wall module built in Blender (docs/plan/mv-blender-models.md §9), adopted by CE. */
+const BLENDER_CHURCHYARD_WALL: ModelVariant = {
+  id: variantId("cemetery.high_stone_wall", "default", "Claude Opus 5.5", "blender"),
+  family: "cemetery.high_stone_wall",
+  level: "default",
+  author: "Claude Opus 5.5",
+  edition: "blender",
+  credits: [
+    {
+      author: "Claude Opus 5.5",
+      date: "2026-12-10",
+      note: "4 m module of coursed rubble churchyard wall with saddleback coping, built in Blender 5.3.1 (assets-src/models/churchyard_wall.py)"
+    }
+  ],
+  create: () => blenderModelMeshes(churchyardWallBlender as unknown as BlenderModelData)
+};
+
 /** Cemetery and friary models record no author; every unattributed BV model was made with Codex. */
 export const CEMETERY_VARIANTS = CEMETERY_PROP_KINDS.flatMap(kind => {
   const detail = CEMETERY_HIGH_DETAILS[kind];
@@ -155,7 +193,8 @@ export const CEMETERY_VARIANTS = CEMETERY_PROP_KINDS.flatMap(kind => {
           create: () =>
             level === "low" ? createCemeteryProp(kind) : assembleCivicHallParts(`${kind}-high`, detail.parts())
         }))
-      : [])
+      : []),
+    ...(kind === "high_stone_wall" ? [BLENDER_CHURCHYARD_WALL] : [])
   ];
 });
 
