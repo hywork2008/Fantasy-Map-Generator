@@ -27,7 +27,7 @@ import { peopleToPoints } from "./craftScale";
 import { getMineEmploymentPeople, getMineHiringShare, getMineRequiredWorkers } from "./mineOperations";
 import { getQuarryHiringShare, getQuarryRequiredWorkers } from "./quarryOperations";
 import { type BasicEmploymentSummaryRecord, buildBasicEmploymentSummary } from "./serviceEmployment";
-import { getSmelterCrewPeople, getSmelterRequiredWorkers } from "./smelterOperations";
+import { getSmelterCrewPeople, getSmelterHiringShare, getSmelterRequiredWorkers } from "./smelterOperations";
 import { STRATEGIC_OCCUPATIONS, type StrategicOccupation } from "./strategicLaborMarketsTypes";
 import { getVolcanicRequiredWorkers } from "./volcanicOperations";
 
@@ -127,7 +127,8 @@ export function reconcileAnnualBasicEmploymentWorkers(options?: { initial?: bool
         () => smelter.workers,
         value => {
           smelter.workers = value;
-        }
+        },
+        getSmelterHiringShare(smelter, depositsById.get(smelter.depositId))
       )
     });
   }

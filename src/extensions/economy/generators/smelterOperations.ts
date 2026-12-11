@@ -36,6 +36,7 @@ import {
   EXTRACTION_UNSOLD_PRICE_RATIO,
   getExtractionCrewPeople,
   getMarketPriceRatio,
+  MINE_MIN_HIRING_SHARE,
   MODERN_ALLOY_COMMODITIES
 } from "./mineOperations";
 import { nominal } from "./moneyScale";
@@ -122,6 +123,34 @@ export function getSmelterCrewPeople(
     annualValueAdded += smelter.annualCapacityTons * (yieldInfo.annualCapacityTons / totalOre) * perOreTon;
   }
   return Math.max(SMELTER_EMPLOYMENT_BASE_PEOPLE, getExtractionCrewPeople(annualValueAdded));
+}
+
+/**
+ * Share of its crew a furnace keeps hired at its market's ingot prices: price ÷ base value, weighted by the
+ * ingot value it smelts, between `MINE_MIN_HIRING_SHARE` and 1, the same rule as a mine's
+ * (`getMineHiringShare()`, docs/plan/iron-supply.md §26.7). An ingot that does not sell at all
+ * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a furnace none of whose ingots sell stands idle.
+ * The furnace's output scales with its crew (`getProcessingFactor()`), so a crew cut at a low price cuts
+ * the ingots it pours.
+ */
+export function getSmelterHiringShare(
+  smelter: Pick<SmelterOperation, "marketId">,
+  deposit: Pick<MineralDeposit, "yields"> | undefined
+): number {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  let base = 0;
+  let atPrice = 0;
+  for (const yieldInfo of deposit?.yields ?? []) {
+    if (!(ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity)) continue;
+    const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
+    if (!ingot || !isGoodEnabled(ingot) || !(ingot.value > 0)) continue;
+    const ratio = getMarketPriceRatio(smelter.marketId, ingot);
+    const value = yieldInfo.annualCapacityTons * ingot.value;
+    base += value;
+    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
+  }
+  if (!(base > 0)) return 1;
+  return atPrice > 0 ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
 }
 
 /** Creates one independently sited smelter for each active metal mine and settles monthly refining. */
