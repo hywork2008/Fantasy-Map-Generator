@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pointInPolygon } from "@/city-editor/generators/geom";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { DEFAULT_VECTOR_URBAN, generateVectorUrban } from "@/city-editor/generators/vector/generation/urban";
 import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
@@ -234,6 +235,41 @@ describe("castlePlacementMode and castle site terrain", () => {
         if (road.role !== "road" || road.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
         for (const s of samplePath(road)) {
           expect(reliefPartHeight(landform, s.point), `road=${road.id}`).toBe(0);
+        }
+      }
+    }
+  });
+
+  it("keeps unwalled town blocks and houses clear of a detached castle's landform slopes", () => {
+    const input = syntheticVectorInput("unwalled-hill", 180, false, false, [], 2.5, "straight", 1600);
+    input.context.historicalPeriod = "highMedieval";
+    const skeleton = generateVectorSkeleton(input, {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed: "unwalled-hill",
+      wall: "none",
+      castle: {
+        position: "auto",
+        size: "small",
+        placementMode: "detached",
+        siteTerrain: "steep-hill"
+      }
+    }).document;
+    const urban = generateVectorUrban(skeleton, {
+      ...DEFAULT_VECTOR_URBAN,
+      population: 1000,
+      lotOccupancy: 1
+    });
+
+    const landform = urban.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+    expect(landform?.kind).toBe("castle-landform");
+    if (landform?.kind === "castle-landform") {
+      for (const p of Object.values(urban.placements)) {
+        expect(reliefPartHeight(landform, p.anchor), `placement=${p.id}`).toBe(0);
+      }
+      for (const r of Object.values(urban.regions)) {
+        if (r.kind !== "district") continue;
+        for (const pt of r.outer) {
+          expect(reliefPartHeight(landform, pt), `district=${r.id}`).toBe(0);
         }
       }
     }

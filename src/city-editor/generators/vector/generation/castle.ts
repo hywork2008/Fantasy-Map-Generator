@@ -1087,8 +1087,44 @@ export function vectorCastleGlacis(doc: VectorCityDocument): VectorPolygon[] {
     curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`],
     apart = (!!curtain && !pathIsClosed(curtain)) || settings.castle.placement === "detached",
     width = castleGlacisWidth(side, vectorCastleProfile(doc, settings, apart).profile.style === "bastion-citadel");
+  const outerPolys: VectorPolygon[] = [];
   try {
-    return regionBoolean([{ outer: offsetRing(site, width), holes: [] }], [{ outer: site, holes: [] }], "difference");
+    outerPolys.push({ outer: offsetRing(site, width), holes: [] });
+  } catch {
+    // ignore invalid offset
+  }
+  // For a detached castle with its own hill/cliff landform, keep all urban blocks, lanes, and suburbs
+  // outside the entire foot of the landform so town blocks never climb onto the castle's slopes.
+  if (settings.castle.placement === "detached") {
+    const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+    if (landform?.kind === "castle-landform") {
+      const footSpan = Math.max(0, landform.baseRadiusMeters - landform.summitRadiusMeters) + 4;
+      let footprint: Point[] | undefined;
+      if (landform.summitPolygon && landform.summitPolygon.length >= 3) {
+        try {
+          footprint = offsetRing(landform.summitPolygon, footSpan);
+        } catch {
+          footprint = undefined;
+        }
+      }
+      if (!footprint) {
+        const r = landform.baseRadiusMeters + 4;
+        footprint = Array.from(
+          { length: 16 },
+          (_, i) =>
+            [
+              landform.center[0] + Math.cos((i * Math.PI * 2) / 16) * r,
+              landform.center[1] + Math.sin((i * Math.PI * 2) / 16) * r
+            ] as Point
+        );
+      }
+      outerPolys.push({ outer: footprint, holes: [] });
+    }
+  }
+  if (!outerPolys.length) return [];
+  try {
+    const combined = outerPolys.length > 1 ? regionBoolean([outerPolys[0]], outerPolys.slice(1), "union") : outerPolys;
+    return regionBoolean(combined, [{ outer: site, holes: [] }], "difference");
   } catch {
     return [];
   }
