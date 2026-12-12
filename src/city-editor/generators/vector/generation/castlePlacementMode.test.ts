@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { pointInPolygon } from "@/city-editor/generators/geom";
 import { syntheticVectorInput } from "@/city-editor/generators/vector/generation/input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "@/city-editor/generators/vector/generation/pipeline";
+import { evaluateAnchor } from "@/city-editor/generators/vector/geometry/curves";
+import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type { VectorReliefCastleLandformPart } from "@/city-editor/types/vector/relief";
+import { vectorCastleAssembly } from "./castle";
 import { CASTLE_FEATURE_ID } from "./castleIds";
 import { resolveCastlePlacementMode, resolveCastleSiteTerrain } from "./castlePlacementMode";
 
@@ -162,11 +167,64 @@ describe("castlePlacementMode and castle site terrain", () => {
         const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
         expect(landform).toBeDefined();
         expect(landform?.kind === "castle-landform" && landform.variant).toBe("cliff-crag");
+        expect(landform?.kind === "castle-landform" && landform.summitPolygon?.length).toBeGreaterThanOrEqual(4);
         const heightAt = vectorTerrain(doc).heightAt;
         const center = doc.site!.center;
         const castleCenter = landform?.kind === "castle-landform" ? landform.center : center;
         expect(heightAt(castleCenter) - heightAt(center)).toBeGreaterThan(15);
       }
     }
+  });
+
+  it("fits detached steep-hill castles to irregular hilltop polygons, keeps terrace under the curtain, and routes approach clear of the castle", () => {
+    const input = syntheticVectorInput("steep-hill-1", 220, false, false, [], 2.5, "straight", 1600);
+    input.context.historicalPeriod = "highMedieval";
+    const doc = generateVectorSkeleton(input, {
+      ...DEFAULT_VECTOR_GENERATION,
+      seed: "steep-hill-1",
+      wall: "organic",
+      castle: {
+        position: "auto",
+        size: "small",
+        placementMode: "detached",
+        siteTerrain: "steep-hill"
+      }
+    }).document;
+
+    const feature = doc.environment?.features[CASTLE_FEATURE_ID];
+    const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+    const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+    expect(feature).toBeDefined();
+    expect(curtain).toBeDefined();
+    expect(approach).toBeDefined();
+
+    // Irregular ridge/crown polygon (not restricted to a 4-vertex square).
+    expect(feature!.boundary.outer.length).toBeGreaterThanOrEqual(5);
+    const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+    expect(landform?.kind === "castle-landform" && landform.summitPolygon?.length).toBeGreaterThanOrEqual(5);
+
+    // Foundation terrace stays under the outer curtain wall rather than spanning the full precinct boundary.
+    const assembly = vectorCastleAssembly(doc);
+    expect(assembly).toBeDefined();
+    if (assembly?.terrace) {
+      const terraceArea = Math.abs(regionArea({ outer: assembly.terrace, holes: [] }));
+      const boundaryArea = Math.abs(regionArea(feature!.boundary));
+      expect(terraceArea).toBeLessThan(boundaryArea * 0.85);
+    }
+
+    // Approach road meets the castle gate and never cuts through the curtain interior.
+    const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === curtain!.id);
+    expect(gate).toBeDefined();
+    const gatePoint = evaluateAnchor(curtain!, gate!.anchor);
+    const approachPts = samplePath(approach!).map(s => s.point);
+    const startDist = Math.hypot(approachPts[0][0] - gatePoint[0], approachPts[0][1] - gatePoint[1]);
+    const endDist = Math.hypot(approachPts.at(-1)![0] - gatePoint[0], approachPts.at(-1)![1] - gatePoint[1]);
+    expect(Math.min(startDist, endDist)).toBeLessThan(2);
+
+    const curtainRing = samplePath(curtain!).map(s => s.point);
+    const interiorSamples = approachPts.filter(
+      p => Math.hypot(p[0] - gatePoint[0], p[1] - gatePoint[1]) > 4 && pointInPolygon(p, curtainRing)
+    );
+    expect(interiorSamples.length).toBe(0);
   });
 });

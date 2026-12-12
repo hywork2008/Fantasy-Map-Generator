@@ -45,6 +45,8 @@ export interface VectorReliefCastleLandformPart {
   riseMeters: number;
   /** Approach bearing (radians from +X) along which a cliff-crag offers a gentler ridge/ramp. */
   approachRadians: number;
+  /** Optional polygonal cliff/ridge summit outline matched to an irregular terrain-hugging curtain wall. */
+  summitPolygon?: Point[];
 }
 
 export type VectorReliefPart =

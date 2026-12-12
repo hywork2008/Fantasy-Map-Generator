@@ -72,21 +72,29 @@ function latticeHeight(part: VectorReliefLatticePart, point: Point): number {
 
 function castleLandformHeight(part: VectorReliefCastleLandformPart, point: Point): number {
   const dx = point[0] - part.center[0],
-    dy = point[1] - part.center[1],
-    r = Math.hypot(dx, dy);
-  if (r <= part.summitRadiusMeters) return part.riseMeters;
-  if (r >= part.baseRadiusMeters) return 0;
-  let effectiveBase = part.baseRadiusMeters;
+    dy = point[1] - part.center[1];
+  const footSpan = Math.max(1e-6, part.baseRadiusMeters - part.summitRadiusMeters);
+  let distFromSummit: number;
+  if (part.summitPolygon && part.summitPolygon.length >= 3) {
+    if (pointInRing(point, part.summitPolygon)) return part.riseMeters;
+    distFromSummit = distanceToLine(point, part.summitPolygon, true);
+  } else {
+    const r = Math.hypot(dx, dy);
+    if (r <= part.summitRadiusMeters) return part.riseMeters;
+    distFromSummit = r - part.summitRadiusMeters;
+  }
+  if (distFromSummit >= footSpan) return 0;
+  let effectiveSpan = footSpan;
   if (part.variant === "cliff-crag") {
     // Asymmetric crag: three sides drop sharply as cliffs, while the approach sector forms a climbable ridge.
     const angle = Math.atan2(dy, dx),
       diff = Math.abs(Math.atan2(Math.sin(angle - part.approachRadians), Math.cos(angle - part.approachRadians))),
       ridgeBlend = 1 - smoothstep(Math.max(0, (diff - 0.35) / 0.55)),
-      cliffBase = Math.min(part.baseRadiusMeters, part.summitRadiusMeters + Math.max(8, part.riseMeters * 0.4));
-    effectiveBase = cliffBase + (part.baseRadiusMeters - cliffBase) * ridgeBlend;
-    if (r >= effectiveBase) return 0;
+      cliffSpan = Math.min(footSpan, Math.max(8, part.riseMeters * 0.4));
+    effectiveSpan = cliffSpan + (footSpan - cliffSpan) * ridgeBlend;
+    if (distFromSummit >= effectiveSpan) return 0;
   }
-  const t = (r - part.summitRadiusMeters) / Math.max(1e-6, effectiveBase - part.summitRadiusMeters);
+  const t = distFromSummit / Math.max(1e-6, effectiveSpan);
   if (part.variant === "low-hill") return part.riseMeters * (1 - smoothstep(t));
   if (part.variant === "steep-hill") {
     const linear = 1 - t;

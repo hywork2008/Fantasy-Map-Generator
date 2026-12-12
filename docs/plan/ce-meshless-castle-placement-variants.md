@@ -259,3 +259,19 @@ siteTerrain?: CastleSiteTerrain;     // "auto" | "natural" | "low-hill" | "steep
    - FMG セルは広大なため、FMG 由来都市はセル標高差が小さい平地であっても `siteTerrain: "auto"` で城用の丘・崖の生成対象とする（水域直近を除く）。
 4. **UI の旧設定（`position` / `relationship`）の扱い → 案A 採用**
    - メッシュなし CE の設定パネル（`VectorCitySettingsPanel.ts`）では旧 2 項目を新しい 1 項目 `castlePlacementMode`（5 パターン＋`Auto`）へ置き換え、内部データ読み込みの後方互換のみ維持する。
+
+---
+
+## 10. 追記：登城路・土台・地形追従型不定形城壁（2026-12-12 実装）
+
+実機確認のフィードバックを受け、以下の 3 点を追加実装した。
+
+1. **登城路の城貫通防止と城門接続（`ascentRoute`）**
+   - `ascentRoute()` の障害物・交差禁止対象に城自身の外壁・土台領域（`castleBody`）を追加し、登城路が城の中や土台を横切って埋まる不具合を解消。城の外周を回りながら必ず城門の正面（`out`）へ接続するようにした。
+   - 荷車勾配（`CART_GRADE = 0.1`）で迂回しきれない急峻な地形では、城を避けたまま階段・急坂相当（勾配 22% / 35%）で結ぶ段階フォールバックを追加。
+2. **城の土台（`terrace`）を外壁の下だけに縮小（`vectorCastleAssembly`）**
+   - 従来の `terrace: site`（敷地境界全体＝外壁より 8 m 以上外側まで張り出す土台）を廃止し、外壁の外縁（`offsetRing(ring, CASTLE_WALL_METERS / 2)`）のみに限定。`groundRange` / `baseMeters` も外壁輪郭基準へ改め、外周を回る登城路と土台が干渉しないようにした。
+3. **崖・尾根・等高線に沿う不定形城壁（`terrainCastlePolygon` / `summitPolygon`）**
+   - Guaita Tower（サンマリノ）、Hohenwerfen（オーストリア）、Hohenzollern（ドイツ）、Bamburgh（イングランド）のような地形追従型の城を実現するため、`detached` の石造城郭（`motte-bailey`・`bastion-citadel` 以外）において正方形限定を撤廃。
+   - `steep-hill` / `cliff-crag` では細長い岩尾根型（`ridge`: 6 角形）や不規則多角形クラウン型（`crown`: 5〜7 角形）、既存自然起伏上の高所では等高線トレース型（`contour`: 7 角形）を生成。
+   - `VectorReliefCastleLandformPart` に `summitPolygon` を追加し、丘・崖の山頂天端と城の外壁輪郭を一致させた。

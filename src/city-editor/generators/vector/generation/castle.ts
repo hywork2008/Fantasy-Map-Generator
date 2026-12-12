@@ -75,6 +75,71 @@ const square = (center: Point, side: number, angle: number): VectorPolygon => {
   };
 };
 
+/**
+ * Irregular cliff-top or ridge-hugging castle precinct (Guaita / Hohenwerfen / Hohenzollern / Bamburgh style):
+ * - `ridge`: elongated 6-sided rocky spur/ridge polygon.
+ * - `crown`: irregular 5-to-7-sided hilltop crown polygon.
+ * - `contour`: 7-sided polygon sampled along an existing natural hill's contour.
+ * Scaled so its area matches `targetArea` and kept convex/simple so `offsetRing` and `fitVectorCastlePlan` fit cleanly.
+ */
+function terrainCastlePolygon(
+  center: Point,
+  targetArea: number,
+  angle: number,
+  seed: string,
+  kind: "ridge" | "crown" | "contour",
+  height?: (p: Point) => number
+): VectorPolygon {
+  const rng = makeRng(`${seed}:castle:shape`);
+  const baseRadius = Math.sqrt(targetArea / Math.PI);
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  let local: Point[];
+  if (kind === "ridge") {
+    const aspect = 1.55 + rng() * 0.45;
+    const rx = baseRadius * Math.sqrt(aspect),
+      ry = baseRadius / Math.sqrt(aspect);
+    const jitter = () => 0.92 + rng() * 0.16;
+    // 6-sided spindle/spur outline: long flanks along the ridge, tapered prow and stern.
+    local = [
+      [rx * jitter(), 0],
+      [rx * 0.45 * jitter(), ry * 0.95 * jitter()],
+      [-rx * 0.45 * jitter(), ry * 0.92 * jitter()],
+      [-rx * jitter(), 0],
+      [-rx * 0.45 * jitter(), -ry * 0.92 * jitter()],
+      [rx * 0.45 * jitter(), -ry * 0.95 * jitter()]
+    ];
+  } else if (kind === "contour" && height) {
+    const n = 7;
+    const summit = height(center);
+    const drop = 4.5;
+    local = Array.from({ length: n }, (_, i) => {
+      const a = (i * Math.PI * 2) / n;
+      let r = baseRadius * 0.7;
+      for (let probe = baseRadius * 0.7; probe <= baseRadius * 1.45; probe += 5) {
+        const wx = center[0] + Math.cos(angle + a) * probe,
+          wy = center[1] + Math.sin(angle + a) * probe;
+        if (summit - height([wx, wy]) > drop) break;
+        r = probe;
+      }
+      return [Math.cos(a) * r, Math.sin(a) * r] as Point;
+    });
+  } else {
+    const n = 5 + Math.floor(rng() * 3); // 5, 6, or 7 sides
+    local = Array.from({ length: n }, (_, i) => {
+      const a = (i * Math.PI * 2) / n + (rng() - 0.5) * 0.16;
+      const r = baseRadius * (0.86 + rng() * 0.28);
+      return [Math.cos(a) * r, Math.sin(a) * r] as Point;
+    });
+  }
+  const rawArea = Math.abs(regionArea({ outer: local, holes: [] }));
+  const scale = rawArea > 1e-3 ? Math.sqrt(targetArea / rawArea) : 1;
+  const outer = local.map(
+    ([x, y]) => [center[0] + (x * c - y * s) * scale, center[1] + (x * s + y * c) * scale] as Point
+  );
+  return { outer, holes: [] };
+}
+
 /** How far beyond its own half side a castle beside a settlement's centre stands from the centre, at most. */
 const BESIDE_REACH_METERS = 100;
 
@@ -606,6 +671,8 @@ export function detachedVectorCastleSite(
   const castle = settings.castle;
   if (!castle || !doc.site || settings.settlement === "fort") return undefined;
   const isMotte = castleStyleOf(castle.style, doc).style === "motte-bailey";
+  const isBastioned = vectorCastleProfile(doc, settings, true).profile.style === "bastion-citadel";
+  const allowTerrainShape = !isMotte && !isBastioned;
   const { hub, sizes, angles } = castleSiting(doc, settings),
     wall = doc.paths["auto-wall"],
     town = wall
@@ -666,6 +733,29 @@ export function detachedVectorCastleSite(
         }
       if (best && best.score >= inTown + DETACHED_ADVANTAGE) {
         options.onExistingHill?.(true);
+        if (allowTerrainShape) {
+          const c: Point = [
+            best.site.outer.reduce((s, p) => s + p[0], 0) / best.site.outer.length,
+            best.site.outer.reduce((s, p) => s + p[1], 0) / best.site.outer.length
+          ];
+          const area = Math.abs(regionArea(best.site));
+          const shaped = terrainCastlePolygon(
+            c,
+            area,
+            Math.atan2(c[1] - hub[1], c[0] - hub[0]),
+            settings.seed,
+            "contour",
+            height
+          );
+          if (
+            simpleContour(shaped.outer, true) &&
+            !shaped.outer.some(p => Math.abs(p[0]) > half - 10 || Math.abs(p[1]) > half - 10) &&
+            !shaped.outer.some(p => containsRegion(town, p)) &&
+            !regionsOverlap([shaped], blocked, 1e-5) &&
+            !regionsOverlap([shaped], avoid, 1e-5)
+          )
+            return shaped;
+        }
         return best.site;
       }
     }
@@ -706,6 +796,39 @@ export function detachedVectorCastleSite(
       }
     if (best) {
       options.onExistingHill?.(false);
+      if (allowTerrainShape) {
+        const plannedTerrain = resolveCastleSiteTerrain(doc, settings, "detached", {
+          isMotte,
+          hasExistingProminentHill: false
+        });
+        const shapeRng = makeRng(`${settings.seed}:castle:shapeKind`);
+        const kind: "ridge" | "crown" | undefined =
+          plannedTerrain === "steep-hill" || plannedTerrain === "cliff-crag"
+            ? shapeRng() < 0.55
+              ? "ridge"
+              : "crown"
+            : plannedTerrain === "low-hill" && shapeRng() < 0.5
+              ? "crown"
+              : undefined;
+        if (kind) {
+          const c: Point = [
+            best.site.outer.reduce((s, p) => s + p[0], 0) / best.site.outer.length,
+            best.site.outer.reduce((s, p) => s + p[1], 0) / best.site.outer.length
+          ];
+          const area = Math.abs(regionArea(best.site));
+          // Align ridge perpendicular or oblique to the town bearing so its long curtain commands the valley.
+          const baseAngle = Math.atan2(c[1] - hub[1], c[0] - hub[0]) + (kind === "ridge" ? Math.PI / 2 : 0);
+          const shaped = terrainCastlePolygon(c, area, baseAngle, settings.seed, kind);
+          if (
+            simpleContour(shaped.outer, true) &&
+            !shaped.outer.some(p => Math.abs(p[0]) > half - 10 || Math.abs(p[1]) > half - 10) &&
+            !shaped.outer.some(p => containsRegion(town, p)) &&
+            !regionsOverlap([shaped], blocked, 1e-5) &&
+            !regionsOverlap([shaped], avoid, 1e-5)
+          )
+            return shaped;
+        }
+      }
       return best.site;
     }
   }
@@ -796,6 +919,18 @@ export function applyCastleSiteLandform(
   const approachTarget = nearestRoadPoint ?? hub;
   const approachRadians = Math.atan2(approachTarget[1] - center[1], approachTarget[0] - center[0]);
 
+  // Match the hill/cliff summit plateau to the castle's outer curtain polygon (for irregular ridge/crown castles too).
+  const inset = castleCurtainInset(doc, settings, true, site.outer);
+  const summitPolygon = (() => {
+    try {
+      const shoulder = variant === "low-hill" ? 4 : variant === "steep-hill" ? 2.5 : 1.8;
+      const poly = offsetRing(site.outer, -Math.max(0.5, inset - CASTLE_WALL_METERS / 2 - shoulder));
+      return poly.length >= 3 && simpleContour(poly, true) ? poly : undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+
   const part = {
     kind: "castle-landform" as const,
     variant,
@@ -803,7 +938,8 @@ export function applyCastleSiteLandform(
     summitRadiusMeters,
     baseRadiusMeters,
     riseMeters,
-    approachRadians
+    approachRadians,
+    ...(summitPolygon ? { summitPolygon } : {})
   };
 
   if (!doc.environment) doc.environment = { features: {}, hidden: [] };
@@ -843,9 +979,22 @@ function ascentRoute(
     walls = Object.values(doc.paths)
       .filter(p => p.role === "wall")
       .map(pathSurface),
-    lines = Object.values(doc.paths)
-      .filter(p => p.role === "river" || p.role === "wall")
-      .map(p => samplePath(p).map(s => s.point)),
+    // Keep the ascent road clear of the castle's own curtain and foundation so it winds around to the gate
+    // rather than cutting across the castle or burying under its terrace.
+    curtainInset = Math.max(0, outMeters - 6),
+    castleBody = (() => {
+      try {
+        return offsetRing(precinct, -Math.max(0.5, curtainInset - CASTLE_WALL_METERS / 2 - 2));
+      } catch {
+        return precinct;
+      }
+    })(),
+    lines = [
+      ...Object.values(doc.paths)
+        .filter(p => p.role === "river" || p.role === "wall")
+        .map(p => samplePath(p).map(s => s.point)),
+      [...castleBody, castleBody[0]]
+    ],
     crosses = (a: Point, b: Point) =>
       lines.some(line => line.slice(1).some((q, k) => segmentsIntersect(a, b, line[k], q)));
   // The road leaves the gate square to the curtain, out across the castle's precinct, before it winds (a gate's road
@@ -861,18 +1010,15 @@ function ascentRoute(
   let normal: Point = [-(side.b[1] - side.a[1]) / length, (side.b[0] - side.a[0]) / length];
   if (normal[0] * (start[0] - centre[0]) + normal[1] * (start[1] - centre[1]) < 0) normal = [-normal[0], -normal[1]];
   const out: Point = [start[0] + normal[0] * outMeters, start[1] + normal[1] * outMeters];
+  const blocked = (p: Point) => containsRegion(water, p) || containsRegion(walls, p) || pointInPolygon(p, castleBody);
   for (const cell of [8, 12]) {
-    const route = gradedRoute(
-      out,
-      target,
-      height,
-      p => containsRegion(water, p) || containsRegion(walls, p),
-      crosses,
-      doc.frame.extentMeters / 2,
-      CART_GRADE,
-      cell
-    );
+    const route = gradedRoute(out, target, height, blocked, crosses, doc.frame.extentMeters / 2, CART_GRADE, cell);
     if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
+  }
+  // If a gentle cart grade cannot wind around, allow a steeper stepped ascent (up to 35%) that still avoids the castle.
+  for (const grade of [0.22, 0.35]) {
+    const route = gradedRoute(out, target, height, blocked, crosses, doc.frame.extentMeters / 2, grade, 10);
+    if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, 6), 10)];
   }
   return [start, out, target];
 }
@@ -955,14 +1101,17 @@ function siteScore(
       ring.reduce((n, p) => n + p[0], 0) / ring.length,
       ring.reduce((n, p) => n + p[1], 0) / ring.length
     ],
-    inside: number[] = [];
-  for (let i = -2; i <= 2; i++)
-    for (let j = -2; j <= 2; j++) {
-      const u = (i / 2) * 0.45,
-        v = (j / 2) * 0.45,
-        a: Point = [ring[1][0] - ring[0][0], ring[1][1] - ring[0][1]],
-        b: Point = [ring[3][0] - ring[0][0], ring[3][1] - ring[0][1]];
-      inside.push(height([center[0] + a[0] * u + b[0] * v, center[1] + a[1] * u + b[1] * v]));
+    xs = ring.map(p => p[0]),
+    ys = ring.map(p => p[1]),
+    minX = Math.min(...xs),
+    maxX = Math.max(...xs),
+    minY = Math.min(...ys),
+    maxY = Math.max(...ys),
+    inside: number[] = [height(center)];
+  for (let i = 0; i <= 4; i++)
+    for (let j = 0; j <= 4; j++) {
+      const p: Point = [minX + ((maxX - minX) * i) / 4, minY + ((maxY - minY) * j) / 4];
+      if (pointInPolygon(p, ring)) inside.push(height(p));
     }
   const around = Array.from({ length: 16 }, (_, k) => {
       const angle = (k * Math.PI) / 8,
@@ -1631,7 +1780,16 @@ export function vectorCastleAssembly(
   if (!laid) return undefined;
   const { plan, site, ring, gatePoint, integrated, curtain, mound, platform } = laid;
   const terrain = vectorTerrain(doc),
-    range = terrain.relief ? terrain.groundRange(site) : undefined;
+    // Keep the foundation terrace strictly under the castle's outer curtain wall so surrounding ascent roads
+    // never clip or bury under an oversized precinct plinth.
+    curtainBase = (() => {
+      try {
+        return offsetRing(ring, CASTLE_WALL_METERS / 2);
+      } catch {
+        return ring;
+      }
+    })(),
+    range = terrain.relief ? terrain.groundRange(curtainBase) : undefined;
   let baseMeters = 0;
   if (platform?.kind === "platform") baseMeters = platform.levelMeters;
   else if (range) {
@@ -1639,7 +1797,7 @@ export function vectorCastleAssembly(
       // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
       // on its own land rather than floating at the motte's summit.
       const natural = naturalHeightFunction(doc.environment.relief),
-        heights = site.map(natural),
+        heights = curtainBase.map(natural),
         low = Math.min(...heights),
         high = Math.max(...heights);
       baseMeters = Math.max((low + high) / 2, high - CASTLE_MAX_CUT_METERS);
@@ -1659,13 +1817,13 @@ export function vectorCastleAssembly(
     townWallWidthMeters = wallJunctions ? townWallWidthNear(doc, wallJunctions[0]) : undefined;
   return {
     baseMeters,
-    // A cliff-edged platform stands on its stone face; a court on a slope on its terrace.
+    // A cliff-edged platform stands on its stone face; a court on a slope on its terrace (under the outer curtain only).
     ...(platform?.kind === "platform"
       ? platform.edge === "cliff"
-        ? { terrace: site }
+        ? { terrace: curtainBase }
         : {}
       : range && !mound && range.high - range.low > 0.1
-        ? { terrace: site }
+        ? { terrace: curtainBase }
         : {}),
     input: castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,

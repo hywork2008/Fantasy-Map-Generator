@@ -390,7 +390,12 @@ function validVectorRelief(r: unknown): boolean {
         (c.summitRadiusMeters as number) <= 0 ||
         (c.baseRadiusMeters as number) <= (c.summitRadiusMeters as number) ||
         (c.riseMeters as number) <= 0 ||
-        (c.riseMeters as number) > 60
+        (c.riseMeters as number) > 60 ||
+        (c.summitPolygon !== undefined &&
+          (!Array.isArray(c.summitPolygon) ||
+            c.summitPolygon.length < 3 ||
+            c.summitPolygon.length > 64 ||
+            !c.summitPolygon.every(reliefPoint)))
       )
         return false;
     }

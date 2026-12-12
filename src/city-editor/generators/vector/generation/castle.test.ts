@@ -170,8 +170,9 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     expect(data.castle!.baseMeters).toBeGreaterThan(low + 0.5);
     expect(data.castle!.baseMeters).toBeLessThan(high - 0.5);
     expect(data.prisms?.some(p => p.id === `${CASTLE_FEATURE_ID}:terrace`)).toBe(true);
-    // The terrain mesh itself is cut beneath the castle's terrace so the uphill slope never pokes into the court.
-    const courtPoints = data.terrain!.points.filter(([x, , y]) => pointInPolygon([x, y], castle.boundary.outer));
+    // The terrain mesh itself is cut beneath the castle's curtain terrace so the uphill slope never pokes into the court.
+    const curtainRing = samplePath(urban.paths[`${CASTLE_FEATURE_ID}:curtain`]).map(s => s.point);
+    const courtPoints = data.terrain!.points.filter(([x, , y]) => pointInPolygon([x, y], curtainRing));
     expect(courtPoints.length).toBeGreaterThan(0);
     expect(Math.max(...courtPoints.map(p => p[1]))).toBeLessThanOrEqual(data.castle!.baseMeters);
   });
