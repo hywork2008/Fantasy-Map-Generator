@@ -35,9 +35,11 @@ import type { Good } from "./goodsGeneratorTypes";
 import {
   EXTRACTION_UNSOLD_PRICE_RATIO,
   getExtractionCrewPeople,
+  getHiringShareAtPrices,
   getMarketPriceRatio,
-  MINE_MIN_HIRING_SHARE,
-  MODERN_ALLOY_COMMODITIES
+  type HiringPrice,
+  MODERN_ALLOY_COMMODITIES,
+  recordHiringPrices
 } from "./mineOperations";
 import { nominal } from "./moneyScale";
 
@@ -125,32 +127,39 @@ export function getSmelterCrewPeople(
   return Math.max(SMELTER_EMPLOYMENT_BASE_PEOPLE, getExtractionCrewPeople(annualValueAdded));
 }
 
-/**
- * Share of its crew a furnace keeps hired at its market's ingot prices: price ÷ base value, weighted by the
- * ingot value it smelts, between `MINE_MIN_HIRING_SHARE` and 1, the same rule as a mine's
- * (`getMineHiringShare()`, docs/plan/iron-supply.md §26.7). An ingot that does not sell at all
- * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a furnace none of whose ingots sell stands idle.
- * The furnace's output scales with its crew (`getProcessingFactor()`), so a crew cut at a low price cuts
- * the ingots it pours.
- */
-export function getSmelterHiringShare(
+/** The ingots a furnace hires its crew for, weighted by the ingot value it smelts, at its market's prices this month. */
+export function getSmelterHiringPrices(
   smelter: Pick<SmelterOperation, "marketId">,
   deposit: Pick<MineralDeposit, "yields"> | undefined
-): number {
+): HiringPrice[] {
   const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
-  let base = 0;
-  let atPrice = 0;
+  const prices: HiringPrice[] = [];
   for (const yieldInfo of deposit?.yields ?? []) {
     if (!(ORE_COMMODITIES as readonly string[]).includes(yieldInfo.commodity)) continue;
     const ingot = goodsByName.get(getIngotGoodName(yieldInfo.commodity as OreCommodity));
     if (!ingot || !isGoodEnabled(ingot) || !(ingot.value > 0)) continue;
-    const ratio = getMarketPriceRatio(smelter.marketId, ingot);
-    const value = yieldInfo.annualCapacityTons * ingot.value;
-    base += value;
-    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
+    prices.push({
+      goodId: ingot.i,
+      weight: yieldInfo.annualCapacityTons * ingot.value,
+      ratio: getMarketPriceRatio(smelter.marketId, ingot)
+    });
   }
-  if (!(base > 0)) return 1;
-  return atPrice > 0 ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
+  return prices;
+}
+
+/**
+ * Share of its crew a furnace keeps hired at its market's ingot prices: price ÷ base value, weighted by the
+ * ingot value it smelts, between `MINE_MIN_HIRING_SHARE` and 1, the same rule as a mine's
+ * (`getMineHiringShare()`, docs/plan/iron-supply.md §26.7), at the mean price of the months it recorded
+ * (`getHiringPriceRatio()`, §26.11). An ingot that does not sell at all (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds
+ * nothing, and a furnace none of whose ingots sell stands idle. The furnace's output scales with its crew
+ * (`getProcessingFactor()`), so a crew cut at a low price cuts the ingots it pours.
+ */
+export function getSmelterHiringShare(
+  smelter: Pick<SmelterOperation, "marketId" | "priceRatioMonths">,
+  deposit: Pick<MineralDeposit, "yields"> | undefined
+): number {
+  return getHiringShareAtPrices(smelter, getSmelterHiringPrices(smelter, deposit));
 }
 
 /** Creates one independently sited smelter for each active metal mine and settles monthly refining. */
@@ -183,6 +192,8 @@ export class SmelterOperationsModule {
         toolsInvestmentStock: previous?.toolsInvestmentStock ?? 0,
         // The ingots piled at the works stay its own when its town or market changes (regeneration-balance.md §4.2).
         ...(previous?.heldIngots ? { heldIngots: previous.heldIngots } : {}),
+        // A furnace that stays put keeps the prices it has hired at; a moved one starts from its new market's.
+        ...(previous?.priceRatioMonths && !relocated ? { priceRatioMonths: previous.priceRatioMonths } : {}),
         smeltingYield: previous?.smeltingYield ?? DEFAULT_SMELTING_YIELD,
         annualCapacityTons,
         // A newly built or relocated smelter staffs up immediately; annual reconciliation
@@ -294,6 +305,11 @@ export class SmelterOperationsModule {
     const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
     const minesByDeposit = new Map(getMineOperations().map(operation => [operation.depositId, operation]));
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+
+    for (const smelter of getSmelterOperations()) {
+      if (smelter.active)
+        recordHiringPrices(smelter, getSmelterHiringPrices(smelter, depositsById.get(smelter.depositId)));
+    }
 
     const observe = getExtractionObserver()?.smelter;
     for (const smelter of getSmelterOperations()) {

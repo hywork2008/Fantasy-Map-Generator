@@ -34,6 +34,12 @@ export interface SmelterOperation {
    * (docs/plan/farm-labour-calibration.md §19). Undefined is an empty pile.
    */
   heldIngots?: Record<number, number>;
+  /**
+   * Price ÷ base value of each good it hires its crew for, by Good id, one entry a production month, the
+   * latest last and at most `extractionHiringPriceMonths` long. The annual crew review hires at their mean
+   * (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11). Undefined is no month yet: the current price.
+   */
+  priceRatioMonths?: Record<number, number[]>;
   active: boolean;
 }
 

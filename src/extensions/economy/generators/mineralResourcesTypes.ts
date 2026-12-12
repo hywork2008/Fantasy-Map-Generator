@@ -145,6 +145,12 @@ export interface MineOperation {
    */
   toolsInvestmentStock?: number;
   annualOutputTons: Partial<Record<MineralCommodity, number>>;
+  /**
+   * Price ÷ base value of each good it hires its crew for, by Good id, one entry a production month, the
+   * latest last and at most `extractionHiringPriceMonths` long. The annual crew review hires at their mean
+   * (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11). Undefined is no month yet: the current price.
+   */
+  priceRatioMonths?: Record<number, number[]>;
   active: boolean;
   /**
    * Owner of the mining right, paid the royalty (docs/plan/lords-domain.md §4.3). Undefined until first

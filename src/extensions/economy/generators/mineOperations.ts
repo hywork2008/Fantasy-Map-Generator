@@ -216,6 +216,84 @@ export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: n
   return base > 0 ? ratio - getMineHaulagePerUnit(good, haulageKm) / base : ratio;
 }
 
+/** A good a mine, smelter or quarry hires its crew for: its weight in the crew and its price ÷ base value now. */
+export interface HiringPrice {
+  goodId: number;
+  weight: number;
+  ratio: number;
+}
+
+/**
+ * Adds this month's price ÷ base value of each good to `operation.priceRatioMonths`, keeping the last
+ * `extractionHiringPriceMonths` (docs/plan/iron-supply.md §26.11). Called once a production month.
+ */
+export function recordHiringPrices(operation: { priceRatioMonths?: Record<number, number[]> }, prices: HiringPrice[]) {
+  if (!prices.length) return;
+  const months = getMarketSettings().extractionHiringPriceMonths;
+  const history: Record<number, number[]> = {};
+  for (const { goodId, ratio } of prices) {
+    history[goodId] = [...(operation.priceRatioMonths?.[goodId] ?? []), ratio].slice(-months);
+  }
+  operation.priceRatioMonths = history;
+}
+
+/**
+ * The price ÷ base value a crew is hired at: the mean of the last `extractionHiringPriceMonths` months the
+ * operation recorded, or `current` when it has none. A single month's price swings too far to set a year's crew
+ * by: an Iron Ingot market went from 0.42 to 1.18 of its value within a few months (docs/plan/iron-supply.md §26.9).
+ */
+export function getHiringPriceRatio(
+  history: Record<number, number[]> | undefined,
+  goodId: number,
+  current: number
+): number {
+  const months = history?.[goodId]?.slice(-getMarketSettings().extractionHiringPriceMonths);
+  if (!months?.length) return current;
+  return months.reduce((sum, ratio) => sum + ratio, 0) / months.length;
+}
+
+/**
+ * Share of its crew an operation keeps hired at `prices` (each at `getHiringPriceRatio()`): price ÷ base value,
+ * weighted by the goods' weights, between `MINE_MIN_HIRING_SHARE` and 1. A good that does not sell at all
+ * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing; when none sells, the operation stands idle (0) or, with
+ * `keepSkeletonCrew`, keeps the floor crew.
+ */
+export function getHiringShareAtPrices(
+  operation: { priceRatioMonths?: Record<number, number[]> },
+  prices: HiringPrice[],
+  keepSkeletonCrew = false
+): number {
+  let base = 0;
+  let atPrice = 0;
+  for (const price of prices) {
+    const ratio = getHiringPriceRatio(operation.priceRatioMonths, price.goodId, price.ratio);
+    base += price.weight;
+    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : price.weight * Math.min(1, ratio);
+  }
+  if (!(base > 0)) return 1;
+  return atPrice > 0 || keepSkeletonCrew ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
+}
+
+/** The goods a mine hires its crew for, weighted by output value, at their pithead prices this month. */
+export function getMineHiringPrices(
+  operation: Pick<MineOperation, "marketId" | "burgId">,
+  deposit: Pick<MineralDeposit, "yields" | "cell">
+): HiringPrice[] {
+  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
+  const haulageKm = getMineHaulageKm(operation, deposit);
+  const prices: HiringPrice[] = [];
+  for (const yieldInfo of deposit.yields) {
+    const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
+    if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
+    prices.push({
+      goodId: good.i,
+      weight: yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good),
+      ratio: getMineHeadPriceRatio(operation.marketId, good, haulageKm)
+    });
+  }
+  return prices;
+}
+
 /**
  * Share of its crew a mine keeps hired at its market's prices: price ÷ base value, weighted by
  * output value, between `MINE_MIN_HIRING_SHARE` and 1. Mines worked to the market — when ore would
@@ -223,26 +301,14 @@ export function getMineHeadPriceRatio(marketId: number, good: Good, haulageKm: n
  * stood idle (docs/plan/farm-labour-calibration.md §14). An output that does not sell at all
  * (`EXTRACTION_UNSOLD_PRICE_RATIO`) adds nothing, and a mine none of whose output sells stands
  * idle: coal piled at the pithead was not dug further (§19). Prices are taken at the pithead, net of
- * the carting to the town (`getMineHeadPriceRatio`).
+ * the carting to the town (`getMineHeadPriceRatio`), and averaged over the months the mine recorded
+ * (`getHiringPriceRatio()`).
  */
 export function getMineHiringShare(
-  operation: Pick<MineOperation, "marketId" | "burgId">,
+  operation: Pick<MineOperation, "marketId" | "burgId" | "priceRatioMonths">,
   deposit: Pick<MineralDeposit, "yields" | "cell">
 ): number {
-  const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
-  const haulageKm = getMineHaulageKm(operation, deposit);
-  let base = 0;
-  let atPrice = 0;
-  for (const yieldInfo of deposit.yields) {
-    const good = goodsByName.get(getMinedGoodName(yieldInfo.commodity));
-    if (!good || !isGoodEnabled(good) || !(good.value > 0)) continue;
-    const ratio = getMineHeadPriceRatio(operation.marketId, good, haulageKm);
-    const value = yieldInfo.annualCapacityTons * good.value * getGoodUnitsPerTon(good);
-    base += value;
-    atPrice += ratio <= EXTRACTION_UNSOLD_PRICE_RATIO ? 0 : value * Math.min(1, ratio);
-  }
-  if (!(base > 0)) return 1;
-  return atPrice > 0 ? Math.max(MINE_MIN_HIRING_SHARE, atPrice / base) : 0;
+  return getHiringShareAtPrices(operation, getMineHiringPrices(operation, deposit));
 }
 
 /**
@@ -637,6 +703,11 @@ export class MineOperationsModule {
     const goodsByName = new Map(getGoods().map(good => [good.name.toLowerCase(), good]));
 
     for (const deposit of depositsById.values()) this.replenishRenewableYields(deposit);
+    for (const operation of getMineOperations()) {
+      const deposit = depositsById.get(operation.depositId);
+      if (operation.active && deposit && !deposit.exhausted)
+        recordHiringPrices(operation, getMineHiringPrices(operation, deposit));
+    }
 
     const observe = getExtractionObserver()?.mine;
     for (const operation of getMineOperations()) {

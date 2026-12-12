@@ -15,6 +15,7 @@ import {
 } from "@/extensions/economy/economyContext";
 import { worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { setMineHaulageFreightEnabled } from "@/simulation/mineHaulageSettings";
 import { type MineMonthObservation, setExtractionObserver } from "./extractionObserver";
 import { Goods } from "./goods-generator";
@@ -27,10 +28,12 @@ import {
   getMineExtractionFactor,
   getMineHaulageKm,
   getMineHeadPriceRatio,
+  getMineHiringPrices,
   getMineHiringShare,
   MINE_MIN_CREW_PEOPLE,
   MINE_MIN_HIRING_SHARE,
-  MineOperations
+  MineOperations,
+  recordHiringPrices
 } from "./mineOperations";
 import { getTransportCost } from "./tradeOpportunityEstimator";
 
@@ -61,6 +64,7 @@ describe("MineOperationsModule", () => {
   afterEach(() => {
     clearEconomyContext();
     setMineHaulageFreightEnabled(true);
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
   });
 
   it("sizes a mine's crew by what its output pays for", () => {
@@ -101,6 +105,26 @@ describe("MineOperationsModule", () => {
     expect(getMineHiringShare({ marketId: 1 }, deposit)).toBe(MINE_MIN_HIRING_SHARE);
 
     market.goods[2] = { stock: 0, price: 0.01 };
+    expect(getMineHiringShare({ marketId: 1 }, deposit)).toBe(0);
+  });
+
+  it("hires at the mean price of the last extractionHiringPriceMonths it recorded, not this month's", () => {
+    setMarketSettings({ extractionHiringPriceMonths: 2 });
+    const deposit = { yields: [{ commodity: "lead" as const, reserveTons: 100, annualCapacityTons: 100 }] };
+    const market = getMarkets()[0];
+    const mine: { marketId: number; priceRatioMonths?: Record<number, number[]> } = { marketId: 1 };
+    // Lead is worth 3: the months fetch 0.1, 1 and 0.4 of its value, and only the last two are kept.
+    for (const price of [0.3, 3, 1.2]) {
+      market.goods[1] = { stock: 0, price };
+      recordHiringPrices(mine, getMineHiringPrices(mine, deposit));
+    }
+    expect(mine.priceRatioMonths?.[1]).toHaveLength(2);
+    expect(mine.priceRatioMonths?.[1][0]).toBeCloseTo(1, 9);
+    expect(mine.priceRatioMonths?.[1][1]).toBeCloseTo(0.4, 9);
+
+    // The market has fallen to its floor this month, but the crew is hired at the two months' mean, 0.7.
+    market.goods[1] = { stock: 0, price: 0.03 };
+    expect(getMineHiringShare(mine, deposit)).toBeCloseTo(0.7, 6);
     expect(getMineHiringShare({ marketId: 1 }, deposit)).toBe(0);
   });
 

@@ -1,0 +1,1984 @@
+{
+ "2101": {
+  "b": {
+   "shortMarkets": {},
+   "noIronStock": 42.8,
+   "noIronPrice": 0.934,
+   "dealtIntoNoIron": 45.0,
+   "stagesIntoNoIron": {
+    "pair": 50.2,
+    "belowFlowBudget": 19.8,
+    "unprofitable": 11.7,
+    "deal": 7.7,
+    "noTransport": 6.3,
+    "orgReach:tooFar": 4.7
+   },
+   "stagesIntoShort": {},
+   "intoNoIronByExporter": {
+    "3": {
+     "dealt": 17.4,
+     "stages": {
+      "pair": 9.4,
+      "deal": 3.0,
+      "belowFlowBudget": 2.5,
+      "unprofitable": 1.9,
+      "noTransport": 1.1,
+      "orgReach:tooFar": 0.8
+     }
+    },
+    "5": {
+     "dealt": 14.7,
+     "stages": {
+      "pair": 9.4,
+      "belowFlowBudget": 2.7,
+      "deal": 2.2,
+      "noTransport": 2.0,
+      "orgReach:tooFar": 1.5,
+      "unprofitable": 1.0
+     }
+    },
+    "13": {
+     "dealt": 8.9,
+     "stages": {
+      "pair": 9.4,
+      "belowFlowBudget": 4.0,
+      "noTransport": 1.7,
+      "deal": 1.4,
+      "orgReach:tooFar": 1.3,
+      "unprofitable": 1.0
+     }
+    },
+    "16": {
+     "dealt": 3.3,
+     "stages": {
+      "pair": 9.4,
+      "belowFlowBudget": 4.1,
+      "unprofitable": 2.3,
+      "noTransport": 1.1,
+      "orgReach:tooFar": 1.0,
+      "deal": 0.9
+     }
+    },
+    "7": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 1.9,
+      "unprofitable": 1.0,
+      "belowFlowBudget": 0.9,
+      "deal": 0.0
+     }
+    },
+    "1": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 1.3,
+      "belowFlowBudget": 0.6,
+      "unprofitable": 0.5,
+      "noTransport": 0.2,
+      "deal": 0.0
+     }
+    },
+    "6": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.7,
+      "belowFlowBudget": 1.2,
+      "unprofitable": 0.4,
+      "deal": 0.1
+     }
+    },
+    "8": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.1,
+      "belowFlowBudget": 0.9,
+      "unprofitable": 0.2,
+      "deal": 0.0
+     }
+    },
+    "2": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 1.2,
+      "belowFlowBudget": 1.1,
+      "deal": 0.0,
+      "unprofitable": 0.0
+     }
+    }
+   },
+   "ironMarkets": {
+    "2": {
+     "poured": 3.8,
+     "in": 3.0,
+     "out": 0.0,
+     "stock12": 9.05,
+     "stock36": 3.4,
+     "localUse": 7.0,
+     "price": 0.579,
+     "crewShare": 1.0,
+     "hiringShare": 0.577,
+     "ratioHired": 0.577
+    },
+    "3": {
+     "poured": 50.1,
+     "in": 0,
+     "out": 19.1,
+     "stock12": 296.7,
+     "stock36": 831.84,
+     "localUse": 8.8,
+     "price": 0.798,
+     "crewShare": 1.0,
+     "hiringShare": 0.82,
+     "ratioHired": 0.82
+    },
+    "5": {
+     "poured": 32.5,
+     "in": 0,
+     "out": 16.0,
+     "stock12": 157.75,
+     "stock36": 469.29,
+     "localUse": 3.5,
+     "price": 0.529,
+     "crewShare": 1.0,
+     "hiringShare": 0.492,
+     "ratioHired": 0.522
+    },
+    "13": {
+     "poured": 22.5,
+     "in": 0,
+     "out": 8.9,
+     "stock12": 45.97,
+     "stock36": 168.62,
+     "localUse": 8.6,
+     "price": 0.466,
+     "crewShare": 1.0,
+     "hiringShare": 0.464,
+     "ratioHired": 0.477
+    },
+    "16": {
+     "poured": 15.3,
+     "in": 0,
+     "out": 3.3,
+     "stock12": 27.81,
+     "stock36": 164.03,
+     "localUse": 6.3,
+     "price": 0.383,
+     "crewShare": 1.0,
+     "hiringShare": 0.416,
+     "ratioHired": 0.409
+    }
+   }
+  },
+  "s": {
+   "shortMarkets": {},
+   "noIronStock": 40.8,
+   "noIronPrice": 0.965,
+   "dealtIntoNoIron": 42.6,
+   "stagesIntoNoIron": {
+    "pair": 52.8,
+    "belowFlowBudget": 20.1,
+    "unprofitable": 13.9,
+    "deal": 7.7,
+    "noTransport": 5.6,
+    "orgReach:tooFar": 5.1,
+    "noCapital": 0.4
+   },
+   "stagesIntoShort": {},
+   "intoNoIronByExporter": {
+    "3": {
+     "dealt": 16.8,
+     "stages": {
+      "pair": 9.4,
+      "deal": 2.8,
+      "belowFlowBudget": 2.7,
+      "unprofitable": 1.8,
+      "noTransport": 1.1,
+      "orgReach:tooFar": 0.8
+     }
+    },
+    "5": {
+     "dealt": 16.4,
+     "stages": {
+      "pair": 9.4,
+      "belowFlowBudget": 2.7,
+      "deal": 2.5,
+      "noTransport": 1.6,
+      "orgReach:tooFar": 1.5,
+      "unprofitable": 1.0
+     }
+    },
+    "13": {
+     "dealt": 6.0,
+     "stages": {
+      "pair": 9.4,
+      "belowFlowBudget": 3.8,
+      "unprofitable": 1.7,
+      "orgReach:tooFar": 1.4,
+      "noTransport": 1.4,
+      "deal": 1.2
+     }
+    },
+    "16": {
+     "dealt": 3.0,
+     "stages": {
+      "pair": 9.4,
+      "belowFlowBudget": 3.7,
+      "unprofitable": 2.9,
+      "orgReach:tooFar": 1.0,
+      "deal": 1.0,
+      "noTransport": 0.9
+     }
+    },
+    "2": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 2.9,
+      "belowFlowBudget": 1.4,
+      "unprofitable": 0.6,
+      "noTransport": 0.5,
+      "orgReach:tooFar": 0.3,
+      "deal": 0.1
+     }
+    },
+    "1": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 0.7,
+      "belowFlowBudget": 0.4,
+      "unprofitable": 0.2,
+      "deal": 0.1
+     }
+    }
+   },
+   "ironMarkets": {
+    "2": {
+     "poured": 3.1,
+     "in": 4.1,
+     "out": 0.3,
+     "stock12": 6.49,
+     "stock36": 18.69,
+     "localUse": 6.3,
+     "price": 0.662,
+     "crewShare": 0.737,
+     "hiringShare": 0.68,
+     "ratioHired": 0.68
+    },
+    "3": {
+     "poured": 45.9,
+     "in": 0,
+     "out": 19.2,
+     "stock12": 231.96,
+     "stock36": 684.5,
+     "localUse": 7.8,
+     "price": 0.799,
+     "crewShare": 0.841,
+     "hiringShare": 0.816,
+     "ratioHired": 0.816
+    },
+    "5": {
+     "poured": 25.0,
+     "in": 0,
+     "out": 17.7,
+     "stock12": 130.89,
+     "stock36": 226.83,
+     "localUse": 3.4,
+     "price": 0.565,
+     "crewShare": 0.599,
+     "hiringShare": 0.534,
+     "ratioHired": 0.567
+    },
+    "13": {
+     "poured": 15.6,
+     "in": 0,
+     "out": 6.0,
+     "stock12": 35.91,
+     "stock36": 61.98,
+     "localUse": 8.5,
+     "price": 0.5,
+     "crewShare": 0.505,
+     "hiringShare": 0.487,
+     "ratioHired": 0.501
+    },
+    "16": {
+     "poured": 12.8,
+     "in": 0,
+     "out": 3.4,
+     "stock12": 13.62,
+     "stock36": 70.51,
+     "localUse": 7.1,
+     "price": 0.457,
+     "crewShare": 0.539,
+     "hiringShare": 0.478,
+     "ratioHired": 0.485
+    }
+   }
+  }
+ },
+ "2103": {
+  "b": {
+   "shortMarkets": {
+    "24": 0.69,
+    "27": 0.5,
+    "26": 0.46,
+    "1": 0.38,
+    "2": 0.35,
+    "21": 0.31
+   },
+   "noIronStock": 31.2,
+   "noIronPrice": 1.343,
+   "dealtIntoNoIron": 31.3,
+   "stagesIntoNoIron": {
+    "pair": 148.0,
+    "belowFlowBudget": 51.4,
+    "unprofitable": 42.4,
+    "orgReach:tooFar": 39.9,
+    "deal": 9.8,
+    "noTransport": 3.0,
+    "noCapital": 0.8,
+    "noHouse": 0.7
+   },
+   "stagesIntoShort": {
+    "pair": 49.6,
+    "orgReach:tooFar": 17.7,
+    "belowFlowBudget": 16.0,
+    "unprofitable": 13.2,
+    "deal": 1.3,
+    "noTransport": 0.8,
+    "noHouse": 0.4,
+    "noCapital": 0.2
+   },
+   "intoNoIronByExporter": {
+    "3": {
+     "dealt": 7.9,
+     "stages": {
+      "pair": 16.7,
+      "orgReach:tooFar": 4.7,
+      "belowFlowBudget": 4.7,
+      "unprofitable": 4.4,
+      "deal": 1.2,
+      "noTransport": 1.1
+     }
+    },
+    "22": {
+     "dealt": 4.9,
+     "stages": {
+      "pair": 16.7,
+      "unprofitable": 7.1,
+      "orgReach:tooFar": 6.2,
+      "deal": 1.4,
+      "belowFlowBudget": 1.0,
+      "noTransport": 0.6
+     }
+    },
+    "25": {
+     "dealt": 4.9,
+     "stages": {
+      "pair": 16.0,
+      "orgReach:tooFar": 6.5,
+      "unprofitable": 4.2,
+      "belowFlowBudget": 3.0,
+      "deal": 1.8,
+      "noTransport": 0.5
+     }
+    },
+    "13": {
+     "dealt": 4.2,
+     "stages": {
+      "pair": 16.0,
+      "belowFlowBudget": 7.8,
+      "unprofitable": 3.3,
+      "orgReach:tooFar": 3.3,
+      "deal": 1.4,
+      "noTransport": 0.2
+     }
+    },
+    "17": {
+     "dealt": 3.5,
+     "stages": {
+      "pair": 16.7,
+      "belowFlowBudget": 8.0,
+      "unprofitable": 5.0,
+      "orgReach:tooFar": 2.5,
+      "deal": 1.1,
+      "noHouse": 0.1
+     }
+    },
+    "19": {
+     "dealt": 3.1,
+     "stages": {
+      "pair": 16.7,
+      "belowFlowBudget": 9.1,
+      "unprofitable": 3.7,
+      "orgReach:tooFar": 2.5,
+      "deal": 1.2,
+      "noHouse": 0.1
+     }
+    },
+    "16": {
+     "dealt": 0.7,
+     "stages": {
+      "pair": 15.1,
+      "belowFlowBudget": 8.5,
+      "orgReach:tooFar": 3.1,
+      "unprofitable": 3.0,
+      "deal": 0.3,
+      "noTransport": 0.1
+     }
+    },
+    "4": {
+     "dealt": 0.7,
+     "stages": {
+      "pair": 2.0,
+      "unprofitable": 1.1,
+      "belowFlowBudget": 0.4,
+      "orgReach:tooFar": 0.3,
+      "deal": 0.2
+     }
+    },
+    "8": {
+     "dealt": 0.5,
+     "stages": {
+      "pair": 10.7,
+      "belowFlowBudget": 4.7,
+      "orgReach:tooFar": 4.4,
+      "unprofitable": 1.0,
+      "deal": 0.5,
+      "noTransport": 0.1
+     }
+    },
+    "5": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 5.4,
+      "orgReach:tooFar": 2.7,
+      "belowFlowBudget": 1.6,
+      "unprofitable": 1.0,
+      "deal": 0.1
+     }
+    },
+    "6": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 2.7,
+      "unprofitable": 1.2,
+      "belowFlowBudget": 0.7,
+      "orgReach:tooFar": 0.4,
+      "noTransport": 0.2,
+      "deal": 0.1
+     }
+    },
+    "15": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 1.9,
+      "unprofitable": 1.6,
+      "orgReach:tooFar": 0.1,
+      "belowFlowBudget": 0.1,
+      "deal": 0.0
+     }
+    },
+    "11": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.8,
+      "orgReach:tooFar": 0.7,
+      "unprofitable": 0.7,
+      "belowFlowBudget": 0.4,
+      "deal": 0.1
+     }
+    },
+    "12": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 2.5,
+      "unprofitable": 1.0,
+      "orgReach:tooFar": 0.8,
+      "belowFlowBudget": 0.6,
+      "deal": 0.0
+     }
+    },
+    "18": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 2.0,
+      "unprofitable": 1.0,
+      "belowFlowBudget": 0.5,
+      "noTransport": 0.2,
+      "orgReach:tooFar": 0.1,
+      "noHouse": 0.1
+     }
+    },
+    "29": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 0.7,
+      "unprofitable": 0.5,
+      "orgReach:tooFar": 0.1,
+      "deal": 0.0,
+      "belowFlowBudget": 0.0
+     }
+    },
+    "28": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 1.3,
+      "unprofitable": 1.1,
+      "orgReach:tooFar": 0.2,
+      "deal": 0.0
+     }
+    }
+   },
+   "ironMarkets": {
+    "3": {
+     "poured": 13.8,
+     "in": 0,
+     "out": 9.2,
+     "stock12": 27.14,
+     "stock36": 26.21,
+     "localUse": 4.7,
+     "price": 1.003,
+     "crewShare": 1.0,
+     "hiringShare": 0.975,
+     "ratioHired": 0.993
+    },
+    "8": {
+     "poured": 4.6,
+     "in": 0,
+     "out": 0.5,
+     "stock12": 8.15,
+     "stock36": 6.11,
+     "localUse": 4.2,
+     "price": 0.437,
+     "crewShare": 1.0,
+     "hiringShare": 0.431,
+     "ratioHired": 0.431
+    },
+    "13": {
+     "poured": 16.0,
+     "in": 0,
+     "out": 4.2,
+     "stock12": 23.3,
+     "stock36": 26.14,
+     "localUse": 11.6,
+     "price": 0.56,
+     "crewShare": 1.0,
+     "hiringShare": 0.526,
+     "ratioHired": 0.575
+    },
+    "16": {
+     "poured": 7.2,
+     "in": 0,
+     "out": 0.7,
+     "stock12": 18.96,
+     "stock36": 16.76,
+     "localUse": 6.6,
+     "price": 0.575,
+     "crewShare": 1.0,
+     "hiringShare": 0.576,
+     "ratioHired": 0.576
+    },
+    "17": {
+     "poured": 4.7,
+     "in": 0,
+     "out": 3.5,
+     "stock12": 5.62,
+     "stock36": 5.02,
+     "localUse": 1.3,
+     "price": 0.57,
+     "crewShare": 1.0,
+     "hiringShare": 0.547,
+     "ratioHired": 0.575
+    },
+    "19": {
+     "poured": 7.4,
+     "in": 0,
+     "out": 3.1,
+     "stock12": 10.2,
+     "stock36": 11.43,
+     "localUse": 4.3,
+     "price": 0.459,
+     "crewShare": 1.0,
+     "hiringShare": 0.459,
+     "ratioHired": 0.459
+    },
+    "22": {
+     "poured": 4.7,
+     "in": 0,
+     "out": 5.0,
+     "stock12": 34.61,
+     "stock36": 10.91,
+     "localUse": 0.7,
+     "price": 0.636,
+     "crewShare": 1.0,
+     "hiringShare": 0.557,
+     "ratioHired": 0.552
+    },
+    "23": {
+     "poured": 1.9,
+     "in": 1.3,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 4.72,
+     "localUse": 3.0,
+     "price": 1.377,
+     "crewShare": 1.0,
+     "hiringShare": 1.0,
+     "ratioHired": 1.415
+    },
+    "25": {
+     "poured": 5.6,
+     "in": 0,
+     "out": 4.9,
+     "stock12": 29.69,
+     "stock36": 5.33,
+     "localUse": 1.7,
+     "price": 0.504,
+     "crewShare": 1.0,
+     "hiringShare": 0.497,
+     "ratioHired": 0.495
+    },
+    "28": {
+     "poured": 0.0,
+     "in": 0.1,
+     "out": 0.0,
+     "stock12": 0,
+     "stock36": 1.09,
+     "localUse": -0.0,
+     "price": 0.732,
+     "crewShare": 0.861,
+     "hiringShare": 1.0,
+     "ratioHired": 1.358
+    }
+   }
+  },
+  "s": {
+   "shortMarkets": {
+    "24": 0.97,
+    "26": 0.77,
+    "27": 0.5,
+    "9": 0.47
+   },
+   "noIronStock": 37.7,
+   "noIronPrice": 1.464,
+   "dealtIntoNoIron": 22.6,
+   "stagesIntoNoIron": {
+    "pair": 93.8,
+    "belowFlowBudget": 29.3,
+    "unprofitable": 27.4,
+    "orgReach:tooFar": 26.1,
+    "deal": 6.0,
+    "noTransport": 1.9,
+    "noCapital": 1.9,
+    "noHouse": 1.2
+   },
+   "stagesIntoShort": {
+    "pair": 19.0,
+    "unprofitable": 7.9,
+    "belowFlowBudget": 5.0,
+    "orgReach:tooFar": 4.4,
+    "noHouse": 0.7,
+    "noCapital": 0.5,
+    "noTransport": 0.3,
+    "deal": 0.2
+   },
+   "intoNoIronByExporter": {
+    "22": {
+     "dealt": 9.4,
+     "stages": {
+      "pair": 17.4,
+      "unprofitable": 6.9,
+      "orgReach:tooFar": 6.3,
+      "deal": 2.0,
+      "belowFlowBudget": 1.0,
+      "noTransport": 0.5
+     }
+    },
+    "3": {
+     "dealt": 6.9,
+     "stages": {
+      "pair": 17.4,
+      "belowFlowBudget": 6.2,
+      "orgReach:tooFar": 5.1,
+      "unprofitable": 3.9,
+      "deal": 1.2,
+      "noTransport": 0.9
+     }
+    },
+    "25": {
+     "dealt": 3.9,
+     "stages": {
+      "pair": 16.6,
+      "orgReach:tooFar": 6.5,
+      "belowFlowBudget": 4.5,
+      "unprofitable": 3.7,
+      "deal": 1.6,
+      "noTransport": 0.3
+     }
+    },
+    "17": {
+     "dealt": 1.5,
+     "stages": {
+      "pair": 17.4,
+      "belowFlowBudget": 8.7,
+      "unprofitable": 3.5,
+      "orgReach:tooFar": 2.5,
+      "noCapital": 1.6,
+      "deal": 0.8
+     }
+    },
+    "16": {
+     "dealt": 0.6,
+     "stages": {
+      "pair": 7.6,
+      "belowFlowBudget": 4.4,
+      "orgReach:tooFar": 1.7,
+      "unprofitable": 1.0,
+      "deal": 0.3,
+      "noTransport": 0.1
+     }
+    },
+    "12": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.3,
+      "belowFlowBudget": 0.5,
+      "orgReach:tooFar": 0.4,
+      "unprofitable": 0.3,
+      "deal": 0.0
+     }
+    },
+    "14": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 2.1,
+      "unprofitable": 1.0,
+      "belowFlowBudget": 0.6,
+      "orgReach:tooFar": 0.4,
+      "deal": 0.0
+     }
+    },
+    "10": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.3,
+      "unprofitable": 0.7,
+      "orgReach:tooFar": 0.4,
+      "belowFlowBudget": 0.2,
+      "deal": 0.0
+     }
+    },
+    "13": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 2.2,
+      "belowFlowBudget": 1.3,
+      "orgReach:tooFar": 0.6,
+      "unprofitable": 0.2,
+      "noHouse": 0.1
+     }
+    },
+    "28": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 3.6,
+      "unprofitable": 2.3,
+      "orgReach:tooFar": 0.6,
+      "belowFlowBudget": 0.4,
+      "noHouse": 0.3
+     }
+    }
+   },
+   "ironMarkets": {
+    "3": {
+     "poured": 12.6,
+     "in": 0,
+     "out": 7.8,
+     "stock12": 26.48,
+     "stock36": 22.31,
+     "localUse": 4.9,
+     "price": 0.973,
+     "crewShare": 0.959,
+     "hiringShare": 0.96,
+     "ratioHired": 0.97
+    },
+    "8": {
+     "poured": 3.5,
+     "in": 0,
+     "out": 0,
+     "stock12": 1.36,
+     "stock36": 0.75,
+     "localUse": 3.6,
+     "price": 0.712,
+     "crewShare": 0.657,
+     "hiringShare": 0.682,
+     "ratioHired": 0.682
+    },
+    "13": {
+     "poured": 10.6,
+     "in": 0,
+     "out": 0,
+     "stock12": 20.01,
+     "stock36": 9.87,
+     "localUse": 11.0,
+     "price": 0.64,
+     "crewShare": 0.585,
+     "hiringShare": 0.584,
+     "ratioHired": 0.607
+    },
+    "16": {
+     "poured": 6.1,
+     "in": 0,
+     "out": 0.6,
+     "stock12": 19.14,
+     "stock36": 6.95,
+     "localUse": 6.0,
+     "price": 0.678,
+     "crewShare": 0.732,
+     "hiringShare": 0.644,
+     "ratioHired": 0.644
+    },
+    "17": {
+     "poured": 2.4,
+     "in": 0,
+     "out": 1.5,
+     "stock12": 5.64,
+     "stock36": 5.21,
+     "localUse": 0.9,
+     "price": 0.499,
+     "crewShare": 0.488,
+     "hiringShare": 0.497,
+     "ratioHired": 0.503
+    },
+    "19": {
+     "poured": 3.5,
+     "in": 0,
+     "out": 0,
+     "stock12": 10.18,
+     "stock36": 1.74,
+     "localUse": 3.9,
+     "price": 0.556,
+     "crewShare": 0.452,
+     "hiringShare": 0.511,
+     "ratioHired": 0.511
+    },
+    "22": {
+     "poured": 6.4,
+     "in": 0,
+     "out": 9.5,
+     "stock12": 57.35,
+     "stock36": 7.48,
+     "localUse": -1.0,
+     "price": 0.625,
+     "crewShare": 0.768,
+     "hiringShare": 0.6,
+     "ratioHired": 0.597
+    },
+    "23": {
+     "poured": 1.9,
+     "in": 0.9,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 5.05,
+     "localUse": 2.6,
+     "price": 1.276,
+     "crewShare": 0.999,
+     "hiringShare": 0.996,
+     "ratioHired": 1.311
+    },
+    "25": {
+     "poured": 5.4,
+     "in": 0,
+     "out": 3.9,
+     "stock12": 5.14,
+     "stock36": 4.12,
+     "localUse": 1.6,
+     "price": 0.546,
+     "crewShare": 0.576,
+     "hiringShare": 0.568,
+     "ratioHired": 0.575
+    },
+    "28": {
+     "poured": 0.0,
+     "in": 0.1,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 1.27,
+     "localUse": 0.0,
+     "price": 0.637,
+     "crewShare": 0.861,
+     "hiringShare": 1.0,
+     "ratioHired": 1.212
+    }
+   }
+  }
+ },
+ "2104": {
+  "b": {
+   "shortMarkets": {
+    "21": 0.44,
+    "16": 0.33
+   },
+   "noIronStock": 47.7,
+   "noIronPrice": 0.968,
+   "dealtIntoNoIron": 46.1,
+   "stagesIntoNoIron": {
+    "pair": 147.6,
+    "unprofitable": 62.6,
+    "orgReach:tooFar": 40.4,
+    "belowFlowBudget": 27.6,
+    "deal": 11.9,
+    "noTransport": 5.0
+   },
+   "stagesIntoShort": {
+    "pair": 16.6,
+    "unprofitable": 7.1,
+    "orgReach:tooFar": 5.9,
+    "belowFlowBudget": 2.3,
+    "deal": 1.3,
+    "noTransport": 0.1
+   },
+   "intoNoIronByExporter": {
+    "1": {
+     "dealt": 19.5,
+     "stages": {
+      "pair": 15.0,
+      "orgReach:tooFar": 4.7,
+      "deal": 3.3,
+      "noTransport": 3.1,
+      "belowFlowBudget": 2.6,
+      "unprofitable": 1.4
+     }
+    },
+    "25": {
+     "dealt": 8.8,
+     "stages": {
+      "pair": 15.0,
+      "unprofitable": 6.8,
+      "orgReach:tooFar": 3.1,
+      "deal": 2.4,
+      "belowFlowBudget": 2.1,
+      "noTransport": 0.6
+     }
+    },
+    "24": {
+     "dealt": 5.8,
+     "stages": {
+      "pair": 15.0,
+      "unprofitable": 7.2,
+      "belowFlowBudget": 3.3,
+      "orgReach:tooFar": 1.9,
+      "deal": 1.7,
+      "noTransport": 1.0
+     }
+    },
+    "15": {
+     "dealt": 4.5,
+     "stages": {
+      "pair": 15.0,
+      "unprofitable": 7.1,
+      "orgReach:tooFar": 4.2,
+      "belowFlowBudget": 2.4,
+      "deal": 1.1,
+      "noTransport": 0.2
+     }
+    },
+    "10": {
+     "dealt": 4.2,
+     "stages": {
+      "pair": 15.0,
+      "orgReach:tooFar": 7.3,
+      "unprofitable": 5.3,
+      "deal": 1.3,
+      "belowFlowBudget": 1.2
+     }
+    },
+    "18": {
+     "dealt": 1.1,
+     "stages": {
+      "pair": 15.0,
+      "unprofitable": 6.5,
+      "belowFlowBudget": 4.8,
+      "orgReach:tooFar": 3.2,
+      "deal": 0.5,
+      "noTransport": 0.1
+     }
+    },
+    "17": {
+     "dealt": 0.7,
+     "stages": {
+      "pair": 11.8,
+      "unprofitable": 5.2,
+      "belowFlowBudget": 3.8,
+      "orgReach:tooFar": 2.4,
+      "deal": 0.4
+     }
+    },
+    "26": {
+     "dealt": 0.7,
+     "stages": {
+      "pair": 11.8,
+      "unprofitable": 5.2,
+      "orgReach:tooFar": 3.4,
+      "belowFlowBudget": 2.8,
+      "deal": 0.5
+     }
+    },
+    "16": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 4.1,
+      "unprofitable": 2.1,
+      "orgReach:tooFar": 1.4,
+      "belowFlowBudget": 0.4,
+      "deal": 0.2
+     }
+    },
+    "2": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 1.2,
+      "unprofitable": 0.8,
+      "belowFlowBudget": 0.2,
+      "orgReach:tooFar": 0.1,
+      "deal": 0.0
+     }
+    },
+    "12": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.2,
+      "unprofitable": 0.6,
+      "belowFlowBudget": 0.4,
+      "orgReach:tooFar": 0.2,
+      "deal": 0.1
+     }
+    },
+    "6": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.8,
+      "unprofitable": 0.8,
+      "orgReach:tooFar": 0.5,
+      "belowFlowBudget": 0.5,
+      "deal": 0.1
+     }
+    },
+    "5": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 0.6,
+      "orgReach:tooFar": 0.3,
+      "unprofitable": 0.1,
+      "deal": 0.1,
+      "belowFlowBudget": 0.1
+     }
+    },
+    "14": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.2,
+      "orgReach:tooFar": 0.5,
+      "belowFlowBudget": 0.5,
+      "unprofitable": 0.2,
+      "deal": 0.0
+     }
+    },
+    "13": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 4.2,
+      "unprofitable": 3.0,
+      "belowFlowBudget": 0.7,
+      "orgReach:tooFar": 0.4,
+      "deal": 0.1
+     }
+    }
+   },
+   "ironMarkets": {
+    "1": {
+     "poured": 46.9,
+     "in": 0,
+     "out": 21.4,
+     "stock12": 182.28,
+     "stock36": 658.72,
+     "localUse": 5.6,
+     "price": 0.592,
+     "crewShare": 1.0,
+     "hiringShare": 0.603,
+     "ratioHired": 0.598
+    },
+    "2": {
+     "poured": 1.9,
+     "in": 6.5,
+     "out": 0.2,
+     "stock12": 7.64,
+     "stock36": 11.97,
+     "localUse": 8.1,
+     "price": 0.856,
+     "crewShare": 1.0,
+     "hiringShare": 0.828,
+     "ratioHired": 0.831
+    },
+    "10": {
+     "poured": 9.5,
+     "in": 0,
+     "out": 4.2,
+     "stock12": 19.02,
+     "stock36": 29.31,
+     "localUse": 4.9,
+     "price": 0.719,
+     "crewShare": 1.0,
+     "hiringShare": 0.761,
+     "ratioHired": 0.761
+    },
+    "13": {
+     "poured": 1.8,
+     "in": 0.6,
+     "out": 0.1,
+     "stock12": 0.09,
+     "stock36": 4.68,
+     "localUse": 2.1,
+     "price": 0.527,
+     "crewShare": 1.0,
+     "hiringShare": 0.534,
+     "ratioHired": 0.534
+    },
+    "15": {
+     "poured": 30.3,
+     "in": 0,
+     "out": 7.7,
+     "stock12": 156.01,
+     "stock36": 432.35,
+     "localUse": 11.1,
+     "price": 0.65,
+     "crewShare": 1.0,
+     "hiringShare": 0.648,
+     "ratioHired": 0.648
+    },
+    "17": {
+     "poured": 5.1,
+     "in": 0,
+     "out": 0.7,
+     "stock12": 11.72,
+     "stock36": 11.11,
+     "localUse": 4.4,
+     "price": 0.431,
+     "crewShare": 1.0,
+     "hiringShare": 0.431,
+     "ratioHired": 0.431
+    },
+    "18": {
+     "poured": 5.6,
+     "in": 0,
+     "out": 2.3,
+     "stock12": 11.91,
+     "stock36": 12.95,
+     "localUse": 3.2,
+     "price": 0.521,
+     "crewShare": 1.0,
+     "hiringShare": 0.521,
+     "ratioHired": 0.521
+    },
+    "24": {
+     "poured": 8.5,
+     "in": 0,
+     "out": 6.4,
+     "stock12": 42.21,
+     "stock36": 37.46,
+     "localUse": 2.3,
+     "price": 0.372,
+     "crewShare": 1.0,
+     "hiringShare": 0.351,
+     "ratioHired": 0.399
+    },
+    "25": {
+     "poured": 8.7,
+     "in": 0,
+     "out": 8.8,
+     "stock12": 15.87,
+     "stock36": 13.84,
+     "localUse": -0.0,
+     "price": 0.614,
+     "crewShare": 1.0,
+     "hiringShare": 0.584,
+     "ratioHired": 0.61
+    },
+    "26": {
+     "poured": 0.8,
+     "in": 0,
+     "out": 0.7,
+     "stock12": 3.72,
+     "stock36": 4.07,
+     "localUse": 0.1,
+     "price": 0.508,
+     "crewShare": 1.0,
+     "hiringShare": 0.526,
+     "ratioHired": 0.518
+    }
+   }
+  },
+  "s": {
+   "shortMarkets": {
+    "21": 0.56,
+    "16": 0.47,
+    "11": 0.44,
+    "20": 0.3
+   },
+   "noIronStock": 40.7,
+   "noIronPrice": 1.08,
+   "dealtIntoNoIron": 45.1,
+   "stagesIntoNoIron": {
+    "pair": 122.3,
+    "unprofitable": 45.9,
+    "orgReach:tooFar": 34.4,
+    "belowFlowBudget": 25.0,
+    "deal": 11.4,
+    "noTransport": 5.7
+   },
+   "stagesIntoShort": {
+    "pair": 30.1,
+    "orgReach:tooFar": 11.8,
+    "unprofitable": 8.8,
+    "belowFlowBudget": 6.4,
+    "deal": 2.4,
+    "noTransport": 0.7
+   },
+   "intoNoIronByExporter": {
+    "1": {
+     "dealt": 21.9,
+     "stages": {
+      "pair": 15.5,
+      "orgReach:tooFar": 4.8,
+      "deal": 3.8,
+      "noTransport": 3.4,
+      "belowFlowBudget": 2.3,
+      "unprofitable": 1.2
+     }
+    },
+    "25": {
+     "dealt": 6.0,
+     "stages": {
+      "pair": 15.5,
+      "unprofitable": 6.2,
+      "belowFlowBudget": 3.8,
+      "orgReach:tooFar": 3.2,
+      "deal": 1.8,
+      "noTransport": 0.5
+     }
+    },
+    "24": {
+     "dealt": 5.8,
+     "stages": {
+      "pair": 15.5,
+      "unprofitable": 7.1,
+      "belowFlowBudget": 3.7,
+      "orgReach:tooFar": 1.9,
+      "deal": 1.7,
+      "noTransport": 1.1
+     }
+    },
+    "15": {
+     "dealt": 5.6,
+     "stages": {
+      "pair": 15.5,
+      "unprofitable": 6.7,
+      "orgReach:tooFar": 4.7,
+      "belowFlowBudget": 2.5,
+      "deal": 1.4,
+      "noTransport": 0.2
+     }
+    },
+    "10": {
+     "dealt": 3.7,
+     "stages": {
+      "pair": 14.8,
+      "orgReach:tooFar": 7.0,
+      "unprofitable": 4.7,
+      "belowFlowBudget": 1.8,
+      "deal": 1.3
+     }
+    },
+    "2": {
+     "dealt": 0.5,
+     "stages": {
+      "pair": 3.2,
+      "unprofitable": 1.7,
+      "orgReach:tooFar": 0.7,
+      "belowFlowBudget": 0.5,
+      "deal": 0.2,
+      "noTransport": 0.1
+     }
+    },
+    "26": {
+     "dealt": 0.5,
+     "stages": {
+      "pair": 11.0,
+      "belowFlowBudget": 3.8,
+      "unprofitable": 3.6,
+      "orgReach:tooFar": 3.1,
+      "deal": 0.4
+     }
+    },
+    "6": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 1.8,
+      "unprofitable": 0.8,
+      "belowFlowBudget": 0.5,
+      "orgReach:tooFar": 0.4,
+      "deal": 0.1
+     }
+    },
+    "12": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 1.8,
+      "unprofitable": 1.0,
+      "orgReach:tooFar": 0.3,
+      "belowFlowBudget": 0.3,
+      "deal": 0.1
+     }
+    },
+    "13": {
+     "dealt": 0.2,
+     "stages": {
+      "pair": 1.2,
+      "unprofitable": 0.7,
+      "belowFlowBudget": 0.2,
+      "orgReach:tooFar": 0.2,
+      "deal": 0.1
+     }
+    },
+    "9": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 1.1,
+      "unprofitable": 0.5,
+      "orgReach:tooFar": 0.4,
+      "belowFlowBudget": 0.1,
+      "deal": 0.1
+     }
+    },
+    "7": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 3.0,
+      "orgReach:tooFar": 1.3,
+      "unprofitable": 1.1,
+      "belowFlowBudget": 0.5,
+      "deal": 0.1
+     }
+    },
+    "3": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 2.3,
+      "unprofitable": 1.2,
+      "orgReach:tooFar": 0.7,
+      "belowFlowBudget": 0.4,
+      "deal": 0.1
+     }
+    },
+    "18": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 7.6,
+      "unprofitable": 3.1,
+      "belowFlowBudget": 2.8,
+      "orgReach:tooFar": 1.6
+     }
+    },
+    "17": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 0.6,
+      "belowFlowBudget": 0.2,
+      "orgReach:tooFar": 0.2,
+      "unprofitable": 0.2
+     }
+    }
+   },
+   "ironMarkets": {
+    "1": {
+     "poured": 33.9,
+     "in": 0,
+     "out": 24.9,
+     "stock12": 137.82,
+     "stock36": 262.14,
+     "localUse": 3.8,
+     "price": 0.672,
+     "crewShare": 0.694,
+     "hiringShare": 0.672,
+     "ratioHired": 0.668
+    },
+    "2": {
+     "poured": 1.7,
+     "in": 7.5,
+     "out": 0.5,
+     "stock12": 6.86,
+     "stock36": 15.16,
+     "localUse": 8.3,
+     "price": 0.908,
+     "crewShare": 0.843,
+     "hiringShare": 0.863,
+     "ratioHired": 0.888
+    },
+    "10": {
+     "poured": 8.2,
+     "in": 0,
+     "out": 3.7,
+     "stock12": 17.55,
+     "stock36": 14.62,
+     "localUse": 4.6,
+     "price": 0.736,
+     "crewShare": 0.82,
+     "hiringShare": 0.764,
+     "ratioHired": 0.764
+    },
+    "13": {
+     "poured": 1.2,
+     "in": 0.8,
+     "out": 0.2,
+     "stock12": 0,
+     "stock36": 0,
+     "localUse": 1.8,
+     "price": 0.666,
+     "crewShare": 0.58,
+     "hiringShare": 0.651,
+     "ratioHired": 0.651
+    },
+    "15": {
+     "poured": 23.2,
+     "in": 0,
+     "out": 10.1,
+     "stock12": 143.21,
+     "stock36": 174.47,
+     "localUse": 11.8,
+     "price": 0.718,
+     "crewShare": 0.685,
+     "hiringShare": 0.7,
+     "ratioHired": 0.7
+    },
+    "17": {
+     "poured": 3.5,
+     "in": 0,
+     "out": 0,
+     "stock12": 9.53,
+     "stock36": 0,
+     "localUse": 3.9,
+     "price": 0.671,
+     "crewShare": 0.665,
+     "hiringShare": 0.634,
+     "ratioHired": 0.634
+    },
+    "18": {
+     "poured": 3.1,
+     "in": 0,
+     "out": 0.1,
+     "stock12": 11.18,
+     "stock36": 6.48,
+     "localUse": 3.2,
+     "price": 0.522,
+     "crewShare": 0.493,
+     "hiringShare": 0.51,
+     "ratioHired": 0.51
+    },
+    "24": {
+     "poured": 7.4,
+     "in": 0,
+     "out": 6.5,
+     "stock12": 32.88,
+     "stock36": 19.36,
+     "localUse": 1.5,
+     "price": 0.474,
+     "crewShare": 0.504,
+     "hiringShare": 0.476,
+     "ratioHired": 0.476
+    },
+    "25": {
+     "poured": 6.1,
+     "in": 0,
+     "out": 6.0,
+     "stock12": 4.61,
+     "stock36": 5.05,
+     "localUse": 0.0,
+     "price": 0.644,
+     "crewShare": 0.637,
+     "hiringShare": 0.595,
+     "ratioHired": 0.631
+    },
+    "26": {
+     "poured": 0.6,
+     "in": 0,
+     "out": 0.5,
+     "stock12": 3.73,
+     "stock36": 4.25,
+     "localUse": 0.1,
+     "price": 0.509,
+     "crewShare": 0.548,
+     "hiringShare": 0.521,
+     "ratioHired": 0.514
+    }
+   }
+  }
+ },
+ "2113": {
+  "b": {
+   "shortMarkets": {
+    "24": 0.67,
+    "1": 0.41,
+    "15": 0.4,
+    "6": 0.32
+   },
+   "noIronStock": 48.7,
+   "noIronPrice": 1.032,
+   "dealtIntoNoIron": 47.2,
+   "stagesIntoNoIron": {
+    "pair": 116.0,
+    "unprofitable": 47.1,
+    "orgReach:tooFar": 30.0,
+    "belowFlowBudget": 23.8,
+    "deal": 10.5,
+    "noTransport": 4.3,
+    "noCapital": 0.3
+   },
+   "stagesIntoShort": {
+    "pair": 28.4,
+    "orgReach:tooFar": 10.2,
+    "unprofitable": 9.7,
+    "belowFlowBudget": 5.6,
+    "deal": 1.8,
+    "noTransport": 1.0,
+    "noCapital": 0.1
+   },
+   "intoNoIronByExporter": {
+    "2": {
+     "dealt": 16.7,
+     "stages": {
+      "pair": 15.1,
+      "unprofitable": 5.9,
+      "orgReach:tooFar": 4.6,
+      "deal": 2.7,
+      "belowFlowBudget": 1.9,
+      "noTransport": 0.0
+     }
+    },
+    "25": {
+     "dealt": 10.2,
+     "stages": {
+      "pair": 15.1,
+      "unprofitable": 5.8,
+      "belowFlowBudget": 3.0,
+      "deal": 2.3,
+      "orgReach:tooFar": 2.2,
+      "noTransport": 1.8
+     }
+    },
+    "5": {
+     "dealt": 8.7,
+     "stages": {
+      "pair": 15.1,
+      "orgReach:tooFar": 4.7,
+      "belowFlowBudget": 4.4,
+      "unprofitable": 3.4,
+      "deal": 2.0,
+      "noTransport": 0.6
+     }
+    },
+    "11": {
+     "dealt": 6.8,
+     "stages": {
+      "pair": 15.1,
+      "unprofitable": 6.7,
+      "orgReach:tooFar": 3.6,
+      "belowFlowBudget": 2.3,
+      "deal": 1.8,
+      "noTransport": 0.8
+     }
+    },
+    "10": {
+     "dealt": 2.5,
+     "stages": {
+      "pair": 15.1,
+      "unprofitable": 5.4,
+      "orgReach:tooFar": 4.2,
+      "belowFlowBudget": 4.2,
+      "deal": 0.9,
+      "noTransport": 0.4
+     }
+    },
+    "23": {
+     "dealt": 1.0,
+     "stages": {
+      "pair": 12.0,
+      "unprofitable": 7.8,
+      "orgReach:tooFar": 2.0,
+      "belowFlowBudget": 1.5,
+      "deal": 0.5,
+      "noTransport": 0.3
+     }
+    },
+    "14": {
+     "dealt": 0.9,
+     "stages": {
+      "pair": 4.7,
+      "orgReach:tooFar": 1.9,
+      "belowFlowBudget": 1.2,
+      "unprofitable": 1.1,
+      "deal": 0.3,
+      "noCapital": 0.2
+     }
+    },
+    "18": {
+     "dealt": 0.4,
+     "stages": {
+      "pair": 4.8,
+      "orgReach:tooFar": 2.1,
+      "unprofitable": 1.3,
+      "belowFlowBudget": 1.2,
+      "deal": 0.2
+     }
+    },
+    "8": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 1.8,
+      "belowFlowBudget": 0.9,
+      "unprofitable": 0.6,
+      "orgReach:tooFar": 0.3
+     }
+    }
+   },
+   "ironMarkets": {
+    "2": {
+     "poured": 44.2,
+     "in": 0,
+     "out": 16.7,
+     "stock12": 33.72,
+     "stock36": 387.74,
+     "localUse": 12.7,
+     "price": 0.675,
+     "crewShare": 1.0,
+     "hiringShare": 0.665,
+     "ratioHired": 0.682
+    },
+    "5": {
+     "poured": 12.9,
+     "in": 0,
+     "out": 9.3,
+     "stock12": 8.71,
+     "stock36": 25.4,
+     "localUse": 3.0,
+     "price": 0.682,
+     "crewShare": 1.0,
+     "hiringShare": 0.617,
+     "ratioHired": 0.694
+    },
+    "8": {
+     "poured": 3.3,
+     "in": 0.3,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 2.89,
+     "localUse": 3.5,
+     "price": 0.595,
+     "crewShare": 1.0,
+     "hiringShare": 0.608,
+     "ratioHired": 0.608
+    },
+    "10": {
+     "poured": 7.4,
+     "in": 0,
+     "out": 2.8,
+     "stock12": 13.62,
+     "stock36": 14.25,
+     "localUse": 4.6,
+     "price": 0.707,
+     "crewShare": 1.0,
+     "hiringShare": 0.656,
+     "ratioHired": 0.702
+    },
+    "11": {
+     "poured": 13.4,
+     "in": 0,
+     "out": 6.8,
+     "stock12": 28.28,
+     "stock36": 80.87,
+     "localUse": 4.4,
+     "price": 0.498,
+     "crewShare": 1.0,
+     "hiringShare": 0.534,
+     "ratioHired": 0.529
+    },
+    "12": {
+     "poured": 5.8,
+     "in": 1.3,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 0,
+     "localUse": 7.1,
+     "price": 1.043,
+     "crewShare": 1.0,
+     "hiringShare": 0.975,
+     "ratioHired": 1.104
+    },
+    "23": {
+     "poured": 6.5,
+     "in": 0,
+     "out": 1.4,
+     "stock12": 4,
+     "stock36": 15.4,
+     "localUse": 4.7,
+     "price": 0.563,
+     "crewShare": 1.0,
+     "hiringShare": 0.611,
+     "ratioHired": 0.597
+    },
+    "25": {
+     "poured": 31.2,
+     "in": 0,
+     "out": 10.2,
+     "stock12": 61.65,
+     "stock36": 508.69,
+     "localUse": 2.3,
+     "price": 0.382,
+     "crewShare": 1.0,
+     "hiringShare": 0.421,
+     "ratioHired": 0.415
+    }
+   }
+  },
+  "s": {
+   "shortMarkets": {
+    "24": 0.63,
+    "1": 0.61,
+    "15": 0.44,
+    "18": 0.3
+   },
+   "noIronStock": 44.5,
+   "noIronPrice": 1.127,
+   "dealtIntoNoIron": 44.0,
+   "stagesIntoNoIron": {
+    "pair": 105.8,
+    "unprofitable": 41.3,
+    "orgReach:tooFar": 28.3,
+    "belowFlowBudget": 22.0,
+    "deal": 9.5,
+    "noTransport": 4.6
+   },
+   "stagesIntoShort": {
+    "pair": 22.9,
+    "orgReach:tooFar": 8.0,
+    "unprofitable": 7.7,
+    "belowFlowBudget": 4.4,
+    "noTransport": 1.8,
+    "deal": 1.1
+   },
+   "intoNoIronByExporter": {
+    "2": {
+     "dealt": 19.4,
+     "stages": {
+      "pair": 15.2,
+      "unprofitable": 5.9,
+      "orgReach:tooFar": 4.6,
+      "deal": 3.2,
+      "belowFlowBudget": 1.3,
+      "noTransport": 0.3
+     }
+    },
+    "25": {
+     "dealt": 11.2,
+     "stages": {
+      "pair": 15.2,
+      "unprofitable": 5.7,
+      "belowFlowBudget": 2.8,
+      "deal": 2.4,
+      "noTransport": 2.3,
+      "orgReach:tooFar": 2.0
+     }
+    },
+    "11": {
+     "dealt": 6.3,
+     "stages": {
+      "pair": 15.2,
+      "unprofitable": 6.8,
+      "orgReach:tooFar": 3.5,
+      "belowFlowBudget": 2.5,
+      "deal": 1.8,
+      "noTransport": 0.7
+     }
+    },
+    "5": {
+     "dealt": 5.4,
+     "stages": {
+      "pair": 15.2,
+      "belowFlowBudget": 5.6,
+      "orgReach:tooFar": 4.6,
+      "unprofitable": 3.2,
+      "deal": 1.1,
+      "noTransport": 0.7
+     }
+    },
+    "10": {
+     "dealt": 0.7,
+     "stages": {
+      "pair": 15.2,
+      "belowFlowBudget": 5.1,
+      "unprofitable": 5.0,
+      "orgReach:tooFar": 4.3,
+      "deal": 0.6,
+      "noTransport": 0.3
+     }
+    },
+    "16": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 1.8,
+      "unprofitable": 1.4,
+      "belowFlowBudget": 0.3,
+      "orgReach:tooFar": 0.1,
+      "deal": 0.0
+     }
+    },
+    "18": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 3.4,
+      "orgReach:tooFar": 1.7,
+      "unprofitable": 1.1,
+      "belowFlowBudget": 0.5,
+      "deal": 0.1
+     }
+    },
+    "14": {
+     "dealt": 0.3,
+     "stages": {
+      "pair": 2.3,
+      "orgReach:tooFar": 0.9,
+      "belowFlowBudget": 0.7,
+      "unprofitable": 0.5,
+      "deal": 0.1
+     }
+    },
+    "23": {
+     "dealt": 0.1,
+     "stages": {
+      "pair": 3.8,
+      "unprofitable": 2.4,
+      "belowFlowBudget": 0.7,
+      "orgReach:tooFar": 0.5,
+      "noTransport": 0.1,
+      "deal": 0.1
+     }
+    },
+    "8": {
+     "dealt": 0.0,
+     "stages": {
+      "pair": 0.7,
+      "unprofitable": 0.3,
+      "belowFlowBudget": 0.3,
+      "orgReach:tooFar": 0.1
+     }
+    }
+   },
+   "ironMarkets": {
+    "2": {
+     "poured": 39.7,
+     "in": 0,
+     "out": 19.4,
+     "stock12": 33.39,
+     "stock36": 186.01,
+     "localUse": 13.9,
+     "price": 0.748,
+     "crewShare": 0.804,
+     "hiringShare": 0.743,
+     "ratioHired": 0.763
+    },
+    "5": {
+     "poured": 9.1,
+     "in": 0,
+     "out": 5.4,
+     "stock12": 8.69,
+     "stock36": 22.28,
+     "localUse": 3.1,
+     "price": 0.6,
+     "crewShare": 0.554,
+     "hiringShare": 0.559,
+     "ratioHired": 0.62
+    },
+    "8": {
+     "poured": 2.8,
+     "in": 0.5,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 4.43,
+     "localUse": 3.1,
+     "price": 0.597,
+     "crewShare": 0.676,
+     "hiringShare": 0.622,
+     "ratioHired": 0.622
+    },
+    "10": {
+     "poured": 5.2,
+     "in": 0,
+     "out": 0.8,
+     "stock12": 12.84,
+     "stock36": 9.35,
+     "localUse": 4.5,
+     "price": 0.644,
+     "crewShare": 0.634,
+     "hiringShare": 0.597,
+     "ratioHired": 0.646
+    },
+    "11": {
+     "poured": 11.2,
+     "in": 0,
+     "out": 6.3,
+     "stock12": 21.62,
+     "stock36": 33.79,
+     "localUse": 4.4,
+     "price": 0.537,
+     "crewShare": 0.645,
+     "hiringShare": 0.556,
+     "ratioHired": 0.552
+    },
+    "12": {
+     "poured": 5.8,
+     "in": 0.5,
+     "out": 0,
+     "stock12": 0,
+     "stock36": 0,
+     "localUse": 6.3,
+     "price": 1.137,
+     "crewShare": 0.959,
+     "hiringShare": 0.988,
+     "ratioHired": 1.177
+    },
+    "23": {
+     "poured": 5.2,
+     "in": 0,
+     "out": 0.1,
+     "stock12": 1.15,
+     "stock36": 10.91,
+     "localUse": 4.7,
+     "price": 0.632,
+     "crewShare": 0.779,
+     "hiringShare": 0.67,
+     "ratioHired": 0.659
+    },
+    "25": {
+     "poured": 30.1,
+     "in": 0,
+     "out": 11.7,
+     "stock12": 51.46,
+     "stock36": 455.08,
+     "localUse": 1.6,
+     "price": 0.402,
+     "crewShare": 0.581,
+     "hiringShare": 0.436,
+     "ratioHired": 0.429
+    }
+   }
+  }
+ }
+}
