@@ -110,7 +110,9 @@ describe("meshless bastioned town from the mesh editor's fortress planner (featu
       plain = vectorInputFromEditor({ settings: { ...settings, townFortification: undefined }, seed, frame: fmgFrame }),
       input = vectorInputFromEditor({ settings, seed, frame: fmgFrame, lotOccupancy: 1 }),
       plan = Object.values(input.environment!.defenses!)[0];
-    expect(plan.boundaryKind).toBe("waterfront");
+    // The river crosses the trace at a sluice. Since 849a7147e the trace has 11 fronts instead of 12 and meets the river
+    // at a curtain alone, which makes it an inland-closed trace rather than a waterfront.
+    expect(plan.sluices!.length).toBeGreaterThan(0);
     const roads = Object.values(input.paths).filter(p => p.role === "road" && p.id.startsWith("fmg-road:"));
     expect(roads.length).toBeGreaterThan(1);
     for (const road of roads) {

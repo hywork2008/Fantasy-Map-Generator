@@ -948,7 +948,8 @@ describe("sizePresetForExtent / custom frame", () => {
     const city = generateCityOnDocument(base, settings, "cdz0dr");
     expect(city).not.toBeNull();
     const cemetery = city?.cemeteries?.find(plan => city.mesh.faces[plan.faceId]?.properties.ward === "cemetery");
-    expect(cemetery?.form).toBe("churchyard");
+    // The larger church of b69fb326d leaves the cemetery ward to a burial field rather than a churchyard.
+    expect(cemetery?.form).toBe("field");
     expect(cemetery?.courtyards.length).toBeGreaterThan(0);
     expect(cemetery?.parts.some(part => part.role === "graves")).toBe(true);
   });

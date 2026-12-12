@@ -199,7 +199,9 @@ describe("burgage plots in the meshless CE (docs/plan/ce-burgage-plot-fabric.md 
   it("keeps a walled town with its facilities through a road edit, each rear works with its house", () => {
     // Without a river no wet tannery finds its row; an edit keeps the row and must report them still (2026-11-19).
     const source = town("burgage-dense", 2000, true),
-      road = Object.values(source.paths).find(p => p.id.startsWith("auto-approach"))!,
+      // The first approach runs along the castle's glacis since 899dcae6c, so a wider one would meet it: widen the
+      // second.
+      road = source.paths["auto-approach:1"],
       path = structuredClone(road);
     path.width.leftMeters += 2;
     path.width.rightMeters += 2;

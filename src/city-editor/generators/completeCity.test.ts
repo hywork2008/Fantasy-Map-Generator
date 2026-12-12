@@ -341,10 +341,17 @@ describe("complete editable city", () => {
     expect(city).not.toBeNull();
     if (!city) return;
     const fabric = buildBlockFabric(city);
-    for (const id of ["f22", "f35", "f36", "f120"]) {
-      const face = city.mesh.faces[id];
-      expect(face?.properties.ward, id).toBe("craftsmen");
-      expect(Math.abs(polygonArea(facePoints(city.mesh, face))), id).toBeGreaterThan(200);
+    // The craftsmen wards were f22, f35, f36 and f120 when this was found; ward ids drift with the generator, so every
+    // core craftsmen ward large enough for a house is checked (outskirts wards may stay open).
+    const wards = Object.values(city.mesh.faces).filter(
+      face =>
+        face.properties.ward === "craftsmen" &&
+        face.properties.settlement === "core" &&
+        Math.abs(polygonArea(facePoints(city.mesh, face))) > 200
+    );
+    expect(wards.length).toBeGreaterThanOrEqual(3);
+    for (const face of wards) {
+      const id = face.id;
       const houses = fabric.buildings.filter(building => building.faceId === id);
       expect(houses.length, id).toBeGreaterThan(0);
       const outline = facePoints(city.mesh, face);

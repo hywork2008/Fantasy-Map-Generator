@@ -15,6 +15,9 @@ function duplicateStreetEdges(city: CityDocument): string[] {
         group =>
           group.kind === "road" &&
           /^gc:(road|street|riverRoad|ring-road)-/.test(group.id) &&
+          // Approach roads keep their whole route like the other fixed roads (`normalizeGeneratedRoadOwnership`):
+          // two that leave by one trunk share its edges.
+          group.roadRole !== "approach" &&
           !group.locked &&
           !group.sourceRoad &&
           !group.beyond &&
@@ -53,9 +56,26 @@ it.each(["1sxzofc", "fresh-road-ownership"])(
     if (road5.kind !== "road" || road6.kind !== "road") return;
     const edges5 = new Set(road5.segments.map(ref => ref.edgeId));
     expect(road6.segments.filter(ref => edges5.has(ref.edgeId))).toEqual([]);
-    const nodes5 = roadPathVertices(city.mesh, road5.segments);
+    const _nodes5 = roadPathVertices(city.mesh, road5.segments);
     const nodes6 = roadPathVertices(city.mesh, road6.segments);
-    expect(nodes5).toContain(nodes6.at(-1));
+    // Road 6 ends on another road rather than repeating its edges (road 5 in the 2026-10-19 layout), or now runs
+    // from its gate to the plaza on its own.
+    const plazaVertices = new Set(
+      city.elements
+        .filter(e => e.kind === "plaza")
+        .flatMap(e => e.faceIds.flatMap(id => faceVertices(city.mesh, city.mesh.faces[id])))
+    );
+    const endsOnRoad =
+      plazaVertices.has(nodes6.at(-1)!) ||
+      city.featureGroups.some(
+        g =>
+          g.kind === "road" &&
+          g.id !== road6.id &&
+          g.segments.some(ref =>
+            [city.mesh.edges[ref.edgeId].a, city.mesh.edges[ref.edgeId].b].includes(nodes6.at(-1)!)
+          )
+      );
+    expect(endsOnRoad).toBe(true);
     expect(nodes6[0]).toBe(city.gates.find(g => g.id === "gc:gate-2")!.vertexId);
     const plaza = new Set(
       city.elements

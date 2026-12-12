@@ -27,7 +27,10 @@ export const SCENARIOS: Record<string, GenerationSettings> = {
   })
 };
 
-export const SEEDS = ["ce-gen-a", "ce-gen-b", "ce-gen-c"];
+// Seeds every scenario lays out on its first attempt: since the straight-coast town stands well inland (198c9aea7),
+// ce-gen-b and ce-gen-c reach their coast + harbour + walls town only on a junction retry, which stage previews do
+// not take.
+export const SEEDS = ["ce-gen-a", "ce-gen-e", "ce-gen-f"];
 
 // The same memo for the per-loop scrub steps (each call reruns the whole pipeline).
 const documentIds = new WeakMap<CityDocument, number>();

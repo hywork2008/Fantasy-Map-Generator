@@ -438,8 +438,12 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
     );
     expect(vectorCastleAssembly(motte)!.input).not.toEqual(vectorCastleAssembly(base)!.input);
     expect(back.generation!.settings.castle!.style).toBeUndefined();
-    expect(back.environment!.features[CASTLE_FEATURE_ID].pieces).toEqual(
-      base.environment!.features[CASTLE_FEATURE_ID].pieces
+    // The pieces are laid again from the restyled plan: equal to the last micrometre, not to the last bit
+    // (aaaaeb076 moved the castle to where the rounding differs).
+    const rounded = (value: unknown) =>
+      JSON.parse(JSON.stringify(value, (_, v) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v)));
+    expect(rounded(back.environment!.features[CASTLE_FEATURE_ID].pieces)).toEqual(
+      rounded(base.environment!.features[CASTLE_FEATURE_ID].pieces)
     );
     expect(back.environment!.relief).toEqual(base.environment!.relief);
     expect(vectorCastleAssembly(back)!.input).toEqual(vectorCastleAssembly(base)!.input);

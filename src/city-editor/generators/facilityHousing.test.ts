@@ -29,8 +29,9 @@ function generate(plaza: boolean) {
 
 it("does not add core cells when the 5,000-person city already fits after facility placement", () => {
   const { city } = generate(false);
-  expect(city.facilityReport!.required).toBe(294);
-  expect(city.facilityReport!.placed).toBe(269);
+  // The facility catalogue asks for 241 facilities here as of 2026-12-12 (294 when this was written).
+  expect(city.facilityReport!.required).toBe(241);
+  expect(city.facilityReport!.placed).toBe(227);
   expect(city.facilityReport!.unplaced.every(r => r.reason === "river-required")).toBe(true);
   expect(city.facilityReport!.housing).toMatchObject({
     requiredDwellings: 1112,

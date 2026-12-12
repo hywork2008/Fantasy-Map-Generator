@@ -29,6 +29,13 @@ it("does not fold a generated river back through v105 and v106", () => {
   expect(river?.kind).toBe("river");
   if (river?.kind !== "river") return;
   expect(new Set(river.vertices).size).toBe(river.vertices.length);
-  expect(river.vertices).toContain("v105");
   expect(river.vertices).not.toContain("v106");
+  // The river no longer passes v105 at all; it must still never turn back on itself.
+  const points = river.vertices.map(id => city.mesh.vertices[id].point);
+  for (let i = 2; i < points.length; i++) {
+    const [a, b, c] = [points[i - 2], points[i - 1], points[i]];
+    const dot = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]);
+    const turn = Math.acos(dot / Math.hypot(b[0] - a[0], b[1] - a[1]) / Math.hypot(c[0] - b[0], c[1] - b[1]));
+    expect((turn * 180) / Math.PI, river.vertices[i - 1]).toBeLessThan(120);
+  }
 });
