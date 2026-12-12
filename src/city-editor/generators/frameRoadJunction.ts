@@ -23,7 +23,7 @@ import {
   moveVertices,
   splitFace
 } from "./mesh";
-import { explainGeneratedCrossingFailures, onFixedCrossingApproach } from "./passages";
+import { explainGeneratedCrossingFailures, gateRoadDeviationDegrees, onFixedCrossingApproach } from "./passages";
 
 /** Crossing-failure count per document. A trial compares its moved copy against the working
  * document, which stays the same object until a trial is accepted, so count that one once.
@@ -601,6 +601,27 @@ function cutAlong(document: CityDocument, from: Id, to: Id): { document: CityDoc
 
 /** Two opposite turns in a row sharper than this read as an N (or Z). */
 const ZIGZAG_DEGREES = 25;
+/** A gate road within this many degrees of the wall normal counts as square (`straightenGateCrossings`). */
+const SQUARE_GATE_DEGREES = 10;
+
+/** The deviation from square of each gate next to the vertices a move would shift. */
+function gateDeviationsNear(document: CityDocument, gates: ReadonlySet<Id>, ids: Iterable<Id>): Map<Id, number> {
+  const out = new Map<Id, number>();
+  for (const id of ids)
+    for (const edge of incidentEdges(document.mesh, id)) {
+      const other = edge.a === id ? edge.b : edge.a;
+      if (gates.has(other) && !out.has(other)) out.set(other, gateRoadDeviationDegrees(document, other) ?? 0);
+    }
+  return out;
+}
+
+/** A street straightened next to a gate must not leave the gate's road oblique to the wall: a gate squared by
+ * `straightenGateCrossings` stays square, and an oblique one gets no worse. */
+function keepsGatesSquare(after: CityDocument, before: ReadonlyMap<Id, number>): boolean {
+  for (const [gate, deviation] of before)
+    if ((gateRoadDeviationDegrees(after, gate) ?? 0) > Math.max(SQUARE_GATE_DEGREES, deviation + 0.5)) return false;
+  return true;
+}
 
 /** Straighten Ns on the streets that carry the FMG roads through the town: a
  * gate street or an imported road turning sharply one way and then straight
@@ -657,9 +678,11 @@ export function straightenThroughStreets(document: CityDocument, descriptor?: Bu
               [ids[i + 1], nc]
             ]);
             const recount = crossingNear(targets);
+            const gateDeviations = gateDeviationsNear(work, gates, targets.keys());
             const accepted = session.tryMove(targets, () => {
               const kept = junctions();
               if (kept.some((bend, k) => bend > held[k] + 0.5)) return false;
+              if (!keepsGatesSquare(work, gateDeviations)) return false;
               // Nor at the cost of a bridge: its arms must stay square to the river.
               const count = recount ? crossingFailures(work) : failures;
               if (count > failures) return false;
@@ -790,6 +813,7 @@ function straightenThroughStreetsByCopies(document: CityDocument, descriptor?: B
             if (!moved) continue;
             const kept = junctions(moved);
             if (kept.some((bend, k) => bend > held[k] + 0.5)) continue;
+            if (!keepsGatesSquare(moved, gateDeviationsNear(work, gates, targets.keys()))) continue;
             // Nor at the cost of a bridge: its arms must stay square to the river.
             if (crossingFailureCount(moved) > crossingFailureCount(work)) continue;
             held = kept;

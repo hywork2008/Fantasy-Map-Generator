@@ -14,7 +14,8 @@ it("filters cities, repeats sequentially, checkpoints failures and refuses overw
   const run = (...options: string[]) =>
     exec(process.execPath, ["--import", "tsx", "scripts/benchmarkFmgCities.mjs", input, output, ...options], {
       cwd: process.cwd(),
-      timeout: 30000
+      // Each run boots a fresh worker that loads the whole generator through Vite (about 7 s each).
+      timeout: 120000
     });
   try {
     writeFileSync(
@@ -64,4 +65,4 @@ it("filters cities, repeats sequentially, checkpoints failures and refuses overw
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-}, 60000);
+}, 240000);

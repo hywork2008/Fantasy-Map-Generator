@@ -11,7 +11,6 @@ import type { VectorLandUseKind } from "@/city-editor/types/vector/landUse";
 import { dispatchVectorGeneration } from "./dispatch";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
-import { generateVectorUrban } from "./urban";
 
 const town = (biome: string) => {
   const d = structuredClone(goth.descriptor) as unknown as BurgSiteDescriptor;
