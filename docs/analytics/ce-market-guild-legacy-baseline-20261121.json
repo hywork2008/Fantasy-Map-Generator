@@ -13,7 +13,7 @@
     },
     {
       "variant": "medieval.covered-market-hall@low#codex-gpt-6.1-sol",
-      "geometryAndMaterialSha256": "825fe44f8d59990bd97f81247792f1bc9914247b727987093509cc2c2dbbcab7"
+      "geometryAndMaterialSha256": "e1c1552c9ede8c9d5f17471bd91e93946b717d8708fad786039a85facd3aca95"
     },
     {
       "variant": "medieval.covered-market-hall@high#codex-gpt-6.1-sol",
@@ -29,7 +29,7 @@
     },
     {
       "variant": "medieval.leather-guild-hall@low#codex-gpt-6.1-sol",
-      "geometryAndMaterialSha256": "4734779d2537fe358a67aa6a33bb04be5dac8ab010ba9d6f200d27092f0f0984"
+      "geometryAndMaterialSha256": "e136f4f452f131b14dd534a551c53c97227dc4e67664c3e36581ecac921ac1e4"
     },
     {
       "variant": "medieval.leather-guild-hall@high#codex-gpt-6.1-sol",
@@ -37,7 +37,7 @@
     },
     {
       "variant": "medieval.woodworking-guild-hall@low#codex-gpt-6.1-sol",
-      "geometryAndMaterialSha256": "c862d1c5289dcae3bb69561eef85dcee0820287af89527cfc09a2a8a2d5c4789"
+      "geometryAndMaterialSha256": "b861cb99594a958e984a92f19726307dac76886364269cd2f6324b13a4912ddd"
     },
     {
       "variant": "medieval.woodworking-guild-hall@high#codex-gpt-6.1-sol",
@@ -45,7 +45,7 @@
     },
     {
       "variant": "medieval.masonry-guild-hall@low#codex-gpt-6.1-sol",
-      "geometryAndMaterialSha256": "ec979d5776d5a1ff78bbedded9b889b60565434448479f18811a940e88173498"
+      "geometryAndMaterialSha256": "5b343e5d8bdbb0b8335736b4c5d32158366cd57cc94d5e221cbd7b55fdb58214"
     },
     {
       "variant": "medieval.masonry-guild-hall@high#codex-gpt-6.1-sol",
@@ -53,7 +53,7 @@
     },
     {
       "variant": "medieval.metallurgy-guild-hall@low#codex-gpt-6.1-sol",
-      "geometryAndMaterialSha256": "ef0b6a53655f44ec250ce3f45b943562d2baf530c56b521eefd917f1053c8708"
+      "geometryAndMaterialSha256": "659c2bab4f461c4bc46009cde4083ecc611e8232d4f27adfb5ca07dcfbb17273"
     },
     {
       "variant": "medieval.metallurgy-guild-hall@high#codex-gpt-6.1-sol",

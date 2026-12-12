@@ -113,7 +113,7 @@ describe("Lich undead realms generation", () => {
     expect(lichState).toBeDefined();
 
     // Initialize character lifecycle
-    const api = { worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI;
+    const api = { worldContext } as unknown as ExtensionAPI; // no simulation extensions: eager character generation
     initNobilityContext(api);
     initCharactersContext(api);
 
@@ -191,7 +191,7 @@ describe("Lich undead realms generation", () => {
     } as never);
     worldContext.pack.states = (States as any).createStates();
 
-    const api = { worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI;
+    const api = { worldContext } as unknown as ExtensionAPI; // no simulation extensions: eager character generation
     initNobilityContext(api);
     initCharactersContext(api);
 
@@ -248,7 +248,7 @@ describe("Lich undead realms generation", () => {
     } as never);
     worldContext.pack.states = (States as any).createStates();
 
-    const api = { worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI;
+    const api = { worldContext } as unknown as ExtensionAPI; // no simulation extensions: eager character generation
     initNobilityContext(api);
     initCharactersContext(api);
 
@@ -350,7 +350,7 @@ describe("Lich undead realms generation", () => {
     } as never);
     worldContext.pack.states = (States as any).createStates();
 
-    const api = { worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI;
+    const api = { worldContext } as unknown as ExtensionAPI; // no simulation extensions: eager character generation
     initNobilityContext(api);
     initCharactersContext(api);
 

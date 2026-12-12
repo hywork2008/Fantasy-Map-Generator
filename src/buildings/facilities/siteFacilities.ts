@@ -118,6 +118,10 @@ export function createCourtyardLodging(
       k.attach(model, [x, 0, z]);
     } else {
       const sideRange = z === 0;
+      // A front range beside the gate turns its back to the court; its door would open into the end wall of the
+      // side range behind it, so it moves to midway between the gate and the court's side (the hall is turned by PI).
+      const frontWing = z > 0 && x !== 0;
+      const doorOffset = frontWing ? x - (Math.sign(x) * (gate + cw)) / 4 : 0;
       k.hall(
         x,
         z,
@@ -128,6 +132,7 @@ export function createCourtyardLodging(
         {
           wall: "plaster",
           storeys: 2,
+          doorOffset,
           rotation: sideRange ? (x > 0 ? -Math.PI / 2 : Math.PI / 2) : z > 0 ? Math.PI : 0
         }
       );

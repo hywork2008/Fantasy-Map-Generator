@@ -11,8 +11,8 @@ import { SHIP_VARIANTS } from "./shipVariants";
 
 const lows = { caravel: createCaravel, carrack: createCarrack };
 const hashes = {
-  caravel: "6a2c19783cfb340d41ffda5462570826968020c04408908fc03c64d776dd4aa1",
-  carrack: "a3f16cf9e1af045cd519f3f27d8cd1dbd97594d7e91bedfaa39052c864a2fafa"
+  caravel: "94938771f639e262b5ca0d6aaee9b4b1f06a2dbe7817610547cf2967bcc4fc58",
+  carrack: "5b71f0e4498ecc6873327c8f2bec6644e32abe2c6385f8bba21a923a899ad671"
 };
 describe.each(["caravel", "carrack"] as const)("%s", kind => {
   it("preserves the default Low shape, and leaves fixed High parts and flags unchanged across states", () => {

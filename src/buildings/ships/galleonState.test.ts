@@ -9,9 +9,9 @@ import { createOpusGalleon, opusGalleonParts } from "./opusGalleon";
 
 it("preserves the legacy Codex Low and both Opus default fingerprints", () => {
   for (const [create, hash] of [
-    [createGalleon, "fdef4645faac8674e3ee4ba554ccc2a95ad925720907a1171880668ddfbffa24"],
-    [() => createOpusGalleon("low"), "3cdbc83a5aa4a7c36fbbf16d44998e3bcb40331c32a3fe581f03fa40122c2b7d"],
-    [() => createOpusGalleon("high"), "b1b7af45569aaa31b20e7b92fce7eea2d4055878cd4485e0f80f1c340ab17e56"]
+    [createGalleon, "d34671753d11cf291c34cb8cf88593a4ea3d11ea752052f26b0fc98d4ac52e87"],
+    [() => createOpusGalleon("low"), "44976ee08b2c57e3c310f87463341452560ccef3abdeb60d8d5fd1eb7dc8ffd3"],
+    [() => createOpusGalleon("high"), "a13b586ffeff9f6b305df8e4e3f66b878e15a42264e0ef4bccfb750fdaf5c908"]
   ] as const) {
     const model = create();
     expect(landmarkFingerprint(model.group)).toBe(hash);

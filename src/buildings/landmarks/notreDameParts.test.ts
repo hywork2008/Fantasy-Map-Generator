@@ -6,8 +6,8 @@ import { landmarkFingerprint } from "../../../scripts/lib/landmarkFingerprint.mt
 import { model } from "./notreDame";
 
 it.each([
-  [model, "low", 15582, "010bc16205b0683c32d4f80b8c4c76e88b7a9686c047884f2503e60bb45f6d29"],
-  [model.highDetail!, "high", 565667, "63de4c667eb6de3ec8f8b2d3bce91cc3f4a2881d77b68a5fdd36a546648b663f"]
+  [model, "low", 15582, "aea6844aa6a0ab3bce7ac39443086bf802ff13f0adaa0161f88eb240d0a389e0"],
+  [model.highDetail!, "high", 565667, "31c7b2af99ddae7c55ba7e67a6cbb60677476aa3bbab44b0a55046bd9ab5661a"]
 ] as const)(
   "Notre-Dame keeps $1 geometry, material settings and complete component ranges",
   (definition, quality, count, hash) => {

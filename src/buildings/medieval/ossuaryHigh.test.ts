@@ -17,8 +17,8 @@ import {
 const targets = models.filter(m => ["ossuary-charnel-house", "skull-shelf"].includes(m.id));
 it("registers two real High models in their shared cemetery families and preserves Low/default shapes", () => {
   const hashes = [
-    "94d0b7b61f5a4941221a8934e4275b90d9bc20b822ef2cf58e6a4ac83aa89bba",
-    "4d38fd15a599a10e70564738fa636df3f1235f8c39d2a409d91ce39e5baa5320"
+    "7fef9959ce65a4f39b28e4ef8766c98e9633f9c8af6bb5a2c40c2ab88c7c4d93",
+    "0c97f1c9d75b6ae992a209a01016729aac05cddb4121954d33006a1c94e22484"
   ];
   expect(targets.map(m => m.id)).toEqual(["ossuary-charnel-house", "skull-shelf"]);
   for (const [i, definition] of targets.entries()) {

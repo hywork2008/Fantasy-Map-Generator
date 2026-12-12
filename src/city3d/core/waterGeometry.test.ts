@@ -304,7 +304,8 @@ describe("water surface geometry", () => {
     const ground = townGroundPolygons(doc, water);
     expect(covers([0, 14], ground.land)).toBe(false);
     expect(covers([10, 15], ground.land)).toBe(true);
-    expect(covers([0, 0], ground.land)).toBe(true);
+    // The water area is drawn even where it covers the town origin (23e035467), so its middle is not land.
+    expect(covers([0, 0], ground.land)).toBe(false);
   });
 
   it("keeps a 0.01 m² remainder when minimumArea is 0.001", () => {

@@ -1290,7 +1290,8 @@ class MilitaryModule {
    * establishment without rebuilding every land regiment.
    */
   refreshFleetCapacity(stateId: number): boolean {
-    const state = this.worldContext.pack.states[stateId];
+    // Ship-completion events can fire before a world is loaded (or in extension-only tests).
+    const state = this.worldContext.pack.states?.[stateId];
     if (!state?.i || state.removed) return false;
     const fleetUnitNames = new Set(
       (this.worldContext.options.military ?? []).filter(unit => unit.type === "naval").map(unit => unit.name)
@@ -1515,7 +1516,7 @@ simEvents.addEventListener("fmg:shipbuilding-ship-completed", event => {
 });
 
 simEvents.addEventListener("fmg:time-advance-completed", () => {
-  for (const state of worldContext.pack.states) {
+  for (const state of worldContext.pack.states ?? []) {
     if (state?.i && !state.removed) Military.refreshMountedCapacity(state.i);
   }
 });

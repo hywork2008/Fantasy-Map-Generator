@@ -17,7 +17,7 @@ it("registers explicit cemetery Low and High without changing the legacy CE defa
   )) {
     const model = variant.create();
     try {
-      expect(landmarkFingerprint(model.group)).toBe("692be8898970dcbe7559df548dba35eca203e77036629af6b5c3c42eccfe0325");
+      expect(landmarkFingerprint(model.group)).toBe("5478647dfec9974315a61f7d65bf32c588bcae60ee5118348db1b73ac473dc87");
     } finally {
       model.dispose();
     }

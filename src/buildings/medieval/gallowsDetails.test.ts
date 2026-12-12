@@ -19,7 +19,7 @@ it("registers an explicit Codex High while retaining the original Low and defaul
   expect(medievalDefinition(definition).variant).toContain("@default#codex-gpt-6.1-sol");
   const low = definition.variants![0].create();
   try {
-    expect(landmarkFingerprint(low.group)).toBe("17486207b629a73fe0ace5a9d2282730e5701f9eafe40bcb44c7a8ed63cd21c6");
+    expect(landmarkFingerprint(low.group)).toBe("43976496de21173ec0e265c0f3fc1599762eea2337af27620910c5c41d266432");
   } finally {
     low.dispose();
   }

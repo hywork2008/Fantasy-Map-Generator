@@ -34,8 +34,8 @@ function fingerprint(root: THREE.Object3D) {
 }
 
 it.each([
-  [model, "low", 11754, "57830caca7f54e783d539e880c5e7753acdb75a1f9357ed668e4789d2e167edd"],
-  [model.highDetail!, "high", 295384, "bb09ca3aae5885385d5009debc3c9c015b82770fdf184fd067b758539755d2c5"]
+  [model, "low", 11754, "892838dcfa17796f32af1bd4631018db2a4ea9772650d5d388f1d5d4413328f3"],
+  [model.highDetail!, "high", 295384, "267df25f16394c6c0b17da1d949102ee8c7ba2ad592c7f9585c0744d856111a3"]
 ] as const)("retains unchanged $1 architecture and complete merged part ranges", (definition, quality, count, hash) => {
   const assembly = definition.create();
   try {

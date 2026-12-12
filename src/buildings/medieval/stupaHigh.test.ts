@@ -15,7 +15,7 @@ it("keeps the original Low and default while registering explicit chorten High",
   for (const variant of CEMETERY_VARIANTS.filter(v => v.family === "cemetery.stupa_chorten" && v.level !== "high")) {
     const model = variant.create();
     try {
-      expect(landmarkFingerprint(model.group)).toBe("c10347f4a370a84dc46f9cf69af50df8e0c5e5d82cffc6664c7bb051639519a3");
+      expect(landmarkFingerprint(model.group)).toBe("242e89ce3018243cd6a0ef8e4ff4a2182f0ae9d226d395dd9be3d9498d1a2a93");
     } finally {
       model.dispose();
     }

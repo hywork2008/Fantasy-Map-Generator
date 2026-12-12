@@ -193,7 +193,7 @@
       "age": 42,
       "gender": "male",
       "race": 1,
-      "wealth": 231.18,
+      "wealth": 230.31,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -713,7 +713,7 @@
       "age": 44,
       "gender": "female",
       "race": 1,
-      "wealth": 11.48,
+      "wealth": 11.47,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -740,7 +740,7 @@
       "age": 58,
       "gender": "male",
       "race": 1,
-      "wealth": 11.55,
+      "wealth": 11.54,
       "family": {
         "spouses": 1,
         "children": 5,
@@ -794,7 +794,7 @@
       "age": 39,
       "gender": "male",
       "race": 1,
-      "wealth": 12.77,
+      "wealth": 12.76,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -821,7 +821,7 @@
       "age": 46,
       "gender": "female",
       "race": 1,
-      "wealth": 12.86,
+      "wealth": 12.85,
       "family": {
         "spouses": 0,
         "children": 0,
@@ -848,7 +848,7 @@
       "age": 47,
       "gender": "female",
       "race": 1,
-      "wealth": 13.89,
+      "wealth": 13.88,
       "family": {
         "spouses": 1,
         "children": 6,
@@ -902,7 +902,7 @@
       "age": 48,
       "gender": "male",
       "race": 1,
-      "wealth": 16.23,
+      "wealth": 16.22,
       "family": {
         "spouses": 0,
         "children": 0,
@@ -929,7 +929,7 @@
       "age": 32,
       "gender": "female",
       "race": 1,
-      "wealth": 16.32,
+      "wealth": 16.31,
       "family": {
         "spouses": 1,
         "children": 2,
@@ -1307,7 +1307,7 @@
       "age": 54,
       "gender": "female",
       "race": 1,
-      "wealth": 14.91,
+      "wealth": 15.49,
       "family": {
         "spouses": 1,
         "children": 6,
@@ -1323,7 +1323,7 @@
           "kind": "guildMaster",
           "entityType": "burg",
           "entityId": 34,
-          "domain": "textiles",
+          "domain": "metallurgy",
           "label": "Guild Master"
         }
       ]
@@ -1331,14 +1331,69 @@
     {
       "i": 27,
       "name": "Chawbomyard",
-      "age": 55,
+      "age": 17,
       "gender": "female",
+      "race": 1,
+      "wealth": 0,
+      "family": {
+        "spouses": 1,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildApprentice",
+          "entityType": "burg",
+          "entityId": 34,
+          "domain": "metallurgy",
+          "organizationId": 26,
+          "label": "Guild Apprentice"
+        }
+      ]
+    },
+    {
+      "i": 28,
+      "name": "Boshilsea",
+      "age": 54,
+      "gender": "male",
+      "race": 1,
+      "wealth": 13.71,
+      "family": {
+        "spouses": 1,
+        "children": 5,
+        "grandchildren": 14,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 34,
+          "domain": "textiles",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 29,
+      "name": "Roclesham",
+      "age": 50,
+      "gender": "male",
       "race": 1,
       "wealth": 16.8,
       "family": {
         "spouses": 1,
-        "children": 9,
-        "grandchildren": 26,
+        "children": 6,
+        "grandchildren": 4,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -1356,16 +1411,71 @@
       ]
     },
     {
-      "i": 28,
-      "name": "Boshilsea",
-      "age": 52,
-      "gender": "male",
+      "i": 30,
+      "name": "Cleore",
+      "age": 58,
+      "gender": "female",
       "race": 1,
       "wealth": 16.8,
       "family": {
         "spouses": 1,
-        "children": 5,
-        "grandchildren": 12,
+        "children": 6,
+        "grandchildren": 7,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 1,
+          "domain": "metallurgy",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 31,
+      "name": "Barasaling",
+      "age": 16,
+      "gender": "male",
+      "race": 1,
+      "wealth": 0,
+      "family": {
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildApprentice",
+          "entityType": "burg",
+          "entityId": 1,
+          "domain": "metallurgy",
+          "organizationId": 30,
+          "label": "Guild Apprentice"
+        }
+      ]
+    },
+    {
+      "i": 32,
+      "name": "Presin",
+      "age": 50,
+      "gender": "female",
+      "race": 1,
+      "wealth": 16.79,
+      "family": {
+        "spouses": 1,
+        "children": 6,
+        "grandchildren": 13,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -1383,16 +1493,16 @@
       ]
     },
     {
-      "i": 29,
-      "name": "Thornver",
-      "age": 54,
-      "gender": "male",
+      "i": 33,
+      "name": "Oaksey",
+      "age": 56,
+      "gender": "female",
       "race": 1,
       "wealth": 16.8,
       "family": {
-        "spouses": 1,
-        "children": 6,
-        "grandchildren": 16,
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -1410,17 +1520,72 @@
       ]
     },
     {
-      "i": 30,
-      "name": "Pondore",
-      "age": 30,
+      "i": 34,
+      "name": "Manchbouton",
+      "age": 37,
+      "gender": "male",
+      "race": 1,
+      "wealth": 16.8,
+      "family": {
+        "spouses": 1,
+        "children": 4,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 38,
+          "domain": "metallurgy",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 35,
+      "name": "Osfieldbury",
+      "age": 16,
+      "gender": "male",
+      "race": 1,
+      "wealth": 0,
+      "family": {
+        "spouses": 1,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildApprentice",
+          "entityType": "burg",
+          "entityId": 38,
+          "domain": "metallurgy",
+          "organizationId": 34,
+          "label": "Guild Apprentice"
+        }
+      ]
+    },
+    {
+      "i": 36,
+      "name": "Candenbeck",
+      "age": 60,
       "gender": "female",
       "race": 1,
       "wealth": 16.8,
       "family": {
         "spouses": 1,
-        "children": 3,
-        "grandchildren": 0,
-        "greatGrandchildren": 0,
+        "children": 4,
+        "grandchildren": 14,
+        "greatGrandchildren": 4,
         "spouseIds": [],
         "childIds": []
       },
@@ -1437,9 +1602,9 @@
       ]
     },
     {
-      "i": 31,
-      "name": "Meridge",
-      "age": 61,
+      "i": 37,
+      "name": "Ashfield",
+      "age": 38,
       "gender": "male",
       "race": 1,
       "wealth": 16.8,
@@ -1464,12 +1629,12 @@
       ]
     },
     {
-      "i": 32,
+      "i": 38,
       "name": "Harmingley",
       "age": 39,
       "gender": "male",
       "race": 1,
-      "wealth": 480,
+      "wealth": 432,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -1489,12 +1654,12 @@
       ]
     },
     {
-      "i": 33,
+      "i": 39,
       "name": "Albrone",
       "age": 51,
       "gender": "female",
       "race": 1,
-      "wealth": 99.24,
+      "wealth": 223.29,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -1514,12 +1679,12 @@
       ]
     },
     {
-      "i": 34,
+      "i": 40,
       "name": "Berton",
       "age": 45,
       "gender": "male",
       "race": 1,
-      "wealth": 384,
+      "wealth": 345.6,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -1539,12 +1704,12 @@
       ]
     },
     {
-      "i": 35,
+      "i": 41,
       "name": "Seaford",
       "age": 46,
       "gender": "male",
       "race": 1,
-      "wealth": 66.15,
+      "wealth": 132.3,
       "family": {
         "spouses": 1,
         "children": 4,
@@ -1564,12 +1729,12 @@
       ]
     },
     {
-      "i": 36,
+      "i": 42,
       "name": "Nostowbury",
       "age": 52,
       "gender": "male",
       "race": 1,
-      "wealth": 52.96,
+      "wealth": 66.2,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -1589,12 +1754,12 @@
       ]
     },
     {
-      "i": 37,
+      "i": 43,
       "name": "Heydon",
       "age": 41,
       "gender": "male",
       "race": 1,
-      "wealth": 89.28,
+      "wealth": 79.36,
       "family": {
         "spouses": 1,
         "children": 4,
@@ -1614,12 +1779,12 @@
       ]
     },
     {
-      "i": 38,
+      "i": 44,
       "name": "Soutbury",
       "age": 55,
       "gender": "male",
       "race": 1,
-      "wealth": 1440,
+      "wealth": 2400,
       "family": {
         "spouses": 7,
         "children": 80,
@@ -1639,12 +1804,12 @@
       ]
     },
     {
-      "i": 39,
+      "i": 45,
       "name": "Causdon",
       "age": 44,
       "gender": "male",
       "race": 1,
-      "wealth": 384,
+      "wealth": 230.4,
       "family": {
         "spouses": 7,
         "children": 26,
@@ -1664,12 +1829,12 @@
       ]
     },
     {
-      "i": 40,
+      "i": 46,
       "name": "Norden",
       "age": 35,
       "gender": "male",
       "race": 1,
-      "wealth": 222.15,
+      "wealth": 266.58,
       "family": {
         "spouses": 3,
         "children": 7,
@@ -1689,12 +1854,12 @@
       ]
     },
     {
-      "i": 41,
+      "i": 47,
       "name": "Wateston",
       "age": 36,
       "gender": "male",
       "race": 1,
-      "wealth": 230.4,
+      "wealth": 153.6,
       "family": {
         "spouses": 4,
         "children": 11,
@@ -1714,12 +1879,12 @@
       ]
     },
     {
-      "i": 42,
+      "i": 48,
       "name": "Cochambe",
       "age": 58,
       "gender": "male",
       "race": 1,
-      "wealth": 345.6,
+      "wealth": 153.6,
       "family": {
         "spouses": 4,
         "children": 46,
@@ -1739,12 +1904,12 @@
       ]
     },
     {
-      "i": 43,
+      "i": 49,
       "name": "Yeoverlis",
       "age": 45,
       "gender": "male",
       "race": 1,
-      "wealth": 345.6,
+      "wealth": 230.4,
       "family": {
         "spouses": 5,
         "children": 23,
@@ -1764,42 +1929,17 @@
       ]
     },
     {
-      "i": 44,
-      "name": "Seaford",
+      "i": 50,
+      "name": "Axbridmouth",
       "age": 58,
       "gender": "male",
       "race": 1,
-      "wealth": 192,
+      "wealth": 96,
       "family": {
-        "spouses": 1,
-        "children": 5,
-        "grandchildren": 6,
-        "greatGrandchildren": 0,
-        "spouseIds": [],
-        "childIds": []
-      },
-      "titles": [
-        {
-          "title": "Admiral",
-          "landed": false,
-          "entityType": "state",
-          "entityId": 1,
-          "startYear": 978
-        }
-      ]
-    },
-    {
-      "i": 45,
-      "name": "Chisbury",
-      "age": 33,
-      "gender": "female",
-      "race": 1,
-      "wealth": 192,
-      "family": {
-        "spouses": 1,
-        "children": 2,
-        "grandchildren": 0,
-        "greatGrandchildren": 0,
+        "spouses": 3,
+        "children": 26,
+        "grandchildren": 29,
+        "greatGrandchildren": 8,
         "spouseIds": [],
         "childIds": []
       },
@@ -1808,21 +1948,21 @@
           "title": "Commander",
           "landed": false,
           "entityType": "state",
-          "entityId": 1,
-          "startYear": 995
+          "entityId": 2,
+          "startYear": 968
         }
       ]
     },
     {
-      "i": 46,
-      "name": "Skipseabing",
-      "age": 37,
+      "i": 51,
+      "name": "Chawbury",
+      "age": 25,
       "gender": "male",
       "race": 1,
-      "wealth": 120,
+      "wealth": 144,
       "family": {
-        "spouses": 0,
-        "children": 0,
+        "spouses": 6,
+        "children": 2,
         "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
@@ -1839,17 +1979,67 @@
       ]
     },
     {
-      "i": 47,
-      "name": "Skipton",
-      "age": 42,
-      "gender": "male",
+      "i": 52,
+      "name": "Caustery",
+      "age": 45,
+      "gender": "female",
       "race": 1,
-      "wealth": 384,
+      "wealth": 168,
       "family": {
         "spouses": 1,
         "children": 4,
-        "grandchildren": 2,
+        "grandchildren": 5,
         "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [
+        {
+          "title": "Commander",
+          "landed": false,
+          "entityType": "state",
+          "entityId": 2,
+          "startYear": 987
+        }
+      ]
+    },
+    {
+      "i": 53,
+      "name": "Staple",
+      "age": 27,
+      "gender": "male",
+      "race": 1,
+      "wealth": 144,
+      "family": {
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [
+        {
+          "title": "Commander",
+          "landed": false,
+          "entityType": "state",
+          "entityId": 2,
+          "startYear": 998
+        }
+      ]
+    },
+    {
+      "i": 54,
+      "name": "Romberley",
+      "age": 61,
+      "gender": "male",
+      "race": 1,
+      "wealth": 432,
+      "family": {
+        "spouses": 1,
+        "children": 6,
+        "grandchildren": 23,
+        "greatGrandchildren": 8,
         "spouseIds": [],
         "childIds": []
       },
@@ -1859,20 +2049,20 @@
           "landed": true,
           "entityType": "province",
           "entityId": 2,
-          "startYear": 994
+          "startYear": 981
         }
       ]
     },
     {
-      "i": 48,
-      "name": "Newbury",
-      "age": 28,
+      "i": 55,
+      "name": "Candenbeck",
+      "age": 33,
       "gender": "male",
       "race": 1,
-      "wealth": 192,
+      "wealth": 480,
       "family": {
         "spouses": 1,
-        "children": 0,
+        "children": 1,
         "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
@@ -1884,22 +2074,22 @@
           "landed": true,
           "entityType": "province",
           "entityId": 3,
-          "startYear": 995
+          "startYear": 989
         }
       ]
     },
     {
-      "i": 49,
-      "name": "Wisbury",
-      "age": 35,
+      "i": 56,
+      "name": "Macking",
+      "age": 57,
       "gender": "male",
       "race": 1,
       "wealth": 288,
       "family": {
-        "spouses": 5,
-        "children": 11,
-        "grandchildren": 0,
-        "greatGrandchildren": 0,
+        "spouses": 3,
+        "children": 18,
+        "grandchildren": 57,
+        "greatGrandchildren": 8,
         "spouseIds": [],
         "childIds": []
       },
@@ -1909,46 +2099,46 @@
           "landed": true,
           "entityType": "province",
           "entityId": 9,
-          "startYear": 985
+          "startYear": 971
         }
       ]
     },
     {
-      "i": 50,
-      "name": "Totheham",
-      "age": 58,
-      "gender": "female",
+      "i": 57,
+      "name": "Keterston",
+      "age": 57,
+      "gender": "male",
       "race": 1,
       "wealth": 240,
       "family": {
-        "spouses": 1,
-        "children": 7,
-        "grandchildren": 8,
-        "greatGrandchildren": 2,
+        "spouses": 4,
+        "children": 23,
+        "grandchildren": 24,
+        "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
       },
       "titles": [
         {
-          "title": "Baroness",
+          "title": "Baron",
           "landed": true,
           "entityType": "province",
           "entityId": 5,
-          "startYear": 975
+          "startYear": 983
         }
       ]
     },
     {
-      "i": 51,
-      "name": "Bosmouth",
-      "age": 46,
+      "i": 58,
+      "name": "Ashtondore",
+      "age": 34,
       "gender": "male",
       "race": 1,
-      "wealth": 288,
+      "wealth": 336,
       "family": {
-        "spouses": 4,
-        "children": 18,
-        "grandchildren": 27,
+        "spouses": 6,
+        "children": 10,
+        "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -1959,7 +2149,7 @@
           "landed": true,
           "entityType": "province",
           "entityId": 6,
-          "startYear": 996
+          "startYear": 998
         }
       ]
     }
@@ -1971,7 +2161,7 @@
       "age": 42,
       "gender": "male",
       "race": 1,
-      "wealth": 231.31,
+      "wealth": 230.44,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -2491,7 +2681,7 @@
       "age": 51,
       "gender": "female",
       "race": 1,
-      "wealth": 11.48,
+      "wealth": 11.47,
       "family": {
         "spouses": 1,
         "children": 5,
@@ -2518,7 +2708,7 @@
       "age": 28,
       "gender": "female",
       "race": 1,
-      "wealth": 11.55,
+      "wealth": 11.54,
       "family": {
         "spouses": 1,
         "children": 2,
@@ -2572,7 +2762,7 @@
       "age": 41,
       "gender": "female",
       "race": 1,
-      "wealth": 12.77,
+      "wealth": 12.76,
       "family": {
         "spouses": 1,
         "children": 5,
@@ -2599,7 +2789,7 @@
       "age": 56,
       "gender": "male",
       "race": 1,
-      "wealth": 12.86,
+      "wealth": 12.85,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -2626,7 +2816,7 @@
       "age": 61,
       "gender": "female",
       "race": 1,
-      "wealth": 13.89,
+      "wealth": 13.88,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -2680,7 +2870,7 @@
       "age": 65,
       "gender": "female",
       "race": 1,
-      "wealth": 16.23,
+      "wealth": 16.22,
       "family": {
         "spouses": 0,
         "children": 0,
@@ -2707,7 +2897,7 @@
       "age": 30,
       "gender": "male",
       "race": 1,
-      "wealth": 16.32,
+      "wealth": 16.31,
       "family": {
         "spouses": 1,
         "children": 1,
@@ -3085,11 +3275,66 @@
       "age": 32,
       "gender": "male",
       "race": 1,
-      "wealth": 14.91,
+      "wealth": 15.49,
       "family": {
         "spouses": 0,
         "children": 0,
         "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 34,
+          "domain": "metallurgy",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 27,
+      "name": "Malton",
+      "age": 12,
+      "gender": "male",
+      "race": 1,
+      "wealth": 0,
+      "family": {
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildApprentice",
+          "entityType": "burg",
+          "entityId": 34,
+          "domain": "metallurgy",
+          "organizationId": 26,
+          "label": "Guild Apprentice"
+        }
+      ]
+    },
+    {
+      "i": 28,
+      "name": "Whitford",
+      "age": 45,
+      "gender": "female",
+      "race": 1,
+      "wealth": 13.71,
+      "family": {
+        "spouses": 1,
+        "children": 8,
+        "grandchildren": 7,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -3107,12 +3352,94 @@
       ]
     },
     {
-      "i": 27,
-      "name": "Malton",
-      "age": 39,
+      "i": 29,
+      "name": "Swazionton",
+      "age": 33,
+      "gender": "female",
+      "race": 1,
+      "wealth": 16.8,
+      "family": {
+        "spouses": 1,
+        "children": 5,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 34,
+          "domain": "victualling",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 30,
+      "name": "Hathers",
+      "age": 58,
       "gender": "male",
       "race": 1,
       "wealth": 16.8,
+      "family": {
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 1,
+          "domain": "metallurgy",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 31,
+      "name": "Hatfield",
+      "age": 15,
+      "gender": "male",
+      "race": 1,
+      "wealth": 0,
+      "family": {
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildApprentice",
+          "entityType": "burg",
+          "entityId": 1,
+          "domain": "metallurgy",
+          "organizationId": 30,
+          "label": "Guild Apprentice"
+        }
+      ]
+    },
+    {
+      "i": 32,
+      "name": "Winchesle",
+      "age": 44,
+      "gender": "female",
+      "race": 1,
+      "wealth": 16.79,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -3127,33 +3454,6 @@
           "source": "economy",
           "kind": "guildMaster",
           "entityType": "burg",
-          "entityId": 34,
-          "domain": "victualling",
-          "label": "Guild Master"
-        }
-      ]
-    },
-    {
-      "i": 28,
-      "name": "Helsham",
-      "age": 46,
-      "gender": "female",
-      "race": 1,
-      "wealth": 16.8,
-      "family": {
-        "spouses": 1,
-        "children": 5,
-        "grandchildren": 8,
-        "greatGrandchildren": 0,
-        "spouseIds": [],
-        "childIds": []
-      },
-      "titles": [],
-      "roles": [
-        {
-          "source": "economy",
-          "kind": "guildMaster",
-          "entityType": "burg",
           "entityId": 1,
           "domain": "textiles",
           "label": "Guild Master"
@@ -3161,37 +3461,10 @@
       ]
     },
     {
-      "i": 29,
-      "name": "Newbobuse",
-      "age": 32,
+      "i": 33,
+      "name": "Prestovil",
+      "age": 56,
       "gender": "male",
-      "race": 1,
-      "wealth": 16.8,
-      "family": {
-        "spouses": 1,
-        "children": 2,
-        "grandchildren": 0,
-        "greatGrandchildren": 0,
-        "spouseIds": [],
-        "childIds": []
-      },
-      "titles": [],
-      "roles": [
-        {
-          "source": "economy",
-          "kind": "guildMaster",
-          "entityType": "burg",
-          "entityId": 1,
-          "domain": "victualling",
-          "label": "Guild Master"
-        }
-      ]
-    },
-    {
-      "i": 30,
-      "name": "Chismouth",
-      "age": 35,
-      "gender": "female",
       "race": 1,
       "wealth": 16.8,
       "family": {
@@ -3208,6 +3481,88 @@
           "source": "economy",
           "kind": "guildMaster",
           "entityType": "burg",
+          "entityId": 1,
+          "domain": "victualling",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 34,
+      "name": "Marshfield",
+      "age": 44,
+      "gender": "female",
+      "race": 1,
+      "wealth": 16.8,
+      "family": {
+        "spouses": 1,
+        "children": 9,
+        "grandchildren": 4,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
+          "entityId": 38,
+          "domain": "metallurgy",
+          "label": "Guild Master"
+        }
+      ]
+    },
+    {
+      "i": 35,
+      "name": "Mefordmouth",
+      "age": 13,
+      "gender": "male",
+      "race": 1,
+      "wealth": 0,
+      "family": {
+        "spouses": 0,
+        "children": 0,
+        "grandchildren": 0,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildApprentice",
+          "entityType": "burg",
+          "entityId": 38,
+          "domain": "metallurgy",
+          "organizationId": 34,
+          "label": "Guild Apprentice"
+        }
+      ]
+    },
+    {
+      "i": 36,
+      "name": "Sherscast",
+      "age": 46,
+      "gender": "female",
+      "race": 1,
+      "wealth": 16.8,
+      "family": {
+        "spouses": 1,
+        "children": 5,
+        "grandchildren": 5,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [],
+      "roles": [
+        {
+          "source": "economy",
+          "kind": "guildMaster",
+          "entityType": "burg",
           "entityId": 38,
           "domain": "textiles",
           "label": "Guild Master"
@@ -3215,17 +3570,17 @@
       ]
     },
     {
-      "i": 31,
-      "name": "Tetley",
-      "age": 28,
+      "i": 37,
+      "name": "Knabingham",
+      "age": 63,
       "gender": "male",
       "race": 1,
       "wealth": 16.8,
       "family": {
         "spouses": 1,
-        "children": 0,
-        "grandchildren": 0,
-        "greatGrandchildren": 0,
+        "children": 5,
+        "grandchildren": 7,
+        "greatGrandchildren": 3,
         "spouseIds": [],
         "childIds": []
       },
@@ -3242,12 +3597,12 @@
       ]
     },
     {
-      "i": 32,
+      "i": 38,
       "name": "Harmingley",
       "age": 39,
       "gender": "male",
       "race": 1,
-      "wealth": 615.8,
+      "wealth": 369.48,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -3267,12 +3622,12 @@
       ]
     },
     {
-      "i": 33,
+      "i": 39,
       "name": "Albrone",
       "age": 51,
       "gender": "female",
       "race": 1,
-      "wealth": 369.5,
+      "wealth": 295.6,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -3292,12 +3647,12 @@
       ]
     },
     {
-      "i": 34,
+      "i": 40,
       "name": "Westcking",
       "age": 37,
       "gender": "male",
       "race": 1,
-      "wealth": 192,
+      "wealth": 307.2,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -3317,12 +3672,12 @@
       ]
     },
     {
-      "i": 35,
+      "i": 41,
       "name": "Burtondal",
       "age": 34,
       "gender": "male",
       "race": 1,
-      "wealth": 98.55,
+      "wealth": 157.68,
       "family": {
         "spouses": 1,
         "children": 1,
@@ -3342,12 +3697,12 @@
       ]
     },
     {
-      "i": 36,
+      "i": 42,
       "name": "Merleigh",
       "age": 55,
       "gender": "male",
       "race": 1,
-      "wealth": 98.5,
+      "wealth": 88.65,
       "family": {
         "spouses": 1,
         "children": 7,
@@ -3367,12 +3722,12 @@
       ]
     },
     {
-      "i": 37,
+      "i": 43,
       "name": "Kidetowndon",
       "age": 50,
       "gender": "male",
       "race": 1,
-      "wealth": 118.24,
+      "wealth": 103.46,
       "family": {
         "spouses": 1,
         "children": 3,
@@ -3392,7 +3747,7 @@
       ]
     },
     {
-      "i": 38,
+      "i": 44,
       "name": "Soutbury",
       "age": 28,
       "gender": "male",
@@ -3417,12 +3772,12 @@
       ]
     },
     {
-      "i": 39,
+      "i": 45,
       "name": "Botfordge",
       "age": 30,
       "gender": "male",
       "race": 1,
-      "wealth": 230.4,
+      "wealth": 153.6,
       "family": {
         "spouses": 0,
         "children": 0,
@@ -3442,12 +3797,12 @@
       ]
     },
     {
-      "i": 40,
+      "i": 46,
       "name": "Fadington",
       "age": 40,
       "gender": "male",
       "race": 1,
-      "wealth": 351.18,
+      "wealth": 390.2,
       "family": {
         "spouses": 5,
         "children": 22,
@@ -3467,7 +3822,7 @@
       ]
     },
     {
-      "i": 41,
+      "i": 47,
       "name": "Torkburgh",
       "age": 63,
       "gender": "male",
@@ -3492,12 +3847,12 @@
       ]
     },
     {
-      "i": 42,
+      "i": 48,
       "name": "Fararave",
       "age": 53,
       "gender": "male",
       "race": 1,
-      "wealth": 223.02,
+      "wealth": 371.7,
       "family": {
         "spouses": 0,
         "children": 0,
@@ -3517,12 +3872,12 @@
       ]
     },
     {
-      "i": 43,
+      "i": 49,
       "name": "Presin",
       "age": 40,
       "gender": "male",
       "race": 1,
-      "wealth": 268.8,
+      "wealth": 345.6,
       "family": {
         "spouses": 6,
         "children": 34,
@@ -3542,40 +3897,15 @@
       ]
     },
     {
-      "i": 44,
-      "name": "Draxted",
-      "age": 51,
+      "i": 50,
+      "name": "Westcking",
+      "age": 37,
       "gender": "male",
       "race": 1,
       "wealth": 192,
       "family": {
-        "spouses": 6,
-        "children": 43,
-        "grandchildren": 97,
-        "greatGrandchildren": 0,
-        "spouseIds": [],
-        "childIds": []
-      },
-      "titles": [
-        {
-          "title": "Commander",
-          "landed": false,
-          "entityType": "state",
-          "entityId": 2,
-          "startYear": 972
-        }
-      ]
-    },
-    {
-      "i": 45,
-      "name": "Gatham",
-      "age": 32,
-      "gender": "male",
-      "race": 1,
-      "wealth": 144,
-      "family": {
-        "spouses": 7,
-        "children": 12,
+        "spouses": 0,
+        "children": 0,
         "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
@@ -3586,22 +3916,22 @@
           "title": "Commander",
           "landed": false,
           "entityType": "state",
-          "entityId": 2,
-          "startYear": 1000
+          "entityId": 1,
+          "startYear": 986
         }
       ]
     },
     {
-      "i": 46,
-      "name": "Netowndone",
-      "age": 29,
+      "i": 51,
+      "name": "Dunscom",
+      "age": 53,
       "gender": "male",
       "race": 1,
       "wealth": 192,
       "family": {
-        "spouses": 6,
-        "children": 2,
-        "grandchildren": 0,
+        "spouses": 1,
+        "children": 4,
+        "grandchildren": 3,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -3611,46 +3941,21 @@
           "title": "Commander",
           "landed": false,
           "entityType": "state",
-          "entityId": 2,
-          "startYear": 999
+          "entityId": 1,
+          "startYear": 981
         }
       ]
     },
     {
-      "i": 47,
-      "name": "Portsted",
-      "age": 59,
+      "i": 52,
+      "name": "Bridhurstho",
+      "age": 54,
       "gender": "male",
       "race": 1,
-      "wealth": 96,
+      "wealth": 240,
       "family": {
-        "spouses": 4,
-        "children": 29,
-        "grandchildren": 67,
-        "greatGrandchildren": 0,
-        "spouseIds": [],
-        "childIds": []
-      },
-      "titles": [
-        {
-          "title": "Commander",
-          "landed": false,
-          "entityType": "state",
-          "entityId": 2,
-          "startYear": 992
-        }
-      ]
-    },
-    {
-      "i": 48,
-      "name": "Wisbury",
-      "age": 33,
-      "gender": "male",
-      "race": 1,
-      "wealth": 120,
-      "family": {
-        "spouses": 5,
-        "children": 8,
+        "spouses": 0,
+        "children": 0,
         "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
@@ -3667,15 +3972,40 @@
       ]
     },
     {
-      "i": 49,
-      "name": "Adingford",
-      "age": 35,
+      "i": 53,
+      "name": "Botrinchet",
+      "age": 52,
       "gender": "male",
       "race": 1,
-      "wealth": 144,
+      "wealth": 192,
       "family": {
-        "spouses": 3,
-        "children": 7,
+        "spouses": 5,
+        "children": 53,
+        "grandchildren": 85,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [
+        {
+          "title": "Commander",
+          "landed": false,
+          "entityType": "state",
+          "entityId": 2,
+          "startYear": 983
+        }
+      ]
+    },
+    {
+      "i": 54,
+      "name": "Wendobute",
+      "age": 30,
+      "gender": "male",
+      "race": 1,
+      "wealth": 192,
+      "family": {
+        "spouses": 6,
+        "children": 5,
         "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
@@ -3687,21 +4017,46 @@
           "landed": false,
           "entityType": "state",
           "entityId": 2,
-          "startYear": 989
+          "startYear": 995
         }
       ]
     },
     {
-      "i": 50,
-      "name": "Berliskirk",
-      "age": 33,
+      "i": 55,
+      "name": "Reaford",
+      "age": 59,
       "gender": "male",
       "race": 1,
-      "wealth": 336,
+      "wealth": 216,
+      "family": {
+        "spouses": 4,
+        "children": 26,
+        "grandchildren": 30,
+        "greatGrandchildren": 0,
+        "spouseIds": [],
+        "childIds": []
+      },
+      "titles": [
+        {
+          "title": "Commander",
+          "landed": false,
+          "entityType": "state",
+          "entityId": 2,
+          "startYear": 985
+        }
+      ]
+    },
+    {
+      "i": 56,
+      "name": "Hardengay",
+      "age": 40,
+      "gender": "male",
+      "race": 1,
+      "wealth": 432,
       "family": {
         "spouses": 1,
-        "children": 2,
-        "grandchildren": 0,
+        "children": 5,
+        "grandchildren": 3,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -3712,21 +4067,21 @@
           "landed": true,
           "entityType": "province",
           "entityId": 2,
-          "startYear": 996
+          "startYear": 990
         }
       ]
     },
     {
-      "i": 51,
-      "name": "Romberley",
-      "age": 61,
+      "i": 57,
+      "name": "Bolney",
+      "age": 63,
       "gender": "male",
       "race": 1,
-      "wealth": 240,
+      "wealth": 336,
       "family": {
         "spouses": 1,
-        "children": 6,
-        "grandchildren": 23,
+        "children": 7,
+        "grandchildren": 9,
         "greatGrandchildren": 8,
         "spouseIds": [],
         "childIds": []
@@ -3737,46 +4092,46 @@
           "landed": true,
           "entityType": "province",
           "entityId": 3,
-          "startYear": 977
+          "startYear": 994
         }
       ]
     },
     {
-      "i": 52,
-      "name": "Candenbeck",
-      "age": 52,
-      "gender": "male",
+      "i": 58,
+      "name": "Malseamers",
+      "age": 31,
+      "gender": "female",
       "race": 1,
-      "wealth": 336,
+      "wealth": 432,
       "family": {
-        "spouses": 5,
-        "children": 55,
-        "grandchildren": 88,
+        "spouses": 1,
+        "children": 2,
+        "grandchildren": 0,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
       },
       "titles": [
         {
-          "title": "Margrave",
+          "title": "Margravine",
           "landed": true,
           "entityType": "province",
           "entityId": 9,
-          "startYear": 992
+          "startYear": 991
         }
       ]
     },
     {
-      "i": 53,
-      "name": "Skipton",
+      "i": 59,
+      "name": "Watchinta",
       "age": 47,
       "gender": "male",
       "race": 1,
-      "wealth": 480,
+      "wealth": 432,
       "family": {
-        "spouses": 4,
-        "children": 15,
-        "grandchildren": 17,
+        "spouses": 3,
+        "children": 11,
+        "grandchildren": 12,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -3787,21 +4142,21 @@
           "landed": true,
           "entityType": "province",
           "entityId": 5,
-          "startYear": 999
+          "startYear": 991
         }
       ]
     },
     {
-      "i": 54,
-      "name": "Brampseave",
-      "age": 28,
+      "i": 60,
+      "name": "Thornden",
+      "age": 53,
       "gender": "male",
       "race": 1,
-      "wealth": 384,
+      "wealth": 288,
       "family": {
         "spouses": 3,
-        "children": 1,
-        "grandchildren": 0,
+        "children": 21,
+        "grandchildren": 54,
         "greatGrandchildren": 0,
         "spouseIds": [],
         "childIds": []
@@ -3812,7 +4167,7 @@
           "landed": true,
           "entityType": "province",
           "entityId": 6,
-          "startYear": 995
+          "startYear": 972
         }
       ]
     }

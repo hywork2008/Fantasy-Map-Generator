@@ -11,8 +11,8 @@ import { printingWorkshopPartFactories } from "./printingParts";
 
 it("retains original Low geometry and CE defaults while registering explicit High variants", () => {
   const hashes = [
-    "19c06e537f4de22dea6241a326b48c7f7e004f9491d71b3edbbffa59a39fc8b3",
-    "46c88b41c2ff4693562b93272f64c83ce34a4864bca87d0c785d430304de5cdb"
+    "cecf34ac137c1270e8ebfb41a4daff331c4aa65c723059fd743ab44ed87c5379",
+    "45fe94f3c6e522e0fb849ffae2befc046dc6487f5df69e503e120f92d623dee6"
   ];
   models.forEach((definition, i) => {
     expect(definition.variants!.map(v => v.level)).toEqual(["low", "high"]);

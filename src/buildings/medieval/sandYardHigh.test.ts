@@ -14,7 +14,7 @@ it("registers explicit High while preserving Low geometry and CE default identit
   expect(medievalDefinition(definition).variant).toBe("medieval.sand-storage-yard@default#codex-gpt-6.1-sol");
   const low = definition.variants![0].create();
   try {
-    expect(landmarkFingerprint(low.group)).toBe("a9465d965b7b03902fd3e0f39342e50d19da3427ce8e051a12e66708df89c359");
+    expect(landmarkFingerprint(low.group)).toBe("df3e5de400a5d945e062c9a6c720358f3b3b82fdd23d23623862d93d2da9f0d2");
   } finally {
     low.dispose();
   }

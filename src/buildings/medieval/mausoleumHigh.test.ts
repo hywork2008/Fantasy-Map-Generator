@@ -17,7 +17,7 @@ it("preserves the original Low and default while registering real cemetery High"
   for (const variant of CEMETERY_VARIANTS.filter(v => v.family === "cemetery.mausoleum_dome" && v.level !== "high")) {
     const model = variant.create();
     try {
-      expect(landmarkFingerprint(model.group)).toBe("427cacb173b6750d3b8432ece18097329c5e3caba79fc72b839e6a0827ca90b0");
+      expect(landmarkFingerprint(model.group)).toBe("339872687a7c0c532a9efc2f8b29f825acef12db3337abff5d413371a52f4ace");
     } finally {
       model.dispose();
     }

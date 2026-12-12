@@ -120,7 +120,8 @@ describe("VirtualTableBody resilience to display:none and resize", () => {
   });
 
   it("reconciles when virtualizer held stale scrollOffset but DOM scrollTop is 0", () => {
-    const count = 25;
+    // Taller than the viewport: the virtualizer clamps offsets past the last scroll position.
+    const count = 60;
     let scrollTopVal = 0;
     const scrollContainer = {
       get scrollTop() {
@@ -130,7 +131,7 @@ describe("VirtualTableBody resilience to display:none and resize", () => {
         scrollTopVal = val;
       },
       clientHeight: 700,
-      scrollHeight: 575,
+      scrollHeight: count * 23,
       scrollTo({ top }: { top: number }) {
         scrollTopVal = top;
       },

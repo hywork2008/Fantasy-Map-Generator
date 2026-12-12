@@ -4,12 +4,15 @@ import { clearHarvestCarrierProfiles } from "./generators/harvestCarriers";
 import { clearHorseIronwareBudget } from "./generators/horseIronwareBudget";
 import { invalidateLivestockBodyPolicyCache } from "./generators/livestockBodyPolicy";
 import { Markets } from "./generators/markets-generator";
+import { MerchantYardMaterials } from "./generators/merchantYardMaterials";
 import { clearPortWarehouseCache } from "./generators/portWarehouses";
 import { clearPublicWorksSettlements } from "./generators/publicWorks";
 import { resetRetailInventoryCaches } from "./generators/retailInventory";
 import { clearSeaRoutePorts } from "./generators/seaRoutePorts";
 import { clearSeaSeasonCache } from "./generators/seaSeason";
 import { clearAgriculturalClimateReaders } from "./generators/seasonalCropClimate";
+import { ShipyardPriceDemand } from "./generators/shipyardPriceDemand";
+import { SmelterOreDemand } from "./generators/smelterOreDemand";
 import { clearStateFiscalReports } from "./generators/stateFiscalReport";
 import { clearStrategicProcurementExpenses, clearVoyageIncome } from "./generators/taxes-generator";
 import { TradeAnimation } from "./generators/trade-animation";
@@ -37,6 +40,10 @@ export function teardownEconomyWorldState(): void {
   clearVoyageIncome();
   clearStrategicProcurementExpenses();
   clearPublicWorksSettlements();
+  // Not saved: a loaded world has no furnace or yard outlook until its first month's settlement.
+  SmelterOreDemand.clear();
+  ShipyardPriceDemand.clear();
+  MerchantYardMaterials.clear();
   // The Treasury Overview shows the new world's first settlement, not the previous world's last one.
   clearStateFiscalReports();
   clearTreasuryAllocationSnapshots();

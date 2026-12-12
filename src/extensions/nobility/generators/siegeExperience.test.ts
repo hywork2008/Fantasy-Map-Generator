@@ -26,7 +26,8 @@ vi.mock("./localDefense", () => ({
   isBurgFortified: () => false,
   fortificationAttackRatio: () => 1.5,
   regimentDistanceTo: (regiment: MilitaryRegiment) => regiment.x,
-  regimentReinforcementRadius: () => 50
+  regimentReinforcementRadius: () => 50,
+  leagueSupportPopulation: () => 0
 }));
 vi.mock("./officerAssignment", () => ({
   getRegimentCommander: (characters: Character[], regiment: MilitaryRegiment) =>

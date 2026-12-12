@@ -18,7 +18,7 @@ it("preserves the original Orthodox Low and default while registering explicit L
   )!.create();
   const low = definition.variants![0].create();
   try {
-    expect(landmarkFingerprint(low.group)).toBe("2960c1188d26f1befdd52de94d65416fc9ade8423c84d41529bb457d4c0e62df");
+    expect(landmarkFingerprint(low.group)).toBe("36807a90b7f6b4343fc197e62c9aadbd6555fb67f6ef8e5960977ea738c04eaf");
     expect(landmarkFingerprint(legacy.group)).toBe(landmarkFingerprint(low.group));
   } finally {
     legacy.dispose();

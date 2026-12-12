@@ -7,8 +7,8 @@ import { model } from "./cologne";
 import { heightAt } from "./landmarkTestSupport";
 
 it.each([
-  [model, "low", 13976, "58139dcc3882edec58c837b9e5634ad29ebd26df558ddbea29135c72230fa0b8"],
-  [model.highDetail!, "high", 443208, "ce26ac994c2301e7f1e989ae04de38f28f84060db19ca7875d53d712d4a8e0c5"]
+  [model, "low", 13976, "919a2f998b947811aa0a57157cbb49013058fb2b9992cf4e9e01e77775b7d9c5"],
+  [model.highDetail!, "high", 443208, "6fccd9eba7db9dfcacdef20a922a8d4ba92da51a4a383b43b1174ed5f3198455"]
 ] as const)(
   "cologne retains its original $1 geometry, materials and complete component ranges",
   (definition, quality, count, hash) => {

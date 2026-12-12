@@ -70,7 +70,10 @@ vi.mock("./marketPopulation", () => ({
 // What households may spend on these goods: unlimited unless a test sets it (docs/plan/market-goods-settlement.md §2.1).
 const purses = vi.hoisted(() => ({ town: Infinity, rural: Infinity, paidByTown: 0, paidByRural: 0 }));
 const settings = vi.hoisted(() => ({ householdGoodsPayment: "free" as "free" | "pay" }));
-vi.mock("@/simulation/marketSettings", () => ({ getMarketSettings: () => settings }));
+vi.mock("@/simulation/marketSettings", async importOriginal => ({
+  ...(await importOriginal<typeof import("@/simulation/marketSettings")>()),
+  getMarketSettings: () => settings
+}));
 vi.mock("./burgMarketLedgers", () => ({
   debitHouseholdWealth: (_burgId: number, amount: number) => {
     const paid = Math.min(purses.town, amount);

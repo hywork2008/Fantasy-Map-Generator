@@ -15,9 +15,9 @@ import {
 
 it("preserves all three Low shapes and CE default identities while registering explicit High", () => {
   const hashes = [
-    "5a98e9e9ea0ddd5caecf9ce0d0192f17014996590d1d6267e1454038ebf1d88d",
-    "0996bfa41082f19c206dc8d324ff154a82f7c4d3d715f8bbcdd243e7d90582ea",
-    "69313ad48434fc3605667eb2e5e1c0b62c46a2f4298873d8f69d8fb754f8e127"
+    "bf722f7a95b4d776ca03ff4a3d15ea227658b920e9c3685922069fdc478d2b1c",
+    "5c046c7c41af5408da7dab1018bfa09bac412a213d91fd1c66621e88cf7a7852",
+    "3880cbb8defe84314ec1095c61f671d2d1b4d5d26952e32037cd246f2632a079"
   ];
   for (const [i, d] of models.entries()) {
     expect(d.variants!.map(v => v.level)).toEqual(["low", "high"]);

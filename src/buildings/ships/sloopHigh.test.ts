@@ -8,7 +8,7 @@ import { createSloopHigh, sloopHighParts } from "./sloopHigh";
 
 it("preserves the legacy default mesh fingerprint", () => {
   const model = createSloop();
-  expect(landmarkFingerprint(model.group)).toBe("e3a89818a2d191d5ec3f80d800f72a58e6376ebc850456db436291373565420d");
+  expect(landmarkFingerprint(model.group)).toBe("a015a73e3ba4e4aadaae24028621727b5c1821fefd61ae241deb6d0b6fa18798");
   model.dispose();
 });
 

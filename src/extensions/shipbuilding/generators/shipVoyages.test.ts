@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Burg, State } from "@/extensions/hostTypes";
 import { DEFAULT_SHIPYARD_BUILD_POINTS_PER_YEAR } from "@/simulation/shipyardBuildSettings";
+import { startTestWar } from "@/test-support/war";
 import { runVoyageTick } from "./shipVoyages";
 import type { ShipyardCandidate } from "./shipyardCandidates";
 import type { GetEffectiveSkillFn } from "./shipyardQueue";
@@ -43,6 +44,7 @@ describe("runVoyageTick", () => {
   });
 
   it("keeps a wartime navy hull docked and pays no income or intel", () => {
+    onTestFinished(startTestWar(1));
     const burgs = makeBurgs([{ i: 1, state: 1, capital: 1 }]);
     const states = makeStates([{ i: 1, diplomacy: ["Neutral", "Enemy"] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
@@ -67,6 +69,7 @@ describe("runVoyageTick", () => {
     expect(getHulls()[0].status).toBe("voyage"); // completed at peace -> launched straight out
 
     const warStates = makeStates([{ i: 1, diplomacy: ["Neutral", "Enemy"] }]);
+    onTestFinished(startTestWar(1));
     runVoyageTick(burgs, warStates, 1);
 
     expect(getHulls()[0].status).toBe("docked");
@@ -77,8 +80,10 @@ describe("runVoyageTick", () => {
     const warStates = makeStates([{ i: 1, diplomacy: ["Neutral", "Enemy"] }]);
     const candidates: ShipyardCandidate[] = [{ burgId: 1, forestRatio: 0.5 }];
 
+    const endWar = startTestWar(1);
     runShipyardTick(candidates, burgs, warStates, yearsFor(10), noSkill);
     expect(getHulls()[0].status).toBe("docked");
+    endWar();
 
     const peaceStates = makeStates([{ i: 1, diplomacy: [] }]);
     runVoyageTick(burgs, peaceStates, 1);
