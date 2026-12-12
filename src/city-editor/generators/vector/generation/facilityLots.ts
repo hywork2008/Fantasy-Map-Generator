@@ -748,7 +748,10 @@ function riverCourses(doc: VectorCityDocument): Point[][] {
 
 /** Bank lines below the town (above it too where the course meets the sea), each ordered downstream with the side the
  * land lies on. */
-function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeters: number) {
+/** Minimum downstream clearance from the town wall / core before the tanners' row begins, when the river reach allows. */
+const TANNERY_TOWN_CLEARANCE_METERS = 70;
+
+function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeters: number, neededMeters = 0) {
   const water = allVectorWater(doc),
     center = doc.site!.center,
     half = doc.frame.extentMeters / 2,
@@ -804,6 +807,16 @@ function bankRuns(doc: VectorCityDocument, core: (p: Point) => boolean, maxMeter
         if (ws > below) below = ws;
       }
     }
+    // Keep the stinking tanners' row clear of the town centre / wall when the downstream reach has room for the yards.
+    let maxDownstreamS = below;
+    for (let k = 0; k < line.length; k++) {
+      if (s[k] < below) continue;
+      if (Math.abs(line[k][0]) > half || Math.abs(line[k][1]) > half || atSea(line[k])) break;
+      maxDownstreamS = s[k];
+    }
+    const available = maxDownstreamS - below,
+      clearance = Math.min(TANNERY_TOWN_CLEARANCE_METERS, Math.max(0, available - neededMeters));
+    below += clearance;
     // Below the town first; above it too, but only where the course reaches the sea below the town: a short course
     // to the sea leaves too little bank below (the upstream runs are taken only after every run below,
     // `reserveTanneryRow`). A bank below that runs on past the frame keeps the rest of the row unplaced instead: the
@@ -954,7 +967,12 @@ export function reserveTanneryRow(
         .map(r => ({ outer: r.outer, holes: r.holes }))
     ];
   const yards: { yard: TannersRowYard; key: number; apron: number; run: number }[] = [];
-  const banks = bankRuns(doc, core, row.length * options.frontageMeters * 4 + 400);
+  const banks = bankRuns(
+    doc,
+    core,
+    row.length * options.frontageMeters * 4 + 400,
+    row.length * options.frontageMeters * 1.25
+  );
   const leats: { id: string; yards: TannersRowYard[] }[] = [],
     islands: VectorPolygon[] = [];
   for (const [runIndex, run] of banks.runs.entries()) {

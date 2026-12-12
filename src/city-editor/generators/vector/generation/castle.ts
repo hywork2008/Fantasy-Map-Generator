@@ -671,23 +671,34 @@ export function vectorCastleGlacis(doc: VectorCityDocument): VectorPolygon[] {
   }
 }
 
+/** Minimum curtain side length for an open town-side curtain so a gate and barbican clear the town-wall junctions. */
+const MIN_OPEN_GATE_SIDE_METERS = 24;
+
 /** The middle of the side of `precinct` (or an open curtain line) that faces `towards`: a gate there opens square to its side. */
 function facingSide(precinct: Point[], towards: Point, open = false): Point {
   const centre: Point = [
       precinct.reduce((n, p) => n + p[0], 0) / precinct.length,
       precinct.reduce((n, p) => n + p[1], 0) / precinct.length
     ],
-    count = open ? Math.max(0, precinct.length - 1) : precinct.length;
-  return Array.from({ length: count }, (_, i): Point => {
-    const a = precinct[i],
-      b = precinct[(i + 1) % precinct.length];
-    return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  }).sort(
+    count = open ? Math.max(0, precinct.length - 1) : precinct.length,
+    sides = Array.from({ length: count }, (_, i) => {
+      const a = precinct[i],
+        b = precinct[(i + 1) % precinct.length];
+      return {
+        mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as Point,
+        length: distance(a, b)
+      };
+    }),
+    pool =
+      open && sides.some(s => s.length >= MIN_OPEN_GATE_SIDE_METERS)
+        ? sides.filter(s => s.length >= MIN_OPEN_GATE_SIDE_METERS)
+        : sides;
+  return pool.sort(
     (p, q) =>
-      (q[0] - centre[0]) * (towards[0] - centre[0]) +
-      (q[1] - centre[1]) * (towards[1] - centre[1]) -
-      ((p[0] - centre[0]) * (towards[0] - centre[0]) + (p[1] - centre[1]) * (towards[1] - centre[1]))
-  )[0];
+      (q.mid[0] - centre[0]) * (towards[0] - centre[0]) +
+      (q.mid[1] - centre[1]) * (towards[1] - centre[1]) -
+      ((p.mid[0] - centre[0]) * (towards[0] - centre[0]) + (p.mid[1] - centre[1]) * (towards[1] - centre[1]))
+  )[0].mid;
 }
 
 /** Above this fall across its court, a castle site is penalised: its bailey or ward would stand on a slope. */
@@ -955,13 +966,14 @@ function layVectorCastleWorks(
     );
   const towersKept = pieces.length - beforeTowers;
   // The gate's outwork as the 3D draws it (the kit's forecourt along the castle's road), not the style's template.
-  const approachPath = built.paths[`${CASTLE_FEATURE_ID}:approach`],
-    towards = approachPath ? samplePath(approachPath).find(q => distance(q.point, gatePoint) >= 12)?.point : undefined,
+  const approachLeg = castleApproachLeg(built.paths[`${CASTLE_FEATURE_ID}:approach`], gatePoint),
     { outworks } = castleAssemblyInput(plan, ring, gatePoint, {
       id: CASTLE_FEATURE_ID,
       toGround: p => p,
       precinct: feature.boundary.outer,
-      ...(towards ? { approachTowards: towards } : {})
+      ...(approachLeg
+        ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
+        : {})
     });
   for (const o of outworks) piece("structure", o.outline as Point[], o.kind === "ravelin" ? 3.5 : 6, "#7f796f");
   // The timber bridge from the bailey up to the motte's summit (natural relief §2.2, P9h-2).
@@ -1305,6 +1317,69 @@ export function vectorCastleQuarters(doc: VectorCityDocument): { areaM2: number;
   return { areaM2, storeys: laid.plan.style === "motte-bailey" ? 1 : 2 };
 }
 
+/** Maximum cut depth into the uphill slope beneath a castle's court: deeper cuts sink the curtain below the ground
+ * outside and weaken its defense. */
+const CASTLE_MAX_CUT_METERS = 1.2;
+
+/** Direction and straight reach of the castle's approach road leaving `gatePoint`, so the barbican aligns with the
+ * road's initial leg and ends before the road turns. */
+function castleApproachLeg(
+  approach: VectorPath | undefined,
+  gatePoint: Point
+): { towards: Point; straightMeters: number } | undefined {
+  if (!approach) return undefined;
+  if (approach.source.kind === "curve" && approach.source.segments.length > 0) {
+    const segs = approach.source.segments;
+    const first = segs[0],
+      last = segs[segs.length - 1];
+    const fromStart = distance(first.from, gatePoint) <= distance(last.to, gatePoint);
+    const ordered = fromStart
+      ? segs.map(s => ({ kind: s.kind, from: s.from, to: s.to }))
+      : [...segs].reverse().map(s => ({ kind: s.kind, from: s.to, to: s.from }));
+    if (ordered[0].kind === "line") {
+      const dx = ordered[0].to[0] - ordered[0].from[0],
+        dy = ordered[0].to[1] - ordered[0].from[1],
+        len0 = Math.hypot(dx, dy);
+      if (len0 > 1e-6) {
+        const ux = dx / len0,
+          uy = dy / len0;
+        let straightMeters = len0;
+        for (let i = 1; i < ordered.length && ordered[i].kind === "line"; i++) {
+          const sx = ordered[i].to[0] - ordered[i].from[0],
+            sy = ordered[i].to[1] - ordered[i].from[1],
+            sl = Math.hypot(sx, sy);
+          if (sl <= 1e-6) continue;
+          if ((sx * ux + sy * uy) / sl < 0.995) break;
+          straightMeters += sl;
+        }
+        return { towards: [gatePoint[0] + ux * 10, gatePoint[1] + uy * 10], straightMeters };
+      }
+    }
+  }
+  const pts = samplePath(approach).map(s => s.point);
+  if (pts.length < 2) return undefined;
+  if (distance(pts[pts.length - 1], gatePoint) < distance(pts[0], gatePoint)) pts.reverse();
+  const first = pts.find(p => distance(p, gatePoint) >= 0.5);
+  if (!first) return undefined;
+  const dx = first[0] - gatePoint[0],
+    dy = first[1] - gatePoint[1],
+    l = Math.hypot(dx, dy);
+  if (l <= 1e-6) return undefined;
+  const ux = dx / l,
+    uy = dy / l;
+  let straightMeters = l;
+  for (const p of pts) {
+    const px = p[0] - gatePoint[0],
+      py = p[1] - gatePoint[1],
+      along = px * ux + py * uy,
+      across = Math.abs(px * -uy + py * ux);
+    if (along < 0) continue;
+    if (across > 0.25) break;
+    if (along > straightMeters) straightMeters = along;
+  }
+  return { towards: [gatePoint[0] + ux * 10, gatePoint[1] + uy * 10], straightMeters };
+}
+
 /**
  * The generated castle as the castle kit's parts (castle overhaul C6, §7.2), for the 3D view: its plan is laid out again
  * from the document as `raiseVectorCastle` laid it (the same curtain, gate, style and fitting), not saved. Absent when
@@ -1326,13 +1401,14 @@ export function vectorCastleAssembly(
       // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
       // on its own land rather than floating at the motte's summit.
       const natural = naturalHeightFunction(doc.environment.relief),
-        heights = site.map(natural);
-      baseMeters = (Math.min(...heights) + Math.max(...heights)) / 2;
-    } else baseMeters = (range.low + range.high) / 2;
+        heights = site.map(natural),
+        low = Math.min(...heights),
+        high = Math.max(...heights);
+      baseMeters = Math.max((low + high) / 2, high - CASTLE_MAX_CUT_METERS);
+    } else baseMeters = Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS);
   }
-  // The road leaving the gate: its outwork lies along it, some 12 m out.
-  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
-    approachTowards = approach ? samplePath(approach).find(s => distance(s.point, gatePoint) >= 12)?.point : undefined;
+  // The road leaving the gate: its outwork lies along the road's initial straight leg and ends before it turns.
+  const approachLeg = castleApproachLeg(doc.paths[`${CASTLE_FEATURE_ID}:approach`], gatePoint);
   // A motte at the bailey's edge: the bailey's palisade ends at the motte's ditch, which closes the bailey there.
   const curtainLine =
     mound?.kind === "mound" && plan.style === "motte-bailey"
@@ -1358,7 +1434,9 @@ export function vectorCastleAssembly(
       toGround: ([x, y]) => [x, -y],
       ...(mound?.kind === "mound" ? { motteSummitMeters: Math.max(0, mound.summitMeters - baseMeters) } : {}),
       ...(curtainLine ? { curtainLine } : {}),
-      ...(approachTowards ? { approachTowards } : {}),
+      ...(approachLeg
+        ? { approachTowards: approachLeg.towards, approachStraightMeters: approachLeg.straightMeters }
+        : {}),
       ...(wallJunctions ? { wallJunctions } : {}),
       ...(townWallWidthMeters ? { townWallWidthMeters } : {}),
       // A castle on the town wall draws its whole curtain: the town wall's stretch along its field side gives way to

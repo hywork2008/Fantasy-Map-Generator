@@ -513,4 +513,28 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
       );
     expect(validateVectorDocument(cliff)).toEqual([]);
   });
+
+  it("caps castle court cut depth on steep relief and aligns the barbican with the approach's initial leg", () => {
+    const { urban } = city("steep-dome", true, "lateMedieval", { relief: { preset: "dome", scale: 2 } }, {});
+    const assembly = vectorCastleAssembly(urban);
+    expect(assembly).toBeDefined();
+    const site = urban.environment!.features[CASTLE_FEATURE_ID].boundary.outer;
+    const range = vectorTerrain(urban).groundRange(site);
+    // Even on steep slopes, the court never cuts deep enough to sink the curtain below the uphill ground.
+    expect(range.high - assembly!.baseMeters).toBeLessThanOrEqual(1.25);
+
+    const approach = urban.paths[`${CASTLE_FEATURE_ID}:approach`];
+    const outwork = assembly!.input.outworks?.[0];
+    if (approach?.source.kind === "curve" && approach.source.segments.length > 0 && outwork) {
+      const seg0 = approach.source.segments[0];
+      const legLen = Math.hypot(seg0.to[0] - seg0.from[0], seg0.to[1] - seg0.from[1]);
+      const legDir: [number, number] = [(seg0.to[0] - seg0.from[0]) / legLen, -(seg0.to[1] - seg0.from[1]) / legLen];
+      const [p0, p1] = outwork.passages;
+      const outLen = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      const outDir: [number, number] = [(p1[0] - p0[0]) / outLen, (p1[1] - p0[1]) / outLen];
+      // Barbican passage axis aligns with the approach's initial straight leg and ends before it turns.
+      expect(legDir[0] * outDir[0] + legDir[1] * outDir[1]).toBeGreaterThan(0.99);
+      expect(outLen).toBeLessThanOrEqual(legLen + 1e-6);
+    }
+  });
 });

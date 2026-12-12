@@ -26,12 +26,21 @@ describe("steps at a square's edge (§5.3)", () => {
     expect(notches[0].level([0.1, notches[0].ring[0][1] + 1])).toBeLessThan(7.3);
   });
 
-  it("runs a flight along a cut on a square below the street", () => {
+  it("runs a flight along a cut on a square below the street with top and mid landings", () => {
     const { notches, prisms } = planSquareSteps([square], street(13), () => false);
     expect(notches).toHaveLength(0);
     expect(prisms.length).toBeGreaterThan(10);
     for (const p of prisms) for (const v of p.ring) expect(v[0]).toBeGreaterThanOrEqual(-1e-9);
     expect(Math.max(...tops(prisms))).toBeCloseTo(13, 5);
+    const topLanding = prisms.find(p => p.id.endsWith(":top-landing"));
+    const midLanding = prisms.find(p => p.id.endsWith(":mid-landing"));
+    expect(topLanding).toBeDefined();
+    expect(midLanding).toBeDefined();
+    expect(topLanding!.top[0]).toBeCloseTo(13, 5);
+    // Landings are wider along the wall than a regular 0.3 m tread.
+    const lengthAlongY = (ring: Point[]) => Math.max(...ring.map(v => v[1])) - Math.min(...ring.map(v => v[1]));
+    expect(lengthAlongY(topLanding!.ring)).toBeGreaterThanOrEqual(1.35);
+    expect(lengthAlongY(midLanding!.ring)).toBeGreaterThanOrEqual(1.15);
   });
 
   it("puts no flight where the edge meets the street, or on ground taken", () => {

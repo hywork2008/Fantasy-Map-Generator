@@ -17,6 +17,11 @@ const STEP_TREAD = 0.3;
 const NOTCH_WIDTH_METERS = 2.4;
 /** A flight along a cut, out from it. */
 const FLIGHT_DEPTH_METERS = 1.4;
+/** Top landing length where an along-cut flight meets the street above, giving room to turn onto the street. */
+const TOP_LANDING_METERS = FLIGHT_DEPTH_METERS;
+/** Break long along-cut flights with an intermediate landing after this many risers. */
+const MAX_RUN_STEPS = 12;
+const MID_LANDING_METERS = 1.2;
 /** Below this difference the edge meets the street without a wall (as the faces, §5.2.7). */
 export const SQUARE_STEP_MIN_METERS = 0.5;
 /** One flight for each this much of a wall run along a street. */
@@ -141,17 +146,36 @@ export function planSquareSteps(
         return true;
       };
 
-      /** A flight on the square along a cut, from `mid` toward `dir`, up to the street's edge. */
+      /** A flight on the square along a cut, from `mid` toward `dir`, up to a top landing at the street's edge. */
       const alongAt = (mid: number, dir: 1 | -1, from: number, to: number, id: string): boolean => {
-        let span = STEP_TREAD;
+        const computeLayout = (steps: number, withMidLanding: boolean) => {
+          const midIndex = withMidLanding && steps > MAX_RUN_STEPS ? Math.floor(steps / 2) - 1 : -1;
+          const lengths = Array.from({ length: steps }, (_, i) =>
+            i === steps - 1 ? TOP_LANDING_METERS : i === midIndex ? MID_LANDING_METERS : STEP_TREAD
+          );
+          const total = lengths.reduce((sum, l) => sum + l, 0);
+          return { midIndex, lengths, total };
+        };
+        let steps = 1;
+        let withMidLanding = true;
+        let total = TOP_LANDING_METERS;
         for (let round = 0; round < 3; round++) {
-          const high = streetAt(at(mid + dir * span, 0.3));
+          const landingMid = mid + dir * (total - TOP_LANDING_METERS / 2),
+            high = streetAt(at(landingMid, 0.3));
           if (high === null) return false;
-          span =
-            Math.max(1, Math.ceil((high - square.level(at(mid, -FLIGHT_DEPTH_METERS / 2))) / STEP_RISER)) * STEP_TREAD;
+          steps = Math.max(1, Math.ceil((high - square.level(at(mid, -FLIGHT_DEPTH_METERS / 2))) / STEP_RISER));
+          const layout = computeLayout(steps, withMidLanding);
+          total = layout.total;
         }
-        const end = mid + dir * span,
-          high = streetAt(at(end, 0.3)),
+        let layout = computeLayout(steps, withMidLanding);
+        // If an intermediate landing pushes the flight past the run bounds, keep the top landing and drop the mid one.
+        if (Math.min(mid, mid + dir * layout.total) < from || Math.max(mid, mid + dir * layout.total) > to) {
+          withMidLanding = false;
+          layout = computeLayout(steps, false);
+        }
+        const end = mid + dir * layout.total,
+          landingMid = end - dir * (TOP_LANDING_METERS / 2),
+          high = streetAt(at(landingMid, 0.3)),
           lowAt = (d: number) => Math.min(square.level(at(d)), square.level(at(d, -FLIGHT_DEPTH_METERS))),
           low = lowAt(mid);
         if (
@@ -162,25 +186,28 @@ export function planSquareSteps(
         )
           return false;
         const probe: Point[] = [];
-        for (let d = 0; d <= span + 1e-9; d += 0.5)
+        for (let d = 0; d <= layout.total + 1e-9; d += 0.5)
           for (const off of [0.2, FLIGHT_DEPTH_METERS / 2, FLIGHT_DEPTH_METERS + 0.3])
             probe.push(at(mid + dir * d, -off));
         if (!free(probe)) return false;
-        const steps = Math.round(span / STEP_TREAD),
-          riser = (high - low) / steps;
+        const riser = (high - low) / steps;
+        let offset = 0;
         for (let i = 0; i < steps; i++) {
-          const d0 = mid + dir * i * STEP_TREAD,
-            d1 = mid + dir * (i + 1) * STEP_TREAD,
+          const runLength = layout.lengths[i],
+            d0 = mid + dir * offset,
+            d1 = mid + dir * (offset + runLength),
             stepRing = [at(d0), at(d1), at(d1, -FLIGHT_DEPTH_METERS), at(d0, -FLIGHT_DEPTH_METERS)],
-            floor = Math.min(lowAt(d0), lowAt(d1));
+            floor = Math.min(lowAt(d0), lowAt(d1)),
+            suffix = i === steps - 1 ? "top-landing" : i === layout.midIndex ? "mid-landing" : String(i);
           prisms.push({
-            id: `${id}:${i}`,
+            id: `${id}:${suffix}`,
             ring: stepRing,
             bottom: stepRing.map(() => floor - 0.3),
             top: stepRing.map(() => low + (i + 1) * riser),
             sideColor: STONE_COLOR,
             capColor: TREAD_COLOR
           });
+          offset += runLength;
         }
         return true;
       };

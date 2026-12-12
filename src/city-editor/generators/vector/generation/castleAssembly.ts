@@ -64,6 +64,8 @@ export interface CastleAssemblyOptions {
   precinct?: Point[];
   /** A point the castle's road runs towards from its gate: the gate's outwork lies along it. */
   approachTowards?: Point;
+  /** Straight length of the castle's approach from the gate before it turns: the outwork ends within it. */
+  approachStraightMeters?: number;
   /** Ground the motte's summit stands above the castle's ground (its keep stands on it). */
   motteSummitMeters?: number;
   /**
@@ -269,7 +271,9 @@ export function castleAssemblyInput(
         gatePoint[1] + along[1] * s + across[1] * t
       ];
     // Within the precinct, half a metre in: the forecourt stands on the castle's own ground, not over the town's.
-    let depth = reach;
+    // Also stop short of where the approach turns so the road exits cleanly through the outer passage.
+    let depth =
+      options.approachStraightMeters !== undefined ? Math.min(reach, options.approachStraightMeters - 0.5) : reach;
     const fits = (s: number) =>
       !options.precinct ||
       [at(s, half), at(s, -half), at(0, half), at(0, -half)].every(q => insideBy(q, options.precinct!, 0.5));

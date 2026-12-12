@@ -1,7 +1,11 @@
 import { townWallStyle, townWallTowerPart } from "@/buildings/fortifications/townWallStyle";
 import { nearestOnPolyline, pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
 import { GATE_TOWER_SCALE } from "@/city-editor/generators/passages";
-import { CASTLE_FEATURE_ID, castleCurtainInset } from "@/city-editor/generators/vector/generation/castle";
+import {
+  CASTLE_FEATURE_ID,
+  castleCurtainInset,
+  vectorCastleAssembly
+} from "@/city-editor/generators/vector/generation/castle";
 import { evaluateAnchor, pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { bridgeGeometry } from "@/city-editor/generators/vector/geometry/network";
 import { containsRegion, regionProbe } from "@/city-editor/generators/vector/geometry/regions";
@@ -90,11 +94,18 @@ export function vectorGateFloors(doc: VectorCityDocument): { point: Point; level
   const terrain = vectorTerrain(doc);
   if (!terrain.hasRelief) return [];
   const hidden = new Set(doc.environment?.hidden ?? []);
+  const castleCurtainId = `${CASTLE_FEATURE_ID}:curtain`;
+  let castleBase: number | undefined;
   return Object.values(doc.connections.gates).flatMap(g => {
     const wall = doc.paths[g.wallPathId];
     if (!wall || g.kind !== "passage" || hidden.has(wall.id)) return [];
     const point = evaluateAnchor(wall, g.anchor);
-    return [{ point, level: gateFloor(terrain.heightAt, point), widthMeters: g.widthMeters }];
+    if (wall.id === castleCurtainId && castleBase === undefined) {
+      castleBase = vectorCastleAssembly(doc)?.baseMeters;
+    }
+    const level =
+      wall.id === castleCurtainId && castleBase !== undefined ? castleBase : gateFloor(terrain.heightAt, point);
+    return [{ point, level, widthMeters: g.widthMeters }];
   });
 }
 
