@@ -1348,9 +1348,48 @@ function layTannersLanes(
     else groups.push([f]);
   }
   const roadPaths: VectorPath[] = Object.values(doc.paths).filter(p => p.role === "road");
-  const wallSurfaces = Object.values(doc.paths)
-    .filter(p => p.role === "wall")
-    .map(p => pathSurface(p));
+  const wallPaths = Object.values(doc.paths).filter(p => p.role === "wall");
+  const wallSurfaces = wallPaths.map(p => pathSurface(p));
+  // Keep tanners' lanes clear of projecting wall and gate towers outside the town wall without inflating wall polygons
+  // (inflating tight wall corners via `pathSurface` can throw `width-fold`).
+  const WALL_TOWER_CLEARANCE_METERS = 6;
+  const wallKeepouts = wallPaths
+    .map(p => {
+      const line = samplePath(p).map(s => s.point);
+      if (line.length < 2) return undefined;
+      const halfWall = Math.max(
+        p.width.leftMeters,
+        p.width.rightMeters,
+        ...p.width.stations.flatMap(st => [st.leftMeters, st.rightMeters])
+      );
+      const minCenterDist = halfWall + TANNERS_LANE_METERS / 2 + WALL_TOWER_CLEARANCE_METERS;
+      return { line, minCenterDist, box: boxOf(line, minCenterDist) };
+    })
+    .filter((w): w is NonNullable<typeof w> => !!w);
+  const nearWall = (p: Point, extra = 0) =>
+    wallKeepouts.some(
+      w =>
+        p[0] >= w.box.minX - extra &&
+        p[0] <= w.box.maxX + extra &&
+        p[1] >= w.box.minY - extra &&
+        p[1] <= w.box.maxY + extra &&
+        nearestOnPolyline(p, w.line).dist < w.minCenterDist + extra
+    );
+  const polylineNearWall = (pts: Point[]) => {
+    if (!wallKeepouts.length) return false;
+    for (let i = 0; i < pts.length; i++) {
+      if (nearWall(pts[i])) return true;
+      if (i + 1 < pts.length) {
+        const a = pts[i],
+          b = pts[i + 1],
+          len = Math.hypot(b[0] - a[0], b[1] - a[1]),
+          steps = Math.ceil(len / 2);
+        for (let k = 1; k < steps; k++)
+          if (nearWall([a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps])) return true;
+      }
+    }
+    return false;
+  };
   const yardLand = () => placed.flatMap(id => doc.placements[id]?.building?.reserved ?? []);
   // Everything a lane keeps off, indexed by box; roads by path so a lane may meet the road it leaves.
   const obstacles = new RBush<Box & { polygon: VectorPolygon; road?: string; yard?: boolean }>();
@@ -1377,6 +1416,7 @@ function layTannersLanes(
     }
   };
   const segmentClear = (pts: Point[]) => {
+    if (polylineNearWall(pts)) return false;
     try {
       return !blocked(
         pathSurface({
@@ -1504,7 +1544,7 @@ function layTannersLanes(
       if (v !== undefined) return v;
       const p = at(i, j);
       v = 0;
-      if (Math.abs(p[0]) > ctx.half - clearance || Math.abs(p[1]) > ctx.half - clearance) v = 1;
+      if (Math.abs(p[0]) > ctx.half - clearance || Math.abs(p[1]) > ctx.half - clearance || nearWall(p, 1.5)) v = 1;
       else
         for (const o of obstacles.search(boxOf([p], clearance)))
           if (o.road ? inPolygon(o.polygon)(p) : probedIn(o.polygon, p, o.yard ? YARD_CLEARANCE : clearance)) {
@@ -1522,6 +1562,7 @@ function layTannersLanes(
         v =
           Math.abs(p[0]) > ctx.half - clearance ||
           Math.abs(p[1]) > ctx.half - clearance ||
+          nearWall(p, 1.5) ||
           obstacles
             .search(boxOf([p], clearance))
             .some(o => !o.road && probedIn(o.polygon, p, o.yard ? YARD_CLEARANCE : clearance));
@@ -1540,7 +1581,11 @@ function layTannersLanes(
           y0 = Math.min(a[1], b[1]),
           x1 = Math.max(a[0], b[0]),
           y1 = Math.max(a[1], b[1]);
+        const nearAnyWallBox = wallKeepouts.some(
+          w => x1 >= w.box.minX - 1.5 && x0 <= w.box.maxX + 1.5 && y1 >= w.box.minY - 1.5 && y0 <= w.box.maxY + 1.5
+        );
         if (
+          !nearAnyWallBox &&
           obstacles
             .search({ minX: x0 - clearance, minY: y0 - clearance, maxX: x1 + clearance, maxY: y1 + clearance })
             .every(o => {
@@ -1665,6 +1710,7 @@ function layTannersLanes(
       source: curveSource(points, "polyline", false),
       width: { leftMeters: TANNERS_LANE_METERS / 2, rightMeters: TANNERS_LANE_METERS / 2, stations: [] }
     };
+    if (polylineNearWall(points)) return false;
     try {
       if (blocked(pathSurface(lane), route.road.id)) return false;
     } catch {
@@ -1687,6 +1733,7 @@ function layTannersLanes(
   const reachAlong = (order: typeof fronts) => {
     const clearTo = (m: number) => {
       const points = rowPoints(order.slice(0, m));
+      if (polylineNearWall(points)) return false;
       try {
         return !blocked(
           pathSurface({

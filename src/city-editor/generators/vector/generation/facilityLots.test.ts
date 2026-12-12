@@ -157,6 +157,17 @@ describe("the tanners' row on the bank below the town (tanners' row plan T2)", (
         expect(Math.hypot(a1[0] - a0[0], a1[1] - a0[1])).toBeCloseTo(0.6, 6);
       }
     }
+    // Tanners' lanes keep clear of projecting wall and gate towers outside the town wall.
+    const walls = Object.values(city.paths)
+      .filter(p => p.role === "wall")
+      .map(p => samplePath(p).map(s => s.point));
+    for (const lane of Object.values(city.paths).filter(p => p.id.startsWith("urban-tanners-lane:"))) {
+      for (const pt of samplePath(lane).map(s => s.point)) {
+        for (const wallLine of walls) {
+          expect(nearestOnPolyline(pt, wallLine).dist).toBeGreaterThanOrEqual(7);
+        }
+      }
+    }
   }, 300000);
 });
 
