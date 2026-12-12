@@ -1,5 +1,22 @@
+import type { CastlePlacementMode, CastleSiteTerrain, ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorGenerationSettings, VectorSite } from "@/city-editor/types/vector/generation";
+
+export const RESOLVED_CASTLE_PLACEMENT_MODES: readonly ResolvedCastlePlacementMode[] = [
+  "inner-wall",
+  "detached",
+  "outer-wall",
+  "straddling",
+  "interior"
+];
+export const CASTLE_PLACEMENT_MODES: readonly CastlePlacementMode[] = ["auto", ...RESOLVED_CASTLE_PLACEMENT_MODES];
+export const CASTLE_SITE_TERRAINS: readonly CastleSiteTerrain[] = [
+  "auto",
+  "natural",
+  "low-hill",
+  "steep-hill",
+  "cliff-crag"
+];
 
 /**
  * A feature an FMG city has by its burg's flags, as the mesh editor's programme reads them (`siteToProgram`); a
@@ -33,6 +50,8 @@ export function vectorCastleChoice(
     position: c.position ?? "auto",
     size: c.size ?? "auto",
     ...(c.relationship && c.relationship !== "auto" ? { relationship: c.relationship } : {}),
+    ...(c.placementMode && c.placementMode !== "auto" ? { placementMode: c.placementMode } : {}),
+    ...(c.siteTerrain && c.siteTerrain !== "auto" ? { siteTerrain: c.siteTerrain } : {}),
     ...(c.form && c.form !== "auto" ? { form: c.form } : {}),
     ...(c.ground === "cliff" || c.ground === "slope" ? { ground: c.ground } : {}),
     ...(c.groundRiseMeters !== undefined && Number.isFinite(c.groundRiseMeters)

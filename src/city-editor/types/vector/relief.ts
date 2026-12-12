@@ -28,7 +28,30 @@ export interface VectorReliefLatticePart {
   elevationsMeters: number[];
 }
 
-export type VectorReliefPart = PointTerrainPart | VectorReliefPresetPart | VectorReliefLatticePart;
+/**
+ * Local natural landform created for a castle site (low hill, steep hill, or asymmetric cliff/crag),
+ * independent of city-wide elevation presets and allowed to deviate from coarse FMG cell elevations
+ * (ce-meshless-castle-placement-variants.md §6.4).
+ */
+export interface VectorReliefCastleLandformPart {
+  kind: "castle-landform";
+  variant: "low-hill" | "steep-hill" | "cliff-crag";
+  center: Point;
+  /** Summit plateau radius (m) enclosing the castle footprint. */
+  summitRadiusMeters: number;
+  /** Foot radius (m) where the landform blends smoothly back to 0. */
+  baseRadiusMeters: number;
+  /** Peak rise above surrounding natural ground (m). */
+  riseMeters: number;
+  /** Approach bearing (radians from +X) along which a cliff-crag offers a gentler ridge/ramp. */
+  approachRadians: number;
+}
+
+export type VectorReliefPart =
+  | PointTerrainPart
+  | VectorReliefPresetPart
+  | VectorReliefLatticePart
+  | VectorReliefCastleLandformPart;
 
 /**
  * Earth people moved: they change the ground (§4.1). A motte is a flat-topped cone; a ditch a trench of

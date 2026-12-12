@@ -471,20 +471,20 @@ export function createVectorCitySettingsPanel(
   const castleControls = [
     add(
       select(
-        "castlePosition",
-        ["auto", "edge", "central"] as const,
-        () => castleOf().position ?? "auto",
-        v => (s().castle = { ...castleOf(), position: v }),
-        v => text(`castlePositions.${v}`)
+        "castlePlacementMode",
+        ["auto", "inner-wall", "detached", "outer-wall", "straddling", "interior"] as const,
+        () => castleOf().placementMode ?? "auto",
+        v => (s().castle = { ...castleOf(), placementMode: v }),
+        v => text(`castlePlacementModes.${v}`)
       )
     ),
     add(
       select(
-        "castleRelationship",
-        ["auto", "integrated", "detached"] as const,
-        () => castleOf().relationship ?? "auto",
-        v => (s().castle = { ...castleOf(), relationship: v }),
-        v => text(`castleRelationships.${v}`)
+        "castleSiteTerrain",
+        ["auto", "natural", "low-hill", "steep-hill", "cliff-crag"] as const,
+        () => castleOf().siteTerrain ?? "auto",
+        v => (s().castle = { ...castleOf(), siteTerrain: v }),
+        v => text(`castleSiteTerrains.${v}`)
       )
     ),
     add(

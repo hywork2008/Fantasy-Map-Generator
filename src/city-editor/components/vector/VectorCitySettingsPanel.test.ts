@@ -183,15 +183,22 @@ describe("meshless city settings without the mesh editor", () => {
   it("sets the castle's siting for Generate city and restyles the open castle at once (P9h-1)", () => {
     const ui = mount();
     try {
-      expect(ui.field<HTMLSelectElement>("castleRelationship").disabled).toBe(true);
+      expect(ui.field<HTMLSelectElement>("castlePlacementMode").disabled).toBe(true);
+      expect(ui.field<HTMLSelectElement>("castleSiteTerrain").disabled).toBe(true);
       ui.pick("citadel", "true");
       ui.pick("walls", "true");
-      ui.pick("castleRelationship", "detached");
+      ui.pick("castlePlacementMode", "detached");
+      ui.pick("castleSiteTerrain", "cliff-crag");
       ui.pick("castleSize", "small");
       ui.pick("castleMoat", "true");
-      expect(ui.input.settings.castle).toMatchObject({ relationship: "detached", size: "small" });
+      expect(ui.input.settings.castle).toMatchObject({
+        placementMode: "detached",
+        siteTerrain: "cliff-crag",
+        size: "small"
+      });
       expect(ui.input.settings.moats?.castle).toBe(true);
-      ui.pick("castleRelationship", "auto");
+      ui.pick("castlePlacementMode", "auto");
+      ui.pick("castleSiteTerrain", "auto");
       ui.pick("castleMoat", "false");
       const skeleton = generateVectorSkeleton(vectorInputFromEditor(ui.input), {
         ...DEFAULT_VECTOR_GENERATION,
@@ -224,11 +231,11 @@ describe("meshless city settings without the mesh editor", () => {
       // A fort is its castle: the castle settings are read, the citadel flag is not.
       ui.pick("citadel", "false");
       ui.pick("settlementGroup", "fort");
-      expect(ui.field<HTMLSelectElement>("castlePosition").disabled).toBe(false);
+      expect(ui.field<HTMLSelectElement>("castlePlacementMode").disabled).toBe(false);
       expect(ui.field<HTMLInputElement>("citadel").disabled).toBe(true);
       expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(true);
       ui.pick("settlementGroup", "town");
-      expect(ui.field<HTMLSelectElement>("castlePosition").disabled).toBe(true);
+      expect(ui.field<HTMLSelectElement>("castlePlacementMode").disabled).toBe(true);
       expect(ui.field<HTMLInputElement>("citadel").disabled).toBe(false);
       expect(ui.field<HTMLInputElement>("wallShape").disabled).toBe(false);
       ui.pick("settlementGroup", "auto");

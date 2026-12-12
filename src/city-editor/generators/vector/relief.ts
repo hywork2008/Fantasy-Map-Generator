@@ -9,6 +9,7 @@ import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import type {
   VectorEarthwork,
   VectorRelief,
+  VectorReliefCastleLandformPart,
   VectorReliefLatticePart,
   VectorReliefPart,
   VectorReliefPresetPart
@@ -69,9 +70,35 @@ function latticeHeight(part: VectorReliefLatticePart, point: Point): number {
   return Math.min(Math.max(...near), Math.max(Math.min(...near), cubic(rows[0], rows[1], rows[2], rows[3], ty)));
 }
 
+function castleLandformHeight(part: VectorReliefCastleLandformPart, point: Point): number {
+  const dx = point[0] - part.center[0],
+    dy = point[1] - part.center[1],
+    r = Math.hypot(dx, dy);
+  if (r <= part.summitRadiusMeters) return part.riseMeters;
+  if (r >= part.baseRadiusMeters) return 0;
+  let effectiveBase = part.baseRadiusMeters;
+  if (part.variant === "cliff-crag") {
+    // Asymmetric crag: three sides drop sharply as cliffs, while the approach sector forms a climbable ridge.
+    const angle = Math.atan2(dy, dx),
+      diff = Math.abs(Math.atan2(Math.sin(angle - part.approachRadians), Math.cos(angle - part.approachRadians))),
+      ridgeBlend = 1 - smoothstep(Math.max(0, (diff - 0.35) / 0.55)),
+      cliffBase = Math.min(part.baseRadiusMeters, part.summitRadiusMeters + Math.max(8, part.riseMeters * 0.4));
+    effectiveBase = cliffBase + (part.baseRadiusMeters - cliffBase) * ridgeBlend;
+    if (r >= effectiveBase) return 0;
+  }
+  const t = (r - part.summitRadiusMeters) / Math.max(1e-6, effectiveBase - part.summitRadiusMeters);
+  if (part.variant === "low-hill") return part.riseMeters * (1 - smoothstep(t));
+  if (part.variant === "steep-hill") {
+    const linear = 1 - t;
+    return part.riseMeters * (0.65 * linear + 0.35 * (1 - smoothstep(t)));
+  }
+  return part.riseMeters * (1 - smoothstep(t));
+}
+
 export function reliefPartHeight(part: VectorReliefPart, point: Point): number {
   if (part.kind === "preset") return presetHeight(part, point);
   if (part.kind === "lattice") return latticeHeight(part, point);
+  if (part.kind === "castle-landform") return castleLandformHeight(part, point);
   return partHeightAt(part, point);
 }
 

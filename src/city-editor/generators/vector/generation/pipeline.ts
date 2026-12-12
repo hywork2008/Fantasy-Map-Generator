@@ -49,6 +49,7 @@ import {
   validateVectorDocument,
   withDeferredValidation
 } from "@/city-editor/generators/vector/validation/document";
+import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
 import type { WallShape } from "@/city-editor/types/generation";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
@@ -60,14 +61,21 @@ import type {
 } from "@/city-editor/types/vector/generation";
 import { BASTION_REGION_PREFIX, reserveVectorBastions } from "./bastions";
 import {
+  applyCastleSiteLandform,
   CASTLE_FEATURE_ID,
   CASTLE_SITE_ID,
   detachedVectorCastleSite,
   integratedVectorCastleSite,
   raiseVectorCastle,
-  reserveVectorCastle
+  reserveVectorCastle,
+  vectorCastleProfile
 } from "./castle";
 import { fortKeepsToItsBank } from "./castleChoice";
+import {
+  castlePlacementFallbackOrder,
+  isWallIntegratedPlacement,
+  resolveCastlePlacementMode
+} from "./castlePlacementMode";
 import { connectVectorCivicCentre } from "./civic";
 import { raiseVectorPlazaFurniture, vectorCrossTown, vectorPlazaKeepsBasin } from "./civicFurniture";
 import { raiseVectorCommerce, vectorCommerceRoles, widenVectorMarketStreet } from "./commerce";
@@ -937,6 +945,24 @@ function skeleton(
   let deferredInner:
     | { make: (scale: number, turn?: number) => VectorPath; parent: string; scale: number; turns: boolean }
     | undefined;
+  const hasWall = settings.wall !== "none" || Object.values(doc.paths).some(p => p.role === "wall");
+  const hasNaturalDetachedHill =
+    !!settings.castle &&
+    !!doc.environment?.relief &&
+    !options.castleUnplaced &&
+    !!detachedVectorCastleSite(doc, settings, options.castleAvoid);
+  const preferredCastlePlacement = settings.castle
+    ? resolveCastlePlacementMode(doc, settings, {
+        hasWall,
+        hasNaturalDetachedHill,
+        bastionCitadel: vectorCastleProfile(doc, settings, true).profile.style === "bastion-citadel"
+      })
+    : undefined;
+  const castlePlacementOrder = preferredCastlePlacement
+    ? castlePlacementFallbackOrder(preferredCastlePlacement, hasWall)
+    : [];
+  let resolvedCastlePlacement: ResolvedCastlePlacementMode | undefined;
+  let castleExistingHill = false;
   if (settings.wall !== "none" && !Object.values(doc.paths).some(p => p.role === "wall")) {
     const ring = doc.site!.domain[0].outer,
       minX = Math.min(...ring.map(p => p[0])),
@@ -1352,39 +1378,38 @@ function skeleton(
             if (inner) next.paths[innerId] = preset(innerId, innerScale * outerScale);
           }
           if (!holdsCivic(next.paths[id])) throw new Error("wall-share-civic");
-          // A castle on the town wall (castle overhaul §4.2) is sited on this outline before its gates are made:
-          // the wall is carried round the castle's curtain on the field side. On a bastioned trace it is the town's
-          // citadel, its bastions part of the trace (castle overhaul §2.3). A castle asked to be an enclosure of its
-          // own (`detached`, P9h-1) is not.
+          // A castle integrated with the town wall (ce-meshless-castle-placement-variants.md §4.2):
+          // tries `inner-wall` (4), `outer-wall` (2), or `straddling` (3) in the resolved order before gates are made.
+          let wallCastlePlacement: ResolvedCastlePlacementMode | undefined;
           if (
             settings.castle &&
-            settings.castle.relationship !== "detached" &&
+            preferredCastlePlacement &&
+            isWallIntegratedPlacement(preferredCastlePlacement) &&
             !options.castleUnplaced &&
-            isVectorWallShape(shape) &&
-            !inner
+            isVectorWallShape(shape)
           ) {
-            // A sea or river-bank town's wall round its castle is opened on the waterfront as its plain line is
-            // (`outerSource`).
-            const castle = integratedVectorCastleSite(
-              next,
-              settings,
-              outerRing(rotation, outerScale),
-              options.castleAvoid,
-              ring => {
-                if (!pathIsClosed(next.paths[id])) {
-                  const open = openLine(ring, outerScale);
-                  return open && { wall: open, closed: false };
-                }
-                return { wall: ring, closed: true };
+            const wallModes = castlePlacementOrder.filter(isWallIntegratedPlacement);
+            for (const mode of wallModes) {
+              const castle = integratedVectorCastleSite(
+                next,
+                settings,
+                outerRing(rotation, outerScale),
+                options.castleAvoid,
+                ring => {
+                  if (!pathIsClosed(next.paths[id])) {
+                    const open = openLine(ring, outerScale);
+                    return open && { wall: open, closed: false };
+                  }
+                  return { wall: ring, closed: true };
+                },
+                mode
+              );
+              if (castle) {
+                next.paths[id] = wallPath(curveSource(castle.wall, "polyline", castle.closed));
+                next.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...castle.site };
+                wallCastlePlacement = mode;
+                break;
               }
-            );
-            // On relief a castle that would stand apart on a height clearly above the town (C7) keeps to it.
-            if (
-              castle &&
-              !(next.environment?.relief && detachedVectorCastleSite(next, settings, options.castleAvoid))
-            ) {
-              next.paths[id] = wallPath(curveSource(castle.wall, "polyline", castle.closed));
-              next.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...castle.site };
             }
           }
           const outerClosed = pathIsClosed(next.paths[id]);
@@ -1458,6 +1483,7 @@ function skeleton(
             }
           }
           doc = next;
+          resolvedCastlePlacement = wallCastlePlacement;
           for (const road of tried) extended.add(road);
           // The line the wall would take round the whole town bounds its residential outskirts (P9h-3).
           if (wallScale < 1)
@@ -1552,28 +1578,45 @@ function skeleton(
   }
   timed("walls-gates-bridges");
   if (settings.layout === "circulade" || settings.layout === "bram") layConcentricStreets(doc, settings, extended);
-  // A castle asked for on the town wall (P9h-1) that no wall line takes (no closed wall, relief, no fitting site)
-  // stands where the generator would put it otherwise, and says so.
-  if (settings.castle?.relationship === "integrated" && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced)
+  // A castle asked for on the town wall (P9h-1 / placementMode) that no wall line takes falls back and says so.
+  const askedWallIntegrated =
+    settings.castle?.relationship === "integrated" ||
+    (!!settings.castle?.placementMode &&
+      settings.castle.placementMode !== "auto" &&
+      isWallIntegratedPlacement(settings.castle.placementMode));
+  if (askedWallIntegrated && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced)
     diagnostics.push({ code: "castle-integration-unavailable", entityId: CASTLE_FEATURE_ID, severity: "warning" });
-  // A stone castle on a height apart from the town (castle overhaul C7), before one is sought in the town.
-  let castleDetached = false;
+  // Non-integrated placements (`detached` and `interior`) tried in fallback order when not already placed on the wall.
+  let castleReason = "blocks-streets";
   if (settings.castle && !doc.regions[CASTLE_SITE_ID] && !options.castleUnplaced) {
-    const apart = detachedVectorCastleSite(doc, settings, options.castleAvoid);
-    if (apart) {
-      doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...apart };
-      castleDetached = true;
+    const nonWallModes = castlePlacementOrder.filter(m => !isWallIntegratedPlacement(m));
+    const modesToTry: ResolvedCastlePlacementMode[] = nonWallModes.length ? nonWallModes : ["detached", "interior"];
+    for (const mode of modesToTry) {
+      if (mode === "detached") {
+        const apart = detachedVectorCastleSite(doc, settings, options.castleAvoid, {
+          allowAnyLand: true,
+          onExistingHill: v => (castleExistingHill = v)
+        });
+        if (apart) {
+          doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...apart };
+          resolvedCastlePlacement = "detached";
+          break;
+        }
+      } else if (
+        reserveVectorCastle(doc, settings, options.castleAvoid, {
+          preferInterior: true,
+          why: reason => (castleReason = reason)
+        })
+      ) {
+        resolvedCastlePlacement = "interior";
+        break;
+      }
     }
   }
-  // The castle precinct is reserved before the streets are routed, as the mesh editor sites it (P4e). Every site
-  // tried in the earlier passes cut the streets off (`castleUnplaced`), or none fits (`reserveVectorCastle`'s reason).
-  let castleReason = "blocks-streets";
-  if (
-    settings.castle &&
-    !doc.regions[CASTLE_SITE_ID] &&
-    (options.castleUnplaced ||
-      !reserveVectorCastle(doc, settings, options.castleAvoid, { why: reason => (castleReason = reason) }))
-  )
+  if (settings.castle && doc.regions[CASTLE_SITE_ID] && resolvedCastlePlacement) {
+    applyCastleSiteLandform(doc, settings, doc.regions[CASTLE_SITE_ID], resolvedCastlePlacement, castleExistingHill);
+  }
+  if (settings.castle && !doc.regions[CASTLE_SITE_ID])
     diagnostics.push({
       code: "castle-unplaced",
       entityId: CASTLE_FEATURE_ID,
@@ -1800,8 +1843,8 @@ function skeleton(
     const castleSite = doc.regions[CASTLE_SITE_ID];
     doc = raiseVectorCastle(
       doc,
-      castleDetached && settings.castle
-        ? { ...settings, castle: { ...settings.castle, placement: "detached" } }
+      resolvedCastlePlacement && settings.castle
+        ? { ...settings, castle: { ...settings.castle, placement: resolvedCastlePlacement } }
         : settings,
       diagnostics
     );
@@ -2082,8 +2125,8 @@ function skeleton(
     sourceRevision: doc.site!.revision,
     // Where the castle stood is kept with the settings, so its 3D is laid out again the same (C7).
     settings: structuredClone(
-      castleDetached && settings.castle && doc.environment?.features[CASTLE_FEATURE_ID]
-        ? { ...settings, castle: { ...settings.castle, placement: "detached" as const } }
+      resolvedCastlePlacement && settings.castle && doc.environment?.features[CASTLE_FEATURE_ID]
+        ? { ...settings, castle: { ...settings.castle, placement: resolvedCastlePlacement } }
         : settings
     ),
     pathRevisions: Object.fromEntries(owned.map(p => [p.id, p.revision])),

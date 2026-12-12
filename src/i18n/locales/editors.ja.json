@@ -792,6 +792,23 @@
         "townWallBuildOrder": "二重市壁の建設順",
         "innerWallState": "旧市街の市壁",
         "townMoat": "町の堀",
+        "castlePlacementMode": "城の配置",
+        "castlePlacementModes": {
+          "auto": "自動",
+          "inner-wall": "市壁の内側に接する",
+          "detached": "都市から離れて立つ",
+          "outer-wall": "市壁の外側に接する",
+          "straddling": "市壁をまたぐ",
+          "interior": "市壁と接さず都市の中"
+        },
+        "castleSiteTerrain": "城の立地地形",
+        "castleSiteTerrains": {
+          "auto": "自動",
+          "natural": "既存の地形のまま",
+          "low-hill": "小高い丘",
+          "steep-hill": "急峻な丘",
+          "cliff-crag": "崖・岩山"
+        },
         "castlePosition": "城の位置",
         "castlePositions": {
           "auto": "自動",

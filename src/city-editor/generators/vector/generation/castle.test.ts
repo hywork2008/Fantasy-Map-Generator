@@ -254,7 +254,7 @@ describe("meshless castle from the mesh editor's citadel settings (feature parit
         ring.reduce((n, p) => n + p[0], 0) / ring.length,
         ring.reduce((n, p) => n + p[1], 0) / ring.length
       ];
-    expect(urban.generation!.settings.castle?.placement).toBeUndefined();
+    expect(urban.generation!.settings.castle?.placement).not.toBe("detached");
     expect(pathIsClosed(urban.paths[`${CASTLE_FEATURE_ID}:curtain`])).toBe(false);
     expect(ground(centre)).toBeGreaterThan(ground(urban.site!.center) + 5);
     expect(urban.urban!.report.unplacedPopulation).toBe(0);

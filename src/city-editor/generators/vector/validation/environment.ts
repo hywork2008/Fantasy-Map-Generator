@@ -371,12 +371,29 @@ function validVectorRelief(r: unknown): boolean {
     "scarp",
     "noise",
     "preset",
-    "lattice"
+    "lattice",
+    "castle-landform"
   ];
   for (const part of v.parts as unknown[]) {
     if (!record(part) || !kinds.includes((part as { kind: string }).kind)) return false;
     const text = JSON.stringify(part);
     if (text.length > 200000 || /null|NaN|Infinity/.test(text)) return false;
+    if ((part as { kind: string }).kind === "castle-landform") {
+      const c = part as Record<string, unknown>;
+      if (
+        !["low-hill", "steep-hill", "cliff-crag"].includes(c.variant as string) ||
+        !reliefPoint(c.center) ||
+        !finite(c.summitRadiusMeters) ||
+        !finite(c.baseRadiusMeters) ||
+        !finite(c.riseMeters) ||
+        !finite(c.approachRadians) ||
+        (c.summitRadiusMeters as number) <= 0 ||
+        (c.baseRadiusMeters as number) <= (c.summitRadiusMeters as number) ||
+        (c.riseMeters as number) <= 0 ||
+        (c.riseMeters as number) > 60
+      )
+        return false;
+    }
     if ((part as { kind: string }).kind === "lattice") {
       const l = part as { columns: unknown; rows: unknown; elevationsMeters: unknown; spacingMeters: unknown };
       if (

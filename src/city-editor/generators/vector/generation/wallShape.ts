@@ -10,7 +10,14 @@ import type { GenerationSettings, WallShape } from "@/city-editor/types/generati
 import type { HistoricalPeriod, Point } from "@/city-editor/types/primitives";
 import type { VectorGenerationSettings } from "@/city-editor/types/vector/generation";
 import { unitBastionedTownArea } from "./bastions";
-import { MAX_CASTLE_RISE_METERS, vectorCastleChoice, vectorFeature } from "./castleChoice";
+import {
+  CASTLE_PLACEMENT_MODES,
+  CASTLE_SITE_TERRAINS,
+  MAX_CASTLE_RISE_METERS,
+  RESOLVED_CASTLE_PLACEMENT_MODES,
+  vectorCastleChoice,
+  vectorFeature
+} from "./castleChoice";
 import {
   COMPOUND_SETTLEMENT_GROUPS,
   isFortSettlement,
@@ -258,6 +265,8 @@ export function vectorWallSettings(
             "position",
             "size",
             "relationship",
+            "placementMode",
+            "siteTerrain",
             "form",
             "ground",
             "groundRiseMeters",
@@ -267,7 +276,12 @@ export function vectorWallSettings(
             "placement"
           ].includes(k)
         ) &&
-        (s.castle.placement === undefined || s.castle.placement === "detached") &&
+        (s.castle.placement === undefined ||
+          (RESOLVED_CASTLE_PLACEMENT_MODES as readonly string[]).includes(s.castle.placement)) &&
+        (s.castle.placementMode === undefined ||
+          (CASTLE_PLACEMENT_MODES as readonly string[]).includes(s.castle.placementMode)) &&
+        (s.castle.siteTerrain === undefined ||
+          (CASTLE_SITE_TERRAINS as readonly string[]).includes(s.castle.siteTerrain)) &&
         (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
         (s.castle.form === undefined || ["keep-bailey", "courtyard"].includes(s.castle.form)) &&
         (s.castle.ground === undefined || ["cliff", "slope"].includes(s.castle.ground)) &&

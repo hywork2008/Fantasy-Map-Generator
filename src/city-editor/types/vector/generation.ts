@@ -67,11 +67,14 @@ export interface VectorGenerationSettings {
     groundRiseMeters?: number;
     moat?: boolean;
     style?: string;
+    /** Castle placement relative to the town wall (ce-meshless-castle-placement-variants.md). Absent is `auto`. */
+    placementMode?: import("@/city-editor/types/castle").CastlePlacementMode;
+    /** Local natural landform built for the castle site. Absent is `auto`. */
+    siteTerrain?: import("@/city-editor/types/castle").CastleSiteTerrain;
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
     garrison?: number;
-    /** Where the generation stood the castle, when apart from the town on a height (castle overhaul §4.3, C7). Saved
-     * with the generation's settings so its style and 3D are laid out again the same. */
-    placement?: "detached";
+    /** Resolved castle placement written back after generation so restyling and 3D stay consistent. */
+    placement?: import("@/city-editor/types/castle").ResolvedCastlePlacementMode;
   };
   /** A fort (FMG's `fort` burg group, castle overhaul §6): the castle is the place, its garrison lives in it, and the
    * rest of its people in a few houses before its gate. No town wall, plaza or shanty. */

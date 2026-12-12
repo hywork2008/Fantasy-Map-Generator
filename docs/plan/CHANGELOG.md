@@ -1,5 +1,9 @@
 # 追加したドキュメント
 
+2026-12-12
+
+- docs/plan/ce-meshless-castle-placement-variants.md - メッシュなし CE（`src/city-editor/generators/vector/`）の城と市壁の配置が現行では「3. 跨ぎ型」と「5. 城内孤立型」に偏っている原因（`CASTLE_PROTRUSIONS = [0.3, 0.45, 0.6]`・`out === 0 || out === curtain.length`・`detachedVectorCastleSite` の既存起伏依存・二重市壁の `!inner` 制限）を整理し、史実で多い順（**4. 内接 `inner-wall` → 1. 分離 `detached` → 2. 外接 `outer-wall` → 3. 跨ぎ `straddling` → 5. 城内孤立 `interior`**）の 5 パターン（`CastlePlacementMode`）と地形・時代・二重市壁・同心円計画による自動選択重み・フォールバック、および Elevation 設定とは独立した城専用の立地地形オプション（`CastleSiteTerrain`: `auto`・`natural`・`low-hill`・`steep-hill`・`cliff-crag`、Elevation が `flat` 以外のときや FMG の粗いセル標高から城周辺だけ逸脱して自然の要害の丘・崖を `VectorRelief.parts` に局所合成する方針）をまとめた設計書。後方互換・UI 整理・Phase P1〜P5・決めること 4 点（1〜4 すべて案Aで確定）を記録し、Phase P1〜P5 を実装（完了）
+
 2026-12-11
 
 - docs/plan/arms-stockpile.md - [iron-supply.md](iron-supply.md) §18 で延べ棒の値段の需要の約2/3に買い手がいないと分かり、そのうち武具（Arms）・馬具（Harnesses）の町の下限に史料の根拠が無いことを受けた設計。ユーザーの見立て（平時は戦時への備えの期間）に沿い、平時の武具の需要を毎月の下限ではなく蓄えの目標で表す。今の武具庫（`MetallurgAssetLedger`）が兵1人に延べ棒0.5 kg しか数えていないこと、手入れが年9.6% であることを記録し、近世の史料（1558年の武具の法、1591年の民兵96,000人、デヴォンの武具の数、鎧の重さ）からの見積もりで、武具庫を兵1人10 kg・耐用年数25年・揃える年数10年に直す案、家が買う民兵の武具（住民1人0.056 kg）、民の馬の馬具、町の下限を消して延べ棒の値段の需要を注文と買い入れの材料にする案を記録。設定5個、決めること5個（設計中）
