@@ -64,6 +64,7 @@ import {
   applyCastleSiteLandform,
   CASTLE_FEATURE_ID,
   CASTLE_SITE_ID,
+  castleLandformFootprint,
   detachedVectorCastleSite,
   integratedVectorCastleSite,
   raiseVectorCastle,
@@ -1627,7 +1628,16 @@ function skeleton(
   if (settings.wall === "bastioned" && doc.paths["auto-wall"]) reserveVectorBastions(doc, "auto-wall", wallSides ?? 6);
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
   doc = clipVectorDomainToWall(doc, wallTown);
-  const free = freeLand(doc);
+  let free = freeLand(doc);
+  const castleLandform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+  if (castleLandform?.kind === "castle-landform") {
+    try {
+      const carved = regionBoolean(free, [castleLandformFootprint(castleLandform, 4)], "difference");
+      if (containsRegion(carved, center)) free = carved;
+    } catch {
+      // keep free as-is if boolean fails
+    }
+  }
   if (!containsRegion(free, center)) throw new Error("site-center-blocked");
   const ports: Point[] = [[...center]],
     bindings: CurveAnchor[][] = [[]],

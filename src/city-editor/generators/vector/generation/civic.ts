@@ -18,6 +18,7 @@ import {
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
+import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
 import { MODERN_BURIAL_PERIODS } from "@/city-editor/generators/wards";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -502,6 +503,7 @@ export function connectVectorCivicCentre(doc: VectorCityDocument) {
   // The lanes between the precincts first: a churchyard's gate opens onto the lane by the church.
   const lanes = layCivicLanes(doc);
   const roads = Object.values(doc.paths).filter(p => p.role === "road");
+  const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
   for (const f of features) {
     const center = polygonCentroid(f.boundary.outer),
       others = features.filter(o => o !== f);
@@ -514,18 +516,17 @@ export function connectVectorCivicCentre(doc: VectorCityDocument) {
         .filter(r => !containsRegion([f.boundary], r.target)),
       best =
         reach
-          // Nor through another precinct: a cemetery beside the plaza is not reached across it.
+          // Nor through another precinct or a castle's hill/cliff landform.
           .filter(r => {
             const from = nearestOnPolyline(r.target, [...f.boundary.outer, f.boundary.outer[0]]).point,
-              steps = Math.ceil(Math.hypot(r.target[0] - from[0], r.target[1] - from[1]) / 0.5);
-            return !others.some(o =>
-              Array.from({ length: steps - 1 }, (_, i) => (i + 1) / steps).some(t =>
-                containsRegion(
-                  [o.boundary],
-                  [from[0] + (r.target[0] - from[0]) * t, from[1] + (r.target[1] - from[1]) * t]
-                )
-              )
-            );
+              steps = Math.max(2, Math.ceil(Math.hypot(r.target[0] - from[0], r.target[1] - from[1]) / 0.5)),
+              samples: Point[] = Array.from({ length: steps + 1 }, (_, i) => [
+                from[0] + ((r.target[0] - from[0]) * i) / steps,
+                from[1] + ((r.target[1] - from[1]) * i) / steps
+              ]);
+            if (landform?.kind === "castle-landform" && samples.some(pt => reliefPartHeight(landform, pt) > 0))
+              return false;
+            return !others.some(o => samples.slice(1, -1).some(pt => containsRegion([o.boundary], pt)));
           })
           .sort((a, b) => a.distance - b.distance)[0] ?? reach.sort((a, b) => a.distance - b.distance)[0];
     if (!best) throw Error("civic-street-access");

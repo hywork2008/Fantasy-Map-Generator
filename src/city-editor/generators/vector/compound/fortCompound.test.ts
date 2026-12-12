@@ -3,14 +3,18 @@ import fixture from "@/city-editor/data/fixtures/gothengsfeld-20261012.json";
 import { defaultGenerationSettings } from "@/city-editor/generators/generation/settings";
 import { defaultPopulationSettings } from "@/city-editor/generators/populationPlan";
 import { withPortTargets } from "@/city-editor/generators/site/siteConfig";
-import { CASTLE_FEATURE_ID } from "@/city-editor/generators/vector/generation/castle";
+import { CASTLE_FEATURE_ID, vectorCastleGlacis } from "@/city-editor/generators/vector/generation/castle";
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
 import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
+import type { CastleSiteTerrain } from "@/city-editor/types/castle";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorCompoundBreakdown } from "./breakdown";
 import { CAMP_BARRACKS_CAPACITY, CAMP_TENT_CAPACITY } from "./fortCompound";
 import { compoundSupportDwellings } from "./support";
@@ -140,4 +144,98 @@ describe("fort compound (docs/plan/ce-meshless-burg-group-generation.md G2)", ()
       600
     );
   }, 240000);
+});
+
+function expectFortClearOfLandform(doc: VectorCityDocument, terrain: Exclude<CastleSiteTerrain, "auto" | "natural">) {
+  expect(validateVectorDocument(doc)).toEqual([]);
+  expect(doc.urban!.report.unplacedPopulation).toBe(0);
+  const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+  expect(landform?.kind).toBe("castle-landform");
+  if (landform?.kind !== "castle-landform") return;
+  expect(landform.variant).toBe(terrain);
+  expect(vectorCastleGlacis(doc).length).toBeGreaterThan(0);
+
+  for (const placement of Object.values(doc.placements)) {
+    for (const pt of placement.site.outer) {
+      expect(reliefPartHeight(landform, pt), `placement=${placement.id}`).toBe(0);
+    }
+  }
+  for (const road of Object.values(doc.paths)) {
+    if (road.role !== "road" || road.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
+    for (const s of samplePath(road)) {
+      expect(reliefPartHeight(landform, s.point), `road=${road.id}`).toBe(0);
+    }
+  }
+  for (const feature of Object.values(doc.environment?.features ?? {})) {
+    if (feature.id === CASTLE_FEATURE_ID) continue;
+    for (const pt of feature.boundary.outer) {
+      expect(reliefPartHeight(landform, pt), `feature=${feature.id}`).toBe(0);
+    }
+  }
+}
+
+describe("fort hill-foot clearance (docs/plan/ce-meshless-fort-structure-and-relief.md Phase F0)", () => {
+  it.each([
+    ["low-hill", 50, "fort-50", false],
+    ["low-hill", 400, "fort-400", false],
+    ["low-hill", 1000, "fort-1000", false],
+    ["low-hill", 300, "fr-1", true],
+    ["steep-hill", 50, "fort-50", false],
+    ["steep-hill", 400, "fort-400", false],
+    ["steep-hill", 1000, "fort-1000", false],
+    ["steep-hill", 300, "fr-1", true],
+    ["cliff-crag", 50, "fort-50", false],
+    ["cliff-crag", 400, "fort-400", false],
+    ["cliff-crag", 1000, "fort-1000", false],
+    ["cliff-crag", 300, "fr-1", true]
+  ] as const)(
+    "keeps camp buildings, huts, non-castle roads and features off %s slopes for fort(%i, %s, rivers=%s)",
+    (terrain, population, seed, rivers) => {
+      const { doc } = fort(population, seed, rivers, {
+        castle: { position: "auto", size: "auto", siteTerrain: terrain }
+      });
+      expectFortClearOfLandform(doc, terrain);
+    },
+    240000
+  );
+
+  it.each(["low-hill", "steep-hill", "cliff-crag"] as const)(
+    "keeps FMG fort roads, camp buildings and features off %s slopes",
+    terrain => {
+      const descriptor = structuredClone(fixture.descriptor) as unknown as BurgSiteDescriptor;
+      Object.assign(descriptor.burg, {
+        group: "fort",
+        population: 600,
+        walls: false,
+        citadel: false,
+        plaza: false,
+        temple: true,
+        port: false
+      });
+      descriptor.burg.dwellings = Math.ceil(600 / 4.5);
+      const settings: GenerationSettings = {
+          ...defaultGenerationSettings(),
+          ...vectorHandoffSettings(descriptor),
+          population: defaultPopulationSettings(600),
+          castle: { position: "auto", size: "auto", siteTerrain: terrain },
+          descriptor
+        },
+        editorInput = { seed: "fmg-fort", settings, frame, lotOccupancy: 1 },
+        request = vectorCityRequest(
+          editorInput,
+          {
+            ...defaultVectorCityChoices(editorInput),
+            seed: "fmg-fort",
+            targetPopulation: 600,
+            mode: "medieval-facilities"
+          },
+          () => {
+            throw new Error("editor input expected");
+          }
+        ),
+        doc = dispatchVectorGeneration(request.source, request.task).document;
+      expectFortClearOfLandform(doc, terrain);
+    },
+    240000
+  );
 });

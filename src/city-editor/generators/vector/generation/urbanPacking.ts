@@ -12,7 +12,7 @@ import {
   regionBoolean
 } from "@/city-editor/generators/vector/geometry/regions";
 import { pointSegmentDistance, samplePath } from "@/city-editor/generators/vector/geometry/sampling";
-import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
+import { pathSurface, simpleContour, surfacesOverlap } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import {
@@ -77,7 +77,7 @@ export function createUrbanPacker(
   const roads = Object.values(doc.paths).filter(p => p.role === "road"),
     surfaces = roads.map(pathSurface),
     reachable = reachablePaths(doc, doc.site!.center);
-  const occupied = new RBush<ReturnType<typeof polygonBounds> & { polygon: VectorPolygon }>();
+  const occupied = new RBush<ReturnType<typeof polygonBounds> & { polygon: VectorPolygon; strict?: boolean }>();
   const roadSurfaces = new RBush<ReturnType<typeof polygonBounds> & { polygon: VectorPolygon }>();
   roadSurfaces.load(surfaces.map(polygon => ({ ...polygonBounds(polygon), polygon })));
   const footprints = new RBush<ReturnType<typeof polygonBounds> & { ring: Point[] }>();
@@ -89,14 +89,12 @@ export function createUrbanPacker(
   };
   for (const p of Object.values(doc.placements)) indexFootprint(p);
   for (const polygon of vectorOccupiedSites(doc, "reserved")) occupied.insert({ ...polygonBounds(polygon), polygon });
-  for (const polygon of [
-    ...Object.values(doc.connections.gates).map(g => ({ outer: gateOpening(doc, g), holes: [] })),
-    ...Object.values(doc.connections.nodes).flatMap(n => {
-      const surface = junctionSurface(doc, n.id);
-      return surface ? [surface] : [];
-    })
-  ])
+  for (const polygon of Object.values(doc.connections.gates).map(g => ({ outer: gateOpening(doc, g), holes: [] })))
     occupied.insert({ ...polygonBounds(polygon), polygon });
+  for (const n of Object.values(doc.connections.nodes)) {
+    const surface = junctionSurface(doc, n.id);
+    if (surface) occupied.insert({ ...polygonBounds(surface), polygon: surface, strict: true });
+  }
   let attempts = 0;
   const clip = (a: VectorPolygon[], b: VectorPolygon[], operation: "union" | "difference" | "intersection") => {
     if (!stats) return regionBoolean(a, b, operation);
@@ -157,10 +155,21 @@ export function createUrbanPacker(
   const blockClip = new Map(
     blocks.map(block => [block.id, indexRings([{ outer: block.outer, holes: block.holes }])] as const)
   );
-  const overlapsOccupied = (polygon: VectorPolygon) =>
-    occupied
-      .search(polygonBounds(polygon))
-      .some(q => clip([polygon], [q.polygon], "intersection").some(r => regionArea(r) > 1e-5));
+  const overlapsOccupied = (polygon: VectorPolygon) => {
+    const box = polygonBounds(polygon);
+    return occupied
+      .search({
+        minX: box.minX - 1e-6,
+        minY: box.minY - 1e-6,
+        maxX: box.maxX + 1e-6,
+        maxY: box.maxY + 1e-6
+      })
+      .some(q =>
+        q.strict
+          ? surfacesOverlap(polygon, q.polygon)
+          : clip([polygon], [q.polygon], "intersection").some(r => regionArea(r) > 1e-5)
+      );
+  };
   const slots = blocks.flatMap(block =>
     block.frontage
       .filter(f => reachable.has(f.pathId))

@@ -40,8 +40,10 @@ export function campLand(doc: VectorCityDocument, gate: Point) {
   const blocks = deriveVectorBlocks(doc, [...featureReservations(doc), ...vectorCastleGlacis(doc)]),
     water = allVectorWater(doc);
   if (Object.keys(doc.connections.bridges).length || !water.length) return blocks;
-  const home = regionBoolean(doc.site!.domain, water, "difference").filter(p => containsRegion([p], gate));
-  return home.length ? blocks.filter(b => containsRegion(home, polygonCentroid(b.outer))) : blocks;
+  const banks = regionBoolean(doc.site!.domain, water, "difference"),
+    home = banks.filter(p => containsRegion([p], gate)),
+    ownBank = home.length ? home : banks.filter(p => containsRegion([p], doc.site!.center));
+  return ownBank.length ? blocks.filter(b => containsRegion(ownBank, polygonCentroid(b.outer))) : blocks;
 }
 
 /**
