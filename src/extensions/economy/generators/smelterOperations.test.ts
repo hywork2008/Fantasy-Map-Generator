@@ -13,9 +13,15 @@ import {
 } from "@/extensions/economy/economyContext";
 import { simulationContext, worldContext } from "@/extensions/hostCore";
 import type { ExtensionAPI, PackedGraph } from "@/extensions/hostTypes";
+import { DEFAULT_MARKET_SETTINGS, setMarketSettings } from "@/simulation/marketSettings";
 import { Goods } from "./goods-generator";
 import { Markets } from "./markets-generator";
-import { getSmelterRequiredWorkers, SmelterOperations } from "./smelterOperations";
+import {
+  getSmelterHiringShare,
+  getSmelterRequiredWorkers,
+  recordSmelterIngotStock,
+  SmelterOperations
+} from "./smelterOperations";
 import { SmelterOreDemand } from "./smelterOreDemand";
 
 describe("SmelterOperationsModule", () => {
@@ -92,6 +98,7 @@ describe("SmelterOperationsModule", () => {
   afterEach(() => {
     clearEconomyContext();
     simulationContext.extensions = {};
+    setMarketSettings(DEFAULT_MARKET_SETTINGS);
     vi.restoreAllMocks();
   });
 
@@ -536,5 +543,38 @@ describe("SmelterOperationsModule", () => {
       lastTheftLoss: 2
     });
     expect(getMarkets()[0].goods[2].stock).toBe(6);
+  });
+
+  it("cuts the crew of a furnace whose market piles ingots, not one whose market holds little (iron-supply.md §26.13)", () => {
+    setMarketSettings({
+      smelterHiringBasis: "stockMonths",
+      smelterHiringStockMonths: 3,
+      smelterHiringFloorStockMonths: 12,
+      extractionHiringPriceMonths: 2
+    });
+    const deposit = getMineralDeposits()[0];
+    const setIngots = (stock: number, demand: number, price: number) => {
+      const market = getMarkets()[0];
+      market.goods[2] = { stock, price };
+      market.rawGoodDemand = { 2: demand };
+    };
+    // A pile of 24 months at a good price: hiring by price keeps the crew, hiring by stock cuts it to the floor.
+    setIngots(240, 10, 4);
+    const smelter = { marketId: 1 } as Parameters<typeof getSmelterHiringShare>[0];
+    expect(getSmelterHiringShare(smelter, deposit)).toBe(0.25);
+    setMarketSettings({ smelterHiringBasis: "price" });
+    expect(getSmelterHiringShare(smelter, deposit)).toBe(1);
+    setMarketSettings({ smelterHiringBasis: "stockMonths" });
+    // Two months of stock at a low price keep the whole crew.
+    setIngots(20, 10, 1.6);
+    expect(getSmelterHiringShare(smelter, deposit)).toBe(1);
+    // The review hires at the mean of the recorded months: (60 + 90) ÷ (10 + 10) = 7.5 months, half-way down.
+    const prices = [{ goodId: 2, weight: 1, ratio: 1 }];
+    setIngots(60, 10, 4);
+    recordSmelterIngotStock(smelter, prices);
+    setIngots(90, 10, 4);
+    recordSmelterIngotStock(smelter, prices);
+    setIngots(0, 10, 4);
+    expect(getSmelterHiringShare(smelter, deposit)).toBeCloseTo(0.625);
   });
 });

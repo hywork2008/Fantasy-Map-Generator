@@ -185,6 +185,12 @@ export type HarvestTithePaymentMode = (typeof HARVEST_TITHE_PAYMENT_MODES)[numbe
 export type MarketTollOwnerMode = (typeof MARKET_TOLL_OWNER_MODES)[number];
 export type MerchantProductionOrderMode = (typeof MERCHANT_PRODUCTION_ORDER_MODES)[number];
 export type RawGoodDemandMode = (typeof RAW_GOOD_DEMAND_MODES)[number];
+/**
+ * What the annual crew review of a smelter looks at (docs/plan/iron-supply.md §26.13): the months of demand its
+ * market holds in its ingots, or their price (§26.8).
+ */
+export const SMELTER_HIRING_BASIS_MODES = ["stockMonths", "price"] as const;
+export type SmelterHiringBasisMode = (typeof SMELTER_HIRING_BASIS_MODES)[number];
 export const CHARACTER_RESERVE_MODES = ["byTier", "legacy"] as const;
 export type CharacterReserveMode = (typeof CHARACTER_RESERVE_MODES)[number];
 export const HEIRLESS_ESTATE_MODES = ["town", "keep"] as const;
@@ -649,6 +655,19 @@ export type MarketSettings = {
    */
   extractionHiringPriceMonths: number;
   /**
+   * What a smelter's annual crew review looks at (docs/plan/iron-supply.md §26.13). `stockMonths`: the months of
+   * demand its market's ingots stand at; `price`: the ingots' price ÷ base value (§26.8), which follows the units
+   * sold rather than the stock, so the big piling markets kept their crews and the small ones cut theirs (§26.12).
+   */
+  smelterHiringBasis: SmelterHiringBasisMode;
+  /** `stockMonths`: months of demand in the market's ingot stock up to which a smelter keeps its whole crew. */
+  smelterHiringStockMonths: number;
+  /**
+   * `stockMonths`: months of demand in the market's ingot stock at which a smelter is down to its floor crew
+   * (`MINE_MIN_HIRING_SHARE`); between this and `smelterHiringStockMonths` the crew falls in a straight line.
+   */
+  smelterHiringFloorStockMonths: number;
+  /**
    * Longest journey in days a merchant house of each scale trades between markets (wool cloth and
    * high-value cargo of great houses aside). 12, 25 and 50 are the earlier rule (grain-price-integration.md §10).
    */
@@ -970,6 +989,9 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   woolClothMaxTradeDays: 90,
   metalMaxTradeDays: 90,
   extractionHiringPriceMonths: 6,
+  smelterHiringBasis: "stockMonths",
+  smelterHiringStockMonths: 2,
+  smelterHiringFloorStockMonths: 6,
   localHouseMaxTradeDays: 12,
   regionalHouseMaxTradeDays: 25,
   majorHouseMaxTradeDays: 50,
@@ -1146,6 +1168,8 @@ export const MARKET_SETTING_LIMITS = {
   woolClothMaxTradeDays: { min: 25, max: 120, step: 5 },
   metalMaxTradeDays: { min: 25, max: 150, step: 5 },
   extractionHiringPriceMonths: { min: 1, max: 12, step: 1 },
+  smelterHiringStockMonths: { min: 0.5, max: 12, step: 0.5 },
+  smelterHiringFloorStockMonths: { min: 1, max: 36, step: 1 },
   grainMerchantCreditMonths: { min: 0, max: 12, step: 0.5 },
   grainUnpaidDemandMonths: { min: 1, max: 12, step: 1 },
   grainMerchantUnpaidLimit: { min: 0.01, max: 1, step: 0.01 },
@@ -1410,6 +1434,10 @@ const forestTarKilnMode = (value: unknown): ForestTarKilnMode =>
     ? (value as ForestTarKilnMode)
     : DEFAULT_MARKET_SETTINGS.forestTarKilns;
 
+const smelterHiringBasisMode = (value: unknown): SmelterHiringBasisMode =>
+  SMELTER_HIRING_BASIS_MODES.includes(value as SmelterHiringBasisMode)
+    ? (value as SmelterHiringBasisMode)
+    : DEFAULT_MARKET_SETTINGS.smelterHiringBasis;
 const rawGoodDemandMode = (value: unknown): RawGoodDemandMode =>
   RAW_GOOD_DEMAND_MODES.includes(value as RawGoodDemandMode)
     ? (value as RawGoodDemandMode)
@@ -1682,6 +1710,9 @@ function readMarketSettings(stored: string | null): MarketSettings {
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", parsed.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", parsed.metalMaxTradeDays),
     extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", parsed.extractionHiringPriceMonths),
+    smelterHiringBasis: smelterHiringBasisMode(parsed.smelterHiringBasis),
+    smelterHiringStockMonths: clamp("smelterHiringStockMonths", parsed.smelterHiringStockMonths),
+    smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", parsed.smelterHiringFloorStockMonths),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", parsed.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", parsed.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", parsed.majorHouseMaxTradeDays),
@@ -1905,6 +1936,9 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     woolClothMaxTradeDays: clamp("woolClothMaxTradeDays", next.woolClothMaxTradeDays),
     metalMaxTradeDays: clamp("metalMaxTradeDays", next.metalMaxTradeDays),
     extractionHiringPriceMonths: clamp("extractionHiringPriceMonths", next.extractionHiringPriceMonths),
+    smelterHiringBasis: smelterHiringBasisMode(next.smelterHiringBasis),
+    smelterHiringStockMonths: clamp("smelterHiringStockMonths", next.smelterHiringStockMonths),
+    smelterHiringFloorStockMonths: clamp("smelterHiringFloorStockMonths", next.smelterHiringFloorStockMonths),
     localHouseMaxTradeDays: clamp("localHouseMaxTradeDays", next.localHouseMaxTradeDays),
     regionalHouseMaxTradeDays: clamp("regionalHouseMaxTradeDays", next.regionalHouseMaxTradeDays),
     majorHouseMaxTradeDays: clamp("majorHouseMaxTradeDays", next.majorHouseMaxTradeDays),

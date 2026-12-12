@@ -40,6 +40,13 @@ export interface SmelterOperation {
    * (`getHiringPriceRatio()`, docs/plan/iron-supply.md §26.11). Undefined is no month yet: the current price.
    */
   priceRatioMonths?: Record<number, number[]>;
+  /**
+   * Its market's stock and pricing demand (`market.rawGoodDemand`) of each ingot it smelts, by Good id, one
+   * [stock, demand] a production month, the latest last and at most `extractionHiringPriceMonths` long. With
+   * `smelterHiringBasis` `stockMonths` the annual crew review hires at their months of demand
+   * (`getSmelterStockMonths()`, docs/plan/iron-supply.md §26.13).
+   */
+  ingotStockMonths?: Record<number, Array<[number, number]>>;
   active: boolean;
 }
 

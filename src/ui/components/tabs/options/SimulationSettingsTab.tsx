@@ -190,6 +190,8 @@ import {
   type SaltImportMode,
   SHEEP_TARGET_RANGE_MODES,
   type SheepTargetRangeMode,
+  SMELTER_HIRING_BASIS_MODES,
+  type SmelterHiringBasisMode,
   STATE_BUDGET_INCOME_MODES,
   STATE_RESERVE_FLOOR_MODES,
   type StateBudgetIncomeMode,
@@ -1506,6 +1508,59 @@ export const SimulationSettingsTab: React.FC = () => {
                 step={MARKET_SETTING_LIMITS.extractionHiringPriceMonths.step}
                 value={marketSettings.extractionHiringPriceMonths}
                 onChange={v => updateMarketSetting("extractionHiringPriceMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.smelterHiringBasisTip")}>
+            <td />
+            <td>
+              <label htmlFor="smelterHiringBasis">{t("simulation.smelterHiringBasis")}</label>
+            </td>
+            <td colSpan={2}>
+              <select
+                id="smelterHiringBasis"
+                value={marketSettings.smelterHiringBasis}
+                onChange={e =>
+                  setMarketSettingsState(
+                    setMarketSettings({
+                      smelterHiringBasis: e.target.value as SmelterHiringBasisMode
+                    })
+                  )
+                }
+              >
+                {SMELTER_HIRING_BASIS_MODES.map(mode => (
+                  <option key={mode} value={mode}>
+                    {t(`simulation.smelterHiringBasis_${mode}`)}
+                  </option>
+                ))}
+              </select>
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.smelterHiringStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.smelterHiringStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="smelterHiringStockMonths"
+                min={MARKET_SETTING_LIMITS.smelterHiringStockMonths.min}
+                max={MARKET_SETTING_LIMITS.smelterHiringStockMonths.max}
+                step={MARKET_SETTING_LIMITS.smelterHiringStockMonths.step}
+                value={marketSettings.smelterHiringStockMonths}
+                onChange={v => updateMarketSetting("smelterHiringStockMonths", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.smelterHiringFloorStockMonthsTip")}>
+            <td />
+            <td>{t("simulation.smelterHiringFloorStockMonths")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="smelterHiringFloorStockMonths"
+                min={MARKET_SETTING_LIMITS.smelterHiringFloorStockMonths.min}
+                max={MARKET_SETTING_LIMITS.smelterHiringFloorStockMonths.max}
+                step={MARKET_SETTING_LIMITS.smelterHiringFloorStockMonths.step}
+                value={marketSettings.smelterHiringFloorStockMonths}
+                onChange={v => updateMarketSetting("smelterHiringFloorStockMonths", v)}
               />
             </td>
           </tr>
