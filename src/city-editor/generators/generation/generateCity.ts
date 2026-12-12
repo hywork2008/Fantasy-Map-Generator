@@ -249,10 +249,11 @@ export function generateCityOnDocument(
   // same requested settings, always starting from the untouched input rather
   // than accumulating failed merges.
   const failures: GenerationSample[] = [];
-  let oldTownBuilt = false;
+  let oldTownBuiltThisAttempt = false;
+  let oldTownBuiltFailures = 0;
   const observe: GenerationObserver = sample => {
     if (sample.failure) failures.push(sample);
-    if (sample.phase === "inner-wall" && sample.counts?.ok === 1) oldTownBuilt = true;
+    if (sample.phase === "inner-wall" && sample.counts?.ok === 1) oldTownBuiltThisAttempt = true;
     observer?.(sample);
   };
   // Debug previews stop at the first rejection, keeping the requested seed.
@@ -297,6 +298,7 @@ export function generateCityOnDocument(
   }
   const attemptLimit = settings.townFortification ? 1 : COMPLETE_CITY_ATTEMPTS;
   for (let attempt = resume?.attempt ?? 0; attempt < attemptLimit; attempt++) {
+    oldTownBuiltThisAttempt = false;
     const attemptSeed = attempt ? `${seed}:junction-retry:${attempt}` : seed;
     const failed = failures.length;
     const result = measureProcessing(profiler, `attempt-${attempt + 1}`, () =>
@@ -624,9 +626,11 @@ export function generateCityOnDocument(
       singleWallApplied = false;
       attemptSettings = retrySettings();
     }
-    // Only when an old-town wall was actually built: a town with no room for
-    // one is already single-walled by its plan.
-    if (settings.townWallRings === "double" && attempt >= 1 && reasons.length && oldTownBuilt) {
+    // Only when an old-town wall was actually built on multiple failed attempts:
+    // an earlier-stage failure (e.g. wall-river-routing on the outer wall) must not
+    // count as an inner-wall failure and prematurely drop to single walls.
+    if (oldTownBuiltThisAttempt && reasons.length) oldTownBuiltFailures++;
+    if (settings.townWallRings === "double" && oldTownBuiltFailures >= 2 && reasons.length) {
       singleWallFallback = reasons.at(-1);
       singleWallApplied = true;
       attemptSettings = retrySettings();

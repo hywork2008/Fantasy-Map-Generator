@@ -394,7 +394,8 @@ describe("double town walls (P1)", () => {
   });
 
   it("carries the old-town curtain up to a river and crosses it (wall, river, wall, river)", () => {
-    const seed = "d2";
+    // River placement changes in aaaaeb076 moved d2's river outside the old-town ring; d3 still crosses it.
+    const seed = "d3";
     const city = generateCityOnDocument(
       createGridDocument({ size: "small", grid: "voronoi", seed }),
       { ...defaultGenerationSettings(), townWallRings: "double" },

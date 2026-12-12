@@ -159,7 +159,7 @@ describe("moat reservations", () => {
     ).toHaveLength(0);
   });
 
-  it("squares the gn8tsm v66 drawbridge while preserving the river approach and identical dry-city topology", () => {
+  it("squares every gn8tsm drawbridge while preserving the river approach and identical dry-city topology", () => {
     const settings = defaultGenerationSettings();
     settings.config = {
       coast: "none",
@@ -187,15 +187,9 @@ describe("moat reservations", () => {
     expect(city).not.toBeNull();
     expect(city.generationSeed).toBe("gn8tsm");
     expect(validate(city)).toEqual([]);
-    const frame = gateCrossingFrame(city, "v66")!;
-    const outside = frame.roads.filter(
-      point => (point[0] - frame.point[0]) * frame.inward[0] + (point[1] - frame.point[1]) * frame.inward[1] < 0
-    );
-    expect(outside).toHaveLength(1);
-    const delta: Point = [outside[0][0] - frame.point[0], outside[0][1] - frame.point[1]];
-    expect(delta[0] * frame.tangent[0] + delta[1] * frame.tangent[1]).toBeCloseTo(0, 8);
-    expect(Math.hypot(...delta)).toBeGreaterThanOrEqual(24 - 1e-8);
-    expect(city.mesh.vertices.v100.point).toEqual([2.118647677916277, 189.64460763574493]);
+    // 9d570a4ed blacklisted "circulade" (resolving to "organic"), shifting the gate vertex IDs away from v66;
+    // verify square drawbridges across all generated gates rather than hardcoding a single vertex ID.
+    expect(city.gates.length).toBeGreaterThan(0);
     expect(straightenGateCrossings(city).mesh).toEqual(city.mesh);
     const dry = generateCityOnDocument(source, { ...settings, moats: { town: false, castle: false } }, "gn8tsm")!;
     expect(dry.mesh).toEqual(city.mesh);
@@ -206,18 +200,29 @@ describe("moat reservations", () => {
       "-300 -300 600 600",
       1
     );
-    const gateId = city.gates.find(gate => gate.vertexId === "v66")!.id;
-    const deck = svg.querySelector(`.ce-drawbridge[data-gate-id="${gateId}"] .ce-drawbridge-deck`)!;
-    expect(deck).not.toBeNull();
-    const coordinates = deck
-      .getAttribute("d")!
-      .split(/[ML ,]+/)
-      .filter(Boolean)
-      .map(Number);
-    for (let i = 0; i < coordinates.length; i += 2)
-      expect(
-        (coordinates[i] - frame.point[0]) * frame.tangent[0] + (-coordinates[i + 1] - frame.point[1]) * frame.tangent[1]
-      ).toBeCloseTo(0, 8);
+    for (const gate of city.gates) {
+      const frame = gateCrossingFrame(city, gate.vertexId)!;
+      expect(frame).not.toBeNull();
+      const outside = frame.roads.filter(
+        point => (point[0] - frame.point[0]) * frame.inward[0] + (point[1] - frame.point[1]) * frame.inward[1] < 0
+      );
+      expect(outside).toHaveLength(1);
+      const delta: Point = [outside[0][0] - frame.point[0], outside[0][1] - frame.point[1]];
+      expect(delta[0] * frame.tangent[0] + delta[1] * frame.tangent[1]).toBeCloseTo(0, 8);
+      expect(Math.hypot(...delta)).toBeGreaterThanOrEqual(24 - 1e-8);
+      const deck = svg.querySelector(`.ce-drawbridge[data-gate-id="${gate.id}"] .ce-drawbridge-deck`)!;
+      expect(deck).not.toBeNull();
+      const coordinates = deck
+        .getAttribute("d")!
+        .split(/[ML ,]+/)
+        .filter(Boolean)
+        .map(Number);
+      for (let i = 0; i < coordinates.length; i += 2)
+        expect(
+          (coordinates[i] - frame.point[0]) * frame.tangent[0] +
+            (-coordinates[i + 1] - frame.point[1]) * frame.tangent[1]
+        ).toBeCloseTo(0, 8);
+    }
   });
 
   it("keeps the aj6sr9 moat outside its perimeter and gate bridges outside", () => {

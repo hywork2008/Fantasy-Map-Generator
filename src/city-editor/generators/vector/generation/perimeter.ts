@@ -1393,6 +1393,17 @@ export const CENTRE_WEIGHT = 0.6;
  * houses, or the Scottish backlands through their closes. Undefined off a plot, or when no street line lies along the
  * plot's front.
  */
+function crossesOtherPlots(from: Point, to: Point, others: readonly NonNullable<CellPlan["plots"]>[number][]): boolean {
+  return others.some(
+    p =>
+      pointInPolygon(to, p.ring) ||
+      p.ring.some((a, i) => {
+        const hit = segmentSegmentHit(from, to, a, p.ring[(i + 1) % p.ring.length]);
+        return !!hit && hit.t > 0.02 && hit.t < 0.98;
+      })
+  );
+}
+
 function plotEntrance(
   polygon: Point[],
   plots: NonNullable<CellPlan["plots"]> | undefined,
@@ -1404,12 +1415,7 @@ function plotEntrance(
   if (!plot) return;
   const [a, b] = plot.front,
     mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-    // The street the plot fronts: the line nearest the middle of its front.
-    street = lines
-      .search(boxOf([mid], PLOT_STREET_REACH_METERS))
-      .map(item => ({ points: item.points, hit: nearestOnPolyline(mid, item.points) }))
-      .sort((x, y) => x.hit.dist - y.hit.dist)[0];
-  if (!street || street.hit.dist > PLOT_STREET_REACH_METERS) return openPlotEntrance(polygon, plot, plots, lines);
+    others = plots.filter(p => p !== plot);
   // The middle of the house side nearest the plot's front.
   let door: Point | undefined,
     gap = Infinity;
@@ -1422,11 +1428,56 @@ function plotEntrance(
       door = m;
     }
   });
+  const frontFallback = (): { from: Point; to: Point; distance: number } | undefined => {
+    if (!door) return;
+    // Stay inside this plot by opening onto its own front boundary (e.g. facing an open court/yard)
+    // rather than letting the generic fallback route straight across a neighbour's plot.
+    const candidates: Point[] = [
+      nearestOnPolyline(door, [a, b]).point,
+      mid,
+      ...[0.25, 0.75].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as Point)
+    ];
+    for (const to of candidates) {
+      if (!crossesOtherPlots(door, to, others))
+        return { from: door, to, distance: Math.hypot(to[0] - door[0], to[1] - door[1]) };
+    }
+    return undefined;
+  };
+  // The street the plot fronts: the line nearest the middle of its front.
+  const street = lines
+    .search(boxOf([mid], PLOT_STREET_REACH_METERS))
+    .map(item => ({ points: item.points, hit: nearestOnPolyline(mid, item.points) }))
+    .sort((x, y) => x.hit.dist - y.hit.dist)[0];
+  if (!street || street.hit.dist > PLOT_STREET_REACH_METERS)
+    return openPlotEntrance(polygon, plot, plots, lines) ?? frontFallback();
   if (!door) return;
   // A front house (its side on the plot's front) steps straight out onto that street; a house behind it reaches
   // the street at the middle of the plot's front.
   const target = gap <= PLOT_FRONT_METERS ? nearestOnPolyline(door, street.points).point : street.hit.point;
-  return { from: door, to: target, distance: Math.hypot(target[0] - door[0], target[1] - door[1]) };
+  if (!crossesOtherPlots(door, target, others))
+    return { from: door, to: target, distance: Math.hypot(target[0] - door[0], target[1] - door[1]) };
+  // A bent or tapered plot's straight line to the front midpoint can clip a neighbour's plot or house.
+  // Try other points along this plot's front onto the same street, then fall back to any non-crossing open side.
+  let best: { from: Point; to: Point; distance: number } | undefined;
+  const frontCandidates: Point[] = [
+    nearestOnPolyline(door, [a, b]).point,
+    ...[0.2, 0.35, 0.5, 0.65, 0.8].map(t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] as Point)
+  ];
+  for (const fp of frontCandidates) {
+    const to = nearestOnPolyline(fp, street.points).point;
+    if (crossesOtherPlots(door, to, others)) continue;
+    const distance = Math.hypot(to[0] - door[0], to[1] - door[1]);
+    if (!best || distance < best.distance) best = { from: door, to, distance };
+  }
+  if (best) return best;
+  return (
+    openPlotEntrance(polygon, plot, plots, lines) ??
+    frontFallback() ?? {
+      from: door,
+      to: target,
+      distance: Math.hypot(target[0] - door[0], target[1] - door[1])
+    }
+  );
 }
 /** A house side this near its plot's front is the house's street front. */
 const PLOT_FRONT_METERS = 2;
@@ -1446,15 +1497,7 @@ function openPlotEntrance(
   lines: RBush<{ minX: number; minY: number; maxX: number; maxY: number; points: Point[] }>
 ): { from: Point; to: Point; distance: number } | undefined {
   const others = plots.filter(p => p !== plot),
-    crosses = (from: Point, to: Point) =>
-      others.some(
-        p =>
-          pointInPolygon(to, p.ring) ||
-          p.ring.some((a, i) => {
-            const hit = segmentSegmentHit(from, to, a, p.ring[(i + 1) % p.ring.length]);
-            return !!hit && hit.t > 0.02 && hit.t < 0.98;
-          })
-      ),
+    crosses = (from: Point, to: Point) => crossesOtherPlots(from, to, others),
     near = lines.search(boxOf(polygon, PLOT_OPEN_REACH_METERS)).map(item => item.points);
   let best: { from: Point; to: Point; distance: number } | undefined;
   polygon.forEach((a, i) => {

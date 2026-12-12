@@ -117,6 +117,44 @@ export function completeRoadRouter(
       curtainInterior = new Set(Object.keys(mesh.faces).filter(id => !exterior.has(id)));
     }
   }
+  // For coastal towns (open sea wall) or towns with a citadel spur (wall vertex
+  // degree > 2), the closed-degree-2 flood above is skipped. Compute a fallback
+  // interior strictly over land faces bounded by walls and water so failed gate
+  // routes can retry against the actual built curtain without altering existing
+  // successful planned routes.
+  let retryCurtainInterior: Set<Id> | undefined = curtainInterior;
+  if (!retryCurtainInterior && !openRim && barrierWalls.size) {
+    const landFaces = Object.values(mesh.faces).filter(face => face.properties.water === "land");
+    const exteriorLand = new Set<Id>();
+    const queue: Id[] = [];
+    for (const edge of Object.values(mesh.edges)) {
+      if (edge.leftFace && edge.rightFace) continue;
+      for (const id of [edge.leftFace, edge.rightFace]) {
+        if (id && mesh.faces[id].properties.water === "land" && !barrierWalls.has(edge.id) && !exteriorLand.has(id)) {
+          exteriorLand.add(id);
+          queue.push(id);
+        }
+      }
+    }
+    for (const id of queue) {
+      for (const ref of mesh.faces[id].boundary) {
+        if (barrierWalls.has(ref.edgeId)) continue;
+        const edge = mesh.edges[ref.edgeId];
+        const other = edge.leftFace === id ? edge.rightFace : edge.leftFace;
+        if (other && mesh.faces[other].properties.water === "land" && !exteriorLand.has(other)) {
+          exteriorLand.add(other);
+          queue.push(other);
+        }
+      }
+    }
+    const plazaFaces = document.elements.find(e => e.kind === "plaza")?.faceIds ?? [];
+    const anchor =
+      plazaFaces.find(id => mesh.faces[id]?.properties.water === "land") ??
+      landFaces.find(face => pointInPolygon([0, 0], facePoints(mesh, face)))?.id;
+    if (exteriorLand.size > 0 && exteriorLand.size < landFaces.length && anchor && !exteriorLand.has(anchor)) {
+      retryCurtainInterior = new Set(landFaces.map(f => f.id).filter(id => !exteriorLand.has(id)));
+    }
+  }
   const restricted = new Map<Id, Set<Id>>();
   const gateVertices = new Set(townGates(document).map(g => g.vertexId));
   // The document is unchanged here: one mesh index and one river-vertex set serve every vertex.
@@ -410,7 +448,8 @@ export function completeRoadRouter(
       const faces = [edge.leftFace, edge.rightFace].filter((id): id is Id => id !== null);
       if (plan.avoidSea && faces.some(id => mesh.faces[id].properties.water !== "land"))
         return rejectEdge(editorText("cityEditor.messages.waterFaceEdgeTouchingWater"));
-      const inTown = faces.some(id => (useCurrentCurtain ? curtainInterior! : urban).has(id));
+      const activeInterior = useCurrentCurtain ? retryCurtainInterior! : urban;
+      const inTown = faces.some(id => activeInterior.has(id));
       if (!acrossBanks && outside === inTown && !bridgeEdges.has(edge.id)) {
         // An unwalled town has no curtain to separate an approach from local
         // streets. Keep the exact requested entrance; dry/civic/river checks
@@ -419,7 +458,7 @@ export function completeRoadRouter(
         return rejectEdge(
           outside
             ? editorText("cityEditor.messages.townInteriorOuterRoadTouchesAnInnerCell", {
-                value0: faces.filter(id => (useCurrentCurtain ? curtainInterior! : urban).has(id)).join(", ")
+                value0: faces.filter(id => activeInterior.has(id)).join(", ")
               })
             : editorText("cityEditor.messages.townExteriorInnerRoadTouchesAnOuterCell", { value0: faces.join(", ") })
         );
@@ -488,7 +527,7 @@ export function completeRoadRouter(
           options.maxConnectionMeters
         );
       let connection = search();
-      if (!connection && !outside && curtainInterior) {
+      if (!connection && !outside && retryCurtainInterior) {
         useCurrentCurtain = true;
         connection = search();
       }
@@ -498,7 +537,7 @@ export function completeRoadRouter(
     // Passage splits and a citadel can leave the planned urban ids behind the
     // curtain that was actually built. Retry a failed interior street on that
     // curtain; a route that already succeeded keeps its planned membership.
-    if (!nodes && !outside && curtainInterior) {
+    if (!nodes && !outside && retryCurtainInterior) {
       useCurrentCurtain = true;
       nodes = stitch(waypoints) ?? stitch([waypoints[0], hopEndOf]);
       if (!nodes) useCurrentCurtain = false;
@@ -510,7 +549,7 @@ export function completeRoadRouter(
       !!document.importedFixedCrossings && polyline[0].every(value => Math.abs(value) < meshHalf - 0.01);
     // Keep successful planned routes unchanged. Only retry a failed exterior
     // approach against the repaired closed curtain.
-    for (let pass = 0; outside && pass < (curtainInterior ? 2 : 1); pass++) {
+    for (let pass = 0; outside && pass < (retryCurtainInterior ? 2 : 1); pass++) {
       // The current-curtain pass covers the dry-exit search below as well; it
       // falls back to the planned classification only when it found nothing.
       const planned = nodes;
@@ -550,7 +589,8 @@ export function completeRoadRouter(
         useCurrentCurtain = false;
         nodes = planned;
       }
-      if (nodes && graph.points[nodes[0]].some(value => Math.abs(value) >= meshHalf - 0.01)) break;
+      if (nodes && (!curtainInterior || graph.points[nodes[0]].some(value => Math.abs(value) >= meshHalf - 0.01)))
+        break;
     }
     // A ferry landing just outside the gate leaves no room for an approach
     // between the curtain and the bank (Toyora: ~15 m). The gate is the

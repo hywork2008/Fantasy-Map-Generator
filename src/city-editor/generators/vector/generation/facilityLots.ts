@@ -504,7 +504,24 @@ export function placeFacilitiesOnLots(
             // the outline alone
           }
         }
-        if (!best || area < best.area) best = { placement: candidate, under, site, area };
+        // On compact-v2 inside the wall, account for every unused lot in this street block that the final
+        // facility site (including absorbed parcel leftovers) overlaps at housing tolerance (1e-5 m²),
+        // not only lots exceeding the 0.5 m² seed threshold, so the block never loses all its houses.
+        let blocked = under;
+        if (compactV2 && seed.core) {
+          const siteBlocked = lotIndex
+            .search(boxOf(site.outer))
+            .map(item => lots[item.i])
+            .filter(
+              l =>
+                !used.has(l.i) &&
+                l.cellId === seed.cellId &&
+                regionsOverlap([{ outer: l.polygon, holes: [] }], [site], 1e-5)
+            );
+          if (!cellAllows(seed.cellId, siteBlocked.length, seed.core)) continue;
+          blocked = siteBlocked;
+        }
+        if (!best || area < best.area) best = { placement: candidate, under: blocked, site, area };
         // A slide that wastes less than a few square metres is as tight as the lots allow.
         if (area < WASTE_GOOD_ENOUGH_M2) break;
       }

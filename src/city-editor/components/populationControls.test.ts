@@ -108,7 +108,10 @@ describe("population generation controls", () => {
     input.dispatchEvent(new Event("change", { bubbles: true }));
     for (const [selector, value] of [
       [".ce-generate-river-count", "0"],
-      [".ce-generate-town-wall-rings", "single"]
+      [".ce-generate-town-wall-rings", "single"],
+      // Default UI switched to medieval-facilities (81beb9ffc), which places thousands of individual
+      // facilities at 150,000 pop and exceeds the 180s test timeout; this test checks map-size/viewport fitting.
+      [".ce-generate-building-pattern", "legacy"]
     ]) {
       const control = root.querySelector<HTMLSelectElement>(selector)!;
       control.value = value;
@@ -117,7 +120,9 @@ describe("population generation controls", () => {
     const seed = root.querySelector<HTMLInputElement>(".ce-generate-seed")!;
     seed.value = "paris-population";
     seed.dispatchEvent(new Event("change", { bubbles: true }));
-    [...root.querySelectorAll("button")].find(b => b.textContent!.includes("🏘"))!.click();
+    // Target the generation button explicitly: bf7a63bba added a 🏘️ building-inventory CSV export
+    // button earlier in the document panel, so matching by emoji clicks the wrong button.
+    root.querySelector<HTMLButtonElement>(".ce-complete-generation")!.click();
     const svg = root.querySelector<SVGSVGElement>("svg[data-population-report]")!;
     expect(svg).not.toBeNull();
     expect(svg.getAttribute("viewBox")).toBe("-2400 -2400 4800 4800");

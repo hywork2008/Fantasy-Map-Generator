@@ -1,7 +1,9 @@
-import type { CityDocument } from "@/city-editor/types/document";
+import type { CityDocument, Id } from "@/city-editor/types/document";
 import type { Point } from "@/city-editor/types/primitives";
 import type { BuildingLot } from "./buildingLots.types";
+import { districtDocument, resolveDistricts } from "./fabricDistricts";
 import { pointInPolygon, polygonArea, polygonCentroid } from "./geom";
+import { facePoints } from "./mesh";
 import { gatePlazaDisks } from "./passages";
 
 interface Disk {
@@ -158,6 +160,26 @@ export function relieveGatePlazaBuildings(document: CityDocument, buildings: Bui
   const pending = new Set(drop);
   const survivor = (index: number) => !drop.has(index);
 
+  // Keep any grown house inside the district (or face) polygon that already contains it,
+  // so sliding a party wall across a vacated neighbour never pushes a corner past the boundary.
+  let boundaryByFace: Map<Id, Point[]> | null = null;
+  const hostBoundary = (faceId: Id): Point[] | undefined => {
+    if (!boundaryByFace) {
+      boundaryByFace = new Map<Id, Point[]>();
+      if (Object.keys(document.mesh.faces).length) {
+        const districts = resolveDistricts(document, document.fabric);
+        const merged = districtDocument(document, districts);
+        for (const district of districts) {
+          const mergedFace = merged.mesh.faces[district.id];
+          if (!mergedFace) continue;
+          const poly = facePoints(merged.mesh, mergedFace);
+          for (const id of district.faceIds) boundaryByFace.set(id, poly);
+        }
+      }
+    }
+    return boundaryByFace.get(faceId);
+  };
+
   // Bounding boxes only skip pairs that cannot touch: a party wall needs a gap of
   // at most PARTY_GAP_METERS, and an intrusion needs a vertex inside the other lot.
   const boxes = lots.map(lot => boxOf(lot.polygon));
@@ -191,12 +213,17 @@ export function relieveGatePlazaBuildings(document: CityDocument, buildings: Bui
         const others = lots.filter(
           (_, other) => other !== neighbour && other !== index && survivor(other) && boxesMeet(boxes[other], reach)
         );
+        const boundary = hostBoundary(lot.faceId);
+        const keepInBoundary = !!boundary && lot.polygon.every(point => pointInPolygon(point, boundary));
         let low = 0;
         let high = desired;
         for (let step = 0; step < 14; step++) {
           const mid = (low + high) / 2;
           const moved = slideEdge(lot.polygon, edge, normal, mid);
-          const blocked = bitesAny(moved, disks, 0.05) || others.some(other => intrudes(moved, other.polygon));
+          const blocked =
+            bitesAny(moved, disks, 0.05) ||
+            others.some(other => intrudes(moved, other.polygon)) ||
+            (keepInBoundary && !moved.every(point => pointInPolygon(point, boundary!)));
           if (blocked || Math.abs(polygonArea(moved)) < Math.abs(polygonArea(lot.polygon)) * 0.5) high = mid;
           else low = mid;
         }

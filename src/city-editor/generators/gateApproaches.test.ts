@@ -9,11 +9,13 @@ import { faceVertices, validate } from "./mesh";
 import { explainGeneratedCrossingFailures, kindEdgeIds, vertexHasCrossing } from "./passages";
 
 describe("river-side gate preservation", () => {
+  // 9d570a4ed blacklisted "classic" (resolving to "organic"), changing which single-attempt seeds
+  // pass vs. trigger retry; use the organic retry seeds that succeed under generateCityOnDocument.
   const seedsByCoast: Record<"none" | "straight" | "bay" | "cape", readonly string[]> = {
     none: [fixture.generationSeed, "gates-a", "gates-b"],
     straight: [fixture.generationSeed, "gates-a", "gates-d"],
-    bay: [fixture.generationSeed, "gates-b", "gates-e"],
-    cape: [fixture.generationSeed, "gates-a", "gates-e"]
+    bay: [fixture.generationSeed, "gates-b:junction-retry:1", "gates-a"],
+    cape: [`${fixture.generationSeed}:junction-retry:1`, "gates-a", "gates-e"]
   };
   const cases = [
     { coast: "none", river: "meander", seed: fixture.generationSeed },
@@ -33,7 +35,10 @@ describe("river-side gate preservation", () => {
       settings.config.coast = coast;
       settings.config.features.port = coast !== "none";
       settings.config.rivers = [river];
-      const rejected = (coast === "bay" && seed === fixture.generationSeed) || (coast === "cape" && seed === "gates-a");
+      const rejected =
+        (coast === "straight" && seed === "gates-d") ||
+        (coast === "bay" && seed === fixture.generationSeed) ||
+        (coast === "cape" && seed === "gates-a");
       if (rejected) {
         const failures: string[] = [];
         expect(
