@@ -1476,6 +1476,9 @@ const MIN_OPEN_CELL_AREA_M2 = 100;
 
 /** Drop district streets that serve no meaningful street block, building entrance, detached line, or road-graph
  * connection. Returns the kept streets, remapped mouths, and old-to-new street index map. */
+/** How far a lane end may sit from another lane's side and still meet it (metres). */
+const T_JUNCTION_TOLERANCE_M = 1.5;
+
 export function pruneUnusedDistrictStreets(
   streets: FabricLine[],
   mouths: { street: number; end: 0 | 1; nodeId: string }[],
@@ -1519,7 +1522,8 @@ export function pruneUnusedDistrictStreets(
   if (keep.size > 0 && keep.size < streets.length) {
     const ptKey = (p: Point) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
     const adj = new Map<string, { to: string; edge: number; len: number }[]>();
-    const edgeEndpoints: [string, string][] = [];
+    const edgeEndpoints: [string, string][] = [],
+      edgeLengths: number[] = [];
     for (let i = 0; i < streets.length; i++) {
       const pts = streets[i].points,
         u = ptKey(pts[0]),
@@ -1527,12 +1531,34 @@ export function pruneUnusedDistrictStreets(
       edgeEndpoints.push([u, v]);
       let len = 0;
       for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+      edgeLengths.push(len);
       const lu = adj.get(u) ?? [];
       lu.push({ to: v, edge: i, len });
       adj.set(u, lu);
       const lv = adj.get(v) ?? [];
       lv.push({ to: u, edge: i, len });
       adj.set(v, lv);
+    }
+    // Lanes often end on another lane's side (a T-junction) rather than on its end, so link such an
+    // end to both ends of the lane it meets; otherwise the graph splits and mouths become unreachable.
+    for (let i = 0; i < streets.length; i++) {
+      for (const end of [0, 1] as const) {
+        const p = end === 0 ? streets[i].points[0] : streets[i].points.at(-1)!,
+          u = edgeEndpoints[i][end];
+        for (let j = 0; j < streets.length; j++) {
+          if (j === i || edgeEndpoints[j].includes(u)) continue;
+          if (nearestOnPolyline(p, streets[j].points).dist > T_JUNCTION_TOLERANCE_M) continue;
+          for (const v of edgeEndpoints[j]) {
+            const link = { to: v, edge: j, len: edgeLengths[j] },
+              back = { to: u, edge: j, len: edgeLengths[j] };
+            const lu = adj.get(u)!;
+            lu.push(link);
+            const lv = adj.get(v) ?? [];
+            lv.push(back);
+            adj.set(v, lv);
+          }
+        }
+      }
     }
     const mouthNodes = new Set<string>();
     for (const m of mouths) {
@@ -1613,9 +1639,26 @@ export function pruneUnusedDistrictStreets(
     oldToNew.set(oldIdx, prunedStreets.length);
     prunedStreets.push(streets[oldIdx]);
   }
+  // A connecting path may reach a mouth's node along a different street than the one the mouth
+  // names; move such a mouth onto a kept street ending at the same node instead of dropping it.
+  const endKey = (p: Point) => `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
+  const seenMouths = new Set<string>();
   const prunedMouths = mouths.flatMap(m => {
-    const ni = oldToNew.get(m.street);
-    return ni === undefined ? [] : [{ ...m, street: ni }];
+    let ni = oldToNew.get(m.street),
+      end = m.end;
+    if (ni === undefined) {
+      const old = streets[m.street]?.points;
+      if (!old) return [];
+      const node = endKey(m.end === 0 ? old[0] : old.at(-1)!);
+      const hit = prunedStreets.findIndex(s => endKey(s.points[0]) === node || endKey(s.points.at(-1)!) === node);
+      if (hit < 0) return [];
+      ni = hit;
+      end = endKey(prunedStreets[hit].points[0]) === node ? 0 : 1;
+    }
+    const key = `${ni}:${end}`;
+    if (seenMouths.has(key)) return [];
+    seenMouths.add(key);
+    return [{ ...m, street: ni, end }];
   });
   return { streets: prunedStreets, mouths: prunedMouths, oldToNew };
 }

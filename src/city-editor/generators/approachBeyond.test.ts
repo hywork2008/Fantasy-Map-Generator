@@ -8,6 +8,7 @@ import {
   assignApproachBeyonds,
   evaluateApproachBeyond,
   externalGateRoads,
+  externalRoadExits,
   externalRoadLabels,
   normalizeApproachBeyond,
   tagExternalGateRoads
@@ -47,7 +48,13 @@ describe("approach beyond", () => {
     expect(externalGateRoads(again!).map(road => [road.group.id, road.group.beyond])).toEqual(
       external.map(road => [road.group.id, road.group.beyond])
     );
-    expect(assignApproachBeyonds("beyond-seed", external.length)).toEqual(external.map(road => road.group.beyond));
+    // Roles are drawn per exit from the seed of the accepted attempt; roads leaving through the same
+    // exit share its role.
+    const exits = externalRoadExits(city);
+    const roles = assignApproachBeyonds(city.generationSeed ?? "beyond-seed", exits.length);
+    expect(external.map(road => road.group.beyond)).toEqual(
+      external.map(road => roles[exits.findIndex(exit => exit.some(item => item.group.id === road.group.id))])
+    );
 
     const loaded = parseDocument(JSON.stringify(city));
     expect(externalGateRoads(loaded!).map(road => road.group.beyond)).toEqual(external.map(road => road.group.beyond));

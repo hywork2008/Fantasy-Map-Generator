@@ -85,7 +85,7 @@ describe("meshless castle works fitted to their curtain (castle overhaul C4)", (
     for (const t of fitted.towers)
       if (Math.abs(t.point[1] - gate![1]) < 1) expect(Math.abs(t.point[0] - gate![0])).toBeGreaterThanOrEqual(2.25);
   });
-  it("matches a concentric castle's outer curtain to town-wall height and adds drum towers at clear wall junctions", () => {
+  it("matches a concentric castle's outer curtain to town-wall height and opens its walk at clear wall junctions", () => {
     const { ring, plan: fitted } = plan(79, "concentric"),
       gate: Point = [79 / 2, 0],
       existingTower = fitted.towers[0].point,
@@ -99,17 +99,13 @@ describe("meshless castle works fitted to their curtain (castle overhaul C4)", (
     expect(input.walls).toHaveLength(2);
     expect(input.walls[0].heightMeters).toBe(8);
     expect(input.walls[1].heightMeters).toBe(12);
-    // Clear junction receives a drum tower; a junction right beside an existing tower does not duplicate it.
+    // The town wall's walk runs onto the curtain's through a gap in its parapet, with no tower added (cfdfe9fd5);
+    // a junction beside an existing tower meets that tower instead.
+    expect(input.towers).toHaveLength(fitted.towers.filter(t => t.kind !== "star_bastion").length);
+    const openings = input.walls[0].walkOpenings ?? [];
+    expect(openings.some(o => Math.hypot(o.at[0] - clearJunction[0], o.at[1] + clearJunction[1]) < 1e-6)).toBe(true);
     expect(
-      input.towers.some(
-        t => t.kind === "drum" && Math.hypot(t.at[0] - clearJunction[0], t.at[1] + clearJunction[1]) < 1e-6
-      )
-    ).toBe(true);
-    expect(
-      input.towers.some(
-        t =>
-          t.kind === "drum" && Math.hypot(t.at[0] - nearExistingJunction[0], t.at[1] + nearExistingJunction[1]) < 1e-6
-      )
+      openings.some(o => Math.hypot(o.at[0] - nearExistingJunction[0], o.at[1] + nearExistingJunction[1]) < 1e-6)
     ).toBe(false);
   });
 });

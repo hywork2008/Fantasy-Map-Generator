@@ -54,7 +54,8 @@ it("filters cities, repeats sequentially, checkpoints failures and refuses overw
     expect(summary.cities[0].timings.generationMs).toBeNull();
     expect(summary.cities[0].fmgBreakdown).toEqual(records[0].fmgBreakdown);
     expect(records[0].fmgBreakdown[0]).toMatchObject({ path: "descriptor", elapsedMs: 12 });
-    expect(records[0].generationBreakdown).toEqual([]);
+    // The default meshless engine records no generation breakdown for a failed input.
+    expect(records[0].generationBreakdown).toBeNull();
     const meta = JSON.parse(readFileSync(`${output}.meta.json`, "utf8"));
     expect(meta).toMatchObject({ repeat: 2, execution: "sequential-fresh-process-per-run" });
     expect(meta.codeHash).toMatch(/^[a-f0-9]{64}$/);

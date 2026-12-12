@@ -29,8 +29,8 @@ it("connects a gate to another polygonal plaza corner when the nearest corner is
   };
   const before = structuredClone(source);
   const failures: GenerationDebugPreview[] = [];
-  // Written when the default layout was "auto" (seed l1nr46 rolls the polygonal
-  // circulade plaza, which reserves no faces); pin it.
+  // Written for the polygonal circulade plaza, which reserved no faces. Circulade is blacklisted
+  // (9d570a4ed) and the request falls back to organic, whose plaza takes faces; the gates must still connect.
   const settings = defaultGenerationSettings();
   settings.layout = "circulade";
   const city = generateCityAttempt(
@@ -44,7 +44,7 @@ it("connects a gate to another polygonal plaza corner when the nearest corner is
   expect(failures.map(p => p.sample.failure?.reason)).toEqual([]);
   expect(city).not.toBeNull();
   expect(city!.elements.some(e => e.kind === "temple")).toBe(true);
-  expect(city!.elements.find(e => e.kind === "plaza")!.faceIds).toEqual([]);
+  expect(city!.layout).toBe("organic");
   expect(city!.gates.some(g => g.id === "gc:gate-1")).toBe(true);
   for (const gate of city!.gates) expect(vertexHasCrossing(city!, gate.vertexId, "wall", "road")).toBe(true);
   expect(validate(city!)).toEqual([]);

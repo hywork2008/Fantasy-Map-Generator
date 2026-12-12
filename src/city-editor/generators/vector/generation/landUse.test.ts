@@ -8,6 +8,7 @@ import { validateVectorLandUse } from "@/city-editor/generators/vector/landUse";
 import { meshlessHandoffRequest } from "@/city-editor/services/analysis/meshlessCityPerformance";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { VectorLandUseKind } from "@/city-editor/types/vector/landUse";
+import { dispatchVectorGeneration } from "./dispatch";
 import { vectorInputFromDescriptor } from "./input";
 import { DEFAULT_VECTOR_GENERATION, generateVectorSkeleton } from "./pipeline";
 import { generateVectorUrban } from "./urban";
@@ -88,8 +89,8 @@ describe("open-field furlongs on the arable (pre-acceptance U5c)", () => {
   // discs all the way and overran the polygon kernel's budget (`region-budget`).
   it("farms along an FMG river that runs far past the frame", () => {
     const { source, task } = meshlessHandoffRequest(JSON.stringify(mauvaa));
-    const skeleton = generateVectorSkeleton(source, task.settings, undefined, undefined, { urbanFollows: true });
-    const doc = generateVectorUrban(skeleton.document, task.urban);
+    // As the generation panel does: a fort goes to the compound engine (839d2fa0f).
+    const doc = dispatchVectorGeneration(source, task).document;
     expect(area(doc, "meadow")).toBeGreaterThan(0);
   });
 });

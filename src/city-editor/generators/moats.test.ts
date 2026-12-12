@@ -220,7 +220,7 @@ describe("moat reservations", () => {
       ).toBeCloseTo(0, 8);
   });
 
-  it("keeps the retried aj6sr9 moat outside its perimeter and gate bridges outside", () => {
+  it("keeps the aj6sr9 moat outside its perimeter and gate bridges outside", () => {
     const settings = defaultGenerationSettings();
     settings.config = {
       coast: "none",
@@ -246,7 +246,7 @@ describe("moat reservations", () => {
     });
     const city = generateCityOnDocument(source, settings, "aj6sr9")!;
     expect(city).not.toBeNull();
-    expect(city.generationSeed).toBe("aj6sr9:junction-retry:1");
+    expect(city.generationSeed).toBe("aj6sr9");
     expect(validate(city)).toEqual([]);
     const circuit = city.defenseCircuits!.find(c => c.scope === "town")!;
     const boundary = boundaryEdges(city.mesh, circuit.areaFaceIds);

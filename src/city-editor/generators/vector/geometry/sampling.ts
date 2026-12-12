@@ -43,6 +43,9 @@ export function samplePath(path: VectorPath, surfacePrecision = false): PathSamp
       distance: samples.length ? samples.at(-1)!.distance + distance(samples.at(-1)!.point, point) : 0
     });
   };
+  /** Direction of the last flat piece of the current segment: a smooth segment never turns back between two
+   * adjacent pieces, so a reversal there is a cusp, not a corner. */
+  let leafDirection: Point | null = null;
   function cubic(segment: VectorSegment, originalId: string, lo: number, hi: number, depth: number) {
     if (segment.kind === "line") {
       push(segment.to, originalId, hi);
@@ -64,6 +67,11 @@ export function samplePath(path: VectorPath, surfacePrecision = false): PathSamp
           distance(p, controls[i]) <= 1e-9 || angle([p[0] - controls[i][0], p[1] - controls[i][1]], chord) <= tangent
       );
     if (flat && cone) {
+      if (Math.hypot(chord[0], chord[1]) > 1e-9) {
+        if (leafDirection && leafDirection[0] * chord[0] + leafDirection[1] * chord[1] < 0)
+          throw new Error("degenerate-tangent");
+        leafDirection = chord;
+      }
       push(segment.to, originalId, hi);
       return;
     }
@@ -74,6 +82,7 @@ export function samplePath(path: VectorPath, surfacePrecision = false): PathSamp
   }
   if (path.source.kind === "curve") {
     for (const segment of path.source.segments) {
+      leafDirection = null;
       push(segment.from, segment.id, 0);
       const stations = [
         0,

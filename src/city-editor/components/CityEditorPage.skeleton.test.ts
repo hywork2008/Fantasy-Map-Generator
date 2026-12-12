@@ -94,7 +94,8 @@ describe("skeleton-first generation panel", () => {
     select(".ce-generation-method", "skeleton-first");
     select(".ce-generate-river-count", "0");
     const slider = root.querySelector<HTMLInputElement>(".ce-generate-stage-slider")!;
-    expect(slider.max).toBe("14");
+    // Six K stages, the facilities stage of the default population layout, and eight finishing stages.
+    expect(slider.max).toBe("15");
     slider.value = "1";
     slider.dispatchEvent(new Event("input", { bubbles: true }));
     expect(root.querySelector(".ce-generate-stage-badge")!.textContent).toContain("K1");

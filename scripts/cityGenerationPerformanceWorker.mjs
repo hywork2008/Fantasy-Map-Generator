@@ -9,6 +9,8 @@ for (const name of ["window", "document", "Node", "Element", "HTMLElement", "SVG
 // Keep the runner alive: archive hydration and optional rendering use dynamic imports.
 const environment = createRunnableDevEnvironment("inline", await resolveConfig({
   root: process.cwd(), configFile: false, envDir: false, cacheDir: process.cwd(),
+  // The sources import through the `@/` alias of vite.config.ts, which this config does not load.
+  resolve: { alias: { "@": resolve("src") } },
   environments: { inline: { consumer: "server", dev: { moduleRunnerTransform: true },
     resolve: { external: true, mainFields: [], conditions: ["node", "module-sync"] } } }
 }, "serve"), { runnerOptions: { hmr: { logger: false } }, hot: false });

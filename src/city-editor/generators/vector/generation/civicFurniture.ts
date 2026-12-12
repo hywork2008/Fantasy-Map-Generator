@@ -55,6 +55,15 @@ export function plazaFurnitureModel(sideMeters: number): string {
   return sideMeters < 24 ? "pillory-and-stocks" : sideMeters < 40 ? "market-cross-stepped" : "market-cross-canopied";
 }
 
+/** True when the civic plaza keeps the public basin in its middle (`wells.ts`): no cross stands there. */
+export function vectorPlazaKeepsBasin(doc: VectorCityDocument): boolean {
+  return (
+    !vectorCrossTown(doc) ||
+    plazaFurnitureModel(civicSizeForPopulation(doc.context.targetPopulation ?? 0).plazaSideMeters) ===
+      "pillory-and-stocks"
+  );
+}
+
 /** A box for a model's footprint turned to `facing` degrees (plan Y is three's -Z, as `scene3d` turns it). */
 function plot(modelId: string, center: Point, facing: number): Point[] | null {
   const f = placementFootprint(modelId, "high");

@@ -16,10 +16,10 @@ const COAST_WALK_TEST = "① reveals the coastline walk as a growing dotted trai
 const STAGE_BUILDINGS_TEST =
   "stages 7, 8, 9 step through geometry smoothing, lanes, and dwellings, and 新しい都市 generates dwellings";
 const RETRY_TEST = "rolls a town accepted on a retry again from that attempt and draws it identically";
-/** Grid and generation seeds fixed before the editor mounts. `1eaygix` requires a retry. */
+/** Grid and generation seeds fixed before the editor mounts. `e6f14r` requires a retry. */
 const FIXED_SEEDS: Record<string, string> = {
   [COAST_WALK_TEST]: "phase7",
-  [RETRY_TEST]: "1eaygix",
+  [RETRY_TEST]: "e6f14r",
   [STAGE_BUILDINGS_TEST]: "phase7"
 };
 
@@ -276,12 +276,13 @@ describe("Generate panel", () => {
     expect(iconButton("Select and move").classList.contains("is-active")).toBe(true);
   });
 
-  it("renders an 18-stage process slider, a seed field, and no map-size control", () => {
+  // Population facilities (the default since 699a9909a) add a stage before the complete city.
+  it("renders a 19-stage process slider, a seed field, and no map-size control", () => {
     const slider = root.querySelector<HTMLInputElement>(".ce-generate-stage-slider");
     expect(slider).toBeTruthy();
     expect(slider?.min).toBe("1");
-    expect(slider?.max).toBe("18");
-    expect(slider?.value).toBe("16");
+    expect(slider?.max).toBe("19");
+    expect(slider?.value).toBe("17");
     expect(root.querySelector(".ce-generate-stage-badge")?.textContent).toBe("住居・完成都市");
     expect(nPatchesInput().placeholder).toBe("auto");
     expect(root.querySelector(".ce-generate-avoidsea")).toBeTruthy();
@@ -839,7 +840,7 @@ describe("shareable link and FMG site", () => {
     restoreCoastRandom?.();
     restoreCoastRandom = undefined;
     const seedInput = root.querySelector<HTMLInputElement>(".ce-generate-seed")!;
-    expect(seedInput.value).toBe("1eaygix");
+    expect(seedInput.value).toBe("e6f14r");
     const rings = root.querySelector<HTMLSelectElement>(".ce-generate-town-wall-rings")!;
     rings.value = "double";
     rings.dispatchEvent(new Event("change", { bubbles: true }));
@@ -853,7 +854,7 @@ describe("shareable link and FMG site", () => {
     const acceptedAttempt = Math.max(...rolls[0].map(sample => sample.attempt));
     expect(acceptedAttempt).toBeGreaterThan(1);
     // The requested seed stays; the retry seed is the town's own.
-    expect(seedInput.value).toBe("1eaygix");
+    expect(seedInput.value).toBe("e6f14r");
     panelButton("Seedから生成").click();
     expect(root.querySelector(".ce-svg")!.innerHTML).toBe(first);
     expect(rolls[1].some(sample => sample.failure)).toBe(false);
@@ -863,7 +864,7 @@ describe("shareable link and FMG site", () => {
     panelButton("Copy shareable link").click();
     await vi.waitFor(() => expect(writes).toHaveLength(1));
     const share = decodeShare(writes[0].slice(writes[0].indexOf("#") + 1));
-    expect(share?.seed).toBe("1eaygix");
+    expect(share?.seed).toBe("e6f14r");
     expect(share?.settings.generationRetry?.attempt).toBe(acceptedAttempt - 1);
     window.history.replaceState(null, "", writes[0]);
     remount();
@@ -935,8 +936,8 @@ describe("shareable link and FMG site", () => {
     expect(has(".ce-infill-trail")).toBe(true);
     expect(has(".ce-buildings .ce-building")).toBe(false);
 
-    // Stage 16: dwellings visible, roads and block lanes still drawn
-    selectStage(16);
+    // Stage 17 (after the facilities stage): dwellings visible, roads and block lanes still drawn
+    selectStage(17);
     expect(root.querySelector(".ce-generate-stage-badge")?.textContent).toBe("住居・完成都市");
     expect(has(".ce-infill-lane")).toBe(true);
     expect(has(".ce-buildings .ce-building")).toBe(true);
@@ -949,9 +950,9 @@ describe("shareable link and FMG site", () => {
       expect(deck.getAttribute("stroke-linecap")).toBe("butt");
     }
 
-    // Stage 18: same town, intramural roads and block-lane lines hidden.
+    // Stage 19: same town, intramural roads and block-lane lines hidden.
     // The river-width deck stays; the gate-to-plaza road that uses the crossing does not.
-    selectStage(18);
+    selectStage(19);
     expect(root.querySelector(".ce-generate-stage-badge")?.textContent).toBe("道路・小道を隠す");
     expect(count(".ce-infill-lane")).toBe(0);
     expect(count(".ce-infill-trail")).toBe(0);
@@ -962,8 +963,8 @@ describe("shareable link and FMG site", () => {
     expect(roadsAt10).toBeGreaterThan(0);
     expect(roadsAt10).toBeLessThan(roadsAt9);
 
-    // Back to stage 16 restores the roads and lanes
-    selectStage(16);
+    // Back to stage 17 restores the roads and lanes
+    selectStage(17);
     expect(count(".ce-infill-lane")).toBe(lanesAt9);
     expect(count(".ce-feature--road")).toBe(roadsAt9);
 
@@ -972,9 +973,9 @@ describe("shareable link and FMG site", () => {
     expect(has(".ce-buildings .ce-building")).toBe(false);
     panelButton("新しい都市").click();
 
-    // After "新しい都市", dwellings and farmland are generated through stage 17.
+    // After "新しい都市", dwellings and farmland are generated through stage 18.
     const slider = root.querySelector<HTMLInputElement>(".ce-generate-stage-slider");
-    expect(slider?.value).toBe("17");
+    expect(slider?.value).toBe("18");
     expect(root.querySelector(".ce-generate-stage-badge")?.textContent).toBe("耕作地");
     expect(has(".ce-buildings .ce-building")).toBe(true);
   });
@@ -1145,5 +1146,5 @@ it("offers finishing the current edits from the generation panel as one undoable
   const entries = root.querySelectorAll(".ce-history-row").length;
   button.click();
   expect(root.querySelectorAll(".ce-history-row").length).toBe(entries + 1);
-  expect(root.querySelector<HTMLInputElement>(".ce-generate-stage-slider")!.value).toBe("18");
+  expect(root.querySelector<HTMLInputElement>(".ce-generate-stage-slider")!.value).toBe("19");
 });

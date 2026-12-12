@@ -65,10 +65,12 @@ describe("buildCirculadeTownFabric", () => {
       layout: "circulade",
       walledAreaShare: 1
     };
-    const seed = "bxq1k3:junction-retry:4";
-    const document = generateCityOnDocument(input, settings, seed)!;
+    // Generation now lays this town out as organic (circulade is blacklisted, 9d570a4ed); saved circulade towns
+    // still draw through buildCirculadeTownFabric, so it is exercised on the walled town the seed accepts.
+    const document = generateCityOnDocument(input, settings, "bxq1k3:junction-retry:4")!;
     expect(document).toBeTruthy();
-    expect(document.generationSeed).toBe(seed);
+    const seed = document.generationSeed!;
+    expect(seed.startsWith("bxq1k3:junction-retry:4")).toBe(true);
     const town = document.defenseCircuits!.find(c => c.scope === "town")!;
     expect(town.wallGroupIds.length).toBeGreaterThan(1);
     const hub = document.elements.find(e => e.kind === "plaza")!.point;

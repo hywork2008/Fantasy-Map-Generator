@@ -68,8 +68,20 @@ describe("FMG walled towns spending their outside budget (ce:perf, docs/analytic
 
   it("builds the whole budget of a region whose rows its plan left open at first", () => {
     // Subea: every row of its eastern approach drew open, and the land laid out for its 27 dwellings stood empty.
-    const growth = town(subea).urban!.growth!;
-    for (const r of growth.regions) expect(r.placed).toBe(r.budget);
+    // A region falls short of its budget only once the town has housed everyone: since the capital's civic centre
+    // (c9204698d) the walls hold more of Subea and its harbour road is not needed.
+    const city = town(subea),
+      growth = city.urban!.growth!,
+      report = city.urban!.report;
+    expect(report.unplacedPopulation).toBe(0);
+    const placed = growth.regions.reduce((n, r) => n + r.placed, 0);
+    expect(placed).toBe(report.capacityOutside);
+    let demandLeft = report.capacityOutside;
+    for (const r of growth.regions) {
+      expect(r.placed).toBe(Math.min(r.budget, demandLeft));
+      demandLeft -= r.placed;
+    }
+    expect(growth.regions[0].placed).toBeGreaterThan(0);
   });
 
   it("builds the budget of each of two regions laid along the same road", () => {

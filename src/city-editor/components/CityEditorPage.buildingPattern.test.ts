@@ -15,9 +15,9 @@ describe("building pattern controls", () => {
     mountCityEditor(root);
     const current = root.querySelector<HTMLSelectElement>(".ce-document-building-pattern")!;
     const future = root.querySelector<HTMLSelectElement>(".ce-generate-building-pattern")!;
-    expect([...future.options].map(o => o.value)).toEqual(["legacy", "medieval"]);
+    expect([...future.options].map(o => o.value)).toEqual(["legacy", "medieval", "medieval-facilities"]);
     expect(current.value).toBe("legacy");
-    expect(future.value).toBe("medieval");
+    expect(future.value).toBe("medieval-facilities");
     current.value = "medieval";
     current.dispatchEvent(new Event("change", { bubbles: true }));
     expect(current.value).toBe("medieval");

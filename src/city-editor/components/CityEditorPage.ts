@@ -4,6 +4,7 @@ import { createEditingController } from "@/city-editor/controllers/editing";
 import { createGenerationController } from "@/city-editor/controllers/generation";
 import { generationLogPanel } from "@/city-editor/controllers/generationLogPanel";
 import { createGenerationPlaybackController } from "@/city-editor/controllers/generationPlayback";
+import { generationStages } from "@/city-editor/controllers/generationStages";
 import { createGridPreviewController } from "@/city-editor/controllers/gridPreview";
 import { createHistoryController } from "@/city-editor/controllers/history";
 import { createInspectorController } from "@/city-editor/controllers/inspector";
@@ -1610,7 +1611,8 @@ function mountCityEditorSession(root: HTMLElement, options: CityEditorOptions): 
   display.hideBuildings = false;
   /** Stage ⑬. Same document as ⑫; the town drawing omits intramural roads and block lanes. */
   display.hideStreetLines = false;
-  generation.currentStageStep = 16;
+  // The complete-city stage; population facilities insert a stage before it.
+  generation.currentStageStep = generationStages(generation.generateSettings).find(s => s.id === "buildings")!.step;
   let syncStageUi: (step: number) => void = () => {};
   documents.importedOrigin = null;
   generation.completeSource = null;

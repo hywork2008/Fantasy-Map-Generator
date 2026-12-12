@@ -103,8 +103,10 @@ describe("roadside village (docs/plan/ce-meshless-roadside-burgage-village.md V2
         expect(Math.min(...reach(houses[i], k))).toBeGreaterThan(Math.max(...reach(houses[home], k)));
       });
     }
-    // Every district's lanes join a road.
-    for (const district of Object.values(doc.fabric!.districts)) expect(district.mouths.length).toBeGreaterThan(0);
+    // Every district that keeps lanes joins them to a road; districts whose tofts all front the
+    // road lose their unused lanes and mouths (b217bb23f).
+    for (const district of Object.values(doc.fabric!.districts))
+      if (district.streets.widths.length) expect(district.mouths.length).toBeGreaterThan(0);
     expect(parseVectorDocument(serializeVectorDocument(doc))?.fabric).toEqual(doc.fabric);
   });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BASILICA_NAVE_METERS } from "@/buildings/temples/basilicaDimensions";
 import { syncDocumentCemeteries } from "@/city-editor/generators/cemeteryLayout";
 import { createDocument } from "@/city-editor/generators/document";
 import { faceNeighbors, faceVertices, meshFromCells } from "@/city-editor/generators/mesh";
@@ -763,8 +764,9 @@ describe("generated temple footprint", () => {
       '[data-element="gc:temple"]'
     );
     expect(tinyRect).not.toBeNull();
-    expect(Number(tinyRect?.getAttribute("width"))).toBe(28);
-    expect(Number(tinyRect?.getAttribute("height"))).toBe(16);
+    // A Tiny town reserves the basilica nave (b69fb326d).
+    expect(Number(tinyRect?.getAttribute("width"))).toBe(BASILICA_NAVE_METERS.length);
+    expect(Number(tinyRect?.getAttribute("height"))).toBe(BASILICA_NAVE_METERS.width);
 
     const large = createDocument("temple-large", 4800);
     large.appearance = "town";

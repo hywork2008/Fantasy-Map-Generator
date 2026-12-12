@@ -152,7 +152,7 @@ describe("complete editable city", () => {
     const city = generateCityOnDocument(grid, settings, "xtce12")!;
     expect(city).not.toBeNull();
     const rivers = city.featureGroups.filter(group => group.kind === "river");
-    expect(city.generationSeed).toBe("xtce12:junction-retry:5");
+    expect(city.generationSeed).toBe("xtce12:junction-retry:4");
     expect(rivers).toHaveLength(1);
     const half = city.frame.extentMeters / 2;
     const onFrame = (p: Point) => Math.max(Math.abs(p[0]), Math.abs(p[1])) >= half - 0.05;
@@ -626,112 +626,34 @@ describe("building setbacks", () => {
     }
   });
 
-  it("generates a complete Bram circulade town with concentric fabric and opposed gates", () => {
-    const grid = createGridDocument({
-      size: "tiny",
-      grid: "evolution",
-      seed: "bram-test-grid",
-      patchParams: { nPatches: 15, relaxCount: 4, relaxPasses: 3 }
-    });
-    const settings = defaultGenerationSettings();
-    settings.layout = "circulade";
-    settings.config.layout = "circulade";
-    settings.config.coast = "none";
-    settings.config.rivers = [];
-    settings.config.features.walls = true;
-    settings.config.features.plaza = true;
-    settings.config.features.temple = true;
-
-    const city = generateCityOnDocument(grid, settings, "bram-seed-1");
-    expect(city).not.toBeNull();
-    if (!city) return;
-
-    expect(city.layout).toBe("circulade");
-    expect(city.gates.length).toBeGreaterThan(0);
-    expect(city.fabric).toBeDefined();
-
-    const localFabric = buildBlockFabric(city);
-    expect(localFabric.buildings.length).toBeGreaterThan(10);
-
-    const plaza = city.elements.find(e => e.kind === "plaza");
-    expect(plaza).toBeDefined();
-
-    const temple = city.elements.find(e => e.kind === "temple");
-    expect(temple).toBeDefined();
-
-    if (temple?.point) {
-      const nave = templeRectForElement(temple.point, temple.sizeMeters, temple.rotation, city.frame.extentMeters);
-      for (const group of city.featureGroups) {
-        if (group.kind !== "road") continue;
-        const points = featureGroupVertices(city, group)
-          .map(id => city.mesh.vertices[id]?.point)
-          .filter((p): p is Point => !!p);
-        if (points.length < 2) continue;
-        const dist = orientedRectPolylineDistance(nave, points);
-        if (dist < group.style.widthMeters / 2 + 1.5) {
-          console.log("[FAILING ROAD]", group.id, "dist:", dist, "points:", points, "nave:", nave);
-        }
-        expect(dist).toBeGreaterThanOrEqual(group.style.widthMeters / 2 + 1.5);
-      }
-    }
-
-    // Verify no two generated roads share edges (no duplicate overlapping roads)
-    const roads = city.featureGroups.filter(g => g.kind === "road" && g.id.startsWith("gc:road-"));
-    for (let i = 0; i < roads.length; i++) {
-      for (let j = i + 1; j < roads.length; j++) {
-        const set1 = new Set(roads[i].segments.map(s => s.edgeId));
-        const shared = roads[j].segments.filter(s => set1.has(s.edgeId));
-        expect(shared.length).toBe(0);
-      }
-    }
-  });
-
-  it("generates a complete Bram town with polygonal core and peripheral blocks", () => {
-    const grid = createGridDocument({
-      size: "tiny",
-      grid: "evolution",
-      seed: "core-voronoi-grid",
-      patchParams: { nPatches: 15, relaxCount: 4, relaxPasses: 3 }
-    });
-    const settings = defaultGenerationSettings();
-    settings.layout = "bram";
-    settings.config.layout = "bram";
-    settings.config.coast = "none";
-    settings.config.rivers = [];
-    settings.config.features.walls = true;
-    settings.config.features.plaza = true;
-    settings.config.features.temple = true;
-
-    const city = generateCityOnDocument(grid, settings, "core-voronoi-seed-1");
-    expect(city).not.toBeNull();
-    if (!city) return;
-
-    expect(city.layout).toBe("bram");
-    expect(city.gates.length).toBeGreaterThan(0);
-
-    const plaza = city.elements.find(e => e.kind === "plaza");
-    expect(plaza).toBeDefined();
-
-    const temple = city.elements.find(e => e.kind === "temple");
-    expect(temple).toBeDefined();
-
-    const localFabric = buildBlockFabric(city);
-    expect(localFabric.buildings.length).toBeGreaterThan(20);
-    expect(localFabric.lanes.length).toBeGreaterThan(5);
-
-    const hub = plaza!.point;
-    // Verify that no mesh-edge roads cut into the interior of the circulade core (<118m)
-    for (const group of city.featureGroups) {
-      if (group.kind === "road") {
-        for (const seg of group.segments) {
-          const edge = city.mesh.edges[seg.edgeId];
-          const pa = city.mesh.vertices[edge.a].point;
-          const pb = city.mesh.vertices[edge.b].point;
-          expect(
-            Math.min(Math.hypot(pa[0] - hub[0], pa[1] - hub[1]), Math.hypot(pb[0] - hub[0], pb[1] - hub[1]))
-          ).toBeGreaterThanOrEqual(118);
-        }
-      }
+  it("lays out every blacklisted layout as a complete organic town (9d570a4ed)", () => {
+    // Classic, Bram and circulade generation is disabled; their requests fall back to organic.
+    for (const [layout, gridSeed, seed] of [
+      ["circulade", "bram-test-grid", "bram-seed-1"],
+      ["bram", "core-voronoi-grid", "core-voronoi-seed-1"],
+      ["classic", "classic-test-grid", "classic-seed"]
+    ] as const) {
+      const grid = createGridDocument({
+        size: "tiny",
+        grid: "evolution",
+        seed: gridSeed,
+        patchParams: { nPatches: 15, relaxCount: 4, relaxPasses: 3 }
+      });
+      const settings = defaultGenerationSettings();
+      settings.layout = layout;
+      settings.config.layout = layout;
+      settings.config.coast = "none";
+      settings.config.rivers = [];
+      settings.config.features.walls = true;
+      settings.config.features.plaza = true;
+      settings.config.features.temple = true;
+      const city = generateCityOnDocument(grid, settings, seed);
+      expect(city, layout).not.toBeNull();
+      if (!city) continue;
+      expect(city.layout).toBe("organic");
+      expect(validate(city)).toEqual([]);
+      expect(city.gates.length).toBeGreaterThan(0);
+      expect(buildBlockFabric(city).buildings.length).toBeGreaterThan(20);
     }
   });
 
@@ -758,41 +680,15 @@ describe("building setbacks", () => {
     expect(city).not.toBeNull();
     if (!city) return;
 
+    // Bram falls back to organic (9d570a4ed), which grows more streets; none may overlap another.
     const roads = city.featureGroups.filter(g => g.kind === "road");
-    // Ensure only the clean external approach roads exist without redundant overlapping stubs (gc:road-2, gc:road-3)
-    expect(roads.map(g => g.id)).toEqual(["gc:road-0", "gc:road-1"]);
-    expect(city.featureGroups.some(g => g.id === "gc:road-2" || g.id === "gc:road-3")).toBe(false);
-  });
-
-  it("generates a complete city with classic layout (323b5638 street growth and frontage buildings)", () => {
-    const grid = createGridDocument({
-      size: "tiny",
-      grid: "evolution",
-      seed: "classic-test-grid",
-      patchParams: { nPatches: 15, relaxCount: 4, relaxPasses: 3 }
-    });
-    const settings = defaultGenerationSettings();
-    settings.layout = "classic";
-    settings.config.layout = "classic";
-    settings.config.coast = "none";
-    settings.config.rivers = [];
-    settings.config.features.walls = true;
-    settings.config.features.plaza = true;
-    settings.config.features.temple = true;
-
-    const city = generateCityOnDocument(grid, settings, "classic-seed");
-    expect(city).not.toBeNull();
-    if (!city) return;
-
-    expect(city.layout).toBe("classic");
-    expect(validate(city)).toEqual([]);
-
-    const fabric = buildBlockFabric(city);
-    expect(fabric.buildings.length).toBeGreaterThan(30);
-    expect(fabric.lanes.length).toBeGreaterThan(2);
-
-    for (const building of fabric.buildings) {
-      expect(building.polygon.length).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < roads.length; i++) {
+      const edges = new Set(roads[i].segments.map(segment => segment.edgeId));
+      for (const other of roads.slice(i + 1))
+        expect(
+          other.segments.filter(segment => edges.has(segment.edgeId)),
+          `${roads[i].id} / ${other.id}`
+        ).toEqual([]);
     }
   });
 

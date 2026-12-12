@@ -69,7 +69,7 @@ import {
 } from "./castle";
 import { fortKeepsToItsBank } from "./castleChoice";
 import { connectVectorCivicCentre } from "./civic";
-import { raiseVectorPlazaFurniture, vectorCrossTown } from "./civicFurniture";
+import { raiseVectorPlazaFurniture, vectorCrossTown, vectorPlazaKeepsBasin } from "./civicFurniture";
 import { raiseVectorCommerce, vectorCommerceRoles, widenVectorMarketStreet } from "./commerce";
 import { ringsClearOf } from "./concentricRings";
 import { isFerryRiver, raiseVectorFerries } from "./ferries";
@@ -1730,7 +1730,10 @@ function skeleton(
   if (townHall) raiseTownGuildhall(doc, townHall);
   // The civic plaza holds a market day once its streets are laid (P6b).
   let marketReason = "";
-  if (doc.environment?.features[CIVIC_PLAZA_ID] && !raiseVectorPlazaMarket(doc, reason => (marketReason = reason)))
+  if (
+    doc.environment?.features[CIVIC_PLAZA_ID] &&
+    !raiseVectorPlazaMarket(doc, reason => (marketReason = reason), vectorPlazaKeepsBasin(doc))
+  )
     diagnostics.push({
       code: "market-unplaced",
       entityId: CIVIC_PLAZA_ID,

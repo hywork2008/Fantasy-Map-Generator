@@ -1,4 +1,5 @@
 import { placementPalette } from "@/buildings/placementModels";
+import { PUBLIC_WATER_BASINS } from "@/buildings/wells/publicWaterBasinSpec";
 import { polygonOverlaps } from "@/city-editor/generators/fortifications";
 import { nearestOnPolyline, polygonArea, polygonCentroid, segmentSegmentHit } from "@/city-editor/generators/geom";
 import { insetConvexKernel } from "@/city-editor/generators/lotGeometry";
@@ -32,8 +33,13 @@ const AISLE_WIDTH = 4;
  * grain and cloth stalls in two rows along its long sides. The stalls are placements of the catalogue's stall
  * models; the aisles are the plaza's ground pieces. False leaves the plaza as an open square.
  */
-export function raiseVectorPlazaMarket(doc: VectorCityDocument, why?: (reason: string) => void): boolean {
-  return raiseVectorMarketDay(doc, CIVIC_PLAZA_ID, { port: false, stallPrefix: "civic:market-stall", why });
+export function raiseVectorPlazaMarket(
+  doc: VectorCityDocument,
+  why?: (reason: string) => void,
+  /** The plaza keeps the public basin in its middle (`wells.ts`), so no stall takes it. */
+  keepBasin = false
+): boolean {
+  return raiseVectorMarketDay(doc, CIVIC_PLAZA_ID, { port: false, stallPrefix: "civic:market-stall", why, keepBasin });
 }
 
 /**
@@ -45,7 +51,7 @@ export function raiseVectorMarketDay(
   doc: VectorCityDocument,
   featureId: string,
   /** `why` hears the check that refused the market (docs/analytics/ce-meshless-fmg-20261205.md E). */
-  options: { port: boolean; stallPrefix: string; why?: (reason: string) => void }
+  options: { port: boolean; stallPrefix: string; why?: (reason: string) => void; keepBasin?: boolean }
 ): boolean {
   const plaza = doc.environment?.features[featureId];
   if (plaza?.kind !== "market") {
@@ -79,6 +85,17 @@ export function raiseVectorMarketDay(
         })
     ],
     reserved: Point[][] = [...solids, ...roads.map(r => pathSurface(r).outer)];
+  if (options.keepBasin) {
+    // The basin's footprint with the clearance `layoutDomesticWater` keeps from buildings.
+    const [cx, cy] = polygonCentroid(plaza.boundary.outer),
+      half = PUBLIC_WATER_BASINS.publicBasin.width / 2 + 1.5;
+    reserved.push([
+      [cx - half, cy - half],
+      [cx + half, cy - half],
+      [cx + half, cy + half],
+      [cx - half, cy + half]
+    ]);
+  }
   // Where the streets meet the plaza's edge, and the plaza's own entrance.
   const closed = [...boundary, boundary[0]],
     accessTargets: Point[] = [plaza.entrance];
