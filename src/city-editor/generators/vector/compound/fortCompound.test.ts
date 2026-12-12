@@ -7,6 +7,8 @@ import { CASTLE_FEATURE_ID, vectorCastleGlacis } from "@/city-editor/generators/
 import { dispatchVectorGeneration } from "@/city-editor/generators/vector/generation/dispatch";
 import { defaultVectorCityChoices, vectorCityRequest } from "@/city-editor/generators/vector/generation/editorCity";
 import { vectorHandoffSettings } from "@/city-editor/generators/vector/generation/handoffSettings";
+import { distance } from "@/city-editor/generators/vector/geometry/network";
+import { regionArea, regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { reliefPartHeight } from "@/city-editor/generators/vector/relief";
 import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
@@ -14,6 +16,7 @@ import { vectorRenderData } from "@/city-editor/renderers/vector/renderData";
 import type { CastleSiteTerrain } from "@/city-editor/types/castle";
 import type { BurgSiteDescriptor } from "@/city-editor/types/contracts/burgSiteDescriptor";
 import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
 import { vectorCompoundBreakdown } from "./breakdown";
 import { CAMP_BARRACKS_CAPACITY, CAMP_TENT_CAPACITY } from "./fortCompound";
@@ -238,4 +241,121 @@ describe("fort hill-foot clearance (docs/plan/ce-meshless-fort-structure-and-rel
     },
     240000
   );
+});
+
+function curtainVertices(doc: VectorCityDocument): Point[] {
+  const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  expect(curtain).toBeDefined();
+  const pts = samplePath(curtain!)
+    .map(s => s.point)
+    .filter((p, i, arr) => i === 0 || distance(p, arr[i - 1]) > 1e-5);
+  if (pts.length > 1 && distance(pts[0], pts.at(-1)!) < 1e-5) pts.pop();
+  return pts;
+}
+
+function isNonSquareCurtain(ring: Point[]): boolean {
+  if (ring.length !== 4) return ring.length >= 5;
+  const edges = ring.map((p, i) => distance(p, ring[(i + 1) % ring.length]));
+  if (Math.max(...edges) / Math.min(...edges) >= 1.15) return true;
+  const dot =
+    (ring[1][0] - ring[0][0]) * (ring[3][0] - ring[0][0]) + (ring[1][1] - ring[0][1]) * (ring[3][1] - ring[0][1]);
+  return Math.abs(dot) / (edges[0] * edges[3]) > 0.05;
+}
+
+describe("fort freeform curtain and area scaling (docs/plan/ce-meshless-fort-structure-and-relief.md Phase F1)", () => {
+  it.each([
+    [10, "f1-10", "natural", "highMedieval"],
+    [50, "f1-50", "natural", "highMedieval"],
+    [180, "f1-180", "low-hill", "highMedieval"],
+    [400, "f1-400", "steep-hill", "highMedieval"],
+    [1000, "f1-1000", "cliff-crag", "highMedieval"],
+    [400, "f1-roman", "low-hill", "classicalAntiquity"],
+    [500, "f1-bastion", "natural", "ageOfExploration"]
+  ] as const)(
+    "generates a valid non-square freeform curtain for fort(%i, %s, %s, %s)",
+    (population, seed, terrain, historicalPeriod) => {
+      const { doc } = fort(population, seed, false, {
+        historicalPeriod,
+        castle: { position: "auto", size: "auto", siteTerrain: terrain }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      expect(doc.urban!.report.unplacedPopulation).toBe(0);
+
+      const ring = curtainVertices(doc);
+      expect(isNonSquareCurtain(ring)).toBe(true);
+      expect(vectorRenderData(doc).castle).toBeDefined();
+
+      if (terrain === "steep-hill" || terrain === "cliff-crag") {
+        expect(ring.length).toBeGreaterThanOrEqual(5);
+        const landform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+        expect(landform?.kind).toBe("castle-landform");
+        if (landform?.kind === "castle-landform") {
+          expect(landform.summitPolygon?.length ?? 0).toBeGreaterThanOrEqual(5);
+        }
+        expectFortClearOfLandform(doc, terrain);
+      }
+    },
+    240000
+  );
+
+  it("scales fort curtain area continuously from 50 to 1,500 people beyond the legacy 18,000 m² cap", () => {
+    const areaFor = (population: number, seed: string) => {
+      const { doc } = fort(population, seed, false, {
+        settlementGroup: "fort",
+        historicalPeriod: "lateMedieval",
+        castle: { position: "auto", size: "auto", siteTerrain: "natural" }
+      });
+      expect(validateVectorDocument(doc)).toEqual([]);
+      return Math.abs(regionArea({ outer: curtainVertices(doc), holes: [] }));
+    };
+
+    const a50 = areaFor(50, "scale-50");
+    const a400 = areaFor(400, "scale-400");
+    const a1000 = areaFor(1000, "scale-1000");
+    const a1500 = areaFor(1500, "scale-1500");
+
+    expect(a50).toBeLessThan(a400);
+    expect(a400).toBeLessThan(a1000);
+    expect(a1000).toBeGreaterThanOrEqual(22000);
+    expect(a1500).toBeGreaterThanOrEqual(32000);
+    expect(a1500).toBeLessThanOrEqual(45000);
+  }, 240000);
+
+  it("keeps coastal fort curtains clear of non-river water while preserving non-square geometry", () => {
+    const settings: GenerationSettings = {
+      ...defaultGenerationSettings(),
+      settlementGroup: "fort",
+      population: defaultPopulationSettings(400),
+      historicalPeriod: "highMedieval",
+      castle: { position: "auto", size: "auto", siteTerrain: "cliff-crag" }
+    };
+    settings.config = withPortTargets({
+      ...settings.config,
+      coast: "bay",
+      features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
+    });
+    const editorInput = { seed: "f1-coast", settings, frame, lotOccupancy: 1 };
+    const request = vectorCityRequest(
+      editorInput,
+      {
+        ...defaultVectorCityChoices(editorInput),
+        seed: "f1-coast",
+        targetPopulation: 400,
+        mode: "medieval-facilities"
+      },
+      () => {
+        throw new Error("editor input expected");
+      }
+    );
+    const doc = dispatchVectorGeneration(request.source, request.task).document;
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(doc.urban!.report.unplacedPopulation).toBe(0);
+    const ring = curtainVertices(doc);
+    expect(isNonSquareCurtain(ring)).toBe(true);
+    const nonRiverWater = (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
+    if (nonRiverWater.length) {
+      expect(regionsOverlap([{ outer: ring, holes: [] }], nonRiverWater, 1e-5)).toBe(false);
+    }
+    expectFortClearOfLandform(doc, "cliff-crag");
+  }, 240000);
 });

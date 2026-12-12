@@ -328,28 +328,30 @@ export function buildVectorFeature(
     );
     addPiece("structure", box([center[0], center[1] + (maxY - minY) * 0.2], 5, 5), draft.heightMeters * 1.4, "#8b847c");
   }
-  const pitch = draft.kind === "forest" ? 7 : draft.kind === "market" ? 7 : draft.kind === "cemetery" ? 4 : 10;
-  let index = 0;
-  for (let y = minY + pitch / 2; y < maxY; y += pitch)
-    for (let x = minX + pitch / 2; x < maxX; x += pitch) {
-      if (++index > 4096) throw Error("feature-density-budget");
-      const p: Point = [x, y];
-      if (!containsRegion([f.boundary], p) || containsRegion([approachSurface], p)) continue;
-      const random = ((Math.imul(index, 2654435761) >>> 0) % 1000) / 1000;
-      if (random > draft.density) continue;
-      if (draft.kind === "forest" || draft.kind === "park")
-        addPiece(
-          "vegetation",
-          circle(p, draft.kind === "forest" ? 2.5 : 1.8, 6),
-          draft.kind === "forest" ? 8 : 4,
-          "#4f754c"
-        );
-      if (draft.kind === "farm")
-        addPiece("ground", box(p, pitch - 1, pitch - 1), 0.08, index % 2 ? "#b0a45d" : "#b7ae71");
-      if (draft.kind === "cemetery") addPiece("structure", box(p, 1, 2), 0.8, "#9c9b90");
-      if (draft.kind === "market")
-        addPiece("stall", box(p, 3, 3), draft.activity === "market-day" ? 3 : 1.2, index % 2 ? "#b07a54" : "#c8a060");
-    }
+  if (draft.density > 0) {
+    const pitch = draft.kind === "forest" ? 7 : draft.kind === "market" ? 7 : draft.kind === "cemetery" ? 4 : 10;
+    let index = 0;
+    for (let y = minY + pitch / 2; y < maxY; y += pitch)
+      for (let x = minX + pitch / 2; x < maxX; x += pitch) {
+        if (++index > 4096) throw Error("feature-density-budget");
+        const p: Point = [x, y];
+        if (!containsRegion([f.boundary], p) || containsRegion([approachSurface], p)) continue;
+        const random = ((Math.imul(index, 2654435761) >>> 0) % 1000) / 1000;
+        if (random > draft.density) continue;
+        if (draft.kind === "forest" || draft.kind === "park")
+          addPiece(
+            "vegetation",
+            circle(p, draft.kind === "forest" ? 2.5 : 1.8, 6),
+            draft.kind === "forest" ? 8 : 4,
+            "#4f754c"
+          );
+        if (draft.kind === "farm")
+          addPiece("ground", box(p, pitch - 1, pitch - 1), 0.08, index % 2 ? "#b0a45d" : "#b7ae71");
+        if (draft.kind === "cemetery") addPiece("structure", box(p, 1, 2), 0.8, "#9c9b90");
+        if (draft.kind === "market")
+          addPiece("stall", box(p, 3, 3), draft.activity === "market-day" ? 3 : 1.2, index % 2 ? "#b07a54" : "#c8a060");
+      }
+  }
   if (draft.modelId) {
     const definition =
         placementDefinition(draft.modelId, "low", undefined, { activity: draft.activity }) ??

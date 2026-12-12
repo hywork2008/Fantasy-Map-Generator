@@ -35,6 +35,7 @@ import {
 import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
 import { curveSynthesizedRivers } from "./curvedRivers";
+import { fortTargetPrecinctArea } from "./fortCurtain";
 import { fortifyVectorInput } from "./fortress";
 import { vectorGrowthBudget } from "./growthPlan";
 import { chosenHousingCulture, townProfileFor, vectorTownCulture, vectorTownProfile } from "./housingCulture";
@@ -186,9 +187,16 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       compound ? compoundSupportPopulation(population, compoundSupportDwellings(compound, population)) : population,
     garrison = fort ? wall.castle?.garrison : undefined,
     castleSize = garrison !== undefined ? garrisonCastleSize(garrison) : undefined,
+    fortPrecinctM2 =
+      fort && garrison !== undefined && (!wall.castle?.size || wall.castle.size === "auto")
+        ? fortTargetPrecinctArea(garrison, {
+            moat: !!wall.castle?.moat,
+            bastioned: expectedBastionedCastle({ ...wall, seed }, period, settings.descriptor?.civilization)
+          })
+        : 0,
     castleM2 =
       castleSize && garrison !== undefined
-        ? castleSizeArea(castleSize) +
+        ? Math.max(castleSizeArea(castleSize), fortPrecinctM2) +
           Math.max(0, garrison - EXPECTED_CASTLE_QUARTERS[castleSize]) * FORT_CAMP_LAND_M2_PER_PERSON
         : compound && compound !== "fort" && settings.population
           ? { monastery: monasteryLandM2, caravanserai: caravanseraiLandM2, trading_post: tradingPostLandM2 }[compound](
