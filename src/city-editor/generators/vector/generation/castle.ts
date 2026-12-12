@@ -764,15 +764,27 @@ export function detachedVectorCastleSite(
   if (!options.allowAnyLand) return undefined;
 
   // Pass 2: detached castle on clear open land outside the town (ce-meshless-castle-placement-variants.md §4.2, §6).
-  // Prefer sites with a clear line to an outside road (not across the town wall) so the ascent road connects cleanly.
+  // Keep clear of suburban approach roads so the castle's hill/cliff landform never swallows them, while still
+  // staying on a side with an unobstructed line to an outside road for the castle's own ascent road.
   const height = doc.environment?.relief ? vectorTerrain(doc).heightAt : undefined;
   const wallRing = wall && samplePath(wall).map(s => s.point);
-  const outsideRoadPts = Object.values(doc.paths)
-    .filter(p => p.role === "road")
-    .flatMap(p => samplePath(p).map(s => s.point))
-    .filter(q => !wallRing || !pointInPolygon(q, wallRing));
+  const outsideRoads = Object.values(doc.paths)
+    .filter(p => p.role === "road" && !p.id.startsWith(`${CASTLE_FEATURE_ID}:`))
+    .map(p => samplePath(p).map(s => s.point));
+  const outsideRoadPts = outsideRoads.flat().filter(q => !wallRing || !pointInPolygon(q, wallRing));
   const crossesWall = (a: Point, b: Point) =>
     !!wallRing && wallRing.some((p, i) => segmentsIntersect(a, b, p, wallRing[(i + 1) % wallRing.length]));
+  const distToRoads = (pt: Point) => {
+    let best = Infinity;
+    for (const line of outsideRoads)
+      for (let i = 1; i < line.length; i++) best = Math.min(best, pointSegmentDistance(pt, line[i - 1], line[i]));
+    return best;
+  };
+  const plannedTerrain = resolveCastleSiteTerrain(doc, settings, "detached", {
+    isMotte,
+    hasExistingProminentHill: false
+  });
+  const minRoadMargin = plannedTerrain === "natural" ? 20 : 52;
   for (const sz of sizes) {
     const side = Math.sqrt(TARGET_AREA[sz]);
     const minReach = townRadius + Math.max(55, side * 1.15),
@@ -786,21 +798,21 @@ export function detachedVectorCastleSite(
         if (site.outer.some(p => Math.abs(p[0]) > half - 10 || Math.abs(p[1]) > half - 10)) continue;
         if (site.outer.some(p => containsRegion(town, p)) || containsRegion([site], hub)) continue;
         if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
+        const roadGap = Math.min(...site.outer.map(distToRoads), distToRoads(centre) - side * 0.5);
         const nearRoad = outsideRoadPts
           .map(q => ({ q, d: distance(centre, q), clear: !crossesWall(centre, q) }))
           .sort((a, b) => (a.clear === b.clear ? a.d - b.d : a.clear ? -1 : 1))[0];
-        const roadScore = nearRoad ? (nearRoad.clear ? 50 : -50) - nearRoad.d * 0.08 : 0;
+        // Strongly prefer sites far enough from suburban roads to fit the hill/cliff foot clear of them.
+        const clearanceScore = roadGap >= minRoadMargin ? 80 : -200 + roadGap * 2;
+        const idealDist = side * 0.6 + minRoadMargin + 30;
+        const roadScore = nearRoad ? (nearRoad.clear ? 40 : -50) - Math.abs(nearRoad.d - idealDist) * 0.05 : 0;
         const reliefScore = height ? siteScore(site.outer, side, height, isMotte, height(hub)) : 0;
-        const score = reliefScore + roadScore - (reach - minReach) * 0.03;
+        const score = reliefScore + clearanceScore + roadScore - (reach - minReach) * 0.03;
         if (!best || score > best.score) best = { site, score };
       }
     if (best) {
       options.onExistingHill?.(false);
       if (allowTerrainShape) {
-        const plannedTerrain = resolveCastleSiteTerrain(doc, settings, "detached", {
-          isMotte,
-          hasExistingProminentHill: false
-        });
         const shapeRng = makeRng(`${settings.seed}:castle:shapeKind`);
         const kind: "ridge" | "crown" | undefined =
           plannedTerrain === "steep-hill" || plannedTerrain === "cliff-crag"
@@ -824,7 +836,8 @@ export function detachedVectorCastleSite(
             !shaped.outer.some(p => Math.abs(p[0]) > half - 10 || Math.abs(p[1]) > half - 10) &&
             !shaped.outer.some(p => containsRegion(town, p)) &&
             !regionsOverlap([shaped], blocked, 1e-5) &&
-            !regionsOverlap([shaped], avoid, 1e-5)
+            !regionsOverlap([shaped], avoid, 1e-5) &&
+            Math.min(...shaped.outer.map(distToRoads)) >= Math.min(minRoadMargin * 0.65, 24)
           )
             return shaped;
         }
@@ -862,39 +875,79 @@ export function applyCastleSiteLandform(
   const side = Math.sqrt(Math.abs(regionArea(site)));
   const rng = makeRng(`${settings.seed}:castle:landform`);
 
+  // Match the hill/cliff summit plateau to the castle's outer curtain polygon (for irregular ridge/crown castles too).
+  const inset = castleCurtainInset(doc, settings, true, site.outer);
+  const summitPolygon = (() => {
+    try {
+      const shoulder = variant === "low-hill" ? 4 : variant === "steep-hill" ? 2.5 : 1.8;
+      const poly = offsetRing(site.outer, -Math.max(0.5, inset - CASTLE_WALL_METERS / 2 - shoulder));
+      return poly.length >= 3 && simpleContour(poly, true) ? poly : undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+
   // Summit plateau covers the castle's curtain and court cleanly without eating all foot-slope room.
   const summitRadiusMeters = side * (variant === "low-hill" ? 0.58 : variant === "steep-hill" ? 0.54 : 0.52);
-  const desiredFootWidth =
+  let footWidth =
     variant === "low-hill" ? 50 + rng() * 20 : variant === "steep-hill" ? 45 + rng() * 15 : 60 + rng() * 20;
-  let baseRadiusMeters = summitRadiusMeters + desiredFootWidth;
 
-  // Clamp foot radius so water surfaces are never lifted.
-  const minDistToPolys = (polys: readonly VectorPolygon[]) => {
+  // Measure clearance from the actual summit edge (polygon or radius) so foot slopes never lift water, walls, or roads.
+  const summitEdgeDist = (pt: Point) => {
+    if (summitPolygon) {
+      if (pointInPolygon(pt, summitPolygon)) return 0;
+      let best = Infinity;
+      for (let i = 0; i < summitPolygon.length; i++)
+        best = Math.min(
+          best,
+          pointSegmentDistance(pt, summitPolygon[i], summitPolygon[(i + 1) % summitPolygon.length])
+        );
+      return best;
+    }
+    return Math.max(0, distance(pt, center) - summitRadiusMeters);
+  };
+  const clearanceToPolys = (polys: readonly VectorPolygon[]) => {
     let best = Infinity;
     for (const poly of polys) {
       const ring = poly.outer;
-      for (let i = 0; i < ring.length; i++)
-        best = Math.min(best, pointSegmentDistance(center, ring[i], ring[(i + 1) % ring.length]));
+      for (const p of ring) best = Math.min(best, summitEdgeDist(p));
+      if (summitPolygon)
+        for (const s of summitPolygon)
+          for (let i = 0; i < ring.length; i++)
+            best = Math.min(best, pointSegmentDistance(s, ring[i], ring[(i + 1) % ring.length]));
     }
     return best;
   };
-  const waterDist = minDistToPolys(allVectorWater(doc));
-  if (Number.isFinite(waterDist)) baseRadiusMeters = Math.min(baseRadiusMeters, waterDist - 4);
+  const waterClear = clearanceToPolys(allVectorWater(doc));
+  if (Number.isFinite(waterClear)) footWidth = Math.min(footWidth, waterClear - 4);
 
   if (mode === "detached") {
     const wall = doc.paths["auto-wall"];
     const townPolys: VectorPolygon[] = wall
       ? [{ outer: samplePath(wall).map(s => s.point), holes: [] }]
       : doc.site.domain;
-    const townDist = minDistToPolys(townPolys);
-    if (Number.isFinite(townDist)) baseRadiusMeters = Math.min(baseRadiusMeters, townDist - 4);
-    if (baseRadiusMeters <= summitRadiusMeters + 8) return;
+    const townClear = clearanceToPolys(townPolys);
+    if (Number.isFinite(townClear)) footWidth = Math.min(footWidth, townClear - 4);
+    // Keep non-castle roads (suburban approaches to the town gates) strictly outside the castle's hill/cliff foot.
+    let roadClear = Infinity;
+    for (const road of Object.values(doc.paths)) {
+      if (road.role !== "road" || road.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
+      const halfWidth = Math.max(road.width.leftMeters, road.width.rightMeters);
+      const pts = samplePath(road).map(s => s.point);
+      for (const p of pts) roadClear = Math.min(roadClear, summitEdgeDist(p) - halfWidth);
+      if (summitPolygon)
+        for (const s of summitPolygon)
+          for (let i = 1; i < pts.length; i++)
+            roadClear = Math.min(roadClear, pointSegmentDistance(s, pts[i - 1], pts[i]) - halfWidth);
+    }
+    if (Number.isFinite(roadClear)) footWidth = Math.min(footWidth, roadClear - 4);
+    if (footWidth <= 8) return;
   } else {
     // Wall-integrated low hill stays gentle so the wall junction does not shear.
-    baseRadiusMeters = Math.max(summitRadiusMeters + 16, Math.min(baseRadiusMeters, summitRadiusMeters + 32));
+    footWidth = Math.max(16, Math.min(footWidth, 32));
   }
+  const baseRadiusMeters = summitRadiusMeters + footWidth;
 
-  const footWidth = baseRadiusMeters - summitRadiusMeters;
   let riseMeters: number;
   if (mode !== "detached" && variant === "low-hill") {
     riseMeters = 5 + rng() * 3;
@@ -918,18 +971,6 @@ export function applyCastleSiteLandform(
     .sort((a, b) => distance(a, center) - distance(b, center))[0];
   const approachTarget = nearestRoadPoint ?? hub;
   const approachRadians = Math.atan2(approachTarget[1] - center[1], approachTarget[0] - center[0]);
-
-  // Match the hill/cliff summit plateau to the castle's outer curtain polygon (for irregular ridge/crown castles too).
-  const inset = castleCurtainInset(doc, settings, true, site.outer);
-  const summitPolygon = (() => {
-    try {
-      const shoulder = variant === "low-hill" ? 4 : variant === "steep-hill" ? 2.5 : 1.8;
-      const poly = offsetRing(site.outer, -Math.max(0.5, inset - CASTLE_WALL_METERS / 2 - shoulder));
-      return poly.length >= 3 && simpleContour(poly, true) ? poly : undefined;
-    } catch {
-      return undefined;
-    }
-  })();
 
   const part = {
     kind: "castle-landform" as const,

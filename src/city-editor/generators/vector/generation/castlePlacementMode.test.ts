@@ -226,5 +226,16 @@ describe("castlePlacementMode and castle site terrain", () => {
       p => Math.hypot(p[0] - gatePoint[0], p[1] - gatePoint[1]) > 4 && pointInPolygon(p, curtainRing)
     );
     expect(interiorSamples.length).toBe(0);
+
+    // Non-castle roads (suburban approaches to the town gates) stay completely clear of the castle's hill landform.
+    expect(landform?.kind).toBe("castle-landform");
+    if (landform?.kind === "castle-landform") {
+      for (const road of Object.values(doc.paths)) {
+        if (road.role !== "road" || road.id.startsWith(`${CASTLE_FEATURE_ID}:`)) continue;
+        for (const s of samplePath(road)) {
+          expect(reliefPartHeight(landform, s.point), `road=${road.id}`).toBe(0);
+        }
+      }
+    }
   });
 });
