@@ -354,7 +354,7 @@ DEM サンプラも主系と同じ `VectorReliefLatticePart` を返すアダプ�
 | Phase | 内容 | 主な対象ファイル（予定） | 完了基準 |
 | --- | --- | --- | --- |
 | **T0** | **地形評価ハーネスと指標計測の整備** | `src/city-editor/generators/vector/validation/` 配下（`fortTerrainMetrics.ts`・`fortTerrainMetrics.test.ts`・`fortTerrainAudit.cli.test.ts`） | 現在の `fort`（平地・`preset`）の比高・防御方位率・谷密度・`verifyFortApproach()`・テスト監査上の `wallWaterViolations`・生成時間を数値でベースライン計測できる。**完了（2026-12-14、§11）** |
-| **T1** | **FMG 方式 CE スケール地形生成器コア＋軽量侵食パス＋2 段格子生成** | `src/city-editor/generators/vector/terrain/fortTerrain.ts`（新規） | `33×33`（粗）＋外周 `0 m` 減衰付き `65×65`（細）の純粋関数生成器が完成し、`FortTerrainOp` と `partHeightAt()` ラスタライズ案を比較評価した上で、決定論性・計算時間 `< 12 ms`・合計 JSON 長 `< 45 KB` を単体テストで確認 |
+| **T1** | **FMG 方式 CE スケール地形生成器コア＋軽量侵食パス＋2 段格子生成** | [fortTerrain.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.ts)・[fortTerrain.test.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.test.ts) | `33×33`（粗）＋外周 `0 m` 減衰付き `65×65`（細）の純粋関数生成器が完成し、`FortTerrainOp` と `partHeightAt()` ラスタライズ案を比較評価した上で、決定論性・計算時間 `< 12 ms`・合計 JSON 長 `< 45 KB` を単体テストで確認。**完了（2026-12-14、§12）** |
 | **T2** | **8 種アーキタイプ＋河川/海岸/FMG 統合＋最終手段判定ゲート** | `fortTerrain.ts`・`relief.ts` | 8 種アーキタイプと環境統合（河川・海岸・FMG `17×17` 上への平均 0 細格子重畳）を実装し、§7.1 の **40 本（8 種 × 5 シード）**評価で Go/No-Go を判定 |
 | **T-DEM** | *（T2 が No-Go の場合のみ発動）* **実在 DEM パッチ抽出とサンプラ実装** | `scripts/`（オフライン抽出）・`src/city-editor/data/`・`fortTerrain.ts` | 公開 DEM 15〜20 パッチからの変換・回転反転合成アダプタが 2 段格子規約の `VectorReliefLatticePart` を返し、§7.1 基準を満たす |
 | **T3** | **要害地点探索と「水系 → 要害地形 → 平行移動 → 街道再編」接続** | `editorInput.ts`・`input.ts`・`castle.ts`・`reliefRoutes.ts`・`pipeline.ts` | 川なし時は最適要害点へ格子原点を平行移動し幹線街道を山頂回避で迂回接続、川・海岸あり時は水系整合で限定探索・接続でき、二重 `castle-landform` 盛り上げが起きない。FMG 由来経路（`applyFortStrongholdRelief()` 等）も接続済み |
@@ -413,3 +413,21 @@ DEM サンプラも主系と同じ `VectorReliefLatticePart` を返すアダプ�
   - 全 33 本で生成エラー 0 件、`validateVectorDocument` 違反 0 件、CS 監査 `wallWaterViolations` 0 件を確認した。
 
 次は **Phase T1**（`src/city-editor/generators/vector/terrain/fortTerrain.ts` の 2 段格子生成器コアおよび軽量水理・熱侵食パスの実装）。
+
+---
+
+## 12. T1 の結果（2026-12-14）
+
+- **実装**:
+  - 純粋関数コア [fortTerrain.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.ts): `createFortHeightGrid`、`applyFortTerrainOp` / `applyFortTerrainOps`（`hill`・`pit`・`range`［支尾根 `prominences` 付き］・`trough`［`monotonicDownstream` 対応］・`gorge`・`escarpment`・`ridgeSharpen`・`smooth`・`mask`・`scale`・`invert`・`terrainPart`［`partHeightAt()` ラスタライズ］）、D8 水理ガリー＋安息角熱侵食パス `applyFortTerrainErosion`、および 2 段格子合成器 `buildTwoTierFortLattices`（`33×33` 外側粗格子＋外周 3 セル `0 m` 減衰付き `65×65` 内側残差細格子、`fineOnly` / `zeroMeanFine` による FMG 17×17 重畳モード対応）を実装。
+  - 単体テスト [fortTerrain.test.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.test.ts)（5 テスト）を作成。
+- **実測値（5 シード計測）**:
+  - **計算時間（中央値）**: **`8.07 ms`**（目標 `< 12 ms` を達成）
+  - **JSON 長（`0.1 m` 丸め）**: 外側 `33×33` **2,641 chars**＋内側 `65×65` **17,226 chars**＝合計 **19,867 chars**（約 `19.4 KB`、上限 `45 KB` および `validVectorRelief()` 上限に対して十分余裕、検証違反 0 件）
+  - **境界連続性**: `fine` 外周は厳密に `0 m` であり、細格子領域外では `reliefHeightFunction` が外側 `coarse` 格子と一致すること、および `fineOnly + zeroMeanFine` の重畳時平均が `|mean| < 0.5 m` に収まることを確認。
+- **§4.2 手法比較（`FortTerrainOp` vs `partHeightAt()` ラスタライズ＋`trough`＋侵食）**:
+  - `FortTerrainOp`: `8.78 ms`、総比高 `69.5 m`、斜面方位エントロピー `0.985`、D8 谷密度 `0.051`、局所峰数 `14`。
+  - `partHeightAt()` ラスタライズ併用: `7.59 ms`、総比高 `65.7 m`、斜面方位エントロピー `0.917`、D8 谷密度 `0.033`、局所峰数 `5`。
+  - **Phase T2 への方針**: 有機的な分岐尾根・多峰・樹枝状谷を主眼とする山城系（`spur-fort` / `summit-crag` / `ridge-crest` / `mountain-pass` / `river-bend` / `lowland-moated`）は `FortTerrainOp` を主系とし、シャープな断層崖縁や岬先端など幾何的崖形状が有効な箇所では `terrainPart` 併用も活用できる。
+
+次は **Phase T2**（`fortTerrain.ts`・`relief.ts` への 8 種アーキタイプ＋河川/海岸/FMG 17×17 重畳統合と、§7.1 基準の 40 本 Go/No-Go 評価）。
