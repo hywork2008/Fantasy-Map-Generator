@@ -252,6 +252,8 @@ export interface FortCurtainPolygonOptions {
   height?: (p: Point) => number;
   /** A `terrain-hugging` curtain: with `height`, the shape is turned along the ground's ridge and drawn to its brow. */
   hugTerrain?: boolean;
+  /** Optional custom terrain drop (m) from center to mark the brow when hugging terrain (default `BROW_DROP_METERS`). */
+  browDropMeters?: number;
 }
 
 /** How far below the fort's centre the ground must fall to mark the brow its wall keeps to (as `contour`'s). */
@@ -287,7 +289,13 @@ export function fortRidgeBearing(center: Point, radius: number, height: (p: Poin
  * centre along its bearing: halfway, within 0.7–1.3 of its own reach, so the template's character stays. A bearing
  * with no brow in reach keeps its vertex.
  */
-function drawToBrow(local: Point[], center: Point, angle: number, height: (p: Point) => number): Point[] {
+function drawToBrow(
+  local: Point[],
+  center: Point,
+  angle: number,
+  height: (p: Point) => number,
+  dropMeters = BROW_DROP_METERS
+): Point[] {
   const top = height(center),
     c = Math.cos(angle),
     s = Math.sin(angle);
@@ -301,7 +309,7 @@ function drawToBrow(local: Point[], center: Point, angle: number, height: (p: Po
       step = Math.max(2, r * 0.05);
     let brow: number | undefined;
     for (let probe = r * 0.6; probe <= r * 1.4 + 1e-6; probe += step) {
-      if (top - height([center[0] + wx * probe, center[1] + wy * probe]) > BROW_DROP_METERS) {
+      if (top - height([center[0] + wx * probe, center[1] + wy * probe]) > dropMeters) {
         brow = probe;
         break;
       }
@@ -438,7 +446,7 @@ export function buildFortCurtainPolygon(
       const height = options.height!;
       const n = 7 + (rng() < 0.5 ? 1 : 0);
       const summit = height(center);
-      const drop = 4.5;
+      const drop = options.browDropMeters ?? BROW_DROP_METERS;
       const c = Math.cos(angle);
       const s = Math.sin(angle);
       const radii = Array.from({ length: n }, (_, i) => {
@@ -463,7 +471,12 @@ export function buildFortCurtainPolygon(
   }
 
   if (hug && effectiveKind !== "contour") {
-    const hugging = normalizePolygon(drawToBrow(local, center, angle, hug), center, targetAreaM2, angle);
+    const hugging = normalizePolygon(
+      drawToBrow(local, center, angle, hug, options.browDropMeters ?? BROW_DROP_METERS),
+      center,
+      targetAreaM2,
+      angle
+    );
     if (isValidFortPrecinct(hugging, inset)) return { outer: hugging, holes: [] };
   }
   const candidate = normalizePolygon(local, center, targetAreaM2, angle);
@@ -560,6 +573,8 @@ export function buildFortMultiWardPlan(
     terrain: ResolvedCastleSiteTerrain;
     castleStyle: string;
     wallWidthMeters?: number;
+    /** Optional natural terrain elevation function to seat the inner ward on the highest natural lobe. */
+    heightAt?: (p: Point) => number;
   }
 ): FortMultiWardPlan | undefined {
   const outerArea = Math.abs(regionArea({ outer: outerRing, holes: [] }));
@@ -616,21 +631,35 @@ export function buildFortMultiWardPlan(
     innerRaw ??= safeOuter;
   } else {
     const center = polygonCentroid(outerRing);
-    const awayDist = distance(center, outerGate) || 1;
-    const away: Point = [(center[0] - outerGate[0]) / awayDist, (center[1] - outerGate[1]) / awayDist];
+    const baseAngle = Math.atan2(center[1] - outerGate[1], center[0] - outerGate[0]);
     const scale = 0.54 + rng() * 0.08;
-    for (let shift = outerSide * 0.35; shift >= 0; shift -= 2) {
-      const shifted = outerRing.map(
-        p =>
-          [
-            center[0] + away[0] * shift + (p[0] - center[0]) * scale,
-            center[1] + away[1] * shift + (p[1] - center[1]) * scale
-          ] as Point
-      );
-      if (insideRing(shifted, safeOuter)) {
-        innerRaw = shifted;
-        break;
+    const angleOffsetsDeg = options.heightAt ? [0, -30, 30, -60, 60] : [0];
+    let bestElevation = -Infinity;
+    for (const deg of angleOffsetsDeg) {
+      const ang = baseAngle + (deg * Math.PI) / 180;
+      const dir: Point = [Math.cos(ang), Math.sin(ang)];
+      for (let shift = outerSide * 0.35; shift >= 0; shift -= 2) {
+        const shifted = outerRing.map(
+          p =>
+            [
+              center[0] + dir[0] * shift + (p[0] - center[0]) * scale,
+              center[1] + dir[1] * shift + (p[1] - center[1]) * scale
+            ] as Point
+        );
+        if (insideRing(shifted, safeOuter)) {
+          if (options.heightAt) {
+            const elev = options.heightAt(polygonCentroid(shifted));
+            if (elev > bestElevation + 1e-6) {
+              bestElevation = elev;
+              innerRaw = shifted;
+            }
+          } else {
+            innerRaw = shifted;
+          }
+          break;
+        }
       }
+      if (innerRaw && !options.heightAt) break;
     }
     if (!innerRaw) {
       const wardBand = Math.min(24, Math.max(12, outerSide * 0.18));

@@ -16,6 +16,7 @@ import {
   FORT_APPROACH_MODES,
   MAX_CASTLE_RISE_METERS,
   RESOLVED_CASTLE_PLACEMENT_MODES,
+  RESOLVED_FORT_APPROACH_MODES,
   vectorCastleChoice,
   vectorFeature
 } from "./castleChoice";
@@ -270,6 +271,7 @@ export function vectorWallSettings(
             "placementMode",
             "siteTerrain",
             "approachMode",
+            "resolvedApproach",
             "form",
             "ground",
             "groundRiseMeters",
@@ -287,6 +289,9 @@ export function vectorWallSettings(
           (CASTLE_SITE_TERRAINS as readonly string[]).includes(s.castle.siteTerrain)) &&
         (s.castle.approachMode === undefined ||
           (FORT_APPROACH_MODES as readonly string[]).includes(s.castle.approachMode)) &&
+        (s.castle.resolvedApproach === undefined ||
+          s.castle.resolvedApproach === "none" ||
+          (RESOLVED_FORT_APPROACH_MODES as readonly string[]).includes(s.castle.resolvedApproach)) &&
         (s.castle.relationship === undefined || ["integrated", "detached"].includes(s.castle.relationship)) &&
         (s.castle.form === undefined || ["keep-bailey", "courtyard"].includes(s.castle.form)) &&
         (s.castle.ground === undefined || ["cliff", "slope"].includes(s.castle.ground)) &&

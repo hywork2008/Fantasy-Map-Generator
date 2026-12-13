@@ -73,6 +73,8 @@ export interface VectorGenerationSettings {
     siteTerrain?: import("@/city-editor/types/castle").CastleSiteTerrain;
     /** Gate approach pattern for forts and terrain-castles (Phase F3). Absent is `auto`. */
     approachMode?: import("@/city-editor/types/castle").FortApproachMode;
+    /** Effective gate approach written back when measurement-based fallback overrides the initial mode (Phase T4). */
+    resolvedApproach?: import("@/city-editor/types/castle").ResolvedFortApproachMode | "none";
     /** A fort's garrison, housed in the castle: `auto` sizes the castle for it (castle overhaul §6). */
     garrison?: number;
     /** Resolved castle placement written back after generation so restyling and 3D stay consistent. */

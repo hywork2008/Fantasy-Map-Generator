@@ -173,6 +173,10 @@ export function vectorTerrain(doc: VectorCityDocument) {
   }
   return terrain;
 }
+/** Drop any cached terrain evaluator for `doc` after mutating its relief or earthworks. */
+export function invalidateVectorTerrain(doc: VectorCityDocument): void {
+  cache.delete(doc);
+}
 /**
  * The finished ground (natural relief and rivers' valleys) of a document still being built, not cached: its rivers and
  * relief may change before `vectorTerrain` is asked.

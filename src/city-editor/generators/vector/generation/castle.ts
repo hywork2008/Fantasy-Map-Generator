@@ -22,13 +22,17 @@ import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geom
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { naturalHeightFunction } from "@/city-editor/generators/vector/relief";
-import { vectorGroundNow, vectorTerrain } from "@/city-editor/generators/vector/terrain";
+import { invalidateVectorTerrain, vectorGroundNow, vectorTerrain } from "@/city-editor/generators/vector/terrain";
 import {
   evaluateFortStrongholdSite,
   FORT_STRONGHOLD_WATER_CLEARANCE_METERS,
   hasFortStrongholdRelief
 } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
-import type { ResolvedCastlePlacementMode, ResolvedCastleSiteTerrain } from "@/city-editor/types/castle";
+import type {
+  ResolvedCastlePlacementMode,
+  ResolvedCastleSiteTerrain,
+  ResolvedFortApproachMode
+} from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorFeature } from "@/city-editor/types/vector/environment";
@@ -46,10 +50,14 @@ import { fitVectorCastlePlan } from "./castleCourt";
 import { CASTLE_FEATURE_ID, CASTLE_SITE_ID } from "./castleIds";
 import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import {
+  approachFallbackChain,
   buildFortApproachPlan,
+  buildFortApproachPlatform,
   computeFoundationSkirtDepth,
   computeSegmentSkirtDepth,
   desiredApproachStraightMeters,
+  evaluateFortApproachFeasibility,
+  type FeasibilityBarbicanInput,
   FORT_APPROACH_SPECS,
   type FortApproachPlan,
   resolveFortApproachMode
@@ -186,9 +194,62 @@ const BESIDE_REACH_METERS = 100;
  * afterwards could draw another answer (the castle's own ditches give a flat site a relief), so the approach mode and
  * the inner ward's rise would differ between the generation and the 3D view.
  */
-function laidCastleSiteTerrain(doc: VectorCityDocument): ResolvedCastleSiteTerrain {
+const CASTLE_PLATFORM_ID = `${CASTLE_FEATURE_ID}:platform`;
+const APPROACH_PLATFORM_ID = `${CASTLE_FEATURE_ID}:approach-platform`;
+const APPROACH_DITCH_ID = `${CASTLE_FEATURE_ID}:approach-ditch`;
+
+/**
+ * The castle site's terrain as it was laid: its landform's variant, measured stronghold relief tier, or
+ * `natural` on flat ground. Kept exported so `validation/fortApproach.ts` reads the exact same tier.
+ */
+export function laidCastleSiteTerrain(
+  doc: VectorCityDocument,
+  settingsOverride?: Pick<VectorGenerationSettings, "castle">
+): ResolvedCastleSiteTerrain {
   const part = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-  return part?.kind === "castle-landform" ? part.variant : "natural";
+  if (part?.kind === "castle-landform") return part.variant;
+  if (!hasFortStrongholdRelief(doc) || !doc.environment?.relief) return "natural";
+
+  const explicit = (settingsOverride ?? doc.generation?.settings)?.castle?.siteTerrain;
+  if (explicit === "natural") return "natural";
+
+  const ring = doc.environment.features[CASTLE_FEATURE_ID]?.boundary.outer ?? doc.regions[CASTLE_SITE_ID]?.outer;
+  if (!ring?.length) return "natural";
+
+  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length;
+  const cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  const natural = naturalHeightFunction(doc.environment.relief);
+  const hCenter = natural([cx, cy]);
+
+  let outerSum = 0;
+  let outerCount = 0;
+  let maxDrop = 0;
+  let maxSlope = 0;
+  for (let d = 0; d < 16; d++) {
+    const a = (d * Math.PI * 2) / 16;
+    const ux = Math.cos(a);
+    const uy = Math.sin(a);
+    for (const dist of [45, 80, 120]) {
+      const h = natural([cx + ux * dist, cy + uy * dist]);
+      const drop = hCenter - h;
+      if (drop > maxDrop) maxDrop = drop;
+      const slope = drop / dist;
+      if (slope > maxSlope) maxSlope = slope;
+      if (dist >= 80) {
+        outerSum += h;
+        outerCount++;
+      }
+    }
+  }
+  const prominence = outerCount > 0 ? hCenter - outerSum / outerCount : 0;
+
+  if (explicit && explicit !== "auto" && (maxDrop >= 5 || prominence >= 2.5)) {
+    return explicit;
+  }
+  if (maxDrop < 6 && prominence < 3) return "natural";
+  if (prominence >= 15 || maxDrop >= 22 || maxSlope >= 0.32) return "cliff-crag";
+  if (prominence >= 8 || maxDrop >= 13 || maxSlope >= 0.22) return "steep-hill";
+  return "low-hill";
 }
 
 /** Outward offset of `ring` by `radius` with rounded convex corners so the outer contour stays smooth and simple. */
@@ -2007,11 +2068,12 @@ export function raiseVectorCastle(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
   /** Receives `castle-bastion-inner` when a bastioned citadel gives way inside the town (§5.1). */
-  diagnostics: { code: string; entityId: string; severity: "warning" | "error"; reason?: string }[] = []
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error"; reason?: string }[] = [],
+  /** Optional callback receiving the resolved approach when `castle-approach-fallback` overrides the initial mode. */
+  onResolvedApproach?: (mode: ResolvedFortApproachMode | "none") => void
 ): VectorCityDocument {
   const site = doc.regions[CASTLE_SITE_ID];
   if (!site || !settings.castle) return doc;
-  delete doc.regions[CASTLE_SITE_ID];
   const boundary: VectorPolygon = { outer: site.outer, holes: site.holes },
     center: Point = [
       site.outer.reduce((n, p) => n + p[0], 0) / site.outer.length,
@@ -2053,21 +2115,25 @@ export function raiseVectorCastle(
       ? landformPart.approachRadians
       : undefined;
   const baseInset = castleCurtainInset(doc, settings, !!integrated || detached, site.outer);
-  const plannedStyle = vectorCastleProfile(doc, settings, !!integrated || detached).profile.style;
   if (landformFront !== undefined && !integrated)
     settleCastleFront(landformPart as VectorReliefCastleLandformPart, baseInset);
-  const plannedTerrain = laidCastleSiteTerrain(doc);
-  const plannedApproachMode = !integrated
-    ? resolveFortApproachMode({
-        explicit: settings.castle.approachMode,
-        terrain: plannedTerrain,
-        isFort: settings.settlement === "fort",
-        isMotte: plannedStyle === "motte-bailey",
-        hasMoat: !!settings.castle.moat,
-        seed: settings.seed
-      })
+  const plannedTerrain = laidCastleSiteTerrain(doc, settings);
+  delete doc.regions[CASTLE_SITE_ID];
+  const plannedStyle = vectorCastleProfile(doc, settings, !!integrated || detached).profile.style;
+  const hasWetMoat = !!settings.castle.moat;
+  const initialApproachMode = !integrated
+    ? settings.castle.resolvedApproach === "none"
+      ? undefined
+      : (settings.castle.resolvedApproach ??
+        resolveFortApproachMode({
+          explicit: settings.castle.approachMode,
+          terrain: plannedTerrain,
+          isFort: settings.settlement === "fort",
+          isMotte: plannedStyle === "motte-bailey",
+          hasMoat: hasWetMoat,
+          seed: settings.seed
+        }))
     : undefined;
-  const desiredStraight = desiredApproachStraightMeters(plannedApproachMode);
   const straightExitRoute = (start: Point, target: Point, outDist: number): Point[] => {
     const centre: Point = [
       site.outer.reduce((n, q) => n + q[0], 0) / site.outer.length,
@@ -2084,10 +2150,6 @@ export function raiseVectorCastle(
     if (total <= leg + 2) return [start, target];
     return [start, [start[0] + normal[0] * leg, start[1] + normal[1] * leg], target];
   };
-  const origins = new Map(Object.values(doc.paths).map(p => [p.id, p.origin]));
-  let built: VectorCityDocument | undefined;
-  // A winding ascent is searched for anew on each road tried: a castle apart tries the two roads nearest it outside
-  // the town, each joined at its nearest point there.
   const townRing = townWall && samplePath(townWall).map(s => s.point),
     outsideNear = (road: VectorPath): Point | undefined =>
       samplePath(road)
@@ -2102,121 +2164,258 @@ export function raiseVectorCastle(
           .sort((a, b) => distance(a.near!, center) - distance(b.near!, center))
           .slice(0, 4)
       : roads.map(({ p }) => ({ p, near: undefined as Point | undefined }));
-  // The approach keeps off the civic centre's precincts (P9d: on an FMG city they stand by the roads' meeting, where
-  // a castle's approach may join); one crossing them is kept only when no road gives another.
-  const civic = Object.values(doc.environment?.features ?? {})
-      .filter(f => f.id.startsWith("feature:civic-"))
-      .map(f => f.boundary),
-    crossesCivic = (candidate: VectorCityDocument) => {
-      const approach = candidate.paths[`${CASTLE_FEATURE_ID}:approach`];
-      return !!approach && civic.length > 0 && regionsOverlap([pathSurface(approach)], civic, 0.5);
-    };
-  let fallback: VectorCityDocument | undefined;
-  const needCustomApproach = useAscent || desiredStraight > baseInset + 6;
-  // The gate in the middle of the side facing the road first; where no road takes it, nearest the road as before.
-  for (const { p, near, midGate, straightAscent } of [
-    ...tries.map(t => ({ ...t, midGate: true, straightAscent: false })),
-    ...(needCustomApproach ? tries.map(t => ({ ...t, midGate: true, straightAscent: true })) : []),
-    ...(useAscent ? [] : tries.map(t => ({ ...t, midGate: false, straightAscent: false })))
-  ]) {
-    if (built) break;
-    try {
-      built = buildVectorFeature(
-        doc,
-        {
-          kind: "castle",
-          boundary,
-          roadId: p.id,
-          density: 0,
-          heightMeters: BUILDING_HEIGHT.main_keep,
-          activity: "closed",
-          culture: settings.wallMaterial === "wood" ? "timber" : "stone",
-          moatWidthMeters:
-            settings.castle.moat && (!integrated || integrated.moat) && !detached ? CASTLE_MOAT_METERS : 0,
-          ...(near ? { accessNear: near } : {}),
-          // The gate opens in the middle of the side facing its road, clear of the corner towers (castle overhaul C4).
-          ...(midGate
-            ? {
-                // A fort's landform faces its gate side (§6): the gate opens there whichever road is tried.
-                gateNear:
-                  landformFront && !integrated
-                    ? precinctSideToward(site.outer, landformFront)
-                    : facingSide(
-                        integrated ? integrated.curtain : site.outer,
-                        near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
-                        !!integrated
-                      )
-              }
-            : {}),
-          ...(needCustomApproach && !straightAscent
-            ? {
-                approachVia: (start: Point, target: Point) => {
-                  const fullInset = castleCurtainInset(doc, settings, true, site.outer);
-                  if (useAscent) {
-                    const outDist = Math.max(
-                      fullInset + 6,
-                      Math.min(
-                        desiredStraight || fullInset + 6,
-                        Math.max(fullInset + 6, distance(start, target) * 0.72)
-                      )
-                    );
-                    return ascentRoute(
-                      doc,
-                      start,
-                      target,
-                      site.outer,
-                      fullInset + 6,
-                      outDist,
-                      settings.settlement === "fort",
-                      !!plannedApproachMode && FORT_APPROACH_SPECS[plannedApproachMode].ditchWidthMeters > 0,
-                      fullInset
-                    );
-                  }
-                  return straightExitRoute(start, target, desiredStraight);
+
+  const buildForMode = (
+    baseDoc: VectorCityDocument,
+    modeSettings: VectorGenerationSettings,
+    modeForRun: ResolvedFortApproachMode | undefined
+  ): VectorCityDocument | undefined => {
+    const origins = new Map(Object.values(baseDoc.paths).map(p => [p.id, p.origin]));
+    const desiredStraight = desiredApproachStraightMeters(modeForRun);
+    const civic = Object.values(baseDoc.environment?.features ?? {})
+        .filter(f => f.id.startsWith("feature:civic-"))
+        .map(f => f.boundary),
+      crossesCivic = (candidate: VectorCityDocument) => {
+        const approach = candidate.paths[`${CASTLE_FEATURE_ID}:approach`];
+        return !!approach && civic.length > 0 && regionsOverlap([pathSurface(approach)], civic, 0.5);
+      };
+    const needCustomApproach = useAscent || desiredStraight > baseInset + 6;
+    let built: VectorCityDocument | undefined;
+    let fallback: VectorCityDocument | undefined;
+    for (const { p, near, midGate, straightAscent } of [
+      ...tries.map(t => ({ ...t, midGate: true, straightAscent: false })),
+      ...(needCustomApproach ? tries.map(t => ({ ...t, midGate: true, straightAscent: true })) : []),
+      ...(useAscent ? [] : tries.map(t => ({ ...t, midGate: false, straightAscent: false })))
+    ]) {
+      if (built) break;
+      try {
+        built = buildVectorFeature(
+          baseDoc,
+          {
+            kind: "castle",
+            boundary,
+            roadId: p.id,
+            density: 0,
+            heightMeters: BUILDING_HEIGHT.main_keep,
+            activity: "closed",
+            culture: modeSettings.wallMaterial === "wood" ? "timber" : "stone",
+            moatWidthMeters:
+              modeSettings.castle!.moat && (!integrated || integrated.moat) && !detached ? CASTLE_MOAT_METERS : 0,
+            ...(near ? { accessNear: near } : {}),
+            ...(midGate
+              ? {
+                  gateNear:
+                    landformFront && !integrated
+                      ? precinctSideToward(site.outer, landformFront)
+                      : facingSide(
+                          integrated ? integrated.curtain : site.outer,
+                          near ?? evaluateAnchor(p, nearestRoadAnchor(p, center)),
+                          !!integrated
+                        )
                 }
-              }
-            : {}),
-          curtainInsetMeters: baseInset,
-          ...(integrated ? { integrated } : {})
-        },
-        CASTLE_FEATURE_ID
-      );
-      if (built && crossesCivic(built)) {
-        fallback ??= built;
-        built = undefined;
+              : {}),
+            ...(needCustomApproach && !straightAscent
+              ? {
+                  approachVia: (start: Point, target: Point) => {
+                    const fullInset = castleCurtainInset(baseDoc, modeSettings, true, site.outer);
+                    if (useAscent) {
+                      const outDist = Math.max(
+                        fullInset + 6,
+                        Math.min(
+                          desiredStraight || fullInset + 6,
+                          Math.max(fullInset + 6, distance(start, target) * 0.72)
+                        )
+                      );
+                      return ascentRoute(
+                        baseDoc,
+                        start,
+                        target,
+                        site.outer,
+                        fullInset + 6,
+                        outDist,
+                        modeSettings.settlement === "fort",
+                        !!modeForRun && FORT_APPROACH_SPECS[modeForRun].ditchWidthMeters > 0,
+                        fullInset
+                      );
+                    }
+                    return straightExitRoute(start, target, desiredStraight);
+                  }
+                }
+              : {}),
+            curtainInsetMeters: baseInset,
+            ...(integrated ? { integrated } : {})
+          },
+          CASTLE_FEATURE_ID
+        );
+        if (built && crossesCivic(built)) {
+          fallback ??= built;
+          built = undefined;
+        }
+      } catch {
+        // the next road
       }
-    } catch {
-      // the next road
     }
-  }
-  built ??= fallback;
-  if (!built) return doc;
-  // The feature marks what it touched as hand-made; here it is generation output.
-  for (const path of Object.values(built.paths))
-    if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
-    else if (origins.has(path.id)) path.origin = origins.get(path.id)!;
-  layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
+    built ??= fallback;
+    if (!built) return undefined;
+    for (const path of Object.values(built.paths))
+      if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
+      else if (origins.has(path.id)) path.origin = origins.get(path.id)!;
+    return built;
+  };
+
   // An approach mode asked for that the site terrain cannot carry gave way to another, or to none (fort approach
   // consistency §5.3): said, with the terrain, the mode asked for and the one laid (`none` for the style's gate alone).
   const askedApproach = settings.castle.approachMode ?? "auto";
-  if (!integrated && askedApproach !== "auto" && askedApproach !== plannedApproachMode)
+  if (!integrated && askedApproach !== "auto" && askedApproach !== initialApproachMode)
     diagnostics.push({
       code: "castle-approach-incompatible",
       entityId: `${CASTLE_FEATURE_ID}:approach`,
       severity: "warning",
-      reason: `${plannedTerrain}/${askedApproach}/${plannedApproachMode ?? "none"}`
+      reason: `${plannedTerrain}/${askedApproach}/${initialApproachMode ?? "none"}`
     });
+
+  let finalBuilt: VectorCityDocument | undefined;
+  let finalMode = initialApproachMode;
+  let finalSettings = settings;
+
+  const tryFallbackLoop =
+    !integrated &&
+    settings.settlement === "fort" &&
+    hasFortStrongholdRelief(doc) &&
+    initialApproachMode !== undefined &&
+    !settings.castle.resolvedApproach;
+
+  if (tryFallbackLoop && initialApproachMode) {
+    const chain = approachFallbackChain(initialApproachMode, plannedTerrain, hasWetMoat);
+    let firstFailedRules: string[] = [];
+    for (let idx = 0; idx < chain.length; idx++) {
+      const candidateMode = chain[idx];
+      const candidateSettings: VectorGenerationSettings =
+        candidateMode === initialApproachMode
+          ? settings
+          : {
+              ...settings,
+              castle: { ...settings.castle, resolvedApproach: candidateMode ?? "none" }
+            };
+      const candidateBase = structuredClone(doc);
+      const candidateBuilt = buildForMode(candidateBase, candidateSettings, candidateMode);
+      if (!candidateBuilt) {
+        if (!firstFailedRules.length) firstFailedRules = ["unbuilt"];
+        continue;
+      }
+      const candidateDiagnostics: { code: string; entityId: string; severity: "warning" | "error"; reason?: string }[] =
+        [];
+      layVectorCastleWorks(candidateBuilt, candidateSettings, undefined, detached, candidateDiagnostics);
+
+      const approachPlan = candidateMode ? vectorFortApproachPlan(candidateBuilt, candidateSettings) : undefined;
+      const curtainPath = candidateBuilt.paths[`${CASTLE_FEATURE_ID}:curtain`];
+      const approachPath = candidateBuilt.paths[`${CASTLE_FEATURE_ID}:approach`];
+      const gate = Object.values(candidateBuilt.connections.gates).find(g => g.wallPathId === curtainPath?.id);
+
+      let failedRules: string[] = [];
+      if (curtainPath && approachPath && gate) {
+        const sampledCurtain = samplePath(curtainPath).map(s => s.point);
+        const cleanRing = (
+          distance(sampledCurtain[0], sampledCurtain.at(-1)!) < 1e-6 ? sampledCurtain.slice(0, -1) : sampledCurtain
+        ).filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6);
+        const gatePoint = evaluateAnchor(curtainPath, gate.anchor);
+        const leg = castleApproachLeg(approachPath, gatePoint);
+        const outward: Point = leg ? [leg.towards[0] - gatePoint[0], leg.towards[1] - gatePoint[1]] : [1, 0];
+        const gateLevelMeters = castleCurtainBaseLevel(candidateBuilt, candidateSettings, cleanRing);
+        const moatPath = candidateBuilt.paths[`${CASTLE_FEATURE_ID}:moat`];
+        const moatObstacle = moatPath
+          ? {
+              line: samplePath(moatPath).map(s => s.point),
+              halfWidthMeters: (moatPath.width.leftMeters + moatPath.width.rightMeters) / 2
+            }
+          : undefined;
+        let styleOutworks: FeasibilityBarbicanInput[] | undefined;
+        if (!approachPlan?.viaduct && !approachPlan?.outerBarbican) {
+          const styled = vectorCastleProfile(candidateBuilt, candidateSettings, detached);
+          const styledPlan = buildFortressPlanOnRing(cleanRing, gatePoint, styled.profile);
+          const gw = resolveFortGateWorks(styledPlan, cleanRing, gatePoint, {
+            ...(leg ? { approachTowards: leg.towards, approachStraightMeters: leg.straightMeters } : {}),
+            approachLine: castleApproachLineFromGate(approachPath, gatePoint),
+            precinct: boundary.outer
+          });
+          styleOutworks = gw.outworks
+            .filter(w => w.source === "style")
+            .map(w => ({
+              source: "style" as const,
+              outline: w.outline,
+              passages: [w.passages[0], w.passages[1] ?? w.passages[0]] as [Point, Point],
+              widthMeters: w.widthMeters,
+              baseMeters: gateLevelMeters,
+              skirtMeters: 0
+            }));
+        }
+        const evalTerrain = vectorTerrain(candidateBuilt);
+        failedRules = evaluateFortApproachFeasibility({
+          plan: approachPlan,
+          styleOutworks,
+          moatObstacle,
+          gatePoint,
+          outward,
+          gateLevelMeters,
+          groundAt: evalTerrain.heightAt,
+          curtain: {
+            line: pathIsClosed(curtainPath) ? [...sampledCurtain, sampledCurtain[0]] : sampledCurtain,
+            halfWidthMeters: (curtainPath.width.leftMeters + curtainPath.width.rightMeters) / 2
+          },
+          approachLine: samplePath(approachPath).map(s => s.point),
+          approachWidthMeters: approachPath.width.leftMeters + approachPath.width.rightMeters,
+          otherRoads: Object.values(candidateBuilt.paths)
+            .filter(p => p.role === "road" && p.id !== `${CASTLE_FEATURE_ID}:approach`)
+            .map(p => ({
+              line: samplePath(p).map(s => s.point),
+              widthMeters: p.width.leftMeters + p.width.rightMeters
+            }))
+        });
+      }
+
+      if (failedRules.length === 0 || idx === chain.length - 1) {
+        finalBuilt = candidateBuilt;
+        finalMode = candidateMode;
+        finalSettings = candidateSettings;
+        diagnostics.push(...candidateDiagnostics);
+        if (candidateMode !== initialApproachMode) {
+          const failedTag = (firstFailedRules.length ? firstFailedRules.join(".") : "unfeasible").replace(
+            /[^A-Za-z0-9:._/-]/g,
+            "_"
+          );
+          const reason = `${initialApproachMode}/${candidateMode ?? "none"}/${failedTag}`.slice(0, 128);
+          onResolvedApproach?.(candidateMode ?? "none");
+          diagnostics.push({
+            code: "castle-approach-fallback",
+            entityId: `${CASTLE_FEATURE_ID}:approach`,
+            severity: "warning",
+            reason
+          });
+        }
+        break;
+      }
+      if (!firstFailedRules.length) firstFailedRules = failedRules;
+    }
+  } else {
+    const built = buildForMode(doc, settings, initialApproachMode);
+    if (!built) return doc;
+    layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
+    finalBuilt = built;
+  }
+
+  if (!finalBuilt) return doc;
+
   // The gate approach the mode calls for (design doc 1 §4.1): a structure that could not be laid is said, not dropped
   // silently. A castle on the town wall takes no approach of its own: a mode asked for there is said too.
-  if (plannedApproachMode || (integrated && (settings.castle.approachMode ?? "auto") !== "auto")) {
-    const approachPlan = vectorFortApproachPlan(built, settings),
+  if (finalMode || (integrated && (settings.castle.approachMode ?? "auto") !== "auto")) {
+    const approachPlan = vectorFortApproachPlan(finalBuilt, finalSettings),
       entityId = `${CASTLE_FEATURE_ID}:approach`;
     if (!approachPlan) diagnostics.push({ code: "castle-approach-unavailable", entityId, severity: "warning" });
     else
       for (const part of approachPlan.missing)
         diagnostics.push({ code: `castle-approach-${part}-unplaced`, entityId, severity: "warning" });
   }
-  return built;
+  return finalBuilt;
 }
 
 /**
@@ -2388,22 +2587,13 @@ function vectorCastlePlan(
     styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile);
   let multiWard: FortMultiWardPlan | undefined;
   if (settings.settlement === "fort" && supportsFortMultiWard(styled.profile.style, settings.castle?.garrison ?? 0)) {
-    const laidTerrain = laidCastleSiteTerrain(doc);
-    const explicitTerrain = settings.castle?.siteTerrain;
-    const terrain =
-      laidTerrain === "natural" && hasFortStrongholdRelief(doc)
-        ? explicitTerrain && explicitTerrain !== "auto"
-          ? explicitTerrain
-          : (() => {
-              const range = vectorTerrain(doc).groundRange(ring);
-              return range.high - range.low >= 4 ? "steep-hill" : "natural";
-            })()
-        : laidTerrain;
+    const terrain = laidCastleSiteTerrain(doc, settings);
     multiWard = buildFortMultiWardPlan(ring, gatePoint, {
       seed: settings.seed,
       terrain,
       castleStyle: styled.profile.style,
-      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS
+      wallWidthMeters: styledPlan.wallWidthMeters ?? CASTLE_WALL_METERS,
+      ...(doc.environment?.relief ? { heightAt: naturalHeightFunction(doc.environment.relief) } : {})
     });
   }
   const plan = fitVectorCastlePlan(styledPlan, ring, gatePoint, {
@@ -2705,7 +2895,7 @@ function computeLaidCastlePlan(doc: VectorCityDocument) {
     gatePoint = evaluateAnchor(curtain, gate.anchor),
     earthworks = doc.environment?.relief?.earthworks ?? [],
     mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID),
-    platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID),
+    platform = earthworks.find(w => w.kind === "platform" && w.id === CASTLE_PLATFORM_ID),
     // The motte stands where the generation seated it: its mound's centre.
     { plan, multiWard, fortFacilities } = vectorCastlePlan(
       doc,
@@ -2729,7 +2919,7 @@ function laidCastlePlanCacheKey(doc: VectorCityDocument): string {
   const relief = doc.environment?.relief;
   const earthworks = relief?.earthworks ?? [];
   const mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID);
-  const platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID);
+  const platform = earthworks.find(w => w.kind === "platform" && w.id === CASTLE_PLATFORM_ID);
   const landform = relief?.parts.find(p => p.kind === "castle-landform");
   return [
     doc.revision,
@@ -2745,6 +2935,8 @@ function laidCastlePlanCacheKey(doc: VectorCityDocument): string {
     settings?.castle?.style ?? "",
     settings?.castle?.garrison ?? "",
     settings?.castle?.placement ?? "",
+    settings?.castle?.siteTerrain ?? "",
+    settings?.castle?.resolvedApproach ?? "",
     settings?.castle?.moat ?? "",
     settings?.castle?.form ?? "",
     landform?.kind === "castle-landform" ? landform.variant : "",
@@ -2881,6 +3073,41 @@ function castleApproachLineFromGate(approach: VectorPath | undefined, gatePoint:
     : points;
 }
 
+/** Compute the castle court / gate sill elevation excluding approach earthworks so H1 stays exact. */
+function castleCurtainBaseLevel(
+  doc: VectorCityDocument,
+  _settings: VectorGenerationSettings | undefined,
+  ring: Point[]
+): number {
+  let curtainBase = ring;
+  try {
+    curtainBase = offsetRing(ring, CASTLE_WALL_METERS / 2);
+  } catch {
+    // Keep ring if offset fails.
+  }
+  const relief = doc.environment?.relief;
+  if (!relief) return 0;
+  const baseRelief = {
+    ...relief,
+    earthworks: relief.earthworks.filter(w => w.id !== APPROACH_DITCH_ID && w.id !== APPROACH_PLATFORM_ID)
+  };
+  const baseTerrain = vectorTerrain({ ...doc, environment: { ...doc.environment!, relief: baseRelief } });
+  const earthworks = baseRelief.earthworks;
+  const platform = earthworks.find(w => w.kind === "platform" && w.id === CASTLE_PLATFORM_ID);
+  const mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID);
+  if (platform?.kind === "platform") return platform.levelMeters;
+  if (!baseTerrain.relief) return 0;
+  if (mound) {
+    const natural = naturalHeightFunction(baseRelief);
+    const heights = curtainBase.map(natural);
+    const low = Math.min(...heights);
+    const high = Math.max(...heights);
+    return Math.max((low + high) / 2, high - CASTLE_MAX_CUT_METERS);
+  }
+  const range = baseTerrain.groundRange(curtainBase);
+  return Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS);
+}
+
 /**
  * Plan the fort/castle gate approach corridor, gorge/moat ditch, Corvin-style viaduct + drawbridge, and outer
  * barbican consistently across generation, glacis reservation, road rendering, forest clearing, and 3D assembly
@@ -2903,16 +3130,20 @@ export function vectorFortApproachPlan(
 
   const styled = vectorCastleProfile(doc, settings, integrated || settings.castle.placement === "detached");
   const isMotte = styled.profile.style === "motte-bailey";
-  const terrain = laidCastleSiteTerrain(doc);
+  const terrain = laidCastleSiteTerrain(doc, settings);
   const hasWetMoat = !!settings.castle.moat || !!doc.paths[`${CASTLE_FEATURE_ID}:moat`];
-  const mode = resolveFortApproachMode({
-    explicit: settings.castle.approachMode,
-    terrain,
-    isFort: settings.settlement === "fort",
-    isMotte,
-    hasMoat: hasWetMoat,
-    seed: settings.seed
-  });
+  const resolved = settings.castle.resolvedApproach;
+  if (resolved === "none") return undefined;
+  const mode =
+    resolved ??
+    resolveFortApproachMode({
+      explicit: settings.castle.approachMode,
+      terrain,
+      isFort: settings.settlement === "fort",
+      isMotte,
+      hasMoat: hasWetMoat,
+      seed: settings.seed
+    });
   if (!mode) return undefined;
 
   const gatePoint = evaluateAnchor(curtain, gate.anchor);
@@ -2928,45 +3159,20 @@ export function vectorFortApproachPlan(
   );
   if (ring.length < 3) return undefined;
 
-  let curtainBase = ring;
-  try {
-    curtainBase = offsetRing(ring, CASTLE_WALL_METERS / 2);
-  } catch {
-    // Keep ring if offset fails.
-  }
-
-  // Filter out this feature's own approach ditch when reading baseline elevation so repeated invocations before and
-  // after ditch creation remain strictly deterministic.
+  // Keep approach-platform in `baseRelief` so `groundAt` reads the leveled approach ground, while reading
+  // `gateLevelMeters` without approach earthworks so H1 matches `vectorCastleAssembly.baseMeters`.
   const relief = doc.environment?.relief;
   const baseRelief = relief
     ? {
         ...relief,
-        earthworks: relief.earthworks.filter(w => w.id !== `${CASTLE_FEATURE_ID}:approach-ditch`)
+        earthworks: relief.earthworks.filter(w => w.id !== APPROACH_DITCH_ID)
       }
     : undefined;
   const baseDoc: VectorCityDocument = baseRelief
     ? { ...doc, environment: { ...doc.environment!, relief: baseRelief } }
     : doc;
   const baseTerrain = vectorTerrain(baseDoc);
-
-  const earthworks = baseRelief?.earthworks ?? [];
-  const platform = earthworks.find(w => w.kind === "platform" && w.ownerId === CASTLE_FEATURE_ID);
-  const mound = earthworks.find(w => w.kind === "mound" && w.ownerId === CASTLE_FEATURE_ID);
-  let gateLevelMeters = 0;
-  if (platform?.kind === "platform") {
-    gateLevelMeters = platform.levelMeters;
-  } else if (baseTerrain.relief) {
-    if (mound && baseRelief) {
-      const natural = naturalHeightFunction(baseRelief);
-      const heights = curtainBase.map(natural);
-      const low = Math.min(...heights);
-      const high = Math.max(...heights);
-      gateLevelMeters = Math.max((low + high) / 2, high - CASTLE_MAX_CUT_METERS);
-    } else {
-      const range = baseTerrain.groundRange(curtainBase);
-      gateLevelMeters = Math.max((range.low + range.high) / 2, range.high - CASTLE_MAX_CUT_METERS);
-    }
-  }
+  const gateLevelMeters = castleCurtainBaseLevel(doc, settings, ring);
 
   const curtainHalfSpanMeters = Math.sqrt(Math.abs(polygonArea(ring))) / 2 || 25;
   const otherRoadLines = Object.values(doc.paths)
@@ -3032,6 +3238,17 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
   if (!laid) return undefined;
   const { plan, site, ring, gatePoint, integrated, curtain, mound, platform, multiWard, fortFacilities } = laid;
   const terrain = vectorTerrain(doc),
+    courtRelief = doc.environment?.relief
+      ? {
+          ...doc.environment.relief,
+          earthworks: doc.environment.relief.earthworks.filter(
+            w => w.id !== APPROACH_DITCH_ID && w.id !== APPROACH_PLATFORM_ID
+          )
+        }
+      : undefined,
+    courtTerrain = courtRelief
+      ? vectorTerrain({ ...doc, environment: { ...doc.environment!, relief: courtRelief } })
+      : terrain,
     // Keep the foundation terrace strictly under the castle's outer curtain wall so surrounding ascent roads
     // never clip or bury under an oversized precinct plinth.
     curtainBase = (() => {
@@ -3041,14 +3258,14 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
         return ring;
       }
     })(),
-    range = terrain.relief ? terrain.groundRange(curtainBase) : undefined;
+    range = courtTerrain.relief ? courtTerrain.groundRange(curtainBase) : undefined;
   let baseMeters = 0;
   if (platform?.kind === "platform") baseMeters = platform.levelMeters;
   else if (range) {
-    if (mound && doc.environment?.relief) {
+    if (mound && courtRelief) {
       // A motte's mound rises 5–9 m inside the site: sample the natural ground before earthworks so the bailey stands
       // on its own land rather than floating at the motte's summit.
-      const natural = naturalHeightFunction(doc.environment.relief),
+      const natural = naturalHeightFunction(courtRelief),
         heights = curtainBase.map(natural),
         low = Math.min(...heights),
         high = Math.max(...heights);
@@ -3260,7 +3477,7 @@ function raiseCastleDitches(
 ) {
   const feature = doc.environment?.features[CASTLE_FEATURE_ID];
   if (!feature) return;
-  const approachPlan = vectorFortApproachPlan(doc, settings);
+  let approachPlan = vectorFortApproachPlan(doc, settings);
   if (!doc.environment?.relief && !approachPlan?.ditch) return;
   if (approachPlan?.ditch && !doc.environment?.relief) {
     doc.environment ??= { features: {}, hidden: [] };
@@ -3268,9 +3485,80 @@ function raiseCastleDitches(
   }
   const relief = doc.environment?.relief;
   if (!relief) return;
+  const works = relief.earthworks;
+  const curtain = doc.paths[`${CASTLE_FEATURE_ID}:curtain`];
+  const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === curtain?.id);
+  const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
+
+  // Add gate-front grading platform on broad stronghold relief (without local `castle-landform.front`).
+  if (
+    settings?.settlement === "fort" &&
+    curtain &&
+    pathIsClosed(curtain) &&
+    gate &&
+    approach &&
+    !relief.parts.some(p => p.kind === "castle-landform") &&
+    relief.parts.length > 0
+  ) {
+    const gatePoint = evaluateAnchor(curtain, gate.anchor);
+    const leg = castleApproachLeg(approach, gatePoint);
+    if (leg) {
+      const outwardRaw: Point = [leg.towards[0] - gatePoint[0], leg.towards[1] - gatePoint[1]];
+      const oLen = Math.hypot(outwardRaw[0], outwardRaw[1]) || 1;
+      const outward: Point = [outwardRaw[0] / oLen, outwardRaw[1] / oLen];
+      const across: Point = [-outward[1], outward[0]];
+      const sampledCurtain = samplePath(curtain).map(s => s.point);
+      const ring = (
+        distance(sampledCurtain[0], sampledCurtain.at(-1)!) < 1e-6 ? sampledCurtain.slice(0, -1) : sampledCurtain
+      ).filter((p, i, a) => distance(p, a[(i + a.length - 1) % a.length]) > 1e-6);
+      const gateLevelMeters = castleCurtainBaseLevel(doc, settings, ring);
+
+      let styleReach = 0;
+      let styleHalfW = 0;
+      if (!approachPlan?.viaduct && !approachPlan?.outerBarbican) {
+        const styled = vectorCastleProfile(doc, settings, detached);
+        const styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile);
+        const gw = resolveFortGateWorks(styledPlan, ring, gatePoint, {
+          approachTowards: leg.towards,
+          approachStraightMeters: leg.straightMeters,
+          approachLine: castleApproachLineFromGate(approach, gatePoint),
+          precinct: feature.boundary.outer
+        });
+        const sw = gw.outworks.find(w => w.source === "style");
+        if (sw) {
+          styleReach = Math.max(
+            ...sw.outline.map(p => (p[0] - gatePoint[0]) * outward[0] + (p[1] - gatePoint[1]) * outward[1])
+          );
+          styleHalfW = Math.max(
+            ...sw.outline.map(p => Math.abs((p[0] - gatePoint[0]) * across[0] + (p[1] - gatePoint[1]) * across[1]))
+          );
+        }
+      }
+      const otherRoadLines = Object.values(doc.paths)
+        .filter(p => p.role === "road" && p.id !== `${CASTLE_FEATURE_ID}:approach`)
+        .map(p => samplePath(p).map(s => s.point));
+      const appPlatform = buildFortApproachPlatform({
+        id: APPROACH_PLATFORM_ID,
+        ownerId: CASTLE_FEATURE_ID,
+        gatePoint,
+        outward,
+        gateLevelMeters,
+        plan: approachPlan,
+        styleOutworkReachMeters: styleReach,
+        styleOutworkHalfWidthMeters: styleHalfW,
+        otherRoadLines,
+        waterPolygons: allVectorWater(doc)
+      });
+      if (appPlatform) {
+        works.push(appPlatform);
+        invalidateVectorTerrain(doc);
+        approachPlan = vectorFortApproachPlan(doc, settings);
+      }
+    }
+  }
+
   const site = feature.boundary.outer,
     ground = vectorGroundNow(doc),
-    approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`],
     course = approach ? samplePath(approach).map(q => q.point) : [],
     /** The line with a causeway left where the castle's road crosses it. */
     causeway = (line: Point[], closed: boolean): Point[][] => {
@@ -3289,11 +3577,10 @@ function raiseCastleDitches(
       if (closed && runs.length >= 2 && !cut[0] && !cut.at(-1)) runs[0] = [...runs.pop()!, ...runs[0].slice(1)];
       return runs;
     };
-  const works = relief.earthworks;
   if (approachPlan?.ditch) {
     works.push({
       kind: "ditch",
-      id: `${CASTLE_FEATURE_ID}:approach-ditch`,
+      id: APPROACH_DITCH_ID,
       ownerId: CASTLE_FEATURE_ID,
       line: approachPlan.ditch.line,
       closed: false,
@@ -3301,6 +3588,7 @@ function raiseCastleDitches(
       floorWidthMeters: approachPlan.ditch.floorWidthMeters,
       floorMeters: approachPlan.ditch.floorMeters
     });
+    invalidateVectorTerrain(doc);
   }
   if (style === "motte-bailey" && !moat) {
     let line: Point[];

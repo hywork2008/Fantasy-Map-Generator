@@ -50,7 +50,7 @@ import {
   validateVectorDocument,
   withDeferredValidation
 } from "@/city-editor/generators/vector/validation/document";
-import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
+import type { ResolvedCastlePlacementMode, ResolvedFortApproachMode } from "@/city-editor/types/castle";
 import type { WallShape } from "@/city-editor/types/generation";
 import type { Point } from "@/city-editor/types/primitives";
 import type { CurveAnchor, VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
@@ -1862,6 +1862,7 @@ function skeleton(
   }
   if (deferredInner) rebuildRoadGraph(doc);
   timed("connections-and-validation/inner-wall");
+  let resolvedCastleApproach: ResolvedFortApproachMode | "none" | undefined;
   if (doc.regions[CASTLE_SITE_ID]) {
     const castleSite = doc.regions[CASTLE_SITE_ID];
     doc = raiseVectorCastle(
@@ -1869,7 +1870,10 @@ function skeleton(
       resolvedCastlePlacement && settings.castle
         ? { ...settings, castle: { ...settings.castle, placement: resolvedCastlePlacement } }
         : settings,
-      diagnostics
+      diagnostics,
+      mode => {
+        resolvedCastleApproach = mode;
+      }
     );
     // A castle that no road reaches from its gate (apart on a height, or on a bastioned trace whose town side is
     // all bastion) is sought elsewhere, or in the town, in the next pass (C7; 2026-11-27).
@@ -2148,8 +2152,17 @@ function skeleton(
     sourceRevision: doc.site!.revision,
     // Where the castle stood is kept with the settings, so its 3D is laid out again the same (C7).
     settings: structuredClone(
-      resolvedCastlePlacement && settings.castle && doc.environment?.features[CASTLE_FEATURE_ID]
-        ? { ...settings, castle: { ...settings.castle, placement: resolvedCastlePlacement } }
+      settings.castle &&
+        doc.environment?.features[CASTLE_FEATURE_ID] &&
+        (resolvedCastlePlacement || resolvedCastleApproach)
+        ? {
+            ...settings,
+            castle: {
+              ...settings.castle,
+              ...(resolvedCastlePlacement ? { placement: resolvedCastlePlacement } : {}),
+              ...(resolvedCastleApproach ? { resolvedApproach: resolvedCastleApproach } : {})
+            }
+          }
         : settings
     ),
     pathRevisions: Object.fromEntries(owned.map(p => [p.id, p.revision])),

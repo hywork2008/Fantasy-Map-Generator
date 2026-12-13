@@ -1,4 +1,4 @@
-import { pointInPolygon, segmentsIntersect } from "@/city-editor/generators/geom";
+import { nearestOnPolyline, pointInPolygon, segmentSegmentHit, segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
@@ -11,6 +11,7 @@ import type {
 } from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorEarthwork } from "@/city-editor/types/vector/relief";
 import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 
 export const APPROACH_RESERVE_DEPTH_RANGE = { min: 25, max: 55 } as const;
@@ -165,6 +166,26 @@ export function compatibleFortApproachMode(
   hasWetMoat = false
 ): ResolvedFortApproachMode | undefined {
   return [asked, ...FALLBACK[asked]].find(mode => fortApproachCompatible(terrain, mode, hasWetMoat));
+}
+
+/**
+ * Full measurement fallback sequence (§5.3) starting from `mode` for `terrain` and `hasWetMoat`,
+ * ending with `undefined` (gatehouse-only without approach works).
+ */
+export function approachFallbackChain(
+  mode: ResolvedFortApproachMode,
+  terrain: ResolvedCastleSiteTerrain,
+  hasWetMoat = false
+): (ResolvedFortApproachMode | undefined)[] {
+  const seen = new Set<ResolvedFortApproachMode>();
+  const chain: (ResolvedFortApproachMode | undefined)[] = [];
+  for (const candidate of [mode, ...FALLBACK[mode]]) {
+    if (seen.has(candidate) || !fortApproachCompatible(terrain, candidate, hasWetMoat)) continue;
+    seen.add(candidate);
+    chain.push(candidate);
+  }
+  chain.push(undefined);
+  return chain;
 }
 
 /**
@@ -770,4 +791,392 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
     ...(viaduct ? { viaduct } : {}),
     ...(outerBarbican ? { outerBarbican } : {})
   };
+}
+
+export interface BuildFortApproachPlatformInput {
+  id: string;
+  ownerId: string;
+  gatePoint: Point;
+  outward: Point;
+  gateLevelMeters: number;
+  plan?: FortApproachPlan;
+  styleOutworkReachMeters?: number;
+  styleOutworkHalfWidthMeters?: number;
+  otherRoadLines?: readonly Point[][];
+  waterPolygons?: readonly VectorPolygon[];
+}
+
+function minOutlineClearance(
+  outline: Point[],
+  otherRoadLines: readonly Point[][],
+  waterPolygons: readonly VectorPolygon[]
+): { clearMeters: number; overlapsWater: boolean } {
+  const poly: VectorPolygon = { outer: outline, holes: [] };
+  const overlapsWater = waterPolygons.length > 0 && regionsOverlap([poly], [...waterPolygons], 0.25);
+  let clearMeters = Infinity;
+  for (const road of otherRoadLines) {
+    for (let i = 1; i < road.length; i++) {
+      const r0 = road[i - 1];
+      const r1 = road[i];
+      if (pointInPolygon(r0, outline) || pointInPolygon(r1, outline)) {
+        clearMeters = Math.min(clearMeters, -2.5);
+        continue;
+      }
+      for (let k = 0; k < outline.length; k++) {
+        const a = outline[k];
+        const b = outline[(k + 1) % outline.length];
+        if (segmentsIntersect(r0, r1, a, b)) {
+          clearMeters = Math.min(clearMeters, -2.5);
+          continue;
+        }
+        const d = Math.min(
+          pointSegmentDistance(r0, a, b),
+          pointSegmentDistance(r1, a, b),
+          pointSegmentDistance(a, r0, r1),
+          pointSegmentDistance(b, r0, r1)
+        );
+        clearMeters = Math.min(clearMeters, d - 2.5);
+      }
+    }
+  }
+  for (const w of waterPolygons) {
+    for (const ring of [w.outer, ...w.holes]) {
+      for (let i = 0; i < ring.length; i++) {
+        const r0 = ring[i];
+        const r1 = ring[(i + 1) % ring.length];
+        for (let k = 0; k < outline.length; k++) {
+          const a = outline[k];
+          const b = outline[(k + 1) % outline.length];
+          if (segmentsIntersect(r0, r1, a, b)) {
+            clearMeters = Math.min(clearMeters, 0);
+            continue;
+          }
+          const d = Math.min(
+            pointSegmentDistance(r0, a, b),
+            pointSegmentDistance(r1, a, b),
+            pointSegmentDistance(a, r0, r1),
+            pointSegmentDistance(b, r0, r1)
+          );
+          clearMeters = Math.min(clearMeters, d);
+        }
+      }
+    }
+  }
+  return { clearMeters, overlapsWater };
+}
+
+/**
+ * Build a local gate-front `platform` earthwork grading out the approach landing and outer barbican
+ * footprint on broad stronghold relief (ce-meshless-fort-stronghold-terrain.md §5.5-2).
+ */
+export function buildFortApproachPlatform(
+  input: BuildFortApproachPlatformInput
+): Extract<VectorEarthwork, { kind: "platform" }> | undefined {
+  const len = Math.hypot(input.outward[0], input.outward[1]) || 1;
+  const outward: Point = [input.outward[0] / len, input.outward[1] / len];
+  const across: Point = [-outward[1], outward[0]];
+  const otherRoads = input.otherRoadLines ?? [];
+  const waterPolys = input.waterPolygons ?? [];
+
+  let baseEnd = 2.0;
+  let baseHalfW = 4.0;
+  let defaultPad = 3.5;
+  let tightPad = 2.6;
+  if (input.plan?.outerBarbican) {
+    baseEnd = Math.max(
+      ...input.plan.outerBarbican.outline.map(
+        p => (p[0] - input.gatePoint[0]) * outward[0] + (p[1] - input.gatePoint[1]) * outward[1]
+      )
+    );
+    baseHalfW = Math.max(
+      ...input.plan.outerBarbican.outline.map(p =>
+        Math.abs((p[0] - input.gatePoint[0]) * across[0] + (p[1] - input.gatePoint[1]) * across[1])
+      )
+    );
+  } else if (input.plan?.viaduct) {
+    const sf = input.plan.viaduct.stoneFrom;
+    baseEnd = (sf[0] - input.gatePoint[0]) * outward[0] + (sf[1] - input.gatePoint[1]) * outward[1];
+    baseHalfW = Math.max(input.plan.viaduct.widthMeters / 2 + 1.5, 4.0);
+    defaultPad = 4.0;
+    tightPad = 1.5;
+  } else {
+    baseEnd = Math.max(input.styleOutworkReachMeters ?? 0, 1.0);
+    baseHalfW = Math.max(input.styleOutworkHalfWidthMeters ?? 0, 3.0);
+    tightPad = 1.8;
+  }
+
+  for (const pad of [defaultPad, tightPad]) {
+    const s1 = baseEnd + pad;
+    const halfW = baseHalfW + pad;
+    const outline = orientedRect(input.gatePoint, outward, -2.5, s1, halfW);
+    const { clearMeters, overlapsWater } = minOutlineClearance(outline, otherRoads, waterPolys);
+    if (!overlapsWater && clearMeters >= 0.5) {
+      return {
+        kind: "platform",
+        id: input.id,
+        ownerId: input.ownerId,
+        outline,
+        levelMeters: input.gateLevelMeters,
+        edge: "slope",
+        runMeters: clamp(Number.isFinite(clearMeters) ? clearMeters - 1.5 : 8, 4, 14)
+      };
+    }
+  }
+  return undefined;
+}
+
+export interface FeasibilityBarbicanInput {
+  source: "plan" | "style";
+  outline: Point[];
+  passages: [Point, Point];
+  widthMeters: number;
+  baseMeters: number;
+  skirtMeters: number;
+}
+
+export interface EvaluateFortApproachFeasibilityInput {
+  plan?: FortApproachPlan;
+  styleOutworks?: readonly FeasibilityBarbicanInput[];
+  moatObstacle?: { line: Point[]; halfWidthMeters: number };
+  gatePoint: Point;
+  outward: Point;
+  gateLevelMeters: number;
+  groundAt: (point: Point) => number;
+  curtain: { line: Point[]; halfWidthMeters: number };
+  approachLine: readonly Point[];
+  approachWidthMeters: number;
+  otherRoads?: readonly { line: Point[]; widthMeters: number }[];
+}
+
+function closedPolyline(ring: readonly Point[]): Point[] {
+  if (!ring.length) return [];
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  return Math.hypot(first[0] - last[0], first[1] - last[1]) > 1e-9 ? [...ring, first] : [...ring];
+}
+
+function angleDeg(a: Point, b: Point): number {
+  const la = Math.hypot(a[0], a[1]) || 1;
+  const lb = Math.hypot(b[0], b[1]) || 1;
+  const dot = Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / (la * lb)));
+  return (Math.acos(dot) * 180) / Math.PI;
+}
+
+function linePolyDist(ring: Point[], line: Point[]): number {
+  const edges = closedPolyline(ring);
+  if (line.some(p => pointInPolygon(p, ring))) return 0;
+  for (let i = 1; i < line.length; i++) {
+    for (let j = 1; j < edges.length; j++) {
+      if (segmentsIntersect(line[i - 1], line[i], edges[j - 1], edges[j])) return 0;
+    }
+  }
+  let best = Infinity;
+  for (const p of line) best = Math.min(best, nearestOnPolyline(p, edges).dist);
+  for (const p of edges) best = Math.min(best, nearestOnPolyline(p, line).dist);
+  return best;
+}
+
+/**
+ * Pure feasibility check matching the §7 (H1–H5), §8 (B1–B7), and R1 thresholds in
+ * `validation/fortApproach.ts` to drive `castle-approach-fallback` (§5.3 / Phase T4).
+ */
+export function evaluateFortApproachFeasibility(input: EvaluateFortApproachFeasibilityInput): string[] {
+  const failed = new Set<string>();
+  const { plan, gatePoint, gateLevelMeters, groundAt } = input;
+
+  let approach = [...input.approachLine];
+  if (approach.length > 1 && distance(approach[approach.length - 1], gatePoint) < distance(approach[0], gatePoint)) {
+    approach = [...approach].reverse();
+  }
+  const halfApproach = input.approachWidthMeters / 2;
+
+  const barbicans: FeasibilityBarbicanInput[] = [];
+  if (plan?.outerBarbican) {
+    const ob = plan.outerBarbican;
+    barbicans.push({
+      source: "plan",
+      outline: ob.outline,
+      passages: ob.passages,
+      widthMeters: ob.widthMeters,
+      baseMeters: ob.baseMeters,
+      skirtMeters: ob.skirtMeters
+    });
+  } else if (input.styleOutworks?.length) {
+    barbicans.push(...input.styleOutworks);
+  }
+
+  const obstacle = plan?.ditch
+    ? { line: plan.ditch.line, halfWidthMeters: plan.ditch.widthMeters / 2 }
+    : input.moatObstacle;
+
+  if (plan?.viaduct) {
+    const v = plan.viaduct;
+    if (Math.abs(v.toMeters - gateLevelMeters) > 0.1) failed.add("H1");
+    const planBarbican = barbicans.find(b => b.source === "plan");
+    const landing = !!planBarbican && distance(planBarbican.passages[0], v.stoneFrom) <= 0.5;
+    const outerGround = landing ? planBarbican!.baseMeters : groundAt(v.stoneFrom);
+    if (Math.abs(v.fromMeters - outerGround) > 0.5) failed.add("H2");
+    const run = distance(v.stoneFrom, gatePoint);
+    const grade = run > 1e-6 ? Math.abs(v.toMeters - v.fromMeters) / run : 0;
+    if (grade > 0.08) failed.add("H3");
+    let lowest = Infinity;
+    for (let k = 0; k <= 12; k++) {
+      const pt: Point = [
+        v.stoneFrom[0] + ((gatePoint[0] - v.stoneFrom[0]) * k) / 12,
+        v.stoneFrom[1] + ((gatePoint[1] - v.stoneFrom[1]) * k) / 12
+      ];
+      const h = groundAt(pt);
+      if (Number.isFinite(h)) lowest = Math.min(lowest, h);
+    }
+    if (lowest - v.pierFloorMeters < 1.95) failed.add("H4");
+  } else if (!barbicans.length) {
+    const outLen = Math.hypot(input.outward[0], input.outward[1]) || 1;
+    const out1: Point = [
+      gatePoint[0] + (input.outward[0] / outLen) * 1.5,
+      gatePoint[1] + (input.outward[1] / outLen) * 1.5
+    ];
+    if (Math.abs(groundAt(out1) - gateLevelMeters) > 0.5) failed.add("H5");
+  }
+
+  const stationOf = (line: Point[], p: Point) => {
+    const hit = nearestOnPolyline(p, line);
+    let s = 0;
+    for (let i = 1; i <= hit.segIndex; i++) s += distance(line[i - 1], line[i]);
+    return s + distance(line[hit.segIndex], line[hit.segIndex + 1] ?? line[hit.segIndex]) * hit.t;
+  };
+  const segsBetween = (line: Point[], fromS: number, toS: number) => {
+    const out: { a: Point; b: Point; s: number }[] = [];
+    let s = 0;
+    for (let i = 1; i < line.length; i++) {
+      const l = distance(line[i - 1], line[i]);
+      if (l > 1e-6 && s + l > fromS + 0.05 && s < toS - 0.05) out.push({ a: line[i - 1], b: line[i], s });
+      s += l;
+    }
+    return out;
+  };
+
+  for (const bar of barbicans) {
+    const [inner, outer] = bar.passages;
+    const axis: Point = [outer[0] - inner[0], outer[1] - inner[1]];
+    const bridgehead = bar.source === "plan" && !!plan?.viaduct && !!obstacle;
+    const target = bridgehead ? obstacle! : input.curtain;
+    if (Math.max(0, linePolyDist(bar.outline, target.line) - target.halfWidthMeters) > 0.3) {
+      failed.add("B1");
+    }
+
+    if (bridgehead && plan?.viaduct) {
+      const hit = nearestOnPolyline(plan.viaduct.stoneFrom, target.line);
+      const t0 = target.line[hit.segIndex];
+      const t1 = target.line[hit.segIndex + 1] ?? hit.point;
+      const tLen = distance(t0, t1) || 1;
+      const tangent: Point = [(t1[0] - t0[0]) / tLen, (t1[1] - t0[1]) / tLen];
+      const normal: Point = [-tangent[1], tangent[0]];
+      const side =
+        Math.sign(
+          (plan.viaduct.stoneFrom[0] - hit.point[0]) * normal[0] +
+            (plan.viaduct.stoneFrom[1] - hit.point[1]) * normal[1]
+        ) || 1;
+      const lip: Point = [
+        hit.point[0] + normal[0] * side * target.halfWidthMeters,
+        hit.point[1] + normal[1] * side * target.halfWidthMeters
+      ];
+      const reach = plan.viaduct.widthMeters / 2 + 2;
+      const edges = closedPolyline(bar.outline);
+      for (const sgn of [1, -1]) {
+        const probe: Point = [lip[0] + tangent[0] * sgn * reach, lip[1] + tangent[1] * sgn * reach];
+        const distOpen = pointInPolygon(probe, bar.outline) ? 0 : nearestOnPolyline(probe, edges).dist;
+        if (distOpen > 0.3) failed.add("B2");
+      }
+    }
+
+    if (approach.length >= 2) {
+      const misses = bar.passages.map(p => nearestOnPolyline(p, approach).dist);
+      const edges = closedPolyline(bar.outline);
+      let strayCrossing = false;
+      for (let k = 1; k < approach.length && !strayCrossing; k++) {
+        for (let j = 1; j < edges.length; j++) {
+          const hit = segmentSegmentHit(approach[k - 1], approach[k], edges[j - 1], edges[j]);
+          if (hit && Math.min(...bar.passages.map(p => distance(hit.point, p))) > bar.widthMeters / 2 + 0.5) {
+            strayCrossing = true;
+            break;
+          }
+        }
+      }
+      if (Math.max(...misses) > 0.5 || strayCrossing) failed.add("B3");
+
+      const sOuter = stationOf(approach, outer);
+      const ahead = segsBetween(approach, sOuter, sOuter + 6);
+      const lineLength = segsBetween(approach, 0, Infinity).reduce((m, s) => m + distance(s.a, s.b), 0);
+      const worst = ahead.reduce((m, s) => Math.max(m, angleDeg([s.b[0] - s.a[0], s.b[1] - s.a[1]], axis)), 0);
+      if (worst > 15 || lineLength - sOuter < 5.5) failed.add("B4");
+
+      const sInner = stationOf(approach, inner);
+      let overlap = false;
+      for (const s of segsBetween(approach, 0, Infinity)) {
+        const segEnd = s.s + distance(s.a, s.b);
+        if (segEnd > sInner - 0.5 && s.s < sOuter + halfApproach + 0.5) continue;
+        if (linePolyDist(bar.outline, [s.a, s.b]) < halfApproach - 0.25) overlap = true;
+      }
+      for (const road of input.otherRoads ?? []) {
+        if (overlap) break;
+        for (let k = 1; k < road.line.length && !overlap; k++) {
+          if (linePolyDist(bar.outline, [road.line[k - 1], road.line[k]]) < road.widthMeters / 2 - 0.25) {
+            overlap = true;
+          }
+        }
+      }
+      if (overlap) failed.add("B5");
+
+      const through = segsBetween(approach, Math.min(sInner, sOuter), Math.max(sInner, sOuter));
+      const skew = through.reduce(
+        (m, s) =>
+          Math.max(
+            m,
+            Math.min(
+              angleDeg([s.b[0] - s.a[0], s.b[1] - s.a[1]], axis),
+              angleDeg([s.a[0] - s.b[0], s.a[1] - s.b[1]], axis)
+            )
+          ),
+        0
+      );
+      if (skew > 10) failed.add("B7");
+    }
+
+    const xs = bar.outline.map(p => p[0]);
+    const ys = bar.outline.map(p => p[1]);
+    const pts: Point[] = [...bar.outline];
+    for (let y = Math.min(...ys) + 0.5; y < Math.max(...ys); y += 1) {
+      for (let x = Math.min(...xs) + 0.5; x < Math.max(...xs); x += 1) {
+        if (pointInPolygon([x, y], bar.outline)) pts.push([x, y]);
+      }
+    }
+    const hs = pts.map(groundAt).filter(Number.isFinite);
+    const range = hs.length ? Math.max(...hs) - Math.min(...hs) : 0;
+    if (range > 1.5 || bar.skirtMeters > 2.5 + 1e-6) failed.add("B6");
+    if (Math.abs(bar.baseMeters - groundAt(outer)) > 0.5) failed.add("H5");
+  }
+
+  if (approach.length >= 2) {
+    const curtainClosed = closedPolyline(input.curtain.line);
+    const reach = input.curtain.halfWidthMeters + halfApproach + 0.5;
+    let station = 0;
+    let along = 0;
+    for (let i = 1; i < approach.length; i++) {
+      const a = approach[i - 1];
+      const b = approach[i];
+      const l = distance(a, b);
+      const steps = Math.max(1, Math.ceil(l));
+      for (let k = 0; k < steps; k++) {
+        const t = (k + 0.5) / steps;
+        const p: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        if (station + l * t > 8 && nearestOnPolyline(p, curtainClosed).dist < reach) {
+          along += l / steps;
+        }
+      }
+      station += l;
+    }
+    if (along > 1) failed.add("R1");
+  }
+
+  return [...failed];
 }

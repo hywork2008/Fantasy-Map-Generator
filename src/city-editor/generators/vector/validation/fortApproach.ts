@@ -10,6 +10,7 @@
 import { nearestOnPolyline, pointInPolygon, segmentSegmentHit, segmentsIntersect } from "@/city-editor/generators/geom";
 import {
   CASTLE_FEATURE_ID,
+  laidCastleSiteTerrain,
   vectorCastleAssembly,
   vectorFortApproachPlan
 } from "@/city-editor/generators/vector/generation/castle";
@@ -494,14 +495,16 @@ export function checkFortApproach(g: FortApproachGeometry): FortApproachViolatio
   return out;
 }
 
-/** The castle site terrain the generation laid: its landform's variant, else `natural`. */
+/** The castle site terrain the generation laid: its landform's variant, measured stronghold relief, else `natural`. */
 function laidTerrain(doc: VectorCityDocument): { terrain: ResolvedCastleSiteTerrain; approachRadians?: number } {
   const part = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-  if (part?.kind !== "castle-landform") return { terrain: "natural" };
-  return {
-    terrain: part.variant,
-    ...(part.variant === "cliff-crag" ? { approachRadians: part.approachRadians } : {})
-  };
+  if (part?.kind === "castle-landform") {
+    return {
+      terrain: part.variant,
+      ...(part.variant === "cliff-crag" ? { approachRadians: part.approachRadians } : {})
+    };
+  }
+  return { terrain: laidCastleSiteTerrain(doc) };
 }
 
 const pathLine = (doc: VectorCityDocument, id: string): Point[] | undefined => {
