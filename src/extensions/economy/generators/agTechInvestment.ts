@@ -17,11 +17,9 @@ import {
   settleAnnualOnce
 } from "@/extensions/economy/economyContext";
 import { rn } from "@/extensions/hostUtils";
-import { postMarketCash, postStateCash } from "./accounts";
+import { postStateCash } from "./accounts";
 import {
   AGTECH_ADOPTION_RATE,
-  AGTECH_BUDGET_SHARE_OF_TREASURY,
-  getFarmToolSetsPerHectare,
   getFarmToolStock,
   STATE_ADOPTION_RATE,
   STATE_BUDGET_SHARE_OF_TREASURY,
@@ -32,9 +30,9 @@ import { getStateHorseIronwareYearCost } from "./ironwareBuyers";
 import { Markets } from "./markets-generator";
 
 /**
- * Rural technology investment: Markets spend from their own treasury to buy Tools (the existing
- * Iron Ore -> Iron Ingot -> Tools chain's end product) for their cultivated land, building up a
- * saturating adoption stock that feeds cellAgriculturalModifier in agriculturalLandUse.ts.
+ * Rural technology investment: each year the share of their tools the farms bought that year (their
+ * monthly purchases from the market treasury, settleIronwareBuyers) moves the market's farm tool
+ * stock, which adds field labour where short (agriculturalLandUse.ts, docs/plan/iron-distribution.md §5 J-1.4-J-1.5).
  * States separately fund a slower, State-treasury-financed layer (stateAgriculturalProductivity)
  * and water works. Water works persist in independent irrigation, flood-protection, and field-drainage columns.
  * See docs/plan/rural-agtech-investment.md.
@@ -85,26 +83,17 @@ export class AgTechInvestmentModule {
       if (cultivatedHectares <= 0) {
         // No farmland to invest in; let existing adoption decay toward 0 rather than freezing it.
         market.agTechStock = rn(previousStock * (1 - AGTECH_ADOPTION_RATE), 4);
+        delete market.farmToolsYear;
         continue;
       }
 
-      const requestedUnits = cultivatedHectares * getFarmToolSetsPerHectare();
-      const treasury = market.marketTreasury ?? { balance: 0 };
-      const budget = Math.max(0, treasury.balance) * AGTECH_BUDGET_SHARE_OF_TREASURY;
-
-      const { units: purchasedUnits, cost } = Markets.consumeForMarketInvestment(
-        market.i,
-        toolsGood.i,
-        requestedUnits,
-        budget
-      );
-
-      if (cost > 0) {
-        postMarketCash(treasury, -cost, "agTech.purchase");
-        market.marketTreasury = treasury;
-      }
-
-      const coverageThisYear = requestedUnits > 0 ? Math.min(1, purchasedUnits / requestedUnits) : 0;
+      // The farms buy their tools each month with the town (settleIronwareBuyers, iron-distribution.md §5 J-1.5
+      // option P1); the year's share bought moves the stock. A year with nothing asked yet (the world's first
+      // month) leaves the stock as it is.
+      const [asked, bought] = market.farmToolsYear ?? [0, 0];
+      delete market.farmToolsYear;
+      if (!(asked > 0)) continue;
+      const coverageThisYear = Math.min(1, Math.max(0, bought) / asked);
       market.agTechStock = rn(previousStock * (1 - AGTECH_ADOPTION_RATE) + coverageThisYear * AGTECH_ADOPTION_RATE, 4);
     }
 

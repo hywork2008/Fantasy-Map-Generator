@@ -1,7 +1,8 @@
 // Farm tool stock and field labour with the iron flows (docs/plan/iron-distribution.md §5 J-1.4, case F-farm).
 // Copied from iron-ore-trade-20261213/oreTradeProbe.mts, adding Tools to the watched goods; each market's farm tool
 // stock (`agTechStock`); Tools bought by investment (`Markets.consumeForMarketInvestment`: requested, bought,
-// cost, budget) by buyer (farm, state, industry, ironware); and each month, by market, cultivated hectares, field labour needed (`getFarmLaborRequired`), the
+// cost, budget) by buyer (farm, state, industry, ironware); the farms' year so far (`farmToolsYear`) and each closed
+// year read before the yearly settlement (option P1, docs/plan/iron-distribution.md §5 J-1.5); and each month, by market, cultivated hectares, field labour needed (`getFarmLaborRequired`), the
 // cultivated-area-weighted labour coverage (`getCropLaborCoverage`), and the harvest proxy
 // Σ cultivated ha × yield kg/ha × coverage. That probe's header:
 // Where the Iron Ore trade takes ore and why it piles in markets without a smelter (docs/plan/iron-supply.md §26.18).
@@ -22,6 +23,7 @@ import { getWorldContext } from "../../../src/extensions/economy/context/economy
 import { getGoods, getMarkets } from "../../../src/extensions/economy/context/trade";
 import { getMineOperations, getMineralDeposits, getSmelterOperations } from "../../../src/extensions/economy/economyContext";
 import { Markets } from "../../../src/extensions/economy/generators/markets-generator";
+import { AgTechInvestment } from "../../../src/extensions/economy/generators/agTechInvestment";
 import { getHiringPriceRatio, getMarketPriceRatio, getMineHiringShare, getStockMonths } from "../../../src/extensions/economy/generators/mineOperations";
 import {
   getSmelterHiringShare,
@@ -162,6 +164,21 @@ Markets.consumeForMarketInvestment = ((marketId, goodId, requestedUnits, budget,
   }
   return result;
 }) as typeof Markets.consumeForMarketInvestment;
+// The farms' Tools of each closed year (option P1: bought monthly in settleIronwareBuyers, so their purchases count
+// under "ironware" in toolBuys): `farmToolsYear` [asked, bought] read just before the yearly settlement clears it.
+let farmYearClosed: Record<number, [number, number]> = {};
+const settleAnnual = AgTechInvestment.settleAnnual.bind(AgTechInvestment);
+AgTechInvestment.settleAnnual = () => {
+  const open: Record<number, [number, number]> = {};
+  for (const market of getMarkets()) {
+    const year = market?.farmToolsYear;
+    if (market && year) open[market.i] = [round(year[0], 4), round(year[1], 4)];
+  }
+  const settled = settleAnnual();
+  // Called every month; only the call that settles the year closes it.
+  if (settled) Object.assign(farmYearClosed, open);
+  return settled;
+};
 // By market: [farm tool stock, cultivated ha, field labour needed, coverage (area-weighted), harvest proxy t, rural adults].
 const farms = () => {
   const column = getMarketCellColumn();
@@ -202,7 +219,14 @@ const farms = () => {
       Object.fromEntries(Object.entries(byMarket).map(([k, v]) => [k, v.map(value => round(value, 4))]))
     ])
   );
-  return { farms: out, toolBuys: tools };
+  const farmYear = Object.fromEntries(
+    getMarkets()
+      .filter(market => market?.farmToolsYear)
+      .map(market => [market!.i, market!.farmToolsYear!.map(value => round(value, 4))])
+  );
+  const closed = farmYearClosed;
+  farmYearClosed = {};
+  return { farms: out, toolBuys: tools, farmYear, farmYearClosed: closed };
 };
 const works = () => {
   const deposits = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));

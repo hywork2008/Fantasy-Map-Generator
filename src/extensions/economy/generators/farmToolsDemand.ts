@@ -49,13 +49,8 @@ export const STATE_BUDGET_SHARE_OF_TREASURY = 0.1;
 /** Slower institutional adoption than the market-level EWMA. */
 export const STATE_ADOPTION_RATE = 0.1;
 
-/**
- * Tools each market's farms will buy at the next annual settlement: the wear on their cultivated
- * land (`getFarmToolSetsPerHectare`), within the treasury share the market may spend on it. This is
- * the demand trade carries Tools to (docs/plan/farm-labour-calibration.md §19); without it Tools
- * stayed in the market whose smiths made them.
- */
-export function getFarmToolsDemandByMarket(toolsGood: Pick<Good, "i" | "value">): Map<number, number> {
+/** Cultivated hectares of each market's cells. */
+export function getCultivatedHectaresByMarket(): Map<number, number> {
   const cultivatedAreaByCell = getCultivatedArea();
   const marketCellColumn = getMarketCellColumn();
   const hectaresByMarket = new Map<number, number>();
@@ -65,14 +60,37 @@ export function getFarmToolsDemandByMarket(toolsGood: Pick<Good, "i" | "value">)
     if (!marketId || hectares <= 0) continue;
     hectaresByMarket.set(marketId, (hectaresByMarket.get(marketId) ?? 0) + hectares);
   }
+  return hectaresByMarket;
+}
 
+/**
+ * The farms' Tools for one month: a twelfth of their land's yearly wear, and a twelfth of the yearly
+ * treasury share the market may spend on it (docs/plan/iron-distribution.md §5 J-1.5 option P1).
+ */
+export function getFarmToolsMonthlyOrder(
+  market: { marketTreasury?: { balance: number } },
+  hectares: number
+): { requested: number; budget: number } {
+  if (!(hectares > 0)) return { requested: 0, budget: 0 };
+  return {
+    requested: (hectares * getFarmToolSetsPerHectare()) / 12,
+    budget: (Math.max(0, market.marketTreasury?.balance ?? 0) * AGTECH_BUDGET_SHARE_OF_TREASURY) / 12
+  };
+}
+
+/**
+ * Tools each market's farms will buy in a month (getFarmToolsMonthlyOrder), within what their budget
+ * pays at the market's price. This is the demand trade carries Tools to
+ * (docs/plan/farm-labour-calibration.md §19); without it Tools stayed in the market whose smiths made them.
+ */
+export function getFarmToolsDemandByMarket(toolsGood: Pick<Good, "i" | "value">): Map<number, number> {
+  const hectaresByMarket = getCultivatedHectaresByMarket();
   const demandByMarket = new Map<number, number>();
   for (const market of getMarkets()) {
-    const hectares = hectaresByMarket.get(market.i) ?? 0;
-    if (hectares <= 0) continue;
+    const order = getFarmToolsMonthlyOrder(market, hectaresByMarket.get(market.i) ?? 0);
+    if (!(order.requested > 0)) continue;
     const price = market.goods[toolsGood.i]?.price || toolsGood.value;
-    const budget = Math.max(0, market.marketTreasury?.balance ?? 0) * AGTECH_BUDGET_SHARE_OF_TREASURY;
-    const demand = Math.min(hectares * getFarmToolSetsPerHectare(), price > 0 ? budget / price : 0);
+    const demand = Math.min(order.requested, price > 0 ? order.budget / price : 0);
     if (demand > 0) demandByMarket.set(market.i, demand);
   }
   return demandByMarket;

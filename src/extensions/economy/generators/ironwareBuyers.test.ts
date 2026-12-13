@@ -41,7 +41,7 @@ import {
   getTownToolsSetsPerPerson
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
-import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { getFarmToolSetsPerHectare, STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
 import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
@@ -169,6 +169,26 @@ describe("ironwareBuyers town tools", () => {
     expect(market.goods[TOOLS_ID].stock).toBeCloseTo(100 - requested, 2);
     expect(1000 - town.treasury).toBeCloseTo(market.marketTreasury!.balance, 2);
     expect(market.marketTreasury!.balance).toBeGreaterThan(0);
+  });
+
+  it("shares a short stock between the town and the farms by what each asks (iron-distribution.md §5 J-1.5)", () => {
+    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
+    town.population = 200;
+    town.treasury = 1e6;
+    setCultivatedArea(new Float32Array([600000, 600000]));
+    const market = getMarkets()[0];
+    market.goods[TOOLS_ID].stock = 10;
+    market.marketTreasury = { balance: 1e6 };
+    const townAsks = (laborPeople(200, 1000) * getTownToolsSetsPerPerson()) / 12;
+    const farmAsks = (1200000 * getFarmToolSetsPerHectare()) / 12;
+    expect(townAsks + farmAsks).toBeGreaterThan(10);
+
+    settleIronwareBuyers();
+
+    expect(market.goods[TOOLS_ID].stock).toBeCloseTo(0, 4);
+    const [asked, bought] = market.farmToolsYear!;
+    expect(asked).toBeCloseTo(farmAsks, 4);
+    expect(bought).toBeCloseTo((10 * farmAsks) / (townAsks + farmAsks), 3);
   });
 });
 

@@ -1,5 +1,6 @@
 """docs/plan/iron-distribution.md §5 J-1.4 (case F-farm): the farm tool stock adds field labour where farm tools run
-short (f5: `farmToolShortfallLabour` 0.5, the default; f0: 0, the same code without the extra labour), with the farms'
+short (f5: `farmToolShortfallLabour` 0.5, the default; f0: 0, the same code without the extra labour; p5 and p0 the
+same after option P1 of §5 J-1.5, the farms buying monthly with the town; pick with COMPARE_RUNS=p0,p5), with the farms'
 yearly Tools target at `farmToolKgPerHectare` 0.1 kg a hectare. Both on farmToolProbe.mts. s2-6
 (iron-export-demand-20261213, oreTradeProbe.mts, the code before F-farm) is read for the iron totals only.
 Usage: python3 compare.py <raw dir> <s2-6 raw dir> <out.json> [maps...]
@@ -10,7 +11,8 @@ Per map and run:
 - farmStock: the farm tool stock weighted by cultivated hectares, at months 1, 12, 13, 24, 25 and 36 (it changes at
   the yearly settlement, the first month of each year), and its lowest market at month 36;
 - toolBuys: by buyer (farm, state, industry, ironware, other) and year, Tools requested and bought (sets; a set is
-  500 kg);
+  500 kg); with option P1 the farms buy inside "ironware", and farmMonthly gives their years (asked, bought) from
+  `farmToolsYear`, the last one still open;
 - farms (months 25-36, mean of the months): field labour needed, labour coverage weighted by cultivated hectares,
   harvest proxy (t, cultivated ha x yield x coverage), cultivated ha, rural adults (points);
 - tools: share of market-days without Tools (months 13-36) and the mean Tools price over value.
@@ -25,7 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 source = open(os.path.join(HERE, "..", "iron-ore-hiring-20261213", "compare.py")).read()
 exec(source[: source.rindex("main()")])  # summary(), load() and the constants, without running compare.py
 
-RUNS = ("f0", "f5")
+# Runs compared, the control first: f0,f5 (Tools bought once a year) or p0,p5 (option P1, bought monthly).
+RUNS = tuple(os.environ.get("COMPARE_RUNS", "f0,f5").split(","))
 BUYERS = ("farm", "state", "industry", "ironware", "other")
 
 
@@ -54,6 +57,17 @@ def farm_summary(path):
             years.append([round(req, 1), round(got, 2)])
         if any(r or g for r, g in years):
             buys[buyer] = years
+    # Option P1: the farms' closed years (asked, bought), then the year still open at the last month.
+    farm_years = []
+    for m in months:
+        closed = m.get("farmYearClosed") or {}
+        if closed:
+            farm_years.append([round(sum(v[0] for v in closed.values()), 1), round(sum(v[1] for v in closed.values()), 1)])
+    if months[-1].get("farmYear"):
+        open_year = months[-1]["farmYear"].values()
+        farm_years.append([round(sum(v[0] for v in open_year), 1), round(sum(v[1] for v in open_year), 1)])
+    if farm_years:
+        buys["farmMonthly"] = farm_years
     year3 = [m for m in months if 25 <= m["month"] <= 36]
     totals = defaultdict(float)
     for m in year3:
@@ -116,14 +130,14 @@ def main():
             print(f"  {run:5s} " + json.dumps({k: r[k] for k in keys if k in r}, ensure_ascii=False))
             for buyer, years in r.get("toolBuys", {}).items():
                 print(f"        buys {buyer:8s} {years}")
-        if "f0" in runs and "f5" in runs:
-            a, b = runs["f0"], runs["f5"]
+        if all(run in runs for run in RUNS):
+            a, b = (runs[run] for run in RUNS)
             diffs = {
                 i: (a["harvestByMarket"].get(i, 0), b["harvestByMarket"][i], b["stockByMarket36"][i])
                 for i in b["harvestByMarket"]
                 if a["harvestByMarket"].get(i) and abs(b["harvestByMarket"][i] / a["harvestByMarket"][i] - 1) >= 0.02
             }
-            print(f"  harvest f0 -> f5 (2%+), stock36: {diffs}")
+            print(f"  harvest {RUNS[0]} -> {RUNS[1]} (2%+), stock36: {diffs}")
 
 
 main()

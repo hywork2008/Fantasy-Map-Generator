@@ -123,12 +123,17 @@ export interface Market {
    */
   caravanArrivalVolume?: number;
   /**
-   * 0..1 saturating EWMA of annual Tools (iron farm implements) investment coverage across this
-   * market's cultivated land. Feeds cellAgriculturalModifier in agriculturalLandUse.ts. Undefined
-   * (pre-Phase-1 saves, or a market with no cultivated land yet) is treated as 0.
-   * See docs/plan/rural-agtech-investment.md §3.2-3.3.
+   * Farm tool stock, 0..1: the share of the tools its cultivated land needs that the farms hold, an
+   * EWMA of each year's purchase coverage. Adds field labour where short (agriculturalLandUse.ts).
+   * Undefined (a new map, a save before the tool stock, a market made later) is a full stock
+   * (getFarmToolStock, docs/plan/iron-distribution.md §5 J-1.4).
    */
   agTechStock?: number;
+  /**
+   * The farms' Tools this year so far, [sets asked, sets bought], from their monthly purchases
+   * (settleIronwareBuyers); the yearly settlement turns it into the farm tool stock and clears it.
+   */
+  farmToolsYear?: [number, number];
   /**
    * 0..1 saturating EWMA of annual Phosphate Fertilizer purchase coverage across this market's
    * cultivated land. Separate account/stock from agTechStock (Tools). Feeds yieldPerArea in

@@ -441,6 +441,10 @@ export function absorbMarketHoldings(from: Market, into: Market, cancelled = noC
     });
   }
   for (const field of STOCK_FIELDS) if (from[field]) into[field] = (into[field] ?? 0) + (from[field] ?? 0);
+  if (from.farmToolsYear) {
+    const year = into.farmToolsYear ?? [0, 0];
+    into.farmToolsYear = [year[0] + from.farmToolsYear[0], year[1] + from.farmToolsYear[1]];
+  }
   // The farm tool stock is a share of the tools the fields need, so the joined fields hold the mean.
   if (from.agTechStock !== undefined || into.agTechStock !== undefined)
     into.agTechStock = rn((getFarmToolStock(from) + getFarmToolStock(into)) / 2, 4);
