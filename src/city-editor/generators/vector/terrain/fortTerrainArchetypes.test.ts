@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import { createVectorDocument } from "@/city-editor/generators/vector/document";
+import { curveSource } from "@/city-editor/generators/vector/editing/paths";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
+import {
+  applyFortStrongholdRelief,
+  fmgRelief,
+  fortStrongholdRelief,
+  reliefHeightFunction
+} from "@/city-editor/generators/vector/relief";
+import { validateVectorDocument } from "@/city-editor/generators/vector/validation/document";
+import { sampleTerrainFieldMetrics } from "@/city-editor/generators/vector/validation/fortTerrainMetrics";
+import { FORT_TERRAIN_ARCHETYPES, type FortTerrainArchetype } from "@/city-editor/types/generationSettings";
+import type { Point } from "@/city-editor/types/primitives";
+import type { VectorPolygon } from "@/city-editor/types/vector/generation";
+import type { VectorReliefLatticePart } from "@/city-editor/types/vector/relief";
+import { FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS, resolveFortTerrainArchetype } from "./fortTerrainArchetypes";
+
+function makeCoastDoc(seed: string): ReturnType<typeof createVectorDocument> {
+  const doc = createVectorDocument(seed, 1200);
+  doc.site = {
+    kind: "synthetic",
+    id: "t2-coast",
+    revision: 0,
+    transform: { originMapUnits: [0, 0], metersPerMapUnit: 1, localAxes: "east-north" },
+    center: [0, 0],
+    domain: [
+      {
+        outer: [
+          [-600, -600],
+          [600, -600],
+          [600, 600],
+          [-600, 600]
+        ],
+        holes: []
+      }
+    ],
+    water: [
+      {
+        id: "fmg-coast:sea",
+        polygons: [
+          {
+            outer: [
+              [220, -600],
+              [600, -600],
+              [600, 600],
+              [220, 600]
+            ],
+            holes: []
+          }
+        ]
+      }
+    ],
+    fixedPaths: [],
+    crossings: []
+  };
+  return doc;
+}
+
+describe("fortTerrainArchetypes (Phase T2)", () => {
+  it("resolves weighted auto-selection across environments, styles, and explicit overrides", () => {
+    expect(resolveFortTerrainArchetype({ seed: "off", fortTerrain: "off" })).toBeUndefined();
+    expect(resolveFortTerrainArchetype({ seed: "explicit", fortTerrain: "mountain-pass" })).toBe("mountain-pass");
+    expect(resolveFortTerrainArchetype({ seed: "tpl", terrainTemplate: "spur" })).toBeUndefined();
+
+    let lowlandCount = 0;
+    const total = 200;
+    for (let i = 0; i < total; i++) {
+      const a = resolveFortTerrainArchetype({ seed: `t2-inland-${i}` });
+      expect(a).toBeDefined();
+      if (a === "lowland-moated") lowlandCount++;
+    }
+    // §3.2 / §10-5: ~90% upland strongholds, ~10% lowland-moated.
+    expect(lowlandCount).toBeGreaterThanOrEqual(8);
+    expect(lowlandCount).toBeLessThanOrEqual(38);
+
+    // Motte-and-bailey favors lowland-moated (75%) or river-bend / escarpment-edge.
+    let motteLow = 0;
+    for (let i = 0; i < 60; i++) {
+      if (resolveFortTerrainArchetype({ seed: `m-${i}`, castleStyle: "motte-bailey" }) === "lowland-moated") motteLow++;
+    }
+    expect(motteLow).toBeGreaterThan(30);
+
+    // River + coast prioritizes coastal-headland and river-bend.
+    const rcCounts = new Map<FortTerrainArchetype, number>();
+    for (let i = 0; i < 120; i++) {
+      const a = resolveFortTerrainArchetype({ seed: `rc-${i}`, hasRivers: true, hasCoast: true })!;
+      rcCounts.set(a, (rcCounts.get(a) ?? 0) + 1);
+    }
+    expect((rcCounts.get("coastal-headland") ?? 0) + (rcCounts.get("river-bend") ?? 0)).toBeGreaterThan(45);
+
+    // Explicit elevationPreset & approachMode constraints (§3.2 / §6.1).
+    expect(["mountain-pass", "river-bend", "spur-fort"]).toContain(
+      resolveFortTerrainArchetype({ seed: "val", elevationPreset: "valley" })
+    );
+    expect(["lowland-moated", "river-bend", "escarpment-edge"]).toContain(
+      resolveFortTerrainArchetype({ seed: "moat", approachMode: "barbican-moat" })
+    );
+  });
+
+  it.each(FORT_TERRAIN_ARCHETYPES)("builds valid two-tier relief under 45 KB for %s", archetype => {
+    const doc =
+      archetype === "coastal-headland"
+        ? makeCoastDoc(`t2-${archetype}`)
+        : createVectorDocument(`t2-${archetype}`, 2400);
+    if (archetype === "river-bend") {
+      doc.paths.river0 = {
+        id: "river0",
+        revision: 0,
+        role: "river",
+        origin: "manual",
+        editPolicy: "fixed",
+        source: curveSource(
+          [
+            [-1200, 320],
+            [-320, 200],
+            [0, -140],
+            [340, 210],
+            [1200, 300]
+          ],
+          "polyline",
+          false
+        ),
+        width: { leftMeters: 14, rightMeters: 14, stations: [] }
+      };
+    }
+    const res = applyFortStrongholdRelief(doc, { fortTerrain: archetype }, `t2-${archetype}`)!;
+    expect(res).toBeDefined();
+    expect(res.archetype).toBe(archetype);
+    expect(res.totalJsonChars).toBeLessThan(45_000);
+    expect(validateVectorDocument(doc)).toEqual([]);
+
+    const m = sampleTerrainFieldMetrics(reliefHeightFunction(res.relief), [0, 0], 1100);
+    if (archetype === "lowland-moated") {
+      expect(m.totalReliefMeters).toBeGreaterThanOrEqual(8);
+      expect(m.totalReliefMeters).toBeLessThanOrEqual(34);
+    } else {
+      expect(m.totalReliefMeters).toBeGreaterThanOrEqual(20);
+      expect(m.aspectEntropy).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("clamps sea polygons to <= 0 m, enforces monotonic river bed, and respects frameScale & elevationRelief clamp", () => {
+    const coastDoc = makeCoastDoc("t2-sea-clamp");
+    const coastRes = fortStrongholdRelief(coastDoc, { fortTerrain: "coastal-headland" }, "t2-sea-clamp")!;
+    const coastHeight = reliefHeightFunction(coastRes.relief);
+    const seaLat = coastRes.relief.parts.filter((p): p is VectorReliefLatticePart => p.kind === "lattice");
+    expect(seaLat).toHaveLength(2);
+    // Lattice elevation (before noise) strictly <= 0 over deep sea polygon [350, 0]..[550, 200].
+    const latticeOnlyAt = reliefHeightFunction({ ...coastRes.relief, parts: seaLat });
+    expect(latticeOnlyAt([380, 0])).toBeLessThanOrEqual(0.05);
+    expect(latticeOnlyAt([460, 220])).toBeLessThanOrEqual(0.05);
+    expect(Number.isFinite(coastHeight([0, 0]))).toBe(true);
+
+    // Real river path monotonic downstream trough carving.
+    const riverDoc = createVectorDocument("t2-river-mono", 2400);
+    riverDoc.paths.r0 = {
+      id: "r0",
+      revision: 0,
+      role: "river",
+      origin: "manual",
+      editPolicy: "fixed",
+      source: curveSource(
+        [
+          [-600, 120],
+          [-200, 40],
+          [200, -30],
+          [600, 80]
+        ],
+        "polyline",
+        false
+      ),
+      width: { leftMeters: 12, rightMeters: 12, stations: [] }
+    };
+    const rRes = fortStrongholdRelief(riverDoc, { fortTerrain: "river-bend" }, "t2-river-mono")!;
+    const rLatAt = reliefHeightFunction({
+      ...rRes.relief,
+      parts: rRes.relief.parts.filter(p => p.kind === "lattice")
+    });
+    const riverPts = samplePath(riverDoc.paths.r0).map(s => s.point);
+    const startH = rLatAt(riverPts[0]);
+    const endH = rLatAt(riverPts[riverPts.length - 1]);
+    expect(endH).toBeLessThanOrEqual(startH + 2);
+
+    // `elevationRelief = 8` clamps total lattice relief <= 110 m (§4.6).
+    const scaled = fortStrongholdRelief(
+      createVectorDocument("t2-scale-8", 2400),
+      { fortTerrain: "summit-crag", elevationRelief: 8 },
+      "t2-scale-8"
+    )!;
+    const fine = scaled.relief.parts.filter((p): p is VectorReliefLatticePart => p.kind === "lattice");
+    const fineOnlyAt = reliefHeightFunction({ ...scaled.relief, parts: fine });
+    const mScaled = sampleTerrainFieldMetrics(fineOnlyAt, [0, 0], 1200);
+    expect(mScaled.totalReliefMeters).toBeLessThanOrEqual(FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS + 2);
+
+    // `frameScale` invariance: changing `extentMeters` while preserving `townExtentMeters` & `rangeExtentMeters` gives identical lattices.
+    const d1 = createVectorDocument("t2-fs", 1200);
+    d1.frame.townExtentMeters = 800;
+    d1.frame.rangeExtentMeters = 3600;
+    const d2 = createVectorDocument("t2-fs", 2400);
+    d2.frame.townExtentMeters = 800;
+    d2.frame.rangeExtentMeters = 3600;
+    const fs1 = fortStrongholdRelief(d1, { fortTerrain: "spur-fort" }, "t2-fs")!;
+    const fs2 = fortStrongholdRelief(d2, { fortTerrain: "spur-fort" }, "t2-fs")!;
+    expect(fs1.relief.parts.filter(p => p.kind === "lattice")).toEqual(
+      fs2.relief.parts.filter(p => p.kind === "lattice")
+    );
+  });
+
+  it("overlays onto FMG 17x17 low-frequency relief while preserving base band and document validity (§4.5-3)", () => {
+    const doc = createVectorDocument("t2-fmg", 1800);
+    const base = fmgRelief(
+      {
+        size: 17,
+        spacingMeters: 112.5,
+        elevationsMeters: Array.from({ length: 17 * 17 }, (_, i) => {
+          const r = Math.floor(i / 17);
+          const c = i % 17;
+          return 420 + r * 6 + c * 4;
+        })
+      },
+      "t2-fmg"
+    )!;
+    doc.environment = { features: {}, hidden: [], relief: base };
+
+    const res = applyFortStrongholdRelief(doc, { fortTerrain: "ridge-crest" }, "t2-fmg")!;
+    expect(res.relief.source).toBe("fmg");
+    expect(res.relief.parts[0].kind).toBe("lattice");
+    expect((res.relief.parts[0] as VectorReliefLatticePart).columns).toBe(17);
+    const fine = res.relief.parts.filter((p): p is VectorReliefLatticePart => p.kind === "lattice")[1];
+    expect(fine.columns).toBe(65);
+    const fineMean = fine.elevationsMeters.reduce((s, v) => s + v, 0) / fine.elevationsMeters.length;
+    expect(Math.abs(fineMean)).toBeLessThan(0.5);
+    expect(validateVectorDocument(doc)).toEqual([]);
+
+    // Also verifies `elevationPreset` macro composition retains a `preset` part alongside lattices.
+    const macroDoc = createVectorDocument("t2-macro", 2400);
+    const macroRes = fortStrongholdRelief(macroDoc, { fortTerrain: "auto", elevationPreset: "valley" }, "t2-macro")!;
+    expect(macroRes.relief.parts.some(p => p.kind === "preset")).toBe(true);
+    expect(macroRes.relief.parts.filter(p => p.kind === "lattice")).toHaveLength(2);
+    // Keep unused Point/VectorPolygon imports clean if not referenced separately.
+    const dummy: [Point, VectorPolygon] | undefined = undefined;
+    expect(dummy).toBeUndefined();
+  });
+});

@@ -128,6 +128,8 @@ export interface TwoTierFortTerrainInput {
   zeroMeanFine?: boolean;
   /** Emit only the fine residual lattice (used when an existing coarse lattice like `fmgRelief` is already present). */
   fineOnly?: boolean;
+  /** Optional hook invoked right after ops + erosion on each grid tier (e.g., sea-level clamping or relief capping). */
+  postErode?: (grid: FortHeightGrid, tier: "coarse" | "fine") => void;
 }
 
 export interface TwoTierFortTerrainResult {
@@ -820,12 +822,14 @@ export function buildTwoTierFortLattices(input: TwoTierFortTerrainInput): TwoTie
     const coarseGrid = createFortHeightGrid(input.center, input.rangeExtentMeters, coarseSize);
     applyFortTerrainOps(coarseGrid, input.ops, `${input.seed}:coarse`);
     applyFortTerrainErosion(coarseGrid, { hydroIterations: 0, thermalIterations: 1, ...(input.erosion ?? {}) });
+    input.postErode?.(coarseGrid, "coarse");
     coarse = gridToLatticePart(coarseGrid);
   }
 
   const fineGrid = createFortHeightGrid(input.center, townSpanMeters, fineSize);
   applyFortTerrainOps(fineGrid, input.ops, `${input.seed}:fine`);
   applyFortTerrainErosion(fineGrid, input.erosion);
+  input.postErode?.(fineGrid, "fine");
 
   if (coarse) {
     for (let r = 0; r < fineGrid.rows; r++) {

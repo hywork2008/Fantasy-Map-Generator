@@ -355,8 +355,8 @@ DEM サンプラも主系と同じ `VectorReliefLatticePart` を返すアダプ�
 | --- | --- | --- | --- |
 | **T0** | **地形評価ハーネスと指標計測の整備** | `src/city-editor/generators/vector/validation/` 配下（`fortTerrainMetrics.ts`・`fortTerrainMetrics.test.ts`・`fortTerrainAudit.cli.test.ts`） | 現在の `fort`（平地・`preset`）の比高・防御方位率・谷密度・`verifyFortApproach()`・テスト監査上の `wallWaterViolations`・生成時間を数値でベースライン計測できる。**完了（2026-12-14、§11）** |
 | **T1** | **FMG 方式 CE スケール地形生成器コア＋軽量侵食パス＋2 段格子生成** | [fortTerrain.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.ts)・[fortTerrain.test.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.test.ts) | `33×33`（粗）＋外周 `0 m` 減衰付き `65×65`（細）の純粋関数生成器が完成し、`FortTerrainOp` と `partHeightAt()` ラスタライズ案を比較評価した上で、決定論性・計算時間 `< 12 ms`・合計 JSON 長 `< 45 KB` を単体テストで確認。**完了（2026-12-14、§12）** |
-| **T2** | **8 種アーキタイプ＋河川/海岸/FMG 統合＋最終手段判定ゲート** | `fortTerrain.ts`・`relief.ts` | 8 種アーキタイプと環境統合（河川・海岸・FMG `17×17` 上への平均 0 細格子重畳）を実装し、§7.1 の **40 本（8 種 × 5 シード）**評価で Go/No-Go を判定 |
-| **T-DEM** | *（T2 が No-Go の場合のみ発動）* **実在 DEM パッチ抽出とサンプラ実装** | `scripts/`（オフライン抽出）・`src/city-editor/data/`・`fortTerrain.ts` | 公開 DEM 15〜20 パッチからの変換・回転反転合成アダプタが 2 段格子規約の `VectorReliefLatticePart` を返し、§7.1 基準を満たす |
+| **T2** | **8 種アーキタイプ＋河川/海岸/FMG 統合＋最終手段判定ゲート** | [fortTerrainArchetypes.ts](../../src/city-editor/generators/vector/terrain/fortTerrainArchetypes.ts)・[fortTerrainArchetypes.test.ts](../../src/city-editor/generators/vector/terrain/fortTerrainArchetypes.test.ts)・[relief.ts](../../src/city-editor/generators/vector/relief.ts)・[generationSettings.ts](../../src/city-editor/types/generationSettings.ts)・[fortTerrainT2Audit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortTerrainT2Audit.cli.test.ts) | 8 種アーキタイプと環境統合（河川・海岸・FMG `17×17` 上への平均 0 細格子重畳）を実装し、§7.1 の **40 本（8 種 × 5 シード）**評価で Go/No-Go を判定。**完了（2026-12-14、§13：判定 Go）** |
+| **T-DEM** | *（T2 が No-Go の場合のみ発動）* **実在 DEM パッチ抽出とサンプラ実装** | `scripts/`（オフライン抽出）・`src/city-editor/data/`・`fortTerrain.ts` | T2 で Go 判定となったため **不発動（スキップ）** |
 | **T3** | **要害地点探索と「水系 → 要害地形 → 平行移動 → 街道再編」接続** | `editorInput.ts`・`input.ts`・`castle.ts`・`reliefRoutes.ts`・`pipeline.ts` | 川なし時は最適要害点へ格子原点を平行移動し幹線街道を山頂回避で迂回接続、川・海岸あり時は水系整合で限定探索・接続でき、二重 `castle-landform` 盛り上げが起きない。FMG 由来経路（`applyFortStrongholdRelief()` 等）も接続済み |
 | **T4** | **城壁地形追従・複郭段差・門前 `earthworks` 整形と `castle-approach-fallback`** | `fortCurtain.ts`・`fortApproach.ts`・`castle.ts`・`relief.ts` | 城門前面の `VectorEarthwork`（`platform` + `ditch`）整形と、測定に基づく `castle-approach-fallback` が動作し、`fortApproachAudit.cli.test.ts` で全件違反 0 を維持する（§13 の崖下登城路急勾配との切り分け境界もテストで固定） |
 | **T5** | **設定・UI・i18n・`Relief scale` 連動・保存互換** | `generationSettings.ts`・`VectorCitySettingsPanel.ts`・`validation/environment.ts`・`share.ts`・`src/i18n/locales/editors.{ja,en}.json` | CE meshless パネルから `fortTerrain` を切り替えられ（mesh-first `CityEditorPage.ts` は対象外）、`terrainField.template`・`castle.approachMode` を含む相互作用表どおり動作し、保存・読込・共有レシピが検証を通る |
@@ -431,3 +431,18 @@ DEM サンプラも主系と同じ `VectorReliefLatticePart` を返すアダプ�
   - **Phase T2 への方針**: 有機的な分岐尾根・多峰・樹枝状谷を主眼とする山城系（`spur-fort` / `summit-crag` / `ridge-crest` / `mountain-pass` / `river-bend` / `lowland-moated`）は `FortTerrainOp` を主系とし、シャープな断層崖縁や岬先端など幾何的崖形状が有効な箇所では `terrainPart` 併用も活用できる。
 
 次は **Phase T2**（`fortTerrain.ts`・`relief.ts` への 8 種アーキタイプ＋河川/海岸/FMG 17×17 重畳統合と、§7.1 基準の 40 本 Go/No-Go 評価）。
+
+---
+
+## 13. T2 の結果（2026-12-14）
+
+記録は [ce-meshless-fort-terrain-t2-20261214.md](../analytics/ce-meshless-fort-terrain-t2-20261214.md)（全量 JSON 21 KB、SHA-256 `3111970f8923acb6b9e1b935e2cf10dcdf7f3a1592b6d7d5024827718bbb78b9`）。
+
+- **実装**:
+  - 型定義: [generationSettings.ts](../../src/city-editor/types/generationSettings.ts)・[generation.ts](../../src/city-editor/types/generation.ts) に `FORT_TERRAIN_ARCHETYPES`・`FortTerrainArchetype`・`FortTerrainSetting`・`GenerationSettings.fortTerrain` を追加。
+  - アーキタイプ生成器 [fortTerrainArchetypes.ts](../../src/city-editor/generators/vector/terrain/fortTerrainArchetypes.ts): §3.2/§6.1 準拠の自動抽選 `resolveFortTerrainArchetype`、全 8 アーキタイプ `buildFortArchetypePlan`、河川 `monotonicDownstream` 統合・海域 `<= 0 m` クランプ・`elevationRelief` 倍率（総比高上限 `110 m`、`FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS`）付き `buildFortStrongholdLattices` を実装。
+  - `VectorRelief` 統合 API [relief.ts](../../src/city-editor/generators/vector/relief.ts): `fortStrongholdRelief`・`applyFortStrongholdRelief` を追加（`elevationPreset` マクロ合成および FMG `17×17` 低周波への平均 0・外周 `0 m` 細格子重畳 `fmgStrongholdReliefScale` を実装）。
+- **40 本 Go/No-Go 評価結果（8 アーキタイプ × 5 シード、`1,512 ms`）**:
+  - **Go 判定（Phase T-DEM 不発動）**: 全 40 本で `validateVectorDocument` 違反 0 件・最大 JSON 長 **26,209 chars**（`45 KB` 以内）。全 8 種で斜面方位エントロピー **0.952〜0.994**、D8 谷密度 **0.023〜0.044**、多峰 **6.8〜31.0 峰** を達成し、山城系 7 種は簡易プローブのみで突出度 **10.95〜18.24 m**・防御方位率 **51.3〜78.8%**、低地水城は外周丘陵囲み盆地（平均総比高 `18.71 m`）を形成した。
+
+次は **Phase T3**（`editorInput.ts`・`input.ts`・`castle.ts`・`reliefRoutes.ts`・`pipeline.ts` の「水系 → 要害地形 → 格子原点平行移動＋幹線街道山頂回避 → 登城路」接続および `applyFortStrongholdRelief()` の本流組み込み）。

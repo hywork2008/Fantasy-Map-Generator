@@ -99,6 +99,8 @@ export interface GenerationStage extends GenerationStageDefinition {
 export type {
   BastionedTownSettings,
   ElevationPreset,
+  FortTerrainArchetype,
+  FortTerrainSetting,
   GenerationMethod,
   GenerationRetry,
   GenerationSettings,
@@ -106,3 +108,4 @@ export type {
   WallShape,
   WallShapeChoice
 } from "./generationSettings";
+export { FORT_TERRAIN_ARCHETYPES } from "./generationSettings";

@@ -18,6 +18,21 @@ export type GenerationMethod = "mesh-first" | "skeleton-first";
 /** Cell-elevation shape written at generation. `flat` keeps today's ground. */
 export type ElevationPreset = "flat" | "slope" | "dome" | "basin" | "valley";
 
+/** Broad natural stronghold terrain archetypes for CE meshless `fort` settlement generation. */
+export const FORT_TERRAIN_ARCHETYPES = [
+  "spur-fort",
+  "summit-crag",
+  "ridge-crest",
+  "mountain-pass",
+  "river-bend",
+  "escarpment-edge",
+  "coastal-headland",
+  "lowland-moated"
+] as const;
+
+export type FortTerrainArchetype = (typeof FORT_TERRAIN_ARCHETYPES)[number];
+export type FortTerrainSetting = "auto" | "off" | FortTerrainArchetype;
+
 /** Skeleton-first wall shape families (§4.3). `bastioned` needs the age of exploration or later. */
 export type WallShape = "organic" | "round" | "oval" | "square" | "polygon" | "bastioned";
 
@@ -85,6 +100,8 @@ export interface GenerationSettings {
   elevationRelief?: number;
   /** Slope downhill / valley axis, clockwise degrees from +X. Unset uses rivers, coast, or seed. */
   elevationRotation?: number;
+  /** Broad stronghold terrain archetype for CE meshless `fort` settlements (`"auto"` by default on fort). */
+  fortTerrain?: FortTerrainSetting;
   /**
    * How many metres the 3D river surface sits below the land it touches.
    * Unset is 1, the flat-map gap. A value as large as the land puts the river at 0 m.

@@ -3,6 +3,7 @@ import { makeRng } from "@/city-editor/generators/prng";
 import { isPointTerrainPart, partHeightAt } from "@/city-editor/generators/terrainField/parts";
 import { templateParts } from "@/city-editor/generators/terrainField/templates";
 import type { GenerationSettings } from "@/city-editor/types/generation";
+import type { FortTerrainArchetype } from "@/city-editor/types/generationSettings";
 import type { Point } from "@/city-editor/types/primitives";
 import type { PointTerrainPart, TerrainTemplateId } from "@/city-editor/types/terrain";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -16,6 +17,7 @@ import type {
 } from "@/city-editor/types/vector/relief";
 import { vectorTownExtent } from "./generation/townExtent";
 import { samplePath } from "./geometry/sampling";
+import { buildFortStrongholdLattices, resolveFortTerrainArchetype } from "./terrain/fortTerrainArchetypes";
 
 /** Natural relief of a meshless city (docs/plan/ce-meshless-natural-relief.md §4.2, §6.2). */
 
@@ -409,4 +411,158 @@ export function fmgRelief(
     ],
     earthworks: []
   };
+}
+
+function fmgStrongholdReliefScale(base: VectorRelief): number {
+  const lattice = base.parts.find((p): p is VectorReliefLatticePart => p.kind === "lattice");
+  if (!lattice?.elevationsMeters.length) return 1;
+  let minE = Infinity;
+  let maxE = -Infinity;
+  let sum = 0;
+  for (const h of lattice.elevationsMeters) {
+    if (h < minE) minE = h;
+    if (h > maxE) maxE = h;
+    sum += h;
+  }
+  const mean = sum / lattice.elevationsMeters.length;
+  const span = maxE - minE;
+  if (mean >= 350 || span >= 80) return 1.15;
+  if (mean < 100 && span < 25) return 0.65;
+  return 0.95;
+}
+
+export interface FortStrongholdReliefResult {
+  relief: VectorRelief;
+  archetype: FortTerrainArchetype;
+  townSpanMeters: number;
+  computeMs: number;
+  totalJsonChars: number;
+}
+
+/**
+ * Build broad stronghold `VectorRelief` for CE meshless `fort` settlements (docs/plan/ce-meshless-fort-stronghold-terrain.md).
+ * Produces either a standalone two-tier (`33x33` + `65x65`) lattice relief (optionally combined with an explicit
+ * `elevationPreset`) or a zero-mean, edge-masked `65x65` residual overlaid onto an existing FMG `17x17` relief.
+ */
+export function fortStrongholdRelief(
+  doc: VectorCityDocument,
+  settings: Pick<
+    GenerationSettings,
+    | "fortTerrain"
+    | "elevationPreset"
+    | "elevationRelief"
+    | "elevationRotation"
+    | "terrainField"
+    | "castle"
+    | "descriptor"
+  >,
+  seedText: string,
+  options: { baseFmgRelief?: VectorRelief; castleStyle?: string } = {}
+): FortStrongholdReliefResult | undefined {
+  const riverLines = Object.values(doc.paths)
+    .filter(p => p.role === "river")
+    .map(p => samplePath(p).map(s => s.point))
+    .filter(pts => pts.length >= 2);
+  const seaPolygons = (doc.site?.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
+
+  const archetype = resolveFortTerrainArchetype({
+    seed: seedText,
+    fortTerrain: settings.fortTerrain,
+    hasRivers: riverLines.length > 0,
+    hasCoast: seaPolygons.length > 0,
+    castleStyle: options.castleStyle ?? settings.castle?.style,
+    siteTerrain: settings.castle?.siteTerrain,
+    approachMode: settings.castle?.approachMode,
+    elevationPreset: settings.elevationPreset,
+    terrainTemplate: settings.terrainField?.template
+  });
+  if (!archetype) return undefined;
+
+  const baseFmg =
+    options.baseFmgRelief ?? (doc.environment?.relief?.source === "fmg" ? doc.environment.relief : undefined);
+  const fmgOverlay = !!baseFmg;
+  const center = doc.site?.center ?? [0, 0];
+  const townExtentMeters = vectorTownExtent(doc);
+  const rangeExtentMeters = doc.frame.rangeExtentMeters ?? doc.frame.extentMeters;
+
+  const built = buildFortStrongholdLattices({
+    seed: seedText,
+    archetype,
+    center,
+    rangeExtentMeters,
+    townExtentMeters,
+    elevationRelief: settings.elevationRelief,
+    fmgScaleFactor: fmgOverlay ? fmgStrongholdReliefScale(baseFmg) : 1,
+    riverLines,
+    seaPolygons,
+    seaAzimuthRadians: seaAzimuth(doc),
+    riverAzimuthRadians: riverAzimuth(doc),
+    fmgOverlay
+  });
+
+  if (fmgOverlay && baseFmg) {
+    const parts: VectorReliefPart[] = [...baseFmg.parts, ...built.lattices.parts, ...built.noiseParts];
+    return {
+      relief: {
+        ...baseFmg,
+        parts
+      },
+      archetype,
+      townSpanMeters: built.lattices.townSpanMeters,
+      computeMs: built.lattices.computeMs,
+      totalJsonChars: built.lattices.totalJsonChars
+    };
+  }
+
+  const seed = hashSeed(`fort-relief:${seedText}`);
+  const parts: VectorReliefPart[] = [];
+  const preset = settings.elevationPreset ?? "flat";
+  if (preset !== "flat") {
+    const extent = townExtentMeters;
+    const amplitude = presetAmplitude(extent, settings.elevationRelief);
+    const rotation = elevationRotationDegrees(settings.elevationRotation);
+    const azimuth =
+      rotation !== undefined
+        ? (rotation * Math.PI) / 180
+        : (seaAzimuth(doc) ?? riverAzimuth(doc) ?? ((hashSeed(seedText) % 360) * Math.PI) / 180);
+    parts.push({
+      kind: "preset",
+      preset,
+      center,
+      azimuthRadians: azimuth,
+      halfMeters: extent / 2,
+      amplitudeMeters: amplitude
+    });
+  }
+  parts.push(...built.lattices.parts, ...built.noiseParts);
+
+  return {
+    relief: {
+      version: 1,
+      source: "settings",
+      seed,
+      parts,
+      earthworks: []
+    },
+    archetype,
+    townSpanMeters: built.lattices.townSpanMeters,
+    computeMs: built.lattices.computeMs,
+    totalJsonChars: built.lattices.totalJsonChars
+  };
+}
+
+/** Attach `fortStrongholdRelief(...)` onto `doc.environment.relief` when resolved. */
+export function applyFortStrongholdRelief(
+  doc: VectorCityDocument,
+  settings: Parameters<typeof fortStrongholdRelief>[1],
+  seedText: string,
+  options: Parameters<typeof fortStrongholdRelief>[3] = {}
+): FortStrongholdReliefResult | undefined {
+  const result = fortStrongholdRelief(doc, settings, seedText, options);
+  if (!result) return undefined;
+  doc.environment = {
+    ...(doc.environment ?? { features: {}, hidden: [] }),
+    relief: result.relief
+  };
+  return result;
 }
