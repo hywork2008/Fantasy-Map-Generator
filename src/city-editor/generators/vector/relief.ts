@@ -484,6 +484,7 @@ export function fortStrongholdRelief(
   const center = doc.site?.center ?? [0, 0];
   const townExtentMeters = vectorTownExtent(doc);
   const rangeExtentMeters = doc.frame.rangeExtentMeters ?? doc.frame.extentMeters;
+  const standaloneInland = !settings.descriptor && !fmgOverlay && riverLines.length === 0 && seaPolygons.length === 0;
 
   const built = buildFortStrongholdLattices({
     seed: seedText,
@@ -497,7 +498,8 @@ export function fortStrongholdRelief(
     seaPolygons,
     seaAzimuthRadians: seaAzimuth(doc),
     riverAzimuthRadians: riverAzimuth(doc),
-    fmgOverlay
+    fmgOverlay,
+    ...(standaloneInland ? { coarsePadMeters: 700 } : {})
   });
 
   if (fmgOverlay && baseFmg) {
@@ -539,7 +541,7 @@ export function fortStrongholdRelief(
   return {
     relief: {
       version: 1,
-      source: "settings",
+      source: settings.descriptor ? "fmg" : "settings",
       seed,
       parts,
       earthworks: []

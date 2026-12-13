@@ -43,6 +43,7 @@ import { pathSurface, simpleContour } from "@/city-editor/generators/vector/geom
 import { allVectorWater, vectorWaterSurfaces } from "@/city-editor/generators/vector/geometry/water";
 import { vectorHarborWater, vectorPortWater } from "@/city-editor/generators/vector/harbor";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
+import { hasFortStrongholdRelief } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import { townWallPaths } from "@/city-editor/generators/vector/townWalls";
 import {
   assertVectorDocument,
@@ -1617,7 +1618,13 @@ function skeleton(
     }
   }
   if (settings.castle && doc.regions[CASTLE_SITE_ID] && resolvedCastlePlacement) {
-    applyCastleSiteLandform(doc, settings, doc.regions[CASTLE_SITE_ID], resolvedCastlePlacement, castleExistingHill);
+    applyCastleSiteLandform(
+      doc,
+      settings,
+      doc.regions[CASTLE_SITE_ID],
+      resolvedCastlePlacement,
+      castleExistingHill || (settings.settlement === "fort" && hasFortStrongholdRelief(doc))
+    );
   }
   if (settings.castle && !doc.regions[CASTLE_SITE_ID])
     diagnostics.push({

@@ -49,10 +49,11 @@ describe("fortTerrainMetrics (Phase T0)", () => {
     expect(m.ridgeCellShare).toBeGreaterThan(0);
   });
 
-  it("measures flat default standalone fort baseline with zero relief and defensibility", () => {
+  it("measures flat default standalone fort baseline with zero relief and defensibility when fortTerrain is off", () => {
     const settings: GenerationSettings = {
       ...defaultGenerationSettings(),
       settlementGroup: "fort",
+      fortTerrain: "off",
       population: defaultPopulationSettings(250)
     };
     settings.config = withPortTargets({
@@ -84,5 +85,42 @@ describe("fortTerrainMetrics (Phase T0)", () => {
     expect(m.totalReliefMeters).toBe(0);
     expect(m.defensibleArcShare).toBe(0);
     expect(m.castlePresent).toBe(true);
+  });
+
+  it("generates broad stronghold relief by default when fortTerrain is omitted (auto)", () => {
+    const settings: GenerationSettings = {
+      ...defaultGenerationSettings(),
+      settlementGroup: "fort",
+      population: defaultPopulationSettings(250)
+    };
+    settings.config = withPortTargets({
+      ...settings.config,
+      rivers: [],
+      features: { ...settings.config.features, citadel: true, walls: false, plaza: false }
+    });
+    const editorInput = {
+      seed: "t3-auto-default",
+      settings,
+      frame: { extentMeters: 1200, cityRadiusMeters: 396, blockSizeMeters: 50 },
+      lotOccupancy: 1
+    };
+    const req = vectorCityRequest(
+      editorInput,
+      {
+        ...defaultVectorCityChoices(editorInput),
+        seed: "t3-auto-default",
+        targetPopulation: 250,
+        mode: "medieval-facilities"
+      },
+      () => {
+        throw new Error("editor input expected");
+      }
+    );
+    const doc = dispatchVectorGeneration(req.source, { ...req.task, landUse: false }).document;
+    const m = evaluateFortTerrainMetrics(doc);
+    expect(m.hasRelief).toBe(true);
+    expect(m.totalReliefMeters).toBeGreaterThan(10);
+    expect(m.castlePresent).toBe(true);
+    expect(doc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
   });
 });

@@ -206,6 +206,7 @@ describe("fort hill-foot clearance (docs/plan/ce-meshless-fort-structure-and-rel
     "keeps camp buildings, huts, non-castle roads and features off %s slopes for fort(%i, %s, rivers=%s)",
     (terrain, population, seed, rivers) => {
       const { doc } = fort(population, seed, rivers, {
+        fortTerrain: "off",
         castle: { position: "auto", size: "auto", siteTerrain: terrain }
       });
       expectFortClearOfLandform(doc, terrain);
@@ -230,6 +231,7 @@ describe("fort hill-foot clearance (docs/plan/ce-meshless-fort-structure-and-rel
       const settings: GenerationSettings = {
           ...defaultGenerationSettings(),
           ...vectorHandoffSettings(descriptor),
+          fortTerrain: "off",
           population: defaultPopulationSettings(600),
           castle: { position: "auto", size: "auto", siteTerrain: terrain },
           descriptor
@@ -287,6 +289,7 @@ describe("fort freeform curtain and area scaling (docs/plan/ce-meshless-fort-str
     (population, seed, terrain, historicalPeriod) => {
       const { doc } = fort(population, seed, false, {
         historicalPeriod,
+        ...(terrain === "steep-hill" || terrain === "cliff-crag" ? { fortTerrain: "off" as const } : {}),
         castle: { position: "auto", size: "auto", siteTerrain: terrain }
       });
       expect(validateVectorDocument(doc)).toEqual([]);
@@ -336,6 +339,7 @@ describe("fort freeform curtain and area scaling (docs/plan/ce-meshless-fort-str
     const settings: GenerationSettings = {
       ...defaultGenerationSettings(),
       settlementGroup: "fort",
+      fortTerrain: "off",
       population: defaultPopulationSettings(400),
       historicalPeriod: "highMedieval",
       castle: { position: "auto", size: "auto", siteTerrain: "cliff-crag" }
@@ -382,6 +386,7 @@ describe("fort multi-ward inner/outer wards and elevation step (docs/plan/ce-mes
     (population, seed, terrain, historicalPeriod) => {
       const { doc } = fort(population, seed, false, {
         historicalPeriod,
+        ...(terrain === "steep-hill" || terrain === "cliff-crag" ? { fortTerrain: "off" as const } : {}),
         castle: { position: "auto", size: "auto", siteTerrain: terrain }
       });
       expect(validateVectorDocument(doc)).toEqual([]);
@@ -500,7 +505,10 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
   ] as readonly [ResolvedFortApproachMode, number, string, CastleSiteTerrain][])(
     "generates explicit approach mode %s cleanly with approach reserve and finite 3D assembly",
     (mode, population, seed, terrain) => {
+      // Pre-T4 local `castle-landform.front` tests run with `fortTerrain: "off"`; Phase T4 adds broad-terrain
+      // `platform` + `ditch` shaping and `castle-approach-fallback` coverage for `fortTerrain: "auto"`.
       const { doc } = fort(population, seed, false, {
+        fortTerrain: "off",
         forestSettings: { mode: "surroundings", density: 0.6 },
         castle: { position: "auto", size: "auto", siteTerrain: terrain, approachMode: mode }
       });
@@ -600,6 +608,7 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
   it("keeps a crag's winding approach off the ditch strip before the gate, so the ditch is dug", () => {
     // This crag's way down once turned straight back under the gate past the bridge and left the ditch no length.
     const { doc } = fort(1000, "probe-cliff-crag-stone-bridge-moat-4", false, {
+      fortTerrain: "off",
       castle: { position: "auto", size: "auto", siteTerrain: "cliff-crag", approachMode: "stone-bridge-moat" }
     });
     const plan = vectorFortApproachPlan(doc);
@@ -619,6 +628,7 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
     "cuts a %s-relief %s fort (%s, %d people) to its map with its land use, way in and gate intact",
     (elevationPreset, siteTerrain, approachMode, population, seed) => {
       const { doc } = fort(population, seed, false, {
+        fortTerrain: "off",
         elevationPreset,
         elevationRelief: 30,
         castle: { position: "auto", size: "auto", siteTerrain, approachMode }
@@ -643,6 +653,7 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
           }) === "crag-viaduct"
       ) ?? "f3-auto-0";
     const { doc } = fort(220, seed, false, {
+      fortTerrain: "off",
       castle: { position: "auto", size: "auto", siteTerrain: "cliff-crag" }
     });
     expect(validateVectorDocument(doc)).toEqual([]);
@@ -656,6 +667,7 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
 
   it("replaces an approach its site terrain cannot carry and says so (fort approach consistency §5.3)", () => {
     const { doc } = fort(120, "a4-natural-crag-viaduct", false, {
+      fortTerrain: "off",
       castle: { position: "auto", size: "auto", siteTerrain: "natural", approachMode: "crag-viaduct" }
     });
     expect(validateVectorDocument(doc)).toEqual([]);
@@ -726,6 +738,7 @@ describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshl
 
   it("spills into exterior camp only as a safety valve when fort size is forced too small (design doc 1 §6.2)", () => {
     const { doc } = fort(800, "f4-overflow", false, {
+      fortTerrain: "off",
       historicalPeriod: "highMedieval",
       castle: { position: "auto", size: "small", siteTerrain: "steep-hill" }
     });

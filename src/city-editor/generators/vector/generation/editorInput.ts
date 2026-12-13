@@ -18,8 +18,18 @@ import {
 } from "@/city-editor/generators/vector/compound/support";
 import { featureReservations } from "@/city-editor/generators/vector/environmentState";
 import { containsRegion, regionArea, regionBoolean } from "@/city-editor/generators/vector/geometry/regions";
+import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
-import { settingsRelief } from "@/city-editor/generators/vector/relief";
+import {
+  applyFortStrongholdRelief,
+  reliefHeightFunction,
+  settingsRelief
+} from "@/city-editor/generators/vector/relief";
+import {
+  computeStrongholdOriginShift,
+  evaluateFortStrongholdSite,
+  shiftFortRelief
+} from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
 import type { CityDocument } from "@/city-editor/types/document";
 import type { GenerationSettings } from "@/city-editor/types/generation";
 import type { VectorCityDocument } from "@/city-editor/types/vector/document";
@@ -30,7 +40,8 @@ import {
   castleSizeArea,
   EXPECTED_CASTLE_QUARTERS,
   expectedBastionedCastle,
-  garrisonCastleSize
+  garrisonCastleSize,
+  vectorCastleProfile
 } from "./castle";
 import { fortKeepsToItsBank, vectorFeature } from "./castleChoice";
 import { seedVectorCivicCentre, vectorBurial, vectorCivicLayout } from "./civic";
@@ -45,6 +56,7 @@ import { rerouteApproachesOnRelief } from "./reliefRoutes";
 import { isRoadsideVillagePlan, resolveVectorSettlementGroup, usesCompoundEngine } from "./settlementGroup";
 import { vectorFacilityLand } from "./suburbs";
 import { bridgeSyntheticCrossings } from "./syntheticCrossings";
+import { vectorTownExtent } from "./townExtent";
 import { MESHLESS_SITE_RIM_METERS, meshlessCityRadius, meshlessSiteFillScale } from "./urbanSizing";
 import { layVillageStreet, villageHalfExtentMeters, villageReachMeters } from "./villagePlan";
 import { isVectorWallShape, vectorBastionCount, vectorWallAreaShare, vectorWallChoice } from "./wallShape";
@@ -386,12 +398,71 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
   };
   // A standalone town's relief comes from its settings; an FMG city keeps the map's heights (P8a). Approaches too
   // steep for carts are then re-laid to wind up the slope (P8d).
-  const applyRelief = (doc: VectorCityDocument) => {
+  // For `fort` settlements, `fortStrongholdRelief` builds broad two-tier terrain (or overlays zero-mean 65x65 detail
+  // onto FMG's 17x17 lattice) unless disabled via `fortTerrain: "off"` or explicit `terrainField.template`.
+  const applyRelief = (doc: VectorCityDocument, rerouteRoads = true) => {
+    if (fort) {
+      const castleStyle = vectorCastleProfile(doc, { castle: wall.castle, settlement: "fort" }, false).profile.style;
+      const stronghold = applyFortStrongholdRelief(doc, settings, seed, { castleStyle });
+      if (stronghold) {
+        if (!settings.descriptor && doc.site) {
+          const siteCenter = doc.site.center;
+          const townExtentMeters = vectorTownExtent(doc);
+          const fortRadius = Math.max(24, Math.sqrt(Math.max(castleM2, 2200) / Math.PI));
+          const siteRadius = Math.max(
+            60,
+            ...doc.site.domain.flatMap(d => d.outer.map(p => Math.hypot(p[0] - siteCenter[0], p[1] - siteCenter[1])))
+          );
+          const riverLines = Object.values(doc.paths)
+            .filter(p => p.role === "river")
+            .map(p => samplePath(p).map(s => s.point))
+            .filter(pts => pts.length >= 2);
+          const seaPolygons = (doc.site.water ?? []).filter(w => !w.riverPathId).flatMap(w => w.polygons);
+          const hasWater = riverLines.length > 0 || seaPolygons.length > 0;
+          const heightAt = reliefHeightFunction(stronghold.relief);
+          const siteEval = evaluateFortStrongholdSite({
+            heightAt,
+            center: siteCenter,
+            townExtentMeters,
+            fortRadiusMeters: fortRadius,
+            archetype: stronghold.archetype,
+            seaPolygons,
+            riverLines,
+            mustKeepSameBank: riverLines.length > 0,
+            ...(hasWater
+              ? { minHubDistanceMeters: fortRadius + 30 }
+              : { maxSearchRadiusMeters: Math.min(townExtentMeters * 0.25, 220) }),
+            frameHalfMeters: townExtentMeters / 2
+          });
+          let summitTarget = siteEval.best?.point;
+          if (!hasWater && siteEval.best) {
+            const shifted = computeStrongholdOriginShift(
+              siteEval.best,
+              siteCenter,
+              fortRadius,
+              siteRadius,
+              heightAt,
+              stronghold.archetype
+            );
+            doc.environment!.relief = shiftFortRelief(stronghold.relief, shifted.shift);
+            summitTarget = shifted.shiftedBest;
+          }
+          if (rerouteRoads) {
+            rerouteApproachesOnRelief(doc, Math.min(frame.cityRadiusMeters * 0.9, siteRadius * 0.75), {
+              ...(summitTarget ? { avoidZone: { center: summitTarget, radiusMeters: fortRadius + 24 } } : {}),
+              boundsPadMeters: 280,
+              maxExpansions: 45_000
+            });
+          }
+        }
+        return;
+      }
+    }
     if (settings.descriptor) return;
     const relief = settingsRelief(doc, settings, seed, frame.cityRadiusMeters);
     if (!relief) return;
     doc.environment = { ...(doc.environment ?? { features: {}, hidden: [] }), relief };
-    rerouteApproachesOnRelief(doc, frame.cityRadiusMeters * 1.4);
+    if (rerouteRoads) rerouteApproachesOnRelief(doc, frame.cityRadiusMeters * 1.4);
   };
   /** A bastioned town on an FMG city or a synthesized coast or river (P9h-4), as on the plain site below. */
   const fortifiedIfAsked = (doc: VectorCityDocument) => {
@@ -441,7 +512,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         : Math.max(input.frame.extentMeters, frame.extentMeters, doc.frame.extentMeters);
       doc.site!.id = "standalone-ce-site";
       // Before the fortress routes and the civic centre are laid on the approaches.
-      applyRelief(doc);
+      applyRelief(doc, civic);
       // A bastioned town replaces the approach roads with the fortress routes, so it comes before the civic
       // centre that takes its access from them (P4c).
       if (settings.townFortification && !village) {
@@ -452,7 +523,7 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
       if (civic && civicCentre) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }
     if (!native) {
-      applyRelief(doc);
+      applyRelief(doc, civic);
       // An FMG city or a synthesized site takes its civic centre where its roads and water leave room (P9d).
       if (civic && civicCentre) seedVectorCivicCentre(doc, civicOptions, burial.profile);
     }

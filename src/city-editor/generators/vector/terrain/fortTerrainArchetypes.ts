@@ -634,6 +634,8 @@ export interface FortStrongholdLatticesInput {
   riverAzimuthRadians?: number;
   /** True when overlaying onto existing FMG 17x17 low-frequency relief (§4.5-3). */
   fmgOverlay?: boolean;
+  /** Extra coarse lattice span padding (m) for inland lattice origin shifts. */
+  coarsePadMeters?: number;
 }
 
 export interface FortStrongholdLatticesOutput {
@@ -715,6 +717,7 @@ export function buildFortStrongholdLattices(input: FortStrongholdLatticesInput):
     erosion: plan.erosion,
     fineOnly: !!input.fmgOverlay,
     zeroMeanFine: !!input.fmgOverlay,
+    coarsePadMeters: input.coarsePadMeters,
     postErode: grid => {
       clampGridTotalRelief(grid, FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS);
       if (!input.fmgOverlay) shiftGridMin(grid, BASE_LAND_DATUM_METERS);

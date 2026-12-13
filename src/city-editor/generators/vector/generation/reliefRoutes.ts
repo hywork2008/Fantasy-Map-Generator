@@ -3,7 +3,7 @@ import { rebuildRoadGraph } from "@/city-editor/generators/vector/editing/networ
 import { curveSource } from "@/city-editor/generators/vector/editing/paths";
 import { Heap } from "@/city-editor/generators/vector/geometry/heap";
 import { containsRegion } from "@/city-editor/generators/vector/geometry/regions";
-import { samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
+import { pointSegmentDistance, samplePath, simplifyFreehand } from "@/city-editor/generators/vector/geometry/sampling";
 import { pathSurface } from "@/city-editor/generators/vector/geometry/surfaces";
 import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorGroundNow } from "@/city-editor/generators/vector/terrain";
@@ -347,10 +347,30 @@ export function roundCorners(points: Point[], radius: number): Point[] {
 const APPROACH_APART_METERS = 30;
 const APPROACH_APART_REACH = 1.3;
 
+export interface RerouteApproachesOptions {
+  /** Optional circular summit/citadel exclusion zone that arterial approaches should detour around. */
+  avoidZone?: { center: Point; radiusMeters: number };
+  /** Local A* bounding box padding around `[from, to, center]` when bounded search is desired. */
+  boundsPadMeters?: number;
+  /** Maximum A* expansions per cell attempt. */
+  maxExpansions?: number;
+}
+
+function lineEntersZone(line: readonly Point[], zone: { center: Point; radiusMeters: number }): boolean {
+  for (const p of line) {
+    if (Math.hypot(p[0] - zone.center[0], p[1] - zone.center[1]) < zone.radiusMeters) return true;
+  }
+  for (let i = 1; i < line.length; i++) {
+    if (pointSegmentDistance(zone.center, line[i - 1], line[i]) < zone.radiusMeters) return true;
+  }
+  return false;
+}
+
 export function rerouteApproachesOnRelief(
   doc: VectorCityDocument,
   /** Near the town the approach keeps its straight line: its roadside is where the town grows (gate ribbons). */
-  keepMeters: number
+  keepMeters: number,
+  options?: RerouteApproachesOptions
 ): string[] {
   const relief = doc.environment?.relief,
     site = doc.site;
@@ -367,11 +387,15 @@ export function rerouteApproachesOnRelief(
     /** The re-laid ways so far, near the town: another approach keeps apart from them (P8i-2). */
     laidNear: Point[][] = [],
     center = site.center,
+    avoidZone = options?.avoidZone,
     nearTown = (p: Point) => Math.hypot(p[0] - center[0], p[1] - center[1]) <= keepMeters * APPROACH_APART_REACH;
   for (const path of Object.values(doc.paths)) {
     if (path.role !== "road" || path.origin !== "imported") continue;
     const line = samplePath(path).map(s => s.point);
-    if (line.length < 2 || steepest(line, heightAt) <= REROUTE_GRADE) continue;
+    if (line.length < 2) continue;
+    const tooSteep = steepest(line, heightAt) > REROUTE_GRADE;
+    const entersAvoid = !!avoidZone && lineEntersZone(line, avoidZone);
+    if (!tooSteep && !entersAvoid) continue;
     if (line.slice(1).some((b, k) => crosses(line[k], b))) continue;
     // The straight stretch the town grows along is kept; the way beyond it is re-laid.
     const total = line.slice(1).reduce((n, b, k) => n + Math.hypot(b[0] - line[k][0], b[1] - line[k][1]), 0),
@@ -387,30 +411,94 @@ export function rerouteApproachesOnRelief(
       b = line[cut + 1],
       span = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
       join: Point = [a[0] + ((b[0] - a[0]) * over) / span, a[1] + ((b[1] - a[1]) * over) / span],
-      kept = [join, ...line.slice(cut + 1)],
       from = line[0],
-      to = join,
       before = path.source;
-    if (steepest(line.slice(0, cut + 1).concat([join]), heightAt) <= REROUTE_GRADE) continue;
+    let kept = [join, ...line.slice(cut + 1)],
+      to = join;
+    if (avoidZone && lineEntersZone(kept, avoidZone)) {
+      const innerEnd = line[line.length - 1];
+      const baseRadius = Math.max(24, Math.hypot(innerEnd[0] - center[0], innerEnd[1] - center[1]));
+      const baseAngle = Math.atan2(innerEnd[1] - center[1], innerEnd[0] - center[0]);
+      const crossSign =
+        (avoidZone.center[0] - center[0]) * (from[1] - center[1]) -
+          (avoidZone.center[1] - center[1]) * (from[0] - center[0]) >=
+        0
+          ? 1
+          : -1;
+      let chosenEnd: Point | undefined;
+      for (let stepDeg = 15; stepDeg <= 180 && !chosenEnd; stepDeg += 15) {
+        for (const sgn of [crossSign, -crossSign]) {
+          const ang = baseAngle + (sgn * stepDeg * Math.PI) / 180;
+          const cand: Point = [center[0] + Math.cos(ang) * baseRadius, center[1] + Math.sin(ang) * baseRadius];
+          if (Math.hypot(cand[0] - avoidZone.center[0], cand[1] - avoidZone.center[1]) < avoidZone.radiusMeters + 8)
+            continue;
+          if (containsRegion(water, cand) || crosses(center, cand)) continue;
+          if (
+            laidNear.some(other => other.some(q => Math.hypot(cand[0] - q[0], cand[1] - q[1]) < APPROACH_APART_METERS))
+          )
+            continue;
+          chosenEnd = cand;
+          break;
+        }
+      }
+      if (chosenEnd) {
+        to = chosenEnd;
+        kept = [chosenEnd];
+      }
+    }
+    const outerStillSteep = steepest(line.slice(0, cut + 1).concat([join]), heightAt) > REROUTE_GRADE;
+    if (!outerStillSteep && !entersAvoid) continue;
+    const blocked = (p: Point) =>
+      containsRegion(water, p) ||
+      (!!avoidZone && Math.hypot(p[0] - avoidZone.center[0], p[1] - avoidZone.center[1]) < avoidZone.radiusMeters);
+    const bounded = options?.boundsPadMeters !== undefined || options?.maxExpansions !== undefined || !!avoidZone;
+    const pad = options?.boundsPadMeters ?? 280;
+    const starts = edgeStarts(from, half, 10);
+    const xs = [from[0], to[0], center[0], ...starts.map(s => s.point[0])];
+    const ys = [from[1], to[1], center[1], ...starts.map(s => s.point[1])];
+    const routeOptions: GradedRouteOptions | undefined = bounded
+      ? {
+          bounds: [
+            Math.max(-half, Math.min(...xs) - pad),
+            Math.max(-half, Math.min(...ys) - pad),
+            Math.min(half, Math.max(...xs) + pad),
+            Math.min(half, Math.max(...ys) + pad)
+          ],
+          ...(options?.maxExpansions !== undefined ? { maxExpansions: options.maxExpansions } : {})
+        }
+      : undefined;
+    const attempts: readonly { cell: number; limit: number }[] = bounded
+      ? [
+          { cell: 10, limit: CART_GRADE },
+          { cell: 14, limit: CART_GRADE },
+          { cell: 18, limit: CART_GRADE },
+          ...(entersAvoid ? [{ cell: 16, limit: 0.16 }] : [])
+        ]
+      : [
+          { cell: 8, limit: CART_GRADE },
+          { cell: 12, limit: CART_GRADE },
+          { cell: 16, limit: CART_GRADE }
+        ];
     // A lattice fine enough to find the way, then coarser ones whose hairpins leave room for the road's width.
-    // The whole map's lattice, uncapped: a town's approaches are found as they always were (the lattice is only filled
-    // where the search reaches).
-    for (const cell of [8, 12, 16]) {
+    // Unbounded calls keep the whole-map search; stronghold avoidance uses bounded local search.
+    for (const { cell, limit } of attempts) {
       const route = gradedRoute(
         from,
         to,
         heightAt,
-        p => containsRegion(water, p),
+        blocked,
         crosses,
         half,
-        CART_GRADE,
+        limit,
         cell,
-        edgeStarts(from, half, cell)
+        edgeStarts(from, half, cell),
+        routeOptions
       );
       if (!route || route.length < 2) continue;
       // Approaches that wind into one another near the town would enter it through one gap in its wall: the way
       // stays straight instead (steep, but its own).
       if (
+        !entersAvoid &&
         route.some(
           p =>
             nearTown(p) &&
