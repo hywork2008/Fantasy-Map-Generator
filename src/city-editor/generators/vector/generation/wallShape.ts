@@ -101,7 +101,8 @@ export function vectorWallChoice(
       ...(vectorFeature(settings, "port") ? { port: true } : {})
     };
   // A fort is its castle (castle overhaul §6): no town wall, the castle beside the meeting of its roads, sized for
-  // the garrison its castle and camp house (burg-group plan §5.2.1 (b)); the compound engine generates it (G2).
+  // the garrison its castle houses (burg-group plan §5.2.1 (b); fort-structure plan §6.1); the compound engine
+  // generates it (G2).
   if (castle && fort) {
     const population = settings.population?.targetPopulation ?? settings.descriptor?.burg.population ?? 0;
     return {

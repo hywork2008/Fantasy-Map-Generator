@@ -87,7 +87,9 @@ const FMG_ROAD_WIDTH_METERS = 5;
 const CIVIC_LAND_FACTOR = 1.5;
 
 /** Land a fort's camp takes a person (docs/plan/ce-meshless-burg-group-generation.md §5.2.1 (b), step 4): a 24-man
- * barrack of 18 × 8 m, its yard and its frontage on the road come to about 25 m² a man. */
+ * barrack of 18 × 8 m, its yard and its frontage on the road come to about 25 m² a man. Only a castle whose size the
+ * user fixed keeps a camp (docs/plan/ce-meshless-fort-structure-and-relief.md §6.2): one sized to its garrison houses
+ * them all within its curtain. */
 const FORT_CAMP_LAND_M2_PER_PERSON = 25;
 
 /** The standalone default uses native input geometry, never a mesh or a legacy city conversion. */
@@ -175,10 +177,11 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     // A bastioned wall left to the generator takes as many bastions as its size needs, and the count sets the share
     // of the wall the bastions take: resolved on the site's radius (`fitBastions`), as the pipeline will.
     autoBastions = wall.wall === "bastioned" && wall.wallSides === undefined;
-  // A fort's people live in its castle, its camp and a few huts before its gate (docs/plan/
-  // ce-meshless-burg-group-generation.md §5.2.1): the site is sized for the huts as houses, and for the castle's
-  // precinct and the camp of the people the castle is not expected to quarter. A fort has no plaza, no parish church
-  // and no town facilities: its chapel is the castle's.
+  // A fort's people live in its castle and a few huts before its gate (docs/plan/ce-meshless-burg-group-generation.md
+  // §5.2.1): the site is sized for the huts as houses and for the castle's precinct. A castle left to the generator
+  // grows its curtain to quarter its whole garrison (docs/plan/ce-meshless-fort-structure-and-relief.md §3.2, §6.1),
+  // so it takes no camp land; one whose size the user fixed keeps the camp of those it is not expected to quarter
+  // (§6.2). A fort has no plaza, no parish church and no town facilities: its chapel is the castle's.
   // A monastery's, caravanserai's or trading post's people live in its precinct and outer court, its hans and
   // corrals, or its palisaded court and seasonal camp, and a few huts (§5.2.2–§5.2.4): the site is sized for those huts
   // and the compound's land, with no plaza, parish church, churchyard or town facilities.
@@ -186,9 +189,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
     housed = (population: number) =>
       compound ? compoundSupportPopulation(population, compoundSupportDwellings(compound, population)) : population,
     garrison = fort ? wall.castle?.garrison : undefined,
-    castleSize = garrison !== undefined ? garrisonCastleSize(garrison) : undefined,
+    fixedCastleSize = wall.castle?.size && wall.castle.size !== "auto" ? wall.castle.size : undefined,
+    castleSize = garrison !== undefined ? (fixedCastleSize ?? garrisonCastleSize(garrison)) : undefined,
     fortPrecinctM2 =
-      fort && garrison !== undefined && (!wall.castle?.size || wall.castle.size === "auto")
+      fort && garrison !== undefined && !fixedCastleSize
         ? fortTargetPrecinctArea(garrison, {
             moat: !!wall.castle?.moat,
             bastioned: expectedBastionedCastle({ ...wall, seed }, period, settings.descriptor?.civilization)
@@ -196,8 +200,10 @@ export function vectorInputFromEditor(request: VectorEditorGenerationInput) {
         : 0,
     castleM2 =
       castleSize && garrison !== undefined
-        ? Math.max(castleSizeArea(castleSize), fortPrecinctM2) +
-          Math.max(0, garrison - EXPECTED_CASTLE_QUARTERS[castleSize]) * FORT_CAMP_LAND_M2_PER_PERSON
+        ? fixedCastleSize
+          ? castleSizeArea(castleSize) +
+            Math.max(0, garrison - EXPECTED_CASTLE_QUARTERS[castleSize]) * FORT_CAMP_LAND_M2_PER_PERSON
+          : Math.max(castleSizeArea(castleSize), fortPrecinctM2)
         : compound && compound !== "fort" && settings.population
           ? { monastery: monasteryLandM2, caravanserai: caravanseraiLandM2, trading_post: tradingPostLandM2 }[compound](
               settings.population.targetPopulation

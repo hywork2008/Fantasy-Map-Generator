@@ -422,11 +422,13 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
       bridgeLen = clamp(Math.min(targetSpan, avail), 10, 45);
       ditchWidth = clamp(bridgeLen - 5.0, Math.min(18, Math.max(6, bridgeLen - 4.0)), 40);
     } else {
+      // The road may turn at the straight leg's end: the ditch's far lip stays some 6 m short of it, so a road turning
+      // there along the counterscarp still clears the ditch (`clipSide`).
       const targetWidth = clamp(11 + rng() * 4, 10, 16);
       const maxWidth =
-        input.straightMeters >= 18
+        input.straightMeters >= targetWidth + 6
           ? targetWidth
-          : Math.max(6, Math.min(targetWidth, Math.min(input.totalApproachMeters - 1, input.straightMeters) - 4));
+          : Math.max(6, Math.min(targetWidth, Math.min(input.totalApproachMeters - 1, input.straightMeters) - 6));
       ditchWidth = clamp(maxWidth, 6, 16);
       bridgeLen = ditchWidth + 5.0;
     }

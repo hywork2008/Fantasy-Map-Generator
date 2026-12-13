@@ -581,6 +581,17 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
     240000
   );
 
+  it("keeps a crag's winding approach off the ditch strip before the gate, so the ditch is dug", () => {
+    // This crag's way down once turned straight back under the gate past the bridge and left the ditch no length.
+    const { doc } = fort(1000, "probe-cliff-crag-stone-bridge-moat-4", false, {
+      castle: { position: "auto", size: "auto", siteTerrain: "cliff-crag", approachMode: "stone-bridge-moat" }
+    });
+    const plan = vectorFortApproachPlan(doc);
+    expect(plan?.mode).toBe("stone-bridge-moat");
+    expect(plan!.missing).toEqual([]);
+    expect(plan!.ditch).toBeDefined();
+  }, 240000);
+
   it("auto-selects and generates crag-viaduct on cliff-crag when approachMode is auto", () => {
     const seed =
       Array.from({ length: 20 }, (_, i) => `f3-auto-${i}`).find(

@@ -1502,7 +1502,10 @@ function ascentRoute(
   curtainInsetMeters: number,
   outMeters = curtainInsetMeters + 6,
   /** Search a window around the castle and its road (a fort) instead of the whole map (a town's detached castle). */
-  localWindow = false
+  localWindow = false,
+  /** The approach crosses a ditch dug square before the gate (`planFortApproach`): the road winding on from the
+   * straight leg's end must not turn back into its strip, or the ditch has no length left to dig beside the bridge. */
+  ditchBefore = false
 ): Point[] {
   const height = vectorGroundNow(doc),
     water = allVectorWater(doc),
@@ -1570,17 +1573,38 @@ function ascentRoute(
   const otherFeatures = Object.values(doc.environment?.features ?? {})
     .filter(f => f.id !== CASTLE_FEATURE_ID && inBounds(f.boundary.outer))
     .map(f => f.boundary);
-  const blocked = (p: Point) =>
+  const baseBlocked = (p: Point) =>
     containsRegion(localWater, p) ||
     containsRegion(localWalls, p) ||
     containsRegion(otherFeatures, p) ||
     pointInPolygon(p, castleBody);
+  // The strip before the gate where the ditch is dug: as deep as the straight leg, as wide as the ditch's longest run
+  // (`planFortApproach`'s `targetHalfLen`) and a little more.
+  const ditchHalfSpan = Math.min(36, Math.max(16, (Math.sqrt(Math.abs(polygonArea(precinct))) / 2) * 0.85)) + 4,
+    inDitchStrip = (p: Point) => {
+      const dx = p[0] - start[0],
+        dy = p[1] - start[1],
+        along = dx * normal[0] + dy * normal[1];
+      return along > 0 && along < stripDepth && Math.abs(-dx * normal[1] + dy * normal[0]) < ditchHalfSpan;
+    };
+  let stripDepth = 0;
+  let keepOffDitch = ditchBefore;
+  const blocked = (p: Point) => baseBlocked(p) || (keepOffDitch && inDitchStrip(p)),
+    // A lattice step (up to two cells) may jump the strip between two open cells: it is sampled every few metres.
+    crossesRoute = (a: Point, b: Point) => {
+      if (crosses(a, b)) return true;
+      if (!keepOffDitch) return false;
+      const steps = Math.ceil(distance(a, b) / 3);
+      for (let i = 1; i < steps; i++)
+        if (inDitchStrip([a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps])) return true;
+      return false;
+    };
   const minOut = Math.max(4, curtainInsetMeters + 2);
   let out: Point = [start[0] + normal[0] * outMeters, start[1] + normal[1] * outMeters];
   if (outMeters > minOut) {
     for (let d = outMeters; d >= minOut; d = Math.max(minOut, d - 4)) {
       const candidate: Point = [start[0] + normal[0] * d, start[1] + normal[1] * d];
-      if (!blocked(candidate) && !crosses(start, candidate)) {
+      if (!baseBlocked(candidate) && !crosses(start, candidate)) {
         out = candidate;
         break;
       }
@@ -1593,10 +1617,16 @@ function ascentRoute(
   // The window bounds the search; within it the search is not cut short, so a winding way up a crag is still found
   // rather than falling back to the straight climb below.
   const routeOpts = { bounds };
-  for (const cell of [8, 12]) {
-    const route = gradedRoute(out, target, height, blocked, crosses, half, CART_GRADE, cell, [], routeOpts);
-    if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
+  stripDepth = distance(start, out) - 1;
+  // Where no way keeps off the ditch's strip, the road takes one across it: the ditch is then dug shorter.
+  for (const offDitch of ditchBefore ? [true, false] : [false]) {
+    keepOffDitch = offDitch;
+    for (const cell of [8, 12]) {
+      const route = gradedRoute(out, target, height, blocked, crossesRoute, half, CART_GRADE, cell, [], routeOpts);
+      if (route && route.length >= 2) return [start, ...roundCorners(simplifyFreehand(route, cell * 0.6), cell)];
+    }
   }
+  keepOffDitch = false;
   // If a gentle cart grade cannot wind around, allow a steeper stepped ascent (up to 35%) that still avoids the castle.
   for (const grade of [0.22, 0.35]) {
     const route = gradedRoute(out, target, height, blocked, crosses, half, grade, 10, [], routeOpts);
@@ -1901,7 +1931,8 @@ export function raiseVectorCastle(
                       site.outer,
                       fullInset + 6,
                       outDist,
-                      settings.settlement === "fort"
+                      settings.settlement === "fort",
+                      !!plannedApproachMode && FORT_APPROACH_SPECS[plannedApproachMode].ditchWidthMeters > 0
                     );
                   }
                   return straightExitRoute(start, target, desiredStraight);
