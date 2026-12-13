@@ -846,6 +846,20 @@ let horseGoodFloor: HorseGoodFloorProvider | undefined;
 type FarmToolsFloorProvider = (marketId: number) => number;
 let farmToolsFloor: FarmToolsFloorProvider | undefined;
 
+/**
+ * The share of the iron goods a market's people ask by their states' iron tools stage (ironToolsDemand.ts registers
+ * it, docs/plan/iron-distribution.md §5 J-1 option D1). Registered, as the horse goods are; 1 until it is.
+ */
+type IronToolsShareProvider = (marketId: number) => number;
+let ironToolsShare: IronToolsShareProvider | undefined;
+
+export function setIronToolsShareProvider(provider: IronToolsShareProvider | undefined): void {
+  ironToolsShare = provider;
+}
+
+/** The iron goods whose per-head floor takes the market's iron tools share; the horse goods carry their own. */
+const IRON_TOOLS_SHARE_GOODS: ReadonlySet<string> = new Set(["Tools", "Nails", "Cauldrons", "Arms"]);
+
 export function setFarmToolsFloorProvider(provider: FarmToolsFloorProvider | undefined): void {
   farmToolsFloor = provider;
 }
@@ -902,8 +916,11 @@ export function getAnnualLotsPerTownPerson(
   if (row.annualLotsPerPerson == null) return undefined;
   // The smiths make the town's tools and, in a market, the farms' too (docs/plan/iron-distribution.md §5 J-1.6 step 1):
   // the farms buy from the same stock (ironwareBuyers.ts), and without them in the floor their tools were never made.
+  // In a market, a people without iron tools asks a share of the iron goods by its state's stage (ironToolsDemand.ts,
+  // docs/plan/iron-distribution.md §5 J-1 option D1); the farms' tools and the horses' iron carry their own share.
+  const ironShare = market && ironToolsShare && IRON_TOOLS_SHARE_GOODS.has(row.goodName) ? ironToolsShare(market.i) : 1;
   if (row.goodName === "Tools")
-    return getTownToolsSetsPerPerson() + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
+    return getTownToolsSetsPerPerson() * ironShare + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).
   if (row.goodName === "Pewter") return Math.max(0, getMarketSettings().townPewterKgPerPerson ?? 0) / 100;
   // Horseshoes and harness, in a market, are what the state's farm budget buys for the market's grown horses, the
@@ -914,10 +931,11 @@ export function getAnnualLotsPerTownPerson(
   // Without a market (or before horseIronwareBudget.ts is loaded), the harness of the fallback horses (§4.3).
   if (row.goodName === "Harnesses") return FALLBACK_GROWN_HORSES_PER_PERSON * getHarnessAnnualLotsPerHorse();
   // Every household, town or country, keeps its militia arms (docs/plan/arms-stockpile.md §4.2).
-  if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market);
+  if (row.goodName === "Arms") return getMilitiaArmsAnnualSetsPerPerson() * getMarketBuyerFactor(market) * ironShare;
   // Every household, town or country, keeps a cauldron (docs/plan/iron-uses-1300.md §7.1): the towns' floor counts the
   // market's farm families too, as the footwear does, and ironwareHouseholds.ts has both pay their share.
-  if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName)) return row.annualLotsPerPerson * getMarketBuyerFactor(market);
+  if (TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(row.goodName))
+    return row.annualLotsPerPerson * getMarketBuyerFactor(market) * ironShare;
   if (row.goodName === "Charcoal") {
     // In a market, the towns' forging fuel is what their forged goods' floors burn (arms-stockpile.md §9.5 S2).
     const uses = market && forgeCharcoalUses?.();

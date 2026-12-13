@@ -16,6 +16,7 @@ import { laborPeople } from "./craftScale";
 import { getMarketBuyerFactor } from "./footwearDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { getHorseMarketsByState } from "./horseIronwareBudget";
+import { getIronToolsDemandShareForMarket } from "./ironToolsDemand";
 import {
   getHouseholdIronwareMonthlyLots,
   getTownPopulationByMarket,
@@ -42,10 +43,11 @@ export function getTownIronwareMonthlyLots(
   if (!row) return { town: 0, farm: 0 };
   const country = TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(name);
   // The Tools floor also holds the farms' tools, which the farms buy apart (ironwareBuyers.ts): the town buys its own.
+  // A people without iron tools asks a share by its state's stage (ironToolsDemand.ts, iron-distribution.md §5 J-1 D1).
   const annual = country
-    ? Math.max(0, row.annualLotsPerPerson ?? 0)
+    ? Math.max(0, row.annualLotsPerPerson ?? 0) * getIronToolsDemandShareForMarket(market.i)
     : name === "Tools"
-      ? getTownToolsSetsPerPerson()
+      ? getTownToolsSetsPerPerson() * getIronToolsDemandShareForMarket(market.i)
       : Math.max(0, getAnnualLotsPerTownPerson(row, market) ?? 0);
   const town = (laborTownPeople * annual) / 12;
   const farm = country ? (laborTownPeople * Math.max(0, getMarketBuyerFactor(market) - 1) * annual) / 12 : 0;

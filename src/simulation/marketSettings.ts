@@ -393,6 +393,13 @@ export type MarketSettings = {
    * (docs/plan/iron-distribution.md §5 J-1.4; Uppland farms, about 100 g a hectare).
    */
   farmToolKgPerHectare: number;
+  /**
+   * Share of the iron goods' demand a people asks while its state only knows of iron tools (`ironToolsAndDraftAnimals`
+   * known); adopted and diffused ask all, locked none (docs/plan/iron-distribution.md §5 J-1 option D1; model).
+   */
+  ironToolsKnownDemandShare: number;
+  /** As `ironToolsKnownDemandShare`, while the state has tried iron tools (`ironToolsAndDraftAnimals` demonstrated). */
+  ironToolsDemonstratedDemandShare: number;
   /** Kilograms of tools a town person wears out a year; a set is 500 kg (docs/plan/tools-iron-1300.md). */
   townToolsKgPerPerson: number;
   /** Lead a town person's roofs, gutters, pipes and window leads take a year, kg (docs/plan/dyes-lead-pewter-1300.md §3.1; model). */
@@ -941,6 +948,8 @@ export const DEFAULT_MARKET_SETTINGS: Readonly<MarketSettings> = {
   ruralImputedRent: 0.1,
   farmToolShortfallLabour: 0.5,
   farmToolKgPerHectare: 0.1,
+  ironToolsKnownDemandShare: 0.1,
+  ironToolsDemonstratedDemandShare: 0.35,
   townToolsKgPerPerson: 0.8,
   townLeadKgPerPerson: 0.1,
   townPewterKgPerPerson: 0.02,
@@ -1154,6 +1163,8 @@ export const MARKET_SETTING_LIMITS = {
   ruralImputedRent: { min: 0, max: 0.3, step: 0.01 },
   farmToolShortfallLabour: { min: 0, max: 2, step: 0.05 },
   farmToolKgPerHectare: { min: 0, max: 2, step: 0.01 },
+  ironToolsKnownDemandShare: { min: 0, max: 1, step: 0.05 },
+  ironToolsDemonstratedDemandShare: { min: 0, max: 1, step: 0.05 },
   townToolsKgPerPerson: { min: 0, max: 10, step: 0.1 },
   townLeadKgPerPerson: { min: 0, max: 1, step: 0.05 },
   townPewterKgPerPerson: { min: 0, max: 0.5, step: 0.01 },
@@ -1675,6 +1686,11 @@ function readMarketSettings(stored: string | null): MarketSettings {
     ruralImputedRent: clamp("ruralImputedRent", parsed.ruralImputedRent),
     farmToolShortfallLabour: clamp("farmToolShortfallLabour", parsed.farmToolShortfallLabour),
     farmToolKgPerHectare: clamp("farmToolKgPerHectare", parsed.farmToolKgPerHectare),
+    ironToolsKnownDemandShare: clamp("ironToolsKnownDemandShare", parsed.ironToolsKnownDemandShare),
+    ironToolsDemonstratedDemandShare: clamp(
+      "ironToolsDemonstratedDemandShare",
+      parsed.ironToolsDemonstratedDemandShare
+    ),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", parsed.townToolsKgPerPerson),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", parsed.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", parsed.townPewterKgPerPerson),
@@ -1912,6 +1928,8 @@ export function setMarketSettings(patch: Partial<MarketSettings>): MarketSetting
     ruralImputedRent: clamp("ruralImputedRent", next.ruralImputedRent),
     farmToolShortfallLabour: clamp("farmToolShortfallLabour", next.farmToolShortfallLabour),
     farmToolKgPerHectare: clamp("farmToolKgPerHectare", next.farmToolKgPerHectare),
+    ironToolsKnownDemandShare: clamp("ironToolsKnownDemandShare", next.ironToolsKnownDemandShare),
+    ironToolsDemonstratedDemandShare: clamp("ironToolsDemonstratedDemandShare", next.ironToolsDemonstratedDemandShare),
     townToolsKgPerPerson: clamp("townToolsKgPerPerson", next.townToolsKgPerPerson),
     townLeadKgPerPerson: clamp("townLeadKgPerPerson", next.townLeadKgPerPerson),
     townPewterKgPerPerson: clamp("townPewterKgPerPerson", next.townPewterKgPerPerson),

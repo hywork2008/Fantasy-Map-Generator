@@ -19,6 +19,7 @@ import { laborPeople } from "./craftScale";
 import { STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
 import { isGoodEnabled } from "./goods-generator";
 import { getGrownHorsesByMarket, HORSESHOE_LOTS_PER_HORSE } from "./horseshoeDemand";
+import { getIronToolsDemandShareForState } from "./ironToolsDemand";
 import { customerBuyPrice } from "./marketPricing";
 
 /** A market's month of one horse good: what its horses wear out, what the budget buys, and the price paid. */
@@ -71,8 +72,10 @@ export function getHorseMarketsByState(): Map<number, HorseMarket[]> {
     const stateId = town?.i && !town.removed ? (town.state ?? 0) : 0;
     if (!stateId || !(horses > 0)) continue;
     const orders: HorseGoodOrder[] = [];
+    // A state without iron tools shoes and harnesses its horses by its stage (ironToolsDemand.ts, §5 J-1 option D1).
+    const ironShare = getIronToolsDemandShareForState(stateId);
     for (const { goodId, annualLotsPerHorse } of goods) {
-      const needed = (horses * annualLotsPerHorse) / 12;
+      const needed = (horses * annualLotsPerHorse * ironShare) / 12;
       // The buyer pays the market's customer price (its margin and tolls), not the mid price.
       const price = customerBuyPrice(market.goods[goodId]?.price ?? 0, market.centerBurgId, goodId);
       if (needed > 0 && price > 0) orders.push({ goodId, needed, affordable: 0, price });

@@ -1809,6 +1809,34 @@ export const SimulationSettingsTab: React.FC = () => {
               />
             </td>
           </tr>
+          <tr data-tip={t("simulation.ironToolsKnownDemandShareTip")}>
+            <td />
+            <td>{t("simulation.ironToolsKnownDemandShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ironToolsKnownDemandShare"
+                min={MARKET_SETTING_LIMITS.ironToolsKnownDemandShare.min}
+                max={MARKET_SETTING_LIMITS.ironToolsKnownDemandShare.max}
+                step={MARKET_SETTING_LIMITS.ironToolsKnownDemandShare.step}
+                value={marketSettings.ironToolsKnownDemandShare}
+                onChange={v => updateMarketSetting("ironToolsKnownDemandShare", v)}
+              />
+            </td>
+          </tr>
+          <tr data-tip={t("simulation.ironToolsDemonstratedDemandShareTip")}>
+            <td />
+            <td>{t("simulation.ironToolsDemonstratedDemandShare")}</td>
+            <td colSpan={2}>
+              <SliderInput
+                id="ironToolsDemonstratedDemandShare"
+                min={MARKET_SETTING_LIMITS.ironToolsDemonstratedDemandShare.min}
+                max={MARKET_SETTING_LIMITS.ironToolsDemonstratedDemandShare.max}
+                step={MARKET_SETTING_LIMITS.ironToolsDemonstratedDemandShare.step}
+                value={marketSettings.ironToolsDemonstratedDemandShare}
+                onChange={v => updateMarketSetting("ironToolsDemonstratedDemandShare", v)}
+              />
+            </td>
+          </tr>
           <tr data-tip={t("simulation.townToolsKgPerPersonTip")}>
             <td />
             <td>{t("simulation.townToolsKgPerPerson")}</td>

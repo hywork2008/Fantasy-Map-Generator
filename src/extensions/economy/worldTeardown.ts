@@ -1,7 +1,9 @@
 import { resetContextFallbacks } from "./context/economyApi";
+import { clearFarmToolsFloor } from "./generators/farmToolsFloor";
 import { clearMarketBuyerFactors } from "./generators/footwearDemand";
 import { clearHarvestCarrierProfiles } from "./generators/harvestCarriers";
 import { clearHorseIronwareBudget } from "./generators/horseIronwareBudget";
+import { clearIronToolsDemandShares } from "./generators/ironToolsDemand";
 import { invalidateLivestockBodyPolicyCache } from "./generators/livestockBodyPolicy";
 import { Markets } from "./generators/markets-generator";
 import { MerchantYardMaterials } from "./generators/merchantYardMaterials";
@@ -28,6 +30,8 @@ export function teardownEconomyWorldState(): void {
   clearHarvestCarrierProfiles();
   clearMarketBuyerFactors();
   clearHorseIronwareBudget();
+  clearFarmToolsFloor();
+  clearIronToolsDemandShares();
   clearPortWarehouseCache();
   Markets.clearTradeRouteCache();
   // Keyed by start and end cells only.

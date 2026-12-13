@@ -8,6 +8,7 @@ import { getMarkets } from "@/extensions/economy/economyContext";
 import { getCultivatedHectaresByMarket, getFarmToolSetsPerHectare } from "./farmToolsDemand";
 import { getRuralGoodsBudgetLeft } from "./foodProcessingLedger";
 import type { Good } from "./goodsGeneratorTypes";
+import { getIronToolsDemandShareForMarket } from "./ironToolsDemand";
 import type { Market } from "./marketTypes";
 
 /**
@@ -18,7 +19,8 @@ import type { Market } from "./marketTypes";
 export function getFarmToolsMonthlyOrder(market: Market, hectares: number): { requested: number; budget: number } {
   if (!(hectares > 0)) return { requested: 0, budget: 0 };
   return {
-    requested: (hectares * getFarmToolSetsPerHectare()) / 12,
+    // Farms of a people without iron tools ask a share by its state's stage (ironToolsDemand.ts, §5 J-1 option D1).
+    requested: (hectares * getFarmToolSetsPerHectare() * getIronToolsDemandShareForMarket(market.i)) / 12,
     budget: getRuralGoodsBudgetLeft(market)
   };
 }

@@ -211,6 +211,11 @@ export interface TechnologySignals {
   coldStorageDepotTrialYears: number;
   /** Count of active ColdStorageDepot entries, same shape as powerStationInstallations. */
   coldStorageDepotInstallations: number;
+  /**
+   * Bordering states (State.neighbors) that use iron tools (`ironToolsAndDraftAnimals` adopted or further): the
+   * contact through which a state without iron learns of it (docs/plan/iron-distribution.md §5 J-1.8).
+   */
+  ironToolsNeighbours: number;
   atWar: boolean;
   capitalPort: boolean;
 }
