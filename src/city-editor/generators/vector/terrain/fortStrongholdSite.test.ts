@@ -169,16 +169,20 @@ describe("fortStrongholdSite unit evaluation (Phase T3)", () => {
 });
 
 describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
-  it("generates default standalone inland fort on broad 2-tier stronghold terrain with summit detour and zero castle-landform", () => {
+  it("generates default standalone inland fort on broad 2-tier stronghold terrain with summit detour and crag crown", () => {
     const doc = runStandaloneFort("t3-inland-spur", 250, { fortTerrain: "spur-fort" });
     expect(validateVectorDocument(doc)).toEqual([]);
     expect(doc.urban!.report.unplacedPopulation).toBe(0);
     expect(hasFortStrongholdRelief(doc)).toBe(true);
 
     const parts = doc.environment?.relief?.parts ?? [];
-    expect(parts.some(p => p.kind === "castle-landform")).toBe(false);
     expect(parts.some(p => p.kind === "lattice" && p.columns === FORT_COARSE_GRID_SIZE)).toBe(true);
     expect(parts.some(p => p.kind === "lattice" && p.columns === FORT_FINE_GRID_SIZE)).toBe(true);
+    const crown = parts.find(p => p.kind === "castle-landform");
+    expect(crown?.kind).toBe("castle-landform");
+    if (crown?.kind === "castle-landform") {
+      expect(["cliff-crag", "steep-hill"]).toContain(crown.variant);
+    }
 
     const castle = doc.environment!.features[CASTLE_FEATURE_ID];
     expect(castle).toBeDefined();
@@ -201,7 +205,6 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     const riverDoc = runStandaloneFort("t3-river", 250, { fortTerrain: "river-bend" }, { rivers: ["meander"] });
     expect(validateVectorDocument(riverDoc)).toEqual([]);
     expect(hasFortStrongholdRelief(riverDoc)).toBe(true);
-    expect(riverDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
     expect(riverDoc.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
     expect(detectWallWaterViolations(riverDoc, 2.0)).toEqual([]);
 
@@ -213,7 +216,6 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     );
     expect(validateVectorDocument(coastDoc)).toEqual([]);
     expect(hasFortStrongholdRelief(coastDoc)).toBe(true);
-    expect(coastDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
     expect(coastDoc.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
     expect(
       regionsOverlap(
@@ -263,7 +265,6 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     const nonFlatLattices = (nonFlatDoc.environment?.relief?.parts ?? []).filter(p => p.kind === "lattice");
     expect(nonFlatLattices.some(l => l.kind === "lattice" && l.columns === 17 && l.rows === 17)).toBe(true);
     expect(nonFlatLattices.some(l => l.kind === "lattice" && l.columns === FORT_FINE_GRID_SIZE)).toBe(true);
-    expect(nonFlatDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
     expect(nonFlatDoc.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
 
     // Flat FMG cell (`gothengsfeld` uniform 7 m) receives full 33x33 + 65x65 stronghold relief with `source: "fmg"`.
@@ -303,8 +304,32 @@ describe("fort stronghold terrain Phase T3 end-to-end pipeline", () => {
     const flatLattices = (flatDoc.environment?.relief?.parts ?? []).filter(p => p.kind === "lattice");
     expect(flatLattices.some(l => l.kind === "lattice" && l.columns === FORT_COARSE_GRID_SIZE)).toBe(true);
     expect(flatLattices.some(l => l.kind === "lattice" && l.columns === FORT_FINE_GRID_SIZE)).toBe(true);
-    expect(flatDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
     expect(flatDoc.environment!.features[CASTLE_FEATURE_ID]).toBeDefined();
+  });
+
+  it("honors explicit castle.siteTerrain cliff-crag on stronghold relief and omits crown for lowland-moated or natural", () => {
+    const cragDoc = runStandaloneFort("t3-explicit-crag", 250, {
+      fortTerrain: "summit-crag",
+      castle: { siteTerrain: "cliff-crag" }
+    });
+    expect(validateVectorDocument(cragDoc)).toEqual([]);
+    const cragPart = cragDoc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+    expect(cragPart?.kind).toBe("castle-landform");
+    if (cragPart?.kind === "castle-landform") {
+      expect(cragPart.variant).toBe("cliff-crag");
+      expect(cragPart.riseMeters).toBeGreaterThanOrEqual(10);
+    }
+
+    const naturalDoc = runStandaloneFort("t3-explicit-natural", 250, {
+      fortTerrain: "summit-crag",
+      castle: { siteTerrain: "natural" }
+    });
+    expect(validateVectorDocument(naturalDoc)).toEqual([]);
+    expect(naturalDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
+
+    const lowlandDoc = runStandaloneFort("t3-lowland", 250, { fortTerrain: "lowland-moated" });
+    expect(validateVectorDocument(lowlandDoc)).toEqual([]);
+    expect(lowlandDoc.environment?.relief?.parts.some(p => p.kind === "castle-landform")).toBe(false);
   });
 
   it("keeps terrain lattices and stronghold castle placement invariant under frameScale changes", () => {

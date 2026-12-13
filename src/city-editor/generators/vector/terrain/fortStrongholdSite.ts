@@ -132,7 +132,9 @@ export function evaluateFortStrongholdSite(input: FortStrongholdSiteInput): Fort
   const riverClear = fortRadiusMeters + FORT_STRONGHOLD_WATER_CLEARANCE_METERS;
   const seaList = sea as VectorPolygon[];
   const lowlandPref = input.archetype === "lowland-moated" || !!input.isMotte;
-  const maxInternalRange = input.isMultiWard ? 15 : 9;
+  // Steep peaks and crag crests naturally drop 10-18 m across a fort's radius (leveled by the castle's platform/crag),
+  // so allow sharper summits for upland archetypes instead of forcing forts onto broad gentle hills.
+  const maxInternalRange = lowlandPref ? (input.isMultiWard ? 12 : 8) : input.isMultiWard ? 22 : 16;
 
   const halfGrid = Math.max(0, Math.ceil(maxSearch / step));
   const cols = halfGrid * 2 + 1;
@@ -205,7 +207,7 @@ export function evaluateFortStrongholdSite(input: FortStrongholdSiteInput): Fort
       const dy = (r - halfGrid) * step;
       const coarseScore = lowlandPref
         ? -Math.abs(prom - 1.5) * 1.2 - localRelief * 1.5 - Math.hypot(dx, dy) * 0.01
-        : prom * 2.0 - Math.max(0, localRelief - maxInternalRange) * 2.2 - Math.hypot(dx, dy) * 0.01;
+        : prom * 2.4 - Math.max(0, localRelief - maxInternalRange) * 1.6 - Math.hypot(dx, dy) * 0.01;
       coarseHits.push({ point: [center[0] + dx, center[1] + dy], coarseScore, r, c });
     }
   }
@@ -419,10 +421,10 @@ export function evaluateFortStrongholdSite(input: FortStrongholdSiteInput): Fort
         (hasApproachableRay ? 4 : -15) -
         marginPenalty;
     } else {
-      const promScore = prominenceMeters >= 0 ? Math.min(35, prominenceMeters) * 2.2 : prominenceMeters * 3.5;
-      const defScore = 24 * Math.max(0, 1 - Math.abs(defensibleArcShare - 0.725) / 0.725);
+      const promScore = prominenceMeters >= 0 ? Math.min(48, prominenceMeters) * 2.4 : prominenceMeters * 3.5;
+      const defScore = 26 * Math.max(0, 1 - Math.abs(defensibleArcShare - 0.78) / 0.78);
       const ridgeFit = ridgeBearing !== undefined ? 6 : 0;
-      const flatnessPenalty = Math.max(0, internalRangeMeters - maxInternalRange) * 2.5;
+      const flatnessPenalty = Math.max(0, internalRangeMeters - maxInternalRange) * 2.0;
       score =
         promScore +
         defScore +
@@ -505,10 +507,10 @@ export function computeStrongholdOriginShift(
       );
       const dropScore = lowland
         ? -Math.abs(drop) * 0.8
-        : drop >= 10 && drop <= 35
-          ? 18 - Math.abs(drop - 22) * 0.35
-          : drop > 35
-            ? 12 - (drop - 35) * 0.8
+        : drop >= 14 && drop <= 46
+          ? 20 - Math.abs(drop - 30) * 0.3
+          : drop > 46
+            ? 14 - (drop - 46) * 0.7
             : drop * 1.1;
       const gradePenalty = gradeFromBest > 0.14 ? (gradeFromBest - 0.14) * 140 : gradeFromBest * 15;
       const alignBonus = 4 * (1 - angularDiff(rad, best.bestApproachAngle) / (Math.PI / 4));

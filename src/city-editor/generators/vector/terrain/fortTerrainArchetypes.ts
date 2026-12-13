@@ -238,232 +238,240 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
   let erosion: FortTerrainErosionOptions = {
     hydroIterations: 3,
     hydroStrength: 0.55,
-    maxIncisionPerIterMeters: Math.min(2.2, 1.4 * Math.max(1, hScale)),
-    thermalIterations: 2,
-    talusSlope: 0.95,
-    thermalTransfer: 0.35
+    maxIncisionPerIterMeters: Math.min(2.4, 1.5 * Math.max(1, hScale)),
+    thermalIterations: 1,
+    talusSlope: 1.45,
+    thermalTransfer: 0.3
   };
 
   switch (input.archetype) {
     case "spur-fort": {
-      const massifH = z(rng.range(22, 28));
-      const spurH = z(rng.range(18, 25));
+      const massifH = z(rng.range(34, 44));
+      const spurH = z(rng.range(34, 44));
       ops.push(
         {
           kind: "range",
           from: pt(-0.42, -0.34),
           to: pt(0.32, -0.26),
           heightMeters: massifH,
-          widthMeters: m(0.18),
+          widthMeters: m(0.13),
           meander: 0.18
         },
         {
           kind: "range",
-          from: pt(0, -0.28),
+          from: pt(0, -0.26),
           to: pt(0.03, 0.14),
-          heightMeters: spurH * 0.72,
-          widthMeters: m(0.11),
+          heightMeters: spurH * 0.85,
+          widthMeters: m(0.072),
           meander: 0.12
         },
-        { kind: "hill", center: pt(0.02, 0.06), heightMeters: z(12), radiusMeters: m(0.115), jitter: 0.2 },
+        { kind: "hill", center: pt(0.02, 0.06), heightMeters: z(18), radiusMeters: m(0.068), jitter: 0.2 },
         {
           kind: "trough",
-          from: pt(-0.22, -0.14),
-          to: pt(-0.16, 0.42),
-          depthMeters: z(15),
-          widthMeters: m(0.105),
-          meander: 0.15
+          from: pt(-0.17, -0.14),
+          to: pt(-0.13, 0.42),
+          depthMeters: z(24),
+          widthMeters: m(0.082),
+          meander: 0.14
         },
         {
           kind: "trough",
-          from: pt(0.22, -0.14),
-          to: pt(0.16, 0.42),
-          depthMeters: z(15),
-          widthMeters: m(0.105),
-          meander: 0.15
+          from: pt(0.17, -0.14),
+          to: pt(0.13, 0.42),
+          depthMeters: z(24),
+          widthMeters: m(0.082),
+          meander: 0.14
         },
         {
           kind: "gorge",
           from: pt(-0.12, -0.16),
           to: pt(0.12, -0.16),
-          depthMeters: z(8),
-          widthMeters: m(0.055),
-          wallSteepness: 1.4
+          depthMeters: z(14),
+          widthMeters: m(0.045),
+          wallSteepness: 1.9
         },
-        { kind: "hill", center: pt(-0.34, 0.28), heightMeters: z(9), radiusMeters: m(0.13) },
-        { kind: "hill", center: pt(0.35, 0.24), heightMeters: z(8), radiusMeters: m(0.12) },
-        { kind: "ridgeSharpen", exponent: 1.35, valleyFlatten: 0.25, thresholdRatio: 0.45 }
+        { kind: "hill", center: pt(-0.34, 0.28), heightMeters: z(12), radiusMeters: m(0.11) },
+        { kind: "hill", center: pt(0.35, 0.24), heightMeters: z(11), radiusMeters: m(0.1) },
+        { kind: "ridgeSharpen", exponent: 1.55, valleyFlatten: 0.3, thresholdRatio: 0.38 }
       );
       break;
     }
     case "summit-crag": {
-      const peakH = z(rng.range(24, 31));
+      const peakH = z(rng.range(42, 54));
       const a0 = rng.range(0, (Math.PI * 2) / 3);
       const radPt = (a: number, r: number): Point => pt(Math.cos(a) * r, Math.sin(a) * r);
       ops.push(
-        { kind: "hill", center: pt(0.02, -0.02), heightMeters: peakH, radiusMeters: m(0.15), jitter: 0.24 },
-        { kind: "hill", center: pt(0.01, 0), heightMeters: z(8), radiusMeters: m(0.075), jitter: 0.16 },
+        { kind: "hill", center: pt(0.02, -0.02), heightMeters: peakH, radiusMeters: m(0.085), jitter: 0.22 },
+        { kind: "hill", center: pt(0.01, 0), heightMeters: z(18), radiusMeters: m(0.048), jitter: 0.14 },
         {
           kind: "range",
           from: pt(0, 0),
           to: radPt(a0, 0.36),
-          heightMeters: z(14),
-          widthMeters: m(0.095),
+          heightMeters: z(16),
+          widthMeters: m(0.065),
           meander: 0.16
         },
         {
           kind: "range",
           from: pt(0, 0),
           to: radPt(a0 + 2.1, 0.38),
-          heightMeters: z(12),
-          widthMeters: m(0.09),
+          heightMeters: z(14),
+          widthMeters: m(0.062),
           meander: 0.18
         },
         {
           kind: "range",
           from: pt(0, 0),
           to: radPt(a0 + 4.2, 0.35),
-          heightMeters: z(11),
-          widthMeters: m(0.085),
+          heightMeters: z(13),
+          widthMeters: m(0.06),
           meander: 0.17
         },
         {
           kind: "trough",
-          from: pt(-0.42, 0.26),
-          to: pt(0.42, 0.28),
-          depthMeters: z(12),
-          widthMeters: m(0.1),
-          meander: 0.2
+          from: pt(-0.38, 0.2),
+          to: pt(0.38, 0.22),
+          depthMeters: z(20),
+          widthMeters: m(0.082),
+          meander: 0.18
         },
         {
           kind: "trough",
-          from: pt(-0.38, -0.32),
-          to: pt(0.38, -0.26),
-          depthMeters: z(11),
-          widthMeters: m(0.095),
-          meander: 0.2
+          from: pt(-0.36, -0.24),
+          to: pt(0.36, -0.2),
+          depthMeters: z(18),
+          widthMeters: m(0.08),
+          meander: 0.18
         },
-        { kind: "hill", center: pt(-0.32, 0.04), heightMeters: z(11), radiusMeters: m(0.12) },
-        { kind: "hill", center: pt(0.34, -0.06), heightMeters: z(10), radiusMeters: m(0.11) },
-        { kind: "ridgeSharpen", exponent: 1.45, valleyFlatten: 0.28, thresholdRatio: 0.42 }
+        { kind: "hill", center: pt(-0.32, 0.04), heightMeters: z(14), radiusMeters: m(0.1) },
+        { kind: "hill", center: pt(0.34, -0.06), heightMeters: z(13), radiusMeters: m(0.095) },
+        { kind: "ridgeSharpen", exponent: 1.7, valleyFlatten: 0.35, thresholdRatio: 0.35 }
       );
-      erosion = { ...erosion, hydroIterations: 4, hydroStrength: 0.6 };
+      erosion = { ...erosion, hydroIterations: 3, hydroStrength: 0.55, talusSlope: 1.55 };
       break;
     }
     case "ridge-crest": {
-      const mainH = z(rng.range(26, 36));
+      const mainH = z(rng.range(40, 52));
       ops.push(
         {
           kind: "range",
           from: pt(-0.46, -0.1),
           to: pt(0.46, 0.08),
           heightMeters: mainH,
-          widthMeters: m(0.13),
+          widthMeters: m(0.085),
           meander: 0.2,
-          prominenceIntervalMeters: m(0.12)
+          prominenceIntervalMeters: m(0.11)
         },
         {
           kind: "range",
           from: pt(-0.3, 0.28),
           to: pt(0.3, -0.26),
-          heightMeters: mainH * 0.72,
-          widthMeters: m(0.11),
+          heightMeters: mainH * 0.65,
+          widthMeters: m(0.075),
           meander: 0.18
         },
-        { kind: "hill", center: pt(-0.08, -0.01), heightMeters: z(12), radiusMeters: m(0.09), jitter: 0.22 },
+        { kind: "hill", center: pt(-0.08, -0.01), heightMeters: z(16), radiusMeters: m(0.058), jitter: 0.2 },
         {
           kind: "trough",
-          from: pt(-0.44, -0.32),
-          to: pt(0.44, -0.24),
-          depthMeters: z(16),
-          widthMeters: m(0.1),
+          from: pt(-0.44, -0.22),
+          to: pt(0.44, -0.18),
+          depthMeters: z(24),
+          widthMeters: m(0.085),
           meander: 0.15
         },
         {
           kind: "trough",
-          from: pt(-0.44, 0.32),
-          to: pt(0.44, 0.26),
-          depthMeters: z(16),
-          widthMeters: m(0.1),
+          from: pt(-0.44, 0.22),
+          to: pt(0.44, 0.2),
+          depthMeters: z(24),
+          widthMeters: m(0.085),
           meander: 0.15
         },
-        { kind: "gorge", from: pt(0.12, -0.1), to: pt(0.12, 0.12), depthMeters: z(7), widthMeters: m(0.05) },
-        { kind: "ridgeSharpen", exponent: 1.4, valleyFlatten: 0.25, thresholdRatio: 0.45 }
+        {
+          kind: "gorge",
+          from: pt(0.12, -0.1),
+          to: pt(0.12, 0.12),
+          depthMeters: z(11),
+          widthMeters: m(0.045),
+          wallSteepness: 1.8
+        },
+        { kind: "ridgeSharpen", exponent: 1.65, valleyFlatten: 0.32, thresholdRatio: 0.38 }
       );
+      erosion = { ...erosion, talusSlope: 1.55 };
       break;
     }
     case "mountain-pass": {
-      const wallH = z(rng.range(34, 44));
+      const wallH = z(rng.range(46, 58));
       ops.push(
         {
           kind: "range",
           from: pt(-0.46, -0.26),
           to: pt(0.46, -0.22),
           heightMeters: wallH,
-          widthMeters: m(0.16),
+          widthMeters: m(0.12),
           meander: 0.16
         },
-        { kind: "hill", center: pt(-0.18, -0.3), heightMeters: z(16), radiusMeters: m(0.14) },
+        { kind: "hill", center: pt(-0.18, -0.3), heightMeters: z(20), radiusMeters: m(0.11) },
         {
           kind: "range",
           from: pt(-0.46, 0.26),
           to: pt(0.46, 0.24),
           heightMeters: wallH * 0.92,
-          widthMeters: m(0.16),
+          widthMeters: m(0.12),
           meander: 0.16
         },
-        { kind: "hill", center: pt(0.2, 0.3), heightMeters: z(14), radiusMeters: m(0.13) },
+        { kind: "hill", center: pt(0.2, 0.3), heightMeters: z(18), radiusMeters: m(0.11) },
         {
           kind: "gorge",
           from: pt(-0.5, 0),
           to: pt(0.5, 0.03),
-          depthMeters: z(22),
-          widthMeters: m(0.075),
-          wallSteepness: 1.5,
+          depthMeters: z(28),
+          widthMeters: m(0.062),
+          wallSteepness: 2.0,
           meander: 0.12
         },
-        { kind: "hill", center: pt(0, -0.11), heightMeters: z(19), radiusMeters: m(0.095), jitter: 0.2 },
+        { kind: "hill", center: pt(0, -0.11), heightMeters: z(28), radiusMeters: m(0.068), jitter: 0.2 },
         {
           kind: "trough",
           from: pt(0.04, 0.44),
           to: pt(0.02, 0.04),
-          depthMeters: z(10),
-          widthMeters: m(0.08),
+          depthMeters: z(14),
+          widthMeters: m(0.072),
           meander: 0.12
         },
-        { kind: "ridgeSharpen", exponent: 1.35, valleyFlatten: 0.25, thresholdRatio: 0.45 }
+        { kind: "ridgeSharpen", exponent: 1.55, valleyFlatten: 0.3, thresholdRatio: 0.4 }
       );
       break;
     }
     case "river-bend": {
-      const bluffH = z(rng.range(20, 28));
-      const outerH = z(rng.range(24, 32));
+      const bluffH = z(rng.range(30, 40));
+      const outerH = z(rng.range(32, 42));
       ops.push(
         {
           kind: "range",
           from: pt(-0.46, 0.34),
           to: pt(0.46, 0.28),
           heightMeters: outerH,
-          widthMeters: m(0.16),
+          widthMeters: m(0.12),
           meander: 0.18
         },
-        { kind: "hill", center: pt(0, -0.16), heightMeters: bluffH, radiusMeters: m(0.14), jitter: 0.25 },
-        { kind: "hill", center: pt(-0.28, -0.3), heightMeters: z(16), radiusMeters: m(0.13) },
-        { kind: "hill", center: pt(0.3, -0.26), heightMeters: z(14), radiusMeters: m(0.12) },
+        { kind: "hill", center: pt(0, -0.16), heightMeters: bluffH, radiusMeters: m(0.092), jitter: 0.24 },
+        { kind: "hill", center: pt(-0.28, -0.3), heightMeters: z(18), radiusMeters: m(0.11) },
+        { kind: "hill", center: pt(0.3, -0.26), heightMeters: z(16), radiusMeters: m(0.1) },
         {
           kind: "trough",
           from: pt(-0.22, -0.44),
           to: pt(-0.08, -0.02),
-          depthMeters: z(9),
-          widthMeters: m(0.075),
+          depthMeters: z(13),
+          widthMeters: m(0.068),
           meander: 0.15
         },
         {
           kind: "trough",
           from: pt(0.24, -0.42),
           to: pt(0.1, 0),
-          depthMeters: z(9),
-          widthMeters: m(0.075),
+          depthMeters: z(13),
+          widthMeters: m(0.068),
           meander: 0.15
         }
       );
@@ -474,16 +482,17 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
           from: course[0],
           to: course[course.length - 1],
           points: course,
-          depthMeters: z(14),
-          widthMeters: m(0.095),
+          depthMeters: z(20),
+          widthMeters: m(0.085),
           monotonicDownstream: true
         });
       }
-      ops.push({ kind: "ridgeSharpen", exponent: 1.25, valleyFlatten: 0.3, thresholdRatio: 0.48 });
+      ops.push({ kind: "ridgeSharpen", exponent: 1.45, valleyFlatten: 0.32, thresholdRatio: 0.42 });
+      erosion = { ...erosion, talusSlope: 1.35 };
       break;
     }
     case "escarpment-edge": {
-      const scarpH = z(rng.range(24, 32));
+      const scarpH = z(rng.range(36, 48));
       const downhill = dir(1, 0);
       ops.push(
         {
@@ -491,35 +500,36 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
           origin: pt(0.06, 0),
           downhill,
           heightMeters: scarpH,
-          cliffRunMeters: Math.max(24, m(0.03)),
-          gentleRunMeters: m(0.35),
+          cliffRunMeters: Math.max(18, m(0.02)),
+          gentleRunMeters: m(0.3),
           wobbleMeters: m(0.025)
         },
-        { kind: "hill", center: pt(-0.02, 0), heightMeters: z(11), radiusMeters: m(0.095), jitter: 0.2 },
-        { kind: "hill", center: pt(-0.24, -0.24), heightMeters: z(12), radiusMeters: m(0.14) },
-        { kind: "hill", center: pt(-0.26, 0.24), heightMeters: z(11), radiusMeters: m(0.13) },
-        { kind: "hill", center: pt(0.3, 0.22), heightMeters: z(7), radiusMeters: m(0.11) },
+        { kind: "hill", center: pt(-0.02, 0), heightMeters: z(16), radiusMeters: m(0.068), jitter: 0.2 },
+        { kind: "hill", center: pt(-0.24, -0.24), heightMeters: z(15), radiusMeters: m(0.12) },
+        { kind: "hill", center: pt(-0.26, 0.24), heightMeters: z(14), radiusMeters: m(0.11) },
+        { kind: "hill", center: pt(0.3, 0.22), heightMeters: z(9), radiusMeters: m(0.1) },
         {
           kind: "trough",
           from: pt(-0.28, -0.08),
           to: pt(0.24, -0.11),
-          depthMeters: z(13),
-          widthMeters: m(0.075),
+          depthMeters: z(18),
+          widthMeters: m(0.062),
           meander: 0.14
         },
         {
           kind: "trough",
           from: pt(-0.28, 0.08),
           to: pt(0.24, 0.11),
-          depthMeters: z(13),
-          widthMeters: m(0.075),
+          depthMeters: z(18),
+          widthMeters: m(0.062),
           meander: 0.14
         }
       );
+      erosion = { ...erosion, talusSlope: 1.55 };
       break;
     }
     case "coastal-headland": {
-      const capeH = z(rng.range(24, 34));
+      const capeH = z(rng.range(34, 46));
       const seaward = dir(1, 0);
       ops.push(
         {
@@ -527,45 +537,46 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
           from: pt(-0.38, 0),
           to: pt(0.18, 0.02),
           heightMeters: capeH,
-          widthMeters: m(0.14),
+          widthMeters: m(0.09),
           meander: 0.14
         },
-        { kind: "hill", center: pt(0.06, 0), heightMeters: z(14), radiusMeters: m(0.11), jitter: 0.22 },
+        { kind: "hill", center: pt(0.06, 0), heightMeters: z(18), radiusMeters: m(0.072), jitter: 0.22 },
         {
           kind: "escarpment",
           origin: pt(0.18, 0),
           downhill: seaward,
-          heightMeters: z(18),
-          cliffRunMeters: Math.max(22, m(0.028)),
-          gentleRunMeters: m(0.28),
+          heightMeters: z(28),
+          cliffRunMeters: Math.max(18, m(0.02)),
+          gentleRunMeters: m(0.24),
           wobbleMeters: m(0.022)
         },
         {
           kind: "gorge",
           from: pt(-0.14, -0.18),
           to: pt(-0.14, 0.18),
-          depthMeters: z(11),
-          widthMeters: m(0.06),
-          wallSteepness: 1.4
+          depthMeters: z(16),
+          widthMeters: m(0.05),
+          wallSteepness: 1.8
         },
         {
           kind: "trough",
-          from: pt(-0.22, -0.4),
-          to: pt(0.26, -0.22),
-          depthMeters: z(14),
-          widthMeters: m(0.1),
+          from: pt(-0.22, -0.34),
+          to: pt(0.26, -0.18),
+          depthMeters: z(20),
+          widthMeters: m(0.085),
           meander: 0.14
         },
         {
           kind: "trough",
-          from: pt(-0.22, 0.4),
-          to: pt(0.26, 0.22),
-          depthMeters: z(14),
-          widthMeters: m(0.1),
+          from: pt(-0.22, 0.34),
+          to: pt(0.26, 0.18),
+          depthMeters: z(20),
+          widthMeters: m(0.085),
           meander: 0.14
         },
-        { kind: "ridgeSharpen", exponent: 1.3, valleyFlatten: 0.25, thresholdRatio: 0.48 }
+        { kind: "ridgeSharpen", exponent: 1.5, valleyFlatten: 0.3, thresholdRatio: 0.4 }
       );
+      erosion = { ...erosion, talusSlope: 1.5 };
       break;
     }
     case "lowland-moated": {
@@ -594,7 +605,7 @@ export function buildFortArchetypePlan(input: FortArchetypePlanInput): FortArche
         },
         { kind: "smooth", iterations: 1, weight: 0.35 }
       );
-      erosion = { ...erosion, hydroIterations: 2, hydroStrength: 0.35, thermalIterations: 2 };
+      erosion = { ...erosion, hydroIterations: 2, hydroStrength: 0.35, thermalIterations: 2, talusSlope: 0.95 };
       break;
     }
   }

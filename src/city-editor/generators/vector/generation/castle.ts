@@ -28,6 +28,7 @@ import {
   FORT_STRONGHOLD_WATER_CLEARANCE_METERS,
   hasFortStrongholdRelief
 } from "@/city-editor/generators/vector/terrain/fortStrongholdSite";
+import { resolveFortTerrainArchetype } from "@/city-editor/generators/vector/terrain/fortTerrainArchetypes";
 import type {
   ResolvedCastlePlacementMode,
   ResolvedCastleSiteTerrain,
@@ -1468,12 +1469,58 @@ export function applyCastleSiteLandform(
   existingHill: boolean
 ): void {
   if (!settings.castle || !doc.site) return;
-  if (settings.settlement === "fort" && hasFortStrongholdRelief(doc)) return;
+  const isFort = settings.settlement === "fort";
+  const stronghold = isFort && hasFortStrongholdRelief(doc);
   const isMotte = castleStyleOf(settings.castle.style, doc).style === "motte-bailey";
-  const variant = resolveCastleSiteTerrain(doc, settings, mode, {
-    isMotte,
-    hasExistingProminentHill: existingHill
-  });
+  const explicitSite = settings.castle.siteTerrain;
+  let variant: ResolvedCastleSiteTerrain;
+  if (stronghold) {
+    if (isMotte || explicitSite === "natural") return;
+    if (explicitSite && explicitSite !== "auto") {
+      variant = explicitSite;
+    } else {
+      const askedApproach = settings.castle.approachMode;
+      if (
+        settings.castle.moat ||
+        askedApproach === "barbican-moat" ||
+        askedApproach === "drawbridge-moat" ||
+        askedApproach === "stone-bridge-moat" ||
+        askedApproach === "barbican-flat"
+      ) {
+        return;
+      }
+      if (askedApproach === "crag-viaduct") {
+        variant = "cliff-crag";
+      } else {
+        const hasRivers = Object.values(doc.paths).some(p => p.role === "river");
+        const hasCoast = (doc.site.water ?? []).some(w => !w.riverPathId && w.polygons.length > 0);
+        const archetype = resolveFortTerrainArchetype({
+          seed: settings.seed,
+          fortTerrain: settings.fortTerrain,
+          hasRivers,
+          hasCoast,
+          castleStyle: settings.castle.style,
+          siteTerrain: explicitSite,
+          approachMode: askedApproach
+        });
+        if (!archetype || archetype === "lowland-moated") return;
+        if (archetype === "summit-crag" || archetype === "escarpment-edge" || archetype === "coastal-headland") {
+          variant = "cliff-crag";
+        } else if (archetype === "spur-fort" || archetype === "ridge-crest" || archetype === "mountain-pass") {
+          variant = makeRng(`${settings.seed}:castle:stronghold-crown`)() < 0.65 ? "cliff-crag" : "steep-hill";
+        } else if (archetype === "river-bend") {
+          variant = "steep-hill";
+        } else {
+          return;
+        }
+      }
+    }
+  } else {
+    variant = resolveCastleSiteTerrain(doc, settings, mode, {
+      isMotte,
+      hasExistingProminentHill: existingHill
+    });
+  }
   if (variant === "natural") return;
 
   const center: Point = [
@@ -1532,7 +1579,6 @@ export function applyCastleSiteLandform(
   // A fort's hill is sized against its surroundings (docs/plan/ce-meshless-fort-structure-and-relief.md §4.3, F0); a
   // town's castle keeps its own rules: only a detached castle keeps roads off its foot, and one in or on the town wall
   // keeps a gentle 16–32 m foot.
-  const isFort = settings.settlement === "fort";
   // Keep non-castle roads (suburban approaches and town streets) strictly outside the castle's hill/cliff foot.
   let roadClear = Infinity;
   if (isFort || mode === "detached")
@@ -1592,8 +1638,19 @@ export function applyCastleSiteLandform(
 
   let riseMeters: number;
   const isWallIntegrated = mode === "inner-wall" || mode === "outer-wall" || mode === "straddling";
-  // A fort's gentle hill is a wall-integrated one only; a town castle's is any not detached (as before forts).
-  if ((isFort ? isWallIntegrated : mode !== "detached") && variant === "low-hill") {
+  if (stronghold) {
+    // Broad stronghold lattices already provide macro hills/valleys; add a sharp local crag/cliff crown beneath the
+    // curtain so mountain/cliff forts drop steeply right outside the wall and explicit `cliff-crag` is honored.
+    const isExplicit = !!explicitSite && explicitSite !== "auto";
+    if (variant === "low-hill") {
+      riseMeters = Math.min(7 + rng() * 4, footWidth * 0.3);
+    } else if (variant === "steep-hill") {
+      riseMeters = Math.min((isExplicit ? 13 : 10) + rng() * 6, footWidth * 0.48);
+    } else {
+      riseMeters = Math.min((isExplicit ? 18 : 14) + rng() * 8, footWidth * 0.65);
+    }
+  } else if ((isFort ? isWallIntegrated : mode !== "detached") && variant === "low-hill") {
+    // A fort's gentle hill is a wall-integrated one only; a town castle's is any not detached (as before forts).
     riseMeters = 5 + rng() * 3;
     if (isFort) riseMeters = Math.min(riseMeters, footWidth * 0.3);
   } else if (variant === "low-hill") {
@@ -1816,9 +1873,8 @@ function ascentRoute(
       }
     }
   }
-  // The window bounds the search; within it the search is not cut short, so a winding way up a crag is still found
-  // rather than falling back to the straight climb below.
-  const routeOpts = { bounds };
+  // Bound expansions so unwalkable cliff passes fail fast to steeper/fallback passes while still finding hairpins.
+  const routeOpts = { bounds, maxExpansions: localWindow ? 8_000 : 20_000 };
   stripDepth = distance(start, out) - 1;
   // A gentle cart grade first; where none winds around, a steeper stepped ascent (up to 35%) that still avoids the
   // castle. The ditch the approach mode is chosen for outranks the gentler grade by a step: a road keeping off its strip
@@ -3490,14 +3546,15 @@ function raiseCastleDitches(
   const gate = Object.values(doc.connections.gates).find(g => g.wallPathId === curtain?.id);
   const approach = doc.paths[`${CASTLE_FEATURE_ID}:approach`];
 
-  // Add gate-front grading platform on broad stronghold relief (without local `castle-landform.front`).
+  // Add gate-front grading platform on broad stronghold relief (even when combined with a local crag crown,
+  // since the underlying broad lattice is sloped beneath `castle-landform.front`).
   if (
     settings?.settlement === "fort" &&
     curtain &&
     pathIsClosed(curtain) &&
     gate &&
     approach &&
-    !relief.parts.some(p => p.kind === "castle-landform") &&
+    (!relief.parts.some(p => p.kind === "castle-landform") || hasFortStrongholdRelief(doc)) &&
     relief.parts.length > 0
   ) {
     const gatePoint = evaluateAnchor(curtain, gate.anchor);
