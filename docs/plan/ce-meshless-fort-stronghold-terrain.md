@@ -4,6 +4,7 @@
 - 改訂日: 2026-12-14（設計レビュー反映：A1〜A6・B1〜B8 解消、§10 判断 1〜7 確定）
 - 状態: 設計確定（§10 判断 1〜7 確定済み・未実装）
 - 対象: CE meshless（`src/city-editor/generators/vector/`）における集落群 `fort`（`settlementGroup === "fort"` / `wall.settlement === "fort"`）の広域自然地形生成・要害立地選定・街道接続・城門アプローチ整合
+- 後継の設計: 急峻な要害地形と高所の城は [ce-meshless-fort-steep-stronghold-relief.md](./ce-meshless-fort-steep-stronghold-relief.md)（本書の §4.4・§4.6・§5.2・§5.3 を置き換える）
 - 関連設計書:
   - 砦の構造・高低差・城門アプローチ: [ce-meshless-fort-structure-and-relief.md](./ce-meshless-fort-structure-and-relief.md)
   - 城門アプローチ・立地地形・バービカン整合: [ce-meshless-fort-approach-consistency.md](./ce-meshless-fort-approach-consistency.md)

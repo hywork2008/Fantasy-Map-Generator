@@ -1,0 +1,491 @@
+# CE meshless 砦（`fort`）の急峻な要害地形と高所の城 オーバーホール設計書
+
+- 作成日: 2026-12-14
+- 状態: 設計案（§16 の判断 1〜6 が確定待ち・未実装）
+- 対象: CE meshless（`src/city-editor/generators/vector/`）の集落群 `fort`（`settlementGroup === "fort"`）の要害地形（`fortStrongholdRelief`）、城の立地探索、登城路、城壁の地形追従、2D/3D 描画
+- 前提の設計書: [ce-meshless-fort-stronghold-terrain.md](./ce-meshless-fort-stronghold-terrain.md)（以下「T 設計」。Phase T0〜T5 実装済み）。本書は T 設計の §4.4（アーキタイプ別の比高）・§4.6（`Relief scale` 連動と上限）・§5.2（要害地点探索）・§5.3（街道・登城路）を置き換え、それ以外（2 段格子、侵食、`fortTerrain` 設定、水系先行の順序、門前土工、`castle-approach-fallback`）は引き継ぐ。
+- 関連設計書:
+  - 城門アプローチと高さの規則 H1〜H6・B1〜B8: [ce-meshless-fort-approach-consistency.md](./ce-meshless-fort-approach-consistency.md)
+  - 砦の構造・高低差: [ce-meshless-fort-structure-and-relief.md](./ce-meshless-fort-structure-and-relief.md)
+  - 自然な起伏の基盤（`VectorRelief`）: [ce-meshless-natural-relief.md](./ce-meshless-natural-relief.md)
+  - 地図の広がりと `frameScale` 不変性: [ce-meshless-widened-frame.md](./ce-meshless-widened-frame.md)
+  - 河川と橋の角度規則: [bridge-skew-policy.md](./bridge-skew-policy.md)
+
+---
+
+## 1. 背景と目的
+
+T 設計では「天然の要害」を目標に、砦の周りへ広域の起伏を作る仕組み（`fortStrongholdRelief`、`src/city-editor/generators/vector/relief.ts`）を入れた。しかし、実際に出てくる地形は丘陵程度のなだらかなものばかりで、急峻な地形がほとんど出てこない。
+
+目標とする景観の例は、サンマリノのティターノ山にあるグアイタの塔（Guaita Tower）である。城のすぐ脇が約 200 m の断崖で落ち、反対側の緩い斜面に町と登り道がある。このように「高い所に城があり、少なくとも一方が断崖で、もう一方に登り口がある」地形を、比高の大小を変えながら作れるようにする。
+
+本書の目的は次の 3 点である。
+
+1. 比高の大きな地形（数十 m の丘から 200 m を超える岩山まで）を作れるようにする。比高は、城の頂部から麓の街道交点（`doc.site.center`）までの高低差を指す。
+2. 断崖・痩せ尾根・岩峰・台地の崖縁など、急峻な地形を描けるようにする。
+3. 高所に城を置き、そこへ実際に登れる道（車道・つづら折り・石段）をつなぐ。
+
+---
+
+## 2. 現状の実測と原因
+
+### 2.1 実測（`buildFortStrongholdLattices` 単体、`elevationRelief = 1`、町の幅 800 m・生成範囲 4,000 m、中心 1.2 km 四方を 5 m 間隔で計測、3 シード）
+
+| アーキタイプ | 高低差 | 最大傾斜 | 30° を超える面積 | 45° を超える面積 |
+| --- | --- | --- | --- | --- |
+| `spur-fort` | 71〜84 m | 40〜43° | 0.4% | 0% |
+| `summit-crag` | 101〜111 m | 37〜40° | 1.0〜1.6% | 0% |
+| `ridge-crest` | 95〜110 m | 43〜47° | 0.2〜0.7% | 0〜0.01% |
+| `mountain-pass` | 74〜99 m | 54〜56° | 3.8〜4.4% | 1.1〜1.5% |
+| `river-bend` | 56〜65 m | 61〜67° | 1.7〜2.1% | 0.4〜1.1% |
+| `escarpment-edge` | 67〜83 m | 65〜67° | 2.5〜2.9% | 1.7〜2.0% |
+| `coastal-headland` | 85〜96 m | 59〜61° | 2.9〜3.1% | 0.7〜0.9% |
+| `lowland-moated` | 8〜11 m | 4.5〜5.2° | 0% | 0% |
+
+さらに、T2 の 40 本評価（[ce-meshless-fort-terrain-t2-20261214.md](../analytics/ce-meshless-fort-terrain-t2-20261214.md)）では、城の候補地の突出度（周囲 60〜180 m の環との差）が 10.95〜18.24 m にとどまっている。
+
+### 2.2 原因
+
+なだらかになる原因は、高さを抑える仕組みが何重にも重なっていることにある。1 つだけ外しても急峻にはならない。
+
+| # | 原因 | 場所 | 効果 |
+| --- | --- | --- | --- |
+| 1 | アーキタイプの山の高さが `30〜54 m` 程度で設計されている | `buildFortArchetypePlan`（[fortTerrainArchetypes.ts](../../src/city-editor/generators/vector/terrain/fortTerrainArchetypes.ts)） | 最初から丘陵の規模しか作らない |
+| 2 | 格子 1 枚ごとの高低差を 110 m に抑え、超えた分は全体を同じ割合で縮める | `clampGridTotalRelief`・`FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS` | `Relief scale` を上げても ×1〜×2 で頭打ちになり、形が変わらない |
+| 3 | `Relief scale`（`elevationRelief`、既定 1）を `1 + (scale − 1) × 0.65` に弱めて掛ける | `buildFortStrongholdLattices` | ×8 でも実効 ×5.55 |
+| 4 | 細かい格子の間隔が約 19 m で、Catmull-Rom 補間を使う | `buildTwoTierFortLattices`（[fortTerrain.ts](../../src/city-editor/generators/vector/terrain/fortTerrain.ts)）・`latticeHeight` | 1〜2 格子より短い断崖を表せず、崖が丸い斜面になる |
+| 5 | 熱侵食で、隣り合う格子の傾きを `talusSlope = 1.45`（約 55°）以下にならす | `applyFortTerrainErosion` | 格子の上では 55° を超える崖が残らない |
+| 6 | 城の候補地に「城の半径＋75 m の範囲で平均勾配 14% 以下で降りられる方位」を必須とする | `evaluateFortStrongholdSite`（[fortStrongholdSite.ts](../../src/city-editor/generators/vector/terrain/fortStrongholdSite.ts)） | 周囲が急な地点ほど候補から外れる |
+| 7 | 麓のハブを城から `38〜108 m` の距離に置き、高低差 `14〜46 m` を最も高く評価する | `computeStrongholdOriginShift` | 城が麓の街道交点より 30 m 前後しか高くならない |
+| 8 | 突出度の得点を 48 m で頭打ちにし、城内の高低差を 16 m（複郭 22 m）以内に制限する | `evaluateFortStrongholdSite` | 痩せた頂部・岩峰の上が候補から落ちる |
+| 9 | 城門〜麓の上限として定義した `FORT_STRONGHOLD_MAX_GATE_RELIEF_METERS = 80` がどこからも使われていない | `fortTerrainArchetypes.ts` | 意図した「城門〜麓は 80 m まで」が実装されず、代わりに 2 と 7 が高さを決めている |
+| 10 | 地形を「地形を作ってから良い地点を探す」順で作る | `applyRelief`（[editorInput.ts](../../src/city-editor/generators/vector/generation/editorInput.ts)） | 高く急な地点は、登り口・平らな頂部・水域の条件を同時に満たしにくく、探索で選ばれない |
+
+根本の問題は 10 である。T 設計は、地形を乱数で作ってから要害の地点を探す。急峻な地形ほど条件を満たす地点が少ないため、探索と上限（6〜8）の調整を重ねるうちに、なだらかな地形へ寄っていった。
+
+---
+
+## 3. 目標と合格基準
+
+### 3.1 景観の目標
+
+- 城の頂部は平らで、城の郭（単郭または複郭）が収まる。
+- 城の周り 16 方位のうち、少なくとも 3〜6 割が断崖または急斜面で守られている。
+- 少なくとも 1 方位に登り口（尾根の付け根・台地の続き・崖の尾〔tail〕・鞍部）がある。
+- 麓から城までの登城路は、車道のつづら折り、騾馬道（らばみち）、石段の徒歩道を組み合わせて実際につながる。
+- 比高の大きさは「丘」「高地」「山岳」の 3 段階（§5）から選ばれ、`Relief scale` に比例して変わる。
+
+### 3.2 数値の合格基準（H0 で計測方法を固め、H6 で判定する）
+
+| 指標 | 識別子（新設） | 丘（`hill`） | 高地（`upland`） | 山岳（`mountain`） |
+| --- | --- | --- | --- | --- |
+| 城の頂部と麓の街道交点の高低差 | `castleRiseMeters` | 25〜70 m | 70〜160 m | 150〜320 m |
+| 城の周りで最も高い断崖の高さ | `maxCliffMeters` | 8 m 以上 | 30 m 以上 | 80 m 以上 |
+| 城から 300 m 以内で 45° を超える面積 | `steepShare45` | 1〜6% | 4〜15% | 8〜25% |
+| 断崖・急斜面で守られた方位の割合 | `defensibleArcShare` | 0.3〜0.7 | 0.4〜0.85 | 0.5〜0.9 |
+
+すべての段階に共通する基準は次のとおりとする。
+
+- `verifyFortApproach` の違反 0 件（現行の 105 本監査 `fortApproachAudit.cli.test.ts` を維持）。
+- CS の取り込み監査で `wallWaterViolations === 0`。
+- 登城路が全シードでつながる（未接続の診断が 0 件）。
+- `frameScale` を変えても同じシードなら地形と城の位置が同じ。
+- 生成時間の中央値の増加が 300 ms 以内。
+- `VectorRelief` の JSON が 60 KB 以内。
+- 3D の地面の頂点数が `RENDER_BUDGET`（1,800,000 floats）以内。
+
+---
+
+## 4. 基本方針
+
+### 4.1 「城の位置を先に決め、それに合わせて地形を作る」構築的生成へ切り替える
+
+T 設計の「乱数で地形を作る → 要害を探す → 原点をずらす」をやめる。代わりに、最初に **要害の設計図**（`StrongholdBlueprint`、新設）を決める。
+
+- 城の位置
+- 頂部の高さ
+- 断崖にする方位
+- 登り口の方位
+- 麓の街道交点の高さ
+
+地形はこの設計図を満たすように組み立てる。これで、「高く急な地形ほど条件を満たす地点が見つからない」という §2.2-10 の問題が構造的になくなる。探索は、設計図どおりにできたかの確認（§7.5）に置き換わる。
+
+### 4.2 地形を「柔らかい格子」と「岩体」の 2 層に分ける
+
+| 層 | 表すもの | 表し方 |
+| --- | --- | --- |
+| 柔らかい格子（既存） | 山塊・谷・尾根の広がり、侵食で刻まれた支谷 | 既存の 2 段 `VectorReliefLatticePart` ＋ `noise`。侵食をかける |
+| 岩体（新設） | 断崖・平らな頂部・段丘状の郭・崖の尾・首の堀の鞍部 | 新しい解析部品 `rock-mass`（§6）。格子の間隔によらず崖の縁を鋭く表す。侵食はかけない |
+
+格子だけで断崖を表そうとすると、間隔（約 19 m）・補間・熱侵食（§2.2-4・5）に必ずならされる。断崖は「縁の線と、そこから下る面」として解析的に持つ。既存の門前土工 `platform`（`VectorEarthwork`、`edge: "cliff" | "slope"`、`ramp`）が同じ考え方で既に動いているので、その自然地形版として設計する。
+
+### 4.3 高さの上限は「地形の上限」ではなく「登れるかどうか」で決める
+
+全体の高低差を一律に縮める上限（110 m）は廃止する。高さを決めるのは次の 2 つとする。
+
+- 比高の段階（§5）
+- 登城路が予算内でつながるか（§8）
+
+### 4.4 既存の契約は守る
+
+- `VectorRelief`（`version: 1`）に新しい部品の種類を足すだけとし、既存の保存文書はそのまま読める。
+- `fortTerrain`（既定 `"auto"`）、水系先行、門前土工、`castle-approach-fallback`、`verifyFortApproach` の仕組みはそのまま使う。
+
+---
+
+## 5. 比高の段階と `Relief scale`
+
+### 5.1 比高の段階（`FortReliefClass`、新設）
+
+| 段階 | 識別子 | `castleRiseMeters` の基準値（×1） | 山塊の高低差の上限 | 主な断崖の高さ | 登城路の構成（§8） |
+| --- | --- | --- | --- | --- | --- |
+| 丘 | `hill` | 25〜70 m | 160 m | 8〜30 m | 車道のみ |
+| 高地 | `upland` | 70〜160 m | 320 m | 30〜100 m | 車道（つづら折り）＋必要なら石段の徒歩道 |
+| 山岳 | `mountain` | 150〜320 m | 600 m | 80〜220 m | 車道は門前台地または外郭まで、そこから騾馬道・石段 |
+
+山岳の上限 320 m・断崖 220 m は、グアイタの塔の約 200 m の断崖を含められる値として決めた。
+
+段階は次の順で決める。
+
+1. 利用者が段階を明示していれば、それを使う（判断 2）。
+2. FMG 由来の砦（`settings.descriptor` あり）では、FMG の標高・周辺の起伏・バイオームから決める（§10）。
+3. 単独起動では、アーキタイプごとの重み（§7.2）で抽選する。
+
+### 5.2 `Relief scale`（`elevationRelief`、1〜8、既定 1）
+
+- 弱める係数 0.65 を廃止し、段階の基準値に比例して掛ける。
+- 高さの上限は次の 2 つだけとする。
+  - 段階の上限: `castleRiseMeters` が 400 m、山塊の高低差が 800 m。
+  - 登城路の予算（§8.3）で、登れる高さを超えた分は設計図を作る段階で丸める。
+- 上限で丸めた時は、生成の診断 `fort-relief-capped`（新設）を出し、設定パネルの `Relief scale` 欄に実効値を表示する（例: 「城の比高 約 240 m（上限）」）。上限で効きが止まっていることを利用者が分かるようにする。
+
+### 5.3 現在の定数の扱い
+
+| 定数 | 扱い |
+| --- | --- |
+| `FORT_STRONGHOLD_MAX_TOTAL_RELIEF_METERS`（110） | 廃止する。山塊の上限は段階ごとの値（§5.1）にする |
+| `FORT_STRONGHOLD_MAX_GATE_RELIEF_METERS`（80、未使用） | 廃止する。車道で登る高さの上限 `CART_LEG_MAX_RISE_METERS`（§8.3）に置き換える |
+| `strongholdScale` の係数 0.65 | 廃止する |
+
+---
+
+## 6. 岩体の部品 `rock-mass`
+
+### 6.1 型（`VectorReliefRockMassPart`、`src/city-editor/types/vector/relief.ts` に追加）
+
+```ts
+interface VectorReliefRockMassPart {
+  kind: "rock-mass";
+  id: string;
+  /** Brow ring of the summit (cliff top). Closed, counter-clockwise, at most 96 points. */
+  brow: Point[];
+  /** Absolute summit level in metres. */
+  summitMeters: number;
+  /** Optional lower terraces inside or beside the summit (multi-ward shoulders), each with its own brow and level. */
+  terraces?: { brow: Point[]; levelMeters: number }[];
+  /** Face profile per brow edge run; edges not listed use `defaultFace`. */
+  faces: { from: number; to: number; face: RockFace }[];
+  defaultFace: RockFace;
+  /** Access ramps: along each line the summit falls to the ground at `gradePercent` instead of the face. */
+  access?: { line: Point[]; widthMeters: number; gradePercent: number }[];
+  /** Seeded roughness of the brow and the face (metres), applied deterministically. */
+  roughness?: { browMeters: number; faceMeters: number; seed: number };
+}
+
+type RockFace =
+  | { kind: "cliff"; batterDegrees: number; talusRunMeters: number; talusDropShare: number }
+  | { kind: "steep"; slopeDegrees: number }
+  | { kind: "slope"; runMeters: number };
+```
+
+### 6.2 高さの合成
+
+現行の `naturalHeightFunction` は全部品の和である。`rock-mass` は和ではなく **「地面と比べて高い方」** で合成する。
+
+```text
+ground(p)  = Σ lattice + noise + preset          (既存)
+rock(p)    = rock-mass の高さ（頂部・段丘の内側は level、外側は面の断面で下がる）
+natural(p) = max(ground(p), rock(p))
+```
+
+合成の順序は次のとおりとする。
+
+- `rock-mass` は和の部品のあとに評価する。
+- その後に `castle-landform`（要害地形の上では作らない）と `earthworks`（門前の `platform`・`ditch`）を評価する。
+- 頂部の内側は `summitMeters` で平らになるため、§2.2-8 の城内高低差の問題は作り方の上で起きない。
+
+### 6.3 面の断面
+
+`brow` から外へ距離 `d` の点の高さは、面の種類で決める。
+
+- `cliff`: 傾き `tan(batterDegrees)`（既定 75〜85°）で下がり、崖錐（`talusRunMeters`）の区間で緩む。地面に当たった所で終わる。崖錐が受け持つ高さの割合は `talusDropShare` で決める。
+- `steep`: 一定の傾き（40〜60°）。
+- `slope`: `runMeters` で地面へ滑らかにつなぐ（既存の `platform` の `slope` と同じ）。
+- `access`: その線の近くでは面の代わりに勾配 `gradePercent` で下がる。崖に切れ目ができ、そこが崖の尾・登り口になる。
+
+### 6.4 部品の数と検証
+
+- 1 文書の `rock-mass` は 4 個以内、`brow` は 1 個あたり 96 点以内、`terraces` は 3 個以内とする。
+- `validVectorRelief`（`src/city-editor/generators/vector/validation/environment.ts`）に型と上限の検査を足す。
+- `share.ts` の共有経路に通す。
+- この部品を持たない古い文書は、そのまま通る。
+
+### 6.5 高さの評価の速度
+
+- `brow` の外接矩形と、面の最大の届く距離（頂部の高さ÷傾き＋崖錐）で、遠い点を早めに除外する（`platformHeight` と同じ方法）。
+- 縁までの距離は、点数 96 以内の線分の走査で求める。
+- 呼び出し回数の多い `vectorTerrain`・道路の勾配検査・3D の地面では、既存のキャッシュ（`invalidateVectorTerrain`）を使う。
+- H1 で、1 回あたり 2 µs 以内を目標に計測する。
+
+---
+
+## 7. 地形の組み立て
+
+### 7.1 組み立ての順序
+
+```mermaid
+flowchart TD
+  A["1. 水系（川・海岸）と街道の入口を確定（既存）"] --> B["2. 城の大きさを確定（castleM2・単郭/複郭）"]
+  B --> C["3. 段階・アーキタイプを決定（§5.1・§7.2）"]
+  C --> D["4. 要害の設計図 StrongholdBlueprint を決定（§7.3）"]
+  D --> E["5. 設計図に合わせた山塊を格子に作り、侵食をかける（§7.4）"]
+  E --> F["6. 岩体 rock-mass を置く（頂部・断崖・段丘・登り口）"]
+  F --> G["7. 確認（§7.5）。不合格なら設計図を変えて最大 3 回やり直す"]
+  G --> H["8. 登城路・街道（§8）→ 城壁・門前土工（§9）→ 検証"]
+```
+
+### 7.2 アーキタイプの再定義
+
+既存の 8 種は、設計図の型として作り直す。「天然の要害」の幅を広げるため、急峻な型を 4 種追加する（判断 3）。
+
+| アーキタイプ | 断崖の方位 | 登り口 | 既定の段階の重み（丘 / 高地 / 山岳） | 実在の類型 |
+| --- | --- | --- | --- | --- |
+| `spur-fort` | 先端と両側（3 方） | 付け根の鞍部（首の堀） | 20 / 55 / 25 | 尾根突端城（*Spornburg*） |
+| `summit-crag` | 全周の 6〜8 割 | 1 本の尾根またはつづら折り | 10 / 45 / 45 | 山頂の岩峰の城 |
+| `ridge-crest` | 長軸の両側 | 稜線の一端 | 10 / 50 / 40 | 痩せ尾根の連郭 |
+| `mountain-pass` | 谷に面した側 | 山側の棚 | 0 / 50 / 50 | 峠を扼す城 |
+| `river-bend` | 川に面した側 | 湾曲の首 | 30 / 55 / 15 | 嵌入曲流の岩岬 |
+| `escarpment-edge` | 低地側の一方 | 台地側（背後） | 25 / 50 / 25 | 崖縁の城 |
+| `coastal-headland` | 海側の 3 方 | 地峡 | 25 / 50 / 25 | 海崖の岬 |
+| `lowland-moated` | なし | 全周 | 100 / 0 / 0 | 低地の水城（変更なし） |
+| `crag-and-tail`（新） | 3 方 | 長い尾（tail）。町や軍営を置ける緩斜面 | 20 / 60 / 20 | 岩峰と尾（エディンバラ城の城岩） |
+| `cuesta-crest`（新） | 片側（急崖） | 反対側の緩い背面（流れ盤） | 0 / 40 / 60 | ケスタの頂（ティターノ山・グアイタの塔） |
+| `mesa`（新） | 全周 | 1〜2 本の切り通し・石段 | 20 / 60 / 20 | 凝灰岩台地の城郭都市（オルヴィエート型） |
+| `pinnacle`（新） | 全周の 8〜9 割 | 細い岩稜・橋・石段 | 0 / 30 / 70 | 孤立した岩塔の城 |
+
+新しい 4 種は、`fortTerrain` の選択肢と自動抽選の重み（T 設計 §3.2 の表）に加える。内陸・標準の重みは次の案とし、H2 で調整する。
+
+| アーキタイプ | 重み |
+| --- | --- |
+| `spur-fort` | 17 |
+| `summit-crag` | 13 |
+| `ridge-crest` | 11 |
+| `mountain-pass` | 9 |
+| `escarpment-edge` | 8 |
+| `crag-and-tail` | 12 |
+| `cuesta-crest` | 10 |
+| `mesa` | 6 |
+| `pinnacle` | 4 |
+| `lowland-moated` | 10 |
+
+### 7.3 要害の設計図（`StrongholdBlueprint`、新設）
+
+設計図で決める値は次のとおりとする。
+
+| 項目 | 決め方 |
+| --- | --- |
+| 城の位置 `castlePoint` | 麓の街道交点（`doc.site.center`）から距離 `R` の位置に置く。`R` は段階で決め、丘 120〜250 m、高地 200〜400 m、山岳 280〜500 m とする。方位は次の範囲から選ぶ: 街道の入口の方位を避けた範囲（川・海岸がある時は同じ岸・水域から 6 m 以上離れる範囲）。`vectorTownExtent(doc)` の内側に収め、`frameScale` に依存させない |
+| 頂部の高さ `summitMeters` | 麓の街道交点の高さに `castleRiseMeters`（段階の基準値 × `Relief scale`、§5.2 の上限で丸める）を足す |
+| 頂部の形 `brow` | 城の郭の外形（`buildFortCurtainPolygon` が作る輪郭の予定）を、壁の外の余地（3〜8 m）だけ広げ、乱れ（`roughness`）を足す。複郭なら一段低い段丘（`terraces`）を足す。段丘は内郭より 8〜30 m 低くする |
+| 断崖の方位 | アーキタイプの表（§7.2）に従う。水域がある時は水側を断崖にする |
+| 登り口の方位 `accessBearing` | 麓の街道交点に向く側から選ぶ（`crag-and-tail`・`cuesta-crest` は尾・背面の向き） |
+| 門前台地 `gatePlateau` | 登り口の上端に置く、緩い（8% 以下）平場。軍営（`camp`）と門前支援小屋（`supportHuts`）、外郭を置く。高地・山岳では頂部より 10〜60 m 低い位置にする |
+
+### 7.4 山塊（柔らかい格子）
+
+- 既存の `FortTerrainOp` で、城の下に山塊、麓の街道交点の周りに谷・平地、外縁に周りの山並みを作る。山塊の高さは、頂部の高さから断崖の高さを引いた値に合わせる。
+- 山塊は設計図で決めた高さに合わせて作るので、「格子 1 枚ごとに縮める」処理は要らない。段階の上限（§5.1）を超えた時だけ、城から遠い所の高さを下げる。
+- 熱侵食の `talusSlope` は格子の層だけにかける。断崖は `rock-mass` が受け持つので、今の値でよい。
+- 麓の街道交点の周り（半径 60 m）は 3% 以下の勾配に整える。今の「原点をずらして麓を合わせる」処理（`computeStrongholdOriginShift`・`shiftFortRelief`）は要らなくなり、廃止する。
+
+### 7.5 確認
+
+組み立てた地形に対して次を確かめる。満たさない時は、設計図の方位・距離・段階を変えて最大 3 回やり直す。それでも満たさない時は、段階を 1 つ下げる。
+
+1. 頂部の内側の高低差 1 m 以内（作り方で保証されるが、ほかの部品との干渉を確かめる）。
+2. 水域の離隔（`FORT_STRONGHOLD_WATER_CLEARANCE_METERS` = 6 m）と、同じ岸の条件。
+3. 登城路の事前見積もり（§8.3）が予算内。
+4. 守られた方位の割合（`defensibleArcShare`）が段階の範囲内。
+
+既存の `evaluateFortStrongholdSite` は、この確認と計測（§12）に使う関数として残す。勾配 14% の必須条件と、高低差 14〜46 m を最も高く評価する重みは外す。
+
+---
+
+## 8. 登城路
+
+### 8.1 道の種類
+
+| 種類 | 勾配の上限 | 道の幅 | 使う所 | 既存の実装 |
+| --- | --- | --- | --- | --- |
+| 車道 | 10%（`CART_GRADE`） | 既存の街道 | 麓の街道交点から門前台地まで | `gradedRoute`・ヘアピン（`HAIRPIN_*`） |
+| 騾馬道 | 18%（新設 `MULE_GRADE`） | 3 m | 門前台地から外郭・城門まで（山岳） | `gradedRoute` の `limit` 引数 |
+| 石段の徒歩道 | 歩く区間 15%、それを超える区間は石段 | 2〜3 m | 崖の切れ目・岩稜を登る最後の区間 | 道の種類 `lane` と石段（`LANE_STAIR_GRADE` = 0.15、`reliefStreets.ts`） |
+
+### 8.2 段階ごとの構成
+
+| 段階 | 構成 |
+| --- | --- |
+| 丘 | 車道で城門まで（現行どおり）。城門アプローチの型は現行の組み合わせ表に従う |
+| 高地 | 車道のつづら折りで門前台地まで。門前台地から城門まで 30 m 以上ある時は騾馬道または石段 |
+| 山岳 | 車道で門前台地まで（`CART_LEG_MAX_RISE_METERS` まで）。そこから騾馬道で外郭の門、さらに石段で内郭へ |
+
+### 8.3 予算
+
+| 項目 | 予算 |
+| --- | --- |
+| 車道で登る高さ（`CART_LEG_MAX_RISE_METERS`） | 160 m（10% で約 1.6 km。ヘアピンを使い、城から 600 m 四方に収める） |
+| 騾馬道・石段で登る高さ | 160 m |
+| 登城路の合計の長さ | 2.5 km 以内 |
+| 探索の範囲 | `gradedRoute` の `bounds` を「麓の街道交点・門前台地・城を含む矩形＋120 m」とし、`maxExpansions` を車道 120,000・騾馬道 40,000 にする（H4 で計測して決める） |
+
+設計図を作る段階（§7.3）で、まっすぐ登る距離と予算から登れる高さを見積もる。足りない時は、門前台地を高くするか、`castleRiseMeters` を丸める。
+
+### 8.4 道と地形の整合
+
+- 登り口（`access`）の線は、設計図の段階で車道・騾馬道の通り道として予約する。
+- 車道が `rock-mass` の断崖を横切ることは禁止する。勾配の検査は `reliefRoutes.ts` の既存の最急勾配の計測（`steepest`）で行う。
+- 石段の区間は既存の石段の描画を使う。
+- 山頂を避ける迂回（`rerouteApproachesOnRelief` の `avoidZone`）は、街道が頂部・断崖を貫かないために残す。対象は「頂部の `brow` ＋断崖の届く範囲」に広げる。
+
+---
+
+## 9. 城壁・城内・城外
+
+- **城壁を崖縁に沿わせる**: `buildFortCurtainPolygon`（[fortCurtain.ts](../../src/city-editor/generators/vector/generation/fortCurtain.ts)）は、`rock-mass` があれば `drawToBrow` の探索の代わりに `brow` を直接使う。壁の外面は崖縁から内側へ 2〜4 m 下げる（崖の上に壁の基礎を置くため）。
+- **複郭**: 内郭を頂部（`summitMeters`）に、外郭を段丘（`terraces`）または門前台地に置く。`buildFortMultiWardPlan` の `heightAt` による配置は、段丘の位置を優先する。内郭と外郭の間の坂は、既存の内部の坂（`INNER_RAMP_MAX_GRADE` = 20%）で足りない時は石段にする。
+- **城門アプローチ**: 型は登り口の地形で決める。
+  - 首の堀の鞍部 → `crag-viaduct` または `barbican-moat`
+  - 尾・背面 → `graded-ramp`
+  - 細い岩稜 → `crag-viaduct`（橋脚の高さは 30 m 以内）
+
+  門前土工（`platform`・`ditch`）と H1〜H6・B1〜B8 は既存の仕組みのまま使う。
+- **城外**: 軍営（`camp`）・門前支援小屋（`supportHuts`）・軍営の通り（`compound:camp-street:*`）は門前台地に置く。勾配 8% を超える土地と断崖の届く範囲には置かない。
+- **樹木**: 断崖・45° を超える斜面には森林を置かない。既存の森林生成（`forest.ts`）に傾きの除外を足す。
+
+---
+
+## 10. 水辺と FMG 由来の砦
+
+### 10.1 川と海
+
+- **川**:
+  - 新しい川沿いの型として、川に面した側を断崖にする（`river-bend`・`mountain-pass`）。
+  - 崖の下と川の間に 4 m 以上の岸を残し、川床の単調な下り（`monotonicDownstream`）を守る。
+  - 城壁は崖の上にとどまるので、AGENTS.md の「水辺の都市と城壁」の規則（非河川水域へ 2.0 m を超えて入り込まない、川に沿って水中を走らない）を満たす。
+  - 橋は `bridgeSkewPolicy.ts` の角度の上限に従う。断崖の谷を渡る高い橋は作らない。
+- **海**:
+  - `coastal-headland` は海側を断崖にする。崖の下端は汀線から海側に置き（崖が海に直接落ちる）、海の中の高さは既存の処理で 0 m 以下に抑える。
+  - 城壁の離隔は、`brow` を汀線から 6 m 以上内側に置くことで保証する。
+
+### 10.2 FMG 由来の砦（`settings.descriptor` あり）
+
+FMG の 17×17 の格子（`fmgRelief`）は土台として残す。その上に、設計図に従って山塊の差分（平均 0）と `rock-mass` を重ねる。
+
+段階は FMG から次のように決める。
+
+| FMG の条件（城の地点の周り） | 段階 |
+| --- | --- |
+| 17×17 の格子の高低差が 25 m 未満、かつ平均の標高が 100 m 未満 | 丘（`lowland-moated` の重みを上げる） |
+| どちらでもない | 高地 |
+| 平均の標高が 350 m 以上、または格子の高低差が 80 m 以上 | 山岳 |
+
+この表は、現行の `fmgStrongholdReliefScale` の境界値を引き継いでいる。
+
+FMG の格子で既に高低差がある時は、その分を `castleRiseMeters` に含めて数える（二重に高くしない）。
+
+---
+
+## 11. 描画
+
+### 11.1 3D
+
+- **地面の格子**: `renderData.ts` は地図の幅を最大 384 分割した格子（地図の幅 4 km なら約 10 m 間隔）で地面を作る。`rock-mass` の `brow` と崖の下端の線をまたぐ格子は、建物の切り土と同じ仕組み（`refined`）で 1〜2 m まで細かくする。これで崖の縁がぎざぎざにならない。
+- **頂点数**: 細分は崖の線の近くに限るので、崖の線 1 km あたり 3 万頂点程度の増加を見込む。H5 で `RENDER_BUDGET` 内に収まることを計測する。
+- **色**: 傾き 1:1 を超える面を灰色の岩にする既存の着色（`renderData.ts` の `rock`）をそのまま使う。断崖の面に地層の縞（高さに応じた明暗）を加えるかは、H5 で目視して決める（任意）。
+
+### 11.2 2D
+
+- 断崖の区間では等高線（`contours`）が重なって黒い帯になる。そこで、`rock-mass` の断崖の区間では等高線を省き、代わりに崖記号（`brow` に沿った短いけばの列）を描く。描画は `documentSvg.ts` に足す。
+- 登城路の石段の区間は、既存の石段の記号で描く。
+
+---
+
+## 12. 計測
+
+T0 のハーネス（`fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts`）に次の指標を足す。
+
+- `castleRiseMeters`（城の頂部と麓の街道交点の高低差）
+- `maxCliffMeters`（`brow` に沿って測った断崖の高さの最大）
+- `steepShare45`・`steepShare60`（城から 300 m 以内で 45°・60° を超える面積の割合）
+- `defensibleArcShare`（既存の指標を、断崖を数えるように拡張）
+- `accessRouteLengthMeters`・`accessRouteKinds`（車道・騾馬道・石段の長さ）
+- `terrainRenderFloats`（3D の地面の floats 数）
+- `reliefJsonChars`・`generationMs`
+
+計測の対象は「12 アーキタイプ × 3 段階 × 3 シード」の 108 本とする（`lowland-moated` は丘のみ）。全量出力が 2 MB を超える時は `docs/analytics/raw/` へ出力し、記録の md と SHA-256 の一覧をコミットする。
+
+---
+
+## 13. 設定・UI・保存互換
+
+- **段階の設定**（判断 2 で確定）: `fortRelief`（`"auto" | FortReliefClass`、新しい地図での既定値 `"auto"`）を `GenerationSettings` と `VectorGenerationSettings` に足す。CE meshless の設定パネル（`VectorCitySettingsPanel.ts`）の「砦の地形（`fortTerrain`）」の下に置き、`fortTerrain` が有効な時だけ使えるようにする。mesh-first（`CityEditorPage.ts`）には出さない。
+- **`Relief scale` 欄の表示**: 実効の `castleRiseMeters` と、上限で丸めたかどうかを表示する（§5.2）。
+- **i18n**: `src/i18n/locales/editors.ja.json`・`editors.en.json` に、新しいアーキタイプ 4 種、段階 3 種、表示文を足す。
+- **保存互換**:
+  - `rock-mass` を持たない既存の文書は、そのまま読める。
+  - 既存の文書を開き直しても、地形は保存された `VectorRelief` のまま変わらない（T 設計の判断 3 を引き継ぐ）。
+  - 生成し直すと新しい地形になる。
+  - 共有レシピ（`decodeVectorShare`）には `fortRelief` を足す。
+
+---
+
+## 14. リスクと対策
+
+| # | リスク | 対策 |
+| --- | --- | --- |
+| 1 | `max` 合成が既存の和の前提（`reliefHeightFunction` を使う所）と食い違う | 合成を `naturalHeightFunction` の 1 か所に閉じ込め、呼び出し側は変えない。`fortStrongholdSite.ts` の `part.kind === "preset"` のように部品の種類で分岐する所を H1 で洗い出す |
+| 2 | 車道のつづら折りの探索が遅い・つながらない | 予算（§8.3）を設計図の段階で見積もり、範囲を限った探索にする。つながらない時は騾馬道・石段へ切り替え、それでも駄目なら段階を下げる |
+| 3 | 断崖の周りで 3D の頂点数が予算を超える | 細分を崖の線の近くに限り、超える時は既存の段階的な粗化（間隔 2 倍・4 倍）に任せる。H5 で最大の山岳ケースを計測する |
+| 4 | 城門アプローチの監査（105 本）が退行する | 登り口の形を設計図で決めるので、門前の地面は今より平らになる見込み。H4 で全件を再監査する |
+| 5 | 城外の軍営が門前台地に収まらない | 門前台地の面積を、軍営の必要面積（`fortCompound.ts`）から設計図の段階で決める。足りない時は尾・背面に沿って伸ばす |
+| 6 | 新しいアーキタイプで選択肢が増え、`castle.approachMode`・`castle.siteTerrain` との組み合わせ表が崩れる | 組み合わせ表（approach-consistency §5）に新しい 4 種の行を足し、`resolveFortTerrainArchetype` の絞り込みに入れる |
+| 7 | `frameScale` で地形が変わる | 設計図の距離・格子の範囲を `vectorTownExtent(doc)` と `rangeExtentMeters` だけから決める（既存の規則を守る）。H6 で `frameScale` 1・2 の一致を検査する |
+
+---
+
+## 15. 実装の段階（H0〜H6）
+
+| 段階 | 内容 | 主な対象 | 完了の基準 |
+| --- | --- | --- | --- |
+| **H0** | 計測の拡張とベースライン | `fortTerrainMetrics.ts`・`fortTerrainAudit.cli.test.ts` | §12 の指標で現行の 8 アーキタイプ × 3 シードを計測し、記録を `docs/analytics/` に残す |
+| **H1** | `rock-mass` の部品と `max` 合成 | `types/vector/relief.ts`・`relief.ts`・`validation/environment.ts`・`share.ts` | 単体テストで次を確かめる: 頂部の平ら・面の断面・登り口・評価の速度（2 µs 以内）・検証・保存と読込 |
+| **H2** | 比高の段階・設計図・山塊の組み立て、新しいアーキタイプ 4 種 | `fortTerrainArchetypes.ts`・`fortTerrain.ts`・新設 `strongholdBlueprint.ts`・`relief.ts`・`generationSettings.ts` | 108 本で §3.2 の地形の指標（`castleRiseMeters`・`maxCliffMeters`・`steepShare45`・`defensibleArcShare`）を満たす。110 m の上限と 0.65 の係数を外す |
+| **H3** | 生成の流れの差し替え（設計図 → 地形 → 確認）と原点ずらしの廃止 | `editorInput.ts`・`fortStrongholdSite.ts`・`castle.ts` | 単独・川・海・FMG の各経路で城が設計図の位置に建ち、`frameScale` 1・2 で一致する |
+| **H4** | 登城路（車道・騾馬道・石段）、城門アプローチ、城壁の崖縁追従、複郭の段丘 | `reliefRoutes.ts`・`fortApproach.ts`・`fortCurtain.ts`・`castle.ts`・`fortCompound.ts` | 登城路が全件つながる。`fortApproachAudit.cli.test.ts` で違反 0 件。新しい 4 種を組み合わせ表に入れる |
+| **H5** | 描画（3D の崖の細分、2D の崖記号）、樹木の除外 | `renderData.ts`・`documentSvg.ts`・`forest.ts` | 山岳の最大ケースで `RENDER_BUDGET` 内に収まり、2D/3D の目視で崖の縁が鋭く、等高線が潰れない |
+| **H6** | 設定・UI・i18n と総合検証 | `VectorCitySettingsPanel.ts`・`editors.{ja,en}.json`・CS の取り込み監査 | §3.2 の全基準を満たす。`wallWaterViolations === 0`。生成時間・JSON・描画の予算内 |
+
+---
+
+## 16. 確定待ちの判断
+
+| # | 判断 | 推す案 | ほかの案 |
+| --- | --- | --- | --- |
+| 1 | 断崖の表し方 | **A: 解析部品 `rock-mass` を新設し、`max` で合成する** | B: 細かい格子を 129×129 にし、崖の区間だけ侵食を止める（JSON が約 4 倍、崖の縁は約 9 m 間隔のまま） |
+| 2 | 比高の段階を利用者が選べるようにするか | **A: `fortRelief`（`auto`・`hill`・`upland`・`mountain`、既定 `auto`）を足す** | B: 設定は足さず `Relief scale` だけで調整する（自動抽選で山岳が出ても、利用者が丘に固定できない） |
+| 3 | 新しいアーキタイプ 4 種（`crag-and-tail`・`cuesta-crest`・`mesa`・`pinnacle`）を足すか | **A: 足す** | B: 既存の 8 種の中で岩体の形を変えて表す（選択肢は増えないが、グアイタの塔のような片側だけの断崖が `escarpment-edge` と区別できない） |
+| 4 | 110 m の上限の扱い | **A: 廃止し、段階の上限と登城路の予算で決める** | B: 上限を 600 m に上げるだけにする（縮める処理が残り、形が変わらない問題は残る） |
+| 5 | 山岳の登城路 | **A: 車道は門前台地まで、そこから騾馬道・石段** | B: 城門まで車道で登らせる（高さ 300 m で約 3 km のつづら折りになり、地図に収まらない例が出る） |
+| 6 | 自動抽選の既定の段階 | **A: §7.2 の重み（高地が中心、山岳は 2〜7 割）** | B: 既定は高地に固定し、山岳は明示した時だけ |
+
+判断が確定したら、次は **H0**（計測の拡張とベースライン）に進む。
