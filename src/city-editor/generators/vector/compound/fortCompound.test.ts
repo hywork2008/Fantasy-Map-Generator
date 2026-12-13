@@ -509,6 +509,9 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
       const plan = vectorFortApproachPlan(doc);
       expect(plan).toBeDefined();
       expect(plan!.mode).toBe(mode);
+      // Every structure the mode calls for is laid on a fort's roomy site, and none is reported missing.
+      expect(plan!.missing).toEqual([]);
+      expect(doc.generation!.diagnostics.filter(d => d.code.startsWith("castle-approach-"))).toEqual([]);
 
       // Reserve corridor and ditch footprint stay inside glacis and free of camp placements and trees.
       expect(vectorCastleGlacis(doc).length).toBeGreaterThan(0);

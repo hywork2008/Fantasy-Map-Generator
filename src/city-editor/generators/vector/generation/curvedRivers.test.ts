@@ -3,6 +3,7 @@ import { DEFAULT_SITE_CONFIG } from "@/city-editor/generators/site/siteConfig";
 import { synthSite } from "@/city-editor/generators/site/synthSite";
 import type { Point } from "@/city-editor/types/primitives";
 import { curveSynthesizedRivers, smoothCourse } from "./curvedRivers";
+import { syntheticVectorInput } from "./input";
 
 const heading = (a: Point, b: Point) => Math.atan2(b[1] - a[1], b[0] - a[0]);
 const turn = (x: number, y: number) => Math.abs(Math.atan2(Math.sin(y - x), Math.cos(y - x)));
@@ -41,5 +42,11 @@ describe("meshless meandering rivers", () => {
       expect(turn(heading(points[i - 2], points[i - 1]), heading(points[i - 1], points[i]))).toBeLessThan(
         (8 * Math.PI) / 180
       );
+  });
+
+  it("draws a small site's gentle meander only where its channel holds (a fort's 40 m site)", () => {
+    // These seeds once bent the meander tighter than its 16 m channel and threw `width-fold` before the town was laid.
+    for (const seed of ["scan-40-4", "scan-40-5", "scan-40-17"])
+      expect(() => syntheticVectorInput(seed, 40, true, true, [], 1.5, "gentle", 1200), seed).not.toThrow();
   });
 });

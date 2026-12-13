@@ -193,8 +193,13 @@ export interface FortApproachOuterBarbican {
   skirtMeters: number;
 }
 
+/** A structure the approach mode calls for (design doc 1 §4.1): the ditch or gorge, its bridge, the outer barbican. */
+export type FortApproachPart = "ditch" | "bridge" | "barbican";
+
 export interface FortApproachPlan {
   mode: ResolvedFortApproachMode;
+  /** The structures the mode calls for that could not be laid (the generation says so: `castle-approach-*-unplaced`). */
+  missing: FortApproachPart[];
   gatePoint: Point;
   outward: Point;
   outerAbutment: Point;
@@ -597,8 +602,14 @@ export function buildFortApproachPlan(input: BuildFortApproachPlanInput): FortAp
     }
   }
 
+  const missing: FortApproachPart[] = [];
+  if (bridgeMode && !input.hasWetMoat && !ditch) missing.push("ditch");
+  if (bridgeMode && !viaduct) missing.push("bridge");
+  if ((spec.hasOuterBarbican || input.mode === "barbican-flat") && !outerBarbican) missing.push("barbican");
+
   return {
     mode: input.mode,
+    missing,
     gatePoint: input.gatePoint,
     outward,
     outerAbutment,

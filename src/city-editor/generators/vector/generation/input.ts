@@ -875,7 +875,13 @@ export function syntheticVectorInput(
               Array.from({ length: 21 }, () => RIVER_WIDTH)
             ).points
           : [at(-radius * reach, offset), at(0, offset + bend), at(radius * reach, offset)];
-    if (!river || keepClear.every(ring => riverClears(points, ring, RIVER_WIDTH / 2 + 12))) {
+    // A meander bending tighter than its channel is wide would fold its water over itself (`width-fold`): a small site
+    // (a fort's) draws its gentle meander at the site's scale, so a draw whose channel does not hold is drawn again.
+    if (
+      !river ||
+      (keepClear.every(ring => riverClears(points, ring, RIVER_WIDTH / 2 + 12)) &&
+        surfaceHolds(importedPath("input-river", "river", courseToFrame(points, half), RIVER_WIDTH)))
+    ) {
       layout = { normal, side, offset, points };
       break;
     }

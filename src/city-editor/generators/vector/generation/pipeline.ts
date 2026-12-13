@@ -964,6 +964,7 @@ function skeleton(
     : [];
   let resolvedCastlePlacement: ResolvedCastlePlacementMode | undefined;
   let castleExistingHill = false;
+  let castleApproachKeepOut: VectorPolygon | undefined;
   if (settings.wall !== "none" && !Object.values(doc.paths).some(p => p.role === "wall")) {
     const ring = doc.site!.domain[0].outer,
       minX = Math.min(...ring.map(p => p[0])),
@@ -1606,7 +1607,8 @@ function skeleton(
       } else if (
         reserveVectorCastle(doc, settings, options.castleAvoid, {
           preferInterior: true,
-          why: reason => (castleReason = reason)
+          why: reason => (castleReason = reason),
+          approachKeepOut: keepOut => (castleApproachKeepOut = keepOut)
         })
       ) {
         resolvedCastlePlacement = "interior";
@@ -1629,10 +1631,14 @@ function skeleton(
   // The town's land ends at its wall; beyond it the town grows only along the approaches (gate-ribbon plan W1).
   doc = clipVectorDomainToWall(doc, wallTown);
   let free = freeLand(doc);
+  // The streets keep off a castle's hill (F0) and a fort's gate approach ground (design doc 1 §4.1.1).
   const castleLandform = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-  if (castleLandform?.kind === "castle-landform") {
+  for (const keepOut of [
+    ...(castleLandform?.kind === "castle-landform" ? [castleLandformFootprint(castleLandform, 4)] : []),
+    ...(castleApproachKeepOut && doc.regions[CASTLE_SITE_ID] ? [castleApproachKeepOut] : [])
+  ]) {
     try {
-      const carved = regionBoolean(free, [castleLandformFootprint(castleLandform, 4)], "difference");
+      const carved = regionBoolean(free, [keepOut], "difference");
       if (containsRegion(carved, center)) free = carved;
     } catch {
       // keep free as-is if boolean fails

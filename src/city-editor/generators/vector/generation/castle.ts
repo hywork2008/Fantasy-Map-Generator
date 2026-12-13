@@ -23,7 +23,7 @@ import { allVectorWater } from "@/city-editor/generators/vector/geometry/water";
 import { vectorOccupiedSites } from "@/city-editor/generators/vector/occupancy";
 import { naturalHeightFunction } from "@/city-editor/generators/vector/relief";
 import { vectorGroundNow, vectorTerrain } from "@/city-editor/generators/vector/terrain";
-import type { ResolvedCastlePlacementMode } from "@/city-editor/types/castle";
+import type { ResolvedCastlePlacementMode, ResolvedCastleSiteTerrain } from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorCityDocument, VectorPath } from "@/city-editor/types/vector/document";
 import type { VectorFeature } from "@/city-editor/types/vector/environment";
@@ -37,6 +37,7 @@ import {
   buildFortApproachPlan,
   computeFoundationSkirtDepth,
   desiredApproachStraightMeters,
+  FORT_APPROACH_SPECS,
   type FortApproachPlan,
   resolveFortApproachMode
 } from "./fortApproach";
@@ -165,6 +166,17 @@ function terrainCastlePolygon(
 /** How far beyond its own half side a castle beside a settlement's centre stands from the centre, at most. */
 const BESIDE_REACH_METERS = 100;
 
+/**
+ * The castle site's terrain as it was laid: its landform's variant, or `natural` where none was raised. The landform is
+ * resolved and raised once, before the castle (`applyCastleSiteLandform`); asking `resolveCastleSiteTerrain` again
+ * afterwards could draw another answer (the castle's own ditches give a flat site a relief), so the approach mode and
+ * the inner ward's rise would differ between the generation and the 3D view.
+ */
+function laidCastleSiteTerrain(doc: VectorCityDocument): ResolvedCastleSiteTerrain {
+  const part = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
+  return part?.kind === "castle-landform" ? part.variant : "natural";
+}
+
 /** Outward offset of `ring` by `radius` with rounded convex corners so the outer contour stays smooth and simple. */
 function roundedOffsetRing(ring: Point[], radius: number): Point[] {
   if (ring.length < 3) return [];
@@ -253,6 +265,8 @@ export function reserveVectorCastle(
     score?: (score: number) => void;
     why?: (reason: string) => void;
     preferInterior?: boolean;
+    /** Receives the ground round a fort's precinct the streets laid later keep off: its gate's approach reserve. */
+    approachKeepOut?: (keepOut: VectorPolygon) => void;
   } = {}
 ): boolean {
   const castle = settings.castle;
@@ -368,122 +382,199 @@ export function reserveVectorCastle(
       }
       return !pointInPolygon(hub, ring);
     };
-    const commitFort = (site: VectorPolygon, scoreValue?: number) => {
-      if (!options.dryRun) doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
+    const commitFort = (site: VectorPolygon, scoreValue: number | undefined, roadGap: number) => {
+      if (!options.dryRun) {
+        doc.regions[CASTLE_SITE_ID] = { id: CASTLE_SITE_ID, kind: "reservation", ...site };
+        // The streets laid after the castle keep off its approach ground too, as the roads it was sited by do.
+        const keepOut = roadGap > 0 ? keepOutRing(site, roadGap - 1) : undefined;
+        if (keepOut) options.approachKeepOut?.({ outer: keepOut, holes: [] });
+      }
       if (scoreValue !== undefined) options.score?.(scoreValue);
+      return true;
+    };
+    /** The best of the sites found, each rated once. */
+    const bestScored = (matches: { side: number; site: VectorPolygon }[], at: (p: Point) => number) =>
+      matches
+        .map(m => ({ site: m.site, score: siteScore(m.site.outer, m.side, at, motte, at(hub)) }))
+        .reduce((a, b) => (b.score > a.score ? b : a));
+    // The gate's approach takes its own ground before the gate (design doc 1 §4.1.1): the roads keep off the precinct
+    // by the approach reserve's depth, so the ditch, bridge and barbican its mode calls for find room. A fort's site has
+    // room to spare; only where no site keeps that far is the reserve given up.
+    const plannedApproach = resolveFortApproachMode({
+      explicit: castle.approachMode,
+      terrain: plannedTerrain,
+      isFort: true,
+      isMotte: motte,
+      hasMoat: !!castle.moat,
+      seed: settings.seed
+    });
+    const approachGap = plannedApproach ? FORT_APPROACH_SPECS[plannedApproach].reserveDepthMeters + 2 : 0;
+    const roadGaps = approachGap > 0 ? [approachGap, 0] : [0];
+    const roadSegments = roads.flatMap(road => {
+      const pts = samplePath(road).map(q => q.point),
+        halfWidth = Math.max(road.width.leftMeters, road.width.rightMeters);
+      return pts.slice(1).map((b, k) => ({ a: pts[k], b, halfWidth }));
+    });
+    const keepOutRing = (site: VectorPolygon, meters: number) => {
+      const rounded = roundedOffsetRing(site.outer, meters);
+      if (rounded.length >= 3 && simpleContour(rounded, true)) return rounded;
+      try {
+        return offsetRing(site.outer, meters);
+      } catch {
+        return undefined;
+      }
+    };
+    const roadGapOk = (site: VectorPolygon, gap: number) => {
+      if (gap <= 0) return true;
+      // The meeting of the roads stays outside the approach ground, or the streets could not reach it.
+      const hubRing = keepOutRing(site, gap + settings.roadWidthMeters / 2 + settings.clearanceMeters);
+      if (!hubRing || pointInPolygon(hub, hubRing)) return false;
+      const ring = site.outer,
+        xs = ring.map(p => p[0]),
+        ys = ring.map(p => p[1]),
+        x0 = Math.min(...xs),
+        x1 = Math.max(...xs),
+        y0 = Math.min(...ys),
+        y1 = Math.max(...ys);
+      for (const { a, b, halfWidth } of roadSegments) {
+        const reach = gap + halfWidth;
+        if (
+          Math.max(a[0], b[0]) < x0 - reach ||
+          Math.min(a[0], b[0]) > x1 + reach ||
+          Math.max(a[1], b[1]) < y0 - reach ||
+          Math.min(a[1], b[1]) > y1 + reach
+        )
+          continue;
+        if (pointInPolygon(a, ring) || ring.some(p => pointSegmentDistance(p, a, b) < reach)) return false;
+        for (let i = 0; i < ring.length; i++) {
+          const c = ring[i],
+            d = ring[(i + 1) % ring.length];
+          if (
+            segmentsIntersect(a, b, c, d) ||
+            pointSegmentDistance(a, c, d) < reach ||
+            pointSegmentDistance(b, c, d) < reach
+          )
+            return false;
+        }
+      }
       return true;
     };
 
     if (plannedTerrain !== "natural") {
       for (const areaM2 of targetAreas) {
         const side = Math.sqrt(areaM2);
-        for (const footClearance of [30, 22, 14]) {
-          const minR = side * 0.5 + footClearance + 8;
-          const maxR = radius - side * 0.45;
-          if (maxR >= minR) {
-            const domainMatches: { side: number; site: VectorPolygon }[] = [];
-            for (let reach = minR; reach <= maxR + 1e-6; reach += 12) {
-              for (const angle of angles) {
-                const site = makeFortSite(
-                  [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
-                  areaM2,
-                  angle
-                );
-                if (fits(site) && clearOfNonRiverWater(site) && fitsLandform(site, footClearance)) {
-                  if (!height) return commitFort(site);
-                  domainMatches.push({ side, site });
-                }
-              }
-            }
-            if (domainMatches.length && height) {
-              const best = domainMatches.sort(
-                (a, b) =>
-                  siteScore(b.site.outer, b.side, height, motte, height(hub)) -
-                  siteScore(a.site.outer, a.side, height, motte, height(hub))
-              )[0];
-              return commitFort(best.site, siteScore(best.site.outer, best.side, height, motte, height(hub)));
-            }
-          }
-
-          if (!walls.length) {
-            const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2 - footClearance - 16;
-            const outerMinReach = side * 0.5 + footClearance + 10;
-            const outerMaxReach = Math.min(mapHalf - side * 0.6, Math.max(radius, side) + footClearance + 140);
-            if (outerMaxReach >= outerMinReach) {
-              let bestOuter: { site: VectorPolygon; score: number } | undefined;
-              for (let reach = outerMinReach; reach <= outerMaxReach + 1e-6; reach += 12) {
+        for (const minRoadGap of roadGaps)
+          for (const footClearance of [30, 22, 14]) {
+            const minR = side * 0.5 + footClearance + 8;
+            const maxR = radius - side * 0.45;
+            if (maxR >= minR) {
+              const domainMatches: { side: number; site: VectorPolygon }[] = [];
+              for (let reach = minR; reach <= maxR + 1e-6; reach += 12) {
                 for (const angle of angles) {
-                  const center: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach];
-                  const site = makeFortSite(center, areaM2, angle);
-                  if (site.outer.some(p => Math.abs(p[0]) > mapHalf || Math.abs(p[1]) > mapHalf)) continue;
-                  if (!sameBankAsHub(center) || !clearOfNonRiverWater(site)) continue;
-                  if (!fitsLandform(site, footClearance)) continue;
-                  if (!height) return commitFort(site);
-                  const score =
-                    siteScore(site.outer, side, height, motte, height(hub)) - (reach - outerMinReach) * 0.05;
-                  if (!bestOuter || score > bestOuter.score) bestOuter = { site, score };
+                  const site = makeFortSite(
+                    [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
+                    areaM2,
+                    angle
+                  );
+                  if (
+                    fits(site) &&
+                    clearOfNonRiverWater(site) &&
+                    fitsLandform(site, footClearance) &&
+                    roadGapOk(site, minRoadGap)
+                  ) {
+                    if (!height) return commitFort(site, undefined, minRoadGap);
+                    domainMatches.push({ side, site });
+                  }
                 }
               }
-              if (bestOuter) return commitFort(bestOuter.site, bestOuter.score);
+              if (domainMatches.length && height) {
+                const best = bestScored(domainMatches, height);
+                return commitFort(best.site, best.score, minRoadGap);
+              }
+            }
+
+            if (!walls.length) {
+              const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2 - footClearance - 16;
+              const outerMinReach = side * 0.5 + footClearance + 10;
+              const outerMaxReach = Math.min(mapHalf - side * 0.6, Math.max(radius, side) + footClearance + 140);
+              if (outerMaxReach >= outerMinReach) {
+                let bestOuter: { site: VectorPolygon; score: number } | undefined;
+                for (let reach = outerMinReach; reach <= outerMaxReach + 1e-6; reach += 12) {
+                  for (const angle of angles) {
+                    const center: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach];
+                    const site = makeFortSite(center, areaM2, angle);
+                    if (site.outer.some(p => Math.abs(p[0]) > mapHalf || Math.abs(p[1]) > mapHalf)) continue;
+                    if (!sameBankAsHub(center) || !clearOfNonRiverWater(site)) continue;
+                    if (!fitsLandform(site, footClearance) || !roadGapOk(site, minRoadGap)) continue;
+                    if (!height) return commitFort(site, undefined, minRoadGap);
+                    const score =
+                      siteScore(site.outer, side, height, motte, height(hub)) - (reach - outerMinReach) * 0.05;
+                    if (!bestOuter || score > bestOuter.score) bestOuter = { site, score };
+                  }
+                }
+                if (bestOuter) return commitFort(bestOuter.site, bestOuter.score, minRoadGap);
+              }
             }
           }
-        }
       }
     }
 
     // Flat (`natural`) fort, or fallback if no landform-padded site fit.
     const hubMargin = settings.roadWidthMeters / 2 + settings.clearanceMeters + 2;
-    for (const areaM2 of targetAreas) {
-      const side = Math.sqrt(areaM2);
-      const reaches = [
-        ...Array.from({ length: 12 }, (_, i) => radius - side * 0.75 - i * radius * 0.04),
-        ...Array.from({ length: 6 }, (_, i) => side * 0.6 + i * radius * 0.04)
-      ].filter((r, i, arr) => r >= side * 0.5 && arr.indexOf(r) === i);
-      const domainMatches: { side: number; site: VectorPolygon }[] = [];
-      for (const reach of reaches) {
-        for (const angle of angles) {
-          const site = makeFortSite(
-            [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
-            areaM2,
-            angle
-          );
-          if (fits(site) && clearOfNonRiverWater(site) && hubClearOf(site, hubMargin)) {
-            if (!height) return commitFort(site);
-            domainMatches.push({ side, site });
-          }
-        }
-      }
-      if (domainMatches.length && height) {
-        const best = domainMatches.sort(
-          (a, b) =>
-            siteScore(b.site.outer, b.side, height, motte, height(hub)) -
-            siteScore(a.site.outer, a.side, height, motte, height(hub))
-        )[0];
-        return commitFort(best.site, siteScore(best.site.outer, best.side, height, motte, height(hub)));
-      }
-
-      if (!walls.length) {
-        const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2 - 20;
-        const minReach = side * 0.55;
-        const maxReach = Math.min(mapHalf - side * 0.6, Math.max(radius, side) + 140);
-        if (maxReach >= minReach) {
-          let bestOuter: { site: VectorPolygon; score: number } | undefined;
-          for (let reach = minReach; reach <= maxReach + 1e-6; reach += 12) {
-            for (const angle of angles) {
-              const center: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach];
-              const site = makeFortSite(center, areaM2, angle);
-              if (site.outer.some(p => Math.abs(p[0]) > mapHalf || Math.abs(p[1]) > mapHalf)) continue;
-              if (!sameBankAsHub(center) || !clearOfNonRiverWater(site) || !hubClearOf(site, hubMargin)) continue;
-              if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
-              if (!height) return commitFort(site);
-              const score = siteScore(site.outer, side, height, motte, height(hub)) - (reach - minReach) * 0.05;
-              if (!bestOuter || score > bestOuter.score) bestOuter = { site, score };
+    for (const areaM2 of targetAreas)
+      for (const minRoadGap of roadGaps) {
+        const side = Math.sqrt(areaM2);
+        const reaches = [
+          ...Array.from({ length: 12 }, (_, i) => radius - side * 0.75 - i * radius * 0.04),
+          ...Array.from({ length: 6 }, (_, i) => side * 0.6 + i * radius * 0.04)
+        ].filter((r, i, arr) => r >= side * 0.5 && arr.indexOf(r) === i);
+        const domainMatches: { side: number; site: VectorPolygon }[] = [];
+        for (const reach of reaches) {
+          for (const angle of angles) {
+            const site = makeFortSite(
+              [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach],
+              areaM2,
+              angle
+            );
+            if (
+              fits(site) &&
+              clearOfNonRiverWater(site) &&
+              hubClearOf(site, hubMargin) &&
+              roadGapOk(site, minRoadGap)
+            ) {
+              if (!height) return commitFort(site, undefined, minRoadGap);
+              domainMatches.push({ side, site });
             }
           }
-          if (bestOuter) return commitFort(bestOuter.site, bestOuter.score);
+        }
+        if (domainMatches.length && height) {
+          const best = bestScored(domainMatches, height);
+          return commitFort(best.site, best.score, minRoadGap);
+        }
+
+        if (!walls.length) {
+          const mapHalf = (doc.frame.mapExtentMeters ?? doc.frame.extentMeters) / 2 - 20;
+          const minReach = side * 0.55;
+          const maxReach = Math.min(mapHalf - side * 0.6, Math.max(radius, side) + 140);
+          if (maxReach >= minReach) {
+            let bestOuter: { site: VectorPolygon; score: number } | undefined;
+            for (let reach = minReach; reach <= maxReach + 1e-6; reach += 12) {
+              for (const angle of angles) {
+                const center: Point = [hub[0] + Math.cos(angle) * reach, hub[1] + Math.sin(angle) * reach];
+                const site = makeFortSite(center, areaM2, angle);
+                if (site.outer.some(p => Math.abs(p[0]) > mapHalf || Math.abs(p[1]) > mapHalf)) continue;
+                if (!sameBankAsHub(center) || !clearOfNonRiverWater(site) || !hubClearOf(site, hubMargin)) continue;
+                if (regionsOverlap([site], blocked, 1e-5) || regionsOverlap([site], avoid, 1e-5)) continue;
+                if (!roadGapOk(site, minRoadGap)) continue;
+                if (!height) return commitFort(site, undefined, minRoadGap);
+                const score = siteScore(site.outer, side, height, motte, height(hub)) - (reach - minReach) * 0.05;
+                if (!bestOuter || score > bestOuter.score) bestOuter = { site, score };
+              }
+            }
+            if (bestOuter) return commitFort(bestOuter.site, bestOuter.score, minRoadGap);
+          }
         }
       }
-    }
   }
   if (plannedTerrain !== "natural") {
     const height = doc.environment?.relief ? vectorTerrain(doc).heightAt : undefined;
@@ -1703,13 +1794,7 @@ export function raiseVectorCastle(
   const useAscent = detached || (settings.settlement === "fort" && hasCastleLandform);
   const baseInset = castleCurtainInset(doc, settings, !!integrated || detached, site.outer);
   const plannedStyle = vectorCastleProfile(doc, settings, !!integrated || detached).profile.style;
-  const plannedTerrain =
-    landformPart?.kind === "castle-landform"
-      ? landformPart.variant
-      : resolveCastleSiteTerrain(doc, settings, integrated ? "inner-wall" : detached ? "detached" : "interior", {
-          isMotte: plannedStyle === "motte-bailey",
-          hasExistingProminentHill: false
-        });
+  const plannedTerrain = laidCastleSiteTerrain(doc);
   const plannedApproachMode = !integrated
     ? resolveFortApproachMode({
         explicit: settings.castle.approachMode,
@@ -1843,6 +1928,16 @@ export function raiseVectorCastle(
     if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
     else if (origins.has(path.id)) path.origin = origins.get(path.id)!;
   layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
+  // The gate approach the mode calls for (design doc 1 §4.1): a structure that could not be laid is said, not dropped
+  // silently. A castle on the town wall takes no approach of its own: a mode asked for there is said too.
+  if (plannedApproachMode || (integrated && (settings.castle.approachMode ?? "auto") !== "auto")) {
+    const approachPlan = vectorFortApproachPlan(built, settings),
+      entityId = `${CASTLE_FEATURE_ID}:approach`;
+    if (!approachPlan) diagnostics.push({ code: "castle-approach-unavailable", entityId, severity: "warning" });
+    else
+      for (const part of approachPlan.missing)
+        diagnostics.push({ code: `castle-approach-${part}-unplaced`, entityId, severity: "warning" });
+  }
   return built;
 }
 
@@ -2017,11 +2112,7 @@ function vectorCastlePlan(
     styledPlan = buildFortressPlanOnRing(ring, gatePoint, styled.profile);
   let multiWard: FortMultiWardPlan | undefined;
   if (settings.settlement === "fort" && supportsFortMultiWard(styled.profile.style, settings.castle?.garrison ?? 0)) {
-    const landformPart = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-    const terrain =
-      landformPart?.kind === "castle-landform"
-        ? landformPart.variant
-        : resolveCastleSiteTerrain(doc, settings, "interior", { isMotte: false, hasExistingProminentHill: false });
+    const terrain = laidCastleSiteTerrain(doc);
     multiWard = buildFortMultiWardPlan(ring, gatePoint, {
       seed: settings.seed,
       terrain,
@@ -2508,14 +2599,7 @@ export function vectorFortApproachPlan(
 
   const styled = vectorCastleProfile(doc, settings, integrated || settings.castle.placement === "detached");
   const isMotte = styled.profile.style === "motte-bailey";
-  const landformPart = doc.environment?.relief?.parts.find(p => p.kind === "castle-landform");
-  const terrain =
-    landformPart?.kind === "castle-landform"
-      ? landformPart.variant
-      : resolveCastleSiteTerrain(doc, settings, settings.castle.placement === "detached" ? "detached" : "interior", {
-          isMotte,
-          hasExistingProminentHill: false
-        });
+  const terrain = laidCastleSiteTerrain(doc);
   const hasWetMoat = !!settings.castle.moat || !!doc.paths[`${CASTLE_FEATURE_ID}:moat`];
   const mode = resolveFortApproachMode({
     explicit: settings.castle.approachMode,
