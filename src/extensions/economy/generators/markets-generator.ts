@@ -254,6 +254,7 @@ import {
   MIN_TRADE_PROFIT
 } from "./tradeOpportunityEstimator";
 import { choosePaymentTerms } from "./tradePaymentTerms";
+import { getInboundTradeUnits, getPipelineExtraDays, TRADE_CYCLE_DAYS } from "./tradePipeline";
 import { calculateRouteDurationDays, getRouteDistanceKm, getRouteDistanceMapUnits } from "./tradeRouteDuration";
 import { TradeRoutePlanner } from "./tradeRoutePlanner";
 import { maxWaitDaysForRoute } from "./tradeSailSchedule";
@@ -459,6 +460,13 @@ interface GlobalTradeContext {
   longDistanceTrade: boolean;
   /** What each exporter's fleet can still carry this cycle (long-distance-merchant-reach-capital.md §17). */
   transportRoom: TransportRoom;
+  /**
+   * Units already on the way to each market, by market and good id (`getInboundTradeUnits()`): an importer orders
+   * its target less its stock and these (docs/plan/iron-distribution.md §5 J-1.6 step 3, option R1).
+   */
+  inboundTrade: Map<number, Map<number, number>>;
+  /** Days of demand beyond the reserve an importer holds for cargo on each route (`getPipelineExtraDays()`), by route key. */
+  pipelineExtraDays: Map<string, number>;
   /**
    * Merchant production orders (docs/plan/merchant-production-orders.md), null when off: the spare
    * town workshop labour each market's orders may still take, and the goods' average recipe cost.
@@ -3211,8 +3219,24 @@ export class MarketsModule {
         getMarkets().map(market => market.i),
         (from, to) => travelRoutes[from]?.[to]?.segments,
         segments => calculateRouteDurationDays(segments, this.worldContext.distanceScale)
-      )
+      ),
+      inboundTrade: getInboundTradeUnits(),
+      pipelineExtraDays: new Map()
     };
+  }
+
+  /**
+   * Days of demand beyond the cycle's reserve an importer holds for cargo from an exporter: the journey, the wait to
+   * load and a sea closed past the next cycle (`getPipelineExtraDays()`); Infinity with no route. Kept for the pass.
+   */
+  private getRoutePipelineExtraDays(ctx: GlobalTradeContext, exporterId: number, importerId: number): number {
+    const key = tradeRouteKey(exporterId, importerId);
+    const cached = ctx.pipelineExtraDays.get(key);
+    if (cached !== undefined) return cached;
+    const route = ctx.travelRoutes[exporterId]?.[importerId];
+    const days = route ? getPipelineExtraDays(route, this.getExpectedLoadingWaitDays(route)) : Number.POSITIVE_INFINITY;
+    ctx.pipelineExtraDays.set(key, days);
+    return days;
   }
 
   /**
@@ -3584,9 +3608,11 @@ export class MarketsModule {
     const hearsRumours = ctx.longDistanceTrade && cargo.highValue;
 
     const exporters: { market: Market; reserve: number }[] = [];
-    const importers: { market: Market; reserve: number }[] = [];
+    // `reserve`: the cycle's reserve; `demand`: a cycle's demand, held besides for the days of cargo on the way;
+    // `inbound`: the units already on the way (docs/plan/iron-distribution.md §5 J-1.6 step 3, options R1 and R2).
+    const importers: { market: Market; reserve: number; demand: number; inbound: number }[] = [];
 
-    for (const market of getMarkets()) {
+    const rows = getMarkets().map(market => {
       const population = populationByMarket[market.i] || 0;
       const demand = this.calculateMarketTradeDemand(
         good,
@@ -3599,13 +3625,40 @@ export class MarketsModule {
       );
       const warIntensity = getBurgMarketLedger(market.centerBurgId)?.warIntensity ?? 0;
       const reserve = demand * (1 + tradeReserveFactor) * wartimeTradeReserveMultiplier(warIntensity, good);
-
-      const marketGood = this.getMarketGood(market, good);
-      observeReserve?.({ goodId: good.i, marketId: market.i, reserve, stock: marketGood.stock });
-      if (marketGood.stock > reserve) {
-        exporters.push({ market, reserve });
-      } else if (marketGood.stock < reserve) {
-        importers.push({ market, reserve });
+      const stock = this.getMarketGood(market, good).stock;
+      const inbound = ctx.inboundTrade.get(market.i)?.get(good.i) ?? 0;
+      return { market, demand, reserve, stock, inbound };
+    });
+    // A market holds, besides the cycle's reserve, a cycle's demand for each day the cargo it may order now is on the
+    // way and until it may order again (the sea closing for the winter): its least target counts the shortest such
+    // days from a market with stock over its reserve. Below it, stock and cargo on the way, it imports. Over its
+    // reserve and holding its least target, it may export: a market that took in cargo together does not sell on what
+    // it needs before its next cargo comes.
+    const sources = rows.filter(row => row.stock > row.reserve).map(row => row.market.i);
+    for (const row of rows) {
+      let extraDays = 0;
+      if (row.demand > 0) {
+        extraDays = Number.POSITIVE_INFINITY;
+        for (const sourceId of sources) {
+          if (sourceId === row.market.i) continue;
+          extraDays = Math.min(extraDays, this.getRoutePipelineExtraDays(ctx, sourceId, row.market.i));
+        }
+        if (!Number.isFinite(extraDays)) extraDays = 0;
+      }
+      const leastTarget = row.reserve + (row.demand * extraDays) / TRADE_CYCLE_DAYS;
+      const position = row.stock + row.inbound;
+      observeReserve?.({
+        goodId: good.i,
+        marketId: row.market.i,
+        reserve: row.reserve,
+        stock: row.stock,
+        inbound: row.inbound,
+        leastTarget
+      });
+      if (position < leastTarget) {
+        importers.push({ market: row.market, reserve: row.reserve, demand: row.demand, inbound: row.inbound });
+      } else if (row.stock > row.reserve) {
+        exporters.push({ market: row.market, reserve: row.reserve });
       }
     }
 
@@ -3628,7 +3681,13 @@ export class MarketsModule {
 
         for (const importer of importers) {
           const importerGood = this.getMarketGood(importer.market, good);
-          const needed = Math.max(0, importer.reserve - importerGood.stock);
+          // The target for cargo from this exporter, less what is already on the way.
+          const importerReserve =
+            importer.reserve +
+            (importer.demand * this.getRoutePipelineExtraDays(ctx, exporter.market.i, importer.market.i)) /
+              TRADE_CYCLE_DAYS -
+            importer.inbound;
+          const needed = Math.max(0, importerReserve - importerGood.stock);
           const units = Math.min(available, needed);
           if (units < minUnit) continue;
           const pair = { goodId: good.i, exporterId: exporter.market.i, importerId: importer.market.i };
@@ -3726,7 +3785,7 @@ export class MarketsModule {
             exporter: exporter.market,
             importer: importer.market,
             reserveExporter: exporter.reserve,
-            reserveImporter: importer.reserve,
+            reserveImporter: importerReserve,
             transportCost,
             portStorageCost,
             exporterTaxPerUnit,

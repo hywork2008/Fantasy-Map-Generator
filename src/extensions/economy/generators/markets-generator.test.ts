@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCharactersContext, initCharactersContext } from "@/extensions/characters/charactersContext";
+import { setExportStagingLots } from "@/extensions/economy/context/trade";
 import {
   clearEconomyContext,
   getBurgMarketLedgers,
@@ -554,8 +555,59 @@ describe("MarketsModule", () => {
         candidate => candidate.good === 0 && candidate.seller === 1 && candidate.buyer === 2
       );
       expect(deal).toBeDefined();
-      expect(deal!.units).toBeCloseTo(0.24, 6);
-      expect(market1.goods[0].stock).toBeCloseTo(0.76, 6);
+      // The cycle's reserve (0.2 × 1.2) and the order's demand for the route's six days on the way
+      // (docs/plan/iron-distribution.md §5 J-1.6 step 3, option R2): 0.24 + 0.2 × 6 / 30.
+      expect(deal!.units).toBeCloseTo(0.28, 6);
+      expect(market1.goods[0].stock).toBeCloseTo(0.72, 6);
+    });
+
+    it("orders less by the cargo already on the way to the importer", () => {
+      Object.assign(getGoods()[0], {
+        name: "Artillery",
+        tags: ["military"],
+        unit: "cannon",
+        retailLotSize: 0.01,
+        demandCoverage: {}
+      });
+      Goods.sync();
+      const market1: Market = { i: 1, centerBurgId: 1, color: "#ff0000", goods: { 0: { stock: 1, price: 5 } } };
+      const market2: Market = { i: 2, centerBurgId: 2, color: "#00ff00", goods: { 0: { stock: 0, price: 200 } } };
+      const burg1: Burg = { i: 1, x: 100, y: 100, population: 0, market: 1, state: 1 } as unknown as Burg;
+      const burg2: Burg = { i: 2, x: 200, y: 100, population: 0, market: 2, state: 2 } as unknown as Burg;
+      setMarkets([market1, market2]);
+      setMetallurgWorkOrders([
+        {
+          id: 1,
+          ownerKind: "state",
+          ownerId: 2,
+          destinationMarketId: 2,
+          productGoodId: 0,
+          kind: "newBuild",
+          recipeIndex: 0,
+          requestedUnits: 0.2,
+          completedUnits: 0,
+          plannedWork: 0.2,
+          completedWork: 0,
+          materials: [],
+          status: "queued",
+          createdMonth: 0,
+          updatedMonth: 0
+        }
+      ]);
+      // Last month's cargo, booked for market 2 and waiting to load (docs/plan/iron-distribution.md §5 J-1.6 step 3,
+      // option R1).
+      setExportStagingLots([{ id: 1, marketId: 3, destinationMarketId: 2, goodId: 0, units: 0.1, unitCost: 5 }]);
+      worldContext.pack.burgs = [{ i: 0 } as unknown as Burg, burg1, burg2];
+      // biome-ignore lint/complexity/useLiteralKeys: private access for testing
+      marketsModule["marketById"] = [market1, market2];
+
+      marketsModule.runGlobalTrade();
+
+      const deal = getDeals().find(
+        candidate => candidate.good === 0 && candidate.seller === 1 && candidate.buyer === 2
+      );
+      expect(deal).toBeDefined();
+      expect(deal!.units).toBeCloseTo(0.28 - 0.1, 6);
     });
 
     it("runGlobalTrade() should round liveAnimal ('head'-unit) goods to a whole-unit deal instead of fractioning them", () => {

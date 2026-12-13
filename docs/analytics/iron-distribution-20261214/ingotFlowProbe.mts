@@ -1,7 +1,7 @@
 // Why the smiths stop on materials where the ingots do not reach (docs/plan/iron-distribution.md §5 J-1.6 step 3).
 // Copied from iron-works-size-20261214/worksSizeProbe.mts, adding each market's Iron Ingot trade reserve and stock as
 // the trade pass read them (`setTradeReserveObserver`, the mean of the month's passes as `ingotReserve`: [reserve,
-// stock, passes]) and the ingots its iron goods' demand would take (`ironwareIngots`: the month of ironware the towns,
+// stock, passes, cargo on the way, least target]; the last two from option R1/R2 on, §5 J-1.6 step 3) and the ingots its iron goods' demand would take (`ironwareIngots`: the month of ironware the towns,
 // farm families and state buy (`getIronwareTradeDemandByMarket()`) and the farms' Tools (`getFarmToolsDemandByMarket()`),
 // each times the fewest ingots a lot of the good takes by its recipes; by good id and summed). That probe's header:
 // What holds the iron smelters and mines under their deposits' capacity (docs/plan/iron-distribution.md §5 J-1.6 step 2).
@@ -134,13 +134,15 @@ setTradeStageObserver(event => {
 
 // Each market's Iron Ingot trade reserve and stock as the trade passes of the month read them (§5 J-1.6 step 3).
 const ingotGood = watched[0];
-let ingotReserve: Record<number, [number, number, number]> = {};
+let ingotReserve: Record<number, [number, number, number, number, number]> = {};
 setTradeReserveObserver(event => {
   if (event.goodId !== ingotGood.i) return;
-  const row = (ingotReserve[event.marketId] ??= [0, 0, 0]);
+  const row = (ingotReserve[event.marketId] ??= [0, 0, 0, 0, 0]);
   row[0] += event.reserve;
   row[1] += event.stock;
   row[2]++;
+  row[3] += event.inbound ?? 0;
+  row[4] += event.leastTarget ?? event.reserve;
 });
 // The fewest ingots a lot of each good takes by its recipes, for the goods some recipe of which takes Iron Ingot.
 const ingotsPerLot = new Map<number, number>();
@@ -178,7 +180,10 @@ const ironwareIngots = () => {
 
 const reserveOut = () => {
   const out = Object.fromEntries(
-    Object.entries(ingotReserve).map(([k, v]) => [k, [round(v[0] / v[2], 3), round(v[1] / v[2], 3), v[2]]])
+    Object.entries(ingotReserve).map(([k, v]) => [
+      k,
+      [round(v[0] / v[2], 3), round(v[1] / v[2], 3), v[2], round(v[3] / v[2], 3), round(v[4] / v[2], 3)]
+    ])
   );
   ingotReserve = {};
   return out;
