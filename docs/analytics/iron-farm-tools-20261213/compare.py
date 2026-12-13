@@ -15,7 +15,10 @@ Per map and run:
   `farmToolsYear`, the last one still open;
 - farms (months 25-36, mean of the months): field labour needed, labour coverage weighted by cultivated hectares,
   harvest proxy (t, cultivated ha x yield x coverage), cultivated ha, rural adults (points);
-- tools: share of market-days without Tools (months 13-36) and the mean Tools price over value.
+- tools: share of market-days without Tools (months 13-36) and the mean Tools price over value;
+- smelterStockMonths: the iron smelters' months of demand in their market's ingots (months 25-36, capped at 24);
+- flowsYear3: with the probes that record flows (s5 on), each watched good's flows per month in months 25-36, by
+  direction and category (e.g. Tools|source|burgCraft is the tools the smiths made). Pick s5 with COMPARE_RUNS=p5,s5.
 """
 
 import json
@@ -87,7 +90,18 @@ def farm_summary(path):
             if name == "Tools":
                 empty[int(market)] += count
     prices = [v[1] for m in window for v in m["markets"]["Tools"].values() if v[1] > 0]
+    # Flows of the watched goods (probes from §5 J-1.6 step 1 on), months 25-36 per month, by good|direction|category.
+    flow_totals = defaultdict(float)
+    for m in year3:
+        for key, units in (m.get("flows") or {}).items():
+            good, direction, category, _ = key.split("|")
+            flow_totals[f"{good}|{direction}|{category}"] += units / len(year3)
+    smelters = [x for m in year3 for x in m["smelters"]]
     return {
+        "flowsYear3": {k: round(v, 1) for k, v in sorted(flow_totals.items())},
+        "smelterStockMonths": round(sum(min(x["stockMonths"], 24) for x in smelters) / len(smelters), 2)
+        if smelters
+        else None,
         "farmStock": stock,
         "lowestStock36": [int(lowest[0]), lowest[1][0]],
         "toolBuys": buys,
@@ -126,10 +140,25 @@ def main():
     for seed, runs in result.items():
         print(f"== {seed}")
         for run, r in runs.items():
-            keys = ("poured", "ingotPile", "meanEmpty", "short", "farmStock", "lowestStock36", "farms", "tools")
+            keys = (
+                "poured",
+                "mineCrew",
+                "smelterCrew",
+                "smelterStockMonths",
+                "ingotPile",
+                "meanEmpty",
+                "short",
+                "farmStock",
+                "lowestStock36",
+                "farms",
+                "tools",
+            )
             print(f"  {run:5s} " + json.dumps({k: r[k] for k in keys if k in r}, ensure_ascii=False))
             for buyer, years in r.get("toolBuys", {}).items():
                 print(f"        buys {buyer:8s} {years}")
+            flows = r.get("flowsYear3") or {}
+            if flows:
+                print("        flows/month y3 " + json.dumps(flows, ensure_ascii=False))
         if all(run in runs for run in RUNS):
             a, b = (runs[run] for run in RUNS)
             diffs = {

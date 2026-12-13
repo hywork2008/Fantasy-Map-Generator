@@ -842,6 +842,14 @@ export function getTownToolsSetsPerPerson(): number {
 type HorseGoodFloorProvider = (marketId: number, goodName: "Horseshoes" | "Harnesses") => number;
 let horseGoodFloor: HorseGoodFloorProvider | undefined;
 
+/** Sets of Tools a year the market's farms buy, per town person of the market (farmToolsDemand.ts registers it). */
+type FarmToolsFloorProvider = (marketId: number) => number;
+let farmToolsFloor: FarmToolsFloorProvider | undefined;
+
+export function setFarmToolsFloorProvider(provider: FarmToolsFloorProvider | undefined): void {
+  farmToolsFloor = provider;
+}
+
 export function setHorseGoodFloorProvider(provider: HorseGoodFloorProvider | undefined): void {
   horseGoodFloor = provider;
 }
@@ -892,7 +900,10 @@ export function getAnnualLotsPerTownPerson(
   market?: Pick<Market, "i">
 ): number | undefined {
   if (row.annualLotsPerPerson == null) return undefined;
-  if (row.goodName === "Tools") return getTownToolsSetsPerPerson();
+  // The smiths make the town's tools and, in a market, the farms' too (docs/plan/iron-distribution.md §5 J-1.6 step 1):
+  // the farms buy from the same stock (ironwareBuyers.ts), and without them in the floor their tools were never made.
+  if (row.goodName === "Tools")
+    return getTownToolsSetsPerPerson() + (market && farmToolsFloor ? farmToolsFloor(market.i) : 0);
   // A Pewter lot is 100 kg (docs/plan/dyes-lead-pewter-1300.md §3.2).
   if (row.goodName === "Pewter") return Math.max(0, getMarketSettings().townPewterKgPerPerson ?? 0) / 100;
   // Horseshoes and harness, in a market, are what the state's farm budget buys for the market's grown horses, the

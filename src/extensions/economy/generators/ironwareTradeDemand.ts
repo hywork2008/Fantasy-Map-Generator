@@ -9,6 +9,7 @@ import { getGoods, getMarkets, getWorldContext } from "@/extensions/economy/econ
 import {
   getAnnualLotsPerTownPerson,
   getGoodDemandCalibration,
+  getTownToolsSetsPerPerson,
   TOWN_AND_COUNTRY_HOUSEHOLD_GOODS
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
@@ -40,9 +41,12 @@ export function getTownIronwareMonthlyLots(
   const row = getGoodDemandCalibration(name);
   if (!row) return { town: 0, farm: 0 };
   const country = TOWN_AND_COUNTRY_HOUSEHOLD_GOODS.has(name);
+  // The Tools floor also holds the farms' tools, which the farms buy apart (ironwareBuyers.ts): the town buys its own.
   const annual = country
     ? Math.max(0, row.annualLotsPerPerson ?? 0)
-    : Math.max(0, getAnnualLotsPerTownPerson(row, market) ?? 0);
+    : name === "Tools"
+      ? getTownToolsSetsPerPerson()
+      : Math.max(0, getAnnualLotsPerTownPerson(row, market) ?? 0);
   const town = (laborTownPeople * annual) / 12;
   const farm = country ? (laborTownPeople * Math.max(0, getMarketBuyerFactor(market) - 1) * annual) / 12 : 0;
   return { town, farm };

@@ -2,7 +2,9 @@
 // Copied from iron-ore-trade-20261213/oreTradeProbe.mts, adding Tools to the watched goods; each market's farm tool
 // stock (`agTechStock`); Tools bought by investment (`Markets.consumeForMarketInvestment`: requested, bought,
 // cost, budget) by buyer (farm, state, industry, ironware); the farms' year so far (`farmToolsYear`) and each closed
-// year read before the yearly settlement (option P1, docs/plan/iron-distribution.md §5 J-1.5); and each month, by market, cultivated hectares, field labour needed (`getFarmLaborRequired`), the
+// year read before the yearly settlement (option P1, docs/plan/iron-distribution.md §5 J-1.5); and every recorded flow
+// of the watched goods (`setGoodFlowObserver`), by good, direction, category and market; and the smiths' last production
+// cycle for the watched goods by market (`aggregateProductionDiagnostics`: constraints, lots made, craft hands); and each month, by market, cultivated hectares, field labour needed (`getFarmLaborRequired`), the
 // cultivated-area-weighted labour coverage (`getCropLaborCoverage`), and the harvest proxy
 // Σ cultivated ha × yield kg/ha × coverage. That probe's header:
 // Where the Iron Ore trade takes ore and why it piles in markets without a smelter (docs/plan/iron-supply.md §26.18).
@@ -31,6 +33,9 @@ import {
 } from "../../../src/extensions/economy/generators/smelterOperations";
 import { getMineRequiredWorkers } from "../../../src/extensions/economy/generators/mineOperations";
 import { setTradeStageObserver } from "../../../src/extensions/economy/generators/tradeStageObserver";
+import { setGoodFlowObserver } from "../../../src/extensions/economy/generators/goodsBalanceLedger";
+import { aggregateProductionDiagnostics } from "../../../src/extensions/economy/generators/productionDiagnostics";
+import { getUrbanCraftCapacityRecords } from "../../../src/extensions/economy/generators/urbanCraftCapacity";
 import { advanceWorld, createNodeSimulationHost, loadWorld } from "../../../src/simulation/adapters/node";
 import { setMarketSettings } from "../../../src/simulation/marketSettings";
 import {
@@ -57,7 +62,7 @@ applyConflictAutonomyFromEnv();
 setMarketSettings({ harvestVariability: 0, ...JSON.parse(process.env.PROBE_MARKET_SETTINGS || "{}") });
 
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
-const watched = ["Iron Ingot", "Nails", "Iron Ore", "Tools"].map(name => getGoods().find(good => good.name === name)!);
+const watched = ["Iron Ingot", "Nails", "Iron Ore", "Tools", "Charcoal"].map(name => getGoods().find(good => good.name === name)!);
 const nameOf = new Map(watched.map(good => [good.i, good.name]));
 type TradeRow = {
   n: number;
@@ -94,6 +99,16 @@ setTradeStageObserver(event => {
     row.binding ??= {};
     row.binding[side] = (row.binding[side] ?? 0) + 1;
   }
+});
+
+// Every recorded flow of the watched goods (made, used, sunk, traded), by good, direction, category and market, summed
+// over the month: where the ingots and tools come from and go (§5 J-1.6 step 1).
+let flows: Record<string, number> = {};
+setGoodFlowObserver(flow => {
+  const name = nameOf.get(flow.goodId);
+  if (!name || !(flow.units > 0)) return;
+  const key = `${name}|${flow.direction}|${flow.category}|${flow.marketId ?? 0}`;
+  flows[key] = (flows[key] ?? 0) + flow.units;
 });
 
 const ironDeposits = new Set(
@@ -226,7 +241,31 @@ const farms = () => {
   );
   const closed = farmYearClosed;
   farmYearClosed = {};
-  return { farms: out, toolBuys: tools, farmYear, farmYearClosed: closed };
+  // The smiths' last production cycle by market for the watched goods: each planner/execution row's constraints, the
+  // count of evaluations and the lots made, with the market's craft hands (workforce, charged, unused points).
+  const production: Record<number, unknown> = {};
+  for (const market of aggregateProductionDiagnostics(getUrbanCraftCapacityRecords())) {
+    const rows = market.rows
+      .filter(row => row.goodId !== null && nameOf.has(row.goodId))
+      .map(row => ({
+        good: nameOf.get(row.goodId!),
+        stage: row.stage,
+        constraints: row.constraints,
+        count: row.count,
+        ...(row.outputLots === undefined ? {} : { lots: round(row.outputLots, 3), labor: round(row.laborPoints ?? 0, 2) })
+      }));
+    production[market.marketId] = {
+      workforce: round(market.workforcePoints),
+      charged: round(market.chargedPoints),
+      unused: round(market.unusedPoints),
+      steps: market.steps,
+      maxSteps: market.maxSteps,
+      rows
+    };
+  }
+  const flowOut = Object.fromEntries(Object.entries(flows).map(([k, v]) => [k, round(v, 3)]));
+  flows = {};
+  return { farms: out, toolBuys: tools, farmYear, farmYearClosed: closed, flows: flowOut, production };
 };
 const works = () => {
   const deposits = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
@@ -331,3 +370,4 @@ for (let month = 1; month <= months; month++) {
   emptyDays = {};
 }
 setTradeStageObserver(null);
+setGoodFlowObserver(null);

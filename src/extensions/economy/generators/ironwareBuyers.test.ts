@@ -42,10 +42,11 @@ import {
 } from "./craftDemandCalibration";
 import { laborPeople } from "./craftScale";
 import { getFarmToolSetsPerHectare, STATE_BUDGET_SHARE_OF_TREASURY } from "./farmToolsDemand";
+import { clearFarmToolsFloor } from "./farmToolsFloor";
 import { Goods } from "./goods-generator";
 import { clearHorseIronwareBudget } from "./horseIronwareBudget";
 import { getStateHorseIronwareYearCost, settleIronwareBuyers } from "./ironwareBuyers";
-import { getIronwareTradeDemandByMarket } from "./ironwareTradeDemand";
+import { getIronwareTradeDemandByMarket, getTownIronwareMonthlyLots } from "./ironwareTradeDemand";
 import { Markets } from "./markets-generator";
 import { ShipyardPriceDemand } from "./shipyardPriceDemand";
 
@@ -56,6 +57,7 @@ const MONTHLY_LOTS = (150 * 0.8) / 100 / 12;
 
 function setup(stateTreasury: number): void {
   clearHorseIronwareBudget();
+  clearFarmToolsFloor();
   initEconomyContext({ worldContext, simulationContext: { extensions: {} } } as unknown as ExtensionAPI);
   worldContext.options = { year: 500 };
   worldContext.populationRate = 1000;
@@ -189,6 +191,25 @@ describe("ironwareBuyers town tools", () => {
     const [asked, bought] = market.farmToolsYear!;
     expect(asked).toBeCloseTo(farmAsks, 4);
     expect(bought).toBeCloseTo((10 * farmAsks) / (townAsks + farmAsks), 3);
+  });
+
+  it("has the smiths make the farms' tools as well as the town's (iron-distribution.md §5 J-1.6 step 1)", () => {
+    const town = worldContext.pack.burgs[1] as { population: number; treasury: number };
+    town.population = 200;
+    setCultivatedArea(new Float32Array([600000, 600000]));
+    const market = getMarkets()[0];
+    market.marketTreasury = { balance: 1e6 };
+    const people = laborPeople(200, 1000);
+    const farmSetsYear = 1200000 * getFarmToolSetsPerHectare();
+    const row = getGoodDemandCalibration("Tools")!;
+
+    // The floor a town person stands for holds the farms' year of tools besides the town's own.
+    expect(getAnnualLotsPerTownPerson(row, market)).toBeCloseTo(getTownToolsSetsPerPerson() + farmSetsYear / people, 6);
+    // The town still buys only its own.
+    expect(getTownIronwareMonthlyLots("Tools", market, people).town).toBeCloseTo(
+      (people * getTownToolsSetsPerPerson()) / 12,
+      6
+    );
   });
 });
 

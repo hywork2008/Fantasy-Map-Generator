@@ -98,9 +98,29 @@
 2. 農家の要る量（0.1 kg/ha）と町の目標（0.8 kg/人）を合わせると、作られる Tools の約3倍ある。そのため、どの市場でも買えるのは要る量の約2割である。蓄えは年ごとに下がり、数年で手間が+40% に近づく。
 3. 足りなさは地図全体で一様で、鉄の届く市場と届かない市場の差にはなっていない。差を出すには、まず量の釣り合い（J-1.5 の3）を決める必要がある。
 
-## 6. 全量出力
+## 6. 鍛冶の Tools の目標に農家の分を足す（I30）
 
-`docs/analytics/raw/iron-farm-tools-20261213/`（Git の管理外、f・p の16本で計59 MB）。
+[iron-distribution.md](../plan/iron-distribution.md) §5 J-1.6 の手順1。鍛冶の Tools の目標（`getAnnualLotsPerTownPerson()` の Tools）に、農家の月の注文のうち予算で払える分（`getFarmToolsDemandByMarket()`）を足した（farmToolsFloor.ts）。町の買い入れは、町の分（`getTownToolsSetsPerPerson()`）のままである。
+
+- 計測: s5（既定の `farmToolShortfallLabour` 0.5、ほかは §1 と同じ）。比べる先は p5（§5）。
+- プローブには、見る品の流れ（`setGoodFlowObserver`、品・向き・種類・市場ごとの月の合計）を足した。s5 の後に、鍛冶の生産の診断（`aggregateProductionDiagnostics`）と木炭も足した。s5 の全量出力には、この2つは入っていない。
+- 集計: `COMPARE_RUNS=p5,s5 python3 compare.py ...`。結果は [compare-s5.json](iron-farm-tools-20261213/compare-s5.json) と [compare-s5.txt](iron-farm-tools-20261213/compare-s5.txt)。
+
+| 地図 | 農家が買えた組/年 p5 → s5 | 鍛冶が作った Tools（3年目、組/月） | 製錬所の人手 p5 → s5 | 延べ棒の在庫の月数 p5 → s5 | 産出（t/月）p5 → s5 |
+| --- | --- | ---: | --- | --- | --- |
+| 2101 | 367〜411 → 379〜437 | 88 | 0.48 → 0.47 | 5.5 → 5.1 | 53.5 → 52.6 |
+| 2103 | 365〜423 → 402〜460 | 95 | 0.98 → 0.96 | 1.0 → 1.1 | 64.0 → 61.2 |
+| 2104 | 449〜483 → 491〜536 | 113 | 0.68 → 0.75 | 3.5 → 2.7 | 62.2 → 79.0 |
+| 2113 | 439〜499 → 508〜559 | 114 | 0.69 → 0.62 | 5.1 → 4.6 | 80.3 → 74.5 |
+
+- 農家が買えた量は1〜2割増えただけで、要る量の約2〜2.5割のままである。製錬所は、なお延べ棒の在庫で人を減らしている。
+- 2101 の市場ごと（3年目）: 鍛冶が作った Tools は、どの市場でも、その市場で買われた量（町と農家）とほぼ同じである。延べ棒が188 t ある市場5 でも、月5.5組しか作っていない。
+- 鍛冶の生産の診断（2101、3か月、[farmToolProbe.mts](iron-farm-tools-20261213/farmToolProbe.mts) を追加の後）: 鉄のある市場の Tools は、目標に届いて止まる（`outputTarget`）か、順位（`ranking`）か、職人の資金（`funds`）で止まる。職人の手は余っている（市場3 で13.6人分のうち11.6人分が空き）。
+- 目標に足した農家の分が小さい理由: 農家の予算は、市場の金庫の年15% である。[farmToolsBudget.mts](iron-farm-tools-20261213/farmToolsBudget.mts)（2101、既定の設定）では、市場1〜6 の金庫は、1か月目に約8,700〜25,500 だったのが、12か月目には0〜175 になった。農家の月の注文は合計139組で、予算で払える分は1か月目に111組、12か月目に0.4組だった。予算で払える分しか目標に足さないので、2年目以降、農家の分はほとんど0 になる。
+
+## 7. 全量出力
+
+`docs/analytics/raw/iron-farm-tools-20261213/`（Git の管理外、f・p・s の20本）。
 
 | ファイル | SHA-256 |
 | --- | --- |
@@ -120,3 +140,7 @@
 | p5-2103.jsonl | 93a634258a81ebd5280c98ce507460aee235a0e76d7f299654e38c5fb937edde |
 | p5-2104.jsonl | 9427b287ade0bd867307d576d661bd28ae723b7dcbab4c9e5ae22d083eb4ec38 |
 | p5-2113.jsonl | a129a834e2c47d0e06c1f32384bb7d2f7fe1c8ec24e41a6026c1b30300296081 |
+| s5-2101.jsonl | d826eb878dfde0f66c00fbc652ff21a8be8dc4d83de58efe5b01ce6a60cdacde |
+| s5-2103.jsonl | a30c6aab7d95cb78f0dc342e1163f758fcc6b689303f93857cc9e32e608e9d09 |
+| s5-2104.jsonl | c0ce08b2ed0fc3fcbddfb1d4e8d395a38555b740a625dbb707197e5084e8505f |
+| s5-2113.jsonl | 6bd2e19e3720cbbc5f3c2559bdff59085d601b82dd786691f243377f28f92c34 |
