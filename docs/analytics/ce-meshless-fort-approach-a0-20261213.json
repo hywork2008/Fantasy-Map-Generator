@@ -1,0 +1,5863 @@
+{
+ "seedsPerCombination": 3,
+ "ms": 27247,
+ "cases": [
+  {
+   "seed": "fa-auto-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 316,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      112.97525154903357,
+      -39.522657527740265
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 311,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      80.86537397013905,
+      99.72293450159958
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      83.36002127823555,
+      99.88644232467493
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      71.88464366099161,
+      99.1343063385283
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      80.47295519475819,
+      105.7100880410312
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      80.86537397013905,
+      99.72293450159958
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 352,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      198.21031729930638,
+      15.922424481684066
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 253,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      114.74613458237094,
+      117.74069285065194
+     ],
+     "measured": 29.615,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      91.63936283382954,
+      135.9566029056686
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      93.60265516103141,
+      134.40886803239403
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      84.11026110490609,
+      135.77988613002282
+     ],
+     "measured": 1.379,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      86.92746124854507,
+      139.6711666015276
+     ],
+     "measured": 75.663,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      86.92746124854507,
+      139.6711666015276
+     ],
+     "measured": 18.875,
+     "limit": 2.5,
+     "detail": "foot range 8.86 m, skirt 18.88 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      86.92746124854507,
+      139.6711666015276
+     ],
+     "measured": 12.475,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      94.61101379051674,
+      139.72612417389618
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      91.63936283382954,
+      135.9566029056686
+     ],
+     "measured": 0.192,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 292,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      80.74869234494349,
+      16.06191355714438
+     ],
+     "measured": 77.273,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      49.36356337204011,
+      9.819023252628284
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      51.81552657304819,
+      10.306749057668604
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      8.648481320531516
+     ],
+     "measured": 1.373,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      8.648481320531516
+     ],
+     "measured": 20.076,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      8.648481320531516
+     ],
+     "measured": 19.732,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 19.73 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      8.648481320531516
+     ],
+     "measured": 17.232,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      48.427129826362695,
+      14.526792598563791
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      49.36356337204011,
+      9.819023252628284
+     ],
+     "measured": 0.172,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 409,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      85.7690665027564,
+      7.105427357601002e-15
+     ],
+     "measured": 90.989,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      59.54041966651283,
+      1.0543930115196196e-14
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      62.04041966651283,
+      7.105427357601002e-15
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      53.54041966651283,
+      1.1330513451895921e-14
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      53.54041966651283,
+      1.1330513451895921e-14
+     ],
+     "measured": 24.263,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 24.26 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      53.54041966651283,
+      1.1330513451895921e-14
+     ],
+     "measured": 21.763,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      59.54041966651283,
+      4.8000000000000105
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      59.54041966651283,
+      1.0543930115196196e-14
+     ],
+     "measured": 0.217,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 218,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -80.82891920791677,
+      -56.92361578279497
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 241,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -106.47817281106411,
+      -92.19166423212033
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 325,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -48.50494909901599,
+      90.19142259258722
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 170,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      7.172349051462855,
+      36.05783363773059
+     ],
+     "measured": 0.5,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 256,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      105.65699256834164,
+      -70.12240493792834
+     ],
+     "measured": 0.45,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 328,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      48.85808450194138,
+      -89.02719604088908
+     ],
+     "measured": 0.526,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 194,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      158.29463198476566,
+      -43.85423239575536
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      157.61603086010297,
+      -46.26037048688948
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      160.7375960335513,
+      -35.19213526767253
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      164.06936340348756,
+      -45.482875094945804
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      158.29463198476566,
+      -43.85423239575536
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 229,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      25.344947820927892,
+      61.18811676692255
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      26.301656401840617,
+      63.49781559820076
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      21.90079692964208,
+      52.873200974320966
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      19.801670625860172,
+      63.48421736111309
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      25.344947820927892,
+      61.18811676692255
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 310,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -27.208660838341594,
+      109.7593772426227
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -25.560296300591418,
+      111.63897676132014
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -31.71969968321546,
+      113.71545213322312
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -27.208660838341594,
+      109.7593772426227
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 121,
+   "violations": [
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -122.4431639234358,
+      -70.80900108352397
+     ],
+     "measured": 90,
+     "limit": 15
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 163,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 256,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 229,
+   "violations": [
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      42.70778015539453,
+      -134.03999524797123
+     ],
+     "measured": 1.364,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 365,
+   "violations": [
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -60.67517944854658,
+      -153.41375101551398
+     ],
+     "measured": 1.151,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-auto-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 282,
+   "violations": [
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -23.71698123444217,
+      108.9391538539494
+     ],
+     "measured": 1.005,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 190,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      25.188881949455123,
+      127.94348558808548
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      22.706210807067805,
+      128.23732908173008
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      34.12649806204946,
+      126.88564901096494
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      24.483657564708096,
+      121.98507484635593
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      25.188881949455123,
+      127.94348558808548
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 164,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 267,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -207.47231238676554,
+      20.05865651774532
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 188,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "natural × crag-viaduct"
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -118.57715112597411,
+      114.07923561657677
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -120.20077124679956,
+      112.1782207025767
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -114.68046283599301,
+      118.64167141017695
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -114.92720249109396,
+      110.96188498459189
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -118.57715112597411,
+      114.07923561657677
+     ],
+     "measured": 0.208,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 245,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "natural × crag-viaduct"
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -57.10455505986381,
+      159.9750597367038
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -59.34673691369554,
+      161.0807814622513
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -51.72331861066768,
+      157.3213275953898
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -59.22754077291502,
+      155.6700705773469
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -57.10455505986381,
+      159.9750597367038
+     ],
+     "measured": 0.217,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 326,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "natural × crag-viaduct"
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -269.65188075874505,
+      108.45062478773421
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -269.65188075874505,
+      105.95062478773421
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      -264.9159352816061,
+      114.45062478773421
+     ],
+     "measured": 2.159,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -269.65188075874505,
+      114.45062478773421
+     ],
+     "measured": 62.874,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -264.85188075874504,
+      108.45062478773421
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -269.65188075874505,
+      108.45062478773421
+     ],
+     "measured": 0.2,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 177,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -44.52770124944084,
+      18.44397775881582
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 215,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -153.39805065613552,
+      45.21571860263116
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 314,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      49.84058562364491,
+      -87.32545417960515
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 156,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      6.701164093377722,
+      33.689026889853544
+     ],
+     "measured": 0.45,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 215,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -36.90842134244057,
+      24.661418700343514
+     ],
+     "measured": 0.526,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 318,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -51.209740807590194,
+      -34.217254861015945
+     ],
+     "measured": 0.5,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 175,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -10.432395560023487,
+      108.43116744740759
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -12.838533651157611,
+      107.75256632274491
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -1.7702984319406596,
+      110.87413149619326
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -8.803752860833045,
+      102.6564360286857
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -10.432395560023487,
+      108.43116744740759
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 225,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -42.95691341483803,
+      -129.41546937312984
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -40.47424227245071,
+      -129.70931286677444
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -51.89452952743236,
+      -128.35763279600928
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -42.251689030091,
+      -123.45705863140029
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -42.95691341483803,
+      -129.41546937312984
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 258,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      73.36277724572906,
+      114.57594014568336
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      75.55083580050095,
+      113.36664292792027
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      65.48576644855028,
+      118.92941012963053
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      76.2650905683605,
+      119.82728067713589
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      73.36277724572906,
+      114.57594014568336
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 105,
+   "violations": [
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -15.614492835605038,
+      -37.696720373295136
+     ],
+     "measured": 90,
+     "limit": 15
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 177,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 183,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 91,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "natural × graded-ramp"
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 132,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "natural × graded-ramp"
+    }
+   ]
+  },
+  {
+   "seed": "fa-natural-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 201,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "natural × graded-ramp"
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 207,
+   "violations": [
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      96.06952777271255,
+      -9.521515263590485
+     ],
+     "measured": 3.896,
+     "limit": 2.5,
+     "detail": "foot range 0.72 m, skirt 3.90 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      96.06952777271255,
+      -9.521515263590485
+     ],
+     "measured": 0.723,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 255,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 372,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      85.08370730056357,
+      177.61235314878957
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 227,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      24.044186417755142,
+      173.29015242672523
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      21.561515275367825,
+      173.58399592036983
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      30.0025971594847,
+      172.5849280419782
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      30.0025971594847,
+      172.5849280419782
+     ],
+     "measured": 6.03,
+     "limit": 2.5,
+     "detail": "foot range 1.64 m, skirt 6.03 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      30.0025971594847,
+      172.5849280419782
+     ],
+     "measured": 2.812,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      23.48000690995752,
+      168.52342383334158
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      24.044186417755142,
+      173.29015242672523
+     ],
+     "measured": 0.238,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 273,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      177.76320043919713,
+      -64.08062334956736
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      176.62822418984825,
+      -66.3081396600383
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      177.65045883195688,
+      -57.28922120565538
+     ],
+     "measured": 1.517,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      180.48714343763442,
+      -58.734584204437155
+     ],
+     "measured": 61.552,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      180.48714343763442,
+      -58.734584204437155
+     ],
+     "measured": 5.78,
+     "limit": 2.5,
+     "detail": "foot range 1.41 m, skirt 5.78 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      180.48714343763442,
+      -58.734584204437155
+     ],
+     "measured": 2.681,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      182.0400317553013,
+      -66.25977774831719
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      177.76320043919713,
+      -64.08062334956736
+     ],
+     "measured": 0.192,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 333,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -22.485043261468093,
+      54.28369639238197
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -23.441751842380814,
+      56.59339522366018
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -20.18894266727756,
+      48.740419197314246
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -20.18894266727756,
+      48.740419197314246
+     ],
+     "measured": 5.148,
+     "limit": 2.5,
+     "detail": "foot range 1.32 m, skirt 5.15 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -20.18894266727756,
+      48.740419197314246
+     ],
+     "measured": 2.066,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -26.91966501752227,
+      52.44681591702954
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -22.485043261468093,
+      54.28369639238197
+     ],
+     "measured": 0.208,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 209,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -80.31733757516245,
+      -87.42485546986434
+     ],
+     "measured": 1.073,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -80.31733757516245,
+      -87.42485546986434
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 227,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      37.82114798549982,
+      -37.82114798549983
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 320,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      46.36100052574036,
+      -30.977430183865067
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 185,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -31.299753199099342,
+      31.299753199099335
+     ],
+     "measured": 1.858,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -31.299753199099342,
+      31.299753199099335
+     ],
+     "measured": 0.476,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 258,
+   "violations": [
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -91.31687830505275,
+      -111.46627347768259
+     ],
+     "measured": 0.556,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 316,
+   "violations": [
+    {
+     "code": "approach-bridge-grade",
+     "rule": "H3",
+     "subject": "bridge",
+     "measured": 0.08,
+     "limit": 0.08
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      89.53141985510524,
+      32.75668374168567
+     ],
+     "measured": 0.429,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 205,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -22.016581346220153,
+      53.15272928313518
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -22.97328992713287,
+      55.4624281144134
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -18.572430454934345,
+      44.8378134905336
+     ],
+     "measured": 90.772,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -18.572430454934345,
+      44.8378134905336
+     ],
+     "measured": 5.693,
+     "limit": 2.5,
+     "detail": "foot range 2.23 m, skirt 5.69 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -18.572430454934345,
+      44.8378134905336
+     ],
+     "measured": 2.467,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -27.559858541287873,
+      50.85662868894464
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -22.016581346220153,
+      53.15272928313518
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 305,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      33.67748806928512,
+      -173.4377335591191
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      36.08362616041924,
+      -172.7591324344564
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      25.01539094120229,
+      -175.88069760790475
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      25.01539094120229,
+      -175.88069760790475
+     ],
+     "measured": 5.045,
+     "limit": 2.5,
+     "detail": "foot range 1.91 m, skirt 5.05 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      25.01539094120229,
+      -175.88069760790475
+     ],
+     "measured": 1.905,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      32.048845370094675,
+      -167.66300214039723
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      33.67748806928512,
+      -173.4377335591191
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 399,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      56.46377782089816,
+      203.9773793906191
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      54.181819658244855,
+      202.9562687482791
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      64.67882720645002,
+      207.65337770304305
+     ],
+     "measured": 5.231,
+     "limit": 2.5,
+     "detail": "foot range 2.03 m, skirt 5.23 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      64.67882720645002,
+      207.65337770304305
+     ],
+     "measured": 2.047,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      58.914443362514135,
+      198.5006798002512
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      56.46377782089816,
+      203.9773793906191
+     ],
+     "measured": 0.385,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 210,
+   "violations": [
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -22.73735868392209,
+      -116.03640490888226
+     ],
+     "measured": 3.924,
+     "limit": 2.5,
+     "detail": "foot range 0.74 m, skirt 3.92 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -22.73735868392209,
+      -116.03640490888226
+     ],
+     "measured": 0.739,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 257,
+   "violations": [
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      51.583056310849045,
+      -110.87159199555931
+     ],
+     "measured": 3.164,
+     "limit": 2.5,
+     "detail": "foot range 0.34 m, skirt 3.16 m"
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 313,
+   "violations": [
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      55.2194172192026,
+      -22.87263151853217
+     ],
+     "measured": 3.259,
+     "limit": 2.5,
+     "detail": "foot range 0.39 m, skirt 3.26 m"
+    }
+   ]
+  },
+  {
+   "seed": "fa-low-hill-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 223,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 263,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 359,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 219,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      84.11387205767903,
+      153.3706168219999
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      81.93263203999703,
+      154.5921699257423
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      91.96633612133421,
+      148.9730256485273
+     ],
+     "measured": 90.475,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      91.96633612133421,
+      148.9730256485273
+     ],
+     "measured": 12.751,
+     "limit": 2.5,
+     "detail": "foot range 4.43 m, skirt 12.75 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      91.96633612133421,
+      148.9730256485273
+     ],
+     "measured": 8.995,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      81.1821446086973,
+      148.13564077956312
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      84.11387205767903,
+      153.3706168219999
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 284,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -25.282915335793177,
+      133.48787915159812
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -27.510431646264102,
+      132.35290290224927
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -19.93687619066297,
+      136.2118221500354
+     ],
+     "measured": 91.683,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -19.93687619066297,
+      136.2118221500354
+     ],
+     "measured": 11.048,
+     "limit": 2.5,
+     "detail": "foot range 2.38 m, skirt 11.05 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -19.93687619066297,
+      136.2118221500354
+     ],
+     "measured": 7.546,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -23.103760937043354,
+      129.21104783549396
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -25.282915335793177,
+      133.48787915159812
+     ],
+     "measured": 0.227,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 366,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      206.82202180660778,
+      -46.77460089577214
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      205.0542548536414,
+      -48.54236784873851
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      207.84547064771095,
+      -39.31276836263672
+     ],
+     "measured": 1.941,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      211.06466249372707,
+      -42.531960208652855
+     ],
+     "measured": 64.76,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      211.06466249372707,
+      -42.531960208652855
+     ],
+     "measured": 10.816,
+     "limit": 2.5,
+     "detail": "foot range 1.92 m, skirt 10.82 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      211.06466249372707,
+      -42.531960208652855
+     ],
+     "measured": 7.539,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      210.2161343563032,
+      -50.16871344546757
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      206.82202180660778,
+      -46.77460089577214
+     ],
+     "measured": 0.167,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 206,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -22.62076866124794,
+      108.54842983497949
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -20.128475326915122,
+      108.35228209565987
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      -27.315934391545042,
+      113.73278994449589
+     ],
+     "measured": 1.72,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -28.60227266364671,
+      109.01918440934656
+     ],
+     "measured": 80.148,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -28.60227266364671,
+      109.01918440934656
+     ],
+     "measured": 15.463,
+     "limit": 2.5,
+     "detail": "foot range 2.91 m, skirt 15.46 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -28.60227266364671,
+      109.01918440934656
+     ],
+     "measured": 11.816,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -22.244165001754283,
+      113.3336330368985
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -22.62076866124794,
+      108.54842983497949
+     ],
+     "measured": 0.192,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 263,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -143.95119629807797,
+      -29.886082923166047
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -142.81622004872912,
+      -32.113599233636975
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      -149.97780718727023,
+      -28.631101549454865
+     ],
+     "measured": 2.009,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -146.67513929651525,
+      -24.540043778035837
+     ],
+     "measured": 91.629,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -146.67513929651525,
+      -24.540043778035837
+     ],
+     "measured": 13.732,
+     "limit": 2.5,
+     "detail": "foot range 2.54 m, skirt 13.73 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -146.67513929651525,
+      -24.540043778035837
+     ],
+     "measured": 10.242,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -139.6743649819738,
+      -27.706928524416224
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -143.95119629807797,
+      -29.886082923166047
+     ],
+     "measured": 0.185,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 376,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      157.61646499350638,
+      124.14898053138826
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      160.09507714694092,
+      123.82266505083814
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      151.6677958252635,
+      124.93213768470856
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      151.6677958252635,
+      124.93213768470856
+     ],
+     "measured": 9.517,
+     "limit": 2.5,
+     "detail": "foot range 1.89 m, skirt 9.52 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      151.6677958252635,
+      124.93213768470856
+     ],
+     "measured": 6.227,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      158.24299071616264,
+      128.90791586598255
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      157.61646499350638,
+      124.14898053138826
+     ],
+     "measured": 0.2,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 210,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      83.02019941943576,
+      52.00175606250862
+     ],
+     "measured": 3.893,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      83.02019941943576,
+      52.00175606250862
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 230,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      46.66659027710117,
+      -19.329934602483743
+     ],
+     "measured": 3.174,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      46.66659027710117,
+      -19.329934602483743
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 296,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -5.619176633547278,
+      96.05068822314146
+     ],
+     "measured": 2.339,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -5.619176633547278,
+      96.05068822314146
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 213,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -5.1490943817439185e-15,
+      47.59609650764226
+     ],
+     "measured": 2.098,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-bridge-grade",
+     "rule": "H3",
+     "subject": "bridge",
+     "measured": 0.08,
+     "limit": 0.08
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -5.1490943817439185e-15,
+      47.59609650764226
+     ],
+     "measured": 0.5,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 290,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -139.24976871253554,
+      67.33523215716183
+     ],
+     "measured": 2.522,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -139.24976871253554,
+      67.33523215716183
+     ],
+     "measured": 0.556,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 296,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      37.96526689798148,
+      37.96526689798148
+     ],
+     "measured": 3.537,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      37.96526689798148,
+      37.96526689798148
+     ],
+     "measured": 0.45,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 220,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      112.91232299218055,
+      -101.97969669416678
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      114.53594311300601,
+      -100.0786817801667
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      107.06729055720889,
+      -108.82335038456705
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      107.06729055720889,
+      -108.82335038456705
+     ],
+     "measured": 10.023,
+     "limit": 2.5,
+     "detail": "foot range 3.53 m, skirt 10.02 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      107.06729055720889,
+      -108.82335038456705
+     ],
+     "measured": 6.514,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      108.34988719858036,
+      -98.08300840418568
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      112.91232299218055,
+      -101.97969669416678
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 311,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -69.68835530765259,
+      114.48519265327953
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -67.31071401691469,
+      115.25773513921689
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -78.24786395430897,
+      111.704039703905
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -78.24786395430897,
+      111.704039703905
+     ],
+     "measured": 9.223,
+     "limit": 2.5,
+     "detail": "foot range 3.14 m, skirt 9.22 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -78.24786395430897,
+      111.704039703905
+     ],
+     "measured": 5.804,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -71.54245727390227,
+      120.19153175105045
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -69.68835530765259,
+      114.48519265327953
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 422,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -15.388221215498104,
+      -77.3618122302424
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -15.875947020538423,
+      -79.81377543125048
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -13.632408317352944,
+      -68.53474470661334
+     ],
+     "measured": 11.258,
+     "limit": 2.5,
+     "detail": "foot range 3.91 m, skirt 11.26 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -13.632408317352944,
+      -68.53474470661334
+     ],
+     "measured": 7.639,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -9.503509533078724,
+      -78.53235416233917
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -15.388221215498104,
+      -77.3618122302424
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 188,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "steep-hill × barbican-flat"
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      85.11294426484636,
+      45.56094970428002
+     ],
+     "measured": 6.32,
+     "limit": 2.5,
+     "detail": "foot range 2.70 m, skirt 6.32 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      85.11294426484636,
+      45.56094970428002
+     ],
+     "measured": 2.705,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 294,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "steep-hill × barbican-flat"
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      68.6429915556376,
+      -149.12831189081288
+     ],
+     "measured": 5.496,
+     "limit": 2.5,
+     "detail": "foot range 2.13 m, skirt 5.50 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      68.6429915556376,
+      -149.12831189081288
+     ],
+     "measured": 2.129,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 360,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "steep-hill × barbican-flat"
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      58.620620649345256,
+      -11.660366430626137
+     ],
+     "measured": 5.123,
+     "limit": 2.5,
+     "detail": "foot range 1.87 m, skirt 5.12 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      58.620620649345256,
+      -11.660366430626137
+     ],
+     "measured": 1.872,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 220,
+   "violations": [
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      104.48805881312275,
+      -22.76050789172178
+     ],
+     "measured": 1.225,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 333,
+   "violations": [
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      153.41375101551404,
+      -60.67517944854655
+     ],
+     "measured": 1.159,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-steep-hill-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 332,
+   "violations": [
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      25.60031705395019,
+      198.56061489803042
+     ],
+     "measured": 1.052,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 227,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      164.3930122144371,
+      2.117472458159674
+     ],
+     "measured": 29.395,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      160.65341033747248,
+      33.71320918455066
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      160.94725383111708,
+      31.230538042163342
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      155.32621797965476,
+      37.88436411297225
+     ],
+     "measured": 3.36,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      159.94818595272545,
+      39.671619926280215
+     ],
+     "measured": 61.699,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      159.94818595272545,
+      39.671619926280215
+     ],
+     "measured": 23.701,
+     "limit": 2.5,
+     "detail": "foot range 10.78 m, skirt 23.70 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      159.94818595272545,
+      39.671619926280215
+     ],
+     "measured": 16.42,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      165.42013893085613,
+      34.277388692348275
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      160.65341033747248,
+      33.71320918455066
+     ],
+     "measured": 0.179,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 290,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      -80.7486923449435,
+      16.061913557144386
+     ],
+     "measured": 76.777,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -49.363563372040126,
+      9.81902325262827
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -51.8155265730482,
+      10.306749057668597
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      -43.47885168962074,
+      8.648481320531499
+     ],
+     "measured": 1.343,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -43.47885168962074,
+      8.648481320531499
+     ],
+     "measured": 19.616,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -43.47885168962074,
+      8.648481320531499
+     ],
+     "measured": 20.613,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 20.61 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -43.47885168962074,
+      8.648481320531499
+     ],
+     "measured": 18.113,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -50.29999691771754,
+      5.111253906692764
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -49.363563372040126,
+      9.81902325262827
+     ],
+     "measured": 0.172,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 340,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      60.64788854013901,
+      60.64788854013902
+     ],
+     "measured": 86.35,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      48.824625947892756,
+      48.82462594789277
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      50.592392900859124,
+      50.59239290085914
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      42.460664917213826,
+      42.46066491721384
+     ],
+     "measured": 20.958,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 20.96 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      42.460664917213826,
+      42.46066491721384
+     ],
+     "measured": 18.458,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      44.58198526077347,
+      53.067266635012054
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      48.824625947892756,
+      48.82462594789277
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 178,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      42.22943603080731,
+      63.20081731781987
+     ],
+     "measured": 61.147,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      27.619209578258555,
+      41.335068215087645
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      29.00813516080756,
+      43.41374224584401
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      24.28578818014094,
+      36.346250541272376
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      24.28578818014094,
+      36.346250541272376
+     ],
+     "measured": 22.523,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 22.52 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      24.28578818014094,
+      36.346250541272376
+     ],
+     "measured": 20.023,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      23.62815543920634,
+      44.001805333581736
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      27.619209578258555,
+      41.335068215087645
+     ],
+     "measured": 0.217,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 268,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      80.74869234494348,
+      -16.061913557144404
+     ],
+     "measured": 76.173,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      49.363563372040105,
+      -9.819023252628273
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      51.81552657304818,
+      -10.306749057668597
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      -8.648481320531499
+     ],
+     "measured": 1.423,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      -8.648481320531499
+     ],
+     "measured": 20.836,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      -8.648481320531499
+     ],
+     "measured": 24.333,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 24.33 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      43.478851689620726,
+      -8.648481320531499
+     ],
+     "measured": 21.833,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-barbican-skew",
+     "rule": "B7",
+     "subject": "barbican:0",
+     "measured": 90,
+     "limit": 10
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      50.29999691771752,
+      -5.1112539066927685
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      49.363563372040105,
+      -9.819023252628273
+     ],
+     "measured": 0.172,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 290,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      84.12103793982925,
+      -16.732714803045493
+     ],
+     "measured": 87.626,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      58.05819409653773,
+      -11.54849283353002
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      60.51015729754581,
+      -12.036218638570336
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      52.173482414118354,
+      -10.377950901433247
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      52.173482414118354,
+      -10.377950901433247
+     ],
+     "measured": 23.027,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 23.03 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      52.173482414118354,
+      -10.377950901433247
+     ],
+     "measured": 20.527,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      58.99462764221515,
+      -6.840723487594514
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      58.05819409653773,
+      -11.54849283353002
+     ],
+     "measured": 0.217,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 189,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      57.454286045039765,
+      -79.04827226240863
+     ],
+     "measured": 3.423,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      57.454286045039765,
+      -79.04827226240863
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 261,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      132.48315328851058,
+      -21.13174174704462
+     ],
+     "measured": 3.903,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      132.48315328851058,
+      -21.13174174704462
+     ],
+     "measured": 0.313,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 364,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      66.30597160933803,
+      27.464832706913214
+     ],
+     "measured": 89.814,
+     "limit": 20
+    },
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      49.50191640351018,
+      20.504365137793112
+     ],
+     "measured": 17.444,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      49.50191640351018,
+      20.504365137793112
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 181,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      -45.26259568672304,
+      45.26259568672303
+     ],
+     "measured": 70.88,
+     "limit": 20
+    },
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -33.73216655696947,
+      33.73216655696946
+     ],
+     "measured": 20.067,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -33.73216655696947,
+      33.73216655696946
+     ],
+     "measured": 0.556,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 287,
+   "violations": [
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      -105.03350510367649,
+      -143.39253898654928
+     ],
+     "measured": 3.301,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -105.03350510367649,
+      -143.39253898654928
+     ],
+     "measured": 0.45,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 334,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      97.60013484213528,
+      -41.01145296197166
+     ],
+     "measured": 63.684,
+     "limit": 20
+    },
+    {
+     "code": "approach-bridge-end-level",
+     "rule": "H2",
+     "subject": "bridge",
+     "at": [
+      93.42247925754356,
+      -25.42023006375144
+     ],
+     "measured": 22.206,
+     "limit": 0.5,
+     "detail": "deck to ground"
+    },
+    {
+     "code": "approach-bridge-grade",
+     "rule": "H3",
+     "subject": "bridge",
+     "measured": 0.08,
+     "limit": 0.08
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      93.42247925754356,
+      -25.42023006375144
+     ],
+     "measured": 0.5,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 231,
+   "violations": [
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      71.54274888020107,
+      -95.00831745222156
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      69.36150886251909,
+      -96.22987055596394
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      79.39521294385625,
+      -90.61072627874897
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      79.39521294385625,
+      -90.61072627874897
+     ],
+     "measured": 10.292,
+     "limit": 2.5,
+     "detail": "foot range 4.27 m, skirt 10.29 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      79.39521294385625,
+      -90.61072627874897
+     ],
+     "measured": 6.478,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      74.4744763291828,
+      -100.24329349465835
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      71.54274888020107,
+      -95.00831745222156
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 244,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      -50.73671218303221,
+      90.78935561871593
+     ],
+     "measured": 44.586,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      -34.14049821679838,
+      86.34241348904945
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      -36.55531278252105,
+      86.98946110180574
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B4",
+     "subject": "barbican:0",
+     "at": [
+      -25.447165780196762,
+      84.01304208312676
+     ],
+     "measured": 90,
+     "limit": 15
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -25.447165780196762,
+      84.01304208312676
+     ],
+     "measured": 23.324,
+     "limit": 2.5,
+     "detail": "foot range 9.86 m, skirt 23.32 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -25.447165780196762,
+      84.01304208312676
+     ],
+     "measured": 20.824,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      -35.693412487413504,
+      80.54685853131504
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      -34.14049821679838,
+      86.34241348904945
+     ],
+     "measured": 0.357,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 366,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      83.66076574198591,
+      97.41270537106975
+     ],
+     "measured": 110.163,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-gap",
+     "rule": "B1",
+     "subject": "barbican:0",
+     "at": [
+      85.98137682298554,
+      79.78591420853128
+     ],
+     "measured": 2.5,
+     "limit": 0.3,
+     "detail": "to the ditch's lip"
+    },
+    {
+     "code": "approach-barbican-bypass",
+     "rule": "B2",
+     "subject": "barbican:0",
+     "at": [
+      85.65506134243542,
+      82.2645263619658
+     ],
+     "measured": 2.5,
+     "limit": 0.3
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      87.15611255296601,
+      70.86291045616699
+     ],
+     "measured": 20.87,
+     "limit": 2.5,
+     "detail": "foot range 0.00 m, skirt 20.87 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      87.15611255296601,
+      70.86291045616699
+     ],
+     "measured": 18.37,
+     "limit": 0.5
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "outwork:0",
+     "at": [
+      80.03270765474268,
+      79.00275705521098
+     ],
+     "measured": 0,
+     "limit": 0.6
+    },
+    {
+     "code": "approach-2d3d-mismatch",
+     "rule": "§9",
+     "subject": "bridge:0",
+     "at": [
+      85.98137682298554,
+      79.78591420853128
+     ],
+     "measured": 0.333,
+     "limit": 0.6
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 204,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "cliff-crag × barbican-flat"
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -86.35844592241199,
+      63.63130439971298
+     ],
+     "measured": 5.903,
+     "limit": 2.5,
+     "detail": "foot range 2.09 m, skirt 5.90 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -86.35844592241199,
+      63.63130439971298
+     ],
+     "measured": 2.092,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 293,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "cliff-crag × barbican-flat"
+    },
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      -124.73048111567022,
+      -84.6778376799865
+     ],
+     "measured": 29.805,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      -121.62465257443996,
+      -73.08672776451768
+     ],
+     "measured": 6.144,
+     "limit": 2.5,
+     "detail": "foot range 3.57 m, skirt 6.14 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -121.62465257443996,
+      -73.08672776451768
+     ],
+     "measured": 2.231,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 340,
+   "violations": [
+    {
+     "code": "approach-incompatible-combination",
+     "rule": "§5.1",
+     "subject": "gate",
+     "detail": "cliff-crag × barbican-flat"
+    },
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      75.23959659079883,
+      -74.47636336522379
+     ],
+     "measured": 58.344,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      63.342258254313094,
+      -76.0426776718644
+     ],
+     "measured": 24.462,
+     "limit": 2.5,
+     "detail": "foot range 21.58 m, skirt 24.46 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      63.342258254313094,
+      -76.0426776718644
+     ],
+     "measured": 21.582,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 207,
+   "violations": [
+    {
+     "code": "approach-road-misses-passage",
+     "rule": "B3",
+     "subject": "barbican:0",
+     "at": [
+      -122.32580895919908,
+      -31.4810407571879
+     ],
+     "measured": 0,
+     "limit": 0.5,
+     "detail": "the road crosses its walls away from the passages"
+    },
+    {
+     "code": "approach-barbican-road-overlap",
+     "rule": "B5",
+     "subject": "barbican:0",
+     "at": [
+      -116.10623889191903,
+      -38.07525629786862
+     ]
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      -125.19971890691758,
+      -32.29156718951823
+     ],
+     "measured": 0.755,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 250,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      39.073617137731645,
+      58.47780057651419
+     ],
+     "measured": 84.427,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      34.07348504055522,
+      50.994574065791284
+     ],
+     "measured": 13.005,
+     "limit": 2.5,
+     "detail": "foot range 13.00 m, skirt 0.00 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      34.07348504055522,
+      50.994574065791284
+     ],
+     "measured": 13.005,
+     "limit": 0.5
+    }
+   ]
+  },
+  {
+   "seed": "fa-cliff-crag-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 318,
+   "violations": [
+    {
+     "code": "approach-gate-off-sector",
+     "rule": "§6",
+     "subject": "gate",
+     "at": [
+      69.2419064758515,
+      94.39068085007165
+     ],
+     "measured": 52.965,
+     "limit": 20
+    },
+    {
+     "code": "approach-barbican-raised",
+     "rule": "B6",
+     "subject": "barbican:0",
+     "at": [
+      60.26117616670406,
+      93.80205268700037
+     ],
+     "measured": 13.706,
+     "limit": 2.5,
+     "detail": "foot range 13.71 m, skirt 0.00 m"
+    },
+    {
+     "code": "approach-entry-step",
+     "rule": "H5",
+     "subject": "barbican:0",
+     "at": [
+      60.26117616670406,
+      93.80205268700037
+     ],
+     "measured": 13.706,
+     "limit": 0.5
+    }
+   ]
+  }
+ ]
+}

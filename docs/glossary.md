@@ -123,3 +123,15 @@
 | `feature:stockade`（`VectorFeature["kind"] === "stockade"`） | 木柵郭 | 柵内、交易所郭 | 交易所の木柵で囲まれた中庭。商館・倉庫・宿舎・鍛冶場・桶屋と隅櫓を持つ |
 | `feature:civic-palace`（`VectorFeature["kind"] === "palace"`） | 王宮・庁舎 | 首都の庁舎 | 城を持たない首都の広場に、教会の反対側に置く王宮または庁舎（モデル `medieval-town-hall`） |
 | `compound:camp-street:*`（`fortCompound.ts` の `layCampStreets`） | 軍営の通り | 軍営内の道 | 道路沿いだけでは兵舎が並びきらない時に、城門近くから区画の奥へ通す幅 4 m の道 |
+
+## CE meshless 城門アプローチ
+
+設計は [ce-meshless-fort-approach-consistency.md](plan/ce-meshless-fort-approach-consistency.md)。
+
+| 識別子 | 呼び名 | ほかの呼び名 | 意味 |
+| --- | --- | --- | --- |
+| `CastleSiteTerrain`（`castle.siteTerrain`） | 城の立地地形 | 立地地形、Castle site terrain | 城の敷地の下に作る地形（`natural`・`low-hill`・`steep-hill`・`cliff-crag`）。既定 `auto` |
+| `FortApproachMode`（`castle.approachMode`） | 城門アプローチ | 入口アプローチ方式、Castle approach | 城門の前の堀・橋・バービカン・登城路の型。既定 `auto` |
+| `FortApproachPlan`（`approachPlan`） | 城門アプローチの計画 | アプローチ計画 | 城門アプローチの堀・橋・外バービカンの形と高さ |
+| `outerBarbican`（`FortApproachOuterBarbican`） | 外バービカン | 堀外バービカン、橋頭堡 | 城門アプローチの計画が置くバービカン。`kind` が `"barbican-gate"` は橋頭堡型、`"forecourt"` は前庭型 |
+| `outerAbutment` | 橋の外端 | 進入起点、橋台 | 城門アプローチの橋が外側の地面に着く点 |

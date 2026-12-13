@@ -1,0 +1,271 @@
+# CE meshless 砦の城門アプローチ・立地地形・バービカンの整合 設計書
+
+- 作成日: 2026-12-13
+- 対象: CE meshless（`src/city-editor/generators/vector/`）の砦（`fort`）と、立地地形を持つ城の城門アプローチ（`FortApproachMode`）。2D（`src/city-editor/renderers/`）と 3D（`src/city3d/`）の両方
+- 関連設計書:
+  - 砦の構造・高低差・城門アプローチの導入: [ce-meshless-fort-structure-and-relief.md](./ce-meshless-fort-structure-and-relief.md) §4.1〜§4.3（本書はその §4 の規則を補い、食い違う所は本書を優先する）
+  - 城の立地地形（`CastleSiteTerrain`）: [ce-meshless-castle-placement-variants.md](./ce-meshless-castle-placement-variants.md) §6.4
+  - 砦の施設カタログ（`fort.barbican-gate`・`fort.viaduct-pier.module` など）: [ce-meshless-fort-interior-facilities.md](./ce-meshless-fort-interior-facilities.md)
+  - 河川と橋の角度: [bridge-skew-policy.md](./bridge-skew-policy.md)
+
+---
+
+## 1. 背景と報告された不具合
+
+CE meshless で集落群（`settlement`）を `fort` にして砦を作ると、次の見た目の破綻が出る。
+
+| # | 設定 | 症状 |
+| --- | --- | --- |
+| 1 | 既定（城の立地地形 `castle.siteTerrain` = `auto`、城門アプローチ `castle.approachMode` = `auto`） | 2D では城門の前に門楼と小さな張り出しがあり、道は真っすぐ出て街道に合流する。3D では堀の外に橋が架かり、その先にバービカンが立つ。**2D と 3D で別の物が描かれる** |
+| 2 | 同上 | 3D のバービカンが堀の縁から離れて立ち、**バービカンの横を回って橋のたもとへ行ける**（バービカンが関所になっていない） |
+| 3 | 同上 | 3D のバービカンが、進入路の曲がった先の**街道の上にかぶさる** |
+| 4 | `castle.siteTerrain` = `auto`（`cliff-crag` に解決）、`castle.approachMode` = `crag-viaduct` | 高架橋が城門の高さのまま外へ伸び、外側の地面は尾根を下って低いため、**高架橋の外端のバービカンが地面から十数 m の塔になる**。地面の道は塔の根元に突き当たり、入口の高さが合わない |
+| 5 | 立地地形と城門アプローチの全組み合わせ | 平地（`natural`）に断崖用の高架橋（`crag-viaduct`）を選べるなど、**現実に成り立たない組み合わせ**がそのまま作られる |
+
+`crag-viaduct` は本来「城門の前に谷（峡谷・深い空堀）があり、谷の向こう側も城門とほぼ同じ高さの地面がある」所の形式である。地形を城門アプローチに合わせるのか、城門アプローチを地形に合わせるのか、の規則が無いことが 4・5 の根本の原因である。
+
+## 2. 原因（コードの調査結果）
+
+| # | 原因 | 場所 |
+| --- | --- | --- |
+| 1 | 3D は城の部品（`vectorCastleAssembly` → `createCastleAssembly`）で描き、城門アプローチの計画（`FortApproachPlan`、以下 `approachPlan`）に橋（`viaduct`）か外バービカン（`outerBarbican`）がある時は、城の様式が描く門前のバービカン（`plan.defensiveGates` の `kind === "barbican"`）を消して `approachPlan` のものに置き換える。2D（`renderVectorDocument` が描く `vectorRenderData` の面）は城を地物の部品（`feature:castle:piece:*`）として描くだけで、`approachPlan` の橋・跳ね橋・外バービカンも様式のバービカンも描かない（堀は地形の土工 `earthworks` として描かれる）。2026-12-13 の初版は 2D の描画を mesh-first の [castleSvg.ts](../../src/city-editor/renderers/castleSvg.ts) と書いたが、誤りだったので A0 で直した | 2D: [renderData.ts](../../src/city-editor/renderers/vector/renderData.ts)、3D: [castleAssembly.ts:360-403](../../src/city-editor/generators/vector/generation/castleAssembly.ts#L360-L403) |
+| 2 | 外バービカンは橋の外端（`outerAbutment`）から外へ向けた長方形で、`outerAbutment` は堀の外縁からさらに `lipMargin = 2.5 m` 外にある。堀の外縁とバービカンの間に 2.5 m の通り道が残り、袖壁も無い | [fortApproach.ts:466-477, 616-632](../../src/city-editor/generators/vector/generation/fortApproach.ts#L466-L477) |
+| 3 | 外バービカンの向きは城門から真っすぐ外へ出る向き（`outward`）に固定。進入路は直線区間（`straightMeters`）の先で曲がるが、外バービカンの奥行は直線区間で切られない（様式のバービカンにはこの切り詰めがある）。重なりの検査 `polygonClearOfObstacles` は「ほかの道」（`otherRoadLines`）だけを見て、進入路自身とその合流先の街道を見ない | [fortApproach.ts:616-632](../../src/city-editor/generators/vector/generation/fortApproach.ts#L616-L632) |
+| 4 | 道がバービカンのどこから入りどこへ抜けるかの規則が無い。通り口（`passages`）は長方形の両端の点にすぎず、道がそこを通るかを誰も確かめない | 同上 |
+| 5 | `crag-viaduct` の橋の外端の高さ `fromMeters` は `max(城門の高さ − 最大2.5 m, min(城門の高さ, 外の地面))` で、外の地面がいくら低くても城門の高さ近くにとどまる。外バービカンの土台はこの高さに置かれ、地面まで基礎スカート（`computeFoundationSkirtDepth`）で埋めるので巨大な塔になる | [fortApproach.ts:560-564, 621](../../src/city-editor/generators/vector/generation/fortApproach.ts#L560-L564) |
+| 6 | `cliff-crag` の地形（`castle-landform`）は三方を崖、進入方向（`approachRadians`）を「登れる尾根」にする。尾根は頂上から地面まで下る斜面で、`crag-viaduct` が要る「城門の高さで続く尾根」ではない。また `approachRadians` は最寄りの道の方角から決まり、城門の向き（`outward`）と一致する保証が無い | [relief.ts:86-95](../../src/city-editor/generators/vector/relief.ts#L86-L95)、[castle.ts:1450-1461](../../src/city-editor/generators/vector/generation/castle.ts#L1450-L1461) |
+| 7 | 城門アプローチを明示した時は地形に関係なくそのまま使う（`resolveFortApproachMode`）。城の立地地形を明示した時も同様（`resolveCastleSiteTerrain` の「Decision 2（案A）」）。両方を明示して成り立たない時の規則が無い。立地地形が `auto` の時だけ、`crag-viaduct` → `cliff-crag`、`graded-ramp` → `steep-hill` / `low-hill` に地形を寄せる処理がある | [fortApproach.ts:119-146](../../src/city-editor/generators/vector/generation/fortApproach.ts#L119-L146)、[castlePlacementMode.ts:152-183](../../src/city-editor/generators/vector/generation/castlePlacementMode.ts#L152-L183) |
+
+## 3. 基本方針
+
+1. **元データを一つにする**: 城門の前の構造物（堀・橋・跳ね橋・バービカン・登城路）は `approachPlan` だけを正とし、2D と 3D の両方がそこから描く。様式のバービカンを消すかどうかの判定も一か所にまとめる。
+2. **名前ではなく、測った地形で可否を決める**: 「`cliff-crag` だから高架橋」ではなく、城門の高さ・橋の両端の地面の高さ・谷の深さ・バービカンの敷地の起伏を測って、成り立つかを判定する。
+3. **地形を先に合わせ、それでも駄目なら城門アプローチを替える**: 城の立地地形の大枠（平地・丘・崖）は保ったまま、城門の前の一帯だけを城門アプローチに合う形（§6）に整える。整えても規則（§7・§8）を満たせない時は、成り立つ城門アプローチへ順に替える（§5.3）。**規則を破った構造物は描かない**（橋の角度の規則と同じ考え方）。
+4. **規則は自動検査にする**: §7・§8 の規則は数値で書き、検査関数（§10）で違反を数える。目で見る確認は最後の補助にとどめる。
+
+## 4. 城門アプローチの型と成立条件
+
+史実の城門の形と、その形が成り立つ地形の条件を次のとおりとする。数値は §7・§8 の検査の閾値になる。
+
+| `FortApproachMode` | 史実の形 | 成立条件（測った地形） |
+| --- | --- | --- |
+| `crag-viaduct` | 尾根の先端に立つ城（尾根城）で、尾根の付け根を深く断ち切った堀（首の堀）を、石の橋脚の橋と城門前の跳ね橋で渡る。城の立つ岩と谷の向こうの尾根がほぼ同じ高さで向き合う | 谷の両側の縁の高さの差が `3 m` 以下。谷底が低い方の縁より `8 m` 以上低い。橋の外端の地面が橋面との差 `0.5 m` 以下 |
+| `drawbridge-moat` | 城壁の前を掘った堀を、城門前の跳ね橋（外寄りは固定の橋）で渡る | 堀の両側の縁の高さの差が `1.5 m` 以下。橋の勾配が `8 %` 以下 |
+| `stone-bridge-moat` | 堀をアーチの石橋で渡り、門楼で守る | `drawbridge-moat` と同じ |
+| `barbican-moat` | 堀の外側の縁にバービカンを据え、橋のたもとを囲い込む（橋頭堡型）。道はバービカンの外門から入り、内門から橋へ出る | `drawbridge-moat` の条件に加え、バービカンの敷地の起伏が `1.5 m` 以下 |
+| `barbican-flat` | 堀の無い城門の前に、城壁から張り出した囲いの前庭（前庭型）。外門を正面または側面に開き、道を折る | 城門前の敷地の起伏が `1.5 m` 以下。前庭の床が城門の敷居と `0.5 m` 以内 |
+| `graded-ramp` | 丘・岩山の斜面を、切通しやつづら折りで登る登城路 | 城門と麓の高さの差が `4 m` 以上（無ければ登城路にならない）。勾配が荷車の上限（`CART_GRADE` = `10 %`）以下の経路がある |
+
+### 4.1 バービカンの型
+
+`approachPlan` の外バービカン（`outerBarbican`）は、次の 3 型のどれかとして置く。型ごとに「どこに接するか」「どこを道が通るか」が決まる。
+
+| 型 | 使う城門アプローチ | 接する所 | 内門 | 外門 |
+| --- | --- | --- | --- | --- |
+| 橋頭堡型（`bridgehead`） | `barbican-moat`、`crag-viaduct` | 堀（谷）の外側の縁。内側の面が縁に沿い、橋の外端を内に含む | 橋の外端 | 内門と向かい合う正面、または側面 |
+| 門前型（`gate-front`） | 様式のバービカン（城門アプローチの構造物が無い時） | 門楼・城壁の外面 | 城門 | 正面 |
+| 前庭型（`forecourt`） | `barbican-flat` | 門楼・城壁の外面。囲壁の両端が城壁に取り付く | 城門 | 正面または側面（側面の時は道が直角に折れる） |
+
+現在の型 `FortApproachOuterBarbican["kind"]` の `"barbican-gate"` は橋頭堡型、`"forecourt"` は前庭型にあたる。名前の付け替えは保存データの互換に関わるので、新しい型名は足さず、`kind` の意味を本書の型に合わせる（§12 判断 3）。
+
+## 5. 立地地形と城門アプローチの組み合わせ
+
+### 5.1 組み合わせ表
+
+- ◯: そのまま成り立つ。
+- △: 城門の前の地形を §6 の形に整えれば成り立つ。
+- ×: 成り立たない。選ばれた時は §5.3 で替える。
+
+| 城の立地地形 ＼ 城門アプローチ | `crag-viaduct` | `drawbridge-moat` | `stone-bridge-moat` | `barbican-moat` | `barbican-flat` | `graded-ramp` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `natural`（既存の地形のまま） | × | ◯ | ◯ | ◯ | ◯（堀が無い時） | × |
+| `low-hill`（小高い丘） | △ 首の堀 | △ 門前の平場 | △ 門前の平場 | △ 門前の平場 | △ 門前の平場 | ◯ |
+| `steep-hill`（急峻な丘） | △ 首の堀 | △ 首の堀 | △ 首の堀 | △ 首の堀 | × | ◯ |
+| `cliff-crag`（崖・岩山） | △ 首の堀 | △ 首の堀 | △ 首の堀 | △ 首の堀 | × | ◯（今の登れる尾根） |
+
+理由:
+
+- `natural` × `crag-viaduct`: 平地には向き合う高い岸が無い。深い空堀に水平の石橋を架ける形は `stone-bridge-moat`・`drawbridge-moat` の範囲で表す。
+- `natural` × `graded-ramp`: 登る高さが無い。
+- `steep-hill`・`cliff-crag` × `barbican-flat`: 城門の前に前庭を置く平地が無い。斜面に前庭を置くと土台が高い塔になる（不具合 4 と同じ形）。
+- 丘・崖の上の堀の形は、城壁を斜面ごと囲む堀ではなく、尾根の付け根を断つ首の堀として作る。
+
+### 5.2 どちらを合わせるか（解決の順）
+
+城の立地地形（`castle.siteTerrain`、新しい地図の既定 `auto`）と城門アプローチ（`castle.approachMode`、既定 `auto`）の明示の有無で、次のとおり決める。
+
+| 立地地形 | 城門アプローチ | 決め方 |
+| --- | --- | --- |
+| `auto` | `auto` | 立地地形を今の重み（`fort` は `low-hill` 35・`steep-hill` 30・`cliff-crag` 20・`natural` 15）で引き、城門アプローチをその行の ◯・△ の中から引く（× は重み 0） |
+| `auto` | 明示 | **地形を城門アプローチに合わせる**: その列で ◯ の地形を優先し、無ければ △ の地形から引く。`crag-viaduct` は `cliff-crag`、`graded-ramp` は今の規則（市壁と一体の配置なら `low-hill`、ほかは `steep-hill`）を保つ |
+| 明示 | `auto` | **城門アプローチを地形に合わせる**: その行の ◯・△ から引く |
+| 明示 | 明示 | ◯・△ ならそのまま使い、§6 で地形を整える。× なら**立地地形を優先し**、城門アプローチを §5.3 の順で替える（§12 判断 1） |
+
+両方を明示して × になる組み合わせは、設定パネル（`VectorCitySettingsPanel`）の城門アプローチの選択肢に「この立地地形では使えません」と示し、選べなくする（§12 判断 2）。保存済みの地図に × の組み合わせが残っていた時は、§5.3 で替えて診断を出す。
+
+### 5.3 替える順（フォールバック）
+
+組み合わせが × の時、または ◯・△ でも測った地形・道・水域のせいで §7・§8 を満たせない時は、次の順に試す。各段で、立地地形の行の × の型は飛ばす。
+
+| 元の城門アプローチ | 替える順 |
+| --- | --- |
+| `crag-viaduct` | `barbican-moat` → `drawbridge-moat` → `graded-ramp` → 城門アプローチ無し |
+| `barbican-moat` | `drawbridge-moat` → `stone-bridge-moat` → `barbican-flat` → 城門アプローチ無し |
+| `drawbridge-moat` | `stone-bridge-moat` → `barbican-flat` → 城門アプローチ無し |
+| `stone-bridge-moat` | `drawbridge-moat` → `barbican-flat` → 城門アプローチ無し |
+| `barbican-flat` | 城門アプローチ無し |
+| `graded-ramp` | 城門アプローチ無し |
+
+「城門アプローチ無し」は、様式の門楼と門前型のバービカン（あれば）だけを描く今の動作である。
+
+替えた時は診断を出す。
+
+- `castle-approach-incompatible`（警告）: 明示の組み合わせが × で替えた。`detail` に元の型と替えた型を書く。
+- `castle-approach-fallback`（警告）: ◯・△ だが測った地形などで成り立たず替えた。`detail` に満たせなかった規則の番号（§7・§8）を書く。
+- 今ある `castle-approach-{ditch,bridge,barbican}-unplaced` は、替えた後の型で欠けた部分を言う時だけに使う。
+
+## 6. 城門の前の地形を整える（地形を合わせる）
+
+城の立地地形の形（`castle-landform`）に、城門の前の一帯の形（以下、前面の形）を足す。前面の形は城門アプローチで決める。
+
+| 前面の形 | 使う組み合わせ | 形 |
+| --- | --- | --- |
+| 登れる尾根（今の形） | `graded-ramp` | 進入方向の扇形を、頂上から麓へなだらかに下る尾根にする（今の `cliff-crag` の処理） |
+| 首の堀（`neck`） | △ 首の堀 | 進入方向へ、頂上と同じ高さ（差 `1 m` 以内）の尾根を「堀の幅＋バービカンの奥行＋`6 m`」以上伸ばし、その先で麓へ下ろす。城門と尾根の間を堀として掘る。堀の深さは `crag-viaduct` で `8 〜 18 m`、ほかで `3.5 〜 6 m` |
+| 門前の平場（`apron`） | △ 門前の平場 | 城門の前を、城門の敷居の高さで「堀の幅＋バービカンの奥行＋`4 m`」以上の平らな台地に広げ、その外を麓へ下ろす |
+
+あわせて、**城門の向きと進入方向をそろえる**。
+
+- 今は進入方向（`approachRadians`）を最寄りの道の方角から先に決め、城門は別に決めている。整えた後は、首の堀・門前の平場・登れる尾根の向きと城門の外向き（`outward`）のずれを `20°` 以内にする。
+- 決める順は「進入方向 → 地形の形 → 城門の位置」とし、城門を進入方向に面した城壁の辺に置く。
+
+形の値は地形の部品（`VectorReliefCastleLandformPart`）に足す。保存データの検査（`validation/environment.ts`）も合わせて直す。前面の形を持たない古い保存データは、今の形のまま読む。
+
+## 7. 橋と高さの規則
+
+| 番号 | 規則 | 閾値 |
+| --- | --- | --- |
+| H1 | 橋の内端の橋面は城門の敷居と同じ高さ | 差 `0.1 m` 以下 |
+| H2 | 橋の外端の橋面は、そこで接する地面（またはバービカンの内門の床）と同じ高さ | 差 `0.5 m` 以下 |
+| H3 | 橋の勾配 | `8 %` 以下 |
+| H4 | 橋脚の底は谷底・堀底の地面より下に入る（設計書 1 §4.2 の規則） | `-2.0 m` 以上入る |
+| H5 | 道が地面から城門・橋・バービカンへ入る所で、床と地面の差 | `0.5 m` 以下 |
+| H6 | 川を渡る時の橋と川の角度 | `src/utils/bridgeSkewPolicy.ts` に従う |
+
+今の `fromMeters` の決め方（原因 5）は H2 を破る。外の地面が低い時に橋面を城門の高さに保つのではなく、§6 で外の地面を橋面の高さに整え、それでも H2・H3 を満たせなければ §5.3 で替える。
+
+## 8. バービカンの規則
+
+| 番号 | 規則 | 閾値・内容 |
+| --- | --- | --- |
+| B1 接続 | 橋頭堡型は内側の面が堀（谷）の外側の縁に、門前型・前庭型は門楼・城壁の外面に接する | すき間 `0.3 m` 以下 |
+| B2 回り込み禁止 | 橋頭堡型は橋の外端をバービカンの中に含む。外門を通らずに橋へ乗れる経路が無い | 内側の面が縁に沿う長さが「橋の幅＋両側 `2 m`」以上 |
+| B3 通り口 | 進入路の中心線は外門と内門の両方を通り、バービカンの中では二つの門を結ぶ線から外れない | 門の中心から `0.5 m` 以内 |
+| B4 外門の先の道 | 外門を出た道は、外門の面に直角な向きで直線のまま伸びてから曲がる | 向きのずれ `15°` 以下、直線 `6 m` 以上 |
+| B5 道との重なり | バービカンの足元は、自分の進入路（二つの門の間）以外のどの道の帯（道幅を含む）とも重ならない。合流先の街道も含む | 重なり `0 m²` |
+| B6 高さ | 床の起伏が小さく、基礎スカートで塔のように持ち上げない | 足元の起伏 `1.5 m` 以下、基礎スカート `2.5 m` 以下、外門の床と道の差 `0.5 m` 以下（H5） |
+| B7 向き | バービカンの軸（内門→外門）は、中を通る進入路の向きとそろう | ずれ `10°` 以下 |
+| B8 大きさ | 奥行は直線区間（`straightMeters`）から外門の先の `6 m`（B4）を引いた長さを超えない。足りなければ奥行を詰め、最小の奥行（`6 m`）を切るなら §5.3 | — |
+
+B3〜B5 のために、外バービカンの置き方を「`outerAbutment` から `outward` へ長方形を置く」から次に改める。
+
+1. 進入路の中心線を先に引く（今の `ascentRoute` などの結果）。
+2. 内門を橋の外端（橋頭堡型）または城門（前庭型）に置く。
+3. 外門を進入路の中心線上、内門から奥行の位置に置く。外門の先の道が B4 を満たすように、必要なら道の直線区間を延ばす。
+4. 二つの門を結ぶ軸で長方形を作り、B1・B2 を満たすように内側の面を縁・城壁に合わせる。
+5. B5・B6 を検査し、駄目なら奥行を詰めるか §5.3 で替える。
+
+## 9. 2D と 3D の一致
+
+- 城門の前の構造物を決める関数を一つ作り（仮称 `resolveFortGateWorks(plan, approachPlan)`）、様式のバービカンを消すかどうか（今の `suppressStyleBarbican`）もここで決める。3D（`castleAssembly.ts`）と 2D（`renderData.ts` の城の面）の両方がこの結果だけを描く。
+- 2D に、`approachPlan` の橋（石の部分と跳ね橋の部分を描き分ける）と外バービカン（内門・外門の位置を示す）を描く処理を足す。堀は今の土工の描画のままとする。
+- 一致の検査（§10 の `approach-2d3d-mismatch`）: 3D に置いた外構と城門アプローチの橋の一つ一つについて、2D の城の面（地面の部品 `pieceRole === "ground"` と道を除く）と橋の面が、外構の内側の 1 m 格子の点・橋の中心線の 1 m おきの点の `60 %` 以上を覆うこと。A0 では輪郭のずれ（ハウスドルフ距離）ではなく、この覆う割合で測る。
+
+## 10. 自動検査
+
+### 10.1 検査関数
+
+[src/city-editor/generators/vector/validation/fortApproach.ts](../../src/city-editor/generators/vector/validation/fortApproach.ts) に置いた（A0）。`src/city-simulator/core/ceImportVerify.ts` の `wallWaterViolations` と同じく、違反ごとに種類・規則の番号・場所・測った値を返す。
+
+- `checkFortApproach(geometry)`: 規則の本体。地面の高さの関数と点・線だけを読むので、単体テストで規則を確かめられる。
+- `fortApproachGeometry(doc, drawn2d?)`: 生成した文書から `checkFortApproach` が読む形を作る。2D の面は描画側（`vectorRenderData`）から渡す（生成側から描画側を読まないため）。
+- `verifyFortApproach(doc, drawn2d?)`: 上の二つをまとめたもの。城門アプローチの計画が無い城（砦でない・モット・市壁と一体の城）では空を返す。
+- 閾値は `FORT_APPROACH_LIMITS`、§5.1 の × は `fortApproachCompatible` にまとめた。B8 は置き方の規則なので検査せず、結果を B4・B5 で測る。H6 は橋の角度の規則（`bridgeSkewPolicy.ts`）の側で測る。H4 の違反は `approach-bridge-pier-shallow` とした。
+
+| 違反の種類 | 規則 |
+| --- | --- |
+| `approach-incompatible-combination` | §5.1 の × の組み合わせが出来上がった |
+| `approach-gate-off-sector` | §6 の城門の向きのずれ |
+| `approach-bridge-end-level` | H1・H2 |
+| `approach-bridge-grade` | H3 |
+| `approach-entry-step` | H5 |
+| `approach-barbican-gap` | B1 |
+| `approach-barbican-bypass` | B2 |
+| `approach-road-misses-passage` | B3・B4 |
+| `approach-barbican-road-overlap` | B5 |
+| `approach-barbican-raised` | B6 |
+| `approach-barbican-skew` | B7 |
+| `approach-2d3d-mismatch` | §9 |
+
+### 10.2 組み合わせの一斉検査
+
+- 立地地形 5 通り（`auto` を含む）× 城門アプローチ 7 通り（`auto` を含む）× シード数本の砦を生成し、違反を数える観測 [fortApproachAudit.cli.test.ts](../../src/city-editor/generators/vector/validation/fortApproachAudit.cli.test.ts) を足した（A0）。ほかの観測（`castleC0.cli.test.ts` など）と同じく、環境変数 `CE_FORT_APPROACH_OUT`（書き出す JSON）がある時だけ走る。`CE_FORT_APPROACH_SEEDS` で組み合わせごとのシード数を変える（既定 3、計 105 本）。人口はシードの順に 80・250・600 人。
+
+  ```sh
+  CE_FORT_APPROACH_OUT=$PWD/docs/analytics/ce-meshless-fort-approach-a0-20261213.json \
+    npx vitest run src/city-editor/generators/vector/validation/fortApproachAudit.cli.test.ts
+  ```
+
+- 105 本で約 30 秒（1 本 0.1〜0.4 秒）。出力は約 110 KB なので `docs/analytics/` に置く（2 MB を超えるなら `docs/analytics/raw/`）。
+- 単体テスト [fortApproach.test.ts](../../src/city-editor/generators/vector/validation/fortApproach.test.ts) は、作った点と線で規則が違反を見付けることだけを確かめる。生成した砦で違反 0 件を確かめる単体テストは、A2〜A4 で直した組み合わせから足す。
+
+### 10.3 目で見る確認
+
+数値の検査で拾えない違和感（形の不自然さ、構造物の釣り合い）は、各段階の終わりに代表の組み合わせを Playwright で 2D と 3D の両方を撮り、人が確かめる。撮る視点は城門の正面・斜め上・真上の 3 つに固定する。画像から自動で合否を決めることはしない。
+
+## 11. 実装の段階
+
+| 段階 | 内容 | 完了の条件 |
+| --- | --- | --- |
+| A0: 検査を先に作る | `verifyFortApproach` と一斉検査のスクリプトを作り、今の違反数を記録する（`docs/analytics/` の記録 md） | 不具合 1〜5 がそれぞれ違反として数えられる。**完了（2026-12-13、§14）** |
+| A1: 2D と 3D を一本にする | `resolveFortGateWorks` を作り、2D に橋・外バービカンを描く | `approach-2d3d-mismatch` が 0 |
+| A2: バービカンの置き方 | §8 の手順で外バービカンを置き直す。`lipMargin` によるすき間をなくす | B1〜B8 の違反が、地形に起因しないものについて 0 |
+| A3: 前面の地形と城門の向き | §6 の首の堀・門前の平場を地形の部品に足し、城門を進入方向に置く。`fromMeters` の決め方を H2 に合わせる | H1〜H5 と `approach-gate-off-sector` の違反が 0 |
+| A4: 組み合わせ表と替える順 | §5 の表・解決の順・替える順・診断・設定パネルの表示（日本語・英語の文言）を入れる | `approach-incompatible-combination` が 0。替えた時に診断が出る |
+| A5: 仕上げ | 一斉検査で全違反 0、代表の組み合わせの撮影確認、設計書 1 §4.1 の表から本書へのリンク | 一斉検査で 0 件、撮影確認で人の了承 |
+
+## 12. 確定した判断
+
+2026-12-13、4 点とも本書の推した案に決めた。
+
+1. **両方を明示して × の時は、立地地形を優先する**（城門アプローチを §5.3 の順で替える）。立地地形は城の場所全体を決める大きな選択で、それを黙って変えると利用者の意図から最も遠くなるため。
+2. **× の選択肢は設定パネルで選べなくする**（選んでも替えられて別の物が出るので、選べる意味が無い）。
+3. **外バービカンの `kind` の値（`"barbican-gate"`・`"forecourt"`）は変えず**、意味だけを §4.1 の型に合わせる（保存データの互換のため）。
+4. **`natural` × `crag-viaduct` は × とする**。深い空堀に高い石の橋脚を見せる表現は `stone-bridge-moat`・`drawbridge-moat` の範囲で表す。
+
+## 13. 見送り
+
+- 傾いた高架橋（城門と外の地面の高さの差を、`8 %` を超える勾配の橋で結ぶもの）は作らない。差が大きい時は `graded-ramp` にする。
+- 城壁の全周を囲む堀と、城門前だけの堀の切り替えは本書の対象外とする（今の `hasWetMoat` の動作を保つ）。
+- mesh-first の CE の城門アプローチは対象外とする。
+
+## 14. A0 の結果（2026-12-13）
+
+記録は [ce-meshless-fort-approach-a0-20261213.md](../analytics/ce-meshless-fort-approach-a0-20261213.md)。
+
+- 105 本のうち違反が 0 件の砦は 9 本。2D の違反（§9）を除いても 0 件は 28 本だけ。
+- 報告された不具合 1〜5 は、それぞれ次の違反として数えられた。
+
+| 不具合 | 違反 | 違反のある砦 |
+| --- | --- | --- |
+| 1 2D と 3D で別の物 | §9 `approach-2d3d-mismatch` | 72 本（橋を持つ砦のすべて。`barbican-flat` の前庭と `graded-ramp` の様式のバービカンは、2D の城の面が 60 % 以上覆っていて数えられなかった。形まで合っているかは A1 で確かめる） |
+| 2 バービカンの横を回れる | B1 `approach-barbican-gap`、B2 `approach-barbican-bypass` | 各 38 本（城門アプローチの外バービカンのすべてで、すき間はちょうど `lipMargin` の 2.5 m） |
+| 3 バービカンが道にかぶさる・道が通り口で曲がる | B3・B4 `approach-road-misses-passage`、B5 `approach-barbican-road-overlap`、B7 `approach-barbican-skew` | B4 35 本、B3 11 本、B7 9 本、B5 1 本 |
+| 4 高架橋の外端が塔になり入口の高さが合わない | B6 `approach-barbican-raised`、H5 `approach-entry-step`、H2 `approach-bridge-end-level`、§6 `approach-gate-off-sector` | B6 39 本、H5 44 本、H2 14 本、§6 18 本。`crag-viaduct` は 19 本すべてが違反 |
+| 5 成り立たない組み合わせ | §5.1 `approach-incompatible-combination` | 12 本（`natural` × `crag-viaduct`・`graded-ramp` が各 3 本、丘・崖 × `barbican-flat` が 6 本） |
+
+- 明示した城門アプローチ・立地地形が別の型に替わった砦は無かった（今は替える処理が無いため）。
+- `low-hill` × `graded-ramp` は 3 本とも 0 件、`natural`・`auto` × `drawbridge-moat`・`stone-bridge-moat` は §9 を除けば 0 件。
+- `steep-hill`・`cliff-crag` はどの城門アプローチでも全数が違反。H2（橋の外端が地面に合わない）と B6・H5（バービカンが斜面で持ち上がる）が主で、§6 の地形の形がまだ無いことによる。
+
+次は A1（2D と 3D を一本にする）。
