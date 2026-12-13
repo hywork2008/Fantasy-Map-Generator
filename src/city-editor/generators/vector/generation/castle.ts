@@ -36,6 +36,7 @@ import { resolveCastleSiteTerrain } from "./castlePlacementMode";
 import {
   buildFortApproachPlan,
   computeFoundationSkirtDepth,
+  computeSegmentSkirtDepth,
   desiredApproachStraightMeters,
   FORT_APPROACH_SPECS,
   type FortApproachPlan,
@@ -2798,8 +2799,19 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
   const reliefNow = doc.environment?.relief;
   const hasActiveRelief = !!reliefNow && (reliefNow.parts.length > 0 || reliefNow.earthworks.length > 0);
   const needSkirt = hasActiveRelief || !!approachPlan;
+  // Each stretch of curtain reads its own foot and the ground beyond its outer face (design doc 1 §4.3): a ditch dug
+  // before one side deepens that side's skirt only.
   const wallSkirtMeters = needSkirt
-    ? computeFoundationSkirtDepth(curtainBase, baseMeters, terrain.heightAt, 3.0)
+    ? (a: Point, b: Point) => {
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (len < 1e-6) return undefined;
+        const mid: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+          normal: Point = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len],
+          outward: Point = pointInPolygon([mid[0] + normal[0], mid[1] + normal[1]], ring)
+            ? [-normal[0], -normal[1]]
+            : normal;
+        return computeSegmentSkirtDepth(a, b, outward, baseMeters, terrain.heightAt, CASTLE_WALL_METERS / 2 + 3);
+      }
     : undefined;
   const towerSkirtMeters = needSkirt
     ? (point: Point) => computeFoundationSkirtDepth([point], baseMeters, terrain.heightAt, 4.0)
@@ -2842,7 +2854,7 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
       id: CASTLE_FEATURE_ID,
       toGround: ([x, y]) => [x, -y],
       baseMeters,
-      ...(wallSkirtMeters !== undefined ? { wallSkirtMeters } : {}),
+      ...(wallSkirtMeters ? { wallSkirtMeters } : {}),
       ...(towerSkirtMeters ? { towerSkirtMeters } : {}),
       ...(approachPlan ? { approachPlan } : {}),
       ...(fortFacilities ? { fortFacilities } : {}),

@@ -31,6 +31,11 @@ export interface KitWall {
   /** Foundation skirt depth extending downward below `y = 0` so walls never float on slopes (Phase F3). */
   skirtMeters?: number;
   /**
+   * The skirt's depth under each stretch, `line[i]` to `line[i + 1]`, where the ground falls away more on some sides
+   * than others (design doc 1 §4.3); a stretch without one takes `skirtMeters`.
+   */
+  segmentSkirtMeters?: readonly number[];
+  /**
    * Where another wall's walk joins this one from outside (a town wall meeting the castle's curtain): the parapet and
    * merlons are left out over `widthMeters` centred on `at`, so the two walks run into each other.
    */
@@ -278,15 +283,16 @@ function wallPart(kit: ModelKit, wall: KitWall, inside: KitPoint, gates: KitGate
       uz = (b[1] - a[1]) / length,
       // Left of a→b is outward when the castle's inside lies to the right.
       leftOut = -uz * (inside[0] - a[0]) + ux * (inside[1] - a[1]) < 0 ? 1 : -1;
-    if (wall.skirtMeters && wall.skirtMeters > 0) {
+    const skirt = wall.segmentSkirtMeters?.[i] ?? wall.skirtMeters;
+    if (skirt && skirt > 0) {
       strip(
         kit,
         "curtain-skirt",
         a,
         b,
         wall.thicknessMeters + 0.9,
-        -wall.skirtMeters,
-        wall.skirtMeters + 0.1,
+        -skirt,
+        skirt + 0.1,
         STONE,
         wall.thicknessMeters + 0.8
       );

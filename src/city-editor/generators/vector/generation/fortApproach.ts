@@ -13,6 +13,8 @@ export const APPROACH_RESERVE_WIDTH_RANGE = { min: 16, max: 24 } as const;
 export const VIADUCT_PIER_PENETRATION_METERS = 2.5;
 export const WALL_SKIRT_MIN_PENETRATION_METERS = 2.0;
 export const WALL_SKIRT_MAX_METERS = 36;
+/** How far apart a curtain stretch's ground is read for its skirt. */
+const SEGMENT_SKIRT_STEP_METERS = 4;
 
 export interface FortApproachSpec {
   reserveDepthMeters: number;
@@ -324,6 +326,33 @@ export function computeFoundationSkirtDepth(
   if (!Number.isFinite(minGround)) return WALL_SKIRT_MIN_PENETRATION_METERS;
   const depth = Math.max(WALL_SKIRT_MIN_PENETRATION_METERS, baseMeters - minGround + 2.5);
   return Math.min(WALL_SKIRT_MAX_METERS, depth);
+}
+
+/**
+ * The masonry skirt under one stretch of curtain, `a` to `b`: the lowest ground along it and `outwardOffsetMeters`
+ * beyond its outer face, sampled every few metres, so each stretch goes as deep as its own foot falls (design doc 1
+ * §4.3). `outward` is the unit normal away from the court.
+ */
+export function computeSegmentSkirtDepth(
+  a: Point,
+  b: Point,
+  outward: Point,
+  baseMeters: number,
+  groundAt: (point: Point) => number,
+  outwardOffsetMeters = 3.0
+): number {
+  const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / SEGMENT_SKIRT_STEP_METERS));
+  let minGround = Infinity;
+  for (let k = 0; k <= steps; k++) {
+    const p: Point = [a[0] + ((b[0] - a[0]) * k) / steps, a[1] + ((b[1] - a[1]) * k) / steps];
+    for (const h of [
+      groundAt(p),
+      groundAt([p[0] + outward[0] * outwardOffsetMeters, p[1] + outward[1] * outwardOffsetMeters])
+    ])
+      if (Number.isFinite(h)) minGround = Math.min(minGround, h);
+  }
+  if (!Number.isFinite(minGround)) return WALL_SKIRT_MIN_PENETRATION_METERS;
+  return Math.min(WALL_SKIRT_MAX_METERS, Math.max(WALL_SKIRT_MIN_PENETRATION_METERS, baseMeters - minGround + 2.5));
 }
 
 function lineClearOfObstacles(

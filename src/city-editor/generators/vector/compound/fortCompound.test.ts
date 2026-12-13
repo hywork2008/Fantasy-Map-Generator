@@ -531,6 +531,11 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
 
       if (mode === "crag-viaduct") {
         expect(assembly!.input.walls[0].skirtMeters).toBeGreaterThanOrEqual(2);
+        // On a crag each stretch reaches its own foot: the skirt is not one depth all round (design doc 1 §4.3).
+        const stretches = assembly!.input.walls[0].segmentSkirtMeters ?? [];
+        expect(stretches.length).toBeGreaterThan(2);
+        expect(Math.min(...stretches)).toBeGreaterThanOrEqual(2);
+        expect(Math.max(...stretches) - Math.min(...stretches)).toBeGreaterThan(1);
         expect(assembly!.input.towers.some(t => (t.skirtMeters ?? 0) >= 2)).toBe(true);
 
         const approachDitch = doc.environment?.relief?.earthworks.find(

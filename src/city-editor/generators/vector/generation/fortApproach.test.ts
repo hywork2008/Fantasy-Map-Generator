@@ -6,9 +6,11 @@ import {
   approachRiverSkewDegrees,
   buildFortApproachPlan,
   computeFoundationSkirtDepth,
+  computeSegmentSkirtDepth,
   resolveFortApproachMode
 } from "@/city-editor/generators/vector/generation/fortApproach";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
+import type { Point } from "@/city-editor/types/primitives";
 import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 
 function rectDimensions(poly: readonly [number, number][]) {
@@ -182,6 +184,15 @@ describe("fortApproach (Phase F3)", () => {
 
     const flatSkirt = computeFoundationSkirtDepth([[0, 0]], 10, () => 10, 4.0);
     expect(flatSkirt).toBeGreaterThanOrEqual(2.0);
+  });
+
+  it("deepens only the curtain stretch whose own foot falls away (design doc 1 §4.3)", () => {
+    // A slope falling east: the east stretch stands over the low ground, the west one on the summit.
+    const ground = ([x]: Point) => (x >= 18 ? 10 : 25);
+    const east = computeSegmentSkirtDepth([20, 0], [20, 20], [1, 0], 25, ground, 3.0);
+    const west = computeSegmentSkirtDepth([0, 20], [0, 0], [-1, 0], 25, ground, 3.0);
+    expect(east).toBeCloseTo(17.5);
+    expect(west).toBe(2.5);
   });
 
   it("detects excessive river crossing skew and enforces bridgeSkewPolicy ceiling", () => {

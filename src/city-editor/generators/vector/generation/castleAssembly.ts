@@ -91,8 +91,8 @@ export interface CastleAssemblyOptions {
   /** Connecting stone ramp or flight of steps from the outer ward floor up to the inner gate (Phase F2, `FortInnerRamp`):
    * up from `from` to `to`, then level to `gate` where it runs along the inner curtain to a landing. */
   innerRamp?: { from: Point; to: Point; gate?: Point; kind?: "ramp" | "stair"; widthMeters: number };
-  /** Foundation skirt depth below outer curtain walls and gate (Phase F3). */
-  wallSkirtMeters?: number;
+  /** Foundation skirt depth under each stretch of the outer curtain, `a` to `b`, and so under its gate (Phase F3). */
+  wallSkirtMeters?: (a: Point, b: Point) => number | undefined;
   /** Foundation skirt depth per outer tower position (Phase F3). */
   towerSkirtMeters?: (point: Point) => number | undefined;
   /** Planned gate approach structures: viaduct, drawbridge, and outer barbican (Phase F3). */
@@ -134,6 +134,12 @@ export function castleAssemblyInput(
     !!inner && (pointInPolygon(p, inner) || inner.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1.5));
   const line = options.curtainLine ?? ring;
   const base = options.baseMeters ?? 0;
+  // Each stretch's skirt reaches as deep as its own foot falls (design doc 1 §4.3).
+  const stretchSkirt = (i: number) => options.wallSkirtMeters?.(line[i], line[(i + 1) % line.length]) ?? 0,
+    stretchSkirts = options.wallSkirtMeters
+      ? Array.from({ length: options.curtainLine ? line.length - 1 : line.length }, (_, i) => stretchSkirt(i))
+      : [],
+    deepestSkirt = stretchSkirts.length ? Math.max(...stretchSkirts) : 0;
   const walls: CastleKitInput["walls"] = [
     {
       line: line.map(g),
@@ -141,7 +147,7 @@ export function castleAssemblyInput(
       thicknessMeters: thickness,
       heightMeters: curtainHeight,
       material,
-      ...(options.wallSkirtMeters && options.wallSkirtMeters > 0 ? { skirtMeters: options.wallSkirtMeters } : {})
+      ...(deepestSkirt > 0 ? { skirtMeters: deepestSkirt, segmentSkirtMeters: stretchSkirts } : {})
     }
   ];
   if (inner)
@@ -316,7 +322,7 @@ export function castleAssemblyInput(
       wallHeightMeters: curtainHeight,
       wallThicknessMeters: thickness,
       material,
-      ...(options.wallSkirtMeters && options.wallSkirtMeters > 0 ? { skirtMeters: options.wallSkirtMeters } : {})
+      ...(stretchSkirts[gateIndex] > 0 ? { skirtMeters: stretchSkirts[gateIndex] } : {})
     }
   ];
   // The inner ward's own gate (a concentric castle, `castleCourt`'s `innerWardGate`), on its side facing the outer gate.
