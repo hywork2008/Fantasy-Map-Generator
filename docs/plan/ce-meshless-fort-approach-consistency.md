@@ -231,7 +231,7 @@ B3〜B5 のために、外バービカンの置き方を「`outerAbutment` か�
 | A1: 2D と 3D を一本にする | `resolveFortGateWorks` を作り、2D に橋・外バービカンを描く | `approach-2d3d-mismatch` が 0。**完了（2026-12-13、§15）** |
 | A2: バービカンの置き方 | §8 の手順で外バービカンを置き直す。`lipMargin` によるすき間をなくす | B1〜B8 の違反が、地形に起因しないものについて 0。**完了（2026-12-13、§16）** |
 | A3: 前面の地形と城門の向き | §6 の首の堀・門前の平場を地形の部品に足し、城門を進入方向に置く。`fromMeters` の決め方を H2 に合わせる | H1〜H5 と `approach-gate-off-sector` の違反が 0。**完了（2026-12-13、§17）** |
-| A4: 組み合わせ表と替える順 | §5 の表・解決の順・替える順・診断・設定パネルの表示（日本語・英語の文言）を入れる | `approach-incompatible-combination` が 0。替えた時に診断が出る |
+| A4: 組み合わせ表と替える順 | §5 の表・解決の順・替える順・診断・設定パネルの表示（日本語・英語の文言）を入れる | `approach-incompatible-combination` が 0。替えた時に診断が出る。**完了（2026-12-13、§18。`castle-approach-fallback` は §13 へ見送り）** |
 | A5: 仕上げ | 一斉検査で全違反 0、代表の組み合わせの撮影確認、設計書 1 §4.1 の表から本書へのリンク | 一斉検査で 0 件、撮影確認で人の了承 |
 
 ## 12. 確定した判断
@@ -248,6 +248,7 @@ B3〜B5 のために、外バービカンの置き方を「`outerAbutment` か�
 - 傾いた高架橋（城門と外の地面の高さの差を、`8 %` を超える勾配の橋で結ぶもの）は作らない。差が大きい時は `graded-ramp` にする。
 - 城壁の全周を囲む堀と、城門前だけの堀の切り替えは本書の対象外とする（今の `hasWetMoat` の動作を保つ）。
 - mesh-first の CE の城門アプローチは対象外とする。
+- 測った地形などで §7・§8 を満たせない時に城門アプローチを替えること（§5.3 の後半、診断 `castle-approach-fallback`）（§18）。城門アプローチは、敷地の選び方（通路を確保する距離）・城の立地地形の部品の平場・登城路の直線区間を決める前に決まるので、計画の段で替えるには地形と登城路を敷き直す必要がある。A3 の後の一斉検査（280 本）で §7・§8 の違反は 0 本で、欠けた構造物は今の `castle-approach-{ditch,bridge,barbican}-unplaced` で言えているため、必要になった時に作る。
 - 城門の前の平場の先で麓へ下りる登城路の勾配（§17）。崖（`cliff-crag`）では高さ 20 m 前後を 20〜30 m で下りるので、`gradedRoute` がつづら折りを見つけられずに直線で下りる。麓の広さ（`baseRadiusMeters`）を進入方向へ伸ばすか、平場の脇の斜面でつづら折りを作るかは、H・B の規則の外の課題として残す。
 
 ## 14. A0 の結果（2026-12-13）
@@ -414,3 +415,53 @@ A0 と同じ条件の 105 本で、§9 `approach-2d3d-mismatch` は 72 本から
 `fortCompound.test.ts` の城門アプローチ 6 型の生成テストで、違反 0 件を確かめる規則に H1〜H5 と §6 を足した。足した時、`crag-viaduct`（`cliff-crag`）で H5 7.8 m・B6、`graded-ramp`（`steep-hill`）で H5 0.9 m が出た。どちらも平場の起点を敷地の辺に置いていたための窪みで、起点を城門に移して直した。
 
 次は A4（組み合わせ表と替える順）。
+
+## 18. A4 の結果（2026-12-13）
+
+### 変えたこと
+
+[fortApproach.ts](../../src/city-editor/generators/vector/generation/fortApproach.ts):
+
+- §5.1 の表（`INCOMPATIBLE`）と判定 `fortApproachCompatible` を、検査（`validation/fortApproach.ts`）から生成の側へ移した。検査は同じ関数を読む。
+- §5.3 の替える順（`FALLBACK`）と、替えた先を決める `compatibleFortApproachMode` を足した。
+- `resolveFortApproachMode` は、明示の城門アプローチをその立地地形で成り立つ時だけそのまま使い、× の時は §5.3 の順で替える（無ければ城門アプローチ無し）。立地地形は替えない（§12 判断 1）。自動の時の重みは、もともと × の型を引かない。
+
+[castlePlacementMode.ts](../../src/city-editor/generators/vector/generation/castlePlacementMode.ts) の `resolveCastleSiteTerrain`:
+
+- 立地地形が `auto` で城門アプローチを明示した時、§5.2 のとおりその列の ◯ の地形を選ぶ。`drawbridge-moat`・`stone-bridge-moat`・`barbican-moat` と、水堀の無い `barbican-flat` は `natural` にした。`crag-viaduct`（`cliff-crag`）と `graded-ramp`（市壁と一体の配置なら `low-hill`、ほかは `steep-hill`）は今までどおり。水堀のある `barbican-flat` はどの地形でも成り立たないので、地形は今までどおり引き、城門アプローチの側を替える。
+
+[castle.ts](../../src/city-editor/generators/vector/generation/castle.ts) の `raiseVectorCastle`:
+
+- 明示の城門アプローチを替えた時、診断 `castle-approach-incompatible`（警告、`entityId` は `feature:castle:approach`）を出す。`reason` に「立地地形/元の型/替えた型」を書く（例: `natural/crag-viaduct/barbican-moat`。城門アプローチ無しは `none`）。市壁と一体の城は今までどおり `castle-approach-unavailable` を出す。
+
+設定パネル（[VectorCitySettingsPanel.ts](../../src/city-editor/components/vector/VectorCitySettingsPanel.ts)）:
+
+- 城門アプローチ（`castleApproachMode`）の選択肢のうち、選んだ立地地形（`castleSiteTerrain`）と城の水堀（`castleMoat`）で成り立たないものを選べなくし、「（この立地地形では使えません）」と添える。立地地形が `auto` の時は、水堀がある時の `barbican-flat` だけを選べなくする。立地地形・水堀を変えると選択肢も変わる。すでに選ばれていた型が × になった時は値を残し、生成の時に替えて診断を出す（§5.2 の保存済みの地図と同じ扱い）。
+- 文言は日本語・英語の両方に足した（`cityEditor.vector.settings.castleApproachUnavailable`、`cityEditor.vector.generation.diagnostics.castle-approach-incompatible`）。
+
+一斉検査（`fortApproachAudit.cli.test.ts`）は、砦ごとに `castle-approach-` で始まる診断も記録するようにした。
+
+### 一斉検査
+
+記録は [ce-meshless-fort-approach-a4-20261213.json](../analytics/ce-meshless-fort-approach-a4-20261213.json)（32 KB、SHA-256 `131d9e43693c7c62ad65eee37e04a85703ee75b7d279f08ca67090801a0a204c`）。A0 と同じ条件の 105 本。
+
+- 違反 0 件の砦は 105 本すべて（A3 は 93 本。§5.1 の 12 本が 0 本になった）。seed 8 本の 280 本でも全件 0。
+- 替えた 12 本はすべて `castle-approach-incompatible` を出した。
+
+| 明示の組み合わせ | 替えた先 | 本数 |
+| --- | --- | --- |
+| `natural` × `crag-viaduct` | `barbican-moat` | 3 |
+| `natural` × `graded-ramp` | 城門アプローチ無し | 3 |
+| `steep-hill` × `barbican-flat` | 城門アプローチ無し | 3 |
+| `cliff-crag` × `barbican-flat` | 城門アプローチ無し | 3 |
+
+- 立地地形が `auto` で城門アプローチを明示した 18 本は、`crag-viaduct` が `cliff-crag`、`graded-ramp` が `steep-hill`、ほかの 4 型が `natural` になった。
+- 構造物が欠けた診断は、`castle-approach-barbican-unplaced` が 4 本、`castle-approach-ditch-unplaced` が 2 本（どれも規則の違反は無い）。
+
+### 単体テスト
+
+- `generation/fortApproach.test.ts`: 「明示の型をどの地形でもそのまま使う」テストを、「成り立つ時はそのまま、× の時は成り立つ型に替えるか無しにする」に改めた（`natural` × `crag-viaduct` → `barbican-moat` など 4 例を含む）。
+- `fortCompound.test.ts`: `natural` × `crag-viaduct` の砦が `barbican-moat` で建ち、診断 `castle-approach-incompatible` が 1 件出て、§5.1 の違反が無いことを足した。
+- `VectorCitySettingsPanel.test.ts`: 立地地形と水堀に応じて選択肢が選べなくなることを足した。
+
+次は A5（仕上げ: 代表の組み合わせの 2D・3D の撮影確認と、設計書 1 §4.1 の表から本書へのリンク）。

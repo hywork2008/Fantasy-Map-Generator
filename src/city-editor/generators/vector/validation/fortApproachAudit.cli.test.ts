@@ -69,9 +69,14 @@ it.skipIf(!OUT)(
             t0 = performance.now();
           let violations: FortApproachViolation[] = [],
             resolved: { terrain?: string; mode?: string; barbicans?: number; bridge?: boolean } = {},
-            error: string | undefined;
+            error: string | undefined,
+            diagnostics: string[] = [];
           try {
             const doc = fort(seed, population, terrain, mode);
+            // The approach's own diagnostics: a mode given up for the terrain says so (§5.3).
+            diagnostics = (doc.generation?.diagnostics ?? [])
+              .filter(d => d.code.startsWith("castle-approach-"))
+              .map(d => (d.reason ? `${d.code}:${d.reason}` : d.code));
             const drawn = vectorRenderData(doc, "housing")
               .surfaces.filter(
                 s =>
@@ -99,6 +104,7 @@ it.skipIf(!OUT)(
             resolved,
             ms: Math.round(performance.now() - t0),
             ...(error ? { error } : {}),
+            ...(diagnostics.length ? { diagnostics } : {}),
             violations: violations.map(v => ({
               ...v,
               ...(v.measured !== undefined ? { measured: Number(v.measured.toFixed(3)) } : {})

@@ -159,11 +159,22 @@ export function resolveCastleSiteTerrain(
   // Decision 2 (案A): explicit selection always applies even on flat elevation.
   if (explicit && explicit !== "auto") return explicit;
 
+  // An approach mode asked for chooses the terrain that carries it (docs/plan/ce-meshless-fort-approach-consistency.md
+  // §5.2): a crag for a viaduct, a hill to climb for a ramp, the plain where a moat's bridge or a forecourt stands as it
+  // is. A forecourt with a wet moat stands on none: the terrain is drawn and the mode gives way (§5.3).
   if (!options.isMotte) {
-    if (settings.castle?.approachMode === "crag-viaduct") return "cliff-crag";
-    if (settings.castle?.approachMode === "graded-ramp") {
+    const approach = settings.castle?.approachMode;
+    if (approach === "crag-viaduct") return "cliff-crag";
+    if (approach === "graded-ramp") {
       return isWallIntegratedPlacement(mode) ? "low-hill" : "steep-hill";
     }
+    if (
+      approach === "drawbridge-moat" ||
+      approach === "stone-bridge-moat" ||
+      approach === "barbican-moat" ||
+      (approach === "barbican-flat" && !settings.castle?.moat)
+    )
+      return "natural";
   }
 
   // Auto stays natural on standalone flat elevation, on motte-bailey, or when existing relief already has a hill.

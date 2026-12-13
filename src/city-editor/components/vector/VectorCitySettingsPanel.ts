@@ -35,6 +35,7 @@ import {
   VECTOR_FACILITY_KINDS,
   vectorPlacedFacilityCount
 } from "@/city-editor/generators/vector/generation/facilityCounts";
+import { fortApproachCompatible } from "@/city-editor/generators/vector/generation/fortApproach";
 import { VECTOR_BIOMES, vectorHousingCulture } from "@/city-editor/generators/vector/generation/housingCulture";
 import {
   resolveVectorSettlementGroup,
@@ -472,6 +473,38 @@ export function createVectorCitySettingsPanel(
   // The castle (P9h-1): its siting is read on Generate city; its style also restyles the open city's castle at once,
   // as the mesh editor's castle style does.
   const castleOf = () => s().castle ?? {};
+  // An approach the chosen site terrain cannot carry is shown and not offered (docs/plan/ce-meshless-fort-approach-
+  // consistency.md §5.1, §12 decision 2): generation would lay another in its place.
+  const castleApproachControl = () => {
+    const control = select(
+      "castleApproachMode",
+      FORT_APPROACH_MODES,
+      () => castleOf().approachMode ?? "auto",
+      v => (s().castle = { ...castleOf(), approachMode: v }),
+      v => text(`castleApproachModes.${v}`)
+    );
+    const offer = () => {
+      const terrain = castleOf().siteTerrain ?? "auto",
+        moat = s().moats?.castle === true;
+      for (const option of control.element.options) {
+        const mode = option.value as (typeof FORT_APPROACH_MODES)[number],
+          label = text(`castleApproachModes.${mode}`),
+          out =
+            mode !== "auto" &&
+            (terrain === "auto" ? mode === "barbican-flat" && moat : !fortApproachCompatible(terrain, mode, moat));
+        option.disabled = out;
+        option.textContent = out ? `${label} (${text("castleApproachUnavailable")})` : label;
+      }
+    };
+    offer();
+    return {
+      element: control.element,
+      sync: () => {
+        offer();
+        control.sync();
+      }
+    };
+  };
   const castleControls = [
     add(
       select(
@@ -491,15 +524,7 @@ export function createVectorCitySettingsPanel(
         v => text(`castleSiteTerrains.${v}`)
       )
     ),
-    add(
-      select(
-        "castleApproachMode",
-        FORT_APPROACH_MODES,
-        () => castleOf().approachMode ?? "auto",
-        v => (s().castle = { ...castleOf(), approachMode: v }),
-        v => text(`castleApproachModes.${v}`)
-      )
-    ),
+    add(castleApproachControl()),
     add(
       select(
         "castleSize",

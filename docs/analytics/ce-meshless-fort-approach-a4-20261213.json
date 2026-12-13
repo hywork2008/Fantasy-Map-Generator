@@ -1,0 +1,1693 @@
+{
+ "seedsPerCombination": 3,
+ "ms": 29129,
+ "cases": [
+  {
+   "seed": "fa-auto-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 334,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 339,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 442,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 294,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 340,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 471,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 226,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 280,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 346,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 174,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 251,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 325,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 202,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 234,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 321,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 127,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 173,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 269,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "auto",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 247,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "auto",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 317,
+   "violations": []
+  },
+  {
+   "seed": "fa-auto-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "auto",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 320,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 199,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 175,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 283,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 209,
+   "diagnostics": [
+    "castle-approach-incompatible:natural/crag-viaduct/barbican-moat"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 262,
+   "diagnostics": [
+    "castle-approach-incompatible:natural/crag-viaduct/barbican-moat"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 337,
+   "diagnostics": [
+    "castle-approach-incompatible:natural/crag-viaduct/barbican-moat"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 183,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 220,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 339,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 195,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 237,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 344,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 239,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 239,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 289,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 118,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 181,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "natural",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 191,
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "natural",
+    "mode": "graded-ramp"
+   },
+   "resolved": {},
+   "ms": 84,
+   "diagnostics": [
+    "castle-approach-incompatible:natural/graded-ramp/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "natural",
+    "mode": "graded-ramp"
+   },
+   "resolved": {},
+   "ms": 127,
+   "diagnostics": [
+    "castle-approach-incompatible:natural/graded-ramp/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-natural-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "natural",
+    "mode": "graded-ramp"
+   },
+   "resolved": {},
+   "ms": 196,
+   "diagnostics": [
+    "castle-approach-incompatible:natural/graded-ramp/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 221,
+   "diagnostics": [
+    "castle-approach-barbican-unplaced"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 276,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 406,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 245,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 295,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 356,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 220,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 243,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 326,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 209,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 278,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 337,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 205,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 314,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 428,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 252,
+   "diagnostics": [
+    "castle-approach-barbican-unplaced"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 311,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "barbican-flat",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 327,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 241,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 287,
+   "violations": []
+  },
+  {
+   "seed": "fa-low-hill-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "low-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 394,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 230,
+   "diagnostics": [
+    "castle-approach-ditch-unplaced",
+    "castle-approach-barbican-unplaced"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 307,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 392,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 210,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 279,
+   "diagnostics": [
+    "castle-approach-barbican-unplaced"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 409,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 226,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 304,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 314,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 226,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 314,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 317,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 235,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 305,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 439,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {},
+   "ms": 226,
+   "diagnostics": [
+    "castle-approach-incompatible:steep-hill/barbican-flat/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {},
+   "ms": 324,
+   "diagnostics": [
+    "castle-approach-incompatible:steep-hill/barbican-flat/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "barbican-flat"
+   },
+   "resolved": {},
+   "ms": 372,
+   "diagnostics": [
+    "castle-approach-incompatible:steep-hill/barbican-flat/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 238,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 310,
+   "violations": []
+  },
+  {
+   "seed": "fa-steep-hill-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "steep-hill",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 337,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-auto-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 237,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-auto-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 286,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-auto-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "auto"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 362,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-crag-viaduct-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 196,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-crag-viaduct-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 290,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-crag-viaduct-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "crag-viaduct",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 319,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-drawbridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 203,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-drawbridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 274,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-drawbridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "drawbridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 392,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-stone-bridge-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 190,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-stone-bridge-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 298,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-stone-bridge-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "stone-bridge-moat",
+    "barbicans": 0,
+    "bridge": true
+   },
+   "ms": 341,
+   "diagnostics": [
+    "castle-approach-ditch-unplaced"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-moat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 235,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-moat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 252,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-moat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-moat",
+    "barbicans": 1,
+    "bridge": true
+   },
+   "ms": 388,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-flat-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat"
+   },
+   "resolved": {},
+   "ms": 217,
+   "diagnostics": [
+    "castle-approach-incompatible:cliff-crag/barbican-flat/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-flat-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat"
+   },
+   "resolved": {},
+   "ms": 310,
+   "diagnostics": [
+    "castle-approach-incompatible:cliff-crag/barbican-flat/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-barbican-flat-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "barbican-flat"
+   },
+   "resolved": {},
+   "ms": 321,
+   "diagnostics": [
+    "castle-approach-incompatible:cliff-crag/barbican-flat/none"
+   ],
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-graded-ramp-0",
+   "population": 80,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 241,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-graded-ramp-1",
+   "population": 250,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 274,
+   "violations": []
+  },
+  {
+   "seed": "fa-cliff-crag-graded-ramp-2",
+   "population": 600,
+   "asked": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp"
+   },
+   "resolved": {
+    "terrain": "cliff-crag",
+    "mode": "graded-ramp",
+    "barbicans": 1,
+    "bridge": false
+   },
+   "ms": 339,
+   "violations": []
+  }
+ ]
+}

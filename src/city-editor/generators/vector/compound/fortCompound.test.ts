@@ -656,6 +656,23 @@ describe("fort elevation & Corvin-style approach (docs/plan/ce-meshless-fort-str
     expect(assembly.input.bridges?.some(b => b.kind === "viaduct")).toBe(true);
     expect(assembly.input.bridges?.some(b => b.kind === "drawbridge")).toBe(true);
   }, 240000);
+
+  it("replaces an approach its site terrain cannot carry and says so (fort approach consistency §5.3)", () => {
+    const { doc } = fort(120, "a4-natural-crag-viaduct", false, {
+      castle: { position: "auto", size: "auto", siteTerrain: "natural", approachMode: "crag-viaduct" }
+    });
+    expect(validateVectorDocument(doc)).toEqual([]);
+    expect(vectorFortApproachPlan(doc)?.mode).toBe("barbican-moat");
+    expect(doc.generation!.diagnostics.filter(d => d.code === "castle-approach-incompatible")).toEqual([
+      {
+        code: "castle-approach-incompatible",
+        entityId: `${CASTLE_FEATURE_ID}:approach`,
+        severity: "warning",
+        reason: "natural/crag-viaduct/barbican-moat"
+      }
+    ]);
+    expect(verifyFortApproach(doc).filter(v => v.rule === "§5.1")).toEqual([]);
+  }, 240000);
 });
 
 describe("fort interior facility layout & zero exterior camp (docs/plan/ce-meshless-fort-structure-and-relief.md Phase F4)", () => {

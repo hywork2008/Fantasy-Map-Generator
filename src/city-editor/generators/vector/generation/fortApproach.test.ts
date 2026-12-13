@@ -7,9 +7,11 @@ import {
   buildFortApproachPlan,
   computeFoundationSkirtDepth,
   computeSegmentSkirtDepth,
+  fortApproachCompatible,
   resolveFortApproachMode
 } from "@/city-editor/generators/vector/generation/fortApproach";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
+import type { ResolvedFortApproachMode } from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
 import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
 
@@ -20,21 +22,29 @@ function rectDimensions(poly: readonly [number, number][]) {
 }
 
 describe("fortApproach (Phase F3)", () => {
-  it("always honors explicit FortApproachMode regardless of terrain or seed", () => {
+  it("keeps an explicit FortApproachMode its terrain carries and replaces one it cannot in the §5.3 order", () => {
     for (const mode of RESOLVED_FORT_APPROACH_MODES) {
       for (const terrain of ["natural", "low-hill", "steep-hill", "cliff-crag"] as const) {
-        expect(
-          resolveFortApproachMode({
+        for (const hasMoat of [false, true]) {
+          const resolved = resolveFortApproachMode({
             explicit: mode,
             terrain,
             isFort: true,
             isMotte: false,
-            hasMoat: false,
+            hasMoat,
             seed: `explicit-${mode}-${terrain}`
-          })
-        ).toBe(mode);
+          });
+          if (fortApproachCompatible(terrain, mode, hasMoat)) expect(resolved).toBe(mode);
+          else if (resolved) expect(fortApproachCompatible(terrain, resolved, hasMoat)).toBe(true);
+        }
       }
     }
+    const asked = (terrain: "natural" | "cliff-crag", mode: ResolvedFortApproachMode, hasMoat = false) =>
+      resolveFortApproachMode({ explicit: mode, terrain, isFort: true, isMotte: false, hasMoat, seed: "fallback" });
+    expect(asked("natural", "crag-viaduct")).toBe("barbican-moat");
+    expect(asked("natural", "graded-ramp")).toBeUndefined();
+    expect(asked("cliff-crag", "barbican-flat")).toBeUndefined();
+    expect(asked("natural", "barbican-flat", true)).toBeUndefined();
   });
 
   it("auto-selects crag-viaduct on cliff-crag and moat/flat-barbican modes on natural terrain", () => {

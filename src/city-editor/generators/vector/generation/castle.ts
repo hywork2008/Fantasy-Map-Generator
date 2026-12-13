@@ -1900,7 +1900,7 @@ export function raiseVectorCastle(
   doc: VectorCityDocument,
   settings: VectorGenerationSettings,
   /** Receives `castle-bastion-inner` when a bastioned citadel gives way inside the town (§5.1). */
-  diagnostics: { code: string; entityId: string; severity: "warning" | "error" }[] = []
+  diagnostics: { code: string; entityId: string; severity: "warning" | "error"; reason?: string }[] = []
 ): VectorCityDocument {
   const site = doc.regions[CASTLE_SITE_ID];
   if (!site || !settings.castle) return doc;
@@ -2088,6 +2088,16 @@ export function raiseVectorCastle(
     if (path.id.startsWith(`${CASTLE_FEATURE_ID}:`)) path.origin = "automatic";
     else if (origins.has(path.id)) path.origin = origins.get(path.id)!;
   layVectorCastleWorks(built, settings, integrated ? fullCurtain : undefined, detached, diagnostics);
+  // An approach mode asked for that the site terrain cannot carry gave way to another, or to none (fort approach
+  // consistency §5.3): said, with the terrain, the mode asked for and the one laid (`none` for the style's gate alone).
+  const askedApproach = settings.castle.approachMode ?? "auto";
+  if (!integrated && askedApproach !== "auto" && askedApproach !== plannedApproachMode)
+    diagnostics.push({
+      code: "castle-approach-incompatible",
+      entityId: `${CASTLE_FEATURE_ID}:approach`,
+      severity: "warning",
+      reason: `${plannedTerrain}/${askedApproach}/${plannedApproachMode ?? "none"}`
+    });
   // The gate approach the mode calls for (design doc 1 §4.1): a structure that could not be laid is said, not dropped
   // silently. A castle on the town wall takes no approach of its own: a mode asked for there is said too.
   if (plannedApproachMode || (integrated && (settings.castle.approachMode ?? "auto") !== "auto")) {

@@ -13,6 +13,7 @@ import {
   vectorCastleAssembly,
   vectorFortApproachPlan
 } from "@/city-editor/generators/vector/generation/castle";
+import { fortApproachCompatible } from "@/city-editor/generators/vector/generation/fortApproach";
 import { pathIsClosed } from "@/city-editor/generators/vector/geometry/curves";
 import { samplePath } from "@/city-editor/generators/vector/geometry/sampling";
 import { vectorTerrain } from "@/city-editor/generators/vector/terrain";
@@ -67,22 +68,8 @@ export const FORT_APPROACH_LIMITS = {
   drawnShare: 0.6
 } as const;
 
-/** §5.1: the approach modes each site terrain cannot carry. `barbican-flat` on `natural` is also out with a moat. */
-const INCOMPATIBLE: Readonly<Record<ResolvedCastleSiteTerrain, readonly ResolvedFortApproachMode[]>> = {
-  natural: ["crag-viaduct", "graded-ramp"],
-  "low-hill": [],
-  "steep-hill": ["barbican-flat"],
-  "cliff-crag": ["barbican-flat"]
-};
-
-export function fortApproachCompatible(
-  terrain: ResolvedCastleSiteTerrain,
-  mode: ResolvedFortApproachMode,
-  hasWetMoat = false
-): boolean {
-  if (mode === "barbican-flat" && hasWetMoat) return false;
-  return !INCOMPATIBLE[terrain].includes(mode);
-}
+/** §5.1 lives with the generation that keeps to it; the check reads the same table. */
+export { fortApproachCompatible };
 
 export interface FortApproachBarbicanInput {
   /** `plan`: the approach plan's outer barbican; `style`: the castle style's barbican before the gate. */

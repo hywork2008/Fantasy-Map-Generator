@@ -3,7 +3,12 @@ import { makeRng } from "@/city-editor/generators/prng";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionsOverlap } from "@/city-editor/generators/vector/geometry/regions";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
-import type { CastleSiteTerrain, FortApproachMode, ResolvedFortApproachMode } from "@/city-editor/types/castle";
+import type {
+  CastleSiteTerrain,
+  FortApproachMode,
+  ResolvedCastleSiteTerrain,
+  ResolvedFortApproachMode
+} from "@/city-editor/types/castle";
 import type { Point } from "@/city-editor/types/primitives";
 import type { VectorPolygon } from "@/city-editor/types/vector/generation";
 import { resolveBridgeSkewLimit } from "@/utils/bridgeSkewPolicy";
@@ -118,12 +123,58 @@ function drawWeighted<T extends string>(rng: ReturnType<typeof makeRng>, weights
 }
 
 /**
- * Resolve the gate approach mode for forts and terrain-sited castles (design doc 1 §4.1).
- * Explicit modes are always honored regardless of terrain or seed.
+ * The approach modes each site terrain cannot carry (docs/plan/ce-meshless-fort-approach-consistency.md §5.1): no
+ * facing height for a viaduct and nothing to climb on the plain; no level ground for a forecourt on a steep hill or a
+ * crag. `barbican-flat` is out with a wet moat on any terrain.
+ */
+const INCOMPATIBLE: Readonly<Record<ResolvedCastleSiteTerrain, readonly ResolvedFortApproachMode[]>> = {
+  natural: ["crag-viaduct", "graded-ramp"],
+  "low-hill": [],
+  "steep-hill": ["barbican-flat"],
+  "cliff-crag": ["barbican-flat"]
+};
+
+/** Whether `mode` stands on `terrain` (§5.1). */
+export function fortApproachCompatible(
+  terrain: ResolvedCastleSiteTerrain,
+  mode: ResolvedFortApproachMode,
+  hasWetMoat = false
+): boolean {
+  if (mode === "barbican-flat" && hasWetMoat) return false;
+  return !INCOMPATIBLE[terrain].includes(mode);
+}
+
+/** The modes tried in turn where one cannot stand (§5.3): the end of each list is no approach of its own. */
+const FALLBACK: Readonly<Record<ResolvedFortApproachMode, readonly ResolvedFortApproachMode[]>> = {
+  "crag-viaduct": ["barbican-moat", "drawbridge-moat", "graded-ramp"],
+  "barbican-moat": ["drawbridge-moat", "stone-bridge-moat", "barbican-flat"],
+  "drawbridge-moat": ["stone-bridge-moat", "barbican-flat"],
+  "stone-bridge-moat": ["drawbridge-moat", "barbican-flat"],
+  "barbican-flat": [],
+  "graded-ramp": []
+};
+
+/**
+ * The mode a castle on `terrain` takes for the `asked` one (§5.2, §5.3): itself where it stands, else the first of its
+ * fallbacks that does; none (the style's gatehouse and barbican alone) where none does. The terrain is kept: it is the
+ * larger choice (§12 decision 1).
+ */
+export function compatibleFortApproachMode(
+  terrain: ResolvedCastleSiteTerrain,
+  asked: ResolvedFortApproachMode,
+  hasWetMoat = false
+): ResolvedFortApproachMode | undefined {
+  return [asked, ...FALLBACK[asked]].find(mode => fortApproachCompatible(terrain, mode, hasWetMoat));
+}
+
+/**
+ * Resolve the gate approach mode for forts and terrain-sited castles (design doc 1 §4.1). An explicit mode is kept
+ * where its site terrain carries it, and otherwise replaced in the order of §5.3 (the generation says so:
+ * `castle-approach-incompatible`); an automatic one is drawn among those the terrain carries.
  */
 export function resolveFortApproachMode(input: ResolveFortApproachInput): ResolvedFortApproachMode | undefined {
   if (input.explicit && input.explicit !== "auto") {
-    return input.explicit;
+    return compatibleFortApproachMode(input.terrain, input.explicit, input.hasMoat);
   }
   if (!input.isFort || input.isMotte) return undefined;
 

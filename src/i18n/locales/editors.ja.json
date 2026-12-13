@@ -316,6 +316,7 @@
           "castle-approach-ditch-unplaced": "城門前に堀・峡谷を掘れませんでした。他の道路・水域・登城路自身の経路が場所をふさいでいます",
           "castle-approach-bridge-unplaced": "城門前に橋を架けませんでした。川との交差が時代の許す角度を超えて斜めになります",
           "castle-approach-barbican-unplaced": "城門前にバービカンを築けませんでした。予定地に道路か水域があります",
+          "castle-approach-incompatible": "選んだ城門アプローチは城の立地地形に合わないため、別の城門アプローチ（無い時は様式の門楼だけ）に替えました",
           "wall-share-unavailable": "市壁の内側を指定の割合にできませんでした（門から届かない市壁の外の土地が残るか、中心の施設を囲めない）。市壁で町全体を囲みました",
           "harbor-unplaced": "港を作れませんでした。町の中に、市壁や施設を避けて街路へつながるまっすぐな海岸・川岸がないか、敷地に起伏や動かせる川があります",
           "ferry-unplaced": "この道路が、その時代の橋では渡れない川に出る地点に、渡し場を置けませんでした",
@@ -814,6 +815,7 @@
           "cliff-crag": "崖・岩山"
         },
         "castleApproachMode": "城門アプローチ",
+        "castleApproachUnavailable": "この立地地形では使えません",
         "castleApproachModes": {
           "auto": "自動",
           "crag-viaduct": "断崖高架橋＋跳ね橋（コルヴィン城型）",

@@ -316,6 +316,7 @@
           "castle-approach-ditch-unplaced": "No ditch or gorge was dug before the castle gate: other roads, water or the approach road's own course leave it no room",
           "castle-approach-bridge-unplaced": "No bridge was built before the castle gate: it would cross a river more obliquely than the period allows",
           "castle-approach-barbican-unplaced": "No barbican was built before the castle gate: a road or water stands where it would go",
+          "castle-approach-incompatible": "The gate approach asked for does not suit the castle's site terrain: another approach, or the style's gatehouse alone, was laid instead",
           "wall-share-unavailable": "The wall could not hold only the chosen share of the town (outskirts no gate reaches, or no line round the civic centre): it holds the whole town",
           "harbor-unplaced": "No harbour was raised: no straight sea or river shore in the town reached a street clear of walls and precincts, or the site has relief or a river that may still be moved",
           "ferry-unplaced": "No ferry was laid where this road meets a river no bridge of the period spans",
@@ -814,6 +815,7 @@
           "cliff-crag": "Cliff / crag"
         },
         "castleApproachMode": "Castle approach",
+        "castleApproachUnavailable": "not on this site terrain",
         "castleApproachModes": {
           "auto": "Automatic",
           "crag-viaduct": "Crag viaduct & drawbridge",

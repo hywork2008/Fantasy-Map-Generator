@@ -200,6 +200,15 @@ describe("meshless city settings without the mesh editor", () => {
         size: "small"
       });
       expect(ui.input.settings.moats?.castle).toBe(true);
+      // An approach the site terrain cannot carry is not offered (fort approach consistency §5.1, §12 decision 2).
+      const offered = () =>
+        [...ui.field<HTMLSelectElement>("castleApproachMode").options].filter(o => !o.disabled).map(o => o.value);
+      expect(offered()).not.toContain("barbican-flat");
+      ui.pick("castleSiteTerrain", "natural");
+      expect(offered()).not.toContain("crag-viaduct");
+      expect(offered()).not.toContain("graded-ramp");
+      ui.pick("castleMoat", "false");
+      expect(offered()).toContain("barbican-flat");
       ui.pick("castlePlacementMode", "auto");
       ui.pick("castleSiteTerrain", "auto");
       ui.pick("castleApproachMode", "auto");
