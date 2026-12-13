@@ -1,5 +1,6 @@
 import { pointInPolygon, polygonArea, polygonCentroid, segmentsIntersect } from "@/city-editor/generators/geom";
 import { makeRng } from "@/city-editor/generators/prng";
+import { STAIR_GRADE } from "@/city-editor/generators/roadGrading";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
@@ -485,13 +486,61 @@ export interface FortMultiWardPlan {
   innerWardRiseMeters: number;
   /** Gate point on the inner ward curtain facing the outer gate. */
   innerGate: Point;
-  /** Connecting stair/ramp from the outer ward floor up to the inner gate. */
-  innerRamp: {
-    from: Point;
-    to: Point;
-    widthMeters: number;
-    polygon: Point[];
-  };
+  /** Connecting ramp or flight of steps from the outer ward floor up to the inner gate. */
+  innerRamp: FortInnerRamp;
+}
+
+/**
+ * The way up from the outer ward to the inner ward's gate (§3.3): a ramp at a grade a horse or a pushed cart climbs, or
+ * past that a flight of steps; square to the gate, or along the inner curtain's foot to a landing before the gate.
+ */
+export interface FortInnerRamp {
+  /** Foot of the climb, on the outer ward's floor. */
+  from: Point;
+  /** Head of the climb, at the inner ward's level. */
+  to: Point;
+  /** Where the level landing from `to` meets the inner gate: `to` itself for a climb square to the gate. */
+  gate: Point;
+  widthMeters: number;
+  /** The climb's footprint (the landing's is `landing`). */
+  polygon: Point[];
+  /** The landing's footprint between the climb's head and the gate, for a climb along the curtain. */
+  landing?: Point[];
+  /** A ramp (at most `INNER_RAMP_MAX_GRADE`) or a flight of steps (at most `STAIR_GRADE`). */
+  kind: "ramp" | "stair";
+  /** Rise over run of the climb. */
+  grade: number;
+}
+
+/** The gentlest an inner ward's ramp is laid where the outer ward has room: a loaded cart behind oxen. */
+const INNER_RAMP_EASY_GRADE = 0.15;
+/** The steepest an inner ward's ramp is laid: a lightly loaded cart, pushed. Past it the way up is a flight of steps. */
+export const INNER_RAMP_MAX_GRADE = 0.2;
+/** The least rise between the wards (§3.3): a ward whose way up cannot climb it even by steps is no ward apart. */
+const MIN_INNER_RISE_METERS = 3;
+const INNER_RAMP_WIDTH_METERS = 4.5;
+
+/** A rectangle of `width` along `a`–`b`, lengthened `pad` at both ends and widened `pad` either side. */
+function stripRect(a: Point, b: Point, width: number, pad = 0): Point[] {
+  const len = distance(a, b) || 1,
+    u: Point = [(b[0] - a[0]) / len, (b[1] - a[1]) / len],
+    n: Point = [-u[1] * (width / 2 + pad), u[0] * (width / 2 + pad)],
+    p: Point = [a[0] - u[0] * pad, a[1] - u[1] * pad],
+    q: Point = [b[0] + u[0] * pad, b[1] + u[1] * pad];
+  return [
+    [p[0] + n[0], p[1] + n[1]],
+    [q[0] + n[0], q[1] + n[1]],
+    [q[0] - n[0], q[1] - n[1]],
+    [p[0] - n[0], p[1] - n[1]]
+  ];
+}
+
+/** The ground an inner ward's way up takes, its climb and its landing, each widened and lengthened by `pad`. */
+export function fortInnerRampFootprints(ramp: FortInnerRamp, pad = 0): Point[][] {
+  return [
+    stripRect(ramp.from, ramp.to, ramp.widthMeters, pad),
+    ...(distance(ramp.to, ramp.gate) > 0.5 ? [stripRect(ramp.to, ramp.gate, ramp.widthMeters, pad)] : [])
+  ];
 }
 
 /**
@@ -520,7 +569,7 @@ export function buildFortMultiWardPlan(
       : options.terrain === "low-hill"
         ? 4.0 + rng() * 2.0
         : 3.0 + rng() * 2.0;
-  const innerWardRiseMeters = Math.round(rawRise * 10) / 10;
+  let innerWardRiseMeters = Math.round(rawRise * 10) / 10;
 
   let safeOuter: Point[] | undefined;
   for (const band of [Math.max(10, Math.min(18, outerSide * 0.14)), 10]) {
@@ -638,51 +687,73 @@ export function buildFortMultiWardPlan(
     outward = [-outward[0], -outward[1]];
   }
 
-  let rayHit: number | undefined;
-  for (let i = 0; i < outerRing.length; i++) {
-    const c = outerRing[i];
-    const d = outerRing[(i + 1) % outerRing.length];
-    const e: Point = [d[0] - c[0], d[1] - c[1]];
-    const denom = outward[0] * e[1] - outward[1] * e[0];
-    if (Math.abs(denom) < 1e-9) continue;
-    const w: Point = [c[0] - innerGate[0], c[1] - innerGate[1]];
-    const t = (w[0] * e[1] - w[1] * e[0]) / denom;
-    const u = (w[0] * outward[1] - w[1] * outward[0]) / denom;
-    if (t > 1e-4 && u >= 0 && u <= 1 && (rayHit === undefined || t < rayHit)) {
-      rayHit = t;
+  // The way up: square out from the gate, or along the inner curtain's foot either way to a landing before the gate.
+  // Each is laid as long as the outer ward lets it, clear of both curtains, up to the run an easy ramp needs; the
+  // longest makes the gentlest climb.
+  const halfW = INNER_RAMP_WIDTH_METERS / 2,
+    innerClear = wallWidth / 2 + halfW + 0.5,
+    outerClear = wallWidth / 2 + halfW + 1.5,
+    landingAt: Point = [innerGate[0] + outward[0] * innerClear, innerGate[1] + outward[1] * innerClear],
+    wantedRun = innerWardRiseMeters / INNER_RAMP_EASY_GRADE,
+    ringDistance = (p: Point, ring: Point[]) => {
+      let d = Infinity;
+      for (let i = 0; i < ring.length; i++)
+        d = Math.min(d, pointSegmentDistance(p, ring[i], ring[(i + 1) % ring.length]));
+      return d;
+    },
+    clearAt = (p: Point, fromInner: number) =>
+      pointInPolygon(p, outerRing) &&
+      !pointInPolygon(p, innerRing) &&
+      ringDistance(p, outerRing) >= outerClear &&
+      ringDistance(p, innerRing) >= fromInner,
+    /** How far a climb from `head` reaches along `dir` before it meets a curtain, in whole metres up to `wantedRun`. */
+    reach = (head: Point, dir: Point, fromInner: (t: number) => number) => {
+      let run = 0;
+      for (let t = 1; t <= wantedRun; t++) {
+        if (!clearAt([head[0] + dir[0] * t, head[1] + dir[1] * t], fromInner(t))) break;
+        run = t;
+      }
+      return run;
+    };
+  const climbs: { from: Point; to: Point; run: number }[] = [];
+  // Square to the gate: it leaves the curtain, so only its foot need stand clear of it.
+  const square = reach(innerGate, outward, t => Math.min(innerClear, t));
+  climbs.push({
+    to: innerGate,
+    from: [innerGate[0] + outward[0] * square, innerGate[1] + outward[1] * square],
+    run: square
+  });
+  if (clearAt(landingAt, innerClear - 0.5))
+    for (const sign of [1, -1]) {
+      const dir: Point = [along[0] * sign, along[1] * sign],
+        run = reach(landingAt, dir, () => innerClear - 0.5);
+      climbs.push({ to: landingAt, from: [landingAt[0] + dir[0] * run, landingAt[1] + dir[1] * run], run });
     }
-  }
-  if (rayHit === undefined) return undefined;
-
-  const desiredRun = Math.min(26, Math.max(10, innerWardRiseMeters / 0.25));
-  const maxRun = Math.max(0, rayHit - 5.5);
-  const run = Math.min(desiredRun, maxRun);
-  if (run < 5) return undefined;
-
-  const rampTo = innerGate;
-  const rampFrom: Point = [innerGate[0] + outward[0] * run, innerGate[1] + outward[1] * run];
-  if (!pointInPolygon(rampFrom, outerRing) || pointInPolygon(rampFrom, innerRing)) return undefined;
-
-  const widthMeters = 4.5;
-  const halfW = widthMeters / 2;
-  const perp: Point = [-outward[1] * halfW, outward[0] * halfW];
-  const polygon: Point[] = [
-    [rampFrom[0] + perp[0], rampFrom[1] + perp[1]],
-    [rampTo[0] + perp[0], rampTo[1] + perp[1]],
-    [rampTo[0] - perp[0], rampTo[1] - perp[1]],
-    [rampFrom[0] - perp[0], rampFrom[1] - perp[1]]
-  ];
+  const best = climbs.reduce((a, b) => (b.run > a.run + 0.5 ? b : a));
+  if (best.run < 5) return undefined;
+  // A climb steeper than a flight of steps lowers the inner ward to what its steps climb, while it stays a ward apart.
+  const rise = Math.min(innerWardRiseMeters, Math.floor(best.run * STAIR_GRADE * 10) / 10);
+  if (rise < MIN_INNER_RISE_METERS) return undefined;
+  innerWardRiseMeters = rise;
+  const grade = rise / best.run,
+    innerRamp: FortInnerRamp = {
+      from: best.from,
+      to: best.to,
+      gate: innerGate,
+      widthMeters: INNER_RAMP_WIDTH_METERS,
+      polygon: stripRect(best.from, best.to, INNER_RAMP_WIDTH_METERS),
+      ...(distance(best.to, innerGate) > 0.5
+        ? { landing: stripRect(best.to, innerGate, INNER_RAMP_WIDTH_METERS) }
+        : {}),
+      kind: grade <= INNER_RAMP_MAX_GRADE + 1e-9 ? "ramp" : "stair",
+      grade
+    };
 
   return {
     layout,
     innerRing,
     innerWardRiseMeters,
     innerGate,
-    innerRamp: {
-      from: rampFrom,
-      to: rampTo,
-      widthMeters,
-      polygon
-    }
+    innerRamp
   };
 }

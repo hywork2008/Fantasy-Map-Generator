@@ -4,7 +4,7 @@ import { makeRng } from "@/city-editor/generators/prng";
 import { pointSegmentDistance } from "@/city-editor/generators/vector/geometry/sampling";
 import { simpleContour } from "@/city-editor/generators/vector/geometry/surfaces";
 import type { Point } from "@/city-editor/types/primitives";
-import type { FortMultiWardPlan } from "./fortCurtain";
+import { type FortMultiWardPlan, fortInnerRampFootprints } from "./fortCurtain";
 
 /** Effective floor area per soldier in barracks & officer quarters (Design Doc 2 §2.1). */
 export const FORT_BARRACKS_M2_PER_SOLDIER = 7;
@@ -491,16 +491,7 @@ export function buildFortWardInputs(options: {
     const innerCourt = safeInset(mw.innerRing, walkInset) ?? mw.innerRing;
     const outerCourt = safeInset(options.outerRing, walkInset) ?? options.outerRing;
     const innerExclusion = safeInset(mw.innerRing, 3.2) ?? mw.innerRing;
-    const r = mw.innerRamp;
-    const dx = r.to[0] - r.from[0];
-    const dy = r.to[1] - r.from[1];
-    const len = Math.hypot(dx, dy) || 1;
-    const rampBox = createRotatedRect(
-      [(r.from[0] + r.to[0]) / 2, (r.from[1] + r.to[1]) / 2],
-      len + 4,
-      r.widthMeters + 4,
-      Math.atan2(dy, dx)
-    );
+    const rampBoxes = fortInnerRampFootprints(mw.innerRamp, 2);
     return [
       {
         wardId: "inner",
@@ -518,7 +509,7 @@ export function buildFortWardInputs(options: {
         curtainEdgeSegments: extractCurtainEdges(outerCourt),
         gatePoints: [gateInwardAndClearance(options.outerRing, options.outerGate)],
         buildableCourt: outerCourt,
-        exclusionPolygons: [innerExclusion, rampBox]
+        exclusionPolygons: [innerExclusion, ...rampBoxes]
       }
     ];
   }

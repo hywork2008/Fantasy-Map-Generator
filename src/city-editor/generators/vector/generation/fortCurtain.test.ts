@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { pointInPolygon } from "@/city-editor/generators/geom";
+import { STAIR_GRADE } from "@/city-editor/generators/roadGrading";
 import { distance } from "@/city-editor/generators/vector/geometry/network";
 import { regionArea } from "@/city-editor/generators/vector/geometry/regions";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
@@ -13,6 +14,7 @@ import {
   fortAreaFallbackSequence,
   fortTargetCurtainArea,
   fortTargetPrecinctArea,
+  INNER_RAMP_MAX_GRADE,
   MULTI_WARD_MIN_GARRISON,
   resolveFortCurtainPlan,
   supportsFortMultiWard
@@ -232,5 +234,44 @@ describe("fortCurtain continuous area scaling and freeform polygons (Phase F1)",
       expect(pointInPolygon(mw!.innerRamp.from, outerRing)).toBe(true);
       expect(pointInPolygon(mw!.innerRamp.from, mw!.innerRing)).toBe(false);
     }
+  });
+
+  it("lays the inner ward's way up as a ramp a pushed cart climbs, else a flight of steps, clear of both curtains", () => {
+    const grades: number[] = [];
+    for (const area of [9000, 16000, 26000, 40000])
+      for (const kind of ["ridge", "octagon", "castrum-rect"] as const)
+        for (const castleStyle of ["concentric", "norman-keep"])
+          for (let i = 0; i < 3; i++) {
+            const seed = `mw-ramp-${area}-${kind}-${castleStyle}-${i}`,
+              outerRing = offsetRing(
+                buildFortCurtainPolygon([0, 0], area, i, seed, kind, { insetMeters: 8 }).outer,
+                -8
+              ),
+              outerGate: Point = [(outerRing[0][0] + outerRing[1][0]) / 2, (outerRing[0][1] + outerRing[1][1]) / 2],
+              mw = buildFortMultiWardPlan(outerRing, outerGate, { seed, terrain: "steep-hill", castleStyle });
+            if (!mw) continue;
+            const r = mw.innerRamp,
+              run = distance(r.from, r.to);
+            expect(r.grade).toBeCloseTo(mw.innerWardRiseMeters / run, 6);
+            expect(r.grade, seed).toBeLessThanOrEqual(STAIR_GRADE + 1e-9);
+            expect(r.kind).toBe(r.grade <= INNER_RAMP_MAX_GRADE + 1e-9 ? "ramp" : "stair");
+            expect(mw.innerWardRiseMeters).toBeGreaterThanOrEqual(3);
+            // The climb and its landing stand in the outer ward, off the inner ward, and the landing reaches the gate.
+            for (const foot of [r.polygon, ...(r.landing ? [r.landing] : [])])
+              for (const p of foot) {
+                expect(pointInPolygon(p, outerRing), seed).toBe(true);
+                expect(
+                  Math.min(
+                    ...outerRing.map((a, k) => pointSegmentDistance(p, a, outerRing[(k + 1) % outerRing.length]))
+                  )
+                ).toBeGreaterThan(1);
+              }
+            expect(pointInPolygon(r.from, mw.innerRing)).toBe(false);
+            expect(distance(r.gate, mw.innerGate)).toBeLessThan(1e-9);
+            grades.push(r.grade);
+          }
+    expect(grades.length).toBeGreaterThan(30);
+    // Where the outer ward has room the way up is a ramp, not a stair.
+    expect(grades.filter(g => g <= INNER_RAMP_MAX_GRADE + 1e-9).length).toBeGreaterThan(grades.length / 2);
   });
 });

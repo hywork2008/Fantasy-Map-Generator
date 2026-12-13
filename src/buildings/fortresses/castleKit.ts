@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Author } from "@/buildings/authors";
 import { ModelKit, type Surface } from "@/buildings/medieval/modelKit";
+import { STAIR_RISER_METERS } from "@/city-editor/generators/roadGrading";
 import type { CityStructureMeshes } from "@/city3d/three/structureMeshes";
 
 /** The AI model that made the castle kit and its samples (C5, 2026-11-27). */
@@ -113,8 +114,11 @@ export interface KitBridge {
   toMeters: number;
   widthMeters: number;
   material?: KitMaterial;
-  /** Structural variant: ramp (default), tall Corvin-style viaduct, stone arch bridge, or drawbridge (Phase F3). */
-  kind?: "ramp" | "viaduct" | "stone-arch" | "drawbridge";
+  /**
+   * Structural variant: ramp (default), tall Corvin-style viaduct, stone arch bridge, drawbridge (Phase F3), or a
+   * flight of steps too steep for a ramp (an inner ward's way up, `FortInnerRamp`).
+   */
+  kind?: "ramp" | "viaduct" | "stone-arch" | "drawbridge" | "stair";
   /** Foundation elevation of viaduct/abutment piers below `y = 0` of assembly (Phase F3). */
   pierFloorMeters?: number;
 }
@@ -951,6 +955,25 @@ function bridgePart(kit: ModelKit, b: KitBridge) {
         [2.0, pierH, b.widthMeters + 0.35],
         STONE
       ).rotation.y = yaw;
+    }
+    return;
+  }
+  if (b.kind === "stair") {
+    // Solid steps of about a stair's riser, each built up from the foot's level, under a parapet each side.
+    const steps = Math.max(2, Math.min(80, Math.round(Math.abs(rise) / STAIR_RISER_METERS))),
+      tread = run / steps,
+      surface: Surface = b.material === "timber" ? "oak" : STONE;
+    for (let i = 0; i < steps; i++) {
+      const top = b.fromMeters + (rise * (i + 1)) / steps,
+        base = Math.min(b.fromMeters, b.toMeters) - 0.5,
+        [x, , z] = mid((i + 0.5) / steps);
+      kit.box("stair-step", [x, (top + base) / 2, z], [tread + 0.02, top - base, b.widthMeters], surface).rotation.y =
+        yaw;
+    }
+    for (const side of [-1, 1]) {
+      const [x, y, z] = mid(0.5, (side * (b.widthMeters - 0.45)) / 2);
+      const parapet = kit.box("stair-parapet", [x, y + 0.6, z], [length, 1.0, 0.45], surface);
+      parapet.rotation.set(0, yaw, pitch);
     }
     return;
   }

@@ -2043,6 +2043,8 @@ function layVectorCastleWorks(
   if (multiWard) {
     piece("ground", multiWard.innerRing, multiWard.innerWardRiseMeters, "#dfd5bc");
     piece("structure", multiWard.innerRamp.polygon, Math.max(1, multiWard.innerWardRiseMeters * 0.5), "#b8ae96");
+    if (multiWard.innerRamp.landing)
+      piece("structure", multiWard.innerRamp.landing, multiWard.innerWardRiseMeters, "#b8ae96");
     const inner = multiWard.innerRing;
     const gateHalf = 2.25;
     for (let i = 0; i < inner.length; i++) {
@@ -2852,6 +2854,8 @@ export function vectorCastleAssembly(doc: VectorCityDocument):
             innerRamp: {
               from: multiWard.innerRamp.from,
               to: multiWard.innerRamp.to,
+              gate: multiWard.innerRamp.gate,
+              kind: multiWard.innerRamp.kind,
               widthMeters: multiWard.innerRamp.widthMeters
             }
           }

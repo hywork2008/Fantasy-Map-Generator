@@ -8,6 +8,7 @@ import type {
 } from "@/buildings/fortresses/castleKit";
 import type { FortressPlan } from "@/city-editor/generators/castleLayoutBuilder";
 import { pointInPolygon, polygonCentroid } from "@/city-editor/generators/geom";
+import { distance } from "@/city-editor/generators/vector/geometry/network";
 import type { Point } from "@/city-editor/types/primitives";
 import type { FortApproachPlan } from "./fortApproach";
 import { FORT_FACILITY_CATALOG, type FortFacilityLayoutResult } from "./fortFacilities";
@@ -87,8 +88,9 @@ export interface CastleAssemblyOptions {
   townWallWidthMeters?: number;
   /** Elevation rise of an elevated inner ward above the outer ward floor (Phase F2). */
   innerWardRiseMeters?: number;
-  /** Connecting stone stair/ramp from the outer ward floor up to the inner gate (Phase F2). */
-  innerRamp?: { from: Point; to: Point; widthMeters: number };
+  /** Connecting stone ramp or flight of steps from the outer ward floor up to the inner gate (Phase F2, `FortInnerRamp`):
+   * up from `from` to `to`, then level to `gate` where it runs along the inner curtain to a landing. */
+  innerRamp?: { from: Point; to: Point; gate?: Point; kind?: "ramp" | "stair"; widthMeters: number };
   /** Foundation skirt depth below outer curtain walls and gate (Phase F3). */
   wallSkirtMeters?: number;
   /** Foundation skirt depth per outer tower position (Phase F3). */
@@ -413,13 +415,26 @@ export function castleAssemblyInput(
       ...(options.innerRamp && innerRise > 0
         ? [
             {
+              ...(options.innerRamp.kind === "stair" ? { kind: "stair" as const } : {}),
               from: g(options.innerRamp.from),
               fromMeters: 0,
               to: g(options.innerRamp.to),
               toMeters: innerRise,
               widthMeters: options.innerRamp.widthMeters,
               material
-            }
+            },
+            ...(options.innerRamp.gate && distance(options.innerRamp.to, options.innerRamp.gate) > 0.5
+              ? [
+                  {
+                    from: g(options.innerRamp.to),
+                    fromMeters: innerRise,
+                    to: g(options.innerRamp.gate),
+                    toMeters: innerRise,
+                    widthMeters: options.innerRamp.widthMeters,
+                    material
+                  }
+                ]
+              : [])
           ]
         : []),
       ...(viaduct

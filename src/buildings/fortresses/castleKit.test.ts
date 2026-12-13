@@ -155,6 +155,29 @@ describe("castle kit (castle overhaul C5)", () => {
     model.dispose();
   });
 
+  it("draws an inner ward's way up too steep for a ramp as a flight of solid steps (Phase F2)", () => {
+    const model = createCastleAssembly({
+      id: "stair-kit-test",
+      inside: [0, 0],
+      walls: [],
+      towers: [],
+      bastions: [],
+      buildings: [],
+      gates: [],
+      outworks: [],
+      bridges: [
+        { kind: "stair", from: [0, 0], fromMeters: 0, to: [0, 12], toMeters: 6, widthMeters: 4.5, material: "stone" }
+      ]
+    });
+    const steps = model.pickables.filter(m => m.name === "stair-step");
+    // About a 16 cm riser each, the top step at the head's level.
+    expect(steps.length).toBeGreaterThanOrEqual(30);
+    expect(steps.length).toBeLessThanOrEqual(45);
+    expect(model.pickables.some(m => m.name === "ramp-deck")).toBe(false);
+    expect(bounds(model.group).max.y).toBeGreaterThan(6);
+    model.dispose();
+  });
+
   it("draws fallback fort interior facility massings with foundation skirts, roofs and +Z doors (Phase F4)", () => {
     const model = createCastlePart({
       id: "fort-fallback-facilities",

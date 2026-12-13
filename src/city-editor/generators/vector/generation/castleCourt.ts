@@ -7,7 +7,7 @@ import {
 import { pointInPolygon, polygonArea, polygonCentroid } from "@/city-editor/generators/geom";
 import { offsetRing } from "@/city-editor/generators/vector/geometry/routing";
 import type { Point } from "@/city-editor/types/primitives";
-import type { FortMultiWardPlan } from "./fortCurtain";
+import { type FortMultiWardPlan, fortInnerRampFootprints } from "./fortCurtain";
 
 /** Clear walk between the inner face of a curtain and the buildings in its court (castle overhaul §5.2). */
 const COURT_WALK_METERS = 2;
@@ -214,19 +214,10 @@ function addOuterWardRanges(
   if (!outerCourt) return;
   const innerRing = multiWard.innerRing;
   const innerExclusion = safeOffset(innerRing, 3.5) ?? innerRing;
-  const rampPadded = (() => {
-    const r = multiWard.innerRamp;
-    const dx = r.to[0] - r.from[0];
-    const dy = r.to[1] - r.from[1];
-    const len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len;
-    const uy = dy / len;
-    const mid: Point = [(r.from[0] + r.to[0]) / 2, (r.from[1] + r.to[1]) / 2];
-    return createRotatedRect(mid, len + 4, r.widthMeters + 4, Math.atan2(uy, ux));
-  })();
+  const rampPadded = fortInnerRampFootprints(multiWard.innerRamp, 2);
 
   const outerArea = Math.abs(polygonArea(outerCourt));
-  const outerKept: Point[][] = [innerExclusion, rampPadded, ...kept];
+  const outerKept: Point[][] = [innerExclusion, ...rampPadded, ...kept];
   let builtOuter = 0;
   const maxOuterBuilt = outerArea * 0.4;
   const sign = polygonArea(outerCourt) < 0 ? 1 : -1;
