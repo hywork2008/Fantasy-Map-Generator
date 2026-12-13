@@ -190,6 +190,7 @@ import {
 import { LAND_HIRE_FREIGHT_MULTIPLIER, MerchantTransportAssets } from "./merchantTransportAssets";
 import { MerchantYardMaterials } from "./merchantYardMaterials";
 import { getMercurialTherapyTradeDemand } from "./mercurialTherapySupply";
+import { getOreAndIngotWorksByMarket } from "./mineralResources";
 import { moveProvisionsToNewMarkets } from "./newMarketProvisions";
 import { noWriteOffs, payRemovedTown, reportWriteOffs } from "./orphanedAssets";
 import { addCraftClaim, craftClaims, ensureCraftClaims, readClaim, settlePayables, writeClaim } from "./payables";
@@ -411,6 +412,17 @@ interface MarketTradeOpportunity {
  * Same exporter/importer market pair shares one caravan and pays `maintenanceCost` once,
  * regardless of how many distinct goods ride along (see runGlobalTrade's route-viability pass).
  */
+/**
+ * Whether a market's exports of a mine or furnace good count in its next pricing demand (docs/plan/iron-supply.md
+ * §16.5 option J): for an ore or ingot only where the market has a mine or furnace for it
+ * (`getOreAndIngotWorksByMarket()`, docs/plan/iron-distribution.md §5 J1); other minerals (salt, coal, clay...) have
+ * other makers and keep the rule as it was.
+ */
+function isExportDemandCounted(good: Pick<Good, "name" | "tags">, works: ReadonlySet<string> | undefined): boolean {
+  if (!good.tags.some(tag => tag === "ore" || tag === "ingot")) return true;
+  return works?.has(good.name.toLowerCase()) ?? false;
+}
+
 function tradeRouteKey(exporterId: number, importerId: number): string {
   return `${exporterId}-${importerId}`;
 }
@@ -2222,6 +2234,10 @@ export class MarketsModule {
     // a third of it. Not the states' horseshoes and harness: bought with a set budget, a price they raised bought half
     // as many shoes (§25.12, §25.13).
     const ironwareDemand = getIronwareTradeDemandByMarket({ stateHorses: false });
+    // Ore and ingots shipped out count as demand only where a mine or furnace works them (docs/plan/
+    // iron-distribution.md §5 J1): in a market without one, the ore the speculative trade brought in and carried on
+    // read as demand, held its price near the value and drew the next month's ore there again.
+    const oreAndIngotWorks = getOreAndIngotWorksByMarket();
 
     for (const market of getMarkets()) {
       const population = populationByMarket[market.i] || 0;
@@ -2328,7 +2344,8 @@ export class MarketsModule {
             textileOrders
           ) +
           (mineOrFurnaceGood
-            ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) + (mineralExports[good.i] ?? 0)
+            ? (metalDemandByMarket.get(market.i)?.get(good.i) ?? 0) +
+              (isExportDemandCounted(good, oreAndIngotWorks.get(market.i)) ? (mineralExports[good.i] ?? 0) : 0)
             : 0);
         // Wood is priced from the draw the woodcutters cut to, against the months of it they keep in
         // stock: the per-head factors were 3-4% of what heating, building and ships took, so the six

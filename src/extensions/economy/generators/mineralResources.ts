@@ -1,7 +1,9 @@
 import {
+  getMineOperations,
   getMineralDeposits,
   getMineralDistricts,
   getMineralGeologicalProvinces,
+  getSmelterOperations,
   getWorldContext,
   setMineralDeposits,
   setMineralDistricts,
@@ -57,6 +59,36 @@ export function getMinedGoodName(commodity: MineralCommodity): string {
 
 export function getIngotGoodName(commodity: OreCommodity): string {
   return `${commodity} ingot`;
+}
+
+/**
+ * The ore and ingot goods (lower-case names) each market has works for: the ores its active mines dig, and the ores
+ * its active furnaces smelt and the ingots they pour. A mine or furnace that stood idle this month still counts.
+ */
+export function getOreAndIngotWorksByMarket(): Map<number, Set<string>> {
+  const depositsById = new Map(getMineralDeposits().map(deposit => [deposit.i, deposit]));
+  const works = new Map<number, Set<string>>();
+  const add = (marketId: number, name: string) => {
+    const names = works.get(marketId) ?? new Set<string>();
+    names.add(name);
+    works.set(marketId, names);
+  };
+  const isOre = (commodity: MineralCommodity): commodity is OreCommodity =>
+    (ORE_COMMODITIES as readonly string[]).includes(commodity);
+  for (const mine of getMineOperations()) {
+    if (!mine.active) continue;
+    for (const yieldInfo of depositsById.get(mine.depositId)?.yields ?? [])
+      if (isOre(yieldInfo.commodity)) add(mine.marketId, getMinedGoodName(yieldInfo.commodity));
+  }
+  for (const smelter of getSmelterOperations()) {
+    if (!smelter.active) continue;
+    for (const yieldInfo of depositsById.get(smelter.depositId)?.yields ?? []) {
+      if (!isOre(yieldInfo.commodity)) continue;
+      add(smelter.marketId, getMinedGoodName(yieldInfo.commodity));
+      add(smelter.marketId, getIngotGoodName(yieldInfo.commodity));
+    }
+  }
+  return works;
 }
 
 interface DistrictProfile {

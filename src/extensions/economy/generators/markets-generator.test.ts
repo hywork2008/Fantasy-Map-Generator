@@ -17,7 +17,9 @@ import {
   setMarketCellColumn,
   setMarkets,
   setMetallurgWorkOrders,
+  setMineralDeposits,
   setMintLedgers,
+  setSmelterOperations,
   setTransportReservations
 } from "@/extensions/economy/economyContext";
 import { setEconomyCalibrationState } from "@/extensions/economy/store/economyCalibrationState";
@@ -792,22 +794,33 @@ describe("MarketsModule", () => {
       expect(market.rawGoodDemand?.[0]).toBe(7);
     });
 
-    it("counts the ingots its trade shipped out since the last pass in their demand (docs/plan/iron-supply.md §16.5)", () => {
+    it("counts the ingots its trade shipped out in their demand only where a furnace pours them (iron-distribution.md §5 J1)", () => {
       const ingot = { ...getGoods()[0], name: "Iron Ingot", tags: ["ingot", "metal"], value: 8 };
       delete ingot.distribution;
       delete ingot.recipes;
       setGoods([ingot]);
-      const market = {
-        i: 1,
-        centerBurgId: 1,
-        color: "#fff",
-        goods: { 0: { stock: 25, price: 8 } },
-        mineralExports: { 0: 15 }
-      } as Market;
-      setMarkets([market]);
+      const market = (i: number) =>
+        ({
+          i,
+          centerBurgId: 1,
+          color: "#fff",
+          goods: { 0: { stock: 25, price: 8 } },
+          mineralExports: { 0: 15 }
+        }) as Market;
+      const smelting = market(1);
+      const elsewhere = market(2);
+      setMarkets([smelting, elsewhere]);
+      setMineralDeposits([
+        { i: 1, yields: [{ commodity: "iron", reserveTons: 100, annualCapacityTons: 12 }] } as never
+      ]);
+      setSmelterOperations([{ i: 1, depositId: 1, marketId: 1, active: true } as never]);
       marketsModule.initializeMarketPrices();
-      expect(market.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(15);
-      expect(market.mineralExports).toEqual({});
+      // docs/plan/iron-supply.md §16.5: the furnace's market reads what went out as demand.
+      expect(smelting.rawGoodDemand?.[0]).toBeGreaterThanOrEqual(15);
+      expect(smelting.mineralExports).toEqual({});
+      // A market that only passed ingots on does not.
+      expect(elsewhere.rawGoodDemand?.[0]).toBeLessThan(15);
+      expect(elsewhere.mineralExports).toEqual({});
     });
 
     it("records a demand for a farm crop with no cell distribution, so the market buys the crop it presses", () => {
